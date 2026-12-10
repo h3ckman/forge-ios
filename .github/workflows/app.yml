@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Builds Forge and runs its tests on an iOS Simulator, with SlicerKit at the published
+# version project.yml pins (the engine comes prebuilt in SlicerKit's release, so nothing
+# here builds C++). Same steps as scripts/test.sh.
+name: App
+
+on:
+  pull_request:
+    paths:
+      - "App/**"
+      - "Packages/**"
+      - "Config/**"
+      - "project.yml"
+      - "scripts/**"
+      - ".github/workflows/app.yml"
+  push:
+    branches: [main]
+    paths:
+      - "App/**"
+      - "Packages/**"
+      - "Config/**"
+      - "project.yml"
+      - "scripts/**"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Build and test (iOS Simulator)
+    # The app targets iOS 27, so the runner needs Xcode 27: set APP_RUNNER (for example
+    # an xcode-27 image) and XCODE_VERSION as repository variables when the default lacks it.
+    runs-on: ${{ vars.APP_RUNNER || 'macos-26' }}
+    timeout-minutes: 45
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode and install XcodeGen
+        run: |
+          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+          brew install xcodegen
+
+      - name: Build and test
+        run: scripts/test.sh

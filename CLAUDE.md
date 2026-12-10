@@ -11,7 +11,7 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **This repo:** the Xcode project, app extensions (widgets, Live Activity, share extension), **every Swift package the app uses** in `Packages/` (portable: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`; Apple-only: `ForgeUI`, `ProjectStore`, `CaptureKit`, `ModelViewer`, `DesignKit`, `HubClient`, `LiveActivityShared`), `spec/` (JSON Schemas + examples), `design/` (tokens, domain icons), the String Catalog, app docs in `docs/`.
 - **`forge`** (`../forge`): the plan (`docs/`), the Pi setup, and later the hub with its `api/openapi.yaml`, profiles, and the catalogue's Featured list.
 - **SlicerKit** (`../SlicerKit`): slicing. Slicer changes happen there, never here.
-- This app depends on **tagged releases** of SlicerKit (`upToNextMinor`, pinned in `Package.resolved`). `Forge-dev.xcworkspace` adds the local `../SlicerKit` checkout as an override for work that spans both. No submodules. Packages move out of `Packages/` only when a second app needs them (D-35).
+- This app depends on **published releases** of SlicerKit only: `project.yml` pins one version (`exactVersion`), and `.github/workflows/update-slicerkit.yml` moves the pin with a tested PR when SlicerKit publishes. The engine arrives prebuilt inside SlicerKit's release, so nothing here builds C++, Orca, or CMake. `Forge-dev.xcworkspace` adds the local `../SlicerKit` checkout as an override for work that spans both. No submodules. Packages move out of `Packages/` only when a second app needs them (D-35).
 
 ## Working agreements
 - **Use as much or as little as you want (D-36):** each tab and feature works alone and in any combination. Discover, the model viewer, scanning, and slicing work with no printer configured; the Printer tab works with no projects folder; first run asks what the person wants to do and every setup step is skippable and happens when a feature first needs it. Test every feature with the others absent. The app works with any Klipper + Moonraker, never only Forge's Pi setup.
@@ -48,7 +48,8 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 
 ## Commands
 - Generate the Xcode project (XcodeGen, `brew install xcodegen`): `scripts/generate.sh` (writes the gitignored `Forge.xcodeproj` from `project.yml`). Signing: copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig`.
-- Build for the simulator: `xcodebuild -project Forge.xcodeproj -scheme Forge -destination 'generic/platform=iOS Simulator' build`
+- Build and test on a simulator, as CI does: `scripts/test.sh` (or `scripts/test.sh "iPhone 18 Pro"`). Builds are arm64 only: SlicerKit's engine has no Intel simulator slice.
+- Work on Forge and SlicerKit together: `scripts/generate.sh`, then open `Forge-dev.xcworkspace` (the local `../SlicerKit` overrides the pinned version).
 - Package tests (also on Linux for the portable ones): `swift test --disable-sandbox` in `Packages/<Name>` (`--disable-sandbox` only because Claude's sandbox blocks SwiftPM's own)
 - Run and look at the app: the iOS Simulator tools (they run outside Claude's sandbox).
 - **Inside Claude's sandbox only:** add `-IDEPackageSupportDisableManifestSandbox=YES -IDEPackageSupportDisablePluginExecutionSandbox=YES 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' CODE_SIGNING_ALLOWED=NO -derivedDataPath $TMPDIR/dd` to `xcodebuild` (SwiftPM and SwiftUI's macros otherwise try to start their own sandboxes, which can't nest). Not needed in a normal terminal or CI.

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- For working on Forge and SlicerKit together: the app project plus the local ../SlicerKit
+     checkout, which overrides the published SlicerKit version project.yml pins. Generate
+     Forge.xcodeproj first (scripts/generate.sh). CI and releases use Forge.xcodeproj alone. -->
+<Workspace
+   version = "1.0">
+   <FileRef
+      location = "group:Forge.xcodeproj">
+   </FileRef>
+   <FileRef
+      location = "group:../SlicerKit">
+   </FileRef>
+</Workspace>

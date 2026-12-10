@@ -17,8 +17,12 @@ packages:
     path: Packages/ProjectFormat
   ProjectStore:
     path: Packages/ProjectStore
+  # Published SlicerKit versions only (D-31): the engine arrives prebuilt in SlicerKit's
+  # release, so the app never builds C++. .github/workflows/update-slicerkit.yml moves this
+  # pin when SlicerKit publishes. To work on both repos, open Forge-dev.xcworkspace.
   SlicerKit:
-    path: ../SlicerKit      # local checkout until SlicerKit 0.1.0 is tagged (D-31); then url + version
+    url: https://github.com/h3ckman/SlicerKit
+    exactVersion: 0.0.1
 targets:
   Forge:
     type: application
