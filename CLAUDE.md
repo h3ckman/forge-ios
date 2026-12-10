@@ -47,10 +47,11 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **Units/axes:** millimeters and Z-up internally. Object Capture/USD output is Y-up in meters; convert (×1000, rotate −90° about X) before writing STL.
 
 ## Commands
-_Fill these in as they become real._
-- Build and test against local checkouts: `xcodebuild -workspace Forge-dev.xcworkspace -scheme Forge -destination 'platform=iOS Simulator,name=<current iPhone sim>' test`
-- Against the published versions, as CI does: the same with `-project Forge.xcodeproj`
-- Resolve packages: `xcodebuild -resolvePackageDependencies`
+- Generate the Xcode project (XcodeGen, `brew install xcodegen`): `scripts/generate.sh` (writes the gitignored `Forge.xcodeproj` from `project.yml`). Signing: copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig`.
+- Build for the simulator: `xcodebuild -project Forge.xcodeproj -scheme Forge -destination 'generic/platform=iOS Simulator' build`
+- Package tests (also on Linux for the portable ones): `swift test --disable-sandbox` in `Packages/<Name>` (`--disable-sandbox` only because Claude's sandbox blocks SwiftPM's own)
+- Run and look at the app: the iOS Simulator tools (they run outside Claude's sandbox).
+- Plan for Phase 1: forge `docs/plans/phase-1.md`.
 
 ## Definition of done
 Builds and tests pass · previews and snapshots at every layout class · docs updated (`docs/` here, decisions/roadmap/session log in `forge`) · no secrets in the diff · license notices intact · `forge`/SlicerKit version bumps noted in the session log.

@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The Xcode project, as text. Generate Forge.xcodeproj with: scripts/generate.sh (XcodeGen).
+name: Forge
+options:
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+packages:
+  PrinterKit:
+    path: Packages/PrinterKit
+  ForgeUI:
+    path: Packages/ForgeUI
+  SlicerKit:
+    path: ../SlicerKit      # local checkout until SlicerKit 0.1.0 is tagged (D-31); then url + version
+targets:
+  Forge:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - path: App/Resources
+        optional: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Forge
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
+        NSLocalNetworkUsageDescription: Forge talks to your printer on your local network.
+        NSBonjourServices: [_moonraker._tcp, _http._tcp]
+    dependencies:
+      - package: PrinterKit
+      - package: ForgeUI
+      - package: SlicerKit
+        product: GCodeKit
+  ForgeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [App/Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FORGE_BUNDLE_PREFIX).forge.tests
+    dependencies:
+      - target: Forge
+schemes:
+  Forge:
+    build:
+      targets:
+        Forge: all
+        ForgeTests: [test]
+    test:
+      targets: [ForgeTests]

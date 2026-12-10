@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Shared build settings. Signing comes from the gitignored Signing.local.xcconfig
+// (copy Signing.local.xcconfig.example and fill in your Team ID).
+PRODUCT_BUNDLE_IDENTIFIER = $(FORGE_BUNDLE_PREFIX).forge
+FORGE_BUNDLE_PREFIX = io.github.h3ckman
+IPHONEOS_DEPLOYMENT_TARGET = 27.0
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+TARGETED_DEVICE_FAMILY = 1,2
+#include? "Signing.local.xcconfig"

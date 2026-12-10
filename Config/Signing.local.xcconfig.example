@@ -1,0 +1,5 @@
+// Copy to Signing.local.xcconfig (gitignored) and set your Apple Team ID.
+// Xcode › Settings › Accounts shows it. Without it, simulator builds still work.
+DEVELOPMENT_TEAM = ABCDE12345
+CODE_SIGN_STYLE = Automatic
+// FORGE_BUNDLE_PREFIX = com.example   // optional: your own reverse-DNS prefix
