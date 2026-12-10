@@ -21,11 +21,11 @@ The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a mode
 
 | Repo | Holds |
 |---|---|
-| [forge](https://github.com/h3ckman/forge) | The plan (`docs/`), file formats (`spec/`), design tokens and icons, the portable Swift packages (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`), the Raspberry Pi setup, the optional hub |
-| **forge-ios** (this repo) | The iPhone and iPad app, its extensions, and its Apple-only packages |
+| [forge](https://github.com/h3ckman/forge) | The plan for every repo (`docs/`), the Raspberry Pi setup, the optional hub (later) |
+| **forge-ios** (this repo) | The iPhone and iPad app, its extensions, and all its Swift packages (portable ones included), file-format schemas, and design tokens |
 | [SlicerKit](https://github.com/h3ckman/SlicerKit) | On-device slicing: an engine-neutral Swift API with OrcaSlicer (and later PrusaSlicer) engines |
 
-This app depends on tagged releases of `forge` and SlicerKit through Swift Package Manager. For work across repos, clone all three side by side in one folder and open `Forge-dev.xcworkspace`. Android and other apps later get their own repos and share `forge` the same way (decision D-35 in `forge/docs/decisions/README.md`).
+This app depends on tagged releases of SlicerKit through Swift Package Manager; for work on both at once, clone them side by side and open `Forge-dev.xcworkspace`. Packages another app needs later (Android) move out then; `PrinterKit` becomes its own library once its API settles (decision D-35 in `forge/docs/decisions/`).
 
 ## Requirements (planned)
 - Xcode 27, iOS 27; iPhone and iPad designed together
@@ -33,4 +33,4 @@ This app depends on tagged releases of `forge` and SlicerKit through Swift Packa
 - A printer running Klipper and Moonraker (`forge/infra/pi` sets one up on a Raspberry Pi)
 
 ## License
-AGPL-3.0 (the app links slicing engines built on libslic3r). The license file comes with the first code.
+[AGPL-3.0](LICENSE): the app links slicing engines built on libslic3r. The packages that may be used outside the app (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`) are MPL-2.0, each with its own `LICENSE` ([`Packages/README.md`](Packages/README.md)). The Forge name and logo aren't licensed. Details: D-23 in `forge/docs/decisions/`.

@@ -8,10 +8,10 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - Read first: `../forge/docs/decisions/README.md` (especially D-25, D-29, D-33, D-35), `docs/ios-app.md`, `../forge/docs/ui-design.md`, and `docs/app-structure.md` here.
 
 ## What lives where (D-35)
-- **This repo:** the Xcode project, app extensions (widgets, Live Activity, share extension), the Apple-only packages in `Packages/` (`ForgeUI`, `ProjectStore`, `CaptureKit`, `ModelViewer`, `DesignKit`, `HubClient`, `LiveActivityShared`), the String Catalog, app docs in `docs/`.
-- **`forge`** (`../forge`): the plan, `spec/` (JSON Schemas), `api/openapi.yaml`, `design/` (tokens, domain icons), `profiles/`, `catalog/`, and the portable packages (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`) in its root `Package.swift`.
+- **This repo:** the Xcode project, app extensions (widgets, Live Activity, share extension), **every Swift package the app uses** in `Packages/` (portable: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`; Apple-only: `ForgeUI`, `ProjectStore`, `CaptureKit`, `ModelViewer`, `DesignKit`, `HubClient`, `LiveActivityShared`), `spec/` (JSON Schemas + examples), `design/` (tokens, domain icons), the String Catalog, app docs in `docs/`.
+- **`forge`** (`../forge`): the plan (`docs/`), the Pi setup, and later the hub with its `api/openapi.yaml`, profiles, and the catalogue's Featured list.
 - **SlicerKit** (`../SlicerKit`): slicing. Slicer changes happen there, never here.
-- This app depends on **tagged releases** of `forge` and SlicerKit (`upToNextMinor`, pinned in `Package.resolved`). `Forge-dev.xcworkspace` adds the local `../forge` and `../SlicerKit` checkouts as overrides for work that spans repos. No submodules.
+- This app depends on **tagged releases** of SlicerKit (`upToNextMinor`, pinned in `Package.resolved`). `Forge-dev.xcworkspace` adds the local `../SlicerKit` checkout as an override for work that spans both. No submodules. Packages move out of `Packages/` only when a second app needs them (D-35).
 
 ## Working agreements
 - **Use as much or as little as you want (D-36):** each tab and feature works alone and in any combination. Discover, the model viewer, scanning, and slicing work with no printer configured; the Printer tab works with no projects folder; first run asks what the person wants to do and every setup step is skippable and happens when a feature first needs it. Test every feature with the others absent. The app works with any Klipper + Moonraker, never only Forge's Pi setup.
@@ -23,7 +23,7 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **System components first:** `TabView`, `NavigationSplitView`, `.inspector`, sheets, toolbars. Custom chrome only on the 3D canvas.
 - **On device and private by default (D-24):** every core flow works without the hub, the Mac, or a cloud model.
 - **No slicer setting names in app code:** they come from the engine's schema or SlicerKit's common settings. Only the app target imports engine packages; everything else sees `any SlicingEngine`.
-- **Shared things change in `forge` first:** a new field in `forge.json`, a token, or a Moonraker client change goes into `forge` (schema, package, tag), then the pin here moves.
+- **Portable packages stay portable:** `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` use Foundation and Swift concurrency only and build on Linux in CI, so Android can reuse them (D-29).
 - **Ask Alex before:** anything that moves the printer or starts a print, editing `printer.cfg`/`moonraker.conf` on the real printer, flashing firmware, spending on paid APIs, creating GitHub repos, publishing releases or TestFlight builds, or contacting upstream maintainers.
 
 ## Conventions
@@ -33,13 +33,13 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **Discover (D-33):** imported models keep source URL, author, and license in `forge.json`; licenses show on cards and exports; No-Derivatives models stay out of Design. No catalogue-site API keys in the app binary.
 - **Slicing:** `SlicingSession(engine:plate:configuration:)` behind a small seam (tests use a fake `SlicingEngine`); the engine comes from the plate's slicer choice; common settings via `configuration.common`, the rest rendered from `engine.settingsSchema`; `configuration.carried(to:)` when switching slicers; call `estimate()` before big plates; attach `session.progress` to a `BGContinuedProcessingTask` when a slice outlives the foreground; record engine id, version, and profile hashes in `slice.json`; release big buffers before Object Capture reconstruction. One engine at a time. Full features on A17 Pro / M1 and later (D-26).
 - **Networking:** through `PrinterKit`'s `MoonrakerHost`: `URLSession` async/await, `URLSessionWebSocketTask` for JSON-RPC (`/websocket`); uploads with `POST /server/files/upload`, `print=true`, SHA-256 checksum. Remote starts go through the preflight checklist (D-17); use `printer.emergency_stop`, never a queued `M112`.
-- **Generated code:** `HubClient` from `forge`'s `api/openapi.yaml` (`swift-openapi-generator`); token values come from `ForgeTokens`. Never hand-edit generated code.
+- **Generated code:** `HubClient` from the hub's `api/openapi.yaml` (in `forge`) (`swift-openapi-generator`); token values come from `ForgeTokens`. Never hand-edit generated code.
 - **Strings:** the String Catalog only; no hard-coded user-facing text. It's the source for Android and web strings later.
 - **Tests:** Swift Testing. `MoonrakerHost` against `forge`'s Moonraker mock and recorded fixtures. Slicing correctness is tested in SlicerKit; the app uses a fake engine plus one smoke test with the real engine. Previews and snapshot tests at every layout class and a large accessibility text size.
 - **Secrets:** Keychain only. Signing identity (Team ID, bundle-ID prefix) in a gitignored local config, never committed.
 
 ## Hard constraints
-- **License:** the app links the engine packages (libslic3r, AGPL-3.0), so this repo is **AGPL-3.0** and public (D-14). The Licenses screen includes each engine package's `NOTICE.md`. SF Symbols only in Apple-platform UI; domain icons come from `forge`'s `design/icons/`.
+- **License (D-23):** this repo is **AGPL-3.0** (the app links the engine packages); `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, and `CaptureKit` are **MPL-2.0** with their own `LICENSE` and must never contain AGPL-derived code. Every source file starts with its SPDX line. Check the license of every new dependency, snippet, asset, or model against D-23 before it lands. The Licenses screen includes each engine package's `NOTICE.md`. SF Symbols only in Apple-platform UI.
 - **Commits carry no Claude attribution:** no `Co-Authored-By: Claude` trailer or similar lines in commit messages or PR descriptions (Alex, 2026-12-09).
 - **Public-repo hygiene:** never commit secrets (API keys, APNs `.p8`, Moonraker keys, Tailscale keys), signing identity, or personal network details (tailnet names, LAN ranges, IPs, serial-device IDs).
 - **Units/axes:** millimeters and Z-up internally. Object Capture/USD output is Y-up in meters; convert (×1000, rotate −90° about X) before writing STL.

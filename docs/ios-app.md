@@ -99,15 +99,15 @@ Material · supports (avoid/allow) · max print time · split into parts allowed
 - **Widgets** (status), **Control Center** control (pause/resume), **App Intents** ("How's my print?", "Pause the printer", "Preheat for PLA+", "Reprint last" with confirmation).
 
 ## Package layout
-Boundaries and the dependency graph: `../forge/docs/architecture.md` › *Package boundaries*. **Portable** = Foundation only, built on Linux in CI (D-29). The portable packages live in `forge`'s root package; the Apple-only ones in `forge-ios/Packages` (D-35).
+Boundaries and the dependency graph: `../forge/docs/architecture.md` › *Package boundaries*. **Portable** = Foundation only, built on Linux in CI (D-29). All of them live in `Packages/` for now (D-35); licenses per D-23.
 - `ForgeCore` (portable): domain models, units, errors, logging, flows (slicing and preflight state machines).
-- `PrinterKit` (portable): `PrinterHost` protocol, `MoonrakerHost` (JSON-RPC client, subscriptions, uploads, webcams), `OctoPrintHost` only if needed. **MIT** (D-23).
-- `ProjectFormat` (portable): folder layout, `forge.json` (including model source, author, and license, D-33), `slice.json`/`hardware.md` models and writers, G-code header parsing; schemas in `spec/`. **MIT** (D-23).
+- `PrinterKit` (portable): `PrinterHost` protocol, `MoonrakerHost` (JSON-RPC client, subscriptions, uploads, webcams), `OctoPrintHost` only if needed. **MPL-2.0** (D-23); its own public library later (D-35).
+- `ProjectFormat` (portable): folder layout, `forge.json` (including model source, author, and license, D-33), `slice.json`/`hardware.md` models and writers, G-code header parsing; schemas in `spec/`. **MPL-2.0** (D-23).
 - `ForgeTokens` (portable): design-token values generated from `design/tokens/`; `ForgeUI` maps them to SwiftUI.
-- External, at published versions (D-31): **SlicerKit** (engine-neutral API: `SlicingEngine`, `SlicingSession`, common settings, settings schema; `GCodeKit` parses G-code and `GCodeKitUI` provides `GCodePreview`; MIT proposed) and the **engine packages** `SlicerKitOrca` (and `SlicerKitPrusa` after G2), each with a prebuilt binary, **AGPL-3.0**. Only the app target imports the engine packages; Forge wraps the session in a small seam so tests use a fake engine.
+- External, at published versions (D-31): **SlicerKit** (engine-neutral API: `SlicingEngine`, `SlicingSession`, common settings, settings schema; `GCodeKit` parses G-code and `GCodeKitUI` provides `GCodePreview`; MPL-2.0) and the **engine packages** `SlicerKitOrca` (and `SlicerKitPrusa` after G2), each with a prebuilt binary, **AGPL-3.0**. Only the app target imports the engine packages; Forge wraps the session in a small seam so tests use a fake engine.
 - `ForgeUI`: layout helper (compact / medium / expanded / large), generated design tokens, shared controls (`../forge/docs/ui-design.md`).
 - `ProjectStore`: root resolution (chosen folder → iCloud container → on device), file coordination, bookmarks, SwiftData index; reads and writes through `ProjectFormat`.
-- `CaptureKit`: Object Capture flows, turntable capture, USDZ → STL conversion, scale tools. **MIT** (D-23).
+- `CaptureKit`: Object Capture flows, turntable capture, USDZ → STL conversion, scale tools. **MPL-2.0** (D-23).
 - `ModelViewer`: plate editor, bed/volume overlay, overhang tint, G-code preview, AR 1:1 placement.
 - `DesignKit`: DesignRequest form, template library, on-device geometry kernel (Manifold), Foundation Models prompts and guided-generation schemas, parameter schema → controls.
 - `HubClient`: generated from `api/openapi.yaml`.

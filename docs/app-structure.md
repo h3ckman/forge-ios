@@ -43,7 +43,7 @@ iPhone (compact)                                   iPad (medium and wider)
 - **Model card:** pictures, name, author, license, source; "fits your bed" for the current printer; time and filament from an on-device estimate with the current profile; Save · Open in Workspace · Print.
 - **Import from a link or the share sheet** (share extension): downloads the files into a new project and writes source URL, author, and license into `forge.json` (`ProjectFormat`).
 - **Licenses everywhere:** on every card and export; No-Derivatives models can't be opened in Design; attribution travels with shares.
-- **Sources** are staged and need Alex's say-so before third-party search (question 16): links and the share sheet → Originals → Featured (`forge` `catalog/featured.json`) → official site APIs only. No scraping; no site API keys in the app.
+- **Sources** (D-33, decided): links and the share sheet → Originals → Featured (`forge` `catalog/featured.json`) → official site APIs only, MyMiniFactory first, then Thingiverse after a hands-on test (`forge` `docs/research/catalogue-apis.md`). No scraping; no site API keys in the app.
 
 ## The Workspace
 Every project opens in the same Workspace: navigator, canvas, inspector; modes Prepare · Preview · Compare · Design · Print. Its layouts per size class are in `forge` `docs/ui-design.md`.
