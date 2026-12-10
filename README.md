@@ -2,7 +2,7 @@
 
 The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a model, or scan or describe one; slice it on the device; print it on your Klipper printer at home or away; and keep a record of every version.
 
-> **Status: planning, no code yet.** Working name. Built first for one Creality Ender 3 Pro running Klipper.
+> **Status (2026-12-10): early.** The Printer tab (status and controls, tried on the real printer) and the Projects tab (your own model folders) work; slicing on the device comes next, through SlicerKit. Working name. Built first for one Creality Ender 3 Pro running Klipper. The whole project in one page: [Forge in one page](https://github.com/h3ckman/forge/blob/main/docs/summary.md).
 
 ## Tabs
 
