@@ -1,6 +1,6 @@
 # App Store and TestFlight: AGPL-3.0 compliance
 
-_Status: kept current; written 2026-12-10 (forge D-38, D-43, D-23, D-32). **Not legal advice.** **Decided (Alex, 2026-12-10):** the free store build ships OrcaSlicer on device now, accepting the residual risk below; our own engine, written from scratch and MPL-2.0 (D-32), becomes the store build's on-device engine once the scoreboard (D-41) says its prints are good; that removes the conflict and makes a paid store build possible._
+_Status: kept current; written 2026-12-10 (forge D-38, D-43, D-23, D-32). **Not legal advice.** **Decided (Alex, 2026-12-10):** the free store build ships OrcaSlicer on device now, accepting the residual risk below; our own engine, written from scratch and MPL-2.0 (D-32), becomes the store build's on-device engine once the scoreboard (D-41) says its prints are good; that removes the conflict and makes a paid store build possible. Work: [forge-ios#8](https://github.com/h3ckman/forge-ios/issues/8)._
 
 ## Why this note exists
 The app is AGPL-3.0 because it links OrcaSlicer's engine (libslic3r) through SlicerKit's engine package (D-23). The plan (D-43) is a public TestFlight beta first, then a free App Store release with Orca on the device, as OrcaPad and PalmSlice do. This page says what we do to comply, what risk remains even so, and what happens if a listing is pulled.
