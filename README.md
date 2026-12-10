@@ -15,7 +15,7 @@ The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a mode
 | Projects | Your projects folder in iCloud Drive: iterations, slices, print records |
 | Printer | Live status, webcam, controls, tunes, files |
 
-**Use as much or as little as you want.** Each tab works on its own: only browse models, only scan, only slice, only control the printer, or any mix. No printer is needed to start, and any Klipper + Moonraker printer works, however it was set up.
+**Use as much or as little as you want.** Each tab works on its own: only browse models, only scan, only slice, only control the printer, or any mix. No printer is needed to start: any printer can take G-code exported to Files or an SD card, and printers on the network connect through Moonraker (any Klipper printer, however it was set up) or OctoPrint.
 
 ## How the repos fit
 
@@ -30,7 +30,7 @@ This app depends on tagged releases of SlicerKit through Swift Package Manager; 
 ## Requirements (planned)
 - Xcode 27, iOS 27; iPhone and iPad designed together
 - Full features on A17 Pro / M1 and later
-- A printer running Klipper and Moonraker (`forge/infra/pi` sets one up on a Raspberry Pi)
+- For printer control: a printer running Klipper and Moonraker (`forge/infra/pi` sets one up on a Raspberry Pi) or OctoPrint; any other printer takes exported G-code
 
 ## License
 [AGPL-3.0](LICENSE): the app links slicing engines built on libslic3r. The packages that may be used outside the app (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`) are MPL-2.0, each with its own `LICENSE` ([`Packages/README.md`](Packages/README.md)). The Forge name and logo aren't licensed. Details: D-23 in `forge/docs/decisions/`.

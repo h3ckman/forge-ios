@@ -61,7 +61,7 @@ extension PrinterError: LocalizedError {
         case .timeout(let method): "The printer didn't answer \(method) in time."
         case .rpc(let code, let message): "Printer host error \(code): \(message)"
         case .unauthorized(let message): "Not authorized: \(message)"
-        case .http(let status, let message): "HTTP \(status): \(message)"
+        case .http(let status, let message): message.isEmpty ? "The host answered HTTP \(status)." : "HTTP \(status): \(message)"
         case .checksumMismatch(let message): "Upload checksum didn't match: \(message)"
         case .decoding(let message): "Unexpected reply: \(message)"
         case .transport(let message): "Connection error: \(message)"

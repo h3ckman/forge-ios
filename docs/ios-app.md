@@ -77,7 +77,9 @@ Material · supports (avoid/allow) · max print time · split into parts allowed
 - Project detail: iteration timeline (v001, v002…) with thumbnails; per iteration: model, parameters, slices (profile, estimates, hardware snapshot), print records (outcome, photos, notes, rating).
 - Actions: Slice · Duplicate & tweak · Compare iterations (params diff, estimates, photos) · Export (STL/3MF/G-code/SCAD) · Open in AR at 1:1 · Reveal captures.
 
-## Printer tab (Moonraker)
+## Printer tab (by capability, D-39)
+The tab asks the connection for capabilities, never for its connector: each section below appears only when its capability is there (temperatures need heaters in the snapshot and `TemperatureControlling` to edit them, job controls need `JobControlling`, the E-stop needs `EmergencyStopping`), down to export only, which is what the tab shows with no printer set up. *Send G-code* is always there: share it, save it to Files or an SD card in a USB-C reader (the Export connector), or upload it to a printer that takes files. The Moonraker column below is the richest case; `Packages/PrinterKit/Sources/PrinterKit/*/README.md` maps each connector.
+
 | Section | Contents | Moonraker |
 |---|---|---|
 | Status card | State, file, progress, ETA, layer, Z, temps (actual/target) with sparkline | `printer.objects.subscribe`: `print_stats`, `display_status`, `virtual_sdcard`, `toolhead`, `extruder`, `heater_bed` `exclude_object`; layers need the slicer's `SET_PRINT_STATS_INFO`; ETA is computed in the app (Moonraker sends none); sparklines from `server.temperature_store` |
@@ -103,7 +105,7 @@ Material · supports (avoid/allow) · max print time · split into parts allowed
 ## Package layout
 Boundaries and the dependency graph: `../forge/docs/architecture.md` › *Package boundaries*. **Portable** = Foundation only, built on Linux in CI (D-29). All of them live in `Packages/` for now (D-35); licenses per D-23.
 - `ForgeCore` (portable): domain models, units, errors, logging, flows (slicing and preflight state machines).
-- `PrinterKit` (portable): `PrinterHost` protocol, `MoonrakerHost` (JSON-RPC client, subscriptions, uploads, webcams), `OctoPrintHost` only if needed. **MPL-2.0** (D-23); its own public library later (D-35).
+- `PrinterKit` (portable): printers through connectors with capabilities (D-39). `PrinterConnection` (connect, state, a `PrinterSnapshot` stream, `capabilities`, identity) plus capability protocols (`FileUploading`, `JobControlling`, `EmergencyStopping` (immediate only), `TemperatureControlling`, `MotionControlling`, `GCodeConsole`, `MacroRunning`, `Webcams`, `ExcludingObjects`, `MaterialSystem`, `JobHistory`); connectors `MoonrakerConnection`, `OctoPrintConnection` (with `OctoPrintAppKeys`), `ExportConnection`; `PrinterKitConformance`, the recorded-session kit. Klipper's object names stay inside the Moonraker connector. **MPL-2.0** (D-23); its own public library later (D-35).
 - `ProjectFormat` (portable): folder layout, `forge.json` (including model source, author, and license, D-33), `slice.json`/`hardware.md` models and writers, G-code header parsing; schemas in `spec/`. **MPL-2.0** (D-23).
 - `ForgeTokens` (portable): design-token values generated from `design/tokens/`; `ForgeUI` maps them to SwiftUI.
 - External, at published versions (D-31): **SlicerKit** (engine-neutral API: `SlicingEngine`, `SlicingSession`, common settings, settings schema; `GCodeKit` parses G-code and `GCodeKitUI` provides `GCodePreview`; MPL-2.0) and the **engine packages** `SlicerKitOrca` (and `SlicerKitPrusa` after G2), each with a prebuilt binary, **AGPL-3.0**. Only the app target imports the engine packages; Forge wraps the session in a small seam so tests use a fake engine.
@@ -139,7 +141,7 @@ SwiftUI · Observation · SwiftData (index) · Swift Concurrency · URLSession +
 
 ## Testing
 - Swift Testing for units (G-code layer parser, unit conversion, parameter schema → controls, folder writers).
-- `MoonrakerHost` through PrinterKit's mock `Transport` and its JSON fixtures (`Packages/PrinterKit/Tests`), plus `pk-probe` against a real printer (read-only); real-printer checks only for non-motion calls unless Alex is present.
+- Every connector passes `PrinterKitConformance` on its recorded sessions (plain JSON in `Packages/PrinterKit/Tests/PrinterKitTests/Sessions/<connector>/`), plus its own tests through the mock `Transport` and `HTTPClient`; `pk-probe` against a real printer (read-only, `--connector moonraker|octoprint`); real-printer checks only for non-motion calls unless Alex is present.
 - Slicing: correctness lives in the engine packages' own tests (golden G-code vs each desktop slicer of the same version, plus SlicerKit's conformance kit); Forge uses a fake engine and keeps one smoke test with each real engine.
 - Layout: previews and snapshot tests at every layout class; UI tests on an iPhone and an iPad simulator.
 - Capture: USDZ fixtures (20 mm cube, 30 mm d20) for conversion and scale.

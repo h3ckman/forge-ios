@@ -530,7 +530,8 @@ public actor MoonrakerConnection: PrinterConnection, FileUploading, JobControlli
         if let json = try? JSONValue(parsing: body), let message = json["error"]?["message"]?.stringValue {
             return message
         }
-        return String(decoding: body.prefix(500), as: UTF8.self)
+        let text = String(decoding: body.prefix(500), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.hasPrefix("<") ? "" : text
     }
 
     /// One G-code word: no whitespace, no comment characters.

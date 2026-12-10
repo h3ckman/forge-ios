@@ -390,7 +390,9 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
         if let json = try? JSONValue(parsing: body), let message = json["error"]?.stringValue {
             return message
         }
-        return String(decoding: body.prefix(500), as: UTF8.self)
+        let text = String(decoding: body.prefix(500), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        // A web server's HTML error page says nothing the status doesn't.
+        return text.hasPrefix("<") ? "" : text
     }
 
     static func encode(_ value: JSONValue) throws -> String {

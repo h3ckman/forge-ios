@@ -1,53 +1,43 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import UniformTypeIdentifiers
 import ForgeUI
 import PrinterKit
 
-/// The Printer tab (forge-ios#4). The layout follows the printer's state rather than a card
-/// wall: what matters now comes first (forge docs/research/ux-landscape.md › Printer tab).
+/// The Printer tab (forge-ios#4, #9). The layout follows the printer's state rather than a
+/// card wall: what matters now comes first (forge docs/research/ux-landscape.md › Printer
+/// tab). Each section appears only when the connection has the capability behind it
+/// (forge D-39), down to export only, which works with no printer set up at all.
 struct PrinterView: View {
-    @AppStorage("printer.url") private var printerURL = ""
+    @AppStorage(PrinterSetup.kindKey) private var kind = ""
+    @AppStorage(PrinterSetup.addressKey) private var address = ""
     @State private var store = PrinterStore()
 
-    var body: some View {
-        content
-            // Here, not on the dashboard: the dashboard replaces the empty state when the
-            // address is saved, and the connection must not depend on which one is showing.
-            .task(id: printerURL) {
-                if printerURL.isEmpty { await store.disconnect() } else { store.connect(to: printerURL) }
-            }
-    }
+    /// No printer set up means export only: G-code can still go to Files, an SD card, or
+    /// the share sheet (D-36).
+    private var setup: PrinterSetup { PrinterSetup(kind: kind, address: address) ?? PrinterSetup(kind: .export, address: "") }
 
-    @ViewBuilder private var content: some View {
-        if printerURL.isEmpty {
-            ContentUnavailableView {
-                Label("Connect a printer", systemImage: "printer")
-            } description: {
-                Text("Any Klipper printer with Moonraker, for example forge-pi.local.")
-            } actions: {
-                NavigationLink("Connect") { PrinterConnectionForm() }
-                    .buttonStyle(.borderedProminent)
-            }
-        } else {
-            PrinterDashboard(store: store)
-        }
+    var body: some View {
+        PrinterDashboard(store: store)
+            // Here, not on the dashboard: the connection must not depend on which card shows.
+            .task(id: setup) { store.connect(to: setup) }
     }
 }
 
-private struct PrinterDashboard: View {
+struct PrinterDashboard: View {
     let store: PrinterStore
     @Environment(\.workspaceLayout) private var layout
-    @State private var editing: PrinterStore.HeaterID?
+    @State private var editing: Heater?
     @State private var confirmingCancel = false
 
     var body: some View {
         ScrollView {
             if layout == .compact {
-                VStack(spacing: 12) { status; job; temperatures; controls }
+                VStack(spacing: 12) { status; job; temperatures; controls; send }
                     .padding()
             } else {
                 HStack(alignment: .top, spacing: 16) {
-                    VStack(spacing: 12) { status; job }
+                    VStack(spacing: 12) { status; job; send }
                     VStack(spacing: 12) { temperatures; controls }
                 }
                 .padding()
@@ -55,14 +45,17 @@ private struct PrinterDashboard: View {
         }
         .background(Color(.systemGroupedBackground))
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                HoldToStopButton { Task { await store.emergencyStop() } }
-                    .disabled(store.link != .connected)
+            // Only where the stop is immediate (EmergencyStopping); never a queued M112.
+            if store.can(.emergencyStopping) {
+                ToolbarItem(placement: .topBarLeading) {
+                    HoldToStopButton { Task { await store.emergencyStop() } }
+                        .disabled(store.link != .connected)
+                }
             }
         }
         .sheet(item: $editing) { heater in
-            TemperatureSheet(heater: heater, current: target(of: heater)) { value in
-                Task { await store.setTarget(heater, celsius: value) }
+            TemperatureSheet(heater: heater, title: heaterTitle(heater)) { value in
+                Task { await store.setTarget(heater.id, celsius: value) }
             }
             .presentationDetents([.medium])
         }
@@ -70,7 +63,7 @@ private struct PrinterDashboard: View {
             Button("Cancel print", role: .destructive) { Task { await store.cancel() } }
             Button("Keep printing", role: .cancel) {}
         } message: {
-            Text("\(store.state.print.filename ?? "The current file") at \(percent(store.progress)). This can't be undone.")
+            Text("\(store.snapshot.job?.file ?? "The current file") at \(percent(store.progress)). This can't be undone.")
         }
     }
 
@@ -84,16 +77,22 @@ private struct PrinterDashboard: View {
                 Spacer()
                 Text(linkText).font(.caption).foregroundStyle(.secondary)
             }
+            if store.isExportOnly {
+                Text("No printer connected. Save G-code to Files or an SD card, or share it, and start it on the printer.")
+                    .font(.callout).foregroundStyle(.secondary)
+                NavigationLink("Set up a printer") { PrinterConnectionForm() }
+                    .buttonStyle(.bordered)
+            }
             if case .failed = store.link {
                 Button("Try again", systemImage: "arrow.clockwise") { store.retry() }
                     .buttonStyle(.bordered)
             }
-            if let message = klippyMessage {
+            if let message = firmwareMessage {
                 Text(message).font(.callout).foregroundStyle(.secondary)
-                if store.state.klippy.state == .shutdown || store.state.klippy.state == .error {
-                    Button("Restart firmware") { Task { await store.firmwareRestart() } }
-                        .buttonStyle(.bordered)
-                }
+            }
+            if let action = store.recoveryAction {
+                Button(recoveryTitle(action)) { Task { await store.recover(action) } }
+                    .buttonStyle(.bordered)
             }
             if let error = store.lastError {
                 Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
@@ -102,46 +101,53 @@ private struct PrinterDashboard: View {
     }
 
     @ViewBuilder private var job: some View {
-        let p = store.state.print
-        if store.hasJob || p.state == .complete {
-            Card {
-                Text(p.filename ?? "Untitled").font(.headline).lineLimit(2)
-                ProgressView(value: store.progress ?? (p.state == .complete ? 1 : 0))
-                HStack {
-                    Text(percent(store.progress ?? (p.state == .complete ? 1 : 0))).monospacedDigit()
-                    Spacer()
-                    if let left = store.timeLeft {
-                        VStack(alignment: .trailing) {
-                            Text("\(Duration.seconds(left).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))) left")
-                            Text("done ~\(Date.now.addingTimeInterval(left).formatted(date: .omitted, time: .shortened)) · from file progress")
-                                .font(.caption).foregroundStyle(.secondary)
+        if let job = store.snapshot.job {
+            if store.hasJob || job.state == .complete {
+                Card {
+                    Text(job.file ?? "Untitled").font(.headline).lineLimit(2)
+                    let shown = store.progress ?? (job.state == .complete ? 1 : 0)
+                    ProgressView(value: shown)
+                    HStack {
+                        Text(percent(shown)).monospacedDigit()
+                        Spacer()
+                        if let left = store.timeLeft {
+                            VStack(alignment: .trailing) {
+                                Text("\(Duration.seconds(left).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))) left")
+                                let done = Date.now.addingTimeInterval(left).formatted(date: .omitted, time: .shortened)
+                                Text(store.isTimeLeftEstimated ? "done ~\(done) · from file progress" : "done ~\(done) · printer's estimate")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
+                    if let layer = job.layer, let total = job.layerCount {
+                        Text("Layer \(layer) of \(total)").font(.callout).foregroundStyle(.secondary)
+                    }
                 }
-                if let layer = p.currentLayer, let total = p.totalLayers {
-                    Text("Layer \(layer) of \(total)").font(.callout).foregroundStyle(.secondary)
+            } else if store.link == .connected, store.snapshot.firmware.isReady {
+                Card {
+                    Text("Ready").font(.headline)
+                    Text("Send G-code below; starting prints comes with the files list and its preflight.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
-            }
-        } else if store.link == .connected {
-            Card {
-                Text("Ready").font(.headline)
-                Text("Start prints from Files or a project; Print again comes with the files list.")
-                    .font(.callout).foregroundStyle(.secondary)
             }
         }
     }
 
-    private var temperatures: some View {
-        Card {
-            Text("Temperatures").font(.headline)
-            heaterRow("Hotend", heater: store.state.extruder, id: .extruder)
-            Divider()
-            heaterRow("Bed", heater: store.state.heaterBed, id: .bed)
+    @ViewBuilder private var temperatures: some View {
+        let heaters = store.snapshot.heaters
+        if !heaters.isEmpty {
+            Card {
+                Text("Temperatures").font(.headline)
+                ForEach(Array(heaters.enumerated()), id: \.element.id) { index, heater in
+                    if index > 0 { Divider() }
+                    heaterRow(heater)
+                }
+            }
         }
     }
 
     @ViewBuilder private var controls: some View {
-        if store.hasJob {
+        if store.hasJob, store.can(.jobControlling) {
             Card {
                 HStack {
                     if store.isPaused {
@@ -159,34 +165,51 @@ private struct PrinterDashboard: View {
         }
     }
 
-    private func heaterRow(_ name: String, heater: Heater, id: PrinterStore.HeaterID) -> some View {
-        Button { editing = id } label: {
+    private var send: some View {
+        SendGCodeCard(store: store)
+    }
+
+    private func heaterRow(_ heater: Heater) -> some View {
+        let editable = store.can(.temperatureControlling)
+        return Button { editing = heater } label: {
             HStack {
-                Text(name)
+                Text(heaterTitle(heater))
                 Spacer()
-                Text(celsius(heater.temperature)).monospacedDigit()
+                Text(celsius(heater.actual)).monospacedDigit()
                 Text("/ \(heater.target.map { $0 > 0 ? celsius($0) : "off" } ?? "–")")
                     .foregroundStyle(.secondary).monospacedDigit()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                if editable {
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(store.link != .connected)
-        .accessibilityHint("Set the \(name.lowercased()) temperature")
+        .disabled(store.link != .connected || !editable)
+        .accessibilityHint(editable ? "Set the \(heaterTitle(heater).lowercased()) temperature" : "")
+    }
+
+    private func heaterTitle(_ heater: Heater) -> String {
+        let nozzles = store.snapshot.heaters.filter { if case .nozzle = $0.role { true } else { false } }.count
+        switch heater.role {
+        case .nozzle(let n): return nozzles > 1 ? "Hotend \(n + 1)" : "Hotend"
+        case .bed: return "Bed"
+        case .chamber: return "Chamber"
+        case .other(let name): return name.replacingOccurrences(of: "_", with: " ").capitalized
+        }
     }
 
     // MARK: Text
 
     private var stateTitle: String {
-        switch store.state.klippy.state {
-        case .shutdown: return "Shut down"
-        case .error: return "Klipper error"
-        case .startup: return "Starting up"
-        case .disconnected: return "Klipper disconnected"
-        default: break
+        if store.isExportOnly { return "Export only" }
+        switch store.snapshot.firmware {
+        case .halted: return "Halted"
+        case .starting: return "Starting up"
+        case .disconnected: return "Firmware offline"
+        case .ready, .unknown: break
         }
-        switch store.state.print.state {
+        switch store.snapshot.job?.state {
         case .printing: return "Printing"
         case .paused: return "Paused"
         case .complete: return "Finished"
@@ -198,12 +221,13 @@ private struct PrinterDashboard: View {
 
     private var stateColor: Color {
         if store.link != .connected { return .gray }
-        switch store.state.klippy.state {
-        case .shutdown, .error: return .red
-        case .ready: break
+        if store.isExportOnly { return .secondary }
+        switch store.snapshot.firmware {
+        case .halted: return .red
+        case .ready, .unknown: break
         default: return .orange
         }
-        switch store.state.print.state {
+        switch store.snapshot.job?.state {
         case .printing: return .blue
         case .paused: return .orange
         case .error: return .red
@@ -221,34 +245,158 @@ private struct PrinterDashboard: View {
         }
     }
 
-    private var klippyMessage: String? {
+    private var firmwareMessage: String? {
         if case .failed(let why) = store.link { return why }
-        guard let s = store.state.klippy.state, s != .ready else { return nil }
-        return store.state.klippy.message
+        return store.snapshot.firmware.message
+    }
+
+    private func recoveryTitle(_ action: RecoveryAction) -> String {
+        switch action {
+        case .firmwareRestart: "Restart firmware"
+        case .hostRestart: "Restart host"
+        }
     }
 
     private func celsius(_ v: Double?) -> String { v.map { "\(Int($0.rounded()))°" } ?? "–" }
     private func percent(_ v: Double?) -> String { (v ?? 0).formatted(.percent.precision(.fractionLength(0))) }
-    private func target(of id: PrinterStore.HeaterID) -> Double {
-        (id == .extruder ? store.state.extruder.target : store.state.heaterBed.target) ?? 0
-    }
 }
 
-extension PrinterStore.HeaterID: Identifiable {
-    var id: String { rawValue }
-    var title: String { self == .extruder ? "Hotend" : "Bed" }
-    /// Presets from Alex's tuned profiles (PLA+ first layer 205/65; PETG 235/80).
-    var presets: [(String, Double)] { self == .extruder ? [("Off", 0), ("PLA+", 205), ("PETG", 235)] : [("Off", 0), ("PLA+", 65), ("PETG", 80)] }
-    var maximum: Double { self == .extruder ? 270 : 120 }
+/// Send G-code anywhere: share it (AirDrop, Messages…), save it to Files or an SD card in a
+/// USB-C reader (the Export connector, tier 0), or upload it to the connected printer when
+/// it takes files. Uploading never starts a print here (D-17).
+private struct SendGCodeCard: View {
+    let store: PrinterStore
+    private enum Picking { case gcode, folder }
+    @State private var picking: Picking?
+    @State private var staged: URL?
+    @State private var data: Data?
+    @State private var status: String?
+    @State private var working = false
+
+    private static let gcodeTypes: [UTType] = ["gcode", "bgcode", "gco"].compactMap { UTType(filenameExtension: $0, conformingTo: .data) }
+
+    var body: some View {
+        Card {
+            Text("Send G-code").font(.headline)
+            if let staged {
+                Label(staged.lastPathComponent, systemImage: "doc").lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack { actions }
+                    VStack(alignment: .leading) { actions }
+                }
+            } else {
+                Text(canSendToPrinter
+                     ? "Share a G-code file, save it to Files or an SD card, or send it to the printer."
+                     : "Share a G-code file, or save it to Files or an SD card in a USB-C reader.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Button(staged == nil ? "Choose G-code…" : "Choose another…", systemImage: "doc.badge.plus") { picking = .gcode }
+                .buttonStyle(.bordered)
+            if let status {
+                Text(status).font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .disabled(working)
+        .fileImporter(
+            isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
+            allowedContentTypes: picking == .folder ? [.folder] : Self.gcodeTypes
+        ) { result in
+            let mode = picking
+            picking = nil
+            guard case .success(let url) = result else { return }
+            Task { mode == .folder ? await save(to: url) : await stage(url) }
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        if let staged {
+            ShareLink(item: staged) { Label("Share", systemImage: "square.and.arrow.up") }
+                .buttonStyle(.bordered)
+        }
+        Button("Save to Files or SD card…", systemImage: "sdcard") { picking = .folder }
+            .buttonStyle(.bordered)
+        if canSendToPrinter {
+            Button("Send to printer", systemImage: "printer") { Task { await sendToPrinter() } }
+                .buttonStyle(.borderedProminent)
+                .disabled(store.link != .connected)
+        }
+    }
+
+    private var canSendToPrinter: Bool { store.can(.fileUploading) && !store.isExportOnly }
+
+    /// Copies the picked file into the staging folder, so it can be shared and resent.
+    private func stage(_ url: URL) async {
+        working = true
+        defer { working = false }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let bytes = try Data(contentsOf: url)
+            let folder = ExportStaging.folder
+            for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+                try? FileManager.default.removeItem(at: old)   // our own staging copies only
+            }
+            let result = try await ExportConnection(folder: folder).upload(bytes, filename: url.lastPathComponent)
+            staged = folder.appendingPathComponent(result.file.path)
+            data = bytes
+            status = nil
+        } catch {
+            status = error.localizedDescription
+        }
+    }
+
+    /// The Export connector, writing into the picked folder (Files, an SD card).
+    private func save(to folder: URL) async {
+        guard let data, let staged else { return }
+        working = true
+        defer { working = false }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        do {
+            let export = ExportConnection(folder: folder)
+            try await export.connect()
+            let result = try await export.upload(data, filename: staged.lastPathComponent)
+            status = "Saved as \(result.file.path) in \(folder.lastPathComponent)."
+        } catch {
+            status = error.localizedDescription
+        }
+    }
+
+    private func sendToPrinter() async {
+        guard let data, let staged else { return }
+        working = true
+        defer { working = false }
+        if let result = await store.send(data, filename: staged.lastPathComponent) {
+            status = "On the printer as \(result.file.path). Start it from the printer or the files list."
+        }
+    }
 }
 
 /// Set a heater by keypad and presets: no free slider (UX review).
 private struct TemperatureSheet: View {
-    let heater: PrinterStore.HeaterID
-    let current: Double
+    let heater: Heater
+    let title: String
     let apply: (Double) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+
+    /// Presets from Alex's tuned profiles (PLA+ first layer 205/65; PETG 235/80).
+    private var presets: [(String, Double)] {
+        switch heater.role {
+        case .nozzle: [("Off", 0), ("PLA+", 205), ("PETG", 235)]
+        case .bed: [("Off", 0), ("PLA+", 65), ("PETG", 80)]
+        case .chamber, .other: [("Off", 0)]
+        }
+    }
+
+    private var maximum: Double {
+        switch heater.role {
+        case .nozzle: 270
+        case .bed: 120
+        case .chamber: 70
+        case .other: 120
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -256,18 +404,18 @@ private struct TemperatureSheet: View {
                 Section {
                     TextField("°C", text: $text).keyboardType(.numberPad).font(.title2.monospacedDigit())
                 } footer: {
-                    Text("0 turns it off. Up to \(Int(heater.maximum))°C.")
+                    Text("0 turns it off. Up to \(Int(maximum))°C.")
                 }
                 Section("Presets") {
                     HStack {
-                        ForEach(heater.presets, id: \.0) { name, value in
+                        ForEach(presets, id: \.0) { name, value in
                             Button("\(name)\(value > 0 ? " \(Int(value))°" : "")") { set(value) }
                                 .buttonStyle(.bordered)
                         }
                     }
                 }
             }
-            .navigationTitle(heater.title)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -275,12 +423,12 @@ private struct TemperatureSheet: View {
                     Button("Set") { if let v = Double(text) { set(v) } }.disabled(Double(text) == nil)
                 }
             }
-            .onAppear { text = current > 0 ? String(Int(current)) : "" }
+            .onAppear { text = (heater.target ?? 0) > 0 ? String(Int(heater.target ?? 0)) : "" }
         }
     }
 
     private func set(_ value: Double) {
-        apply(min(max(0, value), heater.maximum))
+        apply(min(max(0, value), maximum))
         dismiss()
     }
 }

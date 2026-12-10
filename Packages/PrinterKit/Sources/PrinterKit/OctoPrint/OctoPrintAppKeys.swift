@@ -29,13 +29,15 @@ public struct OctoPrintAppKeys: Sendable {
         self.requestTimeout = requestTimeout
     }
 
-    /// `GET /plugin/appkeys/probe`: 204 when the plugin is there (404 means: ask for
-    /// a key by hand).
+    /// `GET /plugin/appkeys/probe`: 204 when the plugin is there. False when it
+    /// isn't (ask for a key by hand) or the host isn't OctoPrint.
     public func isAvailable() async throws -> Bool {
         let response = try await send("GET", "/plugin/appkeys/probe")
         switch response.status {
         case 200..<300: return true
-        case 404: return false
+        // 404 is OctoPrint without the plugin; other 4xx (an nginx 405 page) is
+        // something that isn't OctoPrint at all.
+        case 400..<500 where response.status != 401 && response.status != 403: return false
         default: throw PrinterError.fromHTTP(status: response.status, message: OctoPrintConnection.errorMessage(from: response.body))
         }
     }

@@ -210,6 +210,10 @@ struct OctoPrintTests {
         ])
         let appKeys = OctoPrintAppKeys(endpoint: endpoint, http: http)
         #expect(try await appKeys.isAvailable() == false)
+        // Something that isn't OctoPrint (a web server's 405 page) isn't available either.
+        let nginx = ScriptedHTTPClient(["GET /plugin/appkeys/probe": [HTTPResponse(status: 405, body: Data("<html><title>405 Not Allowed</title></html>".utf8))]])
+        #expect(try await OctoPrintAppKeys(endpoint: endpoint, http: nginx).isAvailable() == false)
+        #expect(PrinterError.fromHTTP(status: 500, message: OctoPrintConnection.errorMessage(from: Data("<html>oops</html>".utf8))).localizedDescription == "The host answered HTTP 500.")
         await #expect(throws: PrinterError.self) { try await appKeys.authorize(app: "Forge", pollInterval: .milliseconds(5)) }
     }
 }

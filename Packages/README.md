@@ -1,11 +1,11 @@
 # Packages
 
-The app's Swift packages (D-35). They all start here; a package moves out (to `forge`, or its own repo) when a second app needs it, with its history. Built so far: `PrinterKit` ([forge-ios#3](https://github.com/h3ckman/forge-ios/issues/3)), `ProjectFormat` and `ProjectStore` ([forge-ios#5](https://github.com/h3ckman/forge-ios/issues/5)), and `ForgeUI`'s layout helper; the others are placeholders holding only their license.
+The app's Swift packages (D-35). They all start here; a package moves out (to `forge`, or its own repo) when a second app needs it, with its history. Built so far: `PrinterKit` ([forge-ios#3](https://github.com/h3ckman/forge-ios/issues/3); connectors [#9](https://github.com/h3ckman/forge-ios/issues/9), [#10](https://github.com/h3ckman/forge-ios/issues/10)), `ProjectFormat` and `ProjectStore` ([forge-ios#5](https://github.com/h3ckman/forge-ios/issues/5)), and `ForgeUI`'s layout helper; the others are placeholders holding only their license.
 
 | Package | Kind | License | What it is |
 |---|---|---|---|
 | `ForgeCore` | Portable | MPL-2.0 | Domain models, units, errors, flows (slicing and preflight state machines) |
-| `PrinterKit` | Portable | MPL-2.0 | `PrinterHost` and the Moonraker client (JSON-RPC over WebSocket, merged live state, reconnect, uploads with checksum, print control), plus `pk-probe`, a read-only command-line check against a real printer. iOS 17 / macOS 14 and later. Its own public library once its API settles (D-35) |
+| `PrinterKit` | Portable | MPL-2.0 | Printers through connectors with capabilities (forge D-39): the `PrinterConnection` core, capability protocols, and a neutral `PrinterSnapshot`; connectors for Moonraker (Klipper), OctoPrint, and Export (Files, SD card, share sheet); `PrinterKitConformance`, the recorded-session kit every connector passes; and `pk-probe`, a read-only command-line check against a real printer. iOS 17 / macOS 14 and later. Its own public library once a second connector passes the kit and the API settles (D-35) |
 | `ProjectFormat` | Portable | MPL-2.0 | Project folders: `ProjectScanner` infers groups, projects, and Unsorted from any folder without changing it (forge D-12 rev 5). Later: `forge.json`, `slice.json`. G-code headers come from SlicerKit's GCodeKit |
 | `ForgeTokens` | Portable | MPL-2.0 | Design-token values generated from `design/tokens/` |
 | `CaptureKit` | Apple-only | MPL-2.0 | Object Capture flows, turntable capture, USDZ → STL, scale tools |
