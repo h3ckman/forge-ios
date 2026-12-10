@@ -1,0 +1,143 @@
+# iOS app spec
+
+_Target: iOS 27 on iPhone 18 Pro and iPad (designed together, D-25), Xcode 27, Swift 6. Status: proposed, revision 8 (Discover tab, D-33; Moonraker, on-device slicing with a choice of slicer, on-device design, projects in iCloud Drive, adaptive layouts in `../forge/docs/ui-design.md`, portable packages for later platforms in `../forge/docs/platforms.md`)._
+
+## Navigation
+Tabs, Settings, the current-print accessory, and Discover's screens: [`app-structure.md`](app-structure.md). Deep links: `forge://printer`, `forge://project/<slug>`, `forge://slice/<path>`.
+
+## First run: pick what you want (D-36)
+Nothing is required up front. The first screen asks what you'd like to do (Find a model · Scan something · Slice a file · Connect a printer · Set up everything) and goes straight there. Each step below happens the first time a feature needs it (the Printer tab offers "Connect a printer"; saving a project asks for a folder; slicing asks for a printer profile, which can be a generic one with no printer connected) and every step can be skipped and done later from Settings. "Set up everything" runs them in order:
+
+1. **Welcome**: what each part needs (printer control: any Klipper + Moonraker; away from home: Tailscale).
+2. **Find the printer**: `forge-pi.local` / Tailscale name / manual URL. Probe `server.info` (shows Klipper state and API version).
+3. **Authorize**: Moonraker API key (paste or scan a QR code; Moonraker ships a script to fetch it) or JWT login if Moonraker users are enabled. Stored in the Keychain.
+4. **Confirm hardware**: Ender 3 Pro, V1.1.5 board on Klipper, 0.4 mm nozzle, all-metal hotend, Bowden + Capricorn, metal extruder, glass bed, PLA+.
+5. **Profiles**: pick the default machine/process/filament profiles (bundled from `profiles/`).
+6. **Storage**: choose the projects folder: your existing *iCloud Drive › Documents › Interests › 3d Printing* (adopted in place, nothing moved), the app's own *iCloud Drive › Forge*, or *On My iPhone*.
+7. **Pair the hub** (once Phase 3 exists): scan the QR code from `forge-hub pair`.
+8. **Notifications**: alerts + Live Activities.
+9. **Optional calibration**: print a clearance-coupon fit test (like the turntable's 0.15–0.40 mm posts) and record the best fit per material. This becomes the default tolerance for designed parts.
+
+
+## Create tab
+
+### Import file
+Share sheet / Files / AirDrop: STL, 3MF, OBJ, SCAD, G-code. Creates a project (or a new iteration of an existing one) in ProjectStore, then opens **Slice**.
+
+### Slice (on device, via SlicerKit)
+Happens in the Workspace: on iPad the plate, settings, and results sit side by side; on iPhone the canvas fills the screen and settings live in a bottom sheet.
+1. **Plate**: SceneKit/RealityKit view of the 235×235 bed and build volume; move, rotate, scale; Lay Flat (pick a face); center; drop to bed; fit warning if outside the volume; overhang tint.
+2. **Slicer and profiles**: the slicer (OrcaSlicer; PrusaSlicer after G2; default from Settings), machine (Ender 3 Pro), process (e.g., 0.12 Detail, 0.20 Standard), filament (PLA+…). Common settings inline, the same for every slicer: layer height, walls, infill %, supports (off/auto/tree), brim/skirt, seam, temperatures. **All settings** below, rendered from the slicer's own schema (groups, labels, limits, search). Switching slicers carries the plate and common settings over and shows what didn't carry (`../forge/docs/ui-design.md`).
+3. **Slice**: a memory check first for big plates (SlicerKit `estimate()`); progress with stage text ("Slicing layers → Generating supports → Writing G-code"); cancel anytime; leaving the app keeps it going (system progress via `BGContinuedProcessingTask`, a notification when done).
+4. **Result**: time, grams/meters, layers, warnings, and which slicer made it; thumbnail; **G-code preview** with a layer scrubber (color by feature type, the same colors for every slicer). On iPad, **Compare** puts two slices side by side with linked cameras and scrubbers, including the same plate in two slicers.
+5. **Print**: preflight sheet (D-17) → upload with checksum + `print=true` → Printer tab. "Save only" uploads without starting.
+6. **Provenance**: writes `slices/<timestamp>_<engine>-<version>_<process>_<filament>/` with `model.gcode`, `slice.json`, and `hardware.md` into the iteration.
+
+Object labels are on (Klipper's exclude-object can cancel one failed part); thumbnails are embedded (Fluidd and Mobileraker show them).
+
+### Scan (guided Object Capture)
+1. **Tips sheet**: diffuse light, plain contrasting background, matte/textured surface (painter's tape, chalk, or developer spray on shiny/plain parts), fixed zoom.
+2. **Pick a goal**: *Quick* (on-device model now) or *Detailed* (phone captures, Mac reconstructs at `.raw`/`.full`). See `../forge/docs/scanning.md`.
+3. **Capture**: `ObjectCaptureView` + `ObjectCaptureSession` (check `isSupported`); bounding box → orbit passes → flip prompt. Detailed mode turns on over-capture and a checkpoint directory.
+4. **Coverage check**: on-device `.reduced` reconstruction; preview with a bounding-box readout in mm.
+5. **Save** the capture folder to `captures/<timestamp>/` in the project. Detailed mode adds a `request.json` for the Mac helper, which picks the capture up through iCloud; the app shows "Waiting for Mac…" until `model_raw.usdz` appears next to it (push when ready).
+6. **Scale check**: measure one feature with calipers → compare → offer a scale fix.
+7. **Convert & repair**: ModelIO → STL (×1000, Y-up → Z-up) → repair on device (watertight, floor removal, decimate to the triangle budget; the hub's `/v1/repair` only for meshes too big or broken for the device) → new iteration.
+8. **Next**: Slice & print · Design something for it (scan-to-fit) · Save only.
+
+### Turntable scan
+Fixed camera on Alex's mount; AVFoundation with locked focus and exposure and fixed zoom; the app counts 24 shots per ring (one per 15° click), prompts 2–3 rings at different heights, then "lay it on its side" for the bottom. Saves to `captures/` with a `request.json` for the Mac helper. Scale: caliper value, or **scale transfer** from a quick guided LiDAR scan (Phase 4 stretch).
+
+### Describe (design request)
+Progressive form; only Tier 1 is required. **On device first (D-09):** Apple's on-device model picks a template and fills its parameters, and the geometry kernel builds the part immediately. If no template fits, the app offers the opt-in paths (Apple's Private Cloud Compute model, or Claude + OpenSCAD on the hub), which may ask up to ~3 clarifying questions and show a one-paragraph plan for approval.
+
+**Tier 1: always**
+| Field | Control | Why |
+|---|---|---|
+| What is it / what should it do? | Multiline text + dictation | Core intent |
+| Category | Picker: holder/organizer · bracket/mount · enclosure/case · adapter/spacer · replacement part · hook/clip · sign/lettering · decorative/figurine · other | Pipeline + templates |
+| Photos | `PhotosPicker` + camera, up to ~6; hint "include a ruler, coin, or calipers" | Context, scale |
+| Overall size | L × W × H (mm/in), "approximate" toggle, or "must fit within…" | Envelope; bed check |
+
+**Tier 2: functional categories**
+Critical dimensions (rows: label · value · tolerance · kind) · fits onto / holds (text + link to a scan) · fit type (press/snug/loose → clearance from calibration) · fasteners (none · M2–M5 · wood screws · magnets · heat-set inserts · snap-fit · glue) · load (light/medium/heavy) · bed face / show face.
+
+**Tier 3: optional**
+Material · supports (avoid/allow) · max print time · split into parts allowed · environment (heat, outdoor, water; food contact → warning) · style (chamfer/fillet, text) · quantity · must-have · avoid.
+
+**Helpers:** templates (box with lid, bracket, hook, cable clip, spacer, knob, bit holder, sign letter) · AR rough measure (envelopes only; calipers for fits) · on-device extraction with Foundation Models (draft field values from the description; user confirms).
+
+**Result screen** (the Workspace's Design mode): 3D model, validation checklist (fits bed, overhang %, min wall, est. time/grams), and **parameter controls** generated from the template's schema (or the OpenSCAD Customizer schema for hub designs). Template parameters rebuild on device instantly; hub designs re-render via `/v1/render` (no LLM). "Ask for a change" → revision. "Slice" → Slice flow on device.
+
+## Projects tab
+- List: groups (category folders), projects, and Unsorted; search, tags, source icon (scan/design/import/existing), last print outcome, iCloud status. Backed by the projects folder (also in Finder on the Mac).
+- Existing projects work without setup: browse, re-slice, reprint (G-code headers show time, filament, layer height). "Organize" suggests iterations for old files; nothing moves until you confirm (D-12).
+- Project detail: iteration timeline (v001, v002…) with thumbnails; per iteration: model, parameters, slices (profile, estimates, hardware snapshot), print records (outcome, photos, notes, rating).
+- Actions: Slice · Duplicate & tweak · Compare iterations (params diff, estimates, photos) · Export (STL/3MF/G-code/SCAD) · Open in AR at 1:1 · Reveal captures.
+
+## Printer tab (Moonraker)
+| Section | Contents | Moonraker |
+|---|---|---|
+| Status card | State, file, progress, ETA, layer, Z, temps (actual/target) with sparkline | `printer.objects.subscribe`: `print_stats`, `display_status`, `virtual_sdcard`, `toolhead`, `extruder`, `heater_bed` |
+| Webcam | Live view, fullscreen, snapshot to print record | `server.webcams.list` → stream/snapshot URLs |
+| Job controls | Pause · resume · cancel (confirm) · emergency stop (guarded) · exclude an object | `printer.print.*`, `printer.emergency_stop`, `EXCLUDE_OBJECT` |
+| Tune (live) | Speed % (`M220`), flow % (`M221`), fan, temps, Z adjust (`SET_GCODE_OFFSET Z_ADJUST=`), pressure advance | `printer.gcode.script` |
+| Motion | Home, jog (0.1/1/10 mm), motors off, extrude/retract (hot only) | `printer.gcode.script` |
+| Macros | Buttons for `gcode_macro` objects (grouped, favorites) | object list + `printer.gcode.script` |
+| Presets | Preheat PLA+/PETG/TPU, cooldown | gcode script |
+| Files | G-code files with thumbnails; upload; delete; print (preflight); job queue | `server.files.*`, `/server/files/upload`, `server.job_queue.*` |
+| History | Past prints, durations, outcomes | `server.history.list` |
+| Console | Send G-code; responses | `notify_gcode_response` |
+| Hardware | Current snapshot + change log (nozzle swaps, etc.) | App (`_printer/` in the projects folder) |
+| Calibration | Clearance, flow, PA, temp results per material | App (`_printer/` in the projects folder) |
+| Connection | LAN / Tailscale / offline; Klipper + Moonraker versions | `server.info`, `printer.info` |
+| Advanced | "Open Fluidd" in an in-app browser (config, updates, logs) (D-16) | Web UI |
+
+## System surfaces
+- **Live Activity** (ActivityKit + WidgetKit extension). Attributes: printer, file. ContentState: state, progress, ETA, layer/total, hotend, bed. Started locally when a print starts from the app or via push-to-start from the hub; updated by APNs from the hub (Phase 3); ends with a final state.
+- **Notifications**: done/failed/paused, filament runout, macro-triggered alerts, "Mac finished your scan". Actions: View, Pause.
+- **Widgets** (status), **Control Center** control (pause/resume), **App Intents** ("How's my print?", "Pause the printer", "Preheat for PLA+", "Reprint last" with confirmation).
+
+## Package layout
+Boundaries and the dependency graph: `../forge/docs/architecture.md` › *Package boundaries*. **Portable** = Foundation only, built on Linux in CI (D-29). The portable packages live in `forge`'s root package; the Apple-only ones in `forge-ios/Packages` (D-35).
+- `ForgeCore` (portable): domain models, units, errors, logging, flows (slicing and preflight state machines).
+- `PrinterKit` (portable): `PrinterHost` protocol, `MoonrakerHost` (JSON-RPC client, subscriptions, uploads, webcams), `OctoPrintHost` only if needed. **MIT** (D-23).
+- `ProjectFormat` (portable): folder layout, `forge.json` (including model source, author, and license, D-33), `slice.json`/`hardware.md` models and writers, G-code header parsing; schemas in `spec/`. **MIT** (D-23).
+- `ForgeTokens` (portable): design-token values generated from `design/tokens/`; `ForgeUI` maps them to SwiftUI.
+- External, at published versions (D-31): **SlicerKit** (engine-neutral API: `SlicingEngine`, `SlicingSession`, common settings, settings schema; `GCodeKit` parses G-code and `GCodeKitUI` provides `GCodePreview`; MIT proposed) and the **engine packages** `SlicerKitOrca` (and `SlicerKitPrusa` after G2), each with a prebuilt binary, **AGPL-3.0**. Only the app target imports the engine packages; Forge wraps the session in a small seam so tests use a fake engine.
+- `ForgeUI`: layout helper (compact / medium / expanded / large), generated design tokens, shared controls (`../forge/docs/ui-design.md`).
+- `ProjectStore`: root resolution (chosen folder → iCloud container → on device), file coordination, bookmarks, SwiftData index; reads and writes through `ProjectFormat`.
+- `CaptureKit`: Object Capture flows, turntable capture, USDZ → STL conversion, scale tools. **MIT** (D-23).
+- `ModelViewer`: plate editor, bed/volume overlay, overhang tint, G-code preview, AR 1:1 placement.
+- `DesignKit`: DesignRequest form, template library, on-device geometry kernel (Manifold), Foundation Models prompts and guided-generation schemas, parameter schema → controls.
+- `HubClient`: generated from `api/openapi.yaml`.
+- `LiveActivityShared`: `ActivityAttributes` shared with the widget extension.
+
+## Frameworks
+SwiftUI · Observation · SwiftData (index) · Swift Concurrency · URLSession + `URLSessionWebSocketTask` · Network · RealityKit (Object Capture, `PhotogrammetrySession`, `RealityView`) · ModelIO · SceneKit or Metal (plate + G-code preview) · ARKit · PhotosUI · AVFoundation (turntable) · ActivityKit · WidgetKit · App Intents · UserNotifications · BackgroundTasks (continued processing) · MetricKit · Security (Keychain) · LocalAuthentication · FoundationModels (on-device model; Private Cloud Compute opt-in) · swift-openapi-generator runtime. Third-party: Manifold (geometry kernel, Apache-2.0).
+
+## Platform details that bite
+- **Slicer engines on device:** each engine package is a large prebuilt binary (libslic3r + Boost, TBB, CGAL…); two engines roughly double the app's engine size (measured in spike S12). SlicerKit runs the engine off the main actor, estimates memory before big plates, and cancels cleanly under memory pressure; Forge slices with one engine at a time, adds the increased-memory-limit entitlement (enabled per App ID; only some devices get more), lowers the thread cap when the device runs hot, and releases buffers before Object Capture reconstruction. Limits: SlicerKit's `docs/on-device.md`.
+- **Device floor (D-26):** full features on A17 Pro / M1 and later; below that, design help is unavailable (no Apple Intelligence) and big plates may not fit.
+- **iPad windows:** freely resizable since iPadOS 26, with a menu bar; layouts follow the window size class, never the device idiom (`../forge/docs/ui-design.md`).
+- **AGPL:** include license notices (Settings › Licenses) and keep the source published if the app is ever shared (D-14). No App Store.
+- **Storage:** iCloud container with public document scope (`NSUbiquitousContainers`; files under the container's `Documents/`) so the folder shows in Finder; call `url(forUbiquityContainerIdentifier:)` off the main thread; fall back to local Documents (`UIFileSharingEnabled` + `LSSupportsOpeningDocumentsInPlace` keep it visible in Files); a chosen folder comes from the folder picker and is kept as a security-scoped bookmark. Use `NSFileCoordinator` for writes, `NSMetadataQuery` for changes, and download evicted files before reading. The iCloud capability needs the paid Developer Program.
+- **Local Network privacy:** `NSLocalNetworkUsageDescription` (+ `NSBonjourServices` if discovery is added).
+- **ATS:** allow local networking for LAN HTTP; HTTPS (`tailscale serve`) for Tailscale hostnames.
+- **Background:** don't rely on background sockets; Live Activities and alerts arrive via APNs from the hub.
+- **Units:** USDZ meters/Y-up → mm/Z-up at the boundary; `MDLAsset.canExportFileExtension("stl")` check before export (spike S2).
+
+## UX principles
+- One primary action per screen; destructive actions confirm; remote starts always show the preflight sheet.
+- Show where numbers come from ("est. by OrcaSlicer 2.5.3 · 0.12 Detail PLA+").
+- Every screen works at every layout class (compact, medium, expanded, large, and compact height); resizing never loses state.
+- The UI says *slicer*, never *engine* or *driver*.
+- Long jobs (slice, reconstruct, design) show progress plus "what's happening" text and can be cancelled.
+- Accessibility: Dynamic Type, VoiceOver labels, haptics on state changes.
+
+## Testing
+- Swift Testing for units (G-code layer parser, unit conversion, parameter schema → controls, folder writers).
+- `MoonrakerHost` against a JSON-RPC mock (`tools/moonraker-mock`) + recorded fixtures; real-printer checks only for non-motion calls unless Alex is present.
+- Slicing: correctness lives in the engine packages' own tests (golden G-code vs each desktop slicer of the same version, plus SlicerKit's conformance kit); Forge uses a fake engine and keeps one smoke test with each real engine.
+- Layout: previews and snapshot tests at every layout class; UI tests on an iPhone and an iPad simulator.
+- Capture: USDZ fixtures (20 mm cube, 30 mm d20) for conversion and scale.

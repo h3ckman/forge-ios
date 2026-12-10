@@ -1,0 +1,52 @@
+# App structure: navigation and top-level screens
+
+_Status: proposed (D-33, D-25, D-29), 2026-12-09. Screens and flows: [`ios-app.md`](ios-app.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
+
+## Principle: use what you want (D-36)
+Every tab works without the others being set up. Discover, Create, and Projects need no printer; slicing with no printer connected uses a printer profile and ends in Save or Share instead of Print; the Printer tab needs no projects folder. First run asks "What would you like to do?" (Find a model · Scan something · Slice a file · Connect a printer · Set up everything) and goes straight there. A tab whose setup is missing shows what it does and one button to set it up, never an error.
+
+## Top level
+
+```
+iPhone (compact)                                   iPad (medium and wider)
+┌──────────────────────────────┐                   ┌────────────┬────────────────────────────┐
+│ Discover                 ⚙︎   │                   │ ⌕ Search   │                            │
+│                              │                   │ Discover   │                            │
+│  Featured · Originals · Saved│                   │ Create     │   selected tab's content   │
+│                              │                   │ Projects   │                            │
+│                              │                   │   v arches │                            │
+│                              │                   │   bracket  │                            │
+│ ┌──────────────────────────┐ │                   │ Printer    │                            │
+│ │ ▶ tower.gcode 42% · 31 m │ │ ← print accessory │   Ender 3  │                            │
+│ └──────────────────────────┘ │                   │            │                            │
+│ Discover Create Projects Printer   ⌕ │           │ ⚙︎ Settings │                            │
+└──────────────────────────────┘                   └────────────┴────────────────────────────┘
+```
+
+- **SwiftUI `TabView` with the sidebar-adaptable style:** a tab bar when the window is compact, a sidebar otherwise. Lay out by window size class, never by device (`forge` `docs/ui-design.md`).
+- **Tabs:** Discover · Create · Projects · Printer, then **Search** as `Tab(role: .search)`, which the system sets apart at the end of the tab bar.
+- **Settings** is not a tab: a toolbar button (gear) on each tab's root screen, and an item at the bottom of the iPad sidebar.
+- **Current-print accessory** above the tab bar (`tabViewBottomAccessory`; check the iOS 27 SDK): file, progress, time left, temperatures. Tap → Printer.
+- **Sidebar extras on iPad:** recent projects under Projects and printers under Printer, so the common jumps are one tap.
+
+| Tab | For | First version (Phase) |
+|---|---|---|
+| **Discover** | Finding something to print: Featured, Forge Originals, Saved; import from a link; later search across catalogue sites | Saved + import from a link or the share sheet (1) · Featured with fit and time estimates (after 2b) · Originals (5) · cross-site search (after 1.0) |
+| **Create** | Making something: import a file, scan, turntable scan, describe (design on device), from a photo (later), reprint recent | Import (1) · Scan (4) · Describe (5) |
+| **Projects** | Your projects folder: projects → iterations → slices → print records; opens the Workspace | Browse + import (1) · Slice (2b) |
+| **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection | Phase 1 |
+| **Search** | One search over Discover and your projects | Projects only (1) · plus Discover (after Featured) |
+
+**Settings** (from the gear): printer and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, licenses.
+
+## Discover (D-33)
+- **Model card:** pictures, name, author, license, source; "fits your bed" for the current printer; time and filament from an on-device estimate with the current profile; Save · Open in Workspace · Print.
+- **Import from a link or the share sheet** (share extension): downloads the files into a new project and writes source URL, author, and license into `forge.json` (`ProjectFormat`).
+- **Licenses everywhere:** on every card and export; No-Derivatives models can't be opened in Design; attribution travels with shares.
+- **Sources** are staged and need Alex's say-so before third-party search (question 16): links and the share sheet → Originals → Featured (`forge` `catalog/featured.json`) → official site APIs only. No scraping; no site API keys in the app.
+
+## The Workspace
+Every project opens in the same Workspace: navigator, canvas, inspector; modes Prepare · Preview · Compare · Design · Print. Its layouts per size class are in `forge` `docs/ui-design.md`.
+
+## On other platforms
+Android uses the same five destinations in Material's navigation suite (bottom bar, rail, or drawer by the same size classes), its own components, and the same words, tokens, and flows (`forge` `docs/platforms.md`).
