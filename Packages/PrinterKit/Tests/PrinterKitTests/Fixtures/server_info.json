@@ -1,0 +1,12 @@
+{
+  "klippy_connected": true,
+  "klippy_state": "ready",
+  "components": ["database", "file_manager", "klippy_apis", "machine", "data_store", "shell_command", "proc_stats", "history", "octoprint_compat", "update_manager", "webcam"],
+  "failed_components": [],
+  "registered_directories": ["config", "gcodes", "config_examples", "docs"],
+  "warnings": [],
+  "websocket_count": 2,
+  "moonraker_version": "v0.9.3-0-g0000000",
+  "api_version": [1, 5, 0],
+  "api_version_string": "1.5.0"
+}

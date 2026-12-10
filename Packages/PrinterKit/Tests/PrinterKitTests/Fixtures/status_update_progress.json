@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+    {
+      "virtual_sdcard": { "progress": 0.25, "file_position": 25000 },
+      "print_stats": { "print_duration": 160.0, "info": { "current_layer": 4 } },
+      "toolhead": { "position": [101.5, 109.0, 0.8, 1210.0] }
+    },
+    578245.3301
+  ]
+}

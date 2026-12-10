@@ -78,15 +78,15 @@ Material · supports (avoid/allow) · max print time · split into parts allowed
 ## Printer tab (Moonraker)
 | Section | Contents | Moonraker |
 |---|---|---|
-| Status card | State, file, progress, ETA, layer, Z, temps (actual/target) with sparkline | `printer.objects.subscribe`: `print_stats`, `display_status`, `virtual_sdcard`, `toolhead`, `extruder`, `heater_bed` |
+| Status card | State, file, progress, ETA, layer, Z, temps (actual/target) with sparkline | `printer.objects.subscribe`: `print_stats`, `display_status`, `virtual_sdcard`, `toolhead`, `extruder`, `heater_bed` `exclude_object`; layers need the slicer's `SET_PRINT_STATS_INFO`; ETA is computed in the app (Moonraker sends none); sparklines from `server.temperature_store` |
 | Webcam | Live view, fullscreen, snapshot to print record | `server.webcams.list` → stream/snapshot URLs |
 | Job controls | Pause · resume · cancel (confirm) · emergency stop (guarded) · exclude an object | `printer.print.*`, `printer.emergency_stop`, `EXCLUDE_OBJECT` |
 | Tune (live) | Speed % (`M220`), flow % (`M221`), fan, temps, Z adjust (`SET_GCODE_OFFSET Z_ADJUST=`), pressure advance | `printer.gcode.script` |
 | Motion | Home, jog (0.1/1/10 mm), motors off, extrude/retract (hot only) | `printer.gcode.script` |
 | Macros | Buttons for `gcode_macro` objects (grouped, favorites) | object list + `printer.gcode.script` |
 | Presets | Preheat PLA+/PETG/TPU, cooldown | gcode script |
-| Files | G-code files with thumbnails; upload; delete; print (preflight); job queue | `server.files.*`, `/server/files/upload`, `server.job_queue.*` |
-| History | Past prints, durations, outcomes | `server.history.list` |
+| Files | G-code files with thumbnails; upload; delete; print (preflight); job queue | `server.files.*`, `/server/files/upload`, `server.job_queue.*`; thumbnails and the slicer's estimates from `server.files.metadata` |
+| History | Past prints, durations, outcomes | `server.history.list` (optional Moonraker components: check `server.info` `components` and hide what's missing, D-36) |
 | Console | Send G-code; responses | `notify_gcode_response` |
 | Hardware | Current snapshot + change log (nozzle swaps, etc.) | App (`_printer/` in the projects folder) |
 | Calibration | Clearance, flow, PA, temp results per material | App (`_printer/` in the projects folder) |
@@ -137,7 +137,7 @@ SwiftUI · Observation · SwiftData (index) · Swift Concurrency · URLSession +
 
 ## Testing
 - Swift Testing for units (G-code layer parser, unit conversion, parameter schema → controls, folder writers).
-- `MoonrakerHost` against a JSON-RPC mock (`tools/moonraker-mock`) + recorded fixtures; real-printer checks only for non-motion calls unless Alex is present.
+- `MoonrakerHost` through PrinterKit's mock `Transport` and its JSON fixtures (`Packages/PrinterKit/Tests`), plus `pk-probe` against a real printer (read-only); real-printer checks only for non-motion calls unless Alex is present.
 - Slicing: correctness lives in the engine packages' own tests (golden G-code vs each desktop slicer of the same version, plus SlicerKit's conformance kit); Forge uses a fake engine and keeps one smoke test with each real engine.
 - Layout: previews and snapshot tests at every layout class; UI tests on an iPhone and an iPad simulator.
 - Capture: USDZ fixtures (20 mm cube, 30 mm d20) for conversion and scale.

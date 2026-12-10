@@ -1,0 +1,12 @@
+{
+  "item": {
+    "path": "forge/cube.gcode",
+    "root": "gcodes",
+    "modified": 1733800123.0,
+    "size": 27,
+    "permissions": "rw"
+  },
+  "print_started": true,
+  "print_queued": false,
+  "action": "create_file"
+}

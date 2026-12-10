@@ -1,0 +1,5 @@
+[
+  { "path": "cube.gcode", "modified": 1733700000.5, "size": 100000, "permissions": "rw" },
+  { "path": "parts/bracket.gcode", "modified": 1733800000.0, "size": 2500000, "permissions": "rw" },
+  { "filename": "legacy.gcode", "modified": 1600000000.0, "size": 10, "permissions": "r" }
+]

@@ -1,0 +1,40 @@
+{
+  "eventtime": 578243.57824499,
+  "status": {
+    "webhooks": { "state": "ready", "state_message": "Printer is ready" },
+    "print_stats": {
+      "filename": "cube.gcode",
+      "total_duration": 120.5,
+      "print_duration": 100.25,
+      "filament_used": 310.0,
+      "state": "printing",
+      "message": "",
+      "info": { "total_layer": 50, "current_layer": 3 }
+    },
+    "virtual_sdcard": {
+      "file_path": "/home/pi/printer_data/gcodes/cube.gcode",
+      "progress": 0.1,
+      "is_active": true,
+      "file_position": 10000,
+      "file_size": 100000
+    },
+    "display_status": { "progress": 0.1, "message": null },
+    "toolhead": {
+      "homed_axes": "xyz",
+      "position": [100.0, 110.0, 0.6, 1200.5],
+      "print_time": 3000.0,
+      "estimated_print_time": 3001.5,
+      "max_velocity": 300.0,
+      "max_accel": 3000.0
+    },
+    "extruder": { "temperature": 209.8, "target": 210.0, "power": 0.45, "pressure_advance": 0.05 },
+    "heater_bed": { "temperature": 59.9, "target": 60.0, "power": 0.3 },
+    "fan": { "speed": 1.0, "rpm": null },
+    "gcode_move": {
+      "speed_factor": 1.0,
+      "extrude_factor": 1.0,
+      "gcode_position": [100.0, 110.0, 0.6, 12.5],
+      "homing_origin": [0.0, 0.0, 0.0, 0.0]
+    }
+  }
+}

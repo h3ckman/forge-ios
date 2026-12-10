@@ -1,0 +1,11 @@
+{
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+    {
+      "extruder": { "temperature": 210.4 },
+      "heater_bed": { "temperature": 60.1, "power": 0.25 }
+    },
+    578244.0812
+  ]
+}
