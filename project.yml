@@ -31,6 +31,8 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
         NSLocalNetworkUsageDescription: Forge talks to your printer on your local network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true   # Moonraker on the LAN speaks plain http/ws (forge-pi.local, 192.168.x.x)
         NSBonjourServices: [_moonraker._tcp, _http._tcp]
     dependencies:
       - package: PrinterKit

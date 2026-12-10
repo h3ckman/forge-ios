@@ -10,6 +10,15 @@ struct PrinterView: View {
     @State private var store = PrinterStore()
 
     var body: some View {
+        content
+            // Here, not on the dashboard: the dashboard replaces the empty state when the
+            // address is saved, and the connection must not depend on which one is showing.
+            .task(id: printerURL) {
+                if printerURL.isEmpty { await store.disconnect() } else { store.connect(to: printerURL) }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
         if printerURL.isEmpty {
             ContentUnavailableView {
                 Label("Connect a printer", systemImage: "printer")
@@ -21,7 +30,6 @@ struct PrinterView: View {
             }
         } else {
             PrinterDashboard(store: store)
-                .task(id: printerURL) { await store.connect(to: printerURL) }
         }
     }
 }
@@ -76,6 +84,10 @@ private struct PrinterDashboard: View {
                 Spacer()
                 Text(linkText).font(.caption).foregroundStyle(.secondary)
             }
+            if case .failed = store.link {
+                Button("Try again", systemImage: "arrow.clockwise") { store.retry() }
+                    .buttonStyle(.bordered)
+            }
             if let message = klippyMessage {
                 Text(message).font(.callout).foregroundStyle(.secondary)
                 if store.state.klippy.state == .shutdown || store.state.klippy.state == .error {
@@ -110,7 +122,7 @@ private struct PrinterDashboard: View {
                     Text("Layer \(layer) of \(total)").font(.callout).foregroundStyle(.secondary)
                 }
             }
-        } else {
+        } else if store.link == .connected {
             Card {
                 Text("Ready").font(.headline)
                 Text("Start prints from Files or a project; Print again comes with the files list.")

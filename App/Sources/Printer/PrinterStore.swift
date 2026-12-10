@@ -16,12 +16,31 @@ final class PrinterStore {
 
     private var host: MoonrakerHost?
     private var tasks: [Task<Void, Never>] = []
+    private var attempt: Task<Void, Never>?
 
-    /// Connect to the printer at `address` (host name, IP, or URL). Safe to call again.
-    func connect(to address: String) async {
+    /// Connect to the printer at `address` (host name, IP, or URL). Safe to call again: the
+    /// same address while connected or connecting does nothing. The attempt belongs to the
+    /// store, not to the calling view, so a view appearing or going away doesn't cancel it.
+    func connect(to address: String) {
         guard address != self.address || host == nil else { return }
-        await disconnect()
+        attempt?.cancel()
         self.address = address
+        attempt = Task { await open(address) }
+    }
+
+    /// Try the same address again (after a failure, or the Pi coming back).
+    func retry() { connect(to: address) }   // a failed attempt left no host, so this runs again
+
+    func disconnect() async {
+        attempt?.cancel()
+        attempt = nil
+        address = ""
+        await teardown()
+    }
+
+    private func open(_ address: String) async {
+        await teardown()
+        guard !Task.isCancelled else { return }   // a newer attempt took over
         do {
             let endpoint = try MoonrakerEndpoint(address)
             let host = MoonrakerHost(configuration: .init(
@@ -39,19 +58,25 @@ final class PrinterStore {
                 }
             })
             try await host.connect()
+            guard !Task.isCancelled else { return }   // the newer attempt already tore this host down
             link = .connected
         } catch {
+            guard !Task.isCancelled else { return }
+            await teardown()   // leave no host behind, so retry() and the next connect run
             link = .failed(error.localizedDescription)
         }
     }
 
-    func disconnect() async {
+    /// Drop the current host. Clears state before awaiting, so a concurrent attempt never
+    /// sees a host that is on its way out.
+    private func teardown() async {
+        let old = host
+        host = nil
         tasks.forEach { $0.cancel() }
         tasks = []
-        await host?.disconnect()
-        host = nil
         state = PrinterState()
         link = .idle
+        await old?.disconnect()
     }
 
     // MARK: - Actions
