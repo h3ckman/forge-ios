@@ -1,6 +1,6 @@
 # App Store and TestFlight: AGPL-3.0 compliance
 
-_Status: kept current; written 2026-12-10 (forge D-38's 2026-12-10 update, D-43, D-23). **Not legal advice.** The store build's engine is still D-38's open point; Alex confirms before the first App Store submission. Work: [forge-ios#8](https://github.com/h3ckman/forge-ios/issues/8)._
+_Status: kept current; written 2026-12-10 (forge D-38, D-43, D-23, D-32). **Not legal advice.** **Decided (Alex, 2026-12-10):** the free store build ships OrcaSlicer on device now, accepting the residual risk below; our own engine, written from scratch and MPL-2.0 (D-32), becomes the store build's on-device engine once the scoreboard (D-41) says its prints are good; that removes the conflict and makes a paid store build possible._
 
 ## Why this note exists
 The app is AGPL-3.0 because it links OrcaSlicer's engine (libslic3r) through SlicerKit's engine package (D-23). The plan (D-43) is a public TestFlight beta first, then a free App Store release with Orca on the device, as OrcaPad and PalmSlice do. This page says what we do to comply, what risk remains even so, and what happens if a listing is pulled.
@@ -29,12 +29,12 @@ Source for the points above: a third-party risk assessment of the current Apple 
 
 ## If a listing is pulled
 1. **The source stays public** and every tagged build can still be built and installed by anyone with Xcode and an Apple developer account; nothing about the project's openness changes.
-2. **A build without AGPL code on the device:** on-device slicing through SlicerKit's native engine (MPL-2.0, D-32) when it's ready, or slicing on the user's Pi through forge-hub (D-05). The engine sits behind SlicerKit's ABI and the app's `any SlicingEngine` seam, so the swap is a build change, not a rewrite. Everything else (Printer tab, projects, Discover, scanning) contains no AGPL code and keeps working.
+2. **A build without AGPL code on the device:** on-device slicing through our own engine (MPL-2.0, D-32; decided, and the planned store engine anyway) when it's ready, or slicing on the user's Pi through forge-hub (D-05). The engine sits behind SlicerKit's ABI and the app's `any SlicingEngine` seam, so the swap is a build change, not a rewrite. Everything else (Printer tab, projects, Discover, scanning) contains no AGPL code and keeps working.
 3. **Tell users plainly** (landing page, GitHub Releases) what happened, how to keep using the open build, and when the replacement ships.
 4. **Respect the complaint:** don't re-submit the same build; talk to the person who complained if they're open to it (Alex handles contact, D-43).
 
 ## Before the first store submission (checklist)
-- [ ] Alex confirms the store route (D-38).
+- [x] Alex confirms the store route (D-38): Orca now, our own engine next (2026-12-10).
 - [ ] Settings › Licenses: AGPL and MPL texts, every engine `NOTICE.md`, source link to the build's tag.
 - [ ] The build's tag is pushed and its SlicerKit and OrcaCore releases are public.
 - [ ] Privacy policy ("collects nothing") and App Store privacy labels (D-43).
