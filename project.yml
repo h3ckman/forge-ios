@@ -17,6 +17,8 @@ packages:
     path: Packages/ProjectFormat
   ProjectStore:
     path: Packages/ProjectStore
+  ModelViewer:
+    path: Packages/ModelViewer
   SlicerKit:
     path: ../SlicerKit      # local checkout until SlicerKit 0.1.0 is tagged (D-31); then url + version
 targets:
@@ -45,6 +47,7 @@ targets:
       - package: ForgeUI
       - package: ProjectFormat
       - package: ProjectStore
+      - package: ModelViewer
       - package: SlicerKit
         product: GCodeKit
   ForgeTests:
@@ -54,6 +57,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(FORGE_BUNDLE_PREFIX).forge.tests
+        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Forge
 schemes:

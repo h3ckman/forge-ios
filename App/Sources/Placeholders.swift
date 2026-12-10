@@ -15,11 +15,24 @@ struct DiscoverView: View {
 }
 
 struct CreateView: View {
+    @Environment(\.openWorkspace) private var openWorkspace
+
     var body: some View {
-        ContentUnavailableView {
-            Label("Make something", systemImage: "plus.square.on.square")
-        } description: {
-            Text("Import a file, scan an object, or describe a part.")
+        List {
+            Section {
+                Button {
+                    openWorkspace.empty(title: String(localized: "New plate"), importing: true)
+                } label: {
+                    Label { Text("Import a model") ; Text("STL, 3MF, or OBJ from Files") } icon: { Image(systemName: "square.and.arrow.down") }
+                }
+                Button {
+                    openWorkspace.empty(title: String(localized: "New plate"), testCube: true)
+                } label: {
+                    Label { Text("Start with a test cube") ; Text("Try the plate without a file") } icon: { Image(systemName: "cube") }
+                }
+            } footer: {
+                Text("Scanning and describing a part come later.")
+            }
         }
     }
 }

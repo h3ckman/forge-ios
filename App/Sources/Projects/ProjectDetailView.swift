@@ -3,22 +3,58 @@ import SwiftUI
 import UIKit
 import GCodeKit
 import ProjectFormat
+import ModelViewer
 
 /// One project: its models and G-code, by folder (iterations, slices, `stl/`, …).
 struct ProjectDetailView: View {
     let project: Project
     let store: ProjectsStore
+    @Environment(\.openWorkspace) private var openWorkspace
+    @State private var opening: URL?
+    @State private var openError: String?
 
     var body: some View {
         List {
             ForEach(sections, id: \.folder) { section in
                 Section(section.folder.isEmpty ? "In the project folder" : section.folder) {
-                    ForEach(section.files) { FileRow(file: $0, store: store) }
+                    ForEach(section.files) { file in
+                        if file.kind == .model, MeshImport.supportedExtensions.contains(file.url.pathExtension.lowercased()) {
+                            Button { open(file) } label: {
+                                HStack {
+                                    FileRow(file: file, store: store)
+                                    Spacer()
+                                    if opening == file.url { ProgressView() }
+                                }
+                            }
+                            .tint(.primary)
+                            .disabled(opening != nil)
+                            .accessibilityHint("Opens it on a plate in the Workspace")
+                        } else {
+                            FileRow(file: file, store: store)
+                        }
+                    }
                 }
             }
         }
+        .alert("Couldn't open the model", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
+            Button("OK") { openError = nil }
+        } message: {
+            Text(openError ?? "")
+        }
         .navigationTitle(project.name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func open(_ file: ProjectFile) {
+        opening = file.url
+        Task {
+            defer { opening = nil }
+            do {
+                openWorkspace.with(try await store.models(in: file), title: project.name)
+            } catch {
+                openError = error.localizedDescription
+            }
+        }
     }
 
     /// Files grouped by folder. Folders with G-code (iterations, slices: what gets reprinted)
