@@ -40,6 +40,7 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **Secrets:** Keychain only. Signing identity (Team ID, bundle-ID prefix) in a gitignored local config, never committed.
 
 ## Hard constraints
+- **Commercial option (D-38):** this app might be sold later (never SlicerKit). Keep the engine behind SlicerKit's ABI so another engine can replace Orca's; outside contributions need the CLA (D-23).
 - **License (D-23):** this repo is **AGPL-3.0** (the app links the engine packages); `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, and `CaptureKit` are **MPL-2.0** with their own `LICENSE` and must never contain AGPL-derived code. Every source file starts with its SPDX line. Check the license of every new dependency, snippet, asset, or model against D-23 before it lands. The Licenses screen includes each engine package's `NOTICE.md`. SF Symbols only in Apple-platform UI.
 - **Commits carry no Claude attribution:** no `Co-Authored-By: Claude` trailer or similar lines in commit messages or PR descriptions (Alex, 2026-12-09).
 - **Public-repo hygiene:** never commit secrets (API keys, APNs `.p8`, Moonraker keys, Tailscale keys), signing identity, or personal network details (tailnet names, LAN ranges, IPs, serial-device IDs).
