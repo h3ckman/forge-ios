@@ -70,6 +70,8 @@ Material · supports (avoid/allow) · max print time · split into parts allowed
 **Result screen** (the Workspace's Design mode): 3D model, validation checklist (fits bed, overhang %, min wall, est. time/grams), and **parameter controls** generated from the template's schema (or the OpenSCAD Customizer schema for hub designs). Template parameters rebuild on device instantly; hub designs re-render via `/v1/render` (no LLM). "Ask for a change" → revision. "Slice" → Slice flow on device.
 
 ## Projects tab
+**v1 (forge-ios#5):** the folder is chosen once in the system folder picker (kept as a bookmark) or is the app's own *On My iPhone › Forge*; the tree is inferred by `ProjectFormat` (D-12 rev 5) and read again on pull, on return to the app, and from the folder menu; search by name; a project lists its G-code (newest iteration first) and models by folder. G-code rows show the slicer's time, filament, layer height, and thumbnail (GCodeKit, head and tail only). Files that are only iCloud placeholders are marked "In iCloud" and download only on a tap, so a list never pulls gigabytes. Nothing is written to the folder.
+
 - List: groups (category folders), projects, and Unsorted; search, tags, source icon (scan/design/import/existing), last print outcome, iCloud status. Backed by the projects folder (also in Finder on the Mac).
 - Existing projects work without setup: browse, re-slice, reprint (G-code headers show time, filament, layer height). "Organize" suggests iterations for old files; nothing moves until you confirm (D-12).
 - Project detail: iteration timeline (v001, v002…) with thumbnails; per iteration: model, parameters, slices (profile, estimates, hardware snapshot), print records (outcome, photos, notes, rating).

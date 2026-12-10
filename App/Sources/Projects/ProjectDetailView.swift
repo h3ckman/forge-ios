@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+import UIKit
+import GCodeKit
+import ProjectFormat
+
+/// One project: its models and G-code, by folder (iterations, slices, `stl/`, …).
+struct ProjectDetailView: View {
+    let project: Project
+    let store: ProjectsStore
+
+    var body: some View {
+        List {
+            ForEach(sections, id: \.folder) { section in
+                Section(section.folder.isEmpty ? "In the project folder" : section.folder) {
+                    ForEach(section.files) { FileRow(file: $0, store: store) }
+                }
+            }
+        }
+        .navigationTitle(project.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Files grouped by folder. Folders with G-code (iterations, slices: what gets reprinted)
+    /// come first, newest first; then the model folders, by name.
+    private var sections: [(folder: String, files: [ProjectFile])] {
+        var result: [(folder: String, files: [ProjectFile])] = []
+        for file in project.files {
+            if result.last?.folder == file.folder {
+                result[result.count - 1].files.append(file)
+            } else {
+                result.append((file.folder, [file]))
+            }
+        }
+        func hasGCode(_ s: (folder: String, files: [ProjectFile])) -> Bool { s.files.contains { $0.kind == .gcode } }
+        func newest(_ s: (folder: String, files: [ProjectFile])) -> Date { s.files.compactMap(\.modified).max() ?? .distantPast }
+        return result.sorted { a, b in
+            if hasGCode(a) != hasGCode(b) { return hasGCode(a) }
+            guard hasGCode(a) else {
+                return a.folder.localizedStandardCompare(b.folder) == .orderedAscending
+            }
+            let (da, db) = (newest(a), newest(b))
+            if abs(da.timeIntervalSince(db)) > 60 { return da > db }
+            return a.folder.localizedStandardCompare(b.folder) == .orderedDescending  // v3b before v1
+        }
+    }
+}
+
+/// A model or G-code file. G-code shows the slicer's estimates and preview, read lazily.
+struct FileRow: View {
+    let file: ProjectFile
+    let store: ProjectsStore
+    @State private var metadata: GCodeDocument.Metadata?
+    @State private var loaded = false
+    @State private var inCloudOnly = false
+    @State private var downloading = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            preview
+                .frame(width: 44, height: 44)
+                .background(.quaternary, in: .rect(cornerRadius: 8))
+                .clipShape(.rect(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(file.name).lineLimit(2)
+                Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            if inCloudOnly && file.kind == .gcode {
+                Spacer()
+                if downloading {
+                    ProgressView()
+                } else {
+                    // Only on request: reading an iCloud placeholder downloads the whole file.
+                    Button("Download", systemImage: "icloud.and.arrow.down") {
+                        Task {
+                            downloading = true
+                            metadata = await store.metadata(for: file, download: true)
+                            inCloudOnly = metadata == nil && !store.isOnDevice(file)
+                            downloading = false
+                        }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                }
+            }
+        }
+        .task(id: file.url) {
+            guard !loaded else { return }
+            inCloudOnly = !store.isOnDevice(file)
+            if file.kind == .gcode { metadata = await store.metadata(for: file) }
+            loaded = true
+        }
+    }
+
+    @ViewBuilder private var preview: some View {
+        if let thumbnail = metadata?.largestThumbnail, thumbnail.format != .qoi,
+           let image = UIImage(data: thumbnail.data) {
+            Image(uiImage: image).resizable().scaledToFit()
+        } else {
+            Image(systemName: file.kind == .gcode ? "doc.text" : "cube.transparent")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if file.kind == .gcode {
+            if let metadata {
+                if let duration = metadata.estimatedDuration {
+                    parts.append(duration.formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 2)))
+                }
+                if let grams = metadata.filamentGrams {
+                    parts.append(grams.formatted(.number.precision(.fractionLength(grams < 10 ? 1 : 0))) + " g")
+                } else if let millimeters = metadata.filamentMillimeters {
+                    parts.append((millimeters / 1000).formatted(.number.precision(.fractionLength(1))) + " m")
+                }
+                if let layer = metadata.layerHeight {
+                    parts.append(layer.formatted(.number.precision(.fractionLength(2))) + " mm")
+                }
+            } else if inCloudOnly {
+                parts.append("In iCloud")
+            } else if !loaded {
+                parts.append("G-code")
+            }
+        } else {
+            parts.append(file.url.pathExtension.uppercased())
+            if inCloudOnly { parts.append("In iCloud") }
+        }
+        if let size = file.size { parts.append(size.formatted(.byteCount(style: .file))) }
+        return parts.joined(separator: " · ")
+    }
+}

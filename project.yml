@@ -13,6 +13,10 @@ packages:
     path: Packages/PrinterKit
   ForgeUI:
     path: Packages/ForgeUI
+  ProjectFormat:
+    path: Packages/ProjectFormat
+  ProjectStore:
+    path: Packages/ProjectStore
   SlicerKit:
     path: ../SlicerKit      # local checkout until SlicerKit 0.1.0 is tagged (D-31); then url + version
 targets:
@@ -34,9 +38,13 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true   # Moonraker on the LAN speaks plain http/ws (forge-pi.local, 192.168.x.x)
         NSBonjourServices: [_moonraker._tcp, _http._tcp]
+        UIFileSharingEnabled: true                 # the app's folder shows in Files as On My iPhone › Forge (D-12)
+        LSSupportsOpeningDocumentsInPlace: true
     dependencies:
       - package: PrinterKit
       - package: ForgeUI
+      - package: ProjectFormat
+      - package: ProjectStore
       - package: SlicerKit
         product: GCodeKit
   ForgeTests:

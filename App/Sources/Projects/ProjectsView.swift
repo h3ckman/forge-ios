@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+import UniformTypeIdentifiers
+import ProjectFormat
+
+/// The Projects tab (forge-ios#5): the projects folder as groups, projects, and Unsorted,
+/// inferred without moving anything (forge D-12).
+struct ProjectsView: View {
+    @State private var store = ProjectsStore()
+    @State private var choosingFolder = false
+    @State private var query = ""
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Folder", systemImage: "folder.badge.gearshape") {
+                        Section(store.locationName) {
+                            Button("Choose Folder…", systemImage: "folder") { choosingFolder = true }
+                            if store.usesChosenFolder {
+                                Button("Use This Device's Folder", systemImage: "iphone") { Task { await store.useThisDevice() } }
+                            }
+                            Button("Read Again", systemImage: "arrow.clockwise") { Task { await store.refresh() } }
+                        }
+                    }
+                }
+            }
+            .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
+                if case .success(let url) = result { Task { await store.choose(url) } }
+            }
+            .task { await store.refresh() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await store.refresh() } }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch store.state {
+        case .loading:
+            ProgressView("Reading \(store.locationName)…")
+        case .failed(let message):
+            ContentUnavailableView {
+                Label("Can't read the folder", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Choose Folder…") { choosingFolder = true }.buttonStyle(.borderedProminent)
+            }
+        case .loaded(let library) where library.groups.isEmpty && library.projects.isEmpty && library.files.isEmpty:
+            ContentUnavailableView {
+                Label("No projects yet", systemImage: "folder")
+            } description: {
+                Text(store.usesChosenFolder
+                     ? "\(store.locationName) has no models or G-code."
+                     : "Choose the folder where your models and G-code live, for example in iCloud Drive. Forge reads it and never moves or changes your files.")
+            } actions: {
+                Button("Choose Folder…") { choosingFolder = true }.buttonStyle(.borderedProminent)
+                if store.usesChosenFolder {
+                    Button("Use This Device's Folder") { Task { await store.useThisDevice() } }
+                }
+            }
+        case .loaded(let library):
+            Group {
+                if query.isEmpty {
+                    GroupList(group: library, isRoot: true, store: store)
+                } else {
+                    SearchResults(library: library, query: query, store: store)
+                }
+            }
+            .searchable(text: $query, prompt: "Projects and files")
+            .refreshable { await store.refresh() }
+        }
+    }
+}
+
+/// A group's folders, projects, and loose files. The root's loose files are "Unsorted".
+private struct GroupList: View {
+    let group: ProjectGroup
+    let isRoot: Bool
+    let store: ProjectsStore
+
+    var body: some View {
+        List {
+            if !group.groups.isEmpty {
+                Section("Folders") {
+                    ForEach(group.groups) { sub in
+                        NavigationLink {
+                            GroupList(group: sub, isRoot: false, store: store)
+                                .navigationTitle(sub.name)
+                        } label: {
+                            LabeledContent {
+                                Text(sub.allProjects.count, format: .number)
+                            } label: {
+                                Label(sub.name, systemImage: "folder")
+                            }
+                        }
+                    }
+                }
+            }
+            if !group.projects.isEmpty {
+                Section("Projects") {
+                    ForEach(group.projects) { project in
+                        NavigationLink { ProjectDetailView(project: project, store: store) } label: { ProjectRow(project: project) }
+                    }
+                }
+            }
+            if !group.files.isEmpty {
+                Section(isRoot ? "Unsorted" : "Loose files") {
+                    ForEach(group.files) { FileRow(file: $0, store: store) }
+                }
+            }
+        }
+    }
+}
+
+private struct SearchResults: View {
+    let library: ProjectGroup
+    let query: String
+    let store: ProjectsStore
+
+    var body: some View {
+        let projects = (library.projects + library.groups.flatMap(\.allProjects))
+            .filter { $0.name.localizedStandardContains(query) }
+        let files = (library.files + library.groups.flatMap(\.allLooseFiles))
+            .filter { $0.name.localizedStandardContains(query) }
+        List {
+            if !projects.isEmpty {
+                Section("Projects") {
+                    ForEach(projects) { project in
+                        NavigationLink { ProjectDetailView(project: project, store: store) } label: { ProjectRow(project: project) }
+                    }
+                }
+            }
+            if !files.isEmpty {
+                Section("Loose files") { ForEach(files) { FileRow(file: $0, store: store) } }
+            }
+        }
+        .overlay {
+            if projects.isEmpty && files.isEmpty { ContentUnavailableView.search(text: query) }
+        }
+    }
+}
+
+private struct ProjectRow: View {
+    let project: Project
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(project.name)
+                Text(summary).font(.caption).foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: project.isForgeProject ? "hammer" : "cube")
+        }
+    }
+
+    private var summary: String {
+        var parts: [String] = []
+        if project.modelCount > 0 { parts.append(project.modelCount == 1 ? "1 model" : "\(project.modelCount) models") }
+        if project.gcodeCount > 0 { parts.append("\(project.gcodeCount) G-code") }
+        if let modified = project.modified { parts.append(modified.formatted(.relative(presentation: .named))) }
+        return parts.joined(separator: " · ")
+    }
+}

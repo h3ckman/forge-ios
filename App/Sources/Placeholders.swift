@@ -24,20 +24,6 @@ struct CreateView: View {
     }
 }
 
-struct ProjectsView: View {
-    var body: some View {
-        ContentUnavailableView {
-            Label("Your projects", systemImage: "folder")
-        } description: {
-            Text("Pick the folder where your print projects live, in iCloud Drive or on this device.")
-        } actions: {
-            Button("Choose a folder") {}
-                .buttonStyle(.borderedProminent)
-                .disabled(true)
-        }
-    }
-}
-
 struct SearchView: View {
     @State private var query = ""
     var body: some View {
