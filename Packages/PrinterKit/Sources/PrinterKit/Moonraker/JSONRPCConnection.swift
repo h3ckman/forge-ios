@@ -2,11 +2,11 @@
 import Foundation
 
 /// A server-to-client JSON-RPC notification (a message with a method and no id).
-public struct JSONRPCNotification: Sendable, Equatable {
-    public var method: String
-    public var params: JSONValue?
+struct JSONRPCNotification: Sendable, Equatable {
+    var method: String
+    var params: JSONValue?
 
-    public init(method: String, params: JSONValue? = nil) {
+    init(method: String, params: JSONValue? = nil) {
         self.method = method
         self.params = params
     }
@@ -17,7 +17,7 @@ public struct JSONRPCNotification: Sendable, Equatable {
 ///
 /// It lives for one socket. When the socket closes, every pending request fails
 /// with `.connectionClosed` and `notifications` finishes; reconnecting makes a
-/// new one (`MoonrakerHost` does that).
+/// new one (`MoonrakerConnection` does that).
 actor JSONRPCConnection {
     private let link: any TransportConnection
     private var nextID = 1

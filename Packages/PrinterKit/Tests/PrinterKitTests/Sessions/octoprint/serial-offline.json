@@ -1,0 +1,262 @@
+{
+  "connector": "octoprint",
+  "description": "OctoPrint is up, but the printer's serial port isn't connected.",
+  "source": "Written from OctoPrint's REST and push API docs (docs.octoprint.org, master, read 2026-12-10); replace with a recording from a real OctoPrint.",
+  "socket": {
+    "on": [
+      {
+        "when": {
+          "auth": "forge:6a1f0c2e9d"
+        },
+        "push": [
+          {
+            "connected": {
+              "apikey": null,
+              "version": "1.11.2",
+              "display_version": "1.11.2",
+              "branch": null,
+              "plugin_hash": "x",
+              "config_hash": "y"
+            }
+          },
+          {
+            "history": {
+              "state": {
+                "text": "Offline",
+                "flags": {
+                  "operational": false,
+                  "printing": false,
+                  "paused": false,
+                  "pausing": false,
+                  "cancelling": false,
+                  "sdReady": false,
+                  "error": false,
+                  "ready": false,
+                  "closedOrError": true
+                }
+              },
+              "job": {
+                "file": {
+                  "name": null,
+                  "path": null,
+                  "origin": null,
+                  "size": null,
+                  "date": null
+                },
+                "estimatedPrintTime": null,
+                "filament": null
+              },
+              "progress": {
+                "completion": null,
+                "filepos": null,
+                "printTime": null,
+                "printTimeLeft": null
+              },
+              "currentZ": null,
+              "offsets": {},
+              "temps": [],
+              "logs": [],
+              "messages": []
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "http": [
+    {
+      "method": "GET",
+      "path": "/api/version",
+      "status": 200,
+      "body": {
+        "api": "0.1",
+        "server": "1.11.2",
+        "text": "OctoPrint 1.11.2"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/connection",
+      "status": 200,
+      "body": {
+        "current": {
+          "state": "Closed",
+          "port": null,
+          "baudrate": null,
+          "printerProfile": "_default"
+        },
+        "options": {
+          "ports": [],
+          "baudrates": [],
+          "printerProfiles": [
+            {
+              "id": "_default",
+              "name": "Default"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/login",
+      "status": 200,
+      "body": {
+        "_is_external_client": false,
+        "active": true,
+        "admin": true,
+        "apikey": null,
+        "groups": [
+          "admins",
+          "users"
+        ],
+        "name": "forge",
+        "session": "6a1f0c2e9d",
+        "user": true,
+        "permissions": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/local",
+      "status": 201,
+      "body": {
+        "done": true,
+        "files": {
+          "local": {
+            "name": "conformance.gcode",
+            "origin": "local",
+            "path": "conformance.gcode",
+            "refs": {
+              "resource": "http://octopi.local/api/files/local/conformance.gcode",
+              "download": "http://octopi.local/downloads/files/local/conformance.gcode"
+            }
+          }
+        },
+        "effectivePrint": false,
+        "effectiveSelect": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/local?recursive=true",
+      "status": 200,
+      "body": {
+        "files": [
+          {
+            "name": "cube.gcode",
+            "path": "cube.gcode",
+            "display": "cube.gcode",
+            "type": "machinecode",
+            "typePath": [
+              "machinecode",
+              "gcode"
+            ],
+            "origin": "local",
+            "size": 100000,
+            "date": 1733700000,
+            "prints": {
+              "success": 2,
+              "failure": 1,
+              "last": {
+                "date": 1733790000.0,
+                "success": true,
+                "printTime": 3550.2
+              }
+            }
+          },
+          {
+            "name": "parts",
+            "path": "parts",
+            "type": "folder",
+            "typePath": [
+              "folder"
+            ],
+            "origin": "local",
+            "children": [
+              {
+                "name": "bracket.gcode",
+                "path": "parts/bracket.gcode",
+                "display": "bracket.gcode",
+                "type": "machinecode",
+                "typePath": [
+                  "machinecode",
+                  "gcode"
+                ],
+                "origin": "local",
+                "size": 2500000,
+                "date": 1733600000
+              }
+            ]
+          }
+        ],
+        "free": 12000000000,
+        "total": 30000000000
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/local/*",
+      "status": 204
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/files/local/*",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "path": "/api/job",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "path": "/api/printer/*",
+      "status": 204
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings",
+      "status": 200,
+      "body": {
+        "webcam": {
+          "webcamEnabled": true,
+          "streamUrl": "/webcam/?action=stream",
+          "snapshotUrl": "http://127.0.0.1:8080/?action=snapshot",
+          "flipH": false,
+          "flipV": true,
+          "rotate90": false,
+          "streamRatio": "16:9"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "identity": {
+      "connector": "octoprint",
+      "host": "OctoPrint 1.11.2",
+      "printerModel": "Default"
+    },
+    "capabilities": [
+      "fileUploading",
+      "jobControlling",
+      "temperatureControlling",
+      "motionControlling",
+      "gcodeConsole",
+      "webcams",
+      "jobHistory"
+    ],
+    "notAdopted": [
+      "emergencyStopping"
+    ],
+    "snapshot": {
+      "firmware": "disconnected",
+      "job": {
+        "state": "idle"
+      }
+    },
+    "upload": {
+      "path": "conformance.gcode"
+    }
+  }
+}

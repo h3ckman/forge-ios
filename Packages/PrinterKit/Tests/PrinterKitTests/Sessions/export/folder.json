@@ -1,0 +1,25 @@
+{
+  "connector": "export",
+  "description": "An export folder (Files, an SD card, the share sheet's staging folder). No socket, no HTTP.",
+  "source": "PrinterKit's Export connector; nothing external.",
+  "expect": {
+    "identity": {
+      "connector": "export"
+    },
+    "capabilities": [
+      "fileUploading"
+    ],
+    "notAdopted": [
+      "jobControlling",
+      "emergencyStopping",
+      "temperatureControlling"
+    ],
+    "snapshot": {
+      "firmware": "unknown",
+      "job": null
+    },
+    "upload": {
+      "path": "conformance.gcode"
+    }
+  }
+}

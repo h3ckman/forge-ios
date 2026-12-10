@@ -61,3 +61,28 @@ struct MultipartForm {
             .replacingOccurrences(of: "\n", with: "")
     }
 }
+
+/// Runs `operation`, failing with `.timeout(method:)` after `timeout`.
+func withTimeout<T: Sendable>(
+    _ timeout: Duration, method: String, _ operation: @escaping @Sendable () async throws -> T
+) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await operation() }
+        group.addTask {
+            try await Task.sleep(for: timeout)
+            throw PrinterError.timeout(method: method)
+        }
+        defer { group.cancelAll() }
+        guard let result = try await group.next() else { throw PrinterError.cancelled }
+        return result
+    }
+}
+
+/// Percent-encodes each segment of a file path for use in a URL path.
+func encodePathSegments(_ path: String) -> String {
+    var allowed = CharacterSet.urlPathAllowed
+    allowed.remove(charactersIn: "/?#")
+    return path.split(separator: "/", omittingEmptySubsequences: true)
+        .map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? String($0) }
+        .joined(separator: "/")
+}
