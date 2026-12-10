@@ -15,9 +15,11 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 
 ## Working agreements
 - **Use as much or as little as you want (D-36):** each tab and feature works alone and in any combination. Discover, the model viewer, scanning, and slicing work with no printer configured; the Printer tab works with no projects folder; first run asks what the person wants to do and every setup step is skippable and happens when a feature first needs it. Test every feature with the others absent. The app works with any Klipper + Moonraker, never only Forge's Pi setup.
+- **Keep the repos in sync:** when a change here affects another repo (forge, forge-ios, forge-android, SlicerKit: docs, decisions, paths, shared settings), update that repo in the same session and say so in forge's `docs/log/`.
 - **Decisions, roadmap, session log** are kept in `forge`: update `../forge/docs/decisions/README.md`, tick `../forge/docs/roadmap.md`, and append to `../forge/docs/log/` at the end of every session, even when only this repo changed.
 - **Tabs:** Discover · Create · Projects · Printer + Search; Settings from a toolbar button (D-33, `docs/app-structure.md`).
 - **iPhone and iPad together (D-25):** no screen ships with only one layout; lay out by window size class (compact / medium / expanded / large, plus compact height), never by device idiom; preview and snapshot-test at every class.
+- **Look around before designing:** before a screen or control, review how other apps handle it on the web and mobile (Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy, OrcaSlicer…) and record what we take in `../forge/docs/research/ux-landscape.md`.
 - **System components first:** `TabView`, `NavigationSplitView`, `.inspector`, sheets, toolbars. Custom chrome only on the 3D canvas.
 - **On device and private by default (D-24):** every core flow works without the hub, the Mac, or a cloud model.
 - **No slicer setting names in app code:** they come from the engine's schema or SlicerKit's common settings. Only the app target imports engine packages; everything else sees `any SlicingEngine`.
