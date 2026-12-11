@@ -58,7 +58,7 @@ jobs:
         run: |
           xcodebuild test -project Forge.xcodeproj -scheme Forge \
             -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
-            ARCHS=arm64
+            ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
       # The on-device model's package on macOS, where llama.cpp links (tests use a stub
       # runtime; no model is downloaded).

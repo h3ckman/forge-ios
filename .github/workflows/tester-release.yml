@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The GitHub release for a tester build of Forge (forge D-57): tag ios-v<MARKETING_VERSION>,
+# marked as a pre-release, with the notes assembled from the Release note in each pull request
+# since the last ios-v tag (h3ckman/forge tools/release/notes.py). It also attaches the App
+# Store "What's New" and TestFlight "What to Test" texts, ready to paste into App Store Connect.
+# Started by hand for each build that goes to testers; bump MARKETING_VERSION in
+# Config/Base.xcconfig first. The build number is this workflow's run number. Nothing here
+# builds, signs or uploads the app: that, and TestFlight itself, need Alex (forge CLAUDE.md).
+name: Tester release
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "First release only: the tag or commit to collect notes from (later ones use the last ios-v tag)"
+        required: false
+        default: ""
+      intro:
+        description: "Optional paragraph to open the release notes"
+        required: false
+        default: ""
+
+permissions:
+  contents: write   # the tag and release
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          path: forge-tools
+          sparse-checkout: tools/release
+
+      - name: Assemble the notes and release
+        env:
+          SINCE: ${{ inputs.since }}
+          INTRO: ${{ inputs.intro }}
+          BUILD: ${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          version=$(sed -n 's/^MARKETING_VERSION = //p' app/Config/Base.xcconfig)
+          tag="ios-v$version"
+          if gh release view "$tag" -R "$REPO" >/dev/null 2>&1; then
+            echo "::error::$tag already has a release; bump MARKETING_VERSION in Config/Base.xcconfig"; exit 1
+          fi
+          previous=$(gh api "repos/$REPO/tags?per_page=100" --paginate --jq '.[].name' \
+            | grep -E '^ios-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          base=${previous:-$SINCE}
+          [ -n "$base" ] || { echo "::error::No earlier ios-v tag: give 'since' for the first release"; exit 1; }
+          notes() { python3 forge-tools/tools/release/notes.py assemble "$REPO" "$base" "${{ github.sha }}" \
+            --version "$version" --tag "$tag" "$@"; }
+          notes --intro "$INTRO" --out notes.md
+          notes --format appstore --out whats-new.txt
+          notes --format testflight --out what-to-test.txt
+          printf '\n**Build:** %s (%s)\n' "$version" "$BUILD" >> notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+          gh release create "$tag" -R "$REPO" --target "${{ github.sha }}" --prerelease \
+            --title "Forge $version ($BUILD)" --notes-file notes.md whats-new.txt what-to-test.txt

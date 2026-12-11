@@ -3,7 +3,9 @@
 // (copy Signing.local.xcconfig.example and fill in your Team ID).
 PRODUCT_BUNDLE_IDENTIFIER = $(FORGE_BUNDLE_PREFIX).forge
 FORGE_APP_GROUP = group.$(FORGE_BUNDLE_PREFIX).forge
-MARKETING_VERSION = 1.0
+// The version people see (SemVer; forge D-57) and the build number. CI passes its run number as
+// CURRENT_PROJECT_VERSION, so every CI build has a higher one; local builds stay at 1.
+MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 FORGE_BUNDLE_PREFIX = io.github.h3ckman
 // A free (personal) team can't sign time-sensitive notifications; Signing.local.xcconfig

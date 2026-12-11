@@ -19,6 +19,7 @@ on:
 permissions:
   contents: write        # the branch
   pull-requests: write   # the PR
+  statuses: write        # the release-note check, which this PR doesn't start (forge D-57)
 
 concurrency:
   group: update-slicerkit
@@ -110,6 +111,8 @@ jobs:
           git push -u origin "$branch"
           if [ "$RESULT" = success ]; then status="Build and tests passed with $LATEST (run ${{ github.run_id }})."
           else status="**Build or tests failed with $LATEST** (run ${{ github.run_id }}); fix before merging."; fi
-          gh pr create --head "$branch" --title "Use SlicerKit $LATEST" --body "$(printf '%s\n\n%s\n\nSlicerKit [%s](https://github.com/h3ckman/SlicerKit/releases/tag/%s), from %s.' \
-            "Moves Forge from SlicerKit $CURRENT to $LATEST." "$status" "$LATEST" "$LATEST" "$CURRENT")"
+          gh pr create --head "$branch" --title "Use SlicerKit $LATEST" --body "$(printf '%s\n\n%s\n\nSlicerKit [%s](https://github.com/h3ckman/SlicerKit/releases/tag/%s), from %s.\n\n## Release note\n```release-note\nUnder the hood: SlicerKit %s.\n```' \
+            "Moves Forge from SlicerKit $CURRENT to $LATEST." "$status" "$LATEST" "$LATEST" "$CURRENT" "$LATEST")"
+          gh api "repos/${{ github.repository }}/statuses/$(git rev-parse HEAD)" -f state=success \
+            -f context="release-note / check" -f description="Automated PR: note in the description"
           [ "$RESULT" = success ]
