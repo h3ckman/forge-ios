@@ -71,11 +71,12 @@ struct SliceRecord: Codable, Equatable {
         return try encoder.encode(self)
     }
 
-    /// The slice folder's name: when, engine and version, process, filament
+    /// The slice folder's name: when (UTC), engine and version, process, filament
     /// ("2026-12-10T1530_orcaslicer-2.5.3_0.20-standard_generic-pla").
     static func folderName(created: Date, provenance: SliceProvenance) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "yyyy-MM-dd'T'HHmm"
         let time = formatter.string(from: created)
         func slug(_ kind: String) -> String {

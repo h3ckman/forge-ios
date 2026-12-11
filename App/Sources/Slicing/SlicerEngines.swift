@@ -11,7 +11,7 @@ enum SlicerEngines {
     /// The slicer the Workspace uses unless a test or preview passes another.
     static let `default`: any PlateSlicing = EngineSlicer(engine: orca)
 
-    /// The check G-code passes before it's sent; nil until SlicerKit publishes `GCodeGuard`
-    /// (it's on SlicerKit's main branch, not in 0.0.1).
+    /// The check G-code passes before it's sent (SlicerKit's `GCodeGuard`); nil while the
+    /// linked SlicerKit has none, and then slices go out unchecked.
     static let checker: (any GCodeChecking)? = nil
 }
