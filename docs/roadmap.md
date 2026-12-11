@@ -27,6 +27,8 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 ## After the beta bar
 - [x] Create, first version: camera first, mode carousel, AI levels and labels, LiDAR and typed measurements fused into `capture.json` (D-45, [#17](https://github.com/h3ckman/forge-ios/issues/17), PR [#37](https://github.com/h3ckman/forge-ios/pull/37))
 - [x] Scan to printable model with no AI: on-device reconstruction, repair, flat base, scale, STL/3MF with a replayable recipe, into the Workspace ([#40](https://github.com/h3ckman/forge-ios/issues/40))
+- [x] Files and AR: Quick Look previews and thumbnails for STL, 3MF, OBJ and G-code, the share extension into projects, *Open in Forge* from Files, View in AR from the Workspace ([#47](https://github.com/h3ckman/forge-ios/issues/47), [`files-and-ar.md`](files-and-ar.md))
+- [ ] Files and AR on real devices: Quick Look in Files, Mail and Messages; AR on a table; then *check fit* against the real object ([#47](https://github.com/h3ckman/forge-ios/issues/47) follow-up)
 - [ ] Create on real devices: LiDAR tolerances, Object Capture and reconstruction end to end (D-45, #40)
 - [x] The AI layer: instruction sets as data, `AIProvider`, on device and your own Claude key, evals, template suggestions in Create's Help mode (D-51, [#38](https://github.com/h3ckman/forge-ios/issues/38))
 - [x] Forge's own on-device model: Qwen3.5 2B in llama.cpp, picked on the evals, downloaded on demand, Automatic selection (D-51, [#42](https://github.com/h3ckman/forge-ios/issues/42)); still to do: measurements on a 4 GB iPhone, the Apple-hosted asset pack

@@ -229,6 +229,9 @@ struct WorkspaceView: View {
             Button("Redo", systemImage: "arrow.uturn.forward") { model.editor.redo() }
                 .disabled(!model.editor.canRedo)
             Button("Add Model", systemImage: "plus") { model.showingImporter = true }
+            Button("View in AR", systemImage: "arkit") { model.showAR() }
+                .disabled(model.editor.plate.objects.isEmpty)
+                .accessibilityHint("Shows the selected model, or the whole plate, life size through the camera.")
             if !compact {
                 Button("Slice", systemImage: "square.stack.3d.up") { model.startSlice() }
                     .disabled(!model.canSlice)
@@ -261,6 +264,9 @@ private extension View {
     func workspaceSheets(_ model: WorkspaceModel) -> some View {
         sheet(isPresented: Binding(get: { model.showingHandOff }, set: { model.showingHandOff = $0 })) {
             NavigationStack { SliceHandOffSheet(model: model) }
+        }
+        .fullScreenCover(item: Binding(get: { model.arContent }, set: { model.arContent = $0 })) { content in
+            ModelARView(mesh: content.mesh, name: content.name)
         }
         .fileImporter(isPresented: Binding(get: { model.showingImporter }, set: { model.showingImporter = $0 }),
                      allowedContentTypes: WorkspaceModel.importTypes, allowsMultipleSelection: true) { result in

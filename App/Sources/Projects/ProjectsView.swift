@@ -41,6 +41,9 @@ struct ProjectsView: View {
             .navigationDestination(item: Binding(get: { router.project.flatMap(project(at:)) }, set: { if $0 == nil { router.project = nil } })) {
                 ProjectDetailView(project: $0, store: store)
             }
+            .onReceive(NotificationCenter.default.publisher(for: SharedImports.didFile)) { _ in
+                Task { await store.refresh() }
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await store.refresh() } }
             }
