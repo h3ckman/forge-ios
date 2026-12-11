@@ -5,12 +5,14 @@ import SwiftUI
 /// plus Search. A tab bar when compact, a sidebar otherwise. Settings opens from a toolbar button.
 struct RootView: View {
     enum Section: Hashable { case discover, create, projects, printer, search }
-    @State private var selection: Section = .discover
+    @State private var router = AppRouter.shared
+    @Environment(PrinterStore.self) private var printer
+    private var library: PrinterLibrary { .shared }
     @State private var showingSettings = false
     @State private var workspace: WorkspaceSession?
 
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
                 TabRoot(title: "Discover", showingSettings: $showingSettings) { DiscoverView() }
             }
@@ -33,6 +35,16 @@ struct RootView: View {
             WorkspaceView(model: session.model)
         }
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
+        // The selected printer stays connected whichever tab shows, so notifications and the
+        // Live Activity follow the print.
+        .task(id: PrinterStore.Target(library.selected)) { printer.connect(to: library.selected) }
+        .onChange(of: router.sliceFile) { _, file in
+            guard let file else { return }
+            router.sliceFile = nil
+            let model = WorkspaceModel(title: file.deletingPathExtension().lastPathComponent, printer: library.selected)
+            workspace = WorkspaceSession(model: model)
+            Task { await model.importFiles([file]) }
+        }
     }
 }
 

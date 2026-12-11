@@ -1,0 +1,16 @@
+{
+  "phase": "printing",
+  "progress": 0.42,
+  "layer": 57,
+  "layerCount": 140,
+  "endsAt": 1800005400,
+  "endIsEstimate": false,
+  "nozzle": {
+    "actual": 214.6,
+    "target": 215
+  },
+  "bed": {
+    "actual": 60.1,
+    "target": 60
+  }
+}
