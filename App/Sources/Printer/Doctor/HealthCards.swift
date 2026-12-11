@@ -9,6 +9,7 @@ import PrinterKit
 /// connection can read them.
 struct PrinterHealthCard: View {
     let store: PrinterStore
+    @Environment(\.appGuides) private var guides
 
     var body: some View {
         let doctor = store.doctor
@@ -21,6 +22,7 @@ struct PrinterHealthCard: View {
                     if doctor.phase == .checking { ProgressView().controlSize(.small) }
                 }
                 if let diagnosis = doctor.diagnosis {
+                    GuideTipView("printer.health")
                     Text(DoctorText.health(diagnosis.health)).font(.subheadline.weight(.semibold)).foregroundStyle(DoctorStyle.color(diagnosis.health))
                     Text(DoctorText.summary(diagnosis)).font(.callout).foregroundStyle(.secondary)
                 } else if case .failed(let why) = doctor.phase {
@@ -34,6 +36,9 @@ struct PrinterHealthCard: View {
                 }
             }
             .accessibilityElement(children: .contain)
+            .onChange(of: doctor.diagnosis?.health, initial: true) { _, health in
+                if let health, health > .ok { guides?.set("printer.health.needsLook", to: true) }
+            }
         }
     }
 

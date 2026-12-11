@@ -3,7 +3,8 @@
 # Builds and tests the portable packages (D-29: Foundation only) on Linux, so an Apple-only
 # API slipping into them shows up in the PR. The app and the Apple-only packages are built
 # with Xcode (CLAUDE.md); they're not part of this workflow. The tokens job checks
-# ForgeTokens' generated Swift against forge's design/tokens at the commit the file names.
+# ForgeTokens' generated Swift against forge's design/tokens at the commit the file names;
+# the guides job checks ForgeUI's copy of forge's design/app-guides and its strings the same way.
 name: Portable packages
 
 on:
@@ -13,6 +14,9 @@ on:
       - "Packages/PrinterKit/**"
       - "Packages/ForgeTokens/**"
       - "Packages/ForgeAI/**"
+      - "Packages/ForgeUI/Sources/ForgeUI/Content/**"
+      - "Packages/ForgeUI/Sources/ForgeUI/Resources/Localizable.xcstrings"
+      - "Packages/ForgeUI/sync-guidance.py"
       - ".github/workflows/portable.yml"
   push:
     branches: [main]
@@ -21,6 +25,9 @@ on:
       - "Packages/PrinterKit/**"
       - "Packages/ForgeTokens/**"
       - "Packages/ForgeAI/**"
+      - "Packages/ForgeUI/Sources/ForgeUI/Content/**"
+      - "Packages/ForgeUI/Sources/ForgeUI/Resources/Localizable.xcstrings"
+      - "Packages/ForgeUI/sync-guidance.py"
       - ".github/workflows/portable.yml"
   workflow_dispatch:
 
@@ -78,3 +85,25 @@ jobs:
           ref: ${{ steps.source.outputs.commit }}
           path: forge
       - run: swift run --package-path Packages/ForgeTokens forge-tokens --check --tokens forge/design/tokens
+
+  app-guides:
+    name: App guides match forge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the forge commit the copy names
+        id: source
+        run: |
+          commit=$(sed -n 's#^forge \([0-9a-f]\{40\}\)$#\1#p' Packages/ForgeUI/Sources/ForgeUI/Content/SOURCE)
+          if [ -z "$commit" ]; then
+            echo "::error::Content/SOURCE names no forge commit; run Packages/ForgeUI/sync-guidance.py after committing the content in forge."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ steps.source.outputs.commit }}
+          path: forge
+      - run: python3 Packages/ForgeUI/sync-guidance.py --check forge

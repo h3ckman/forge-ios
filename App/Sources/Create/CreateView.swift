@@ -18,6 +18,7 @@ struct CreateView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.aiServices) private var ai
+    @Environment(\.appGuides) private var guides
 
     @State private var session: CaptureSession
     @State private var camera: LiveCamera?
@@ -63,6 +64,7 @@ struct CreateView: View {
                 )
             overlays
         }
+        .guideSpotlightHost(paused: isMeasuring || entry != nil || showsChat || showsSuggestion || objectCapture != nil)
         .onGeometryChange(for: Bool.self) { WorkspaceLayout.isCompactHeight($0.size.height) } action: { isCompactHeight = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
@@ -91,7 +93,11 @@ struct CreateView: View {
         .onChange(of: ai?.tier, initial: true) { _, tier in
             if let tier { session.tier = tier }
         }
-        .onChange(of: session.mode) { _, _ in modeChanged() }
+        .onChange(of: session.mode) { _, _ in
+            modeChanged()
+            guides?.donate("create.modeChanged")
+        }
+        .onAppear { guides?.donate("create.opened") }
         .onChange(of: cameraIsLive) { _, _ in modeChanged() }
         .fullScreenCover(item: $objectCapture) { folders in
             ObjectCaptureFlow(images: folders.images, checkpoint: folders.checkpoint) { captured in
@@ -168,6 +174,7 @@ struct CreateView: View {
                 }
                 Spacer(minLength: 0)
                 ModeCarousel(mode: $session.mode, vertical: true)
+                    .guideSpotlight("create.modes")
                 captureBar(vertical: true)
             }
             .padding(.horizontal)
@@ -178,6 +185,7 @@ struct CreateView: View {
                 Spacer(minLength: 0)
                 modeCard.frame(maxWidth: 560)
                 ModeCarousel(mode: $session.mode)
+                    .guideSpotlight("create.modes")
                 captureBar(vertical: false)
             }
             .padding()
@@ -187,13 +195,22 @@ struct CreateView: View {
     private var topBar: some View {
         HStack(alignment: .top, spacing: 8) {
             AIControl(assistance: $session.aiAssistance, tier: session.tier)
+                .guideSpotlight("create.aiControl")
             statusBar
             Spacer(minLength: 0)
         }
     }
 
-    /// What sits above the carousel: the part each mode is about.
-    @ViewBuilder private var modeCard: some View {
+    /// What sits above the carousel: the part each mode is about, with the mode's tip the
+    /// first time it shows.
+    private var modeCard: some View {
+        VStack(spacing: 8) {
+            GuideTipView("create.mode.\(session.mode.rawValue)")
+            modeCardBody
+        }
+    }
+
+    @ViewBuilder private var modeCardBody: some View {
         switch session.mode {
         case .measure:
             MeasureGuideCard(session: session, canMeasure: canMeasure, onPrompt: { entry = .typed($0, noLiDAR: !canMeasure) })

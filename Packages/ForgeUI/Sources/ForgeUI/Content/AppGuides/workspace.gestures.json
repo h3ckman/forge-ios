@@ -1,0 +1,28 @@
+{
+  "id": "workspace.gestures",
+  "kind": "tip",
+  "title": {
+    "key": "guides.workspace.gestures.title",
+    "default": "Move around the plate"
+  },
+  "message": {
+    "key": "guides.workspace.gestures.message",
+    "default": "Drag to turn, pinch to zoom, two fingers to pan. Tap a part, then drag to move it."
+  },
+  "symbol": "hand.draw",
+  "when": {
+    "event": "workspace.opened"
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.workspace.gestures.learnMore",
+        "default": "Learn more"
+      },
+      "help": "workspace"
+    }
+  ],
+  "help": "workspace"
+}

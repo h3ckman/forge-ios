@@ -3,7 +3,7 @@ import Foundation
 
 /// A value the app records about itself: whether a printer is set up, how many projects
 /// there are, which slicer is chosen.
-public enum GuidanceValue: Codable, Hashable, Sendable {
+public enum GuideValue: Codable, Hashable, Sendable {
     case bool(Bool)
     case number(Double)
     case string(String)
@@ -31,14 +31,14 @@ public enum GuidanceValue: Codable, Hashable, Sendable {
 ///     {"fact": "printer.configured", "is": false}
 ///     {"fact": "projects.count", "atLeast": 3}
 ///     {"all": [...]}, {"any": [...]}, {"not": {...}}
-public indirect enum GuidanceRule: Decodable, Hashable, Sendable {
-    case all([GuidanceRule])
-    case any([GuidanceRule])
-    case not(GuidanceRule)
+public indirect enum GuideRule: Decodable, Hashable, Sendable {
+    case all([GuideRule])
+    case any([GuideRule])
+    case not(GuideRule)
     /// The event happened at least this many times (within the last days, if given).
     case event(String, atLeast: Int, withinDays: Double?)
     /// The fact has this value.
-    case fact(String, is: GuidanceValue)
+    case fact(String, is: GuideValue)
     /// The fact is a number at least this large.
     case factAtLeast(String, Double)
 
@@ -46,14 +46,14 @@ public indirect enum GuidanceRule: Decodable, Hashable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if let rules = try c.decodeIfPresent([GuidanceRule].self, forKey: .all) { self = .all(rules) }
-        else if let rules = try c.decodeIfPresent([GuidanceRule].self, forKey: .any) { self = .any(rules) }
-        else if let rule = try c.decodeIfPresent(GuidanceRule.self, forKey: .not) { self = .not(rule) }
+        if let rules = try c.decodeIfPresent([GuideRule].self, forKey: .all) { self = .all(rules) }
+        else if let rules = try c.decodeIfPresent([GuideRule].self, forKey: .any) { self = .any(rules) }
+        else if let rule = try c.decodeIfPresent(GuideRule.self, forKey: .not) { self = .not(rule) }
         else if let name = try c.decodeIfPresent(String.self, forKey: .event) {
             self = .event(name, atLeast: Int(try c.decodeIfPresent(Double.self, forKey: .atLeast) ?? 1),
                           withinDays: try c.decodeIfPresent(Double.self, forKey: .withinDays))
         } else if let name = try c.decodeIfPresent(String.self, forKey: .fact) {
-            if let value = try c.decodeIfPresent(GuidanceValue.self, forKey: .is) { self = .fact(name, is: value) }
+            if let value = try c.decodeIfPresent(GuideValue.self, forKey: .is) { self = .fact(name, is: value) }
             else if let least = try c.decodeIfPresent(Double.self, forKey: .atLeast) { self = .factAtLeast(name, least) }
             else {
                 throw DecodingError.dataCorruptedError(forKey: .fact, in: c, debugDescription: "a fact rule needs is or atLeast")
@@ -65,11 +65,11 @@ public indirect enum GuidanceRule: Decodable, Hashable, Sendable {
     }
 }
 
-/// What guidance rules read: events with their dates and facts. Kept on the device only
+/// What guides rules read: events with their dates and facts. Kept on the device only
 /// (D-24): nothing is sent anywhere.
-public struct GuidanceSignals: Codable, Hashable, Sendable {
+public struct GuideSignals: Codable, Hashable, Sendable {
     public var events: [String: [Date]] = [:]
-    public var facts: [String: GuidanceValue] = [:]
+    public var facts: [String: GuideValue] = [:]
 
     /// How many dates each event keeps.
     public static let eventHistory = 50
@@ -82,7 +82,7 @@ public struct GuidanceSignals: Codable, Hashable, Sendable {
     }
 
     /// Whether a rule holds now; no rule always holds.
-    public func satisfies(_ rule: GuidanceRule?, now: Date = .now) -> Bool {
+    public func satisfies(_ rule: GuideRule?, now: Date = .now) -> Bool {
         guard let rule else { return true }
         switch rule {
         case .all(let rules): return rules.allSatisfy { satisfies($0, now: now) }

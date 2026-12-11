@@ -5,7 +5,7 @@ import SwiftUI
 /// links. `forge-help://topic` links open another page. Push it inside a navigation stack.
 public struct HelpView: View {
     private let page: HelpPage
-    @Environment(\.guidance) private var guidance
+    @Environment(\.appGuides) private var guides
     @State private var linked: HelpPage?
 
     public init(_ page: HelpPage) { self.page = page }
@@ -24,7 +24,7 @@ public struct HelpView: View {
         .navigationTitle(page.title)
         .environment(\.openURL, OpenURLAction { url in
             guard url.scheme == "forge-help" else { return .systemAction }
-            if let topic = url.host(), let page = guidance?.helpPage(topic) { linked = page }
+            if let topic = url.host(), let page = guides?.helpPage(topic) { linked = page }
             return .handled
         })
         .navigationDestination(item: $linked) { HelpView($0) }

@@ -1,0 +1,17 @@
+{
+  "id": "create.mode.custom",
+  "kind": "tip",
+  "title": {
+    "key": "guides.create.mode.custom.title",
+    "default": "Every dimension is yours"
+  },
+  "message": {
+    "key": "guides.create.mode.custom.message",
+    "default": "Set each size yourself. Nothing is guessed."
+  },
+  "symbol": "slider.horizontal.3",
+  "when": {
+    "event": "create.modeChanged"
+  },
+  "maxDisplayCount": 1
+}

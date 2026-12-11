@@ -2,17 +2,21 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import ProjectFormat
+import ForgeUI
 
 /// The Projects tab (forge-ios#5): the projects folder as groups, projects, and Unsorted,
 /// inferred without moving anything (forge D-12).
 struct ProjectsView: View {
-    @State private var store = ProjectsStore()
+    @State private var store = ProjectsStore.shared
     @State private var choosingFolder = false
     @State private var query = ""
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         content
+            .safeAreaInset(edge: .top) {
+                GuideTipView("tour.projects").padding(.horizontal, Tokens.Spacing.l)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Folder", systemImage: "folder.badge.gearshape") {

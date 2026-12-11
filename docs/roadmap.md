@@ -18,7 +18,9 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 
 ## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))
 - [x] Design tokens: DTCG files (in forge `design/tokens`), the Swift generator, first shared components ([#25](https://github.com/h3ckman/forge-ios/issues/25), PR [#30](https://github.com/h3ckman/forge-ios/pull/30))
-- [x] The guidance framework (forge D-49): TipKit tips from guidance content, `AssistantSheet`, help pages, Settings › Show tips ([#31](https://github.com/h3ckman/forge-ios/issues/31)); user paths follow ([#27](https://github.com/h3ckman/forge-ios/issues/27), D-45, D-48)
+- [x] The guidance framework (forge D-49): TipKit tips from guide content, `WalkthroughSheet`, help pages, Settings › Show tips ([#31](https://github.com/h3ckman/forge-ios/issues/31))
+- [x] App guides, the first paths: the overlay, the first-launch welcome, the tour, first tips in Printer, discovery ([#27](https://github.com/h3ckman/forge-ios/issues/27)), Create, the Workspace and the printer doctor; content from forge with a CI check ([#45](https://github.com/h3ckman/forge-ios/issues/45))
+- [ ] The printer setup walkthrough (D-48), help pages in Spotlight and Search, Forge's own model in the welcome (#42)
 - [ ] Discover v1: the tab, Saved, import from links and the share sheet with source, author and licence kept (D-33)
 - [ ] The current-print accessory above the tab bar
 
@@ -28,5 +30,5 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] The AI layer: instruction sets as data, `AIProvider`, on device and your own Claude key, evals, template suggestions in Create's Help mode (D-51, [#38](https://github.com/h3ckman/forge-ios/issues/38))
 - [ ] Create with AI, the rest: building parts from templates (`DesignKit`), Describe's AI chat, Lead's own flow, photo facts (D-45, D-09)
 - [x] Printer doctor, the checks (forge D-50, [#36](https://github.com/h3ckman/forge-ios/issues/36)): job end cause, heater glitches and swings, MCU timing from the history and logs; health card, job summary, preflight warning, log viewer
-- [ ] Printer doctor next: early warnings from live data while printing, more checks (host load, under-voltage, restarts, unknown commands), fixes through guidance assistants (D-49), AI explanations through D-51's providers
+- [ ] Printer doctor next: early warnings from live data while printing, more checks (host load, under-voltage, restarts, unknown commands), fixes through app-guides walkthroughs (D-49), AI explanations through D-51's providers
 - [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))

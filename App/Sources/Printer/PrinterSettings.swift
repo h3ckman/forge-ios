@@ -77,6 +77,7 @@ struct AddPrinterView: View {
     let done: () -> Void
     @State private var found: [DiscoveredPrinter] = []
     @State private var waitedAWhile = false
+    @Environment(\.appGuides) private var guides
 
     var body: some View {
         List {
@@ -88,6 +89,14 @@ struct AddPrinterView: View {
                              ? "None found yet. Klipper printers announce themselves when Moonraker's [zeroconf] section is on; or enter the address below."
                              : "Looking for printers on this network…")
                             .foregroundStyle(.secondary)
+                    }
+                    if waitedAWhile {
+                        GuideTipView("printer.discovery.zeroconf")
+                        if let page = guides?.helpPage("zeroconf") {
+                            NavigationLink { HelpView(page) } label: {
+                                Label("How to turn on zeroconf", systemImage: "book")
+                            }
+                        }
                     }
                 }
                 ForEach(found) { printer in
@@ -127,6 +136,7 @@ struct AddPrinterView: View {
         .task {
             try? await Task.sleep(for: .seconds(6))
             waitedAWhile = true
+            if found.isEmpty { guides?.donate("printer.discovery.empty") }
         }
     }
 

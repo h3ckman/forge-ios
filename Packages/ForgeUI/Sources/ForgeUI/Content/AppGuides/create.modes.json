@@ -1,0 +1,17 @@
+{
+  "id": "create.modes",
+  "kind": "tip",
+  "title": {
+    "key": "guides.create.modes.title",
+    "default": "Swipe to change mode"
+  },
+  "message": {
+    "key": "guides.create.modes.message",
+    "default": "Measure, Scan, Describe, Hybrid and Custom each start a part a different way."
+  },
+  "symbol": "camera.metering.multispot",
+  "when": {
+    "event": "create.opened"
+  },
+  "maxDisplayCount": 1
+}

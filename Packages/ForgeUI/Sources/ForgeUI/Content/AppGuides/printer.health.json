@@ -1,0 +1,29 @@
+{
+  "id": "printer.health",
+  "kind": "tip",
+  "title": {
+    "key": "guides.printer.health.title",
+    "default": "Forge spotted something"
+  },
+  "message": {
+    "key": "guides.printer.health.message",
+    "default": "It read the printer's logs and found something worth a look. Details shows what and the lines behind it."
+  },
+  "symbol": "stethoscope",
+  "when": {
+    "fact": "printer.health.needsLook",
+    "is": true
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.printer.health.learnMore",
+        "default": "Learn more"
+      },
+      "help": "printer-doctor"
+    }
+  ],
+  "help": "printer-doctor"
+}

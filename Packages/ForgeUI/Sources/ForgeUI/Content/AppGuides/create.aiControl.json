@@ -1,0 +1,29 @@
+{
+  "id": "create.aiControl",
+  "kind": "tip",
+  "title": {
+    "key": "guides.create.aiControl.title",
+    "default": "AI helps as much as you like"
+  },
+  "message": {
+    "key": "guides.create.aiControl.message",
+    "default": "Off, Help or Lead, for each mode. AI suggests and marks its values; you decide."
+  },
+  "symbol": "sparkles",
+  "when": {
+    "event": "create.opened",
+    "atLeast": 2
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.create.aiControl.learnMore",
+        "default": "Learn more"
+      },
+      "help": "ai"
+    }
+  ],
+  "help": "ai"
+}

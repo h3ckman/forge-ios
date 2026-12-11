@@ -12,6 +12,8 @@ enum AIProviderChoice: String, CaseIterable, Identifiable {
     case onDevice
     /// The person's own Claude account through their API key; requests go to Anthropic.
     case claude
+    /// No AI: every feature works without it (D-36).
+    case off
 
     var id: String { rawValue }
 
@@ -19,6 +21,7 @@ enum AIProviderChoice: String, CaseIterable, Identifiable {
         switch self {
         case .onDevice: String(localized: "Apple on device")
         case .claude: String(localized: "Claude, with your API key")
+        case .off: String(localized: "No AI")
         }
     }
 }
@@ -60,6 +63,7 @@ final class AIServices {
         switch choice {
         case .onDevice: onDevice?.isAvailable == true ? onDeviceProvider : nil
         case .claude: hasClaudeKey ? claude : nil
+        case .off: nil
         }
     }
 
@@ -74,6 +78,7 @@ final class AIServices {
         switch choice {
         case .onDevice: onDevice.map { $0.isAvailable ? nil : $0.unavailableReason } ?? nil
         case .claude: hasClaudeKey ? nil : String(localized: "Add your Anthropic API key")
+        case .off: nil
         }
     }
 
@@ -148,6 +153,11 @@ struct AISettingsView: View {
                     Text("Claude")
                 } footer: {
                     Text("Requests leave this device: they go straight to Anthropic with your key and are billed to your Anthropic account. Forge never sees the key or what you send, and the key stays in this device's Keychain. Anthropic's terms and privacy policy apply. Create a key in the Claude Console.")
+                }
+            case .off:
+                Section {
+                } footer: {
+                    Text("AI is off. Every feature works without it.")
                 }
             }
             if let error {

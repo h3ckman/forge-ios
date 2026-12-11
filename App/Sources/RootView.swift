@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ForgeUI
 
 /// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Projects · Printer,
 /// plus Search. A tab bar when compact, a sidebar otherwise. Settings opens from a toolbar button.
@@ -8,6 +9,10 @@ struct RootView: View {
     @State private var selection: Section = .discover
     @State private var showingSettings = false
     @State private var workspace: WorkspaceSession?
+    @Environment(\.appGuides) private var guides
+    @Environment(\.aiServices) private var ai
+    /// `false` in previews and tests, which don't want the first-launch welcome.
+    var showsWelcome = true
 
     var body: some View {
         TabView(selection: $selection) {
@@ -33,6 +38,17 @@ struct RootView: View {
             WorkspaceView(model: session.model)
         }
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
+        .welcomeOnFirstLaunch(guides, enabled: showsWelcome)
+        .task(id: settingsState) {
+            if let guides { ForgeGuides.update(guides, ai: ai) }
+        }
+    }
+
+    /// What the guides' facts mirror; any change updates them.
+    private var settingsState: [String] {
+        [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true)" } ?? "",
+         PrinterLibrary.shared.selected?.id.uuidString ?? "", ProjectsStore.shared.usesChosenFolder.description,
+         guides?.showsTips.description ?? ""]
     }
 }
 
