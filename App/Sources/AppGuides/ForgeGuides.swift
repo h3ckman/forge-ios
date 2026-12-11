@@ -61,7 +61,7 @@ enum ForgeGuides {
         guides.destination = { name, done in
             switch name {
             case Screen.addPrinter:
-                AnyView(AddPrinterView(library: printers) { done(printers.selected != nil) })
+                AnyView(AddPrinterView(library: printers, showsCancel: false) { done(printers.selected != nil) })
             case Screen.chooseProjectsFolder:
                 AnyView(ChooseProjectsFolder(projects: projects, done: done))
             default:

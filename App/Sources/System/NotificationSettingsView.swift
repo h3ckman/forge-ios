@@ -12,14 +12,13 @@ struct NotificationSettingsView: View {
 
     var body: some View {
         Form {
-            switch status {
-            case .denied:
+            if status == .denied {
                 Section {
                     Button("Allow Notifications in Settings") { openSettings() }
                 } footer: {
                     Text("Notifications for Forge are off in iOS Settings. Turn them on there to choose which ones you get.")
                 }
-            case .notDetermined:
+            } else if !allowed {
                 Section {
                     Button("Allow Notifications") {
                         Task {
@@ -30,8 +29,6 @@ struct NotificationSettingsView: View {
                 } footer: {
                     Text("iOS asks first. Forge also asks when you start your first print.")
                 }
-            default:
-                EmptyView()
             }
             Section {
                 ForEach(PrintNotificationKind.allCases) { KindToggle(kind: $0, allowed: allowed) }

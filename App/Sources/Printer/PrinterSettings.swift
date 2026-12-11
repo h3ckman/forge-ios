@@ -77,6 +77,8 @@ private struct PrinterRow: View {
 struct AddPrinterView: View {
     let library: PrinterLibrary
     var discovery: any PrinterDiscovery = BonjourPrinterDiscovery()
+    /// Shows Cancel; off where the screen is pushed and Back already leaves it.
+    var showsCancel = true
     let done: () -> Void
     @State private var found: [DiscoveredPrinter] = []
     @State private var access: LocalNetworkAccess = .unknown
@@ -144,7 +146,9 @@ struct AddPrinterView: View {
         }
         .navigationTitle("Add a printer")
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: done) }
+            if showsCancel {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: done) }
+            }
         }
         .task {
             for await update in discovery.updates() {
@@ -287,18 +291,24 @@ struct PrinterRecordForm: View {
                 Text("Before a remote start, the preflight checks the file against these.")
             }
 
-            Section {
-                Button(isNew ? "Add printer" : "Save") { save() }
-                    .disabled(!canSave)
-                if !isNew {
-                    Button("Forget this printer", role: .destructive) { confirmingForget = true }
+            if !isNew || message != nil {
+                Section {
+                    if !isNew {
+                        Button("Forget this printer", role: .destructive) { confirmingForget = true }
+                    }
+                } footer: {
+                    if let message { Text(message) }
                 }
-            } footer: {
-                if let message { Text(message) }
             }
         }
         .navigationTitle(isNew ? String(localized: "New printer") : record.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(isNew ? "Add" : "Save") { save() }
+                    .disabled(!canSave)
+            }
+        }
         .onDisappear { requesting?.cancel() }
         .confirmationDialog("Forget \(record.name)?", isPresented: $confirmingForget, titleVisibility: .visible) {
             Button("Forget printer", role: .destructive) {
@@ -332,9 +342,11 @@ struct PrinterRecordForm: View {
                         current[keyPath: axis] = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
                         record[keyPath: volume] = current.x == 0 && current.y == 0 && current.z == 0 ? nil : current
                     }
-                ))
+                ), prompt: Text("Not set"))
                 .keyboardType(.decimalPad)
-                Text("mm").foregroundStyle(.secondary).accessibilityHidden(true)
+                if record[keyPath: volume] != nil {
+                    Text("mm").foregroundStyle(.secondary).accessibilityHidden(true)
+                }
             }
         }
     }
