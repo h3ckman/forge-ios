@@ -220,6 +220,7 @@
 				A16CEC7F4CECFBE8099E0D0C /* Resources */,
 				08B31B6D773D6982551855DF /* Frameworks */,
 				5F0A1E00000000000000000D /* Embed Foundation Extensions */,
+				A95E5A000000000000000001 /* Strip embedded frameworks */,
 			);
 			buildRules = (
 			);
@@ -365,6 +366,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A95E5A000000000000000001 /* Strip embedded frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip embedded frameworks";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/tools/app-size/strip-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		0F3390C797B685858251930A /* Sources */ = {

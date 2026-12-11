@@ -13,6 +13,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] The preflight (D-17) from capabilities, then Upload and print ([#19](https://github.com/h3ckman/forge-ios/issues/19); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24))
 - [ ] Recorded sessions from real printers, a real OctoPrint among them ([#22](https://github.com/h3ckman/forge-ios/issues/22))
 - [x] Projects with slice records: `slice.json` and `hardware.md` in `<iteration>/slices/`, schema in `spec/slice.schema.json` ([#33](https://github.com/h3ckman/forge-ios/issues/33))
+- [x] The App Store size measured on every pull request and kept in budget: 100 MB worst-case download, Apple's cellular limit 200 MB ([#53](https://github.com/h3ckman/forge-ios/issues/53), [`app-size.md`](app-size.md)); next: strip the Orca engine in SlicerKit's release and trim its bundled profiles
 - [ ] A Licenses screen with each engine package's `NOTICE.md`, now that the app links OrcaSlicer (before TestFlight)
 - [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
 
