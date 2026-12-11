@@ -26,7 +26,8 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **On device and private by default (D-24):** every core flow works without the hub, the Mac, or a cloud model.
 - **No slicer setting names in app code:** they come from the engine's schema or SlicerKit's common settings. Only the app target imports engine packages; everything else sees `any SlicingEngine`.
 - **Portable packages stay portable:** `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `ForgeAI` use Foundation and Swift concurrency only and build on Linux in CI, so Android can reuse them (D-29).
-- **Ask Alex before:** anything that moves the printer or starts a print, editing `printer.cfg`/`moonraker.conf` on the real printer, flashing firmware, spending on paid APIs, creating GitHub repos, publishing releases, TestFlight builds or App Store submissions, posting anywhere public (Claude drafts, Alex posts, D-43), or contacting upstream maintainers.
+- **Releases (Alex, 2026-12-11):** library and asset releases are routine: SlicerKit, ViewportKit, OrcaCore cores, engine and Rust binaries, the AI model and other GitHub release assets. Publish them without asking once their tests pass. Ask Alex before anything that ships an app to the public: App Store, TestFlight or Google Play builds and submissions, store listings, public app downloads, and announcements.
+- **Ask Alex before:** anything that moves the printer or starts a print, editing `printer.cfg`/`moonraker.conf` on the real printer, flashing firmware, spending on paid APIs, creating GitHub repos, TestFlight builds or App Store submissions (library releases are routine, see Releases), posting anywhere public (Claude drafts, Alex posts, D-43), or contacting upstream maintainers.
 
 ## Conventions
 - Xcode 27, deployment target iOS 27, Swift 6 language mode (strict concurrency).
