@@ -1,0 +1,28 @@
+{
+  "id": "workspace.firstSlice",
+  "kind": "tip",
+  "title": {
+    "key": "guides.workspace.firstSlice.title",
+    "default": "Your first slice"
+  },
+  "message": {
+    "key": "guides.workspace.firstSlice.message",
+    "default": "Preview shows it layer by layer. Print checks the printer first; Export saves the G-code."
+  },
+  "symbol": "square.stack.3d.up",
+  "when": {
+    "event": "slice.finished"
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.workspace.firstSlice.learnMore",
+        "default": "Learn more"
+      },
+      "help": "slicing"
+    }
+  ],
+  "help": "slicing"
+}

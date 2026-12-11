@@ -78,6 +78,7 @@ private let red = ##"{"colorSpace": "srgb", "components": [1, 0, 0], "hex": "#ff
     (#"{"a": {"$type": "dimension", "b": {"$value": "{a.c}"}, "c": {"$value": "{a.b}"}}}"#, "refers to itself"),
     (#"{"a": {"$type": "dimension", "b": {"$value": {"value": 1, "unit": "rem"}}}}"#, "px"),
     (##"{"a": {"$type": "color", "b": {"$value": {"colorSpace": "srgb", "components": [1, 0, 0], "hex": "#00ff00"}}}}"##, "doesn't match"),
+    (##"{"a": {"$type": "color", "b": {"$value": {"colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.3, "hex": "#000000cc"}}}}"##, "doesn't match"),
     (#"{"a": {"$type": "color", "b": {"$value": {"colorSpace": "display-p3", "components": [1, 0, 0]}}}}"#, "srgb"),
     (#"{"a": {"$type": "color", "b": {"$value": {"colorSpace": "srgb", "components": [1, 0, 0]}, "$extensions": {"forge.modes": {"dark": {"colorSpace": "srgb", "components": [0, 0, 0]}}}}}}"#, "no lightIncreasedContrast"),
     (#"{"a": {"$type": "shadow", "b": {"$value": {}}}}"#, "isn't supported"),
@@ -87,6 +88,11 @@ private let red = ##"{"colorSpace": "srgb", "components": [1, 0, 0], "hex": "#ff
 func rejects(json: String, message: String) {
     let failure = error(json)
     #expect(failure?.contains(message) == true, "got \(failure ?? "no error")")
+}
+
+/// DTCG's six-digit `hex` is the fallback without alpha, so it matches a translucent color.
+@Test func acceptsASixDigitHexWithAlpha() {
+    #expect(error(##"{"a": {"$type": "color", "b": {"$value": {"colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.3, "hex": "#000000"}}}}"##) == nil)
 }
 
 @Test func rejectsTheSameGroupInTwoFiles() {

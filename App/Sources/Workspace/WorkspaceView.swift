@@ -38,6 +38,7 @@ struct WorkspaceView: View {
     @State private var sidePanelShown = true
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appGuides) private var guides
 
     /// The inspector sheet's smallest detent on a phone: the Slice button and a line of status.
     static let sheetHeight: CGFloat = 150
@@ -50,6 +51,10 @@ struct WorkspaceView: View {
             // flashes up in an iPad window.
             if size == .zero { Color(white: 0.12).ignoresSafeArea() } else { content }
         }
+            .onAppear { guides?.donate("workspace.opened") }
+            .onChange(of: model.slicedRevision) { _, revision in
+                if revision != nil { guides?.donate("slice.finished") }
+            }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
                 // Decide the columns in the same update that first builds the split view, so it
                 // starts with the navigator shown or hidden rather than changing afterwards.
@@ -153,6 +158,13 @@ struct WorkspaceView: View {
                 CanvasPlaceholder()
             }
             if model.editor.plate.objects.isEmpty { emptyPlate }
+        }
+        .overlay(alignment: .top) {
+            if !model.editor.plate.objects.isEmpty {
+                GuideTipView("workspace.gestures")
+                    .frame(maxWidth: 480)
+                    .padding(Tokens.Spacing.l)
+            }
         }
         .overlay(alignment: .bottom) {
             PlateCanvasControls(editor: model.editor) { model.editor.goHome(animated: !reduceMotion) }

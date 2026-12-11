@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import Testing
+import TipKit
+@testable import ForgeUI
+
+private func fixtures() throws -> GuideContent {
+    let url = try #require(Bundle.module.url(forResource: "Fixtures/AppGuides", withExtension: nil))
+    return try GuideContent.load(from: url)
+}
+
+@Test func loadsEntriesAndHelpPages() throws {
+    let content = try fixtures()
+    #expect(content.entries.keys.sorted() == ["sample.checkPrinter", "sample.holdToStop"])
+    #expect(content.helpPages["sample-discovery"]?.title == "Printer discovery")
+    #expect(content.entries["sample.checkPrinter"]?.steps.map(\.id) == ["connect", "discovery", "camera"])
+    #expect(content.entries["sample.checkPrinter"]?.steps[0].skippable == true)
+    #expect(content.problems().isEmpty, "\(content.problems())")
+}
+
+@Test func theSamplesMatchThePreviews() throws {
+    #expect(try fixtures().entries == GuideContent.previewSample.entries)
+}
+
+@Test func problemsFindBrokenLinks() {
+    let entry = GuideEntry(id: "t", kind: .tip, title: .init(key: "k", default: "T"),
+                              actions: [.init(id: "a", title: .init(key: "k", default: "A"), help: "missing", perform: "x")])
+    let problems = GuideContent(entries: [entry]).problems()
+    #expect(problems.contains { $0.contains("help page missing") })
+    #expect(problems.contains { $0.contains("exactly one") })
+}
+
+@Test func textFallsBackToTheDefault() {
+    #expect(GuideText(key: "guides.no.such.key", default: "Hello").resolved() == "Hello")
+}
+
+@Test func rulesReadEventsAndFacts() throws {
+    let rule = try JSONDecoder().decode(GuideRule.self, from: Data("""
+        {"all": [{"event": "slice.finished", "atLeast": 2, "withinDays": 7},
+                 {"not": {"fact": "printer.configured", "is": true}},
+                 {"any": [{"fact": "projects.count", "atLeast": 3}, {"fact": "slicer", "is": "orca"}]}]}
+        """.utf8))
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    var signals = GuideSignals()
+    signals.facts["slicer"] = .string("orca")
+    signals.donate("slice.finished", at: now.addingTimeInterval(-30 * 86_400))
+    signals.donate("slice.finished", at: now)
+    #expect(!signals.satisfies(rule, now: now))  // one within the week
+    signals.donate("slice.finished", at: now)
+    #expect(signals.satisfies(rule, now: now))
+    signals.facts["printer.configured"] = .bool(true)
+    #expect(!signals.satisfies(rule, now: now))
+    #expect(signals.satisfies(nil))
+}
+
+@Test func anUnsetFactCountsAsFalse() {
+    #expect(GuideSignals().satisfies(.fact("printer.configured", is: .bool(false))))
+}
+
+@Test func eventsKeepABoundedHistory() {
+    var signals = GuideSignals()
+    for _ in 0..<(GuideSignals.eventHistory + 10) { signals.donate("x") }
+    #expect(signals.events["x"]?.count == GuideSignals.eventHistory)
+}
+
+@MainActor @Test func tipsBecomeEligibleAndTheSwitchHidesThem() throws {
+    let suite = "forge.appGuides.tests.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let guides = AppGuides(content: try fixtures(), defaults: defaults)
+    #expect(guides.eligibleTips.isEmpty)
+    guides.set("printer.canEmergencyStop", to: true)
+    guides.donate("printer.opened")
+    guides.donate("printer.opened")
+    #expect(guides.eligibleTips == ["sample.holdToStop"])
+    #expect(GuideTip.eligible.wrappedValue == ["sample.holdToStop"])
+    guides.showsTips = false
+    #expect(GuideTip.eligible.wrappedValue.isEmpty)
+
+    let reloaded = AppGuides(content: try fixtures(), defaults: defaults)
+    #expect(!reloaded.showsTips)
+    #expect(reloaded.eligibleTips == ["sample.holdToStop"])  // signals persist on the device
+}
+
+@Test func helpMarkdownBecomesBlocks() {
+    let blocks = HelpView.blocks("""
+        # Title
+        First line
+        continues here.
+
+        ## Section
+        - one
+        * two
+        1. first
+        """)
+    #expect(blocks == [.paragraph("First line continues here."), .heading(2, "Section"), .item("•", "one"),
+                       .item("•", "two"), .item("1.", "first")])
+}
+
+@Test func walkthroughStepsDecodeChoicesAndRules() throws {
+    let entry = try JSONDecoder().decode(GuideEntry.self, from: Data("""
+        {"id": "w", "kind": "walkthrough", "title": {"key": "t", "default": "Welcome"},
+         "finishEarly": {"key": "e", "default": "Just start"}, "outro": {"key": "o", "default": "Done."},
+         "steps": [
+           {"id": "about", "title": {"key": "a", "default": "A"}, "message": {"key": "m", "default": "M"},
+            "next": {"key": "n", "default": "Set up"}, "skippable": false},
+           {"id": "ai", "title": {"key": "a", "default": "A"}, "message": {"key": "m", "default": "M"},
+            "choiceFact": "setup.ai", "footer": {"key": "f", "default": "Later in Settings."},
+            "choices": [
+              {"id": "forge", "title": {"key": "c", "default": "Forge's model"}, "perform": "ai.useForgeModel",
+               "detail": "ai.forgeModel.downloadSize", "when": {"fact": "ai.forgeModel.offered", "is": true}},
+              {"id": "printer", "title": {"key": "c", "default": "Find it"}, "opens": "printer.add"}]},
+           {"id": "links", "title": {"key": "a", "default": "A"}, "message": {"key": "m", "default": "M"},
+            "when": {"fact": "links.offered", "is": true}}]}
+        """.utf8))
+    #expect(entry.kind == .walkthrough)
+    #expect(entry.finishEarly?.defaultValue == "Just start")
+    #expect(entry.steps[0].next?.defaultValue == "Set up" && entry.steps[0].skippable == false)
+    #expect(entry.steps[1].choices.map(\.id) == ["forge", "printer"])
+    #expect(entry.steps[1].choices[0].detail == "ai.forgeModel.downloadSize")
+    #expect(entry.steps[1].choices[1].opens == "printer.add")
+    #expect(entry.steps[2].when == .fact("links.offered", is: .bool(true)))
+    #expect(entry.texts.map(\.defaultValue).contains("Later in Settings."))
+    #expect(GuideContent(entries: [entry]).problems().isEmpty)
+}
+
+@Test func problemsFindChoicesWithoutAFact() {
+    let step = WalkthroughStep(id: "s", title: .init(key: "k", default: "S"), message: .init(key: "k", default: "M"),
+                               choices: [GuideChoice(id: "c", title: .init(key: "k", default: "C"), perform: "a", opens: "b")])
+    let entry = GuideEntry(id: "w", kind: .walkthrough, title: .init(key: "k", default: "W"), steps: [step])
+    let problems = GuideContent(entries: [entry]).problems()
+    #expect(problems.contains { $0.contains("no choiceFact") })
+    #expect(problems.contains { $0.contains("both perform and opens") })
+}
+
+@MainActor @Test func appGuidesHandleTheirOwnTipsActions() async throws {
+    let suite = "forge.appGuides.tests.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let guides = AppGuides(content: try fixtures(), defaults: defaults)
+    var asked: [String] = []
+    guides.performAction = { asked.append($0); return true }
+    #expect(await guides.perform(AppGuides.hideTipsAction))
+    #expect(!guides.showsTips)
+    #expect(await guides.perform(AppGuides.showTipsAction))
+    #expect(guides.showsTips)
+    #expect(await guides.perform("printer.add"))
+    #expect(asked == ["printer.add"])
+}
+
+@Test func theBundledContentIsWholeAndInTheCatalog() throws {
+    let content = GuideContent.bundled()
+    #expect(content.entries["welcome"]?.kind == .walkthrough)
+    #expect(content.helpPages["zeroconf"] != nil)
+    #expect(content.problems().isEmpty, "\(content.problems())")
+    for entry in content.entries.values {
+        for text in entry.texts {
+            #expect(text.key.hasPrefix("guides."), "\(entry.id): \(text.key)")
+            let catalog = Bundle.forgeUI.localizedString(forKey: text.key, value: "MISSING", table: nil)
+            #expect(catalog == text.defaultValue, "\(text.key) isn't in the String Catalog")
+        }
+    }
+}

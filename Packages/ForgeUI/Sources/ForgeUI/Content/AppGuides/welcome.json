@@ -1,0 +1,252 @@
+{
+  "id": "welcome",
+  "kind": "walkthrough",
+  "title": {
+    "key": "guides.welcome.title",
+    "default": "Welcome to Forge"
+  },
+  "finishEarly": {
+    "key": "guides.welcome.justStart",
+    "default": "Just start"
+  },
+  "outro": {
+    "key": "guides.welcome.outro",
+    "default": "That's it. Change any of this in Settings; this welcome is in Settings › Help."
+  },
+  "steps": [
+    {
+      "id": "about",
+      "style": "hero",
+      "symbol": "lock.shield",
+      "title": {
+        "key": "guides.welcome.about.title",
+        "default": "Welcome to Forge"
+      },
+      "badge": {
+        "key": "guides.welcome.about.badge",
+        "default": "Runs on your device"
+      },
+      "message": {
+        "key": "guides.welcome.about.message",
+        "default": "Make, slice and print parts. Nothing leaves this device unless you choose. Works offline, with no account."
+      },
+      "next": {
+        "key": "guides.welcome.about.next",
+        "default": "Set up Forge"
+      },
+      "help": "privacy",
+      "skippable": false
+    },
+    {
+      "id": "ai",
+      "symbol": "sparkles",
+      "title": {
+        "key": "guides.welcome.ai.title",
+        "default": "AI, if you want it"
+      },
+      "message": {
+        "key": "guides.welcome.ai.message",
+        "default": "AI can suggest sizes and settings. You check every value it fills in."
+      },
+      "choiceFact": "setup.ai",
+      "choices": [
+        {
+          "id": "forgeModel",
+          "symbol": "cpu",
+          "title": {
+            "key": "guides.welcome.ai.forgeModel.title",
+            "default": "Forge's on-device model"
+          },
+          "message": {
+            "key": "guides.welcome.ai.forgeModel.message",
+            "default": "Runs on this device. Nothing is sent anywhere."
+          },
+          "detail": "ai.forgeModel.downloadSize",
+          "perform": "ai.useForgeModel",
+          "when": {
+            "fact": "ai.forgeModel.offered",
+            "is": true
+          }
+        },
+        {
+          "id": "device",
+          "symbol": "apple.intelligence",
+          "title": {
+            "key": "guides.welcome.ai.device.title",
+            "default": "This device's model"
+          },
+          "message": {
+            "key": "guides.welcome.ai.device.message",
+            "default": "Apple's model, built in. Nothing is sent anywhere."
+          },
+          "perform": "ai.useDeviceModel",
+          "when": {
+            "fact": "ai.deviceModel.available",
+            "is": true
+          }
+        },
+        {
+          "id": "none",
+          "symbol": "circle.slash",
+          "title": {
+            "key": "guides.welcome.ai.none.title",
+            "default": "No AI"
+          },
+          "message": {
+            "key": "guides.welcome.ai.none.message",
+            "default": "Every feature works without it."
+          },
+          "perform": "ai.off"
+        }
+      ],
+      "footer": {
+        "key": "guides.welcome.ai.footer",
+        "default": "Your own Claude account comes later, in Settings › AI."
+      },
+      "help": "ai",
+      "when": {
+        "any": [
+          {
+            "fact": "ai.forgeModel.offered",
+            "is": true
+          },
+          {
+            "fact": "ai.deviceModel.available",
+            "is": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "printer",
+      "symbol": "printer",
+      "title": {
+        "key": "guides.welcome.printer.title",
+        "default": "Your printer"
+      },
+      "message": {
+        "key": "guides.welcome.printer.message",
+        "default": "Forge connects to Klipper and OctoPrint printers on your network. With no printer, it saves G-code for an SD card."
+      },
+      "choiceFact": "setup.printer",
+      "check": "printer.configured",
+      "choices": [
+        {
+          "id": "find",
+          "symbol": "wifi",
+          "title": {
+            "key": "guides.welcome.printer.find.title",
+            "default": "Find my printer"
+          },
+          "message": {
+            "key": "guides.welcome.printer.find.message",
+            "default": "Looks on this network. Your device asks first."
+          },
+          "opens": "printer.add"
+        },
+        {
+          "id": "exportOnly",
+          "symbol": "square.and.arrow.up",
+          "title": {
+            "key": "guides.welcome.printer.exportOnly.title",
+            "default": "Export only"
+          },
+          "message": {
+            "key": "guides.welcome.printer.exportOnly.message",
+            "default": "Save G-code to Files or an SD card."
+          },
+          "perform": "printer.exportOnly"
+        }
+      ],
+      "footer": {
+        "key": "guides.welcome.printer.footer",
+        "default": "Change it later in Settings › Printers."
+      },
+      "help": "printers"
+    },
+    {
+      "id": "projects",
+      "symbol": "folder",
+      "title": {
+        "key": "guides.welcome.projects.title",
+        "default": "Where projects live"
+      },
+      "message": {
+        "key": "guides.welcome.projects.message",
+        "default": "Forge reads a folder of models and G-code. It never moves or changes your files."
+      },
+      "choiceFact": "setup.projects",
+      "choices": [
+        {
+          "id": "thisDevice",
+          "symbol": "iphone",
+          "title": {
+            "key": "guides.welcome.projects.thisDevice.title",
+            "default": "On this device"
+          },
+          "message": {
+            "key": "guides.welcome.projects.thisDevice.message",
+            "default": "Forge's own folder, in the Files app."
+          },
+          "perform": "projects.useThisDevice"
+        },
+        {
+          "id": "folder",
+          "symbol": "folder.badge.plus",
+          "title": {
+            "key": "guides.welcome.projects.folder.title",
+            "default": "Choose a folder"
+          },
+          "message": {
+            "key": "guides.welcome.projects.folder.message",
+            "default": "For example in iCloud Drive, to share with a computer."
+          },
+          "opens": "projects.chooseFolder"
+        }
+      ],
+      "footer": {
+        "key": "guides.welcome.projects.footer",
+        "default": "Change it later from the Projects tab."
+      },
+      "help": "projects-folder"
+    },
+    {
+      "id": "tips",
+      "symbol": "lightbulb",
+      "title": {
+        "key": "guides.welcome.tips.title",
+        "default": "Tips"
+      },
+      "message": {
+        "key": "guides.welcome.tips.message",
+        "default": "Short hints appear once, when they help, and go away. What they react to stays on this device."
+      },
+      "choiceFact": "setup.tips",
+      "choices": [
+        {
+          "id": "on",
+          "symbol": "lightbulb",
+          "title": {
+            "key": "guides.welcome.tips.on.title",
+            "default": "Show tips"
+          },
+          "perform": "guides.showTips"
+        },
+        {
+          "id": "off",
+          "symbol": "lightbulb.slash",
+          "title": {
+            "key": "guides.welcome.tips.off.title",
+            "default": "No tips"
+          },
+          "perform": "guides.hideTips"
+        }
+      ],
+      "footer": {
+        "key": "guides.welcome.tips.footer",
+        "default": "Change it later in Settings › Show tips."
+      }
+    }
+  ],
+  "symbol": "flame"
+}

@@ -2,11 +2,11 @@
   "sourceLanguage" : "en",
   "strings" : {
     "All steps" : {
-      "comment" : "Assistant progress at the end",
+      "comment" : "Walkthrough progress at the end",
       "extractionState" : "manual"
     },
     "Close" : {
-      "comment" : "Assistant: close the sheet",
+      "comment" : "Walkthrough: close the sheet",
       "extractionState" : "manual"
     },
     "Decrease" : {
@@ -14,11 +14,11 @@
       "extractionState" : "manual"
     },
     "Do it for me" : {
-      "comment" : "Assistant: the app does the step",
+      "comment" : "Walkthrough: the app does the step",
       "extractionState" : "manual"
     },
     "Done" : {
-      "comment" : "Assistant step status",
+      "comment" : "Walkthrough step status",
       "extractionState" : "manual"
     },
     "Error" : {
@@ -30,12 +30,900 @@
       "extractionState" : "manual"
     },
     "Finish" : {
-      "comment" : "Assistant: close at the end",
+      "comment" : "Walkthrough: close at the end",
       "extractionState" : "manual"
     },
     "Finished" : {
       "comment" : "Printer state: the print finished",
       "extractionState" : "manual"
+    },
+    "guides.create.aiControl.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.create.aiControl.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off, Help or Lead, for each mode. AI suggests and marks its values; you decide."
+          }
+        }
+      }
+    },
+    "guides.create.aiControl.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI helps as much as you like"
+          }
+        }
+      }
+    },
+    "guides.create.mode.custom.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set each size yourself. Nothing is guessed."
+          }
+        }
+      }
+    },
+    "guides.create.mode.custom.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every dimension is yours"
+          }
+        }
+      }
+    },
+    "guides.create.mode.describe.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer a few questions and Forge drafts the part. You check every value."
+          }
+        }
+      }
+    },
+    "guides.create.mode.describe.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say what you need"
+          }
+        }
+      }
+    },
+    "guides.create.mode.hybrid.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe, measure, photograph and scan in one go. Each source is shown next to its value."
+          }
+        }
+      }
+    },
+    "guides.create.mode.hybrid.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use everything at once"
+          }
+        }
+      }
+    },
+    "guides.create.mode.measure.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point at two spots to measure with LiDAR, or type a size. Measurements always win over guesses."
+          }
+        }
+      }
+    },
+    "guides.create.mode.measure.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measure what matters"
+          }
+        }
+      }
+    },
+    "guides.create.mode.scan.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take photos from every side, or let Object Capture guide you around the part."
+          }
+        }
+      }
+    },
+    "guides.create.mode.scan.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk around it"
+          }
+        }
+      }
+    },
+    "guides.create.modes.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measure, Scan, Describe, Hybrid and Custom each start a part a different way."
+          }
+        }
+      }
+    },
+    "guides.create.modes.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe to change mode"
+          }
+        }
+      }
+    },
+    "guides.printer.discovery.zeroconf.howTo" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on zeroconf"
+          }
+        }
+      }
+    },
+    "guides.printer.discovery.zeroconf.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klipper printers show up here once Moonraker's zeroconf is on. Or enter the address below."
+          }
+        }
+      }
+    },
+    "guides.printer.discovery.zeroconf.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not seeing your printer?"
+          }
+        }
+      }
+    },
+    "guides.printer.exportOnly.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.printer.exportOnly.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save G-code to Files or an SD card and start it on the printer. Add a printer any time for live status."
+          }
+        }
+      }
+    },
+    "guides.printer.exportOnly.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No printer? Export works"
+          }
+        }
+      }
+    },
+    "guides.printer.health.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.printer.health.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It read the printer's logs and found something worth a look. Details shows what and the lines behind it."
+          }
+        }
+      }
+    },
+    "guides.printer.health.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forge spotted something"
+          }
+        }
+      }
+    },
+    "guides.tour.printer.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.tour.printer.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What matters now comes first. Starting a print always goes through a quick check."
+          }
+        }
+      }
+    },
+    "guides.tour.printer.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your printer at a glance"
+          }
+        }
+      }
+    },
+    "guides.tour.projects.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.tour.projects.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects reads your folder as it is. Forge never moves, renames or deletes your files."
+          }
+        }
+      }
+    },
+    "guides.tour.projects.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your files stay where they are"
+          }
+        }
+      }
+    },
+    "guides.tour.start.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.tour.start.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each tab works on its own: find a model, create a part, open a project or check a printer."
+          }
+        }
+      }
+    },
+    "guides.tour.start.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start anywhere"
+          }
+        }
+      }
+    },
+    "guides.welcome.about.badge" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs on your device"
+          }
+        }
+      }
+    },
+    "guides.welcome.about.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make, slice and print parts. Nothing leaves this device unless you choose. Works offline, with no account."
+          }
+        }
+      }
+    },
+    "guides.welcome.about.next" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up Forge"
+          }
+        }
+      }
+    },
+    "guides.welcome.about.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Forge"
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.device.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's model, built in. Nothing is sent anywhere."
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.device.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device's model"
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.footer" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own Claude account comes later, in Settings › AI."
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.forgeModel.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs on this device. Nothing is sent anywhere."
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.forgeModel.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forge's on-device model"
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI can suggest sizes and settings. You check every value it fills in."
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.none.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every feature works without it."
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.none.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No AI"
+          }
+        }
+      }
+    },
+    "guides.welcome.ai.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI, if you want it"
+          }
+        }
+      }
+    },
+    "guides.welcome.justStart" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just start"
+          }
+        }
+      }
+    },
+    "guides.welcome.outro" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's it. Change any of this in Settings; this welcome is in Settings › Help."
+          }
+        }
+      }
+    },
+    "guides.welcome.printer.exportOnly.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save G-code to Files or an SD card."
+          }
+        }
+      }
+    },
+    "guides.welcome.printer.exportOnly.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export only"
+          }
+        }
+      }
+    },
+    "guides.welcome.printer.find.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks on this network. Your device asks first."
+          }
+        }
+      }
+    },
+    "guides.welcome.printer.find.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find my printer"
+          }
+        }
+      }
+    },
+    "guides.welcome.printer.footer" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change it later in Settings › Printers."
+          }
+        }
+      }
+    },
+    "guides.welcome.printer.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forge connects to Klipper and OctoPrint printers on your network. With no printer, it saves G-code for an SD card."
+          }
+        }
+      }
+    },
+    "guides.welcome.printer.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your printer"
+          }
+        }
+      }
+    },
+    "guides.welcome.projects.folder.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example in iCloud Drive, to share with a computer."
+          }
+        }
+      }
+    },
+    "guides.welcome.projects.folder.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a folder"
+          }
+        }
+      }
+    },
+    "guides.welcome.projects.footer" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change it later from the Projects tab."
+          }
+        }
+      }
+    },
+    "guides.welcome.projects.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forge reads a folder of models and G-code. It never moves or changes your files."
+          }
+        }
+      }
+    },
+    "guides.welcome.projects.thisDevice.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forge's own folder, in the Files app."
+          }
+        }
+      }
+    },
+    "guides.welcome.projects.thisDevice.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device"
+          }
+        }
+      }
+    },
+    "guides.welcome.projects.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where projects live"
+          }
+        }
+      }
+    },
+    "guides.welcome.tips.footer" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change it later in Settings › Show tips."
+          }
+        }
+      }
+    },
+    "guides.welcome.tips.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short hints appear once, when they help, and go away. What they react to stays on this device."
+          }
+        }
+      }
+    },
+    "guides.welcome.tips.off.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tips"
+          }
+        }
+      }
+    },
+    "guides.welcome.tips.on.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show tips"
+          }
+        }
+      }
+    },
+    "guides.welcome.tips.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tips"
+          }
+        }
+      }
+    },
+    "guides.welcome.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Forge"
+          }
+        }
+      }
+    },
+    "guides.workspace.firstSlice.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.workspace.firstSlice.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview shows it layer by layer. Print checks the printer first; Export saves the G-code."
+          }
+        }
+      }
+    },
+    "guides.workspace.firstSlice.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first slice"
+          }
+        }
+      }
+    },
+    "guides.workspace.gestures.learnMore" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn more"
+          }
+        }
+      }
+    },
+    "guides.workspace.gestures.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to turn, pinch to zoom, two fingers to pan. Tap a part, then drag to move it."
+          }
+        }
+      }
+    },
+    "guides.workspace.gestures.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move around the plate"
+          }
+        }
+      }
     },
     "Heating" : {
       "comment" : "Printer state",
@@ -53,8 +941,12 @@
       "comment" : "Slice summary: layer count",
       "extractionState" : "manual"
     },
+    "Learn more" : {
+      "comment" : "Walkthrough: open the step's help page",
+      "extractionState" : "manual"
+    },
     "Next" : {
-      "comment" : "Assistant: next step",
+      "comment" : "Walkthrough: next step",
       "extractionState" : "manual"
     },
     "No help pages yet" : {
@@ -86,23 +978,23 @@
       "extractionState" : "manual"
     },
     "Show me how" : {
-      "comment" : "Assistant: open the step's help page",
+      "comment" : "Walkthrough: open the step's help page",
       "extractionState" : "manual"
     },
     "Skip" : {
-      "comment" : "Assistant: skip the step",
+      "comment" : "Walkthrough: skip the step",
       "extractionState" : "manual"
     },
     "Skipped" : {
-      "comment" : "Assistant step status",
+      "comment" : "Walkthrough step status",
       "extractionState" : "manual"
     },
     "Step %lld of %lld" : {
-      "comment" : "Assistant progress",
+      "comment" : "Walkthrough progress",
       "extractionState" : "manual"
     },
     "That didn't work. Try again, or see how to do it yourself." : {
-      "comment" : "Assistant: Do it for me failed",
+      "comment" : "Walkthrough: Do it for me failed",
       "extractionState" : "manual"
     }
   },

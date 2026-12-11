@@ -1,0 +1,37 @@
+{
+  "id": "tour.printer",
+  "kind": "tip",
+  "title": {
+    "key": "guides.tour.printer.title",
+    "default": "Your printer at a glance"
+  },
+  "message": {
+    "key": "guides.tour.printer.message",
+    "default": "What matters now comes first. Starting a print always goes through a quick check."
+  },
+  "symbol": "printer",
+  "when": {
+    "all": [
+      {
+        "fact": "welcome.seen",
+        "is": true
+      },
+      {
+        "fact": "printer.configured",
+        "is": true
+      }
+    ]
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.tour.printer.learnMore",
+        "default": "Learn more"
+      },
+      "help": "printers"
+    }
+  ],
+  "help": "printers"
+}

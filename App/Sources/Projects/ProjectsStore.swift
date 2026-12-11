@@ -10,6 +10,9 @@ import ProjectStore
 /// it, and the G-code details shown in lists. Reads only; never writes to the folder.
 @MainActor @Observable
 final class ProjectsStore {
+    /// The app's projects folder, shared by the Projects tab and the welcome's folder step.
+    static let shared = ProjectsStore()
+
     enum State: Equatable {
         case loading
         case loaded(ProjectGroup)
