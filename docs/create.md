@@ -2,12 +2,12 @@
 
 _Status: first version built (forge D-45, [forge-ios#17](https://github.com/h3ckman/forge-ios/issues/17)), 2026-12-10. Shared plan in `forge`: `docs/decisions/D-45-create-camera-first-fused-capture.md`, `docs/scanning.md`, `docs/design-pipeline.md`. UX review: forge `docs/research/ux-landscape.md`, "Create: camera first"._
 
-The Create tab opens to a live camera with overlays. A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or a file, in any combination, and every dimension shows where its number came from.
+The Create tab opens to a live camera, kept mostly clear like Apple's Camera and Measure ([#63](https://github.com/h3ckman/forge-ios/issues/63)). A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or a file, in any combination, and every dimension shows where its number came from.
 
 ## Modes and AI (D-45 update, 2026-12-11)
-A **mode carousel** sits above the capture bar, like the Camera app's (tap a mode, swipe across the camera, or with VoiceOver swipe up and down on "Mode"). Each mode changes the card above the carousel and the capture bar; underneath, it mostly changes what the assistant will be told and asks.
+A **mode picker** sits above the capture bar: a segmented control when it fits, a menu otherwise (larger text, a phone on its side); swiping across the camera also changes mode. Each mode changes the line above the picker, its section at the top of the panel, and the capture bar; underneath, it mostly changes what the assistant will be told and asks.
 
-| Mode | Card | Capture bar | AI default | Works without AI |
+| Mode | Panel section | Capture bar | AI default | Works without AI |
 |---|---|---|---|---|
 | **Measure** | "Next: …" with the template's dimensions as a checklist | Import · Type · **+** (adds a LiDAR point; types without LiDAR) · Photo | Off | Yes |
 | **Scan** | Tips for a good scan | Import · Measure · shutter · Walk around (Object Capture) | Off | Yes |
@@ -15,7 +15,7 @@ A **mode carousel** sits above the capture bar, like the Camera app's (tap a mod
 | **Hybrid** (default) | Describe field, prompts, a note that AI fills gaps once available | Import · Measure · shutter · Walk around · Type | Help | Yes: every tool, without filling |
 | **Custom** | Fields for each dimension | Import · Type · shutter · All | Off | Yes (templates come with on-device design, D-09) |
 
-**AI control** (top left): *Off · Help · Lead* per mode, the person's choice kept per mode, capped by the **tier**: no AI → Off; on-device AI (Apple's model) → up to Help; cloud AI (opt-in, later a subscription) → Lead. Steps above the tier show disabled with what they need. The tier comes from Settings › AI (`AIServices.tier`, [`ai.md`](ai.md)): Apple's on-device model when Apple Intelligence is on, Lead with the person's own Claude key, Off when neither is ready. The cap per tier (Help on device, Lead in the cloud) is a first proposal: easy to change once the on-device model is tried.
+**AI control:** the chip at the top left shows the level ("AI Off") and opens the panel, where *Off · Help · Lead* are list rows with what each does (an opaque list reads better over the camera than a menu). Per mode, the person's choice kept per mode, capped by the **tier**: no AI → Off; on-device AI (Apple's model) → up to Help; cloud AI (opt-in, later a subscription) → Lead. Steps above the tier show disabled with what they need. The tier comes from Settings › AI (`AIServices.tier`, [`ai.md`](ai.md)): Apple's on-device model when Apple Intelligence is on, Lead with the person's own Claude key, Off when neither is ready. The cap per tier (Help on device, Lead in the cloud) is a first proposal: easy to change once the on-device model is tried.
 
 **Help in Hybrid:** *Suggest a template* asks the chosen model for a template and its values (`create.fill-template`, [`ai.md`](ai.md)); the person keeps what they want, and the lengths AI chose enter the capture as AI-inferred readings naming the model.
 
@@ -24,32 +24,34 @@ A **mode carousel** sits above the capture bar, like the Camera app's (tap a mod
 ## The screen
 
 ```
-iPhone (compact)                          iPad (expanded and wider)
+iPhone (compact)                          iPad (regular)
 ┌──────────────────────────────┐          ┌───────────────────────────────┬──────────────┐
-│ Create            ☰  Save  ⚙︎ │          │ Create                        │ Capture      │
-│ [More light] [3 photos] [32 cm]         │ [3 photos] [32 cm] [4 of 12]  │ Description  │
-│                              │          │                               │ Dimensions   │
-│          live camera         │          │          live camera          │  Rail  25.2  │
-│              ⊕               │          │              ⊕                │  ✓ measured  │
-│                              │          │                               │  Width 42.1  │
-│ ┌──────────────────────────┐ │          │   ┌───────────────────────┐   │  LiDAR ±8 mm │
-│ │ Describe the part…       │ │          │   │ Describe the part…    │   │ Still wanted │
-│ │ [Hole diameter?] [Width?]│ │          │   │ [Width?] [Height?]    │   │ Photos       │
-│ └──────────────────────────┘ │          │   └───────────────────────┘   │ Save         │
-│  Import Measure ◯ Walk  Type │          │   Import Measure ◯ Walk Type  │              │
+│ Create            ⚙︎  ☰  Save │          │ Create                        │ Hybrid       │
+│ [AI Help] [More light] [3 photos]       │ [AI Help] [3 photos] [32 cm]  │ Description  │
+│                              │          │                               │ AI in mode   │
+│          live camera         │          │          live camera          │ Dimensions   │
+│              ⊕               │          │              ⊕                │  Width 42.1  │
+│                              │          │                               │  LiDAR ±8 mm │
+│ [≡ Describe the part      ⌃] │          │                               │ Still wanted │
+│ [Measure|Scan|Describe|Hybrid|Custom]   │  [Measure|Scan|Describe|…]    │ Photos       │
+│  Import Measure ◯  Type      │          │   Import Measure ◯ Type       │ Save         │
 └──────────────────────────────┘          └───────────────────────────────┴──────────────┘
 ```
 
+Over the camera there are only four things: **one status row** at the top, **one line** on where the mode stands (tap it for the panel; hidden while the panel is a column beside the camera), the **mode picker**, and the **capture bar**. Everything else is in **the panel**: a sheet with an opaque background on narrow windows, the inspector column on wide ones.
+
 - **Camera** (`CaptureKit.LiveCamera`): ARKit with scene depth on LiDAR devices; AVFoundation preview and full-resolution photos otherwise; a placeholder in the Simulator, without a camera, or with camera access off. Describing, typing measurements and importing work in every case (D-36).
-- **Status along the top:** hints only when something needs fixing (more light, move closer or back, hold steady, photos from more sides), the photo count, the LiDAR distance to what's in the middle, and angles covered (twelve 30° sides around the object, from where each photo was taken).
-- **Describe** (type, or dictate with the keyboard's microphone): starter chips while empty ("A hook for…", "A box with a lid for…"), then **prompts for the dimensions that matter**, picked from the description's words (hole diameter, size of what it holds, screw spacing, thickness it mounts on, inside width, then overall width, depth and height). The on-device model takes over this choice later (D-09).
-- **Capture bar** (Hybrid; other modes above): Import (hold for "Start with a test cube"; both open the Workspace as before), Measure, the shutter, Walk around (Object Capture, where `ObjectCaptureSession.isSupported`), Type a number. In compact height (a phone in landscape) the carousel and an icon-only bar stand on the trailing edge and the card moves to the top, clear of the floating tab bar.
-- **Details** (`CaptureDetails`): `.inspector`, a column on expanded and large windows (open by default there) and a sheet on narrow ones. Description, dimensions with their badges, "Still wanted" rows to type values straight in, photos, Save.
+- **Status along the top:** the AI chip, hints only when something needs fixing (more light, move closer or back, hold steady, more sides), the photo count, the LiDAR distance to what's in the middle, and angles covered (twelve 30° sides around the object, from where each photo was taken). One line, never truncated: when it doesn't fit, the counts drop first, then all but the most important hint.
+- **Describe** (type, or dictate with the keyboard's microphone), in the panel: starter chips while empty ("Hook", "Box with a lid"; they wrap, never cut off), then **prompts for the dimensions that matter**, picked from the description's words (hole diameter, size of what it holds, screw spacing, thickness it mounts on, inside width, then overall width, depth and height). The on-device model takes over this choice later (D-09).
+- **Capture bar** (Hybrid; other modes above): Import (hold for "Start with a test cube"; both open the Workspace as before), Measure, the shutter, Walk around (Object Capture, where `ObjectCaptureSession.isSupported`), Type a number. In compact height (a phone in landscape) the mode menu and an icon-only bar stand on the trailing edge, the status row and the mode's line on the leading edge, clear of the floating tab bar.
+- **The panel** (`CaptureDetails` with `ModeSection` first): `.inspector`, a column on expanded and large windows (open by default there) and a sheet on narrow ones. The mode's section, the description, *AI in this mode*, dimensions with their badges, "Still wanted" rows to type values straight in, photos, Save. Every sheet over the camera (the panel, naming a measurement, Describe's questions, a template suggestion) has an opaque system background.
 
 ## Measuring
 Like Apple's Measure: a reticle in the middle and the shutter turns into **+**; tapping the view also places a point. Two points make a length. Each point is the LiDAR depth under it unprojected with the camera's intrinsics (`Measuring.unproject`), so the number comes from depth, not from plane estimates. Without LiDAR, Measure opens the typed entry and says why: Forge doesn't offer a number it can't stand behind.
 
 **Tolerance:** ±(5 mm + 1 % of the distance from the camera), doubled when either point's depth confidence isn't high, rounded up to whole millimeters. Deliberately wide (published tests of phone LiDAR find about a centimeter of error at arm's length); forge spike S2 replaces it with measured figures.
+
+**Too uncertain to use:** a sensor reading whose tolerance is more than a fifth of its value (`Measuring.maximumRelativeTolerance`) can't tell a fit from a miss: 23.7 mm ±10 mm (the first device test) says little more than "two or three centimeters". With a 5 mm floor, LiDAR can't measure anything under about 25 mm usefully at any distance. Naming such a measurement says so in plain words and offers a field for the calipers' value; the reading is kept but marked orange with "Too uncertain to use", and its dimension stays under *Still wanted*.
 
 ## Fused dimensions (the data model)
 `ProjectFormat` (portable, MPL-2.0): a `CaptureRecord` holds the description, photos, the Object Capture images folder, and `PartDimension`s. Each dimension keeps every `DimensionReading` (value in mm, `source`: typed, LiDAR, scan or AI-inferred, ± tolerance, time, and an `ai` flag). The one used (`best`):
@@ -72,12 +74,12 @@ Save makes a **new project** in the projects folder (the chosen folder, else *On
 Files are staged in a temporary folder while capturing and copied in one coordinated write (`ProjectStore.ProjectWriter`), so iCloud sees the project arrive whole. Nothing else in the folder is touched, and nothing leaves the device (D-24).
 
 ## Object Capture
-Apple's `ObjectCaptureView` does the guidance; Forge adds Continue → Start capture → (pass complete) Flip it · Another pass · Finish, and Cancel. Over-capture is on; images and checkpoint go into the capture's folder (Object Capture keeps the LiDAR depth and gravity in each image's metadata, which is where the model's real-world scale comes from). The live camera stops while it runs. Devices without Object Capture take photos by hand with the coverage hints (20 or more, two heights).
+Apple's `ObjectCaptureView` does the guidance; Forge adds Continue → Start capture → (pass complete) Flip it · Another pass · Finish, and Cancel. Over-capture is on; images and checkpoint go into the capture's folder (Object Capture keeps the LiDAR depth and gravity in each image's metadata, which is where the model's real-world scale comes from). The live camera stops while it runs; until Object Capture's own camera is tracking, the flow says "Starting the camera…" instead of a black view with Continue. Make a model opens only after the walk-around has finished dismissing. Devices without Object Capture take photos by hand with the coverage hints (20 or more, two heights).
 
 ## Make a model: scan to printable, no AI
 _Built for [forge-ios#40](https://github.com/h3ckman/forge-ios/issues/40), 2026-12-11. Plan: forge `docs/scanning.md` ("The best of both pipeline", steps 1–5)._
 
-**Photos from anywhere:** besides the guided walk-around and the shutter, the Scan card's **Add photos** takes images from Photos (`PhotosPicker`, in their own format) or Files. All of them go into the capture's `photos/`; with a walk-around as well, the capture is *mixed* and both sets are built together (hard links in a temporary input folder, so nothing is copied). The card counts photos against Apple's guidance (20 to 200 close-up photos with about 70 % overlap: 20+ to try, 50+ for a good model, 80+ for detail; `PhotoRecommendation`).
+**Photos from anywhere:** besides the guided walk-around and the shutter, the Scan card's **Add photos** takes images from Photos (`PhotosPicker`, in their own format) or Files. Each is readied as it arrives (`CaptureKit.PhotoPreparation`): HEIC and JPEG within this device's `PhotogrammetrySession.limits.maximumInputImageDimension` keep their bytes under the extension their contents have (the picker's suggested extension can be wrong, and the session reads a folder by extension); anything else (PNG, ProRAW DNG, oversized) is re-encoded as HEIC at that size with its camera metadata. While picked photos arrive the card reads "7 photos · adding 22 more…" and Make a model waits. All of them go into the capture's `photos/`; with a walk-around as well, the capture is *mixed* and both sets are built together (hard links in a temporary input folder, so nothing is copied). The card counts photos against Apple's guidance (20 to 200 close-up photos with about 70 % overlap: 20+ to try, 50+ for a good model, 80+ for detail; `PhotoRecommendation`).
 
 **Coverage, as suggestions:** before building, *Check coverage* runs a quick `PhotogrammetrySession` poses pass, places each camera, and shows a ring of eight sides named from the first photo (front, front left, left, …) plus the top, each filled by how well it's covered (three photos per 45° side, four from above; `PhotoCoverage`). The thinnest sides become prompts ("Take 3 more from the back"); tapping one returns to the camera with the prompt on the Scan card, counting down as photos come. Photos that didn't match the others are reported. Nothing blocks building.
 
@@ -92,9 +94,11 @@ _Built for [forge-ios#40](https://github.com/h3ckman/forge-ios/issues/40), 2026-
    - **Size:** uniform scale so the width, depth or height matches a capture dimension's best reading (D-45 fused dimensions) or a typed value.
 4. **Use this model:** writes `vN/<name>.stl`, `vN/<name>.3mf` (millimeters, provenance in its metadata) and `vN/<name>.recipe.json`, saves the capture as a new project in one write (D-12), and opens the Workspace with the model on the plate, slicing into `vN/`.
 
+**When it can't build** ([forge-ios#59](https://github.com/h3ckman/forge-ios/issues/59)): `PhotogrammetrySession` fails with its public `RealityFoundation.PhotogrammetrySession.Error` or, during processing, the framework's internal `CoreOC.PhotogrammetrySession.Error`, seen only as a bridged domain and case index. Read from the iOS 27 CoreOC binary, its cases are `reconstructionError`, `snapshotURLError`, `imageURLError`, `initError`, `requestError`, `sampleError`, `processError` (6) and `storageFull`. `ReconstructionFailure` classifies both; Make a model says what happened and what to do in plain words (for error 6 on photos: they couldn't be matched to each other), offers **Walk around instead** (a guided capture built from its images alone) and **Ask my Mac instead**, and logs the raw error and each unusable image's reason (`app.forge.CaptureKit`, *Reconstruction*). Apple's documentation says iOS reconstructs from ordinary photos as well as Object Capture's, so imported photos aren't refused up front; the start panel says they must all be of one object, taken all round it, and how many this device uses.
+
 **Recorded and replayable:** the recipe ([`spec/mesh-recipe.schema.json`](../spec/mesh-recipe.schema.json)) lists the source model and every step as data (`convertUnits`, `repair`, `decimate`, `planeCut`, `scale`, `centerOnBed`); `MeshRecipe.apply` rebuilds the same mesh from the same source, deterministically, so the Mac's `.raw` model can go through the same steps. forge D-51's shared shape-operation format (with a mesh-reference leaf) hasn't landed; when it does, `planeCut` and `scale` map onto its cut and scale operations and the recipe becomes a document in it (follow-up on #40).
 
-**Needs a device check:** Object Capture → reconstruction end to end, the poses pass on imported photos (whether library photos carry gravity, so "above" is right), background continuation, ModelIO's reading of Object Capture's USDZ (units and transforms), the base suggestion and scale on real scans (forge spike S2), and time and memory at `.reduced`.
+**Needs a device check:** Object Capture → reconstruction end to end, building from library photos after #59 (whether error 6 was the photos or their format), the poses pass on imported photos (whether library photos carry gravity, so "above" is right), background continuation, ModelIO's reading of Object Capture's USDZ (units and transforms), the base suggestion and scale on real scans (forge spike S2), and time and memory at `.reduced`.
 
 ## Not yet
 - AI: building the part from the suggested template (DesignKit, D-09), the AI chat in Describe, cloud generation and gap-filling as an opt-in subscription (D-38); plain-language controls such as accuracy ↔ speed.

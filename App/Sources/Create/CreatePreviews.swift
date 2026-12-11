@@ -89,3 +89,9 @@ struct CreatePreviewHost: View {
     session.pendingMeasurement = .init(valueMM: 31.4, toleranceMM: 8)
     return DimensionEntrySheet(session: session, entry: .naming)
 }
+
+#Preview("Name a LiDAR measurement · too uncertain") {
+    let session = CaptureSession.sample()
+    session.pendingMeasurement = .init(valueMM: 23.7, toleranceMM: 10)
+    return DimensionEntrySheet(session: session, entry: .naming)
+}

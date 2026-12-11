@@ -51,4 +51,32 @@ struct DiscoveryTests {
         #expect(prefixed.first?.address == "http://pi.local:7125/printer")
         #expect(try PrinterEndpoint(prefixed.first!.address).httpURL(path: "/server/info").absoluteString == "http://pi.local:7125/printer/server/info")
     }
+
+    @Test("Interface scopes stay out of hosts and addresses")
+    func scopes() throws {
+        #expect(DiscoveredPrinter.plainHost("192.0.2.10%en0") == "192.0.2.10")
+        #expect(DiscoveredPrinter.plainHost("[fe80::1%en0]") == "fe80::1")
+        #expect(DiscoveredPrinter.plainHost("forge-pi.local") == "forge-pi.local")
+        let printers = DiscoveredPrinter.merge([
+            ServiceAnnouncement(name: "Moonraker @ pi", service: .moonraker, host: "192.0.2.10%en0", port: 7125),
+            ServiceAnnouncement(name: "Moonraker @ pi", service: .moonraker, host: "192.0.2.10", port: 7125),
+        ])
+        #expect(printers.count == 1)
+        #expect(printers.first?.host == "192.0.2.10")
+        #expect(printers.first?.address == "http://192.0.2.10:7125")
+        #expect(try PrinterEndpoint(printers.first!.address).baseURL.host() == "192.0.2.10")
+    }
+
+    @Test("A browser without access reporting still sends updates")
+    func defaultUpdates() async {
+        struct Fixed: PrinterDiscovery {
+            func printers() -> AsyncStream<[DiscoveredPrinter]> {
+                AsyncStream { $0.yield([DiscoveredPrinter(name: "pi", service: .moonraker, host: "192.0.2.10", port: 7125)]); $0.finish() }
+            }
+        }
+        var updates: [DiscoveryUpdate] = []
+        for await update in Fixed().updates() { updates.append(update) }
+        #expect(updates.map(\.printers.count) == [1])
+        #expect(updates.first?.access == .unknown)
+    }
 }

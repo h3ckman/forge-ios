@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import UIKit
 import ForgeUI
 import PrinterKit
 
@@ -18,7 +19,7 @@ struct PrinterListView: View {
                         NavigationLink {
                             PrinterRecordForm(library: library, record: record, isNew: false)
                         } label: {
-                            PrinterRow(record: record, isSelected: record.id == library.selected?.id)
+                            PrinterRow(record: record)
                         }
                     }
                     .onDelete { offsets in
@@ -27,19 +28,27 @@ struct PrinterListView: View {
                 } header: {
                     Text("Saved printers")
                 }
-            }
 
-            Section {
-                Picker("Printer tab shows", selection: Binding(get: { library.selected?.id }, set: { library.select($0) })) {
-                    ForEach(library.records) { Text($0.name).tag(Optional($0.id)) }
-                    Text("No printer: export").tag(UUID?.none)
+                Section {
+                    Picker("In the Printer tab", selection: Binding(get: { library.selected?.id }, set: { library.select($0) })) {
+                        ForEach(library.records) { Text($0.name).tag(Optional($0.id)) }
+                        Text("No printer (export only)").tag(UUID?.none)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("In the Printer tab")
+                } footer: {
+                    Text("With no printer, the Printer tab saves G-code to Files or an SD card, or shares it.")
                 }
-            } footer: {
-                Text("With no printer, the Printer tab saves G-code to Files or an SD card, or shares it.")
             }
 
             Section {
                 Button("Add a printer", systemImage: "plus") { adding = true }
+            } footer: {
+                if library.records.isEmpty {
+                    Text("With no printer, the Printer tab saves G-code to Files or an SD card, or shares it.")
+                }
             }
         }
         .navigationTitle("Printers")
@@ -53,36 +62,43 @@ struct PrinterListView: View {
 
 private struct PrinterRow: View {
     let record: PrinterRecord
-    let isSelected: Bool
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(record.name)
-                Text("\(PrinterConnectors.title(record.connection.connector)) · \(record.connection.address)")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer()
-            if isSelected {
-                Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel("Shown in the Printer tab")
-            }
+        VStack(alignment: .leading) {
+            Text(record.name)
+            Text("\(PrinterConnectors.title(record.connection.connector)) · \(PrinterConnectors.displayAddress(record.connection.address))")
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
     }
 }
 
-/// Printers announcing themselves on this network, and adding one by hand.
+/// Printers announcing themselves on this network, and adding one by hand. Opening it
+/// starts the browse, which is what makes iOS ask for Local Network access.
 struct AddPrinterView: View {
     let library: PrinterLibrary
     var discovery: any PrinterDiscovery = BonjourPrinterDiscovery()
+    /// Shows Cancel; off where the screen is pushed and Back already leaves it.
+    var showsCancel = true
     let done: () -> Void
     @State private var found: [DiscoveredPrinter] = []
+    @State private var access: LocalNetworkAccess = .unknown
     @State private var waitedAWhile = false
     @Environment(\.appGuides) private var guides
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         List {
             Section {
-                if found.isEmpty {
+                if access == .blocked, found.isEmpty {
+                    Label {
+                        Text("Forge needs Local Network access to find printers. If iOS asked, choose Allow. If you chose Don't Allow, turn on Local Network for Forge in Settings.")
+                    } icon: {
+                        Image(systemName: "network.slash").foregroundStyle(Tokens.Color.Status.warning)
+                    }
+                    Button("Open Settings", systemImage: "gear") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                } else if found.isEmpty {
                     HStack(spacing: Tokens.Spacing.m) {
                         ProgressView()
                         Text(waitedAWhile
@@ -107,13 +123,13 @@ struct AddPrinterView: View {
                             FoundRow(printer: printer, note: nil)
                         }
                     } else {
-                        FoundRow(printer: printer, note: String(localized: "Not supported yet. Export works with any printer."))
+                        FoundRow(printer: printer, note: String(localized: "Forge can't talk to this kind of printer yet. Export works with any printer."))
                     }
                 }
             } header: {
                 Text("On this network")
             } footer: {
-                Text("Moonraker, OctoPrint and PrusaLink announce themselves on the local network.")
+                Text("Klipper (Moonraker) and OctoPrint printers announce themselves here.")
             }
 
             Section {
@@ -124,19 +140,26 @@ struct AddPrinterView: View {
                 }
             } header: {
                 Text("Enter it yourself")
+            } footer: {
+                Text("For other printers, such as PrusaLink, export the G-code to Files or an SD card.")
             }
         }
         .navigationTitle("Add a printer")
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: done) }
+            if showsCancel {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: done) }
+            }
         }
         .task {
-            for await printers in discovery.printers() { found = printers }
+            for await update in discovery.updates() {
+                found = update.printers
+                access = update.access
+            }
         }
         .task {
             try? await Task.sleep(for: .seconds(6))
             waitedAWhile = true
-            if found.isEmpty { guides?.donate("printer.discovery.empty") }
+            if found.isEmpty, access != .blocked { guides?.donate("printer.discovery.empty") }
         }
     }
 
@@ -203,15 +226,16 @@ struct PrinterRecordForm: View {
     var body: some View {
         Form {
             Section {
-                labeled("Name", TextField("Name", text: $record.name, prompt: Text(address.isEmpty ? String(localized: "Printer") : address)))
+                LabeledContent("Connection", value: PrinterConnectors.title(connector))
+                labeled("Name", TextField("Name", text: $record.name, prompt: Text(address.isEmpty ? String(localized: "Printer") : PrinterConnectors.displayAddress(address))))
             }
 
             Section {
-                LabeledContent("Connection", value: PrinterConnectors.title(connector))
                 TextField(PrinterConnectors.placeholder(connector), text: $record.connection.address)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
+                    .textContentType(.URL)
             } header: {
                 Text("Address")
             } footer: {
@@ -242,20 +266,13 @@ struct PrinterRecordForm: View {
 
             Section {
                 labeled("Model", TextField("Model", text: text(\.machine.model), prompt: Text("Ender-3, MK4…")))
-                LabeledContent("Build volume") {
-                    HStack(spacing: 6) {
-                        numberField("X", \.machine.buildVolume, \.x)
-                        Text("×").foregroundStyle(.secondary)
-                        numberField("Y", \.machine.buildVolume, \.y)
-                        Text("×").foregroundStyle(.secondary)
-                        numberField("Z", \.machine.buildVolume, \.z)
-                        Text("mm").foregroundStyle(.secondary)
-                    }
-                }
+                numberField("Width (X)", \.machine.buildVolume, \.x)
+                numberField("Depth (Y)", \.machine.buildVolume, \.y)
+                numberField("Height (Z)", \.machine.buildVolume, \.z)
             } header: {
                 Text("Machine")
             } footer: {
-                Text("Filled in from what the printer reports when it connects; check it.")
+                Text("Build volume in millimeters. Filled in from what the printer reports when it connects; check it.")
             }
 
             Section {
@@ -274,17 +291,24 @@ struct PrinterRecordForm: View {
                 Text("Before a remote start, the preflight checks the file against these.")
             }
 
-            Section {
-                Button(isNew ? "Add printer" : "Save") { save() }
-                    .disabled(!canSave)
-                if !isNew {
-                    Button("Forget this printer", role: .destructive) { confirmingForget = true }
+            if !isNew || message != nil {
+                Section {
+                    if !isNew {
+                        Button("Forget this printer", role: .destructive) { confirmingForget = true }
+                    }
+                } footer: {
+                    if let message { Text(message) }
                 }
-            } footer: {
-                if let message { Text(message) }
             }
         }
         .navigationTitle(isNew ? String(localized: "New printer") : record.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(isNew ? "Add" : "Save") { save() }
+                    .disabled(!canSave)
+            }
+        }
         .onDisappear { requesting?.cancel() }
         .confirmationDialog("Forget \(record.name)?", isPresented: $confirmingForget, titleVisibility: .visible) {
             Button("Forget printer", role: .destructive) {
@@ -298,27 +322,33 @@ struct PrinterRecordForm: View {
 
     // MARK: Fields
 
-    /// A text field with its label beside it, so a filled field still says what it is.
+    /// A text field with its label beside it, so a filled field still says what it is; the
+    /// label keeps its width and the field takes the rest, stacked at accessibility sizes.
     private func labeled(_ title: LocalizedStringKey, _ field: TextField<Text>) -> some View {
-        LabeledContent(title) { field.multilineTextAlignment(.trailing) }
+        FormFieldRow(title: Text(title)) { field }
     }
 
     private func text(_ path: WritableKeyPath<PrinterRecord, String?>) -> Binding<String> {
         Binding(get: { record[keyPath: path] ?? "" }, set: { record[keyPath: path] = $0.isEmpty ? nil : $0 })
     }
 
-    private func numberField(_ label: String, _ volume: WritableKeyPath<PrinterRecord, BuildVolume?>, _ axis: WritableKeyPath<BuildVolume, Double>) -> some View {
-        TextField(label, text: Binding(
-            get: { record[keyPath: volume].map { $0[keyPath: axis].formatted() } ?? "" },
-            set: { text in
-                var current = record[keyPath: volume] ?? BuildVolume(x: 0, y: 0, z: 0)
-                current[keyPath: axis] = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
-                record[keyPath: volume] = current.x == 0 && current.y == 0 && current.z == 0 ? nil : current
+    private func numberField(_ title: LocalizedStringKey, _ volume: WritableKeyPath<PrinterRecord, BuildVolume?>, _ axis: WritableKeyPath<BuildVolume, Double>) -> some View {
+        FormFieldRow(title: Text(title)) {
+            HStack(spacing: Tokens.Spacing.xs) {
+                TextField(title, text: Binding(
+                    get: { record[keyPath: volume].map { $0[keyPath: axis].formatted() } ?? "" },
+                    set: { text in
+                        var current = record[keyPath: volume] ?? BuildVolume(x: 0, y: 0, z: 0)
+                        current[keyPath: axis] = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
+                        record[keyPath: volume] = current.x == 0 && current.y == 0 && current.z == 0 ? nil : current
+                    }
+                ), prompt: Text("Not set"))
+                .keyboardType(.decimalPad)
+                if record[keyPath: volume] != nil {
+                    Text("mm").foregroundStyle(.secondary).accessibilityHidden(true)
+                }
             }
-        ))
-        .keyboardType(.decimalPad)
-        .multilineTextAlignment(.trailing)
-        .frame(maxWidth: 64)
+        }
     }
 
     // MARK: Actions
@@ -330,8 +360,10 @@ struct PrinterRecordForm: View {
         if saved.name.isEmpty { saved.name = (try? PrinterEndpoint(address))?.baseURL.host() ?? address }
         if saved.hardware != original.hardware { saved.hardware.updated = Date() }
         library.save(saved, apiKey: PrinterConnectors.needsAPIKey(connector) ? apiKey : nil)
+        // A new printer's `onSaved` closes the whole Add a printer flow (a sheet, or the
+        // welcome's pushed screens); dismissing here as well could close what's under it.
         onSaved()
-        dismiss()
+        if !isNew { dismiss() }
     }
 
     /// OctoPrint's AppKeys flow: the person approves the request in OctoPrint.
@@ -354,5 +386,24 @@ struct PrinterRecordForm: View {
                 message = error.localizedDescription
             }
         }
+    }
+}
+
+/// A form row with its label leading and its field trailing; at accessibility text sizes the
+/// field goes under the label so neither is cut off.
+private struct FormFieldRow<Field: View>: View {
+    let title: Text
+    @ViewBuilder var field: Field
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+        layout {
+            title.fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+            field.multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+        }
+        .accessibilityElement(children: .contain)
     }
 }

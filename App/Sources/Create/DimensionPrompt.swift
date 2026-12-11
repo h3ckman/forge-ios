@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import Foundation
 import ProjectFormat
 
@@ -62,7 +63,17 @@ enum DescriptionStarter: CaseIterable {
         }
     }
 
-    var title: String { text.trimmingCharacters(in: .whitespaces) + "…" }
+    /// The chip: a word or two, so it never needs truncating.
+    var title: String {
+        switch self {
+        case .hook: String(localized: "Hook")
+        case .bracket: String(localized: "Bracket")
+        case .box: String(localized: "Box with a lid")
+        case .replacement: String(localized: "Replacement part")
+        case .holder: String(localized: "Holder")
+        case .spacer: String(localized: "Spacer")
+        }
+    }
 }
 
 /// How a reading is shown: the value, and where it came from with how sure it is
@@ -72,14 +83,26 @@ enum ReadingText {
         String(localized: "\(mm.formatted(.number.precision(.fractionLength(1)).locale(locale))) mm")
     }
 
+    /// "10 mm", "2.5 mm": a tolerance without a needless decimal.
+    static func tolerance(_ mm: Double, locale: Locale = .current) -> String {
+        mm.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " mm"
+    }
+
     static func source(_ reading: DimensionReading, locale: Locale = .current) -> String {
-        let tolerance = reading.toleranceMM.map { "±" + $0.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " mm" }
+        let tolerance = reading.toleranceMM.map { "±" + Self.tolerance($0, locale: locale) }
         switch reading.source {
         case .typed: return tolerance.map { String(localized: "measured \($0)") } ?? String(localized: "measured")
         case .lidar: return tolerance.map { String(localized: "LiDAR \($0)") } ?? String(localized: "LiDAR")
         case .scan: return tolerance.map { String(localized: "scan \($0)") } ?? String(localized: "scan")
         case .aiInferred: return reading.aiProvider.map { String(localized: "AI-inferred, \($0)") } ?? String(localized: "AI-inferred")
         }
+    }
+
+    /// A sensor reading whose tolerance is too wide for its value to tell a fit from a miss
+    /// (`Measuring.maximumRelativeTolerance`). Typed and inferred values are never flagged.
+    static func isTooUncertain(_ reading: DimensionReading) -> Bool {
+        (reading.source == .lidar || reading.source == .scan)
+            && Measuring.isTooUncertain(valueMM: reading.valueMM, toleranceMM: reading.toleranceMM)
     }
 
     /// "42.0 mm, LiDAR ±8 mm"

@@ -29,7 +29,7 @@ struct PrinterView: View {
                 if !library.records.isEmpty {
                     Picker("Printer", selection: Binding(get: { library.selected?.id }, set: { library.select($0) })) {
                         ForEach(library.records) { Text($0.name).tag(Optional($0.id)) }
-                        Text("No printer: export").tag(UUID?.none)
+                        Text("No printer (export only)").tag(UUID?.none)
                     }
                 }
             }
@@ -45,9 +45,19 @@ struct PrinterDashboard: View {
     @State private var confirmingCancel = false
 
     var body: some View {
+        if store.isExportOnly {
+            SendGCodeCard(store: store, record: record, exportOnly: true)
+                .background(Tokens.Color.background)
+                .onAppear { guides?.donate("printer.opened") }
+        } else {
+            dashboard
+        }
+    }
+
+    private var dashboard: some View {
         ScrollView {
             VStack(spacing: Tokens.Spacing.m) {
-                GuideTipView(store.isExportOnly ? "printer.exportOnly" : "tour.printer")
+                GuideTipView("tour.printer")
                 if layout == .compact {
                     VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; health; temperatures; controls; send }
                 } else {
@@ -97,12 +107,6 @@ struct PrinterDashboard: View {
                 Text(stateTitle).font(.headline)
                 Spacer()
                 Text(linkText).font(.caption).foregroundStyle(.secondary)
-            }
-            if store.isExportOnly {
-                Text("No printer connected. Save G-code to Files or an SD card, or share it, and start it on the printer.")
-                    .font(.callout).foregroundStyle(.secondary)
-                NavigationLink("Set up a printer") { PrinterListView() }
-                    .buttonStyle(.bordered)
             }
             if case .failed = store.link {
                 Button("Try again", systemImage: "arrow.clockwise") { store.retry() }
@@ -264,7 +268,7 @@ struct PrinterDashboard: View {
         switch store.link {
         case .idle: "Offline"
         case .connecting: "Connecting…"
-        case .connected: store.address
+        case .connected: PrinterConnectors.displayAddress(store.address)
         case .reconnecting(let n): "Reconnecting (\(n))…"
         case .failed: "Can't connect"
         }
@@ -288,10 +292,13 @@ struct PrinterDashboard: View {
 
 /// Send G-code anywhere: share it (AirDrop, Messages…), save it to Files or an SD card in a
 /// USB-C reader (the Export connector, tier 0), or upload it to the connected printer when
-/// it takes files. Starting a print goes only through the preflight sheet (D-17).
+/// it takes files. Starting a print goes only through the preflight sheet (D-17). With no
+/// printer it is the whole tab: one empty state until a file is chosen.
 private struct SendGCodeCard: View {
     let store: PrinterStore
     let record: PrinterRecord?
+    var exportOnly = false
+    @Environment(\.appGuides) private var guides
     private enum Picking { case gcode, folder }
     @State private var picking: Picking?
     @State private var staged: URL?
@@ -304,24 +311,14 @@ private struct SendGCodeCard: View {
     private static let gcodeTypes: [UTType] = ["gcode", "bgcode", "gco"].compactMap { UTType(filenameExtension: $0, conformingTo: .data) }
 
     var body: some View {
-        Card {
-            Text("Send G-code").font(.headline)
-            if let staged {
-                Label(staged.lastPathComponent, systemImage: "doc").lineLimit(1)
-                ViewThatFits(in: .horizontal) {
-                    HStack { actions }
-                    VStack(alignment: .leading) { actions }
-                }
+        Group {
+            if exportOnly, staged == nil {
+                noPrinter
+            } else if exportOnly {
+                ScrollView { card.padding(Tokens.Spacing.l).frame(maxWidth: 600) }
+                    .frame(maxWidth: .infinity)
             } else {
-                Text(canSendToPrinter
-                     ? "Share a G-code file, save it to Files or an SD card, or send it to the printer."
-                     : "Share a G-code file, or save it to Files or an SD card in a USB-C reader.")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            Button(staged == nil ? "Choose G-code…" : "Choose another…", systemImage: "doc.badge.plus") { picking = .gcode }
-                .buttonStyle(.bordered)
-            if let status {
-                Text(status).font(.callout).foregroundStyle(.secondary)
+                card
             }
         }
         .disabled(working)
@@ -342,6 +339,49 @@ private struct SendGCodeCard: View {
             picking = nil
             guard case .success(let url) = result else { return }
             Task { mode == .folder ? await save(to: url) : await stage(url) }
+        }
+    }
+
+    private var noPrinter: some View {
+        ContentUnavailableView {
+            Label("No printer", systemImage: "printer")
+        } description: {
+            Text("Save G-code to Files or an SD card, or share it, and start it on any printer. Add a printer on your network for live status and remote prints.")
+        } actions: {
+            Button("Choose G-code…", systemImage: "doc.badge.plus") { picking = .gcode }
+                .buttonStyle(.borderedProminent)
+            NavigationLink("Set Up a Printer") { PrinterListView() }
+                .buttonStyle(.bordered)
+            if let page = guides?.helpPage("printers") {
+                NavigationLink("Learn More") { HelpView(page) }
+                    .buttonStyle(.borderless)
+            }
+        }
+    }
+
+    private var card: some View {
+        Card {
+            Text("Send G-code").font(.headline)
+            if let staged {
+                Label(staged.lastPathComponent, systemImage: "doc").lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack { actions }
+                    VStack(alignment: .leading) { actions }
+                }
+            } else {
+                Text(canSendToPrinter
+                     ? "Share a G-code file, save it to Files or an SD card, or send it to the printer."
+                     : "Share a G-code file, or save it to Files or an SD card in a USB-C reader.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Button(staged == nil ? "Choose G-code…" : "Choose another…", systemImage: "doc.badge.plus") { picking = .gcode }
+                .buttonStyle(.bordered)
+            if let status {
+                Text(status).font(.callout).foregroundStyle(.secondary)
+            }
+            if exportOnly {
+                NavigationLink("Set Up a Printer") { PrinterListView() }
+            }
         }
     }
 

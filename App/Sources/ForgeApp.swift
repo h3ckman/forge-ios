@@ -4,12 +4,19 @@ import ForgeUI
 
 @main
 struct ForgeApp: App {
-    @State private var guides = AppGuides(content: .bundled())
-    @State private var ai = AIServices()
+    @State private var guides: AppGuides
+    @State private var ai: AIServices
 
     init() {
         AppGuides.configureTips()
+        // Made here and handed to State, not read back from it: State makes an Observable
+        // object lazily, so reading it before SwiftUI installs it makes a second one, and the
+        // welcome's actions and screens would go to an object nobody shows.
+        let guides = AppGuides(content: .bundled())
+        let ai = AIServices()
         ForgeGuides.install(on: guides, ai: ai)
+        _guides = State(initialValue: guides)
+        _ai = State(initialValue: ai)
         PrintNotifier.shared.install()
     }
 
