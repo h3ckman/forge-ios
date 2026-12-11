@@ -71,6 +71,7 @@ struct SliceSection: View {
             HStack { stepButtons }
             VStack(alignment: .leading) { stepButtons }
         }
+        .labelStyle(.titleAndIcon)
         if let folder = model.savedFolder {
             Label("Saved in \(folder.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent) › slices",
                   systemImage: "folder")

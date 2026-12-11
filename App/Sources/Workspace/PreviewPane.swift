@@ -13,7 +13,7 @@ struct PreviewPane: View {
 
     var body: some View {
         ZStack {
-            Color(white: 0.12).ignoresSafeArea()
+            Self.canvasBackground.ignoresSafeArea()
             switch model.preview {
             case .loaded(let document):
                 if drawsCanvas {
@@ -33,8 +33,10 @@ struct PreviewPane: View {
         .task(id: model.result?.gcode) { await model.loadPreview() }
     }
 
+    static let canvasBackground = Color(white: 0.12)
+
     /// SlicerKit's palette with every color from the design tokens, keyed by GCodeKit's
-    /// feature names.
+    /// feature names, on the canvas's dark background.
     static let palette: GCodePreview.Palette = {
         var palette = GCodePreview.Palette.standard
         palette.features = Dictionary(uniqueKeysWithValues: Tokens.GCode.Feature.byName.map {
@@ -43,6 +45,9 @@ struct PreviewPane: View {
         palette.otherFeature = Color(Tokens.GCode.otherFeature)
         palette.travel = Color(Tokens.GCode.travel)
         palette.toolMarker = Color(Tokens.GCode.toolMarker)
+        // The Workspace's canvas is always dark, like desktop slicers (docs/workspace.md).
+        palette.background = PreviewPane.canvasBackground
+        palette.bed = Color(white: 0.4)
         return palette
     }()
 }

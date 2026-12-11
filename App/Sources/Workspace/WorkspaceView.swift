@@ -136,8 +136,10 @@ struct WorkspaceView: View {
 
     @ViewBuilder private var canvas: some View {
         if model.mode == .preview {
+            // On a phone the sliders stay above the inspector sheet's smallest detent.
             PreviewPane(model: model, drawsCanvas: drawsCanvas)
-                .padding(.bottom, arrangement == .sheet ? Self.sheetHeight : 0)
+                .padding(.bottom, arrangement == .sheet ? Self.sheetHeight + 34 : 0)
+                .background(PreviewPane.canvasBackground.ignoresSafeArea())
         } else {
             plateCanvas
         }
