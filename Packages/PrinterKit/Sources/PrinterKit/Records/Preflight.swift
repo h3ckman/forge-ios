@@ -19,6 +19,17 @@ public struct PrintRequirements: Sendable, Hashable {
     }
 }
 
+/// Something in the printer's own records that a long print should wait for: the
+/// printer doctor's findings (forge D-50), worded by the app.
+public enum PreflightConcern: Sendable, Hashable {
+    /// The last job stopped because a temperature reading was wrong (a glitch, a sensor out of range).
+    case lastJobEndedBySensorFault(HeaterRole?)
+    /// This heater's reading keeps jumping while its target holds.
+    case sensorGlitching(HeaterRole, count: Int)
+    /// The link to a controller board failed (`Timer too close`, lost communication).
+    case connectionUnstable
+}
+
 /// One line of the preflight.
 public struct PreflightCheck: Sendable, Hashable, Identifiable {
     public enum ID: String, Sendable, Hashable, CaseIterable {
@@ -36,6 +47,8 @@ public struct PreflightCheck: Sendable, Hashable, Identifiable {
         case material
         /// The bed the file was sliced for against the printer's.
         case bedSize
+        /// What the printer doctor found in the printer's logs (forge D-50).
+        case printerHealth
     }
 
     public enum Outcome: Sendable, Hashable {
@@ -66,6 +79,8 @@ public struct PreflightCheck: Sendable, Hashable, Identifiable {
         case materialUnrecorded(file: String)
         /// The file's bed is larger than the printer's.
         case bedTooSmall(fileWidth: Double, fileDepth: Double, printer: BuildVolume)
+        /// The printer doctor's concerns, worst first.
+        case health([PreflightConcern])
     }
 
     public var id: ID
@@ -102,7 +117,8 @@ public struct Preflight: Sendable, Hashable {
         capabilities: Set<PrinterCapability>,
         machine: MachineDefinition? = nil,
         hardware: HardwareSnapshot? = nil,
-        requirements: PrintRequirements = PrintRequirements()
+        requirements: PrintRequirements = PrintRequirements(),
+        concerns: [PreflightConcern] = []
     ) {
         var checks = [PreflightCheck(.printerReady, Self.readiness(connected: connected, snapshot: snapshot))]
 
@@ -133,6 +149,10 @@ public struct Preflight: Sendable, Hashable {
 
         if let width = requirements.bedWidth, let depth = requirements.bedDepth, let volume = machine?.buildVolume {
             checks.append(PreflightCheck(.bedSize, volume.fits(width: width, depth: depth) ? .passed : .warning(.bedTooSmall(fileWidth: width, fileDepth: depth, printer: volume))))
+        }
+
+        if !concerns.isEmpty {
+            checks.append(PreflightCheck(.printerHealth, .warning(.health(concerns))))
         }
 
         checks.append(PreflightCheck(.filamentLoaded, .confirm))
