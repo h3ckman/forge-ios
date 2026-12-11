@@ -30,7 +30,8 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_moonraker._tcp</string>
-		<string>_http._tcp</string>
+		<string>_octoprint._tcp</string>
+		<string>_prusalink._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Forge talks to your printer on your local network.</string>

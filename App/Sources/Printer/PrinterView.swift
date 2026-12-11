@@ -2,6 +2,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import ForgeUI
+import GCodeKit
 import PrinterKit
 
 /// The Printer tab (forge-ios#4, #9). The layout follows the printer's state rather than a
@@ -9,23 +10,35 @@ import PrinterKit
 /// tab). Each section appears only when the connection has the capability behind it
 /// (forge D-39), down to export only, which works with no printer set up at all.
 struct PrinterView: View {
-    @AppStorage(PrinterSetup.kindKey) private var kind = ""
-    @AppStorage(PrinterSetup.addressKey) private var address = ""
+    var library: PrinterLibrary = .shared
     @State private var store = PrinterStore()
 
-    /// No printer set up means export only: G-code can still go to Files, an SD card, or
-    /// the share sheet (D-36).
-    private var setup: PrinterSetup { PrinterSetup(kind: kind, address: address) ?? PrinterSetup(kind: .export, address: "") }
-
     var body: some View {
-        PrinterDashboard(store: store)
+        // No saved printer means export only: G-code can still go to Files, an SD card, or
+        // the share sheet (D-36).
+        let selected = library.selected
+        PrinterDashboard(store: store, record: selected)
             // Here, not on the dashboard: the connection must not depend on which card shows.
-            .task(id: setup) { store.connect(to: setup) }
+            // A new address or API key changes the target, so it reconnects.
+            .task(id: PrinterStore.Target(selected)) { store.connect(to: selected) }
+            .onChange(of: store.identity) { _, identity in
+                guard let identity, let id = selected?.id, store.currentTarget?.id == id else { return }
+                library.propose(from: identity, for: id)
+            }
+            .toolbarTitleMenu {
+                if !library.records.isEmpty {
+                    Picker("Printer", selection: Binding(get: { library.selected?.id }, set: { library.select($0) })) {
+                        ForEach(library.records) { Text($0.name).tag(Optional($0.id)) }
+                        Text("No printer: export").tag(UUID?.none)
+                    }
+                }
+            }
     }
 }
 
 struct PrinterDashboard: View {
     let store: PrinterStore
+    var record: PrinterRecord? = nil
     @Environment(\.workspaceLayout) private var layout
     @State private var editing: Heater?
     @State private var confirmingCancel = false
@@ -80,7 +93,7 @@ struct PrinterDashboard: View {
             if store.isExportOnly {
                 Text("No printer connected. Save G-code to Files or an SD card, or share it, and start it on the printer.")
                     .font(.callout).foregroundStyle(.secondary)
-                NavigationLink("Set up a printer") { PrinterConnectionForm() }
+                NavigationLink("Set up a printer") { PrinterListView() }
                     .buttonStyle(.bordered)
             }
             if case .failed = store.link {
@@ -126,7 +139,7 @@ struct PrinterDashboard: View {
             } else if store.link == .connected, store.snapshot.firmware.isReady {
                 Card {
                     Text("Ready").font(.headline)
-                    Text("Send G-code below; starting prints comes with the files list and its preflight.")
+                    Text("Send G-code below: upload it, or upload and print after the preflight.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -166,7 +179,7 @@ struct PrinterDashboard: View {
     }
 
     private var send: some View {
-        SendGCodeCard(store: store)
+        SendGCodeCard(store: store, record: record)
     }
 
     private func heaterRow(_ heater: Heater) -> some View {
@@ -263,15 +276,18 @@ struct PrinterDashboard: View {
 
 /// Send G-code anywhere: share it (AirDrop, Messages…), save it to Files or an SD card in a
 /// USB-C reader (the Export connector, tier 0), or upload it to the connected printer when
-/// it takes files. Uploading never starts a print here (D-17).
+/// it takes files. Starting a print goes only through the preflight sheet (D-17).
 private struct SendGCodeCard: View {
     let store: PrinterStore
+    let record: PrinterRecord?
     private enum Picking { case gcode, folder }
     @State private var picking: Picking?
     @State private var staged: URL?
     @State private var data: Data?
     @State private var status: String?
     @State private var working = false
+    @State private var requirements = PrintRequirements()
+    @State private var preflighting = false
 
     private static let gcodeTypes: [UTType] = ["gcode", "bgcode", "gco"].compactMap { UTType(filenameExtension: $0, conformingTo: .data) }
 
@@ -297,6 +313,15 @@ private struct SendGCodeCard: View {
             }
         }
         .disabled(working)
+        .sheet(isPresented: $preflighting) {
+            if let data, let staged {
+                NavigationStack {
+                    PreflightSheet(store: store, record: record, filename: staged.lastPathComponent, data: data, requirements: requirements) { result in
+                        status = String(localized: "Printing \(result.file.path).")
+                    }
+                }
+            }
+        }
         .fileImporter(
             isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
             allowedContentTypes: picking == .folder ? [.folder] : Self.gcodeTypes
@@ -317,6 +342,11 @@ private struct SendGCodeCard: View {
             .buttonStyle(.bordered)
         if canSendToPrinter {
             Button("Send to printer", systemImage: "printer") { Task { await sendToPrinter() } }
+                .buttonStyle(.bordered)
+                .disabled(store.link != .connected)
+        }
+        if canSendToPrinter, store.canUploadAndPrint {
+            Button("Upload and print…", systemImage: "play.fill") { preflighting = true }
                 .buttonStyle(.borderedProminent)
                 .disabled(store.link != .connected)
         }
@@ -337,12 +367,26 @@ private struct SendGCodeCard: View {
                 try? FileManager.default.removeItem(at: old)   // our own staging copies only
             }
             let result = try await ExportConnection(folder: folder).upload(bytes, filename: url.lastPathComponent)
-            staged = folder.appendingPathComponent(result.file.path)
+            let copy = folder.appendingPathComponent(result.file.path)
+            staged = copy
             data = bytes
+            requirements = Self.requirements(of: copy)
             status = nil
         } catch {
             status = error.localizedDescription
         }
+    }
+
+    /// What the file says it needs, from its slicer header.
+    private static func requirements(of url: URL) -> PrintRequirements {
+        guard let metadata = try? GCodeDocument.metadata(contentsOf: url) else { return PrintRequirements() }
+        var needs = PrintRequirements(nozzleDiameter: metadata.nozzleDiameter)
+        if let outline = metadata.bedShape, !outline.isEmpty {
+            let xs = outline.map(\.x), ys = outline.map(\.y)
+            needs.bedWidth = xs.max()! - xs.min()!
+            needs.bedDepth = ys.max()! - ys.min()!
+        }
+        return needs
     }
 
     /// The Export connector, writing into the picked folder (Files, an SD card).
@@ -367,7 +411,7 @@ private struct SendGCodeCard: View {
         working = true
         defer { working = false }
         if let result = await store.send(data, filename: staged.lastPathComponent) {
-            status = "On the printer as \(result.file.path). Start it from the printer or the files list."
+            status = "On the printer as \(result.file.path). Start it from the printer, or use Upload and print."
         }
     }
 }

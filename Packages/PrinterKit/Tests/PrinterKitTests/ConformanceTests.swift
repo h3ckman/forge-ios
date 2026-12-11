@@ -13,7 +13,7 @@ struct ConformanceTests {
         return try RecordedSession(contentsOf: root.appendingPathComponent(connector).appendingPathComponent(name + ".json"))
     }
 
-    @Test("Moonraker passes the kit", arguments: ["printing", "klippy-startup"])
+    @Test("Moonraker passes the kit", arguments: ["printing", "klippy-startup", "idle"])
     func moonraker(_ name: String) async throws {
         let report = await PrinterConformance.run(try Self.session("moonraker", name)) { replay, reconnect in
             MoonrakerConnection(
