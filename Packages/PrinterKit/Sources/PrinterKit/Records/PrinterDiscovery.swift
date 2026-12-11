@@ -8,6 +8,42 @@ import Foundation
 public protocol PrinterDiscovery: Sendable {
     /// The printers found so far, re-sent whenever the list changes, until the stream is dropped.
     func printers() -> AsyncStream<[DiscoveredPrinter]>
+    /// The printers found so far and whether the platform lets the app look, re-sent whenever
+    /// either changes, until the stream is dropped.
+    func updates() -> AsyncStream<DiscoveryUpdate>
+}
+
+extension PrinterDiscovery {
+    /// For browsers that can't tell whether they may look: their printers, access unknown.
+    public func updates() -> AsyncStream<DiscoveryUpdate> {
+        AsyncStream { continuation in
+            let task = Task {
+                for await printers in self.printers() { continuation.yield(DiscoveryUpdate(printers: printers)) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+/// Whether the platform lets the app browse the local network. On Apple platforms the
+/// system asks once (Local Network); until it's answered, and after a no, browsing is
+/// blocked and nothing can tell the two apart.
+public enum LocalNetworkAccess: Sendable, Hashable {
+    case unknown
+    case allowed
+    case blocked
+}
+
+/// One state of a browse: what's been found, and whether browsing is allowed.
+public struct DiscoveryUpdate: Sendable, Hashable {
+    public var printers: [DiscoveredPrinter]
+    public var access: LocalNetworkAccess
+
+    public init(printers: [DiscoveredPrinter] = [], access: LocalNetworkAccess = .unknown) {
+        self.printers = printers
+        self.access = access
+    }
 }
 
 /// The DNS-SD services printer hosts announce. Sources, read 2026-12-10:
@@ -73,6 +109,7 @@ public struct DiscoveredPrinter: Sendable, Hashable, Identifiable {
     public var name: String
     /// What it is, from its most specific announcement.
     public var service: PrinterService
+    /// An IP address or host name, without an interface scope (`%en0`).
     public var host: String
     public var port: Int
     /// The HTTP path prefix, `""` when it's served at the root.
@@ -83,7 +120,7 @@ public struct DiscoveredPrinter: Sendable, Hashable, Identifiable {
     public init(name: String, service: PrinterService, host: String, port: Int, path: String = "", version: String? = nil) {
         self.name = name
         self.service = service
-        self.host = host
+        self.host = Self.plainHost(host)
         self.port = port
         self.path = path
         self.version = version
@@ -109,12 +146,22 @@ public struct DiscoveredPrinter: Sendable, Hashable, Identifiable {
         return text.isEmpty ? host : text
     }
 
+    /// A host without the interface scope a resolver may append (`192.0.2.10%en0`,
+    /// `fe80::1%en0`): people shouldn't see it, and URLs can't carry it. IPv4 addresses and
+    /// names don't need it; a scoped IPv6 link-local address can't go in a URL either way.
+    public static func plainHost(_ host: String) -> String {
+        var text = host.trimmingCharacters(in: .whitespaces)
+        if text.hasPrefix("["), text.hasSuffix("]") { text = String(text.dropFirst().dropLast()) }
+        if let percent = text.firstIndex(of: "%") { text = String(text[..<percent]) }
+        return text
+    }
+
     /// Merges announcements into printers: one per host and port, typed by the
     /// highest-ranked service it announced, sorted by name.
     public static func merge(_ announcements: [ServiceAnnouncement]) -> [DiscoveredPrinter] {
         var best: [String: ServiceAnnouncement] = [:]
         for announcement in announcements {
-            let key = "\(announcement.host.lowercased()):\(announcement.port)"
+            let key = "\(plainHost(announcement.host).lowercased()):\(announcement.port)"
             if let current = best[key], current.service.rank >= announcement.service.rank { continue }
             best[key] = announcement
         }
