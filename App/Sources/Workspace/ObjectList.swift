@@ -59,20 +59,24 @@ struct ObjectRow: View {
     }
 }
 
-/// The same actions in context menus, the inspector, and the menu bar.
+/// The same actions in context menus and the inspector. Sections rather than a divider:
+/// a menu draws them as groups, and a form as its own groups instead of an empty row.
 struct ObjectActions: View {
     let editor: PlateEditor
     let id: UUID
 
     var body: some View {
-        Button("Lay Flat", systemImage: "arrow.down.to.line") { editor.autoLayFlat(id) }
-        Button("Lay on Face…", systemImage: "square.on.square.squareshape.controlhandles") {
-            editor.selection = id
-            editor.isPickingFace = true
+        Section {
+            Button("Lay Flat", systemImage: "arrow.down.to.line") { editor.autoLayFlat(id) }
+            Button("Lay on Face…", systemImage: "square.on.square.squareshape.controlhandles") {
+                editor.selection = id
+                editor.isPickingFace = true
+            }
+            Button("Center on Bed", systemImage: "scope") { editor.center(id) }
+            Button("Duplicate", systemImage: "plus.square.on.square") { editor.duplicate(id) }
         }
-        Button("Center on Bed", systemImage: "scope") { editor.center(id) }
-        Button("Duplicate", systemImage: "plus.square.on.square") { editor.duplicate(id) }
-        Divider()
-        Button("Delete", systemImage: "trash", role: .destructive) { editor.remove(id) }
+        Section {
+            Button("Delete", systemImage: "trash", role: .destructive) { editor.remove(id) }
+        }
     }
 }
