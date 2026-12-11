@@ -62,6 +62,17 @@ public enum Measuring {
         if confidence < .high { tolerance *= 2 }
         return ((tolerance * 100).rounded() / 100).rounded(.up)  // float noise shouldn't add a millimeter
     }
+
+    /// Past this share of the value, a reading can't tell a part that fits from one that
+    /// doesn't: ±10 mm on 23.7 mm says little more than "a few centimeters". Small parts sit
+    /// here with LiDAR at any distance, since its tolerance never drops below 5 mm.
+    public static let maximumRelativeTolerance = 0.2
+
+    /// Whether a reading's tolerance is too wide for its value to be worth using.
+    public static func isTooUncertain(valueMM: Double, toleranceMM: Double?) -> Bool {
+        guard let toleranceMM, valueMM > 0 else { return false }
+        return toleranceMM > valueMM * maximumRelativeTolerance
+    }
 }
 
 /// Which directions around the object photos were taken from, in twelve 30° sectors about

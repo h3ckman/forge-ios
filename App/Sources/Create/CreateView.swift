@@ -8,12 +8,12 @@ import ProjectFormat
 import ProjectStore
 import SwiftUI
 
-/// The Create tab (forge D-45, `docs/create.md`): a live camera with overlays and a mode
-/// carousel (Measure, Scan, Describe, Hybrid, Custom), each with its AI level. Describe the
-/// part, measure with LiDAR, answer the dimension prompts, take photos, start Object Capture,
-/// or import a file, all from the same view. Details (dimensions with their sources, photos,
-/// Save) sit in an inspector: a column on wide windows, a sheet on narrow ones. Nothing here
-/// needs a printer or a projects folder (D-36).
+/// The Create tab (forge D-45, `docs/create.md`): a live camera kept mostly clear, like
+/// Apple's Camera and Measure. Over it sit one status row at the top, and at the bottom one
+/// line on where the mode stands, the mode picker (Measure, Scan, Describe, Hybrid, Custom)
+/// and the capture bar. Everything else (the mode's controls, its AI level, the description,
+/// dimensions with their sources, photos, Save) is in one panel: an inspector column on wide
+/// windows, a sheet on narrow ones. Nothing here needs a printer or a projects folder (D-36).
 struct CreateView: View {
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.workspaceLayout) private var layout
@@ -77,31 +77,37 @@ struct CreateView: View {
                 )
             overlays
         }
-        .guideSpotlightHost(paused: isMeasuring || entry != nil || showsChat || showsSuggestion || objectCapture != nil)
+        .guideSpotlightHost(paused: isMeasuring || entry != nil || showsChat || showsSuggestion || objectCapture != nil
+                            || (showsDetails && horizontalSizeClass == .compact))
         .onGeometryChange(for: Bool.self) { WorkspaceLayout.isCompactHeight($0.size.height) } action: { isCompactHeight = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .inspector(isPresented: $showsDetails) {
-            CaptureDetails(session: session, isSaving: isSaving, onSave: save)
-                .inspectorColumnWidth(min: 300, ideal: 360, max: 440)
-                .presentationDetents([.medium, .large])
-                .modifier(DarkWhenPresented(isPresentation: horizontalSizeClass == .compact))
+            CaptureDetails(session: session, isSaving: isSaving, onSave: save) {
+                modeSection
+            } afterDescription: {
+                AIAssistanceSection(assistance: $session.aiAssistance, tier: session.tier)
+            }
+            .inspectorColumnWidth(min: 300, ideal: 360, max: 440)
+            .presentationDetents([.medium, .large])
+            .modifier(SolidSheet(isPresentation: horizontalSizeClass == .compact))
         }
         .sheet(item: $entry, onDismiss: { camera?.clearMarkers() }) { entry in
             DimensionEntrySheet(session: session, entry: entry)
                 .presentationDetents([.medium, .large])
-                .preferredColorScheme(.dark)
+                .modifier(SolidSheet())
         }
         .sheet(isPresented: $showsChat) {
             DescribeChat(session: session)
                 .presentationDetents([.medium, .large])
-                .preferredColorScheme(.dark)
+                .modifier(SolidSheet(background: Color(uiColor: .systemBackground)))
         }
         .sheet(isPresented: $showsSuggestion, onDismiss: { assistant.cancel() }) {
             TemplateSuggestionSheet(assistant: assistant, onApply: { filled, provider in
                 session.apply(filled, from: provider)
             }, onRetry: suggestTemplate)
             .presentationDetents([.medium, .large])
+            .modifier(SolidSheet())
         }
         .localModelPrompt($localModelPrompt, ai: ai, onContinue: suggestWithCurrentModel)
         .onChange(of: ai?.tier, initial: true) { _, tier in
@@ -194,16 +200,16 @@ struct CreateView: View {
 
     @ViewBuilder private var overlays: some View {
         if isCompactHeight {
-            // A phone in landscape: the card under the navigation bar (the floating tab bar
-            // takes the bottom), the modes and the capture bar on the trailing edge.
+            // A phone on its side: status and the mode's line down the leading edge (the
+            // floating tab bar takes the bottom), the mode menu and capture bar trailing.
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    modeCard.frame(maxWidth: 520)
-                    topBar
+                    statusRow
                     Spacer(minLength: 0)
+                    if showsSummary { summaryBar.frame(maxWidth: 420) }
                 }
                 Spacer(minLength: 0)
-                ModeCarousel(mode: $session.mode, vertical: true)
+                ModePicker(mode: $session.mode, menuOnly: true)
                     .guideSpotlight("create.modes")
                 captureBar(vertical: true)
             }
@@ -211,10 +217,10 @@ struct CreateView: View {
             .padding(.vertical, 8)
         } else {
             VStack(spacing: 12) {
-                topBar
+                statusRow
                 Spacer(minLength: 0)
-                modeCard.frame(maxWidth: 560)
-                ModeCarousel(mode: $session.mode)
+                if showsSummary { summaryBar.frame(maxWidth: 560) }
+                ModePicker(mode: $session.mode)
                     .guideSpotlight("create.modes")
                 captureBar(vertical: false)
             }
@@ -222,48 +228,44 @@ struct CreateView: View {
         }
     }
 
-    private var topBar: some View {
+    /// The one status area: the AI level and what the camera says right now, on one line.
+    private var statusRow: some View {
         HStack(alignment: .top, spacing: 8) {
-            AIControl(assistance: $session.aiAssistance, tier: session.tier)
+            AIChip(assistance: session.aiAssistance) { openPanel() }
                 .guideSpotlight("create.aiControl")
             statusBar
             Spacer(minLength: 0)
         }
     }
 
-    /// What sits above the carousel: the part each mode is about, with the mode's tip the
-    /// first time it shows.
-    private var modeCard: some View {
-        VStack(spacing: 8) {
-            GuideTipView("create.mode.\(session.mode.rawValue)")
-            modeCardBody
-        }
+    /// The mode's line over the camera, unless the panel already shows beside it.
+    private var showsSummary: Bool { !(showsDetails && horizontalSizeClass == .regular) }
+
+    private var summaryBar: some View {
+        ModeSummaryBar(session: session, onOpen: {
+            if session.mode == .describe { showsChat = true } else { openPanel() }
+        }, onMakeModel: session.mode == .scan && session.scanSource != nil ? { makeModel() } : nil)
     }
 
-    @ViewBuilder private var modeCardBody: some View {
-        switch session.mode {
-        case .measure:
-            MeasureGuideCard(session: session, canMeasure: canMeasure, onPrompt: { entry = .typed($0, noLiDAR: !canMeasure) })
-        case .scan:
-            ScanTipsCard(photoCount: session.record.photos.count, photosBeingAdded: session.photosBeingAdded, objectCaptureDone: session.record.objectCaptureImages != nil,
-                         supportsObjectCapture: LiveCamera.supportsObjectCapture,
-                         prompt: session.coveragePrompt,
-                         onMakeModel: session.scanSource == nil ? nil : { makeModel() },
-                         onAddFromPhotos: { showsPhotoPicker = true },
-                         onAddFromFiles: { showsPhotoFiles = true })
-        case .describe:
-            DescribeLauncherCard(description: session.description, assistance: session.aiAssistance) { showsChat = true }
-        case .hybrid:
-            DescribeCard(
-                session: session,
-                note: session.aiAssistance == .off && session.tier == .none
-                    ? String(localized: "AI fills gaps and corrects here once it’s available. Everything else works now.") : nil,
-                onPrompt: { entry = .typed($0) },
-                onSuggest: suggestAction
-            )
-        case .custom:
-            CustomCard(session: session)
-        }
+    private var modeSection: some View {
+        ModeSection(
+            session: session,
+            canMeasure: canMeasure,
+            onPrompt: { prompt in
+                entry = .typed(prompt, noLiDAR: session.mode == .measure && !canMeasure)
+            },
+            onSuggest: suggestAction,
+            onQuestions: { showsChat = true },
+            onMakeModel: session.scanSource == nil ? nil : { makeModel() },
+            onAddFromPhotos: { showsPhotoPicker = true },
+            onAddFromFiles: { showsPhotoFiles = true },
+            supportsObjectCapture: LiveCamera.supportsObjectCapture
+        )
+    }
+
+    private func openPanel() {
+        detailsChosen = true
+        showsDetails = true
     }
 
     private var statusBar: some View {
@@ -369,8 +371,7 @@ struct CreateView: View {
                 .accessibilityLabel("Answer questions about the part")
             case .custom:
                 Button {
-                    detailsChosen = true
-                    showsDetails = true
+                    openPanel()
                 } label: {
                     SideButtonLabel(title: "All", systemImage: "list.bullet.rectangle", showsTitle: !vertical)
                 }
@@ -572,13 +573,23 @@ struct CreateView: View {
     }
 }
 
-/// Sheets over the camera are dark like it. `preferredColorScheme` sets the scheme of the
-/// presentation it's in, so it's only used where the view is presented (the inspector is a
-/// sheet in compact width and a column otherwise, where it would darken the whole window).
-private struct DarkWhenPresented: ViewModifier {
-    let isPresentation: Bool
+/// Sheets over the camera are dark like it, on an opaque background: a see-through sheet lets
+/// the camera image and the controls under it show behind the text. `preferredColorScheme`
+/// sets the scheme of the presentation it's in, so it's only used where the view is presented
+/// (the inspector is a sheet in compact width and a column otherwise, where it would darken
+/// the whole window).
+private struct SolidSheet: ViewModifier {
+    var isPresentation = true
+    var background = Color(uiColor: .systemGroupedBackground)
+
     func body(content: Content) -> some View {
-        if isPresentation { content.preferredColorScheme(.dark) } else { content }
+        if isPresentation {
+            content
+                .preferredColorScheme(.dark)
+                .presentationBackground(background)
+        } else {
+            content
+        }
     }
 }
 
@@ -685,64 +696,9 @@ private struct SideButtonLabel: View {
     }
 }
 
-/// The describe field with its chips: ways to start while it's empty, then the dimensions
-/// that matter for what was described.
-struct DescribeCard: View {
-    @Bindable var session: CaptureSession
-    var note: String?
-    let onPrompt: (DimensionPrompt) -> Void
-    /// Asks the AI for a template (Help mode); `nil` when AI is off or not ready.
-    var onSuggest: (() -> Void)?
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField("Describe the part (type or dictate)", text: $session.description, axis: .vertical)
-                .lineLimit(1...3)
-                .focused($focused)
-                .submitLabel(.done)
-                .onChange(of: session.description) { _, text in
-                    if text.hasSuffix("\n") { session.description = String(text.dropLast()); focused = false }
-                }
-                .accessibilityLabel("Description")
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    if session.description.isEmpty {
-                        ForEach(DescriptionStarter.allCases, id: \.self) { starter in
-                            Button(starter.title) {
-                                session.description = starter.text
-                                focused = true
-                            }
-                        }
-                    } else {
-                        if let onSuggest {
-                            Button("Suggest a template", systemImage: "sparkles", action: onSuggest)
-                                .tint(.purple)
-                                .accessibilityHint("AI proposes a template and values; you choose what to keep")
-                        }
-                        ForEach(session.prompts) { prompt in
-                            Button(prompt.question, systemImage: "ruler") { onPrompt(prompt) }
-                                .accessibilityHint("Type this measurement")
-                        }
-                    }
-                }
-                .buttonStyle(.glass)
-                .controlSize(.small)
-            }
-            .scrollIndicators(.hidden)
-            if let note {
-                Label(note, systemImage: "sparkles")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
-    }
-}
-
 /// Indicators along the top: what to fix (light, distance, steadiness, angles), the photo
-/// count, the distance with LiDAR, and what to do next while measuring.
+/// count, the distance with LiDAR, and what to do next while measuring. One line: when it
+/// doesn't fit, the counts go first, then all but the most important item, never cut words.
 private struct StatusBar: View {
     let conditions: CaptureConditions
     let backend: LiveCamera.Backend?
@@ -750,23 +706,36 @@ private struct StatusBar: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { items }
-            ScrollView(.horizontal) { HStack(spacing: 8) { items } }.scrollIndicators(.hidden)
+            HStack(spacing: 8) { urgent; counts }
+            HStack(spacing: 8) { urgent }
+            HStack(spacing: 8) { first }
+            Color.clear.frame(width: 0, height: 0)
         }
     }
 
-    @ViewBuilder private var items: some View {
+    @ViewBuilder private var urgent: some View {
         if let measuring {
             Pill(text: Text(measuring), systemImage: "ruler", prominent: true)
         }
         ForEach(conditions.hints, id: \.self) { hint in
             Pill(text: Text(Self.text(for: hint)), systemImage: Self.symbol(for: hint), prominent: true)
         }
+    }
+
+    @ViewBuilder private var first: some View {
+        if let measuring {
+            Pill(text: Text(measuring), systemImage: "ruler", prominent: true)
+        } else if let hint = conditions.hints.first {
+            Pill(text: Text(Self.text(for: hint)), systemImage: Self.symbol(for: hint), prominent: true)
+        }
+    }
+
+    @ViewBuilder private var counts: some View {
         if conditions.photoCount > 0 {
             Pill(text: Text("^[\(conditions.photoCount) photo](inflect: true)"), systemImage: "photo.on.rectangle")
         }
         if backend == .lidar, let distance = conditions.centerDistance {
-            Pill(text: Text("\(Int((distance * 100).rounded())) cm away"), systemImage: "camera.metering.matrix")
+            Pill(text: Text("\(Int((distance * 100).rounded())) cm"), systemImage: "camera.metering.matrix")
                 .accessibilityLabel(Text("LiDAR: \(Int((distance * 100).rounded())) centimeters away"))
         }
         if conditions.coverage.center != nil {
@@ -780,7 +749,7 @@ private struct StatusBar: View {
         case .moveCloser: "Move closer"
         case .moveBack: "Move back"
         case .holdSteady: "Hold steady"
-        case .moreAngles(let missing): "Photos from \(missing) more sides"
+        case .moreAngles(let missing): "\(missing) more sides"
         }
     }
 
@@ -803,7 +772,7 @@ private struct Pill: View {
     var body: some View {
         Label { text } icon: { Image(systemName: systemImage) }
             .font(.footnote.weight(prominent ? .semibold : .regular))
-            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .glassEffect(prominent ? .regular.tint(.yellow.opacity(0.5)) : .regular, in: .capsule)

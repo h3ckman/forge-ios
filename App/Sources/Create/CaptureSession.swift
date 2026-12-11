@@ -53,9 +53,11 @@ final class CaptureSession {
 
     var isEmpty: Bool { record.isEmpty }
 
-    /// Prompts for dimensions not answered yet.
+    /// Prompts for dimensions not answered yet. A dimension with only readings too uncertain
+    /// to use is still wanted.
     var prompts: [DimensionPrompt] {
-        DimensionPrompt.suggested(for: record.description, answered: Set(record.dimensions.filter { !$0.readings.isEmpty }.compactMap(\.prompt)))
+        let answered = record.dimensions.filter { $0.readings.contains { !ReadingText.isTooUncertain($0) } }
+        return DimensionPrompt.suggested(for: record.description, answered: Set(answered.compactMap(\.prompt)))
     }
 
     /// The capture's folder inside the project, e.g. `captures/2026-12-10T1532`.
