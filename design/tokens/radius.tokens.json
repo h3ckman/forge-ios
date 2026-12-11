@@ -1,0 +1,10 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Forge corner radii. Capsules (badges, pills) are fully rounded and need no token.",
+  "radius": {
+    "$type": "dimension",
+    "s": { "$value": { "value": 6, "unit": "px" }, "$description": "Small marks on the canvas; tags." },
+    "m": { "$value": { "value": 8, "unit": "px" }, "$description": "Thumbnails, wells, and grouped rows." },
+    "l": { "$value": { "value": 14, "unit": "px" }, "$description": "Cards." },
+    "xl": { "$value": { "value": 20, "unit": "px" }, "$description": "Panels floating over the canvas." }
+  }
+}

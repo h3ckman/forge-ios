@@ -50,6 +50,7 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 ## Commands
 - Generate the Xcode project (XcodeGen, `brew install xcodegen`): `scripts/generate.sh` (writes the gitignored `Forge.xcodeproj` from `project.yml`). Signing: copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig`.
 - Build for the simulator: `xcodebuild -project Forge.xcodeproj -scheme Forge -destination 'generic/platform=iOS Simulator' build`
+- Design tokens: edit `design/tokens/*.tokens.json`, then `swift run --package-path Packages/ForgeTokens forge-tokens` (writes `Tokens.generated.swift`; ForgeTokens' tests fail when it's stale). Components: `docs/components.md`.
 - Package tests (also on Linux for the portable ones): `swift test --disable-sandbox` in `Packages/<Name>` (`--disable-sandbox` only because Claude's sandbox blocks SwiftPM's own)
 - Run and look at the app: the iOS Simulator tools (they run outside Claude's sandbox).
 - **Inside Claude's sandbox only:** add `-IDEPackageSupportDisableManifestSandbox=YES -IDEPackageSupportDisablePluginExecutionSandbox=YES 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' CODE_SIGNING_ALLOWED=NO -derivedDataPath $TMPDIR/dd` to `xcodebuild` (SwiftPM and SwiftUI's macros otherwise try to start their own sandboxes, which can't nest). Not needed in a normal terminal or CI.

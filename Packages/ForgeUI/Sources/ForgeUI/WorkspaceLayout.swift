@@ -3,15 +3,16 @@ import SwiftUI
 
 /// The layout class for a window, from its width (and height), on Android's
 /// window size class breakpoints so every Forge app shares them (forge docs/ui-design.md).
+/// The numbers come from the layout tokens (`design/tokens/layout.tokens.json`).
 /// Lay out by this, never by device type: iPad windows resize freely.
 public enum WorkspaceLayout: String, Sendable, CaseIterable {
     case compact, medium, expanded, large
 
-    public static let mediumMinWidth: CGFloat = 600
-    public static let expandedMinWidth: CGFloat = 840
-    public static let largeMinWidth: CGFloat = 1200
+    public static let mediumMinWidth = CGFloat(Tokens.Layout.Width.medium)
+    public static let expandedMinWidth = CGFloat(Tokens.Layout.Width.expanded)
+    public static let largeMinWidth = CGFloat(Tokens.Layout.Width.large)
     /// Below this height (a phone in landscape) the canvas comes first and panels go to the side.
-    public static let compactHeight: CGFloat = 480
+    public static let compactHeight = CGFloat(Tokens.Layout.Height.compact)
 
     public init(width: CGFloat) {
         switch width {

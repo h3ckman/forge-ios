@@ -1,0 +1,36 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Forge type roles, mapped to each platform's system styles (Dynamic Type on Apple, the Material type scale on Android); no custom body fonts. The values are the default sizes, for the web; forge.type names the native style.",
+  "typography": {
+    "$type": "typography",
+    "title": {
+      "$value": { "fontFamily": ["system-ui", "sans-serif"], "fontSize": { "value": 22, "unit": "px" }, "fontWeight": 400, "letterSpacing": { "value": 0, "unit": "px" }, "lineHeight": 1.27 },
+      "$description": "Screen and section titles inside content.",
+      "$extensions": { "forge.type": { "apple": "title2", "material": "titleLarge" } }
+    },
+    "headline": {
+      "$value": { "fontFamily": ["system-ui", "sans-serif"], "fontSize": { "value": 17, "unit": "px" }, "fontWeight": 600, "letterSpacing": { "value": 0, "unit": "px" }, "lineHeight": 1.29 },
+      "$description": "Card titles, file names, a printer's state.",
+      "$extensions": { "forge.type": { "apple": "headline", "material": "titleMedium" } }
+    },
+    "body": {
+      "$value": { "fontFamily": ["system-ui", "sans-serif"], "fontSize": { "value": 17, "unit": "px" }, "fontWeight": 400, "letterSpacing": { "value": 0, "unit": "px" }, "lineHeight": 1.29 },
+      "$description": "Running text and values in rows.",
+      "$extensions": { "forge.type": { "apple": "body", "material": "bodyLarge" } }
+    },
+    "callout": {
+      "$value": { "fontFamily": ["system-ui", "sans-serif"], "fontSize": { "value": 16, "unit": "px" }, "fontWeight": 400, "letterSpacing": { "value": 0, "unit": "px" }, "lineHeight": 1.31 },
+      "$description": "Explanations under a control; messages in a card.",
+      "$extensions": { "forge.type": { "apple": "callout", "material": "bodyMedium" } }
+    },
+    "caption": {
+      "$value": { "fontFamily": ["system-ui", "sans-serif"], "fontSize": { "value": 12, "unit": "px" }, "fontWeight": 400, "letterSpacing": { "value": 0, "unit": "px" }, "lineHeight": 1.33 },
+      "$description": "Labels under values, metadata, the slicer that made a result.",
+      "$extensions": { "forge.type": { "apple": "caption", "material": "bodySmall" } }
+    },
+    "numeric": {
+      "$value": { "fontFamily": ["system-ui", "sans-serif"], "fontSize": { "value": 17, "unit": "px" }, "fontWeight": 600, "letterSpacing": { "value": 0, "unit": "px" }, "lineHeight": 1.29 },
+      "$description": "Values that change in place (temperatures, times, progress): tabular figures, so digits don't jump.",
+      "$extensions": { "forge.type": { "apple": "headline", "material": "titleMedium", "tabularNumbers": true } }
+    }
+  }
+}

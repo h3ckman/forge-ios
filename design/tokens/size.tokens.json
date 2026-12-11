@@ -1,0 +1,14 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Forge fixed sizes: hit targets, markers, panels.",
+  "size": {
+    "$type": "dimension",
+    "hitTarget": {
+      "$value": { "value": 44, "unit": "px" },
+      "$description": "Smallest tappable size on Apple platforms. Android uses 48 dp (Material's minimum).",
+      "$extensions": { "forge.platform": { "android": { "value": 48, "unit": "px" } } }
+    },
+    "statusDot": { "$value": { "value": 10, "unit": "px" }, "$description": "A printer's state dot in rows and headers." },
+    "thumbnail": { "$value": { "value": 44, "unit": "px" }, "$description": "A model or project thumbnail in a list row." },
+    "inspectorWidth": { "$value": { "value": 320, "unit": "px" }, "$description": "The inspector when it floats beside the canvas." }
+  }
+}

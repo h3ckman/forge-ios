@@ -1,0 +1,27 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Forge layout classes: window size classes on Android's breakpoints, in density-independent units (1 px here = 1 pt on Apple = 1 dp on Android = 1 CSS px). Lay out by these, never by device (forge docs/ui-design.md, D-25).",
+  "layout": {
+    "$type": "dimension",
+    "width": {
+      "$description": "Where each width class starts. Below medium is compact.",
+      "medium": {
+        "$value": { "value": 600, "unit": "px" },
+        "$description": "Medium from here: iPad mini and 11-inch iPads in portrait, a half-screen iPad window. Canvas and inspector side by side."
+      },
+      "expanded": {
+        "$value": { "value": 840, "unit": "px" },
+        "$description": "Expanded from here: an 11-inch iPad Air in landscape, a two-thirds window. Navigator, canvas, inspector."
+      },
+      "large": {
+        "$value": { "value": 1200, "unit": "px" },
+        "$description": "Large from here: 13-inch iPads in landscape, an external display. All three regions pinned, room for Compare."
+      }
+    },
+    "height": {
+      "compact": {
+        "$value": { "value": 480, "unit": "px" },
+        "$description": "Compact height below this (a phone in landscape): canvas first, panels at the side, never a bottom sheet."
+      }
+    }
+  }
+}

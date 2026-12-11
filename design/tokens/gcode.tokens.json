@@ -1,0 +1,460 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. G-code feature colors. One value for every appearance: the canvas background changes, the toolpath colors don't.",
+  "gcode": {
+    "$type": "color",
+    "$description": "G-code preview colors, in the families desktop slicers share, so a preview looks the same whatever slicer or platform made it. Same values as SlicerKit's GCodePreview.Palette.standard; the app passes them as its palette.",
+    "feature": {
+      "$description": "Line types, keyed by GCodeKit's Feature raw values.",
+      "$extensions": {
+        "forge.swift": {
+          "collection": "dictionary"
+        }
+      },
+      "outerWall": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            0.5412,
+            0.1216
+          ],
+          "alpha": 1,
+          "hex": "#ff8a1f"
+        },
+        "$description": "The outermost perimeter."
+      },
+      "innerWall": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.949,
+            0.7647,
+            0.0941
+          ],
+          "alpha": 1,
+          "hex": "#f2c318"
+        },
+        "$description": "Perimeters inside the outer wall."
+      },
+      "overhangWall": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1843,
+            0.498,
+            0.8784
+          ],
+          "alpha": 1,
+          "hex": "#2f7fe0"
+        },
+        "$description": "Walls printed over air."
+      },
+      "sparseInfill": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6392,
+            0.1569,
+            0.2353
+          ],
+          "alpha": 1,
+          "hex": "#a3283c"
+        },
+        "$description": "The infill pattern inside a part."
+      },
+      "solidInfill": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5804,
+            0.251,
+            0.8
+          ],
+          "alpha": 1,
+          "hex": "#9440cc"
+        },
+        "$description": "Solid layers inside a part."
+      },
+      "topSurface": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9098,
+            0.2039,
+            0.3059
+          ],
+          "alpha": 1,
+          "hex": "#e8344e"
+        },
+        "$description": "Solid layers on top of a part."
+      },
+      "bottomSurface": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4196,
+            0.3569,
+            0.8471
+          ],
+          "alpha": 1,
+          "hex": "#6b5bd8"
+        },
+        "$description": "Solid layers at the bottom of a part."
+      },
+      "bridge": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3529,
+            0.5529,
+            0.7216
+          ],
+          "alpha": 1,
+          "hex": "#5a8db8"
+        },
+        "$description": "Lines spanning air on the outside of a part."
+      },
+      "internalBridge": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5098,
+            0.6667,
+            0.7961
+          ],
+          "alpha": 1,
+          "hex": "#82aacb"
+        },
+        "$description": "Bridges inside a part, over sparse infill."
+      },
+      "gapFill": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9412,
+            0.9412,
+            0.9412
+          ],
+          "alpha": 1,
+          "hex": "#f0f0f0"
+        },
+        "$description": "Thin lines between walls."
+      },
+      "ironing": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9412,
+            0.5412,
+            0.4941
+          ],
+          "alpha": 1,
+          "hex": "#f08a7e"
+        },
+        "$description": "A smoothing pass over top surfaces."
+      },
+      "skirt": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1569,
+            0.651,
+            0.6235
+          ],
+          "alpha": 1,
+          "hex": "#28a69f"
+        },
+        "$description": "A priming loop around the parts."
+      },
+      "brim": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1176,
+            0.5412,
+            0.5176
+          ],
+          "alpha": 1,
+          "hex": "#1e8a84"
+        },
+        "$description": "First-layer lines that help parts stick."
+      },
+      "support": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2431,
+            0.7686,
+            0.2431
+          ],
+          "alpha": 1,
+          "hex": "#3ec43e"
+        },
+        "$description": "Support structures."
+      },
+      "supportInterface": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1216,
+            0.4784,
+            0.1882
+          ],
+          "alpha": 1,
+          "hex": "#1f7a30"
+        },
+        "$description": "Dense layers where support touches the part."
+      },
+      "supportTransition": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3843,
+            0.6588,
+            0.3843
+          ],
+          "alpha": 1,
+          "hex": "#62a862"
+        },
+        "$description": "Layers between support and the part."
+      },
+      "primeTower": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6627,
+            0.8392,
+            0.6392
+          ],
+          "alpha": 1,
+          "hex": "#a9d6a3"
+        },
+        "$description": "The tower that primes after a tool change."
+      },
+      "custom": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5569,
+            0.5569,
+            0.5765
+          ],
+          "alpha": 1,
+          "hex": "#8e8e93"
+        },
+        "$description": "Moves from start, end, or other custom G-code."
+      }
+    },
+    "otherFeature": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.7059,
+          0.7059,
+          0.7216
+        ],
+        "alpha": 1,
+        "hex": "#b4b4b8"
+      },
+      "$description": "Line types without a color of their own."
+    },
+    "travel": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.1804,
+          0.5255,
+          1.0
+        ],
+        "alpha": 1,
+        "hex": "#2e86ff"
+      },
+      "$description": "Moves without extrusion."
+    },
+    "toolMarker": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9216,
+          0.9216,
+          0.9216
+        ],
+        "alpha": 1,
+        "hex": "#ebebeb"
+      },
+      "$description": "The marker at the current move."
+    },
+    "gradient": {
+      "$description": "Low to high, for speed, fan, layer height, line width, and flow.",
+      "$extensions": {
+        "forge.swift": {
+          "collection": "array"
+        }
+      },
+      "stop1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1686,
+            0.2941,
+            0.9216
+          ],
+          "alpha": 1,
+          "hex": "#2b4beb"
+        }
+      },
+      "stop2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1216,
+            0.651,
+            0.8784
+          ],
+          "alpha": 1,
+          "hex": "#1fa6e0"
+        }
+      },
+      "stop3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2431,
+            0.7686,
+            0.2431
+          ],
+          "alpha": 1,
+          "hex": "#3ec43e"
+        }
+      },
+      "stop4": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.949,
+            0.7647,
+            0.0941
+          ],
+          "alpha": 1,
+          "hex": "#f2c318"
+        }
+      },
+      "stop5": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9098,
+            0.2039,
+            0.3059
+          ],
+          "alpha": 1,
+          "hex": "#e8344e"
+        }
+      }
+    },
+    "tool": {
+      "$description": "Tool colors when a file doesn't name its filament colors.",
+      "$extensions": {
+        "forge.swift": {
+          "collection": "array"
+        }
+      },
+      "tool1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            0.5412,
+            0.1216
+          ],
+          "alpha": 1,
+          "hex": "#ff8a1f"
+        }
+      },
+      "tool2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1843,
+            0.498,
+            0.8784
+          ],
+          "alpha": 1,
+          "hex": "#2f7fe0"
+        }
+      },
+      "tool3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2431,
+            0.7686,
+            0.2431
+          ],
+          "alpha": 1,
+          "hex": "#3ec43e"
+        }
+      },
+      "tool4": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9098,
+            0.2039,
+            0.3059
+          ],
+          "alpha": 1,
+          "hex": "#e8344e"
+        }
+      },
+      "tool5": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5804,
+            0.251,
+            0.8
+          ],
+          "alpha": 1,
+          "hex": "#9440cc"
+        }
+      },
+      "tool6": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.949,
+            0.7647,
+            0.0941
+          ],
+          "alpha": 1,
+          "hex": "#f2c318"
+        }
+      },
+      "tool7": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1569,
+            0.651,
+            0.6235
+          ],
+          "alpha": 1,
+          "hex": "#28a69f"
+        }
+      },
+      "tool8": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5569,
+            0.5569,
+            0.5765
+          ],
+          "alpha": 1,
+          "hex": "#8e8e93"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Forge motion: durations and easing curves. With Reduce Motion on, movement is replaced by a fade or nothing; feedback that carries meaning (a hold-to-confirm fill) stays.",
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "quick": { "$value": { "value": 150, "unit": "ms" }, "$description": "Small state changes: a badge, a pressed control letting go." },
+      "standard": { "$value": { "value": 250, "unit": "ms" }, "$description": "Panels and sheets moving; most transitions." },
+      "slow": { "$value": { "value": 400, "unit": "ms" }, "$description": "The camera going home; large layout changes." },
+      "holdToConfirm": { "$value": { "value": 1000, "unit": "ms" }, "$description": "How long a press-and-hold confirm takes, for actions that can't be undone (stopping a printer)." }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "standard": { "$value": [0.2, 0, 0, 1], "$description": "Things moving within the screen." },
+      "decelerate": { "$value": [0, 0, 0, 1], "$description": "Things entering." },
+      "accelerate": { "$value": [0.3, 0, 1, 1], "$description": "Things leaving." }
+    }
+  }
+}

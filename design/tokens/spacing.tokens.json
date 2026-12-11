@@ -1,0 +1,14 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Forge spacing: an 8-point scale with half steps for tight places. Padding, gaps between items, insets.",
+  "spacing": {
+    "$type": "dimension",
+    "xxs": { "$value": { "value": 2, "unit": "px" }, "$description": "Between a value and its label." },
+    "xs": { "$value": { "value": 4, "unit": "px" }, "$description": "Inside small controls; between an icon and its text." },
+    "s": { "$value": { "value": 8, "unit": "px" }, "$description": "Between rows inside a card." },
+    "m": { "$value": { "value": 12, "unit": "px" }, "$description": "Between cards in a stack." },
+    "l": { "$value": { "value": 16, "unit": "px" }, "$description": "Screen and card padding; between columns." },
+    "xl": { "$value": { "value": 24, "unit": "px" }, "$description": "Between sections." },
+    "xxl": { "$value": { "value": 32, "unit": "px" }, "$description": "Around empty states and large groups." },
+    "xxxl": { "$value": { "value": 48, "unit": "px" }, "$description": "Hero spacing on large windows." }
+  }
+}

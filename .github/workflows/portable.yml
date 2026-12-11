@@ -2,7 +2,9 @@
 #
 # Builds and tests the portable packages (D-29: Foundation only) on Linux, so an Apple-only
 # API slipping into them shows up in the PR. The app and the Apple-only packages are built
-# with Xcode (CLAUDE.md); they're not part of this workflow.
+# with Xcode (CLAUDE.md); they're not part of this workflow. ForgeTokens' tests also fail when
+# Tokens.generated.swift doesn't match design/tokens (run `swift run --package-path
+# Packages/ForgeTokens forge-tokens`).
 name: Portable packages
 
 on:
@@ -10,12 +12,16 @@ on:
     paths:
       - "Packages/ProjectFormat/**"
       - "Packages/PrinterKit/**"
+      - "Packages/ForgeTokens/**"
+      - "design/tokens/**"
       - ".github/workflows/portable.yml"
   push:
     branches: [main]
     paths:
       - "Packages/ProjectFormat/**"
       - "Packages/PrinterKit/**"
+      - "Packages/ForgeTokens/**"
+      - "design/tokens/**"
       - ".github/workflows/portable.yml"
   workflow_dispatch:
 
@@ -38,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [ProjectFormat, PrinterKit]
+        package: [ProjectFormat, PrinterKit, ForgeTokens]
     # Official Swift image, pinned by digest (tag 6.4.3-noble), as in SlicerKit's core.yml.
     container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
     defaults:

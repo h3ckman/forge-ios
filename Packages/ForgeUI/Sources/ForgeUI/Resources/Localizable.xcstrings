@@ -1,0 +1,19 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Decrease" : { "comment" : "Number entry: step down", "extractionState" : "manual" },
+    "Error" : { "comment" : "Printer state", "extractionState" : "manual" },
+    "Filament" : { "comment" : "Slice summary: filament used", "extractionState" : "manual" },
+    "Finished" : { "comment" : "Printer state: the print finished", "extractionState" : "manual" },
+    "Heating" : { "comment" : "Printer state", "extractionState" : "manual" },
+    "Increase" : { "comment" : "Number entry: step up", "extractionState" : "manual" },
+    "Layers" : { "comment" : "Slice summary: layer count", "extractionState" : "manual" },
+    "Not connected" : { "comment" : "Printer state", "extractionState" : "manual" },
+    "Paused" : { "comment" : "Printer state", "extractionState" : "manual" },
+    "Press and hold to confirm." : { "comment" : "Hold-to-confirm button: VoiceOver hint", "extractionState" : "manual" },
+    "Print time" : { "comment" : "Slice summary: estimated print time", "extractionState" : "manual" },
+    "Printing" : { "comment" : "Printer state", "extractionState" : "manual" },
+    "Ready" : { "comment" : "Printer state: connected, nothing printing", "extractionState" : "manual" }
+  },
+  "version" : "1.0"
+}

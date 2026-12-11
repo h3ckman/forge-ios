@@ -89,9 +89,9 @@ struct WorkspaceView: View {
                     .overlay(alignment: .trailing) {
                         if sidePanelShown {
                             PrepareInspector(model: model, showsObjects: true)
-                                .frame(width: 320)
-                                .clipShape(.rect(cornerRadius: 20))
-                                .padding(8)
+                                .frame(width: Tokens.Size.inspectorWidth)
+                                .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+                                .padding(Tokens.Spacing.s)
                                 .transition(.move(edge: .trailing))
                         }
                     }
@@ -143,12 +143,12 @@ struct WorkspaceView: View {
         }
         .overlay(alignment: .bottom) {
             PlateCanvasControls(editor: model.editor) { model.editor.goHome(animated: !reduceMotion) }
-                .padding(.bottom, arrangement == .sheet ? Self.sheetHeight + 50 : 16)
+                .padding(.bottom, arrangement == .sheet ? Self.sheetHeight + 50 : Tokens.Spacing.l)
         }
         .overlay(alignment: .bottomLeading) {
             ResetViewButton { model.editor.goHome(animated: !reduceMotion) }
-                .padding(.leading, 16)
-                .padding(.bottom, arrangement == .sheet ? Self.sheetHeight + 50 : 16)
+                .padding(.leading, Tokens.Spacing.l)
+                .padding(.bottom, arrangement == .sheet ? Self.sheetHeight + 50 : Tokens.Spacing.l)
         }
         .dropDestination(for: URL.self) { urls, _ in
             Task { await model.importFiles(urls) }

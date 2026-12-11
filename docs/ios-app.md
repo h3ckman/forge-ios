@@ -117,7 +117,7 @@ Boundaries and the dependency graph: `../forge/docs/architecture.md` › *Packag
 - `ProjectFormat` (portable): folder layout, `forge.json` (including model source, author, and license, D-33), `slice.json`/`hardware.md` models and writers, the provenance written into 3MF metadata (D-42), G-code header parsing; schemas and a short prose spec in `spec/`, versioned with a changelog so other apps can read and write them (D-42). **MPL-2.0** (D-23).
 - `ForgeTokens` (portable): design-token values generated from `design/tokens/`; `ForgeUI` maps them to SwiftUI.
 - External, at published versions (D-31): **SlicerKit** (engine-neutral API: `SlicingEngine`, `SlicingSession`, common settings, settings schema; `GCodeKit` parses G-code and `GCodeKitUI` provides `GCodePreview`; MPL-2.0) and the **engine packages** `SlicerKitOrca` (and `SlicerKitPrusa` after G2), each with a prebuilt binary, **AGPL-3.0**. Only the app target imports the engine packages; Forge wraps the session in a small seam so tests use a fake engine.
-- `ForgeUI`: layout helper (compact / medium / expanded / large), generated design tokens, shared controls (`../forge/docs/ui-design.md`).
+- `ForgeUI`: layout helper (compact / medium / expanded / large), the tokens in SwiftUI, and the shared components (`docs/components.md`, `../forge/docs/ui-design.md`).
 - `ProjectStore`: root resolution (chosen folder → iCloud container → on device), file coordination, bookmarks, SwiftData index; reads and writes through `ProjectFormat`.
 - `CaptureKit`: Object Capture flows, turntable capture, USDZ → STL conversion, scale tools. **MPL-2.0** (D-23).
 - `ModelViewer`: plate editor, bed/volume overlay, overhang tint, G-code preview, AR 1:1 placement.

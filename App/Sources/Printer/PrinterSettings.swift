@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ForgeUI
 import PrinterKit
 
 /// Settings › Printers: the saved printers (forge D-39), which one the Printer tab shows,
@@ -81,7 +82,7 @@ struct AddPrinterView: View {
         List {
             Section {
                 if found.isEmpty {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Tokens.Spacing.m) {
                         ProgressView()
                         Text(waitedAWhile
                              ? "None found yet. Klipper printers announce themselves when Moonraker's [zeroconf] section is on; or enter the address below."
