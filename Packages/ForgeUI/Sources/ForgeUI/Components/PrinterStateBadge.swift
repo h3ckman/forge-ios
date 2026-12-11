@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+
+/// A printer's state as a tinted capsule: a symbol, a word, and an optional detail
+/// (a percentage, a temperature). Color is never the only cue: each state has its own
+/// symbol and word. Spec: forge `design/components/printer-state-badge.md`.
+public struct PrinterStateBadge: View {
+    /// The states every Forge app shows, with the printer color tokens.
+    public enum State: String, CaseIterable, Hashable, Sendable {
+        case offline, idle, heating, printing, paused, error, done
+
+        /// The word for the state.
+        public var title: String {
+            switch self {
+            case .offline: String(localized: "Not connected", bundle: .module, comment: "Printer state")
+            case .idle: String(localized: "Ready", bundle: .module, comment: "Printer state: connected, nothing printing")
+            case .heating: String(localized: "Heating", bundle: .module, comment: "Printer state")
+            case .printing: String(localized: "Printing", bundle: .module, comment: "Printer state")
+            case .paused: String(localized: "Paused", bundle: .module, comment: "Printer state")
+            case .error: String(localized: "Error", bundle: .module, comment: "Printer state")
+            case .done: String(localized: "Finished", bundle: .module, comment: "Printer state: the print finished")
+            }
+        }
+
+        /// The SF Symbol for the state.
+        public var systemImage: String {
+            switch self {
+            case .offline: "wifi.slash"
+            case .idle: "checkmark.circle"
+            case .heating: "flame.fill"
+            case .printing: "square.stack.3d.up.fill"
+            case .paused: "pause.circle.fill"
+            case .error: "exclamationmark.triangle.fill"
+            case .done: "flag.checkered"
+            }
+        }
+
+        /// The state's color token.
+        public var color: AdaptiveColor {
+            switch self {
+            case .offline: Tokens.Color.Printer.offline
+            case .idle: Tokens.Color.Printer.idle
+            case .heating: Tokens.Color.Printer.heating
+            case .printing: Tokens.Color.Printer.printing
+            case .paused: Tokens.Color.Printer.paused
+            case .error: Tokens.Color.Printer.error
+            case .done: Tokens.Color.Printer.done
+            }
+        }
+    }
+
+    private let state: State
+    private let label: Text?
+    private let detail: Text?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// - Parameters:
+    ///   - label: Replaces the state's word when a screen knows more ("Halted", "Starting up").
+    ///   - detail: Shown after the word: progress, a temperature.
+    public init(_ state: State, label: Text? = nil, detail: Text? = nil) {
+        self.state = state
+        self.label = label
+        self.detail = detail
+    }
+
+    public var body: some View {
+        HStack(spacing: Tokens.Spacing.xs) {
+            Image(systemName: state.systemImage)
+                .symbolEffect(.pulse, isActive: state == .heating && !reduceMotion)
+            label ?? Text(state.title)
+            if let detail { detail.monospacedDigit() }
+        }
+        .font(.forge(Tokens.Typography.callout).weight(.semibold))
+        .foregroundStyle(state.color)
+        .padding(.horizontal, Tokens.Spacing.s)
+        .padding(.vertical, Tokens.Spacing.xs)
+        .background(state.color.opacity(0.15), in: .capsule)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#if DEBUG
+private struct BadgeGallery: View {
+    var body: some View {
+        PreviewGallery {
+            PreviewCell(title: "Every state") {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                    ForEach(PrinterStateBadge.State.allCases, id: \.self) { PrinterStateBadge($0) }
+                }
+            }
+            PreviewCell(title: "With detail and a custom word") {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                    PrinterStateBadge(.printing, detail: Text(verbatim: "62 %"))
+                    PrinterStateBadge(.heating, detail: Text(verbatim: "184 / 210 °C"))
+                    PrinterStateBadge(.error, label: Text(verbatim: "Halted"))
+                }
+            }
+        }
+    }
+}
+
+#Preview("Compact", traits: .fixedLayout(width: 393, height: 852)) { BadgeGallery() }
+#Preview("Compact height", traits: .fixedLayout(width: 852, height: 393)) { BadgeGallery() }
+#Preview("Medium", traits: .fixedLayout(width: 744, height: 1133)) { BadgeGallery() }
+#Preview("Expanded", traits: .fixedLayout(width: 1180, height: 820)) { BadgeGallery() }
+#Preview("Large", traits: .fixedLayout(width: 1366, height: 1024)) { BadgeGallery() }
+#Preview("Large text", traits: .fixedLayout(width: 393, height: 852)) {
+    BadgeGallery().environment(\.dynamicTypeSize, .accessibility3)
+}
+#Preview("Dark", traits: .fixedLayout(width: 393, height: 852)) { BadgeGallery().preferredColorScheme(.dark) }
+#endif

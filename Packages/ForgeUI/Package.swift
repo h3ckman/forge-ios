@@ -4,10 +4,12 @@ import PackageDescription
 
 let package = Package(
     name: "ForgeUI",
+    defaultLocalization: "en",
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [.library(name: "ForgeUI", targets: ["ForgeUI"])],
+    dependencies: [.package(path: "../ForgeTokens")],
     targets: [
-        .target(name: "ForgeUI"),
+        .target(name: "ForgeUI", dependencies: ["ForgeTokens"], resources: [.process("Resources")]),
         .testTarget(name: "ForgeUITests", dependencies: ["ForgeUI"]),
     ]
 )

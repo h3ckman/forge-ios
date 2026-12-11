@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ForgeUI
 import PrinterKit
 
 /// The checklist before a remote start (forge D-17), built from the connection's
@@ -50,7 +51,7 @@ struct PreflightSheet: View {
 
             if let failure {
                 Section {
-                    Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.warning)
                 }
             }
         }
@@ -78,16 +79,16 @@ struct PreflightSheet: View {
         switch check.outcome {
         case .passed:
             Label { CheckText(title: title(check.id), detail: nil) } icon: {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Tokens.Color.Status.success)
             }
         case .failed(let issue):
             Label { CheckText(title: title(check.id), detail: detail(issue)) } icon: {
-                Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+                Image(systemName: "xmark.octagon.fill").foregroundStyle(Tokens.Color.Status.critical)
             }
         case .warning(let issue):
             Toggle(isOn: binding(check.id)) {
                 Label { CheckText(title: title(check.id), detail: detail(issue) + " " + String(localized: "Tick to start anyway.")) } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Tokens.Color.Status.warning)
                 }
             }
         case .confirm:
@@ -114,7 +115,7 @@ struct PreflightSheet: View {
                 }
             }
             .id(frame)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.m))
             .accessibilityLabel("Latest picture from \(camera.name)")
             Button("New picture", systemImage: "arrow.clockwise") { frame = UUID() }
                 .font(.callout)
