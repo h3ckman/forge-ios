@@ -1,16 +1,19 @@
 # iOS app spec
 
-_Target: iOS 27 on iPhone 18 Pro and iPad (designed together, D-25), Xcode 27, Swift 6. Status: proposed, revision 8 (Discover tab, D-33; Moonraker, on-device slicing with a choice of slicer, on-device design, projects in iCloud Drive, adaptive layouts in `../forge/docs/ui-design.md`, portable packages for later platforms in `../forge/docs/platforms.md`)._
+_Target: iOS 27 on iPhone 18 Pro and iPad (designed together, D-25), Xcode 27, Swift 6. Status: proposed, revision 9 (printer connectors, D-39; public beta bar, D-43; provenance in 3MF, D-42; Discover tab, D-33; on-device slicing with a choice of slicer, on-device design, projects in iCloud Drive, adaptive layouts in `../forge/docs/ui-design.md`, portable packages for later platforms in `../forge/docs/platforms.md`)._
 
 ## Navigation
 Tabs, Settings, the current-print accessory, and Discover's screens: [`app-structure.md`](app-structure.md). Deep links: `forge://printer`, `forge://project/<slug>`, `forge://slice/<path>`.
 
+## Public beta (TestFlight) bar (D-43)
+Much smaller than 1.0, and it comes right after G1: import STL/3MF/OBJ → place, orient and scale → slice on the device with Orca → layer preview → send through **Moonraker or OctoPrint**, or **export** (D-39 tiers 0–1) → the Printer tab → projects with slice records. Discover beyond links, scanning, model creation, the hub and PrusaSlicer come in later betas. Tracked as the [Public beta (TestFlight)](https://github.com/h3ckman/forge-ios/milestone/3) milestone. Before the first public post: the name, the Apple Developer Program, the launch kit, and `CONTRIBUTING.md` (forge D-43); the AGPL and App Store position is in [`app-store-compliance.md`](app-store-compliance.md).
+
 ## First run: pick what you want (D-36)
 Nothing is required up front. The first screen asks what you'd like to do (Find a model · Scan something · Slice a file · Connect a printer · Set up everything) and goes straight there. Each step below happens the first time a feature needs it (the Printer tab offers "Connect a printer"; saving a project asks for a folder; slicing asks for a printer profile, which can be a generic one with no printer connected) and every step can be skipped and done later from Settings. "Set up everything" runs them in order:
 
-1. **Welcome**: what each part needs (printer control: any Klipper + Moonraker; away from home: Tailscale).
-2. **Find the printer**: `forge-pi.local` / Tailscale name / manual URL. Probe `server.info` (shows Klipper state and API version).
-3. **Authorize**: Moonraker API key (paste or scan a QR code; Moonraker ships a script to fetch it) or JWT login if Moonraker users are enabled. Stored in the Keychain.
+1. **Welcome**: what each part needs (printer control: any printer a connector reaches, or none at all with export; away from home: Tailscale).
+2. **Find the printer** (D-39): discovered on the network (Bonjour for Moonraker, OctoPrint and PrusaLink; SSDP and UDP probes for others later), a Tailscale name, a manual URL, or a QR code; or "No network: export the G-code". The connector's probe (Moonraker: `server.info`) shows the firmware, its state, and the printer model, which proposes the machine profile.
+3. **Authorize**, per connector: Moonraker API key (paste or scan a QR code; Moonraker ships a script to fetch it) or JWT login if Moonraker users are enabled; OctoPrint's application-key flow or an API key. Stored in the Keychain.
 4. **Confirm hardware**: Ender 3 Pro, V1.1.5 board on Klipper, 0.4 mm nozzle, all-metal hotend, Bowden + Capricorn, metal extruder, glass bed, PLA+.
 5. **Profiles**: pick the default machine/process/filament profiles (bundled from `profiles/`).
 6. **Storage**: choose the projects folder: your existing *iCloud Drive › Documents › Interests › 3d Printing* (adopted in place, nothing moved), the app's own *iCloud Drive › Forge*, or *On My iPhone*.
@@ -30,10 +33,10 @@ Happens in the Workspace: on iPad the plate, settings, and results sit side by s
 2. **Slicer and profiles**: the slicer (OrcaSlicer; PrusaSlicer after G2; default from Settings), machine (Ender 3 Pro), process (e.g., 0.12 Detail, 0.20 Standard), filament (PLA+…). Common settings inline, the same for every slicer: layer height, walls, infill %, supports (off/auto/tree), brim/skirt, seam, temperatures. **All settings** below, rendered from the slicer's own schema (groups, labels, limits, search). Switching slicers carries the plate and common settings over and shows what didn't carry (`../forge/docs/ui-design.md`).
 3. **Slice**: a memory check first for big plates (SlicerKit `estimate()`); progress with stage text ("Slicing layers → Generating supports → Writing G-code"); cancel anytime; leaving the app keeps it going (system progress via `BGContinuedProcessingTask`, a notification when done).
 4. **Result**: time, grams/meters, layers, warnings, and which slicer made it; thumbnail; **G-code preview** with a layer scrubber (color by feature type, the same colors for every slicer). On iPad, **Compare** puts two slices side by side with linked cameras and scrubbers, including the same plate in two slicers.
-5. **Print**: preflight sheet (D-17) → upload with checksum + `print=true` → Printer tab. "Save only" uploads without starting.
-6. **Provenance**: writes `slices/<timestamp>_<engine>-<version>_<process>_<filament>/` with `model.gcode`, `slice.json`, and `hardware.md` into the iteration.
+5. **Print**: preflight sheet (D-17, asking only what the connector can check) → upload through the connector (`FileUploading`; Moonraker: checksum + `print=true`) → Printer tab. "Save only" uploads without starting. With no connection (tier 0) this step is **Export**: Files, an SD-card reader, the share sheet, AirDrop; the hardware snapshot is still recorded.
+6. **Provenance**: writes `slices/<timestamp>_<engine>-<version>_<process>_<filament>/` with `model.gcode`, `slice.json`, and `hardware.md` into the iteration. When Forge saves a 3MF, it also writes the provenance (project, iteration, parent, engine and profile hashes) into the 3MF's metadata under a Forge namespace, so the history travels into desktop slicers (D-42). `forge.json` and `slice.json` stay the source of truth until spike S17 shows whether OrcaSlicer, PrusaSlicer and Bambu Studio keep it on re-save.
 
-Object labels are on (Klipper's exclude-object can cancel one failed part); thumbnails are embedded (Fluidd and Mobileraker show them).
+Object labels are on (exclude-object, where the connector has `ExcludingObjects`, can cancel one failed part); thumbnails are embedded (Fluidd and Mobileraker show them).
 
 ### Scan (guided Object Capture)
 1. **Tips sheet**: diffuse light, plain contrasting background, matte/textured surface (painter's tape, chalk, or developer spray on shiny/plain parts), fixed zoom.
@@ -75,12 +78,13 @@ Material · supports (avoid/allow) · max print time · split into parts allowed
 - List: groups (category folders), projects, and Unsorted; search, tags, source icon (scan/design/import/existing), last print outcome, iCloud status. Backed by the projects folder (also in Finder on the Mac).
 - Existing projects work without setup: browse, re-slice, reprint (G-code headers show time, filament, layer height). "Organize" suggests iterations for old files; nothing moves until you confirm (D-12).
 - Project detail: iteration timeline (v001, v002…) with thumbnails; per iteration: model, parameters, slices (profile, estimates, hardware snapshot), print records (outcome, photos, notes, rating).
-- Actions: Slice · Duplicate & tweak · Compare iterations (params diff, estimates, photos) · Export (STL/3MF/G-code/SCAD) · Open in AR at 1:1 · Reveal captures.
+- Actions: Slice · Duplicate & tweak · Compare iterations (params diff, estimates, photos) · Export (STL/3MF/G-code/SCAD; 3MF carries the provenance metadata, D-42) · Open in AR at 1:1 · Reveal captures.
+- Import: Orca, Prusa and Bambu 3MF projects (plates, objects, modifiers, per-object settings) losslessly through the engine that wrote them, where SlicerKit supports it (D-42).
 
 ## Printer tab (by capability, D-39)
-The tab asks the connection for capabilities, never for its connector: each section below appears only when its capability is there (temperatures need heaters in the snapshot and `TemperatureControlling` to edit them, job controls need `JobControlling`, the E-stop needs `EmergencyStopping`), down to export only, which is what the tab shows with no printer set up. *Send G-code* is always there: share it, save it to Files or an SD card in a USB-C reader (the Export connector), or upload it to a printer that takes files. The Moonraker column below is the richest case; `Packages/PrinterKit/Sources/PrinterKit/*/README.md` maps each connector.
+The tab asks the connection for capabilities, never for its connector: each section below appears only when its capability is there (temperatures need heaters in the snapshot and `TemperatureControlling` to edit them, job controls need `JobControlling`, the E-stop needs `EmergencyStopping`), down to export only, which is what the tab shows with no printer set up. *Send G-code* is always there: share it, save it to Files or an SD card in a USB-C reader (the Export connector), or upload it to a printer that takes files. The right-hand column is how the **Moonraker connector**, the richest, provides each one; OctoPrint maps its own API onto the same capabilities, and PrusaLink, Elegoo SDCP and Bambu LAN (Developer Mode, opt-in) will too. `Packages/PrinterKit/Sources/PrinterKit/*/README.md` maps each connector; what's next: [`plans/printerkit-connectors.md`](plans/printerkit-connectors.md).
 
-| Section | Contents | Moonraker |
+| Section | Contents | Moonraker connector |
 |---|---|---|
 | Status card | State, file, progress, ETA, layer, Z, temps (actual/target) with sparkline | `printer.objects.subscribe`: `print_stats`, `display_status`, `virtual_sdcard`, `toolhead`, `extruder`, `heater_bed` `exclude_object`; layers need the slicer's `SET_PRINT_STATS_INFO`; ETA is computed in the app (Moonraker sends none); sparklines from `server.temperature_store` |
 | Webcam | Live view, fullscreen, snapshot to print record | `server.webcams.list` → stream/snapshot URLs |
@@ -94,8 +98,8 @@ The tab asks the connection for capabilities, never for its connector: each sect
 | Console | Send G-code; responses | `notify_gcode_response` |
 | Hardware | Current snapshot + change log (nozzle swaps, etc.) | App (`_printer/` in the projects folder) |
 | Calibration | Clearance, flow, PA, temp results per material | App (`_printer/` in the projects folder) |
-| Connection | LAN / Tailscale / offline; Klipper + Moonraker versions | `server.info`, `printer.info` |
-| Advanced | "Open Fluidd" in an in-app browser (config, updates, logs) (D-16) | Web UI |
+| Connection | Connector, LAN / Tailscale / offline; firmware and host versions | `server.info`, `printer.info` |
+| Advanced | "Open Fluidd" (or the printer's own web UI) in an in-app browser (config, updates, logs) (D-16) | Web UI |
 
 ## System surfaces
 - **Live Activity** (ActivityKit + WidgetKit extension). Attributes: printer, file. ContentState: state, progress, ETA, layer/total, hotend, bed. Started locally when a print starts from the app or via push-to-start from the hub; updated by APNs from the hub (Phase 3); ends with a final state.
@@ -105,8 +109,8 @@ The tab asks the connection for capabilities, never for its connector: each sect
 ## Package layout
 Boundaries and the dependency graph: `../forge/docs/architecture.md` › *Package boundaries*. **Portable** = Foundation only, built on Linux in CI (D-29). All of them live in `Packages/` for now (D-35); licenses per D-23.
 - `ForgeCore` (portable): domain models, units, errors, logging, flows (slicing and preflight state machines).
-- `PrinterKit` (portable): printers through connectors with capabilities (D-39). `PrinterConnection` (connect, state, a `PrinterSnapshot` stream, `capabilities`, identity) plus capability protocols (`FileUploading`, `JobControlling`, `EmergencyStopping` (immediate only), `TemperatureControlling`, `MotionControlling`, `GCodeConsole`, `MacroRunning`, `Webcams`, `ExcludingObjects`, `MaterialSystem`, `JobHistory`); connectors `MoonrakerConnection`, `OctoPrintConnection` (with `OctoPrintAppKeys`), `ExportConnection`; `PrinterKitConformance`, the recorded-session kit. Klipper's object names stay inside the Moonraker connector. **MPL-2.0** (D-23); its own public library later (D-35).
-- `ProjectFormat` (portable): folder layout, `forge.json` (including model source, author, and license, D-33), `slice.json`/`hardware.md` models and writers, G-code header parsing; schemas in `spec/`. **MPL-2.0** (D-23).
+- `PrinterKit` (portable): printers through connectors with capabilities (D-39). `PrinterConnection` (connect, state, a `PrinterSnapshot` stream, `capabilities`, identity) plus capability protocols (`FileUploading`, `JobControlling`, `EmergencyStopping` (immediate only), `TemperatureControlling`, `MotionControlling`, `GCodeConsole`, `MacroRunning`, `Webcams`, `ExcludingObjects`, `MaterialSystem`, `JobHistory`); connectors `MoonrakerConnection`, `OctoPrintConnection` (with `OctoPrintAppKeys`), `ExportConnection`; `PrinterKitConformance`, the recorded-session kit. Klipper's object names stay inside the Moonraker connector. Next: printer records, discovery, then PrusaLink, SDCP and Bambu LAN ([`plans/printerkit-connectors.md`](plans/printerkit-connectors.md)). **MPL-2.0** (D-23); published as its own library once the API settles (D-35).
+- `ProjectFormat` (portable): folder layout, `forge.json` (including model source, author, and license, D-33), `slice.json`/`hardware.md` models and writers, the provenance written into 3MF metadata (D-42), G-code header parsing; schemas and a short prose spec in `spec/`, versioned with a changelog so other apps can read and write them (D-42). **MPL-2.0** (D-23).
 - `ForgeTokens` (portable): design-token values generated from `design/tokens/`; `ForgeUI` maps them to SwiftUI.
 - External, at published versions (D-31): **SlicerKit** (engine-neutral API: `SlicingEngine`, `SlicingSession`, common settings, settings schema; `GCodeKit` parses G-code and `GCodeKitUI` provides `GCodePreview`; MPL-2.0) and the **engine packages** `SlicerKitOrca` (and `SlicerKitPrusa` after G2), each with a prebuilt binary, **AGPL-3.0**. Only the app target imports the engine packages; Forge wraps the session in a small seam so tests use a fake engine.
 - `ForgeUI`: layout helper (compact / medium / expanded / large), generated design tokens, shared controls (`../forge/docs/ui-design.md`).
@@ -124,9 +128,9 @@ SwiftUI · Observation · SwiftData (index) · Swift Concurrency · URLSession +
 - **Slicer engines on device:** each engine package is a large prebuilt binary (libslic3r + Boost, TBB, CGAL…); two engines roughly double the app's engine size (measured in spike S12). SlicerKit runs the engine off the main actor, estimates memory before big plates, and cancels cleanly under memory pressure; Forge slices with one engine at a time, adds the increased-memory-limit entitlement (enabled per App ID; only some devices get more), lowers the thread cap when the device runs hot, and releases buffers before Object Capture reconstruction. Limits: SlicerKit's `docs/on-device.md`.
 - **Device floor (D-26):** full features on A17 Pro / M1 and later; below that, design help is unavailable (no Apple Intelligence) and big plates may not fit.
 - **iPad windows:** freely resizable since iPadOS 26, with a menu bar; layouts follow the window size class, never the device idiom (`../forge/docs/ui-design.md`).
-- **AGPL:** include license notices (Settings › Licenses) and keep the source published if the app is ever shared (D-14). No App Store build until D-38 settles a route.
+- **AGPL:** license notices and a source link in Settings › Licenses, corresponding source for every release tag (D-14). TestFlight and the App Store: what we do and the residual risk are in [`app-store-compliance.md`](app-store-compliance.md) (D-38, D-43); Alex confirms before the first store submission.
 - **Storage:** iCloud container with public document scope (`NSUbiquitousContainers`; files under the container's `Documents/`) so the folder shows in Finder; call `url(forUbiquityContainerIdentifier:)` off the main thread; fall back to local Documents (`UIFileSharingEnabled` + `LSSupportsOpeningDocumentsInPlace` keep it visible in Files); a chosen folder comes from the folder picker and is kept as a security-scoped bookmark. Use `NSFileCoordinator` for writes, `NSMetadataQuery` for changes, and download evicted files before reading. The iCloud capability needs the paid Developer Program.
-- **Local Network privacy:** `NSLocalNetworkUsageDescription` (+ `NSBonjourServices` if discovery is added).
+- **Local Network privacy:** `NSLocalNetworkUsageDescription`, plus `NSBonjourServices` for the services discovery browses (Moonraker, OctoPrint, PrusaLink; D-39).
 - **ATS:** allow local networking for LAN HTTP; HTTPS (`tailscale serve`) for Tailscale hostnames.
 - **Background:** don't rely on background sockets; Live Activities and alerts arrive via APNs from the hub.
 - **Units:** USDZ meters/Y-up → mm/Z-up at the boundary; `MDLAsset.canExportFileExtension("stl")` check before export (spike S2).
