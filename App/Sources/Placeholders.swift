@@ -15,29 +15,6 @@ struct DiscoverView: View {
     }
 }
 
-struct CreateView: View {
-    @Environment(\.openWorkspace) private var openWorkspace
-
-    var body: some View {
-        List {
-            Section {
-                Button {
-                    openWorkspace.empty(title: String(localized: "New plate"), importing: true)
-                } label: {
-                    Label { Text("Import a model") ; Text("STL, 3MF, or OBJ from Files") } icon: { Image(systemName: "square.and.arrow.down") }
-                }
-                Button {
-                    openWorkspace.empty(title: String(localized: "New plate"), testCube: true)
-                } label: {
-                    Label { Text("Start with a test cube") ; Text("Try the plate without a file") } icon: { Image(systemName: "cube") }
-                }
-            } footer: {
-                Text("Scanning and describing a part come later.")
-            }
-        }
-    }
-}
-
 struct SearchView: View {
     @State private var query = ""
     var body: some View {

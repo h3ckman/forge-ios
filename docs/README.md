@@ -7,6 +7,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`app-structure.md`](app-structure.md) | Tabs, navigation, layout classes, Settings |
 | [`ios-app.md`](ios-app.md) | Screens and flows, the packages, what each tab does |
 | [`workspace.md`](workspace.md) | The Workspace: Prepare mode, the plate canvas, its gestures |
+| [`create.md`](create.md) | Create: the camera, modes and AI levels, measuring, the fused capture record |
 | [`app-store-compliance.md`](app-store-compliance.md) | App Store and TestFlight rules for an AGPL app (D-38, D-43) |
 | [`roadmap.md`](roadmap.md) | This repo's next work; the cross-repo gates are in forge's roadmap |
 | [`plans/`](plans/README.md) | Plans for work spanning sessions; finished ones in `plans/done/` |

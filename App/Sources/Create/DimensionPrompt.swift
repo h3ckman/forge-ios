@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import ProjectFormat
+
+/// A dimension worth asking for, numbers first (forge D-45): the ones that decide whether a
+/// part fits. Picked from the description's words until the on-device model does it (D-09).
+struct DimensionPrompt: Hashable, Identifiable, Sendable {
+    /// Stable key, stored in `PartDimension.prompt`.
+    let id: String
+    /// The dimension's name once answered: "Hole diameter".
+    let label: String
+    /// The chip: "Hole diameter?"
+    let question: String
+
+    static let width = DimensionPrompt(id: "width", label: String(localized: "Overall width"), question: String(localized: "Width?"))
+    static let depth = DimensionPrompt(id: "depth", label: String(localized: "Overall depth"), question: String(localized: "Depth?"))
+    static let height = DimensionPrompt(id: "height", label: String(localized: "Overall height"), question: String(localized: "Height?"))
+    static let holeDiameter = DimensionPrompt(id: "holeDiameter", label: String(localized: "Hole diameter"), question: String(localized: "Hole diameter?"))
+    static let holdsWidth = DimensionPrompt(id: "holdsWidth", label: String(localized: "Size of what it holds"), question: String(localized: "Size of what it holds?"))
+    static let screwSpacing = DimensionPrompt(id: "screwSpacing", label: String(localized: "Screw spacing"), question: String(localized: "Distance between screws?"))
+    static let mountThickness = DimensionPrompt(id: "mountThickness", label: String(localized: "Thickness of what it mounts on"), question: String(localized: "Thickness it mounts on?"))
+    static let insideSize = DimensionPrompt(id: "insideSize", label: String(localized: "Inside width"), question: String(localized: "Inside width?"))
+
+    static let all: [DimensionPrompt] = [.holeDiameter, .holdsWidth, .screwSpacing, .mountThickness, .insideSize, .width, .depth, .height]
+
+    static func with(id: String) -> DimensionPrompt? { all.first { $0.id == id } }
+
+    /// Words that make a prompt matter, matched against the description's words (lowercased).
+    private static let triggers: [(words: Set<String>, prompt: DimensionPrompt)] = [
+        (["hole", "holes", "screw", "screws", "bolt", "bolts", "peg", "pin", "shaft", "rod", "axle"], .holeDiameter),
+        (["hook", "holder", "hold", "holds", "clip", "clamp", "rail", "hang", "hanger", "bracket", "mount", "stand"], .holdsWidth),
+        (["wall", "screw", "screws", "bracket", "mount", "mounting", "plate"], .screwSpacing),
+        (["clip", "clamp", "shelf", "desk", "table", "edge", "door"], .mountThickness),
+        (["box", "lid", "case", "container", "cover", "cap", "tray", "organizer", "organiser", "bin"], .insideSize),
+    ]
+
+    /// Up to `limit` prompts that aren't answered yet: those the description points to, then
+    /// the overall size.
+    static func suggested(for description: String, answered: Set<String>, limit: Int = 4) -> [DimensionPrompt] {
+        let words = Set(description.lowercased().split { !$0.isLetter }.map(String.init))
+        var prompts: [DimensionPrompt] = []
+        for (trigger, prompt) in triggers where !trigger.isDisjoint(with: words) && !prompts.contains(prompt) {
+            prompts.append(prompt)
+        }
+        prompts += [.width, .depth, .height]
+        return Array(prompts.filter { !answered.contains($0.id) }.prefix(limit))
+    }
+}
+
+/// Ways to start a description, shown as chips while it's empty.
+enum DescriptionStarter: CaseIterable {
+    case hook, bracket, box, replacement, holder, spacer
+
+    var text: String {
+        switch self {
+        case .hook: String(localized: "A hook for ")
+        case .bracket: String(localized: "A bracket to mount ")
+        case .box: String(localized: "A box with a lid for ")
+        case .replacement: String(localized: "A replacement for ")
+        case .holder: String(localized: "A holder for ")
+        case .spacer: String(localized: "A spacer between ")
+        }
+    }
+
+    var title: String { text.trimmingCharacters(in: .whitespaces) + "…" }
+}
+
+/// How a reading is shown: the value, and where it came from with how sure it is
+/// ("measured", "LiDAR ±8 mm", "AI-inferred"; forge D-45).
+enum ReadingText {
+    static func value(_ mm: Double, locale: Locale = .current) -> String {
+        String(localized: "\(mm.formatted(.number.precision(.fractionLength(1)).locale(locale))) mm")
+    }
+
+    static func source(_ reading: DimensionReading, locale: Locale = .current) -> String {
+        let tolerance = reading.toleranceMM.map { "±" + $0.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " mm" }
+        switch reading.source {
+        case .typed: return tolerance.map { String(localized: "measured \($0)") } ?? String(localized: "measured")
+        case .lidar: return tolerance.map { String(localized: "LiDAR \($0)") } ?? String(localized: "LiDAR")
+        case .scan: return tolerance.map { String(localized: "scan \($0)") } ?? String(localized: "scan")
+        case .aiInferred: return String(localized: "AI-inferred")
+        }
+    }
+
+    /// "42.0 mm, LiDAR ±8 mm"
+    static func full(_ reading: DimensionReading, locale: Locale = .current) -> String {
+        let ai = reading.ai && reading.source != .aiInferred ? String(localized: ", AI-corrected") : ""
+        return "\(value(reading.valueMM, locale: locale)), \(source(reading, locale: locale))\(ai)"
+    }
+
+    static func symbol(for source: DimensionSource) -> String {
+        switch source {
+        case .typed: "pencil.and.ruler"
+        case .lidar: "camera.metering.matrix"
+        case .scan: "cube.transparent"
+        case .aiInferred: "sparkles"
+        }
+    }
+}

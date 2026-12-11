@@ -1,0 +1,319 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+
+/// Where a dimension's value came from (forge D-45). Every number Forge uses to build a
+/// model says which of these it is, so the accuracy of a part is visible.
+public enum DimensionSource: String, Codable, Sendable, CaseIterable {
+    /// The person's own measurement: calipers, a ruler, a spec sheet.
+    case typed
+    /// Two points on the LiDAR depth map, unprojected into the world.
+    case lidar
+    /// Read off a reconstructed model (Object Capture or photogrammetry).
+    case scan
+    /// Suggested by a model from a description or photos. Never outranks a measurement.
+    case aiInferred
+}
+
+/// How a Create session works (forge D-45 update): each mode mostly changes what the
+/// assistant is told and asks. Measure, Scan and Custom work fully without AI.
+public enum CaptureMode: String, Codable, Sendable, CaseIterable {
+    /// Guided measurements: LiDAR tap-to-measure and typed numbers into a template.
+    case measure
+    /// Photos and LiDAR through Object Capture.
+    case scan
+    /// A conversation: guided questions about the part.
+    case describe
+    /// Everything fused, AI filling and correcting where allowed. The recommended default.
+    case hybrid
+    /// Set the parameters yourself.
+    case custom
+
+    /// How much AI each mode uses unless the person changes it.
+    public var defaultAssistance: AIAssistance {
+        switch self {
+        case .measure, .scan, .custom: .off
+        case .hybrid: .help
+        case .describe: .lead
+        }
+    }
+}
+
+/// How much AI takes part, per mode (forge D-45): it changes the instructions and the weight
+/// given to AI versus measured data, never a technical knob.
+public enum AIAssistance: String, Codable, Sendable, CaseIterable, Comparable {
+    case off, help, lead
+
+    private var rank: Int { Self.allCases.firstIndex(of: self)! }
+    public static func < (a: Self, b: Self) -> Bool { a.rank < b.rank }
+}
+
+/// Which AI this device and account can use (forge D-45): none, Apple's on-device model
+/// (free, private), or cloud models (opt-in, later a subscription, D-38).
+public enum AITier: String, Codable, Sendable, CaseIterable, Comparable {
+    case none, onDevice, cloud
+
+    /// The highest assistance this tier allows: Off with no AI, Help with the on-device model
+    /// (small: it can suggest and fill), Lead with cloud models (generation, gap-filling).
+    public var maximumAssistance: AIAssistance {
+        switch self {
+        case .none: .off
+        case .onDevice: .help
+        case .cloud: .lead
+        }
+    }
+
+    /// `wanted`, lowered to what this tier allows.
+    public func clamp(_ wanted: AIAssistance) -> AIAssistance { min(wanted, maximumAssistance) }
+
+    private var rank: Int { Self.allCases.firstIndex(of: self)! }
+    public static func < (a: Self, b: Self) -> Bool { a.rank < b.rank }
+}
+
+/// One value for a dimension, from one source. A dimension can have several (fused):
+/// a LiDAR reading first, then the caliper reading that replaces it.
+public struct DimensionReading: Codable, Sendable, Hashable, Identifiable {
+    public var id: UUID
+    /// Millimeters (forge D-15).
+    public var valueMM: Double
+    public var source: DimensionSource
+    /// Plus or minus, in millimeters, when the source can state it. `nil` for a typed value
+    /// given without a tolerance and for anything inferred.
+    public var toleranceMM: Double?
+    public var taken: Date
+    /// AI produced or changed this value (an inference, or a sensor reading AI corrected).
+    /// Always shown with an "AI" mark (forge D-45).
+    public var ai: Bool
+
+    public init(id: UUID = UUID(), valueMM: Double, source: DimensionSource, toleranceMM: Double? = nil, taken: Date = .now, ai: Bool = false) {
+        self.id = id
+        self.valueMM = valueMM
+        self.source = source
+        self.toleranceMM = toleranceMM
+        self.taken = taken
+        self.ai = ai || source == .aiInferred
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, valueMM, source, toleranceMM, taken, ai }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let source = try c.decode(DimensionSource.self, forKey: .source)
+        self.init(
+            id: try c.decode(UUID.self, forKey: .id),
+            valueMM: try c.decode(Double.self, forKey: .valueMM),
+            source: source,
+            toleranceMM: try c.decodeIfPresent(Double.self, forKey: .toleranceMM),
+            taken: try c.decode(Date.self, forKey: .taken),
+            ai: try c.decodeIfPresent(Bool.self, forKey: .ai) ?? false
+        )
+    }
+
+    /// How much to trust a reading, for ranking and for showing it.
+    public enum Confidence: Int, Comparable, Sendable {
+        /// Guessed, with no measurement behind it.
+        case inferred
+        /// Measured by a sensor, within its tolerance.
+        case estimated
+        /// Measured by the person.
+        case measured
+
+        public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    /// AI-touched readings count as inferred, whatever sensor they started from: a value the
+    /// person or a sensor measured always outranks one AI produced or changed.
+    public var confidence: Confidence {
+        if ai { return .inferred }
+        switch source {
+        case .typed: return .measured
+        case .lidar, .scan: return .estimated
+        case .aiInferred: return .inferred
+        }
+    }
+}
+
+/// A dimension that matters for the part ("hole diameter", "overall width"), with every
+/// reading taken for it.
+public struct PartDimension: Codable, Sendable, Hashable, Identifiable {
+    public var id: UUID
+    /// What it measures, in the person's words or a prompt's.
+    public var label: String
+    /// The prompt this answers (`"holeDiameter"`), so the prompt isn't asked again.
+    public var prompt: String?
+    public var readings: [DimensionReading]
+
+    public init(id: UUID = UUID(), label: String, prompt: String? = nil, readings: [DimensionReading] = []) {
+        self.id = id
+        self.label = label
+        self.prompt = prompt
+        self.readings = readings
+    }
+
+    /// The reading the model is built from: the person's own measurement first (their latest,
+    /// since a second typed value is a correction), then the sensor reading with the smallest
+    /// tolerance, then anything inferred. `nil` while the dimension is still wanted.
+    public var best: DimensionReading? {
+        readings.max { a, b in
+            if a.confidence != b.confidence { return a.confidence < b.confidence }
+            if a.confidence == .estimated {
+                let ta = a.toleranceMM ?? .infinity, tb = b.toleranceMM ?? .infinity
+                if ta != tb { return ta > tb }
+            }
+            return a.taken < b.taken
+        }
+    }
+}
+
+/// A photo taken from the Create camera, stored in the capture's `photos/` folder.
+public struct CapturePhoto: Codable, Sendable, Hashable {
+    /// Path relative to the capture folder, e.g. `photos/photo-001.heic`.
+    public var file: String
+    public var taken: Date
+
+    public init(file: String, taken: Date) {
+        self.file = file
+        self.taken = taken
+    }
+}
+
+/// What one Create session gathered: the description, photos, an Object Capture image set,
+/// and the dimensions with their sources. Saved as `capture.json` in
+/// `captures/<timestamp>/` inside a project (forge D-12, D-45; schema in `spec/`).
+public struct CaptureRecord: Codable, Sendable, Hashable {
+    public static let fileName = "capture.json"
+    public static let currentFormat = 1
+
+    public var format: Int
+    public var id: UUID
+    public var created: Date
+    /// The part in the person's words ("a hook for a 25 mm rail").
+    public var description: String
+    public var photos: [CapturePhoto]
+    /// The Object Capture images folder, relative to the capture folder, if a guided capture ran.
+    public var objectCaptureImages: String?
+    public var dimensions: [PartDimension]
+    /// The mode the capture was saved in.
+    public var mode: CaptureMode?
+    /// How much AI the person allowed in that mode.
+    public var aiAssistance: AIAssistance?
+
+    public init(
+        id: UUID = UUID(),
+        created: Date = .now,
+        description: String = "",
+        photos: [CapturePhoto] = [],
+        objectCaptureImages: String? = nil,
+        dimensions: [PartDimension] = [],
+        mode: CaptureMode? = nil,
+        aiAssistance: AIAssistance? = nil
+    ) {
+        self.format = Self.currentFormat
+        self.id = id
+        self.created = created
+        self.description = description
+        self.photos = photos
+        self.objectCaptureImages = objectCaptureImages
+        self.dimensions = dimensions
+        self.mode = mode
+        self.aiAssistance = aiAssistance
+    }
+
+    public var isEmpty: Bool {
+        description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && photos.isEmpty && objectCaptureImages == nil
+            && dimensions.allSatisfy(\.readings.isEmpty)
+    }
+}
+
+/// Names and file formats for what Forge writes into a project (forge D-12, `architecture.md`
+/// "Data layout"): only `forge.json` and Forge's own subfolders.
+public enum ProjectLayout {
+    public static let forgeFileName = "forge.json"
+    public static let capturesFolder = "captures"
+    public static let photosFolder = "photos"
+    public static let objectCaptureImagesFolder = "images"
+    public static let objectCaptureCheckpointFolder = "checkpoint"
+
+    /// `captures/2026-12-10T1532`: a capture folder's path inside its project, from when it
+    /// was taken (UTC, so two devices never disagree about the name).
+    public static func captureFolder(for date: Date) -> String {
+        "\(capturesFolder)/\(timestamp(date))"
+    }
+
+    /// `2026-12-10T1532` in UTC.
+    public static func timestamp(_ date: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        func two(_ n: Int?) -> String { n.map { $0 < 10 ? "0\($0)" : "\($0)" } ?? "00" }
+        return "\(c.year ?? 0)-\(two(c.month))-\(two(c.day))T\(two(c.hour))\(two(c.minute))"
+    }
+
+    /// `photos/photo-007.heic`.
+    public static func photoFile(index: Int, fileExtension: String = "heic") -> String {
+        let number = String(index)
+        let padded = String(repeating: "0", count: max(0, 3 - number.count)) + number
+        return "\(photosFolder)/photo-\(padded).\(fileExtension)"
+    }
+
+    /// A folder name for a new project from a description: its first words, without
+    /// characters Files or iCloud reject, at most `maxLength` characters. `nil` if nothing usable is left.
+    public static func projectFolderName(from description: String, maxLength: Int = 40) -> String? {
+        let forbidden = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
+        let cleaned = description.unicodeScalars.map { forbidden.contains($0) ? " " : String($0) }.joined()
+        let words = cleaned.split(whereSeparator: \.isWhitespace)
+        var name = ""
+        for word in words {
+            let next = name.isEmpty ? String(word) : name + " " + word
+            if next.count > maxLength { break }
+            name = next
+        }
+        if name.isEmpty, let first = words.first { name = String(first.prefix(maxLength)) }
+        name = name.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        guard !name.isEmpty else { return nil }
+        return name.prefix(1).uppercased() + name.dropFirst()
+    }
+
+    /// `name`, or `name 2`, `name 3`, … : the first that `exists` says is free.
+    public static func uniqueName(_ name: String, exists: (String) -> Bool) -> String {
+        guard exists(name) else { return name }
+        var n = 2
+        while exists("\(name) \(n)") { n += 1 }
+        return "\(name) \(n)"
+    }
+}
+
+/// The `forge.json` Forge writes into a project it creates. Kept small until the full schema
+/// lands in `spec/` (forge D-42); readers ignore keys they don't know.
+public struct ForgeProjectFile: Codable, Sendable, Hashable {
+    public var format: Int
+    public var name: String
+    public var created: Date
+    /// Capture folders, relative to the project.
+    public var captures: [String]
+
+    public init(name: String, created: Date = .now, captures: [String] = []) {
+        self.format = 1
+        self.name = name
+        self.created = created
+        self.captures = captures
+    }
+}
+
+public extension JSONEncoder {
+    /// How Forge writes its JSON files: sorted keys, pretty, ISO 8601 dates, so they diff well.
+    static var forge: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+}
+
+public extension JSONDecoder {
+    static var forge: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}

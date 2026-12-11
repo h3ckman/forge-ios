@@ -1,0 +1,342 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ProjectFormat
+import SwiftUI
+import UIKit
+
+/// The capture's details: the description, every dimension with where its number came from
+/// and how sure it is (forge D-45), the dimensions still wanted, photos, and Save.
+struct CaptureDetails: View {
+    @Bindable var session: CaptureSession
+    let isSaving: Bool
+    let onSave: () -> Void
+
+    var body: some View {
+        List {
+                Section("Description") {
+                    TextField("What is it, and what does it fit?", text: $session.description, axis: .vertical)
+                        .lineLimit(2...6)
+                        .accessibilityLabel("Description")
+                }
+
+                Section {
+                    if session.record.dimensions.isEmpty {
+                        Text("No measurements yet. Measure with the camera, or type what your calipers say.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(session.record.dimensions) { dimension in
+                        DimensionRow(dimension: dimension)
+                    }
+                    .onDelete { session.removeDimensions(at: $0) }
+                } header: {
+                    Text("Dimensions")
+                } footer: {
+                    Text("Each number shows where it came from. Your own measurements take priority over the camera’s.")
+                }
+
+                Section("Still wanted") {
+                    ForEach(session.prompts) { prompt in
+                        WantedRow(label: prompt.label) { session.addTyped($0, label: prompt.label, prompt: prompt) }
+                    }
+                    OtherMeasurementRow { label, value in session.addTyped(value, label: label) }
+                }
+
+                Section("Photos") {
+                    if session.record.photos.isEmpty && session.record.objectCaptureImages == nil {
+                        Text("No photos yet.").foregroundStyle(.secondary)
+                    }
+                    if !session.record.photos.isEmpty {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 6)], spacing: 6) {
+                            ForEach(session.photoURLs, id: \.self) { Thumbnail(url: $0) }
+                        }
+                        .padding(.vertical, 4)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("^[\(session.record.photos.count) photo](inflect: true)"))
+                    }
+                    if session.record.objectCaptureImages != nil {
+                        Label("Object Capture images saved", systemImage: "rotate.3d")
+                    }
+                }
+
+                Section {
+                    Button {
+                        onSave()
+                    } label: {
+                        if isSaving {
+                            ProgressView().frame(maxWidth: .infinity)
+                        } else {
+                            Label("Save to Projects", systemImage: "folder.badge.plus").frame(maxWidth: .infinity)
+                        }
+                    }
+                    .disabled(session.isEmpty || isSaving)
+                } footer: {
+                    Text("Saved as a new project in your projects folder. Nothing leaves this device.")
+                }
+        }
+    }
+}
+
+/// A dimension, its best value, and the badge saying where it came from; earlier or weaker
+/// readings underneath.
+struct DimensionRow: View {
+    let dimension: PartDimension
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(dimension.label)
+                Spacer()
+                if let best = dimension.best {
+                    Text(ReadingText.value(best.valueMM)).monospacedDigit().fontWeight(.semibold)
+                } else {
+                    Text("Wanted").foregroundStyle(.secondary)
+                }
+            }
+            if let best = dimension.best {
+                SourceBadge(reading: best)
+                ForEach(dimension.readings.filter { $0.id != best.id }) { other in
+                    Text("Also \(ReadingText.full(other))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "measured", "LiDAR ±8 mm", "AI-inferred", with an icon and a colour for the confidence.
+struct SourceBadge: View {
+    let reading: DimensionReading
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Label(ReadingText.source(reading), systemImage: ReadingText.symbol(for: reading.source))
+                .foregroundStyle(color)
+            if reading.ai {
+                Text("AI")
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .overlay(Capsule().stroke(.purple))
+                    .foregroundStyle(.purple)
+                    .accessibilityLabel("from AI")
+            }
+        }
+        .font(.caption.weight(.medium))
+    }
+
+    private var color: Color {
+        switch reading.confidence {
+        case .measured: .green
+        case .estimated: .blue
+        case .inferred: .purple
+        }
+    }
+}
+
+/// A wanted dimension with a field to type it in, in millimeters.
+private struct WantedRow: View {
+    let label: String
+    let onAdd: (Double) -> Void
+    @State private var text = ""
+
+    var body: some View {
+        HStack {
+            Text(label)
+            Spacer()
+            MillimeterField(text: $text) { onAdd($0); text = "" }
+                .accessibilityLabel(Text("\(label), millimeters"))
+        }
+    }
+}
+
+/// Any other dimension: a name and a value.
+private struct OtherMeasurementRow: View {
+    let onAdd: (String, Double) -> Void
+    @State private var label = ""
+    @State private var text = ""
+
+    var body: some View {
+        HStack {
+            TextField("Other measurement", text: $label)
+            MillimeterField(text: $text) { value in
+                onAdd(label, value)
+                label = ""
+                text = ""
+            }
+            .accessibilityLabel(Text("Other measurement, millimeters"))
+        }
+    }
+}
+
+/// A short decimal field with "mm" after it; submits a positive number.
+struct MillimeterField: View {
+    @Binding var text: String
+    let onSubmit: (Double) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField("0.0", text: $text)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 72)
+                .onSubmit(submit)
+            Text("mm").foregroundStyle(.secondary).accessibilityHidden(true)
+            Button("Add", systemImage: "plus.circle.fill", action: submit)
+                .labelStyle(.iconOnly)
+                .disabled(Self.parse(text) == nil)
+        }
+    }
+
+    private func submit() {
+        guard let value = Self.parse(text) else { return }
+        onSubmit(value)
+    }
+
+    /// A positive number, with either a point or a comma as the decimal separator.
+    static func parse(_ text: String) -> Double? {
+        let value = Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        return value.flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+    }
+}
+
+private struct Thumbnail: View {
+    let url: URL
+    @State private var image: UIImage?
+
+    var body: some View {
+        Rectangle()
+            .fill(.quaternary)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image { Image(uiImage: image).resizable().scaledToFill() }
+            }
+            .clipShape(.rect(cornerRadius: 8))
+            .task(id: url) {
+                let url = self.url
+                image = await Task.detached { UIImage(contentsOfFile: url.path)?.preparingThumbnail(of: CGSize(width: 200, height: 200)) }.value
+            }
+    }
+}
+
+// MARK: - Entering a dimension
+
+enum DimensionEntry: Identifiable, Hashable {
+    /// Type a value, for `prompt` if given. `noLiDAR`: the person tried to measure on a device
+    /// without LiDAR.
+    case typed(DimensionPrompt?, noLiDAR: Bool = false)
+    /// Name the pending LiDAR measurement.
+    case naming
+
+    var id: String {
+        switch self {
+        case .typed(let prompt, let noLiDAR): "typed-\(prompt?.id ?? "")-\(noLiDAR)"
+        case .naming: "naming"
+        }
+    }
+}
+
+struct DimensionEntrySheet: View {
+    let session: CaptureSession
+    let entry: DimensionEntry
+    @Environment(\.dismiss) private var dismiss
+    @State private var label = ""
+    @State private var prompt: DimensionPrompt?
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if case .naming = entry, let pending = session.pendingMeasurement {
+                    Section {
+                        let reading = DimensionReading(valueMM: pending.valueMM, source: .lidar, toleranceMM: pending.toleranceMM)
+                        LabeledContent("Measured") {
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(ReadingText.value(reading.valueMM)).monospacedDigit().fontWeight(.semibold)
+                                SourceBadge(reading: reading)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    } footer: {
+                        Text("A number you type for the same dimension later takes priority.")
+                    }
+                }
+                Section("What is it?") {
+                    TextField("For example, hole diameter", text: $label)
+                        .onChange(of: label) { _, new in if new != prompt?.label { prompt = nil } }
+                    let choices = session.prompts
+                    if !choices.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack {
+                                ForEach(choices) { choice in
+                                    Button(choice.label) {
+                                        prompt = choice
+                                        label = choice.label
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                }
+                            }
+                        }
+                        .scrollIndicators(.hidden)
+                    }
+                }
+                if case .typed(_, let noLiDAR) = entry {
+                    Section {
+                        HStack {
+                            TextField("Value", text: $text)
+                                .keyboardType(.decimalPad)
+                                .monospacedDigit()
+                            Text("mm").foregroundStyle(.secondary)
+                        }
+                    } header: {
+                        Text("Value")
+                    } footer: {
+                        Text(noLiDAR
+                             ? "Measuring with the camera needs a device with LiDAR. Type what your calipers or ruler say."
+                             : "Calipers or a ruler beat the camera: a typed value takes priority.")
+                    }
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        if case .naming = entry { session.pendingMeasurement = nil }
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add", action: add).disabled(!canAdd)
+                }
+            }
+            .onAppear {
+                if case .typed(let given, _) = entry, let given {
+                    prompt = given
+                    label = given.label
+                }
+            }
+        }
+    }
+
+    private var title: LocalizedStringKey {
+        if case .naming = entry { "Name this measurement" } else { "Add a measurement" }
+    }
+
+    private var canAdd: Bool {
+        if case .naming = entry { return session.pendingMeasurement != nil }
+        return MillimeterField.parse(text) != nil
+    }
+
+    private func add() {
+        switch entry {
+        case .naming:
+            session.commitPending(label: label, prompt: prompt)
+        case .typed:
+            guard let value = MillimeterField.parse(text) else { return }
+            session.addTyped(value, label: label, prompt: prompt)
+        }
+        dismiss()
+    }
+}
