@@ -72,11 +72,33 @@ Save makes a **new project** in the projects folder (the chosen folder, else *On
 Files are staged in a temporary folder while capturing and copied in one coordinated write (`ProjectStore.ProjectWriter`), so iCloud sees the project arrive whole. Nothing else in the folder is touched, and nothing leaves the device (D-24).
 
 ## Object Capture
-Apple's `ObjectCaptureView` does the guidance; Forge adds Continue → Start capture → (pass complete) Flip it · Another pass · Finish, and Cancel. Over-capture is on; images and checkpoint go into the capture's folder. The live camera stops while it runs. Reconstruction isn't wired yet: on device at `.reduced`, or the Mac helper at `.raw` (D-19, forge `scanning.md`).
+Apple's `ObjectCaptureView` does the guidance; Forge adds Continue → Start capture → (pass complete) Flip it · Another pass · Finish, and Cancel. Over-capture is on; images and checkpoint go into the capture's folder (Object Capture keeps the LiDAR depth and gravity in each image's metadata, which is where the model's real-world scale comes from). The live camera stops while it runs. Devices without Object Capture take photos by hand with the coverage hints (20 or more, two heights).
+
+## Make a model: scan to printable, no AI
+_Built for [forge-ios#40](https://github.com/h3ckman/forge-ios/issues/40), 2026-12-11. Plan: forge `docs/scanning.md` ("The best of both pipeline", steps 1–5)._
+
+**Photos from anywhere:** besides the guided walk-around and the shutter, the Scan card's **Add photos** takes images from Photos (`PhotosPicker`, in their own format) or Files. All of them go into the capture's `photos/`; with a walk-around as well, the capture is *mixed* and both sets are built together (hard links in a temporary input folder, so nothing is copied). The card counts photos against Apple's guidance (20 to 200 close-up photos with about 70 % overlap: 20+ to try, 50+ for a good model, 80+ for detail; `PhotoRecommendation`).
+
+**Coverage, as suggestions:** before building, *Check coverage* runs a quick `PhotogrammetrySession` poses pass, places each camera, and shows a ring of eight sides named from the first photo (front, front left, left, …) plus the top, each filled by how well it's covered (three photos per 45° side, four from above; `PhotoCoverage`). The thinnest sides become prompts ("Take 3 more from the back"); tapping one returns to the camera with the prompt on the Scan card, counting down as photos come. Photos that didn't match the others are reported. Nothing blocks building.
+
+**Make a model** opens when an Object Capture walk-around finishes, and from the Scan card once there's a walk-around or 20 photos.
+1. **Build** (`CaptureKit.Reconstruction`): `PhotogrammetrySession` on the device at `.reduced`, the only level the iOS SDK offers, reusing Object Capture's checkpoint; progress with its stage and time left, Stop, and a `BGContinuedProcessingTask` (`SliceActivity(kind: .scan)`, `<bundle id>.scan.*`) so it keeps going in the background. Writes `model.usdz` into the capture folder and records it in `capture.json` (`model`). Where the device can't reconstruct, or for more detail, **Ask my Mac** writes `request.json` ([`spec/reconstruction-request.schema.json`](../spec/reconstruction-request.schema.json)) for the Mac helper (forge D-19) to build `model_raw.usdz` at `.raw`; the helper isn't built yet.
+2. **Read** (`CaptureKit.ScanReading`): geometry through ModelIO with every node's transform; `metersPerUnit` and `upAxis` from the USD stage through iOS 27's USDKit, so units are read, not assumed. Where USDKit isn't there (macOS 26 test hosts) it takes Object Capture's meters, Y up, and the form says so.
+3. **Make it printable** (`MeshKit`, portable, MPL-2.0, tested on Linux), `PrintableScan`:
+   - **Units and axes:** ×1000 to mm; Y up becomes Z up with a quarter turn about X that keeps handedness (+Y → +Z, +Z → −Y), so faces stay outward.
+   - **Repair:** weld the texture seams (0.001 mm), drop degenerate and repeated faces and any third face on an edge, drop floating specks under 1 % of the largest piece, orient faces consistently and outward, fill every hole (ear clipping in the hole's own plane, a fan from its center when that isn't simple). The result is checked for watertightness (every edge on exactly two faces running opposite ways).
+   - **Decimate** over 200,000 triangles (quadric error collapses that refuse to pinch the surface or flip a face, so watertight stays watertight).
+   - **Flat base:** a horizontal cut at the lowest flat region (the patch of tabletop or ragged rim at a scan's foot), adjustable with a slider against a side view; the cut is capped flat, rings and holes included.
+   - **Size:** uniform scale so the width, depth or height matches a capture dimension's best reading (D-45 fused dimensions) or a typed value.
+4. **Use this model:** writes `vN/<name>.stl`, `vN/<name>.3mf` (millimeters, provenance in its metadata) and `vN/<name>.recipe.json`, saves the capture as a new project in one write (D-12), and opens the Workspace with the model on the plate, slicing into `vN/`.
+
+**Recorded and replayable:** the recipe ([`spec/mesh-recipe.schema.json`](../spec/mesh-recipe.schema.json)) lists the source model and every step as data (`convertUnits`, `repair`, `decimate`, `planeCut`, `scale`, `centerOnBed`); `MeshRecipe.apply` rebuilds the same mesh from the same source, deterministically, so the Mac's `.raw` model can go through the same steps. forge D-51's shared shape-operation format (with a mesh-reference leaf) hasn't landed; when it does, `planeCut` and `scale` map onto its cut and scale operations and the recipe becomes a document in it (follow-up on #40).
+
+**Needs a device check:** Object Capture → reconstruction end to end, the poses pass on imported photos (whether library photos carry gravity, so "above" is right), background continuation, ModelIO's reading of Object Capture's USDZ (units and transforms), the base suggestion and scale on real scans (forge spike S2), and time and memory at `.reduced`.
 
 ## Not yet
 - AI: building the part from the suggested template (DesignKit, D-09), the AI chat in Describe, cloud generation and gap-filling as an opt-in subscription (D-38); plain-language controls such as accuracy ↔ speed.
-- Reconstruction, scale transfer, and `scan` readings taken off the reconstructed model.
+- The Mac helper itself (D-19), scale transfer (ICP), and `scan` readings taken off the reconstructed model; reopening a saved capture's model to change its cut or size.
 - Saving into an existing project (as a new capture there), and restoring an unsaved capture after the app is closed (staging is in the temporary folder).
 - Turntable mode, scale-reference detection, snapping measuring points to edges.
 - Checks on a real device: LiDAR measuring accuracy, photo orientation in every interface orientation, Object Capture end to end.
