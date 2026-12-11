@@ -18,18 +18,18 @@ Release archive of `main` plus this page's trims, 2026-12-11 (SlicerKit 0.0.1 wi
 
 | | Download | Download, worst case | Install |
 |---|---:|---:|---:|
-| Before the trims | 19.3 MB | 35.3 MB | 52.4 MB |
-| **Now** (every variant) | **18.4 MB** | **34.5 MB** | **45.8 MB** |
+| Before the trims | 20.8 MB | 38.5 MB | 56.0 MB |
+| **Now** (every variant) | **19.9 MB** | **37.6 MB** | **49.4 MB** |
 
 | Component (now) | Download | Worst case | Install |
 |---|---:|---:|---:|
 | SlicerKit: Orca engine (`OrcaEngineCore.framework`, 13 MB of it printer profiles) | 11.2 MB | 20.3 MB | 24.9 MB |
 | llama.cpp (`llama.framework`, Metal library embedded) | 4.3 MB | 7.9 MB | 13.8 MB |
-| Forge packages (in the main binary) | 1.2 MB | 2.6 MB | 2.9 MB |
-| App code | 1.1 MB | 2.3 MB | 2.6 MB |
+| Extensions (widgets and the Live Activity, Quick Look preview and thumbnails, share) | 1.6 MB | 3.4 MB | 4.0 MB |
+| Forge packages (in the main binary) | 1.3 MB | 2.7 MB | 3.1 MB |
+| App code | 1.1 MB | 2.4 MB | 2.6 MB |
 | SlicerKit's Swift (GCodeKit, GCodeKitUI, Viewport, engine glue) | 0.3 MB | 0.6 MB | 0.7 MB |
-| Extensions (widgets and the Live Activity) | 0.2 MB | 0.5 MB | 0.6 MB |
-| Assets, resources, the rest | 0.3 MB | 0.3 MB | 0.4 MB |
+| Assets, resources, the rest | 0.2 MB | 0.2 MB | 0.4 MB |
 
 RealityKit, ARKit and the other system frameworks cost nothing: they're part of iOS. The variants come out the same because the app has no asset catalogs yet; they'll differ once icons and artwork arrive. ViewportKit and the wgpu renderer get their own rows when they land. Each pull request's comment has the current numbers.
 
