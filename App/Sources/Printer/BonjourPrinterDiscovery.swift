@@ -7,8 +7,20 @@ import PrinterKit
 /// `PrinterDiscovery`. Browses the types in `PrinterService.bonjourTypes` (also listed in
 /// `NSBonjourServices`), resolves each service to an address, and lets PrinterKit merge a
 /// host's several announcements into one printer.
+///
+/// Starting a browse is what makes iOS ask for Local Network access, so every screen that
+/// looks for printers (the welcome, Settings › Printers) uses this. Until the question is
+/// answered, and after a no, the browsers wait with a policy error: that's `.blocked`.
 struct BonjourPrinterDiscovery: PrinterDiscovery {
     func printers() -> AsyncStream<[DiscoveredPrinter]> {
+        AsyncStream { continuation in
+            let session = BonjourSession { continuation.yield($0.printers) }
+            continuation.onTermination = { _ in session.stop() }
+            session.start()
+        }
+    }
+
+    func updates() -> AsyncStream<DiscoveryUpdate> {
         AsyncStream { continuation in
             let session = BonjourSession { continuation.yield($0) }
             continuation.onTermination = { _ in session.stop() }
@@ -20,13 +32,14 @@ struct BonjourPrinterDiscovery: PrinterDiscovery {
 /// One browse. All its state is touched only on its own queue.
 private final class BonjourSession: @unchecked Sendable {
     private let queue = DispatchQueue(label: "forge.printer.discovery")
-    private let onChange: @Sendable ([DiscoveredPrinter]) -> Void
+    private let onChange: @Sendable (DiscoveryUpdate) -> Void
     private var browsers: [NWBrowser] = []
+    private var access: LocalNetworkAccess = .unknown
     private var resolving: [String: NWConnection] = [:]
     private var announcements: [String: ServiceAnnouncement] = [:]
     private var stopped = false
 
-    init(onChange: @escaping @Sendable ([DiscoveredPrinter]) -> Void) {
+    init(onChange: @escaping @Sendable (DiscoveryUpdate) -> Void) {
         self.onChange = onChange
     }
 
@@ -36,6 +49,9 @@ private final class BonjourSession: @unchecked Sendable {
                 let browser = NWBrowser(for: .bonjourWithTXTRecord(type: service.rawValue, domain: nil), using: NWParameters())
                 browser.browseResultsChangedHandler = { [weak self] results, _ in
                     self?.update(service, results)
+                }
+                browser.stateUpdateHandler = { [weak self] state in
+                    self?.browserChanged(state)
                 }
                 browser.start(queue: queue)
                 browsers.append(browser)
@@ -51,6 +67,24 @@ private final class BonjourSession: @unchecked Sendable {
             resolving.values.forEach { $0.cancel() }
             resolving = [:]
         }
+    }
+
+    private func browserChanged(_ state: NWBrowser.State) {
+        let now: LocalNetworkAccess
+        switch state {
+        case .ready: now = .allowed
+        case .waiting(let error), .failed(let error): now = Self.isPolicyDenied(error) ? .blocked : access
+        default: return
+        }
+        guard now != access else { return }
+        access = now
+        publish()
+    }
+
+    /// `kDNSServiceErr_PolicyDenied`: Local Network access isn't granted (yet).
+    private static func isPolicyDenied(_ error: NWError) -> Bool {
+        if case .dns(let code) = error { return code == -65570 }
+        return false
     }
 
     private static func key(_ service: PrinterService, _ result: NWBrowser.Result) -> String? {
@@ -107,15 +141,15 @@ private final class BonjourSession: @unchecked Sendable {
 
     private static func text(_ host: NWEndpoint.Host) -> String {
         switch host {
-        case .ipv4(let address): "\(address)"
-        case .ipv6(let address): "\(address)".split(separator: "%").first.map(String.init) ?? "\(address)"
-        case .name(let name, _): name
-        @unknown default: "\(host)"
+        case .ipv4(let address): DiscoveredPrinter.plainHost("\(address)")
+        case .ipv6(let address): DiscoveredPrinter.plainHost("\(address)")
+        case .name(let name, _): DiscoveredPrinter.plainHost(name)
+        @unknown default: DiscoveredPrinter.plainHost("\(host)")
         }
     }
 
     private func publish() {
         guard !stopped else { return }
-        onChange(DiscoveredPrinter.merge(Array(announcements.values)))
+        onChange(DiscoveryUpdate(printers: DiscoveredPrinter.merge(Array(announcements.values)), access: access))
     }
 }

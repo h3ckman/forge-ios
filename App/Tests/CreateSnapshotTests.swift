@@ -17,7 +17,7 @@ import ProjectFormat
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "create-\(c.name)")
     }
 
-    /// On a phone the details open as a sheet over the camera.
+    /// On a phone the panel opens as a sheet over the camera.
     @Test func detailsOnAPhone() async throws {
         let view = CreatePreviewHost(showsDetails: true)
         let image = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 852), regular: false)
@@ -30,7 +30,16 @@ import ProjectFormat
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "create-compact-empty")
     }
 
-    /// Each mode's card and capture bar on a phone.
+    /// A LiDAR reading too uncertain to use says so, and asks for a typed value.
+    @Test func namingATooUncertainMeasurement() async throws {
+        let session = CaptureSession.sample()
+        session.pendingMeasurement = .init(valueMM: 23.7, toleranceMM: 10)
+        let view = DimensionEntrySheet(session: session, entry: .naming)
+        let image = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 852), regular: false, dark: true)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "create-naming-too-uncertain")
+    }
+
+    /// Each mode's summary line, picker and capture bar on a phone.
     @Test(arguments: CaptureMode.allCases)
     func modes(_ mode: CaptureMode) async throws {
         let view = CreatePreviewHost(mode: mode)

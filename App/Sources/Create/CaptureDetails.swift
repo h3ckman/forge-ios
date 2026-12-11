@@ -1,22 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import ProjectFormat
 import SwiftUI
 import UIKit
 
-/// The capture's details: the description, every dimension with where its number came from
+/// The capture's panel: the current mode's controls first (`leading`), then the description,
+/// the mode's AI level (`afterDescription`), every dimension with where its number came from
 /// and how sure it is (forge D-45), the dimensions still wanted, photos, and Save.
-struct CaptureDetails: View {
+struct CaptureDetails<Leading: View, AfterDescription: View>: View {
     @Bindable var session: CaptureSession
     let isSaving: Bool
     let onSave: () -> Void
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var afterDescription: AfterDescription
+    @FocusState private var describing: Bool
 
     var body: some View {
         List {
+                leading
+
                 Section("Description") {
                     TextField("What is it, and what does it fit?", text: $session.description, axis: .vertical)
                         .lineLimit(2...6)
+                        .focused($describing)
                         .accessibilityLabel("Description")
+                    if session.description.isEmpty {
+                        WrappingHStack(spacing: 8) {
+                            ForEach(DescriptionStarter.allCases, id: \.self) { starter in
+                                Button(starter.title) {
+                                    session.description = starter.text
+                                    describing = true
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
+                        }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("Ways to start")
+                    }
                 }
+
+                afterDescription
 
                 Section {
                     if session.record.dimensions.isEmpty {
@@ -87,6 +111,7 @@ struct DimensionRow: View {
                 Spacer()
                 if let best = dimension.best {
                     Text(ReadingText.value(best.valueMM)).monospacedDigit().fontWeight(.semibold)
+                        .foregroundStyle(ReadingText.isTooUncertain(best) ? .secondary : .primary)
                 } else {
                     Text("Wanted").foregroundStyle(.secondary)
                 }
@@ -104,11 +129,23 @@ struct DimensionRow: View {
     }
 }
 
-/// "measured", "LiDAR ±8 mm", "AI-inferred", with an icon and a colour for the confidence.
+/// "measured", "LiDAR ±8 mm", "AI-inferred", with an icon and a colour for the confidence;
+/// a reading too uncertain to use says so under it.
 struct SourceBadge: View {
     let reading: DimensionReading
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            badge
+            if ReadingText.isTooUncertain(reading) {
+                Text("Too uncertain to use. Measure it with calipers or a ruler.")
+                    .foregroundStyle(.orange)
+            }
+        }
+        .font(.caption.weight(.medium))
+    }
+
+    private var badge: some View {
         HStack(spacing: 6) {
             Label(ReadingText.source(reading), systemImage: ReadingText.symbol(for: reading.source))
                 .foregroundStyle(color)
@@ -121,11 +158,11 @@ struct SourceBadge: View {
                     .accessibilityLabel(reading.aiProvider.map { Text("from AI, \($0)") } ?? Text("from AI"))
             }
         }
-        .font(.caption.weight(.medium))
     }
 
     private var color: Color {
-        switch reading.confidence {
+        if ReadingText.isTooUncertain(reading) { return .orange }
+        return switch reading.confidence {
         case .measured: .green
         case .estimated: .blue
         case .inferred: .purple
@@ -157,7 +194,7 @@ private struct OtherMeasurementRow: View {
 
     var body: some View {
         HStack {
-            TextField("Other measurement", text: $label)
+            TextField("Other", text: $label)
             MillimeterField(text: $text) { value in
                 onAdd(label, value)
                 label = ""
@@ -248,17 +285,30 @@ struct DimensionEntrySheet: View {
         NavigationStack {
             Form {
                 if case .naming = entry, let pending = session.pendingMeasurement {
+                    let reading = DimensionReading(valueMM: pending.valueMM, source: .lidar, toleranceMM: pending.toleranceMM)
                     Section {
-                        let reading = DimensionReading(valueMM: pending.valueMM, source: .lidar, toleranceMM: pending.toleranceMM)
-                        LabeledContent("Measured") {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Measured")
+                            Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(ReadingText.value(reading.valueMM)).monospacedDigit().fontWeight(.semibold)
-                                SourceBadge(reading: reading)
+                                Text(ReadingText.source(reading))
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(ReadingText.isTooUncertain(reading) ? .orange : .blue)
                             }
                         }
                         .accessibilityElement(children: .combine)
                     } footer: {
-                        Text("A number you type for the same dimension later takes priority.")
+                        if ReadingText.isTooUncertain(reading) {
+                            Label {
+                                Text("Too uncertain to use: the camera can be \(ReadingText.tolerance(pending.toleranceMM)) out either way on something \(ReadingText.value(pending.valueMM)) long. Measure it with calipers or a ruler and type the value below; the camera’s reading is kept, marked as uncertain.")
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                            }
+                            .foregroundStyle(.orange)
+                        } else {
+                            Text("A number you type for the same dimension later takes priority.")
+                        }
                     }
                 }
                 Section("What is it?") {
@@ -266,29 +316,26 @@ struct DimensionEntrySheet: View {
                         .onChange(of: label) { _, new in if new != prompt?.label { prompt = nil } }
                     let choices = session.prompts
                     if !choices.isEmpty {
-                        ScrollView(.horizontal) {
-                            HStack {
-                                ForEach(choices) { choice in
-                                    Button(choice.label) {
-                                        prompt = choice
-                                        label = choice.label
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
+                        WrappingHStack(spacing: 8) {
+                            ForEach(choices) { choice in
+                                Button(choice.label) {
+                                    prompt = choice
+                                    label = choice.label
                                 }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
                             }
                         }
-                        .scrollIndicators(.hidden)
+                    }
+                }
+                if pendingIsTooUncertain {
+                    Section("Your measurement") {
+                        valueField
                     }
                 }
                 if case .typed(_, let noLiDAR) = entry {
                     Section {
-                        HStack {
-                            TextField("Value", text: $text)
-                                .keyboardType(.decimalPad)
-                                .monospacedDigit()
-                            Text("mm").foregroundStyle(.secondary)
-                        }
+                        valueField
                     } header: {
                         Text("Value")
                     } footer: {
@@ -320,8 +367,22 @@ struct DimensionEntrySheet: View {
         }
     }
 
+    private var valueField: some View {
+        HStack {
+            TextField("Value", text: $text)
+                .keyboardType(.decimalPad)
+                .monospacedDigit()
+            Text("mm").foregroundStyle(.secondary)
+        }
+    }
+
+    private var pendingIsTooUncertain: Bool {
+        guard case .naming = entry, let pending = session.pendingMeasurement else { return false }
+        return Measuring.isTooUncertain(valueMM: pending.valueMM, toleranceMM: pending.toleranceMM)
+    }
+
     private var title: LocalizedStringKey {
-        if case .naming = entry { "Name this measurement" } else { "Add a measurement" }
+        if case .naming = entry { "New measurement" } else { "Add a measurement" }
     }
 
     private var canAdd: Bool {
@@ -332,11 +393,63 @@ struct DimensionEntrySheet: View {
     private func add() {
         switch entry {
         case .naming:
+            let typed = pendingIsTooUncertain ? MillimeterField.parse(text) : nil
             session.commitPending(label: label, prompt: prompt)
+            if let typed { session.addTyped(typed, label: label, prompt: prompt) }
         case .typed:
             guard let value = MillimeterField.parse(text) else { return }
             session.addTyped(value, label: label, prompt: prompt)
         }
         dismiss()
+    }
+}
+
+/// Lays its children out in rows, wrapping to the next row instead of clipping, so chips
+/// keep their whole words at any width and text size.
+struct WrappingHStack: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(for: subviews, width: proposal.width ?? .infinity)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(for: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height))
+                x += min(size.width, bounds.width) + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(for subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var row = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            let itemWidth = min(size.width, width)
+            if !row.indices.isEmpty && row.width + spacing + itemWidth > width {
+                rows.append(row)
+                row = Row()
+            }
+            row.width += (row.indices.isEmpty ? 0 : spacing) + itemWidth
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+        }
+        if !row.indices.isEmpty { rows.append(row) }
+        return rows
     }
 }

@@ -15,6 +15,8 @@ struct ScanModelView: View {
     /// Called with what was saved; the caller opens the Workspace.
     let onUse: (ScanModelSession.Saved) -> Void
     let onClose: () -> Void
+    /// Closes this and starts a guided Object Capture; nil where the device can't.
+    var onWalkAround: (() -> Void)?
 
     @State private var layout: WorkspaceLayout = .compact
     @State private var isSaving = false
@@ -45,6 +47,7 @@ struct ScanModelView: View {
         switch session.phase {
         case .start(let onDevice):
             StartPanel(session: session, onDevice: onDevice, onBuild: { session.reconstruct() }, onAskMac: askMac,
+                       onWalkAround: session.source == .photos ? onWalkAround : nil,
                        onTakeMore: { gap in
                            session.capture.coveragePrompt = gap
                            onClose()
@@ -79,8 +82,14 @@ struct ScanModelView: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Try again") { session.reconstruct() }
-                Button("Ask my Mac instead", action: askMac)
+                if session.lastFailure == .processingFailed, session.source != .objectCapture, let onWalkAround {
+                    Button("Walk around instead", systemImage: "rotate.3d", action: onWalkAround)
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    Button("Try again") { session.reconstruct() }
+                }
+                Button(session.macRequested ? "Mac asked to build it" : "Ask my Mac instead", action: askMac)
+                    .disabled(session.macRequested)
             }
         case .ready:
             ready
@@ -115,7 +124,7 @@ struct ScanModelView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button("Close", systemImage: "xmark") {
-                session.cancel()
+                if case .reconstructing = session.phase { session.cancel() }
                 onClose()
             }
         }
@@ -154,6 +163,7 @@ private struct StartPanel: View {
     let onDevice: Bool
     let onBuild: () -> Void
     let onAskMac: () -> Void
+    let onWalkAround: (() -> Void)?
     let onTakeMore: (PhotoCoverage.Gap) -> Void
 
     var body: some View {
@@ -163,7 +173,23 @@ private struct StartPanel: View {
             } header: {
                 Text("Photos")
             } footer: {
-                Text("Apple suggests 20 to 200 close-up photos, each overlapping its neighbours by about 70 %: about one every 15° on two or three rings, then the underside.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Apple suggests 20 to 200 close-up photos, each overlapping its neighbours by about 70 %: about one every 15° on two or three rings, then the underside.")
+                    if session.capture.importedPhotos > 0 {
+                        Text("Added photos work only if they’re all of this one object, taken all round it. Photos of different things, or a few far apart, can’t be matched into a model.")
+                    }
+                    if session.exceedsDeviceImageLimit, let limit = Reconstruction.maximumImageCount {
+                        Text("This device builds from up to \(limit) photos; the rest are left out. Your Mac uses them all.")
+                    }
+                }
+            }
+
+            if let onWalkAround {
+                Section {
+                    Button("Walk around instead", systemImage: "rotate.3d", action: onWalkAround)
+                } footer: {
+                    Text("A guided capture with depth from this device’s LiDAR. It builds more reliably here than photos.")
+                }
             }
 
             Section {
