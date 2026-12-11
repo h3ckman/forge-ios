@@ -1,0 +1,67 @@
+{
+  "result": {
+    "count": 6,
+    "jobs": [
+      {
+        "job_id": "000006",
+        "filename": "part_2_e.gcode",
+        "status": "in_progress",
+        "start_time": 1796956000.8413792,
+        "end_time": null,
+        "print_duration": 0.0,
+        "total_duration": 0.06908653699792922,
+        "filament_used": 0.0
+      },
+      {
+        "job_id": "000005",
+        "filename": "part_1d_H_right_upper.gcode",
+        "status": "cancelled",
+        "start_time": 1796906945.9842212,
+        "end_time": 1796920360.7235703,
+        "print_duration": 13289.810516448997,
+        "total_duration": 13414.490301541002,
+        "filament_used": 20322.132809999996
+      },
+      {
+        "job_id": "000004",
+        "filename": "part_1d_H_right_upper.gcode",
+        "status": "cancelled",
+        "start_time": 1796905760.7425122,
+        "end_time": 1796906867.2926662,
+        "print_duration": 1016.3574159499985,
+        "total_duration": 1106.5428033219941,
+        "filament_used": 607.8976000000002
+      },
+      {
+        "job_id": "000003",
+        "filename": "part_1c_H_right_lower.gcode",
+        "status": "cancelled",
+        "start_time": 1796905471.8621924,
+        "end_time": 1796905736.6816096,
+        "print_duration": 0.0,
+        "total_duration": 264.64058045399725,
+        "filament_used": 0.0
+      },
+      {
+        "job_id": "000002",
+        "filename": "part_1c_H_right_lower.gcode",
+        "status": "completed",
+        "start_time": 1796877274.3932068,
+        "end_time": 1796892399.9109254,
+        "print_duration": 14870.740876469998,
+        "total_duration": 15125.562738965999,
+        "filament_used": 23178.541090000002
+      },
+      {
+        "job_id": "000001",
+        "filename": "CE3PRO_cube20_normal_v2_klipper.gcode",
+        "status": "completed",
+        "start_time": 1796865245.896924,
+        "end_time": 1796866688.1015286,
+        "print_duration": 1236.0921204299998,
+        "total_duration": 1442.190536937,
+        "filament_used": 1297.68881
+      }
+    ]
+  }
+}
