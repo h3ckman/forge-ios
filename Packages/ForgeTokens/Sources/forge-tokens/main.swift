@@ -7,7 +7,8 @@
 //
 // By default it reads design/tokens in the forge clone beside forge-ios (found from this
 // file's location, also from a worktree), so it runs from any folder. The output records
-// the forge commit that last changed the tokens; CI checks the file against that commit.
+// the forge commit that last changed the tokens (so it only changes when they do); CI
+// checks the file against that commit.
 import Foundation
 import TokenGeneration
 
@@ -73,11 +74,15 @@ let source: String? = {
 
 do {
     let generated = try SwiftGenerator.generate(tokensDirectory: tokens, source: source)
-    let current = (try? String(contentsOf: output, encoding: .utf8)).map(SwiftGenerator.withoutSource)
-    if SwiftGenerator.withoutSource(generated) == current {
+    let current = try? String(contentsOf: output, encoding: .utf8)
+    if check {
+        // CI checks out the commit the file names, so only the values are compared.
+        guard SwiftGenerator.withoutSource(generated) == current.map(SwiftGenerator.withoutSource) else {
+            fail("Tokens.generated.swift doesn't match \(tokens.path): run `\(SwiftGenerator.command)`.")
+        }
+        print("Tokens.generated.swift matches \(tokens.path).")
+    } else if generated == current {
         print("Tokens.generated.swift is up to date with \(tokens.path).")
-    } else if check {
-        fail("Tokens.generated.swift doesn't match \(tokens.path): run `\(SwiftGenerator.command)`.")
     } else {
         try generated.write(to: output, atomically: true, encoding: .utf8)
         print("Wrote \(output.path) from \(tokens.path)\(source.map { " (\($0))" } ?? "").")
