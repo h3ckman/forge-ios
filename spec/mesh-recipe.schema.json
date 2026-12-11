@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge-ios/spec/mesh-recipe.schema.json",
+  "title": "Forge mesh recipe (<name>.recipe.json)",
+  "description": "How a printable model was made from a scan: the source model and every operation in order, so the model can be rebuilt from the scan with a step changed and anyone can see what was done to it (forge docs/scanning.md, D-42). Lives beside the model it describes, in the project's iteration folder (v1/scan.stl, v1/scan.3mf, v1/scan.recipe.json). Operations are applied by MeshKit; lengths are millimeters, Z up, after convertUnits. Licensed CC BY 4.0 (forge D-42).",
+  "type": "object",
+  "required": ["format", "source", "operations", "outputs", "provenance"],
+  "properties": {
+    "format": { "const": 1 },
+    "source": {
+      "type": "object",
+      "required": ["file", "capture", "detail", "reconstructedOn"],
+      "properties": {
+        "file": { "type": "string", "description": "The source model, relative to the project, e.g. captures/2026-12-10T1532/model.usdz." },
+        "capture": { "enum": ["objectCapture", "photos"], "description": "Guided Object Capture or manual photos." },
+        "detail": { "enum": ["reduced", "medium", "full", "raw"] },
+        "reconstructedOn": { "enum": ["device", "mac"] }
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/operation" }
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Files written, relative to the project."
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["title", "application", "created", "source"],
+      "properties": {
+        "title": { "type": "string" },
+        "application": { "type": "string" },
+        "created": { "type": "string", "format": "date-time" },
+        "source": { "type": "string", "description": "One line on where the model came from." }
+      }
+    }
+  },
+  "$defs": {
+    "vector": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "operation": {
+      "type": "object",
+      "required": ["op"],
+      "oneOf": [
+        {
+          "properties": {
+            "op": { "const": "convertUnits" },
+            "units": {
+              "type": "object",
+              "required": ["metersPerUnit", "upAxis"],
+              "properties": {
+                "metersPerUnit": { "type": "number", "exclusiveMinimum": 0, "description": "As the source states it (USD metersPerUnit)." },
+                "upAxis": { "enum": ["Y", "Z"] }
+              }
+            }
+          },
+          "required": ["units"],
+          "description": "Source units to millimeters; a Y-up source turns a quarter about X so +Y becomes +Z and +Z becomes -Y."
+        },
+        {
+          "properties": {
+            "op": { "const": "repair" },
+            "options": {
+              "type": "object",
+              "required": ["weldTolerance", "minimumComponentShare", "fillHoles"],
+              "properties": {
+                "weldTolerance": { "type": "number", "minimum": 0, "description": "mm" },
+                "minimumComponentShare": { "type": "number", "minimum": 0, "maximum": 1 },
+                "fillHoles": { "type": "boolean" }
+              }
+            }
+          },
+          "required": ["options"],
+          "description": "Weld seams, drop degenerate faces and floating pieces, orient outward, fill holes."
+        },
+        {
+          "properties": {
+            "op": { "const": "decimate" },
+            "targetTriangles": { "type": "integer", "minimum": 4 }
+          },
+          "required": ["targetTriangles"],
+          "description": "Quadric-error edge collapses down to about this many triangles, keeping the mesh watertight."
+        },
+        {
+          "properties": {
+            "op": { "const": "planeCut" },
+            "plane": {
+              "type": "object",
+              "required": ["point", "normal"],
+              "properties": {
+                "point": { "$ref": "#/$defs/vector" },
+                "normal": { "$ref": "#/$defs/vector", "description": "Points to the side that's kept." }
+              }
+            },
+            "suggested": { "type": "boolean", "description": "Forge suggested the plane and the person kept it." }
+          },
+          "required": ["plane"],
+          "description": "Cut away the other side of the plane and cap the cut flat: the base to print on."
+        },
+        {
+          "properties": {
+            "op": { "const": "scale" },
+            "factor": { "type": "number", "exclusiveMinimum": 0 },
+            "reference": {
+              "type": "object",
+              "required": ["axis", "targetMM"],
+              "properties": {
+                "axis": { "enum": ["x", "y", "z"] },
+                "targetMM": { "type": "number", "exclusiveMinimum": 0 },
+                "dimension": { "type": "string", "format": "uuid", "description": "The capture's PartDimension it was matched to." },
+                "source": { "type": "string", "description": "That reading's source, as capture.json names it." }
+              }
+            }
+          },
+          "required": ["factor"],
+          "description": "Uniform scale about the center of the footprint at the base."
+        },
+        {
+          "properties": { "op": { "const": "centerOnBed" } },
+          "description": "Stand on Z = 0, footprint centered on the origin."
+        }
+      ]
+    }
+  }
+}

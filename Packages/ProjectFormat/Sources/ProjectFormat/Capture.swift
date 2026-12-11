@@ -176,6 +176,23 @@ public struct CapturePhoto: Codable, Sendable, Hashable {
     }
 }
 
+/// A model reconstructed from a capture's images (forge `docs/scanning.md`).
+public struct CaptureModel: Codable, Sendable, Hashable {
+    /// Path relative to the capture folder, e.g. `model.usdz`.
+    public var file: String
+    public var detail: ReconstructionDetail
+    /// `device` or `mac`.
+    public var reconstructedOn: String
+    public var created: Date
+
+    public init(file: String, detail: ReconstructionDetail, reconstructedOn: String, created: Date = .now) {
+        self.file = file
+        self.detail = detail
+        self.reconstructedOn = reconstructedOn
+        self.created = created
+    }
+}
+
 /// What one Create session gathered: the description, photos, an Object Capture image set,
 /// and the dimensions with their sources. Saved as `capture.json` in
 /// `captures/<timestamp>/` inside a project (forge D-12, D-45; schema in `spec/`).
@@ -196,6 +213,8 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
     public var mode: CaptureMode?
     /// How much AI the person allowed in that mode.
     public var aiAssistance: AIAssistance?
+    /// The model reconstructed from the images, once there is one.
+    public var model: CaptureModel?
 
     public init(
         id: UUID = UUID(),
@@ -205,7 +224,8 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         objectCaptureImages: String? = nil,
         dimensions: [PartDimension] = [],
         mode: CaptureMode? = nil,
-        aiAssistance: AIAssistance? = nil
+        aiAssistance: AIAssistance? = nil,
+        model: CaptureModel? = nil
     ) {
         self.format = Self.currentFormat
         self.id = id
@@ -216,6 +236,7 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         self.dimensions = dimensions
         self.mode = mode
         self.aiAssistance = aiAssistance
+        self.model = model
     }
 
     public var isEmpty: Bool {

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge-ios/spec/reconstruction-request.schema.json",
+  "title": "Forge reconstruction request (request.json)",
+  "description": "Written by the phone into a capture folder to ask the Mac helper (forge D-19) to reconstruct the capture at higher detail than the device can. The helper downloads any evicted files, runs PhotogrammetrySession at the detail asked, writes the model at output (relative to the capture folder) and answers with status.json. Licensed CC BY 4.0 (forge D-42).",
+  "type": "object",
+  "required": ["format", "requested", "detail", "images", "output"],
+  "properties": {
+    "format": { "const": 1 },
+    "requested": { "type": "string", "format": "date-time" },
+    "detail": { "enum": ["reduced", "medium", "full", "raw"] },
+    "images": { "type": "string", "description": "The images folder, relative to the capture folder: images (Object Capture) or photos." },
+    "checkpoint": { "type": "string", "description": "Object Capture's checkpoint folder, relative to the capture folder." },
+    "output": { "type": "string", "description": "Where to write the model, relative to the capture folder; model_raw.usdz by default." }
+  }
+}

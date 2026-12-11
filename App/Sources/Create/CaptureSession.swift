@@ -128,6 +128,22 @@ final class CaptureSession {
         record.objectCaptureImages = ProjectLayout.objectCaptureImagesFolder
     }
 
+    /// Records the model reconstructed into the staged capture folder.
+    func reconstructionFinished(file: String, detail: ReconstructionDetail, on: String = "device") {
+        record.model = CaptureModel(file: file, detail: detail, reconstructedOn: on)
+    }
+
+    /// Photos taken by hand are enough to try building a model from (Apple suggests 20 or more
+    /// views; fewer rarely reconstruct).
+    static let minimumPhotosForModel = 20
+
+    /// What a model could be built from: Object Capture's images, else enough photos.
+    var scanSource: ScanModelSession.Source? {
+        if record.objectCaptureImages != nil { return .objectCapture }
+        if record.photos.count >= Self.minimumPhotosForModel { return .photos }
+        return nil
+    }
+
     // MARK: Saving
 
     /// Writes `capture.json` and `forge.json` into the staging folder, then copies it into

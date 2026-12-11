@@ -209,6 +209,8 @@ struct ScanTipsCard: View {
     let photoCount: Int
     let objectCaptureDone: Bool
     let supportsObjectCapture: Bool
+    /// Shown once there's enough to build a model from.
+    var onMakeModel: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -216,14 +218,19 @@ struct ScanTipsCard: View {
                 .font(.headline)
             Text(supportsObjectCapture
                  ? "Take photos all round, or Walk around for a guided Object Capture. Soft light, a plain background, the object still."
-                 : "Take photos all round: soft light, a plain background, the object still. Object Capture needs a device with LiDAR.")
+                 : "Take photos all round (20 or more, two heights): soft light, a plain background, the object still. Object Capture needs a device with LiDAR.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if let onMakeModel {
+                Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
+                    .buttonStyle(.glassProminent)
+                    .padding(.top, 4)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: onMakeModel == nil ? .combine : .contain)
     }
 }
 

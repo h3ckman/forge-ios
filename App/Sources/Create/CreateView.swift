@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CaptureKit
 import ForgeUI
+import ModelViewer
 import ProjectFormat
 import ProjectStore
 import SwiftUI
@@ -27,6 +28,7 @@ struct CreateView: View {
     @State private var measuringNote: LocalizedStringKey?
     @State private var entry: DimensionEntry?
     @State private var objectCapture: ObjectCaptureFolders?
+    @State private var scanModel: ScanModelSession?
     @State private var isSaving = false
     @State private var savedProject: String?
     @State private var errorMessage: String?
@@ -84,8 +86,15 @@ struct CreateView: View {
             ObjectCaptureFlow(images: folders.images, checkpoint: folders.checkpoint) { captured in
                 if captured { session.objectCaptureFinished() }
                 objectCapture = nil
-                Task { await camera?.start() }
+                if captured {
+                    makeModel()
+                } else {
+                    Task { await camera?.start() }
+                }
             }
+        }
+        .fullScreenCover(item: $scanModel, onDismiss: { Task { await camera?.start() } }) { scan in
+            ScanModelView(session: scan, onUse: useScannedModel, onClose: { scanModel = nil })
         }
         .alert("Saved to Projects", isPresented: Binding(get: { savedProject != nil }, set: { if !$0 { savedProject = nil } })) {
             Button("OK") {}
@@ -185,7 +194,9 @@ struct CreateView: View {
         case .measure:
             MeasureGuideCard(session: session, canMeasure: canMeasure, onPrompt: { entry = .typed($0, noLiDAR: !canMeasure) })
         case .scan:
-            ScanTipsCard(photoCount: session.record.photos.count, objectCaptureDone: session.record.objectCaptureImages != nil, supportsObjectCapture: LiveCamera.supportsObjectCapture)
+            ScanTipsCard(photoCount: session.record.photos.count, objectCaptureDone: session.record.objectCaptureImages != nil,
+                         supportsObjectCapture: LiveCamera.supportsObjectCapture,
+                         onMakeModel: session.scanSource == nil ? nil : { makeModel() })
         case .describe:
             DescribeLauncherCard(description: session.description, assistance: session.aiAssistance) { showsChat = true }
         case .hybrid:
@@ -372,6 +383,31 @@ struct CreateView: View {
             let folders = try session.prepareObjectCapture()
             camera?.stop()
             objectCapture = ObjectCaptureFolders(images: folders.images, checkpoint: folders.checkpoint)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Opens Make a model on what the capture has: Object Capture's images or enough photos.
+    private func makeModel() {
+        guard let source = session.scanSource else { return }
+        camera?.stop()
+        scanModel = ScanModelSession(capture: session, source: source)
+    }
+
+    /// The scan was saved as a project with its model in `vN/`: start a fresh capture and put
+    /// the model on the plate, slicing into that folder.
+    private func useScannedModel(_ saved: ScanModelSession.Saved) {
+        scanModel = nil
+        savedProject = saved.project.lastPathComponent
+        session = CaptureSession()
+        camera?.resetCapture()
+        isMeasuring = false
+        firstPoint = nil
+        do {
+            let objects = try MeshImport.read(contentsOf: saved.model)
+            openWorkspace.with(objects, title: saved.project.lastPathComponent,
+                               destination: SliceDestination(location: saved.location, modelFile: saved.model))
         } catch {
             errorMessage = error.localizedDescription
         }

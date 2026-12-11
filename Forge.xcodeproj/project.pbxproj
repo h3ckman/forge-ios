@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		01D12049F608E1283BD1597F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = 550C53202E459A93B71B0AAF /* ModelViewer */; };
 		C4A7E1000000000000000001 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = C4A7E1000000000000000003 /* CaptureKit */; };
+		3E5A7B100000000000000001 /* MeshKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3E5A7B100000000000000003 /* MeshKit */; };
 		05C96E467E743790C36C002E /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B00E39477A86C5FC8B20A53 /* ProjectStore */; };
 		5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E6A645BAD62D6FEAE4FCA95C /* ForgeUI */; };
 		60326C0C3C213AC40E9655B9 /* GCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 568E26BFAAC16BE64AB0D494 /* GCodeKit */; };
@@ -38,6 +39,7 @@
 		B2E4152245A2FF50DB952B5A /* ProjectFormat */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectFormat; path = Packages/ProjectFormat; sourceTree = SOURCE_ROOT; };
 		BB7B7EE780C66C2CB69E0E1B /* ModelViewer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ModelViewer; path = Packages/ModelViewer; sourceTree = SOURCE_ROOT; };
 		C4A7E1000000000000000002 /* CaptureKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CaptureKit; path = Packages/CaptureKit; sourceTree = SOURCE_ROOT; };
+		3E5A7B100000000000000002 /* MeshKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MeshKit; path = Packages/MeshKit; sourceTree = SOURCE_ROOT; };
 		EAD57FE43439B2C292022C07 /* Forge.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Forge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -75,6 +77,7 @@
 				05C96E467E743790C36C002E /* ProjectStore in Frameworks */,
 				01D12049F608E1283BD1597F /* ModelViewer in Frameworks */,
 				C4A7E1000000000000000001 /* CaptureKit in Frameworks */,
+				3E5A7B100000000000000001 /* MeshKit in Frameworks */,
 				60326C0C3C213AC40E9655B9 /* GCodeKit in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */,
@@ -91,6 +94,7 @@
 				74ED7DDC0654AF88BA238106 /* ForgeUI */,
 				BB7B7EE780C66C2CB69E0E1B /* ModelViewer */,
 				C4A7E1000000000000000002 /* CaptureKit */,
+				3E5A7B100000000000000002 /* MeshKit */,
 				53BB598DE8515CBF53817CF8 /* PrinterKit */,
 				B2E4152245A2FF50DB952B5A /* ProjectFormat */,
 				AEFF41F04134A70FE3609829 /* ProjectStore */,
@@ -160,6 +164,7 @@
 				2B00E39477A86C5FC8B20A53 /* ProjectStore */,
 				550C53202E459A93B71B0AAF /* ModelViewer */,
 				C4A7E1000000000000000003 /* CaptureKit */,
+				3E5A7B100000000000000003 /* MeshKit */,
 				568E26BFAAC16BE64AB0D494 /* GCodeKit */,
 				5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */,
 				5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */,
@@ -215,6 +220,7 @@
 				F7CFCB93210E10A1050FC9B7 /* XCLocalSwiftPackageReference "Packages/ForgeUI" */,
 				E41FCC56723B92816D93E242 /* XCLocalSwiftPackageReference "Packages/ModelViewer" */,
 				C4A7E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/CaptureKit" */,
+				3E5A7B100000000000000004 /* XCLocalSwiftPackageReference "Packages/MeshKit" */,
 				38FBD8A8B8F858D883D8C492 /* XCLocalSwiftPackageReference "Packages/PrinterKit" */,
 				E0ABCF02C3873FD49A9D55C8 /* XCLocalSwiftPackageReference "Packages/ProjectFormat" */,
 				95C912A90119B36C08C49BE3 /* XCLocalSwiftPackageReference "Packages/ProjectStore" */,
@@ -504,6 +510,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/CaptureKit;
 		};
+		3E5A7B100000000000000004 /* XCLocalSwiftPackageReference "Packages/MeshKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/MeshKit;
+		};
 		F7CFCB93210E10A1050FC9B7 /* XCLocalSwiftPackageReference "Packages/ForgeUI" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ForgeUI;
@@ -537,6 +547,10 @@
 		C4A7E1000000000000000003 /* CaptureKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CaptureKit;
+		};
+		3E5A7B100000000000000003 /* MeshKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MeshKit;
 		};
 		568E26BFAAC16BE64AB0D494 /* GCodeKit */ = {
 			isa = XCSwiftPackageProductDependency;
