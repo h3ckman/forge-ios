@@ -1,0 +1,514 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
+import ForgeUI
+import ProjectFormat
+import ProjectStore
+import SwiftUI
+
+/// The Create tab (forge D-45, `docs/create.md`): a live camera with overlays. Describe the
+/// part, measure with LiDAR, answer the dimension prompts, take photos, start Object Capture,
+/// or import a file, all from the same view. Details (dimensions with their sources, photos,
+/// Save) sit in an inspector: a column on wide windows, a sheet on narrow ones. Nothing here
+/// needs a printer or a projects folder (D-36).
+struct CreateView: View {
+    @Environment(\.openWorkspace) private var openWorkspace
+    @Environment(\.workspaceLayout) private var layout
+    @Environment(\.scenePhase) private var scenePhase
+
+    @State private var session: CaptureSession
+    @State private var camera: LiveCamera?
+    private let drawsCamera: Bool
+
+    @State private var showsDetails: Bool
+    @State private var isMeasuring = false
+    @State private var firstPoint: DepthPoint?
+    @State private var measuringNote: LocalizedStringKey?
+    @State private var entry: DimensionEntry?
+    @State private var objectCapture: ObjectCaptureFolders?
+    @State private var isSaving = false
+    @State private var savedProject: String?
+    @State private var errorMessage: String?
+    @State private var previewSize: CGSize = .zero
+    @State private var isCompactHeight = false
+
+    /// - Parameters:
+    ///   - drawsCamera: `false` in previews and snapshot tests, which show the placeholder.
+    ///   - showsDetails: start with the details open; by default they open on wide windows.
+    init(session: CaptureSession = CaptureSession(), drawsCamera: Bool = true, showsDetails: Bool? = nil) {
+        _session = State(initialValue: session)
+        self.drawsCamera = drawsCamera
+        _showsDetails = State(initialValue: showsDetails ?? false)
+        _detailsChosen = State(initialValue: showsDetails != nil)
+    }
+
+    /// Whether the details' visibility was set by the caller or the person, not the layout.
+    @State private var detailsChosen: Bool
+
+    var body: some View {
+        ZStack {
+            cameraLayer
+            overlays
+        }
+        .onGeometryChange(for: Bool.self) { WorkspaceLayout.isCompactHeight($0.size.height) } action: { isCompactHeight = $0 }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .inspector(isPresented: $showsDetails) {
+            CaptureDetails(session: session, isSaving: isSaving, onSave: save)
+                .inspectorColumnWidth(min: 300, ideal: 360, max: 440)
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(item: $entry, onDismiss: { camera?.clearMarkers() }) { entry in
+            DimensionEntrySheet(session: session, entry: entry)
+                .presentationDetents([.medium, .large])
+        }
+        .fullScreenCover(item: $objectCapture) { folders in
+            ObjectCaptureFlow(images: folders.images, checkpoint: folders.checkpoint) { captured in
+                if captured { session.objectCaptureFinished() }
+                objectCapture = nil
+                Task { await camera?.start() }
+            }
+        }
+        .alert("Saved to Projects", isPresented: Binding(get: { savedProject != nil }, set: { if !$0 { savedProject = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text("Saved as “\(savedProject ?? "")”. The next capture starts fresh.")
+        }
+        .alert("Couldn’t save", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+        .onChange(of: layout, initial: true) { _, layout in
+            guard !detailsChosen else { return }
+            showsDetails = layout == .expanded || layout == .large
+        }
+        .task {
+            guard drawsCamera else { return }
+            if camera == nil { camera = LiveCamera() }
+            await camera?.start()
+        }
+        .onDisappear { camera?.stop() }
+        .onChange(of: scenePhase) { _, phase in
+            guard drawsCamera, objectCapture == nil else { return }
+            if phase == .active { Task { await camera?.start() } } else { camera?.stop() }
+        }
+        // A camera reads best with dark chrome around it, whatever the system appearance;
+        // the details and sheets follow so they don't wash out over the dark view.
+        .environment(\.colorScheme, .dark)
+        .toolbarColorScheme(.dark, for: .navigationBar, .tabBar)
+    }
+
+    // MARK: Camera
+
+    @ViewBuilder private var cameraLayer: some View {
+        if let camera, camera.backend != .unavailable, camera.access != .denied {
+            CameraPreview(camera: camera) { point in
+                if isMeasuring { addPoint(at: point) }
+            }
+            .overlay { if isMeasuring { Reticle().allowsHitTesting(false) } }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { previewSize = $0 }
+            .ignoresSafeArea()
+            .accessibilityLabel("Camera")
+            .accessibilityHint(isMeasuring ? "Double-tap to place a measuring point" : "")
+        } else {
+            CameraPlaceholder(reason: placeholderReason, isCompactHeight: isCompactHeight)
+        }
+    }
+
+    private var placeholderReason: CameraPlaceholder.Reason {
+        if let camera, camera.access == .denied { return .denied }
+        return .noCamera
+    }
+
+    private var cameraIsLive: Bool { camera?.isRunning == true }
+
+    // MARK: Overlays
+
+    @ViewBuilder private var overlays: some View {
+        if isCompactHeight {
+            // A phone in landscape: the card under the navigation bar (the floating tab bar
+            // takes the bottom), the capture bar on the trailing edge.
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    DescribeCard(session: session, onPrompt: { entry = .typed($0) })
+                        .frame(maxWidth: 520)
+                    statusBar
+                    Spacer(minLength: 0)
+                }
+                Spacer(minLength: 0)
+                captureBar(vertical: true)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        } else {
+            VStack(spacing: 12) {
+                statusBar
+                Spacer(minLength: 0)
+                DescribeCard(session: session, onPrompt: { entry = .typed($0) })
+                    .frame(maxWidth: 560)
+                captureBar(vertical: false)
+            }
+            .padding()
+        }
+    }
+
+    private var statusBar: some View {
+        StatusBar(
+            conditions: camera?.conditions ?? CaptureConditions(photoCount: session.record.photos.count),
+            backend: cameraIsLive ? camera?.backend : nil,
+            measuring: isMeasuring ? (measuringNote ?? (firstPoint == nil ? "Aim at the first point" : "Now the second point")) : nil
+        )
+    }
+
+    private func captureBar(vertical: Bool) -> some View {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 22))
+        return layout {
+            Menu {
+                Button("Import a model", systemImage: "square.and.arrow.down") { importFile() }
+                Button("Start with a test cube", systemImage: "cube") {
+                    openWorkspace.empty(title: String(localized: "New plate"), testCube: true)
+                }
+            } label: {
+                SideButtonLabel(title: "Import", systemImage: "square.and.arrow.down", showsTitle: !vertical)
+            } primaryAction: {
+                importFile()
+            }
+            .accessibilityLabel("Import a model")
+            .accessibilityHint("STL, 3MF, or OBJ from Files. Hold for more.")
+
+            Button { toggleMeasuring() } label: {
+                SideButtonLabel(title: "Measure", systemImage: "ruler", isOn: isMeasuring, showsTitle: !vertical)
+            }
+            .accessibilityLabel(isMeasuring ? "Stop measuring" : "Measure")
+            .accessibilityHint(camera?.canMeasure == true ? "Place two points on the camera view" : "Type a measurement")
+
+            ShutterButton(isMeasuring: isMeasuring, size: vertical ? 60 : 72) {
+                if isMeasuring { addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2)) } else { takePhoto() }
+            }
+            .disabled(!cameraIsLive)
+            .opacity(cameraIsLive ? 1 : 0.35)
+
+            if LiveCamera.supportsObjectCapture {
+                Button { startObjectCapture() } label: {
+                    SideButtonLabel(title: "Walk around", systemImage: "rotate.3d", showsTitle: !vertical)
+                }
+                .accessibilityLabel("Walk around it with Object Capture")
+                .disabled(session.record.objectCaptureImages != nil)
+            }
+
+            Button { entry = .typed(nil) } label: {
+                SideButtonLabel(title: "Type", systemImage: "number", showsTitle: !vertical)
+            }
+            .accessibilityLabel("Type a measurement")
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
+        .padding(.horizontal, vertical ? 0 : 8)
+        .glassEffect(.regular, in: .capsule)
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                detailsChosen = true
+                showsDetails.toggle()
+            } label: {
+                Label("Details", systemImage: "list.bullet.rectangle")
+            }
+            .accessibilityValue(Text("\(session.record.dimensions.count) dimensions, \(session.record.photos.count) photos"))
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Save", action: save)
+                .disabled(session.isEmpty || isSaving)
+        }
+    }
+
+    // MARK: Actions
+
+    private func importFile() {
+        openWorkspace.empty(title: String(localized: "New plate"), importing: true)
+    }
+
+    private func toggleMeasuring() {
+        guard camera?.canMeasure == true, cameraIsLive else {
+            entry = .typed(nil, noLiDAR: camera?.backend != .lidar)
+            return
+        }
+        isMeasuring.toggle()
+        firstPoint = nil
+        measuringNote = nil
+        camera?.clearMarkers()
+    }
+
+    private func addPoint(at point: CGPoint) {
+        guard let camera, let depth = camera.depthPoint(at: point) else {
+            measuringNote = "No depth there. Try a closer spot."
+            return
+        }
+        measuringNote = nil
+        camera.addMarker(at: depth)
+        guard let first = firstPoint else {
+            firstPoint = depth
+            return
+        }
+        let measurement = LiDARMeasurement(first, depth)
+        firstPoint = nil
+        session.pendingMeasurement = .init(valueMM: measurement.valueMM, toleranceMM: measurement.toleranceMM)
+        entry = .naming
+    }
+
+    private func takePhoto() {
+        guard let camera else { return }
+        Task {
+            do {
+                try session.addPhoto(try await camera.takePhoto())
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func startObjectCapture() {
+        do {
+            let folders = try session.prepareObjectCapture()
+            camera?.stop()
+            objectCapture = ObjectCaptureFolders(images: folders.images, checkpoint: folders.checkpoint)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func save() {
+        guard !session.isEmpty, !isSaving else { return }
+        isSaving = true
+        let location = ProjectLocationBookmark().resolve().map(ProjectLocation.chosenFolder) ?? .onThisDevice
+        Task {
+            defer { isSaving = false }
+            do {
+                let project = try await session.save(to: location)
+                savedProject = project.lastPathComponent
+                session = CaptureSession()
+                camera?.resetCapture()
+                isMeasuring = false
+                firstPoint = nil
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+}
+
+struct ObjectCaptureFolders: Identifiable {
+    let images: URL
+    let checkpoint: URL
+    var id: URL { images }
+}
+
+// MARK: - Pieces
+
+/// Shown where the camera would be: in the Simulator, on a device without a camera, or when
+/// camera access is off. Describing, typing measurements, and importing still work.
+struct CameraPlaceholder: View {
+    enum Reason { case noCamera, denied }
+    let reason: Reason
+    /// A phone in landscape: just the title, under the describe card.
+    var isCompactHeight = false
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.16), Color(white: 0.06)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            VStack(spacing: 10) {
+                if !isCompactHeight {
+                    Image(systemName: reason == .denied ? "video.slash" : "camera")
+                        .font(.system(size: 40, weight: .light))
+                        .accessibilityHidden(true)
+                }
+                Text(reason == .denied ? "Camera access is off" : "No camera here")
+                    .font(.headline)
+                if !isCompactHeight {
+                    Text(reason == .denied
+                         ? "Turn on camera access in Settings to photograph and measure. You can still describe the part, type its measurements, or import a file."
+                         : "Describe the part, type its measurements, or import a file. Photos, measuring, and Object Capture use the camera on iPhone and iPad.")
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 360)
+                }
+                if reason == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link("Open Settings", destination: url)
+                        .buttonStyle(.glass)
+                }
+            }
+            .foregroundStyle(.white.opacity(0.85))
+            .padding()
+            .padding(.top, isCompactHeight ? 140 : 0)
+            .padding(.bottom, isCompactHeight ? 0 : 160)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The crosshair in the middle of the view while measuring, as in Apple's Measure.
+private struct Reticle: View {
+    var body: some View {
+        ZStack {
+            Circle().stroke(.white, lineWidth: 2).frame(width: 28, height: 28)
+            Circle().fill(.white).frame(width: 4, height: 4)
+        }
+        .shadow(radius: 2)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct ShutterButton: View {
+    let isMeasuring: Bool
+    var size: CGFloat = 72
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().strokeBorder(.white, lineWidth: 4).frame(width: size, height: size)
+                if isMeasuring {
+                    Image(systemName: "plus").font(.title.weight(.semibold)).foregroundStyle(.white)
+                } else {
+                    Circle().fill(.white).frame(width: size - 14, height: size - 14)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isMeasuring ? "Add measuring point" : "Take photo")
+    }
+}
+
+private struct SideButtonLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    var isOn = false
+    var showsTitle = true
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: systemImage)
+                .font(.title3)
+                .frame(width: 40, height: 40)
+                .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .circle)
+            if showsTitle { Text(title).font(.caption2) }
+        }
+        .foregroundStyle(.white)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(.rect)
+    }
+}
+
+/// The describe field with its chips: ways to start while it's empty, then the dimensions
+/// that matter for what was described.
+struct DescribeCard: View {
+    @Bindable var session: CaptureSession
+    let onPrompt: (DimensionPrompt) -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("Describe the part (type or dictate)", text: $session.description, axis: .vertical)
+                .lineLimit(1...3)
+                .focused($focused)
+                .submitLabel(.done)
+                .onChange(of: session.description) { _, text in
+                    if text.hasSuffix("\n") { session.description = String(text.dropLast()); focused = false }
+                }
+                .accessibilityLabel("Description")
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    if session.description.isEmpty {
+                        ForEach(DescriptionStarter.allCases, id: \.self) { starter in
+                            Button(starter.title) {
+                                session.description = starter.text
+                                focused = true
+                            }
+                        }
+                    } else {
+                        ForEach(session.prompts) { prompt in
+                            Button(prompt.question, systemImage: "ruler") { onPrompt(prompt) }
+                                .accessibilityHint("Type this measurement")
+                        }
+                    }
+                }
+                .buttonStyle(.glass)
+                .controlSize(.small)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(12)
+        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+    }
+}
+
+/// Indicators along the top: what to fix (light, distance, steadiness, angles), the photo
+/// count, the distance with LiDAR, and what to do next while measuring.
+private struct StatusBar: View {
+    let conditions: CaptureConditions
+    let backend: LiveCamera.Backend?
+    let measuring: LocalizedStringKey?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { items }
+            ScrollView(.horizontal) { HStack(spacing: 8) { items } }.scrollIndicators(.hidden)
+        }
+    }
+
+    @ViewBuilder private var items: some View {
+        if let measuring {
+            Pill(text: Text(measuring), systemImage: "ruler", prominent: true)
+        }
+        ForEach(conditions.hints, id: \.self) { hint in
+            Pill(text: Text(Self.text(for: hint)), systemImage: Self.symbol(for: hint), prominent: true)
+        }
+        if conditions.photoCount > 0 {
+            Pill(text: Text("^[\(conditions.photoCount) photo](inflect: true)"), systemImage: "photo.on.rectangle")
+        }
+        if backend == .lidar, let distance = conditions.centerDistance {
+            Pill(text: Text("\(Int((distance * 100).rounded())) cm away"), systemImage: "camera.metering.matrix")
+                .accessibilityLabel(Text("LiDAR: \(Int((distance * 100).rounded())) centimeters away"))
+        }
+        if conditions.coverage.center != nil {
+            Pill(text: Text("\(conditions.coverage.sectors.count) of \(AngleCoverage.sectorCount) sides"), systemImage: "circle.dashed")
+        }
+    }
+
+    static func text(for hint: CaptureHint) -> LocalizedStringKey {
+        switch hint {
+        case .moreLight: "More light"
+        case .moveCloser: "Move closer"
+        case .moveBack: "Move back"
+        case .holdSteady: "Hold steady"
+        case .moreAngles(let missing): "Photos from \(missing) more sides"
+        }
+    }
+
+    static func symbol(for hint: CaptureHint) -> String {
+        switch hint {
+        case .moreLight: "lightbulb.max"
+        case .moveCloser: "arrow.down.right.and.arrow.up.left"
+        case .moveBack: "arrow.up.left.and.arrow.down.right"
+        case .holdSteady: "hand.raised"
+        case .moreAngles: "rotate.3d"
+        }
+    }
+}
+
+private struct Pill: View {
+    let text: Text
+    let systemImage: String
+    var prominent = false
+
+    var body: some View {
+        Label { text } icon: { Image(systemName: systemImage) }
+            .font(.footnote.weight(prominent ? .semibold : .regular))
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .glassEffect(prominent ? .regular.tint(.yellow.opacity(0.5)) : .regular, in: .capsule)
+    }
+}

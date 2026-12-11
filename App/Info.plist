@@ -32,6 +32,8 @@
 		<string>_moonraker._tcp</string>
 		<string>_http._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Forge uses the camera to photograph, measure, and scan the part you want to make. Photos and scans stay on this device and in your projects folder.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Forge talks to your printer on your local network.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

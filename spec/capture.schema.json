@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge-ios/spec/capture.schema.json",
+  "title": "Forge capture (capture.json)",
+  "description": "What one Create session gathered: the description, photos, an Object Capture image set, and every dimension with the source and tolerance of each reading (forge D-45). Lives at <project>/captures/<yyyy-MM-ddTHHmm>/capture.json (UTC). Licensed CC BY 4.0 (forge D-42).",
+  "type": "object",
+  "required": ["format", "id", "created", "description", "photos", "dimensions"],
+  "properties": {
+    "format": { "const": 1 },
+    "id": { "type": "string", "format": "uuid" },
+    "created": { "type": "string", "format": "date-time" },
+    "description": { "type": "string", "description": "The part in the person's words." },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "taken"],
+        "properties": {
+          "file": { "type": "string", "description": "Relative to the capture folder, e.g. photos/photo-001.heic." },
+          "taken": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "objectCaptureImages": { "type": "string", "description": "Object Capture images folder, relative to the capture folder." },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "readings"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "label": { "type": "string" },
+          "prompt": { "type": "string", "description": "The prompt this dimension answers, e.g. holeDiameter." },
+          "readings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "valueMM", "source", "taken"],
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "valueMM": { "type": "number", "exclusiveMinimum": 0 },
+                "source": { "enum": ["typed", "lidar", "scan", "aiInferred"] },
+                "toleranceMM": { "type": "number", "minimum": 0, "description": "Plus or minus, when the source can state it." },
+                "taken": { "type": "string", "format": "date-time" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

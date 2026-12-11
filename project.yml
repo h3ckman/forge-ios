@@ -19,6 +19,8 @@ packages:
     path: Packages/ProjectStore
   ModelViewer:
     path: Packages/ModelViewer
+  CaptureKit:
+    path: Packages/CaptureKit
   SlicerKit:
     path: ../SlicerKit      # local checkout until SlicerKit 0.1.0 is tagged (D-31); then url + version
 targets:
@@ -37,6 +39,7 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
         NSLocalNetworkUsageDescription: Forge talks to your printer on your local network.
+        NSCameraUsageDescription: Forge uses the camera to photograph, measure, and scan the part you want to make. Photos and scans stay on this device and in your projects folder.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true   # Moonraker on the LAN speaks plain http/ws (forge-pi.local, 192.168.x.x)
         NSBonjourServices: [_moonraker._tcp, _http._tcp]
@@ -48,6 +51,7 @@ targets:
       - package: ProjectFormat
       - package: ProjectStore
       - package: ModelViewer
+      - package: CaptureKit
       - package: SlicerKit
         product: GCodeKit
   ForgeTests:

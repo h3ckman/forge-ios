@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import Observation
+import ProjectFormat
+import ProjectStore
+
+/// One Create session (forge D-45): the description, photos, an Object Capture image set,
+/// and the dimensions with every reading's source. Files are staged in a temporary folder laid
+/// out like the project they'll become, then copied into the projects folder in one write
+/// (D-12). Everything stays on the device (D-24).
+@MainActor @Observable
+final class CaptureSession {
+    private(set) var record: CaptureRecord
+    /// A LiDAR measurement waiting to be named.
+    var pendingMeasurement: PendingMeasurement?
+
+    struct PendingMeasurement: Identifiable, Equatable {
+        let id = UUID()
+        var valueMM: Double
+        var toleranceMM: Double
+    }
+
+    @ObservationIgnored let staging: URL
+
+    init(record: CaptureRecord = CaptureRecord(), staging: URL? = nil) {
+        self.record = record
+        self.staging = staging ?? FileManager.default.temporaryDirectory
+            .appendingPathComponent("Captures", isDirectory: true)
+            .appendingPathComponent(record.id.uuidString, isDirectory: true)
+    }
+
+    var description: String {
+        get { record.description }
+        set { record.description = newValue }
+    }
+
+    var isEmpty: Bool { record.isEmpty }
+
+    /// Prompts for dimensions not answered yet.
+    var prompts: [DimensionPrompt] {
+        DimensionPrompt.suggested(for: record.description, answered: Set(record.dimensions.filter { !$0.readings.isEmpty }.compactMap(\.prompt)))
+    }
+
+    /// The capture's folder inside the project, e.g. `captures/2026-12-10T1532`.
+    var captureFolder: String { ProjectLayout.captureFolder(for: record.created) }
+    var stagedCaptureFolder: URL { staging.appendingPathComponent(captureFolder, isDirectory: true) }
+
+    // MARK: Dimensions
+
+    /// Adds a reading to the dimension it answers: the one with the same prompt, or the same
+    /// label (ignoring case), or a new one.
+    func add(_ reading: DimensionReading, label: String, prompt: DimensionPrompt? = nil) {
+        let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = label.isEmpty ? (prompt?.label ?? String(localized: "Measurement")) : label
+        if let index = record.dimensions.firstIndex(where: { dimension in
+            (prompt != nil && dimension.prompt == prompt?.id) || dimension.label.caseInsensitiveCompare(name) == .orderedSame
+        }) {
+            record.dimensions[index].readings.append(reading)
+        } else {
+            record.dimensions.append(PartDimension(label: name, prompt: prompt?.id, readings: [reading]))
+        }
+    }
+
+    func addTyped(_ valueMM: Double, label: String, prompt: DimensionPrompt? = nil) {
+        add(DimensionReading(valueMM: valueMM, source: .typed), label: label, prompt: prompt)
+    }
+
+    /// Names the pending LiDAR measurement and files it.
+    func commitPending(label: String, prompt: DimensionPrompt? = nil) {
+        guard let pending = pendingMeasurement else { return }
+        add(DimensionReading(valueMM: pending.valueMM, source: .lidar, toleranceMM: pending.toleranceMM), label: label, prompt: prompt)
+        pendingMeasurement = nil
+    }
+
+    func removeDimensions(at offsets: IndexSet) {
+        record.dimensions.remove(atOffsets: offsets)
+    }
+
+    func removeReading(_ readingID: UUID, from dimensionID: UUID) {
+        guard let index = record.dimensions.firstIndex(where: { $0.id == dimensionID }) else { return }
+        record.dimensions[index].readings.removeAll { $0.id == readingID }
+        if record.dimensions[index].readings.isEmpty { record.dimensions.remove(at: index) }
+    }
+
+    // MARK: Photos and Object Capture
+
+    /// Stores a photo in the staged capture folder.
+    func addPhoto(_ data: Data, taken: Date = .now) throws {
+        let file = ProjectLayout.photoFile(index: record.photos.count + 1)
+        let url = stagedCaptureFolder.appendingPathComponent(file)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url)
+        record.photos.append(CapturePhoto(file: file, taken: taken))
+    }
+
+    /// URLs of the staged photos, for thumbnails.
+    var photoURLs: [URL] { record.photos.map { stagedCaptureFolder.appendingPathComponent($0.file) } }
+
+    /// Where a guided Object Capture writes its images and checkpoint (created, empty).
+    func prepareObjectCapture() throws -> (images: URL, checkpoint: URL) {
+        let images = stagedCaptureFolder.appendingPathComponent(ProjectLayout.objectCaptureImagesFolder, isDirectory: true)
+        let checkpoint = stagedCaptureFolder.appendingPathComponent(ProjectLayout.objectCaptureCheckpointFolder, isDirectory: true)
+        let fm = FileManager.default
+        for folder in [images, checkpoint] {
+            try? fm.removeItem(at: folder)  // a cancelled earlier run in this session
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        return (images, checkpoint)
+    }
+
+    func objectCaptureFinished() {
+        record.objectCaptureImages = ProjectLayout.objectCaptureImagesFolder
+    }
+
+    // MARK: Saving
+
+    /// Writes `capture.json` and `forge.json` into the staging folder, then copies it into
+    /// `location` as a new project named from the description. Returns the project's folder.
+    func save(to location: ProjectLocation) async throws -> URL {
+        let name = ProjectLayout.projectFolderName(from: record.description)
+            ?? String(localized: "Capture \(record.created.formatted(date: .abbreviated, time: .shortened))")
+                .replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
+        let fm = FileManager.default
+        try fm.createDirectory(at: stagedCaptureFolder, withIntermediateDirectories: true)
+        try JSONEncoder.forge.encode(record).write(to: stagedCaptureFolder.appendingPathComponent(CaptureRecord.fileName))
+        let forgeFile = ForgeProjectFile(name: name, created: record.created, captures: [captureFolder])
+        try JSONEncoder.forge.encode(forgeFile).write(to: staging.appendingPathComponent(ProjectLayout.forgeFileName))
+        let project = try await ProjectWriter.createProject(named: name, from: staging, in: location)
+        try? fm.removeItem(at: staging)
+        return project
+    }
+
+    /// Throws away the staged files (after saving, or when the person starts over).
+    func discardStaging() {
+        try? FileManager.default.removeItem(at: staging)
+    }
+}

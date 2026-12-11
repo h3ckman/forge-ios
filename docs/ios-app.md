@@ -23,6 +23,7 @@ Nothing is required up front. The first screen asks what you'd like to do (Find 
 
 
 ## Create tab
+Opens to the **camera** with overlays (forge D-45; built, [`create.md`](create.md)): describe the part, prompts for the dimensions that matter, tap-to-measure with LiDAR, photos, Object Capture, import. Every dimension shows its source and confidence; Save writes a new project with `captures/<timestamp>/capture.json`. The flows below start from that view.
 
 ### Import file
 Share sheet / Files / AirDrop: STL, 3MF, OBJ, SCAD, G-code. Creates a project (or a new iteration of an existing one) in ProjectStore, then opens **Slice**.

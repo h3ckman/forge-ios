@@ -1,0 +1,41 @@
+{
+  "created" : "2026-12-10T15:32:00Z",
+  "description" : "A hook for a 25 mm rail that holds a headphone band",
+  "dimensions" : [
+    {
+      "id" : "6F1C2B0A-3D4E-4F50-8A61-72839405A6B7",
+      "label" : "Rail diameter",
+      "prompt" : "holdsWidth",
+      "readings" : [
+        {
+          "id" : "0B1C2D3E-4F50-4A61-8B72-93A4B5C6D7E8",
+          "source" : "lidar",
+          "taken" : "2026-12-10T15:33:10Z",
+          "toleranceMM" : 9,
+          "valueMM" : 27
+        },
+        {
+          "id" : "1C2D3E4F-5061-4B72-9C83-A4B5C6D7E8F9",
+          "source" : "typed",
+          "taken" : "2026-12-10T15:34:02Z",
+          "valueMM" : 25.2
+        }
+      ]
+    },
+    {
+      "id" : "7A2D3C1B-4E5F-4061-9B72-8394A5B6C7D8",
+      "label" : "Overall height",
+      "prompt" : "height",
+      "readings" : [ ]
+    }
+  ],
+  "format" : 1,
+  "id" : "5E0B1A9F-2C3D-4E4F-9A50-61728394A5B6",
+  "objectCaptureImages" : "images",
+  "photos" : [
+    {
+      "file" : "photos/photo-001.heic",
+      "taken" : "2026-12-10T15:32:40Z"
+    }
+  ]
+}
