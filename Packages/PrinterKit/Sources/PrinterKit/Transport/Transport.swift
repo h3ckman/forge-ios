@@ -13,7 +13,7 @@ public struct TransportRequest: Sendable, Equatable {
 }
 
 /// Opens message connections (WebSockets in production, a mock in tests).
-/// This is the seam that keeps `MoonrakerHost` testable without a printer.
+/// This is the seam that keeps connectors testable without a printer (the conformance kit replays recorded sessions through it).
 public protocol Transport: Sendable {
     func connect(_ request: TransportRequest) async throws -> any TransportConnection
 }
@@ -26,7 +26,7 @@ public protocol TransportConnection: Sendable {
     func close() async
 }
 
-/// A plain HTTP request; used for uploads, which Moonraker only takes over HTTP.
+/// A plain HTTP request; used for uploads and REST hosts (OctoPrint).
 public struct HTTPRequest: Sendable, Equatable {
     public var method: String
     public var url: URL
@@ -53,7 +53,7 @@ public struct HTTPResponse: Sendable, Equatable {
     }
 }
 
-/// Sends HTTP requests; the second seam, so upload tests need no network.
+/// Sends HTTP requests; the second seam, so HTTP tests need no network.
 public protocol HTTPClient: Sendable {
     func send(_ request: HTTPRequest) async throws -> HTTPResponse
 }

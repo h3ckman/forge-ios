@@ -1,0 +1,396 @@
+{
+  "connector": "octoprint",
+  "description": "OctoPrint with a Marlin printer connected and printing.",
+  "source": "Written from OctoPrint's REST and push API docs (docs.octoprint.org, master, read 2026-12-10); replace with a recording from a real OctoPrint.",
+  "socket": {
+    "on": [
+      {
+        "when": {
+          "auth": "forge:6a1f0c2e9d"
+        },
+        "push": [
+          {
+            "connected": {
+              "apikey": null,
+              "version": "1.11.2",
+              "display_version": "1.11.2",
+              "branch": null,
+              "plugin_hash": "x",
+              "config_hash": "y"
+            }
+          },
+          {
+            "history": {
+              "state": {
+                "text": "Printing",
+                "flags": {
+                  "operational": true,
+                  "printing": true,
+                  "paused": false,
+                  "pausing": false,
+                  "cancelling": false,
+                  "sdReady": true,
+                  "error": false,
+                  "ready": false,
+                  "closedOrError": false
+                }
+              },
+              "job": {
+                "file": {
+                  "name": "cube.gcode",
+                  "path": "cube.gcode",
+                  "display": "cube.gcode",
+                  "origin": "local",
+                  "size": 100000,
+                  "date": 1733700000
+                },
+                "estimatedPrintTime": 3600.0,
+                "lastPrintTime": null,
+                "filament": {
+                  "tool0": {
+                    "length": 3100.0,
+                    "volume": 7.4
+                  }
+                },
+                "user": "forge"
+              },
+              "progress": {
+                "completion": 10.0,
+                "filepos": 10000,
+                "printTime": 60.0,
+                "printTimeLeft": 1440.0,
+                "printTimeLeftOrigin": "estimate"
+              },
+              "currentZ": 0.8,
+              "offsets": {},
+              "temps": [
+                {
+                  "time": 1733799990,
+                  "tool0": {
+                    "actual": 205.0,
+                    "target": 210.0
+                  },
+                  "bed": {
+                    "actual": 59.0,
+                    "target": 60.0
+                  }
+                }
+              ],
+              "logs": [],
+              "messages": [],
+              "resends": {
+                "count": 0,
+                "transmitted": 1000,
+                "ratio": 0
+              }
+            }
+          },
+          {
+            "event": {
+              "type": "FirmwareData",
+              "payload": {
+                "name": "Marlin 2.1.2.4",
+                "data": {
+                  "FIRMWARE_NAME": "Marlin 2.1.2.4",
+                  "MACHINE_TYPE": "Ender-3 Pro"
+                }
+              }
+            }
+          },
+          {
+            "current": {
+              "state": {
+                "text": "Printing",
+                "flags": {
+                  "operational": true,
+                  "printing": true,
+                  "paused": false,
+                  "pausing": false,
+                  "cancelling": false,
+                  "sdReady": true,
+                  "error": false,
+                  "ready": false,
+                  "closedOrError": false
+                }
+              },
+              "job": {
+                "file": {
+                  "name": "cube.gcode",
+                  "path": "cube.gcode",
+                  "display": "cube.gcode",
+                  "origin": "local",
+                  "size": 100000,
+                  "date": 1733700000
+                },
+                "estimatedPrintTime": 3600.0,
+                "lastPrintTime": null,
+                "filament": {
+                  "tool0": {
+                    "length": 3100.0,
+                    "volume": 7.4
+                  }
+                },
+                "user": "forge"
+              },
+              "progress": {
+                "completion": 25.0,
+                "filepos": 25000,
+                "printTime": 160.0,
+                "printTimeLeft": 480.0,
+                "printTimeLeftOrigin": "estimate"
+              },
+              "currentZ": 0.8,
+              "offsets": {},
+              "temps": [
+                {
+                  "time": 1733800000,
+                  "tool0": {
+                    "actual": 210.4,
+                    "target": 210.0
+                  },
+                  "bed": {
+                    "actual": 60.1,
+                    "target": 60.0
+                  }
+                }
+              ],
+              "logs": [
+                "Send: N100 G1 X101.5 Y109 E1210*33",
+                "Recv: ok"
+              ],
+              "messages": [],
+              "resends": {
+                "count": 0,
+                "transmitted": 1000,
+                "ratio": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "http": [
+    {
+      "method": "GET",
+      "path": "/api/version",
+      "status": 200,
+      "body": {
+        "api": "0.1",
+        "server": "1.11.2",
+        "text": "OctoPrint 1.11.2"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/connection",
+      "status": 200,
+      "body": {
+        "current": {
+          "state": "Printing",
+          "port": "/dev/ttyUSB0",
+          "baudrate": 115200,
+          "printerProfile": "_default"
+        },
+        "options": {
+          "ports": [
+            "/dev/ttyUSB0"
+          ],
+          "baudrates": [
+            115200
+          ],
+          "printerProfiles": [
+            {
+              "id": "_default",
+              "name": "Creality Ender-3 Pro"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/login",
+      "status": 200,
+      "body": {
+        "_is_external_client": false,
+        "active": true,
+        "admin": true,
+        "apikey": null,
+        "groups": [
+          "admins",
+          "users"
+        ],
+        "name": "forge",
+        "session": "6a1f0c2e9d",
+        "user": true,
+        "permissions": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/local",
+      "status": 201,
+      "body": {
+        "done": true,
+        "files": {
+          "local": {
+            "name": "conformance.gcode",
+            "origin": "local",
+            "path": "conformance.gcode",
+            "refs": {
+              "resource": "http://octopi.local/api/files/local/conformance.gcode",
+              "download": "http://octopi.local/downloads/files/local/conformance.gcode"
+            }
+          }
+        },
+        "effectivePrint": false,
+        "effectiveSelect": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/local?recursive=true",
+      "status": 200,
+      "body": {
+        "files": [
+          {
+            "name": "cube.gcode",
+            "path": "cube.gcode",
+            "display": "cube.gcode",
+            "type": "machinecode",
+            "typePath": [
+              "machinecode",
+              "gcode"
+            ],
+            "origin": "local",
+            "size": 100000,
+            "date": 1733700000,
+            "prints": {
+              "success": 2,
+              "failure": 1,
+              "last": {
+                "date": 1733790000.0,
+                "success": true,
+                "printTime": 3550.2
+              }
+            }
+          },
+          {
+            "name": "parts",
+            "path": "parts",
+            "type": "folder",
+            "typePath": [
+              "folder"
+            ],
+            "origin": "local",
+            "children": [
+              {
+                "name": "bracket.gcode",
+                "path": "parts/bracket.gcode",
+                "display": "bracket.gcode",
+                "type": "machinecode",
+                "typePath": [
+                  "machinecode",
+                  "gcode"
+                ],
+                "origin": "local",
+                "size": 2500000,
+                "date": 1733600000
+              }
+            ]
+          }
+        ],
+        "free": 12000000000,
+        "total": 30000000000
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/local/*",
+      "status": 204
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/files/local/*",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "path": "/api/job",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "path": "/api/printer/*",
+      "status": 204
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings",
+      "status": 200,
+      "body": {
+        "webcam": {
+          "webcamEnabled": true,
+          "streamUrl": "/webcam/?action=stream",
+          "snapshotUrl": "http://127.0.0.1:8080/?action=snapshot",
+          "flipH": false,
+          "flipV": true,
+          "rotate90": false,
+          "streamRatio": "16:9"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "identity": {
+      "connector": "octoprint",
+      "host": "OctoPrint 1.11.2",
+      "firmware": "Marlin 2.1.2.4",
+      "printerModel": "Creality Ender-3 Pro"
+    },
+    "capabilities": [
+      "fileUploading",
+      "jobControlling",
+      "temperatureControlling",
+      "motionControlling",
+      "gcodeConsole",
+      "webcams",
+      "jobHistory"
+    ],
+    "notAdopted": [
+      "emergencyStopping",
+      "macroRunning"
+    ],
+    "snapshot": {
+      "firmware": "ready",
+      "progress": 0.25,
+      "job": {
+        "state": "printing",
+        "file": "cube.gcode",
+        "timeLeft": 480
+      },
+      "heaters": [
+        {
+          "id": "tool0",
+          "role": "nozzle0",
+          "actual": 210.4,
+          "target": 210
+        },
+        {
+          "id": "bed",
+          "role": "bed",
+          "actual": 60.1,
+          "target": 60
+        }
+      ],
+      "heaterOrder": [
+        "tool0",
+        "bed"
+      ]
+    },
+    "upload": {
+      "path": "conformance.gcode"
+    }
+  }
+}

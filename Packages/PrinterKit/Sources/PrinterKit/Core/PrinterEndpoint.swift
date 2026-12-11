@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 
-/// Where a Moonraker instance lives, from whatever URL the person typed:
-/// `forge-pi.local`, `http://forge-pi.local:7125`, `ws://forge-pi.local/websocket`,
-/// `https://forge-pi.example.ts.net`. The WebSocket and HTTP URLs are derived
-/// from one base, so uploads go to the same host the socket talks to.
-public struct MoonrakerEndpoint: Sendable, Equatable {
+/// Where a printer host lives, from whatever the person typed: `forge-pi.local`,
+/// `http://forge-pi.local:7125`, `ws://forge-pi.local/websocket`,
+/// `https://octopi.example.ts.net`. The WebSocket and HTTP URLs are derived from one
+/// base, so uploads go to the same host the socket talks to.
+public struct PrinterEndpoint: Sendable, Equatable {
     /// The HTTP(S) base, without a trailing slash: `http://forge-pi.local:7125`.
     public let baseURL: URL
+
+    /// Socket paths people paste along with the host; they're dropped from the base.
+    static let socketSuffixes = ["/sockjs/websocket", "/sockjs", "/websocket"]
 
     public init(_ string: String) throws {
         var text = string.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -30,7 +33,10 @@ public struct MoonrakerEndpoint: Sendable, Equatable {
 
         var path = components.path
         while path.hasSuffix("/") { path.removeLast() }
-        if path.hasSuffix("/websocket") { path.removeLast("/websocket".count) }
+        for suffix in Self.socketSuffixes where path.hasSuffix(suffix) {
+            path.removeLast(suffix.count)
+            break
+        }
         components.path = path
         components.query = nil
         components.fragment = nil
@@ -38,18 +44,25 @@ public struct MoonrakerEndpoint: Sendable, Equatable {
         self.baseURL = base
     }
 
-    /// `ws(s)://host[:port][/prefix]/websocket`.
-    public var webSocketURL: URL {
+    /// `ws(s)://host[:port][/prefix]<path>`, e.g. `path: "/websocket"`.
+    public func webSocketURL(path: String) -> URL {
         var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
         components.scheme = components.scheme == "https" ? "wss" : "ws"
-        components.path += "/websocket"
+        components.path += path.hasPrefix("/") ? path : "/" + path
         return components.url!
     }
 
-    /// An HTTP endpoint under the base, e.g. `/server/files/upload`.
+    /// An HTTP endpoint under the base, e.g. `/server/files/upload`. The path is
+    /// taken as already percent-encoded (`encodePathSegments`), and a query
+    /// (`"?recursive=true"`) may follow it.
     public func httpURL(path: String) -> URL {
         var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
-        components.path += path.hasPrefix("/") ? path : "/" + path
+        var path = path.hasPrefix("/") ? path : "/" + path
+        if let mark = path.firstIndex(of: "?") {
+            components.percentEncodedQuery = String(path[path.index(after: mark)...])
+            path = String(path[..<mark])
+        }
+        components.percentEncodedPath += path
         return components.url!
     }
 }
