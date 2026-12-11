@@ -161,3 +161,35 @@ private func fixtures() throws -> GuideContent {
         }
     }
 }
+
+/// Every bundled help page opens to something: a title from its heading and at least one
+/// block of text under it (forge-ios#61, pages opened blank from Settings › Help).
+@Test(arguments: GuideContent.bundled().helpPages.values.sorted { $0.id < $1.id }.map(\.id))
+func everyBundledHelpPageHasATitleAndText(_ id: String) throws {
+    let page = try #require(GuideContent.bundled().helpPages[id])
+    #expect(page.title != page.id, "\(id) has no # heading")
+    #expect(!page.title.isEmpty)
+    let blocks = HelpView.blocks(page.markdown)
+    #expect(!blocks.isEmpty, "\(id) renders no text")
+    #expect(blocks.contains { if case .paragraph = $0 { true } else { false } }, "\(id) has no paragraph")
+}
+
+/// Every help topic the content links to, from a tip, a walkthrough step or a page's
+/// `forge-help://` link, is a bundled page.
+@Test func everyBundledHelpLinkResolves() {
+    let content = GuideContent.bundled()
+    #expect(content.helpPages.count >= 9)
+    let fromEntries = content.entries.values.flatMap { [$0.help] + $0.actions.map(\.help) + $0.steps.map(\.help) }.compactMap { $0 }
+    let fromPages = content.helpPages.values.flatMap(\.links)
+    #expect(!fromEntries.isEmpty && !fromPages.isEmpty)
+    for topic in fromEntries + fromPages {
+        #expect(content.helpPages[topic] != nil, "no help page \(topic)")
+    }
+}
+
+@Test func pageLinksAreFoundAndCheckedAsProblems() {
+    let page = HelpPage(id: "a", markdown: "# A\nSee [b](forge-help://b) and [gone](forge-help://gone).")
+    #expect(page.links == ["b", "gone"])
+    let problems = GuideContent(helpPages: [page, HelpPage(id: "b", markdown: "# B\nText.")]).problems()
+    #expect(problems == ["help page a links to help page gone, which doesn't exist"])
+}
