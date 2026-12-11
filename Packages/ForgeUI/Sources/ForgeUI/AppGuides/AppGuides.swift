@@ -111,6 +111,12 @@ public final class AppGuides {
 
     public func helpPage(_ id: String) -> HelpPage? { content.helpPages[id] }
 
+    /// Closes a tip for good because the person did what it describes (orbited the plate,
+    /// opened the preview): a tip that has been acted on never comes back.
+    public func acted(on id: String) {
+        tip(id)?.invalidate(reason: .actionPerformed)
+    }
+
     private func save() {
         if let data = try? JSONEncoder().encode(signals) { defaults.set(data, forKey: Self.signalsKey) }
         refresh()
@@ -128,10 +134,11 @@ public extension EnvironmentValues {
 }
 
 public extension View {
-    /// Forge's look for TipKit's tips: the surface color, the card radius, accent symbols
-    /// and buttons. Apply once at the root.
+    /// Forge's look for TipKit's tips: compact rows on the surface color, the card radius,
+    /// accent symbols and buttons. Apply once at the root.
     func forgeTipStyle() -> some View {
-        tipBackground(Tokens.Color.surface)
+        tipViewStyle(CompactTipViewStyle())
+            .tipBackground(Tokens.Color.surface)
             .tipCornerRadius(Tokens.Radius.l)
             .tipImageStyle(Tokens.Color.accent)
     }

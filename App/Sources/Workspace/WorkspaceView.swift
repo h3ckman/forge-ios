@@ -55,6 +55,19 @@ struct WorkspaceView: View {
             .onChange(of: model.slicedRevision) { _, revision in
                 if revision != nil { guides?.donate("slice.finished") }
             }
+            // A tip ends once the person has done what it explains.
+            .onChange(of: model.editor.cameraIsHome) { _, home in
+                if !home { guides?.acted(on: "workspace.gestures") }
+            }
+            .onChange(of: model.editor.selection) { _, selection in
+                if selection != nil { guides?.acted(on: "workspace.gestures") }
+            }
+            .onChange(of: model.mode) { _, mode in
+                if mode == .preview { guides?.acted(on: "workspace.firstSlice") }
+            }
+            .onChange(of: model.showingHandOff) { _, showing in
+                if showing { guides?.acted(on: "workspace.firstSlice") }
+            }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
                 // Decide the columns in the same update that first builds the split view, so it
                 // starts with the navigator shown or hidden rather than changing afterwards.
@@ -169,8 +182,9 @@ struct WorkspaceView: View {
         .overlay(alignment: .top) {
             if !model.editor.plate.objects.isEmpty {
                 GuideTipView("workspace.gestures")
-                    .frame(maxWidth: 480)
-                    .padding(Tokens.Spacing.l)
+                    .frame(maxWidth: 420)
+                    .padding(.horizontal, Tokens.Spacing.l)
+                    .padding(.top, Tokens.Spacing.s)
             }
         }
         .overlay(alignment: .bottom) {

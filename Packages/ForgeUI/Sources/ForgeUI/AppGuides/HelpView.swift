@@ -13,6 +13,11 @@ public struct HelpView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                // The title as the page's first heading, so a long one wraps instead of being
+                // cut off in the bar; the bar shows it small.
+                Text(page.title)
+                    .font(.largeTitle.bold())
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(Array(Self.blocks(page.markdown).enumerated()), id: \.offset) { _, block in
                     view(for: block)
                 }
@@ -22,6 +27,9 @@ public struct HelpView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(page.title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
         .environment(\.openURL, OpenURLAction { url in
             guard url.scheme == "forge-help" else { return .systemAction }
             if let topic = url.host(), let page = guides?.helpPage(topic) { linked = page }

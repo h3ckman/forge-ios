@@ -3,6 +3,7 @@ import SwiftUI
 import TipKit
 import Testing
 import UIKit
+import ForgeLocalModel
 import ForgeUI
 import ProjectFormat
 @testable import Forge
@@ -183,5 +184,50 @@ private struct SpotlightStage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.systemBackground))
         .guideSpotlightHost()
+    }
+}
+
+/// Discover's and Search's empty states and a licence page, at both widths (forge-ios#61).
+/// References are `Snapshots/discover-*.png`, `search-*.png` and `licence-*.png`.
+@Suite("Empty states and licences", .serialized) @MainActor struct EmptyStateSnapshotTests {
+    nonisolated static let widths: [(String, CGSize, Bool)] = [("compact", CGSize(width: 393, height: 852), false),
+                                                   ("expanded", CGSize(width: 1180, height: 820), true)]
+
+    @Test(arguments: widths)
+    func discover(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
+        let view = NavigationStack { DiscoverView().navigationTitle("Discover") }.environment(\.appGuides, testGuides())
+        let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "discover-\(name)")
+    }
+
+    /// Before anything is typed, Search lists help topics rather than "No Results".
+    @Test(arguments: widths)
+    func searchBeforeAQuery(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
+        let view = NavigationStack { SearchView().navigationTitle("Search") }.environment(\.appGuides, testGuides())
+        let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "search-\(name)")
+    }
+
+    @Test func qwenLicence() async throws {
+        let notice = try #require(ThirdPartyNotice.localModel.first { $0.licence == "Apache-2.0" })
+        let view = NavigationStack { LicenceTextView(notice: notice) }
+        let image = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "licence-qwen-compact")
+    }
+}
+
+@Suite("Licence text") struct LicenceTextTests {
+    /// Hard-wrapped lines join into paragraphs, with Windows or Unix line endings.
+    @Test(arguments: ["\n", "\r\n"])
+    func reflowsHardWrappedLines(_ newline: String) {
+        let text = ["   Apache License", "   Version 2.0", "", "      \"License\" shall mean the terms",
+                    "      and conditions.", "", ""].joined(separator: newline)
+        #expect(LicenceTextView.paragraphs(text) == ["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."])
+    }
+
+    @Test func everyShippedLicenceHasText() {
+        for notice in ThirdPartyNotice.localModel {
+            #expect(LicenceTextView.paragraphs(notice.text).count > 1, "\(notice.name)")
+        }
     }
 }
