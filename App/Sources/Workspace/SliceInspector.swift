@@ -38,9 +38,10 @@ struct SliceSection: View {
                 }
                 .accessibilityElement(children: .combine)
                 if model.hasGCode {
-                    GuideTipView("workspace.firstSlice")
                     if nextStepsLead { sliceButton } else { nextSteps }
                     savedNote
+                    // Under the buttons it explains, so they stay where the slice put them.
+                    GuideTipView("workspace.firstSlice")
                 }
             }
             if case .failed(let message, let advice) = model.slice {

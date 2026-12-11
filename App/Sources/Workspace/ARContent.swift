@@ -4,12 +4,13 @@ import ModelViewer
 
 /// What "View in AR" shows: the selected object as placed on the plate (rotation and scale
 /// applied), or the whole plate, reduced to a triangle count that stays smooth in AR.
-struct ARContent: Identifiable {
-    let id = UUID()
+struct ARContent {
     let name: String
     let mesh: TriangleMesh
 
     static let maxTriangles = 300_000
+    /// Where the file handed to AR Quick Look is written; emptied before each one.
+    static let folder = URL.temporaryDirectory.appending(path: "AR", directoryHint: .isDirectory)
 
     @MainActor init?(editor: PlateEditor, plateName: String) {
         let objects = editor.selectedObject.map { [$0] } ?? editor.plate.objects
@@ -22,7 +23,21 @@ struct ARContent: Identifiable {
 }
 
 extension WorkspaceModel {
+    /// Writes the model as a life-size USDZ and opens it in AR Quick Look (`arFile`).
     func showAR() {
-        arContent = ARContent(editor: editor, plateName: title)
+        guard !isPreparingAR, let content = ARContent(editor: editor, plateName: title) else { return }
+        isPreparingAR = true
+        let (mesh, name, folder) = (content.mesh, content.name, ARContent.folder)
+        Task {
+            defer { isPreparingAR = false }
+            do {
+                arFile = try await Task.detached(priority: .userInitiated) {
+                    try? FileManager.default.removeItem(at: folder)
+                    return try ARModelFile.write(mesh, name: name, in: folder)
+                }.value
+            } catch {
+                arError = error.localizedDescription
+            }
+        }
     }
 }

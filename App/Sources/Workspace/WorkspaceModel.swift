@@ -87,8 +87,12 @@ final class WorkspaceModel {
     private(set) var isImporting = false
     /// The Files picker is open.
     var showingImporter = false
-    /// What "View in AR" shows while it's open.
-    var arContent: ARContent?
+    /// The file AR Quick Look shows while it's open (`showAR()`).
+    var arFile: URL?
+    /// "View in AR" is writing the model's file for AR Quick Look.
+    var isPreparingAR = false
+    /// Why the model couldn't be prepared for AR.
+    var arError: String?
     /// The inspector's pages, kept here so every layout shows the same one.
     var inspectorPath: [InspectorPage] = [] {
         didSet { if case .object(let id)? = inspectorPath.last, editor.selection != id { editor.selection = id } }

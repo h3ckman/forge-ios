@@ -58,6 +58,19 @@ struct WorkspaceView: View {
             .onChange(of: model.slicedRevision) { _, revision in
                 if revision != nil { guides?.donate("slice.finished") }
             }
+            // A tip ends once the person has done what it explains.
+            .onChange(of: model.editor.cameraIsHome) { _, home in
+                if !home { guides?.acted(on: "workspace.gestures") }
+            }
+            .onChange(of: model.editor.selection) { _, selection in
+                if selection != nil { guides?.acted(on: "workspace.gestures") }
+            }
+            .onChange(of: model.mode) { _, mode in
+                if mode == .preview { guides?.acted(on: "workspace.firstSlice") }
+            }
+            .onChange(of: model.inspectorPath) { _, path in
+                if path.contains(.handOff) { guides?.acted(on: "workspace.firstSlice") }
+            }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
                 // Decide the columns in the same update that first builds the split view, so it
                 // starts with the navigator shown or hidden rather than changing afterwards.
@@ -183,8 +196,9 @@ struct WorkspaceView: View {
         .overlay(alignment: .top) {
             if !model.editor.plate.objects.isEmpty {
                 GuideTipView("workspace.gestures")
-                    .frame(maxWidth: 480)
-                    .padding(Tokens.Spacing.l)
+                    .frame(maxWidth: 420)
+                    .padding(.horizontal, Tokens.Spacing.l)
+                    .padding(.top, Tokens.Spacing.s)
             }
         }
         .overlay(alignment: .bottom) {
@@ -271,7 +285,7 @@ extension WorkspaceView {
             .disabled(!model.editor.canRedo)
         Button("Add Model", systemImage: "plus") { model.showingImporter = true }
         Button("View in AR", systemImage: "arkit") { model.showAR() }
-            .disabled(model.editor.plate.objects.isEmpty)
+            .disabled(model.editor.plate.objects.isEmpty || model.isPreparingAR)
             .accessibilityHint("Shows the selected model, or the whole plate, life size through the camera.")
     }
 }
@@ -294,8 +308,12 @@ private extension View {
     /// The Files picker for models and View in AR, attached to whichever view is on top (the
     /// inspector sheet, when there is one).
     func workspaceSheets(_ model: WorkspaceModel) -> some View {
-        fullScreenCover(item: Binding(get: { model.arContent }, set: { model.arContent = $0 })) { content in
-            ModelARView(mesh: content.mesh, name: content.name)
+        arQuickLook(Binding(get: { model.arFile }, set: { model.arFile = $0 }))
+        .alert("This model couldn't be shown in AR", isPresented: Binding(
+            get: { model.arError != nil }, set: { if !$0 { model.arError = nil } })) {
+            Button("OK") { model.arError = nil }
+        } message: {
+            Text(model.arError ?? "")
         }
         .fileImporter(isPresented: Binding(get: { model.showingImporter }, set: { model.showingImporter = $0 }),
                      allowedContentTypes: WorkspaceModel.importTypes, allowsMultipleSelection: true) { result in
