@@ -2,6 +2,7 @@
 import Foundation
 import Observation
 import RealityKit
+import os
 
 /// Turns a folder of capture images into a model on this device with Apple's
 /// `PhotogrammetrySession` (forge `docs/scanning.md`, D-08). iPhone and iPad reconstruct at
@@ -17,21 +18,15 @@ public final class Reconstruction {
         case idle
         case running(fraction: Double, stage: Stage?, remaining: TimeInterval?)
         case finished(URL)
-        case failed(String)
+        case failed(ReconstructionFailure)
         case cancelled
-    }
-
-    public enum Failure: Error, LocalizedError {
-        case unsupported
-
-        public var errorDescription: String? {
-            "This device can’t build models from photos. Ask your Mac to do it instead."
-        }
     }
 
     public private(set) var state: State = .idle
     /// Images the session couldn't use, for a note after it finishes.
     public private(set) var skippedImages = 0
+
+    static let log = Logger(subsystem: "app.forge.CaptureKit", category: "Reconstruction")
 
     @ObservationIgnored private var session: PhotogrammetrySession?
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -48,20 +43,42 @@ public final class Reconstruction {
         #endif
     }
 
+    /// The longest image side this device reconstructs from, in pixels; nil where it can't
+    /// reconstruct. Imported photos are scaled to fit (`PhotoPreparation`).
+    public static var maximumImageDimension: Int? {
+        isSupported ? PhotogrammetrySession.limits.maximumInputImageDimension : nil
+    }
+
+    /// The most images this device reconstructs from; nil where it can't reconstruct.
+    public static var maximumImageCount: Int? {
+        isSupported ? PhotogrammetrySession.limits.maximumNumberOfInputImages : nil
+    }
+
     /// Starts reconstructing `images` into a USDZ at `output`, reusing Object Capture's
     /// `checkpoint` when there is one.
     public func start(images: URL, checkpoint: URL?, output: URL) throws {
-        guard Self.isSupported else { throw Failure.unsupported }
+        guard Self.isSupported else { throw ReconstructionFailure.unsupported }
         cancel()
         var configuration = PhotogrammetrySession.Configuration()
         if let checkpoint { configuration.checkpointDirectory = checkpoint }
         configuration.isObjectMaskingEnabled = true
-        let session = try PhotogrammetrySession(input: images, configuration: configuration)
+        let session: PhotogrammetrySession
+        do {
+            session = try PhotogrammetrySession(input: images, configuration: configuration)
+        } catch {
+            throw Self.failure(error)
+        }
         self.session = session
         skippedImages = 0
         state = .running(fraction: 0, stage: .preparing, remaining: nil)
         try FileManager.default.createDirectory(at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try session.process(requests: [.modelFile(url: output, detail: .reduced)])
+        do {
+            try session.process(requests: [.modelFile(url: output, detail: .reduced)])
+        } catch {
+            state = .idle
+            self.session = nil
+            throw Self.failure(error)
+        }
         task = Task { [weak self] in
             do {
                 for try await event in session.outputs {
@@ -69,7 +86,7 @@ public final class Reconstruction {
                     self.handle(event, output: output)
                 }
             } catch {
-                self?.state = .failed(error.localizedDescription)
+                self?.state = .failed(Self.failure(error))
             }
         }
     }
@@ -86,7 +103,17 @@ public final class Reconstruction {
     /// the images carry gravity, as Object Capture's and most phone photos do). Feeds
     /// `PhotoCoverage`. Much faster than building a model; still seconds to a minute.
     public static func cameraPositions(images: URL) async throws -> [SIMD3<Double>] {
-        guard isSupported else { throw Failure.unsupported }
+        guard isSupported else { throw ReconstructionFailure.unsupported }
+        do {
+            return try await poses(images: images)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw failure(error)
+        }
+    }
+
+    private static func poses(images: URL) async throws -> [SIMD3<Double>] {
         let session = try PhotogrammetrySession(input: images, configuration: PhotogrammetrySession.Configuration())
         try session.process(requests: [.poses])
         for try await event in session.outputs {
@@ -98,6 +125,8 @@ public final class Reconstruction {
                 }
             case .requestError(_, let error):
                 throw error
+            case .invalidSample(let id, let reason):
+                log.notice("Poses: sample \(id) unusable: \(reason, privacy: .public)")
             case .processingCancelled:
                 throw CancellationError()
             default:
@@ -120,10 +149,13 @@ public final class Reconstruction {
         case .requestComplete(_, .modelFile(let url)):
             state = .finished(url)
         case .requestError(_, let error):
-            state = .failed(error.localizedDescription)
+            state = .failed(Self.failure(error))
         case .processingCancelled:
             state = .cancelled
-        case .invalidSample, .skippedSample:
+        case .invalidSample(let id, let reason):
+            skippedImages += 1
+            Self.log.notice("Sample \(id) unusable: \(reason, privacy: .public)")
+        case .skippedSample:
             skippedImages += 1
         case .processingComplete:
             if case .running = state { state = .finished(output) }
@@ -131,6 +163,21 @@ public final class Reconstruction {
         default:
             break
         }
+    }
+
+    /// Classifies a session error and logs the raw one, which the app never shows.
+    static func failure(_ error: any Error) -> ReconstructionFailure {
+        let ns = error as NSError
+        log.error("PhotogrammetrySession failed: \(ns.domain, privacy: .public) \(ns.code) \(String(describing: error), privacy: .public)")
+        if let error = error as? PhotogrammetrySession.Error {
+            switch error {
+            case .invalidImages: return .unreadableImages
+            case .invalidOutput: return .couldNotWrite
+            case .insufficientStorage(let bytes): return .outOfSpace(requiredBytes: bytes)
+            @unknown default: return .other
+            }
+        }
+        return ReconstructionFailure(error)
     }
 
     private static func stage(_ s: PhotogrammetrySession.Output.ProcessingStage) -> Stage {
