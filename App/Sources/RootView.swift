@@ -46,7 +46,7 @@ struct RootView: View {
 
     /// What the guides' facts mirror; any change updates them.
     private var settingsState: [String] {
-        [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true)" } ?? "",
+        [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true) \($0.localStore.state == .ready)" } ?? "",
          PrinterLibrary.shared.selected?.id.uuidString ?? "", ProjectsStore.shared.usesChosenFolder.description,
          guides?.showsTips.description ?? ""]
     }

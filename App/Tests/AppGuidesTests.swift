@@ -96,7 +96,9 @@ import ProjectFormat
     @Test(arguments: [(1, "ai"), (2, "printer"), (3, "projects"), (4, "tips"), (5, "end")])
     func steps(_ step: Int, _ name: String) async throws {
         let guides = testGuides()
-        guides.set("setup.ai", to: .string("device"))
+        guides.set("ai.forgeModel.offered", to: true)
+        guides.set("ai.forgeModel.downloadSize", to: .string("One 1.3 GB download, over Wi-Fi"))
+        guides.set("setup.ai", to: .string("forgeModel"))
         guides.set("setup.printer", to: .string("exportOnly"))
         guides.set("setup.projects", to: .string("thisDevice"))
         guides.set("setup.tips", to: .string("on"))

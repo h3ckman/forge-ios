@@ -36,9 +36,17 @@ enum ForgeGuides {
                         projects: ProjectsStore = .shared) {
         guides.performAction = { name in
             switch name {
+            case Action.useForgeModel:
+                // Automatic prefers Forge's model and uses the device's while it downloads (D-51).
+                guard ai.forgeModelFits else { return false }
+                ai.choice = .automatic
+                switch ai.localStore.state {
+                case .notDownloaded, .failed: ai.localStore.download()
+                default: break
+                }
             case Action.useDeviceModel:
                 guard ai.onDevice?.isAvailable == true else { return false }
-                ai.choice = .onDevice
+                ai.choice = .appleOnDevice
             case Action.aiOff:
                 ai.choice = .off
             case Action.exportOnly:
@@ -46,8 +54,6 @@ enum ForgeGuides {
             case Action.useThisDevicesFolder:
                 await projects.useThisDevice()
             default:
-                // ai.useForgeModel needs ForgeLocalModel (forge-ios#42); the content offers it
-                // only when the app sets ai.forgeModel.offered.
                 return false
             }
             return true
@@ -75,9 +81,17 @@ enum ForgeGuides {
         guides.set("setup.tips", to: .string(guides.showsTips ? "on" : "off"))
         if let ai {
             let deviceModel = ai.onDevice?.isAvailable == true
+            let forgeModel = ai.forgeModelFits
             guides.set("ai.deviceModel.available", to: deviceModel)
+            guides.set("ai.forgeModel.offered", to: forgeModel)
+            guides.set("ai.forgeModel.downloadSize", to: .string(ai.localStore.state == .ready
+                ? String(localized: "Downloaded")
+                : ai.localStore.allowsCellular
+                    ? String(localized: "One \(ai.forgeModelDownloadSize) download")
+                    : String(localized: "One \(ai.forgeModelDownloadSize) download, over Wi-Fi")))
             switch ai.choice {
-            case .onDevice where deviceModel: guides.set("setup.ai", to: .string("device"))
+            case .automatic where forgeModel, .forgeOnDevice: guides.set("setup.ai", to: .string("forgeModel"))
+            case .automatic where deviceModel, .appleOnDevice where deviceModel: guides.set("setup.ai", to: .string("device"))
             case .off: guides.set("setup.ai", to: .string("none"))
             default: break
             }

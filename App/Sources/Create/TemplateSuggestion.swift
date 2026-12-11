@@ -258,7 +258,7 @@ struct AILabel: View {
         Label {
             Text(provider.leavesDevice
                  ? "Suggested by AI: \(provider.name)\(provider.model.map { " (\($0))" } ?? ""), sent from this device to its provider."
-                 : "Suggested by AI: \(provider.name). Nothing left this device.")
+                 : "Suggested by AI: \(provider.name)\(provider.model.map { " (\($0))" } ?? ""). Nothing left this device.")
         } icon: {
             Image(systemName: "sparkles")
         }
