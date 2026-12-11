@@ -7,6 +7,7 @@ struct RootView: View {
     enum Section: Hashable { case discover, create, projects, printer, search }
     @State private var selection: Section = .discover
     @State private var showingSettings = false
+    @State private var workspace: WorkspaceSession?
 
     var body: some View {
         TabView(selection: $selection) {
@@ -28,6 +29,10 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .sheet(isPresented: $showingSettings) { SettingsView() }
+        .fullScreenCover(item: $workspace) { session in
+            WorkspaceView(model: session.model)
+        }
+        .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
     }
 }
 

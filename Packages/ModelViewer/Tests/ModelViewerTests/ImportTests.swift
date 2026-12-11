@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import Testing
+import simd
+@testable import ModelViewer
+
+private func fixture(_ name: String) throws -> URL {
+    try #require(Bundle.module.url(forResource: name, withExtension: nil, subdirectory: "Fixtures"))
+}
+
+private func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ tol: Double = 1e-4) -> Bool {
+    simd_distance(a, b) < tol
+}
+
+@Suite("Import") struct ImportTests {
+    @Test func binarySTLWithSolidHeader() throws {
+        let objects = try MeshImport.read(contentsOf: try fixture("tetra-binary.stl"))
+        #expect(objects.count == 1)
+        #expect(objects[0].name == "tetra-binary")
+        #expect(objects[0].mesh.triangleCount == 4)
+        #expect(close(objects[0].mesh.bounds.size, [10, 10, 10]))
+        #expect(close(objects[0].mesh.bounds.center, .zero))  // centered on import
+        #expect(objects[0].placement == nil)
+    }
+
+    @Test func asciiSTL() throws {
+        let objects = try MeshImport.read(contentsOf: try fixture("tetra-ascii.stl"))
+        #expect(objects[0].mesh.triangleCount == 4)
+        #expect(close(objects[0].mesh.bounds.size, [10, 10, 10]))
+    }
+
+    @Test func objWithQuadAndNegativeIndices() throws {
+        let objects = try MeshImport.read(contentsOf: try fixture("quad-pyramid.obj"))
+        #expect(objects[0].mesh.triangleCount == 6)
+        #expect(close(objects[0].mesh.bounds.size, [20, 20, 15]))
+    }
+
+    @Test func threeMFBuildItemsKeepPlacementAndScale() throws {
+        let objects = try MeshImport.read(contentsOf: try fixture("two-cubes.3mf"))
+        #expect(objects.count == 2)
+        #expect(objects.map(\.name) == ["Cube", "Cube"])
+        #expect(close(objects[0].mesh.bounds.size, [10, 10, 10]))
+        #expect(close(try #require(objects[0].placement), [55, 65, 5]))
+        #expect(close(objects[1].mesh.bounds.size, [20, 10, 10]))  // item transform scales X by 2
+        #expect(close(try #require(objects[1].placement), [160, 65, 5]))
+    }
+
+    @Test func threeMFUnits() throws {
+        let objects = try MeshImport.read(contentsOf: try fixture("inch-cube.3mf"))
+        #expect(close(objects[0].mesh.bounds.size, SIMD3(repeating: 25.4), 1e-3))
+    }
+
+    @Test func threeMFProductionExtensionComponents() throws {
+        let objects = try MeshImport.read(contentsOf: try fixture("production.3mf"))
+        #expect(objects.count == 1)
+        #expect(objects[0].name == "Bracket")
+        #expect(close(objects[0].mesh.bounds.size, [10, 10, 30]))
+        #expect(close(try #require(objects[0].placement), [122.5, 122.5, 15]))
+    }
+
+    @Test func rejectsUnknownAndEmpty() {
+        #expect(throws: MeshImportError.unsupportedFormat("step")) {
+            try MeshImport.read(Data(), fileExtension: "step", name: "x")
+        }
+        #expect(throws: MeshImportError.self) {
+            try MeshImport.read(Data("solid x\nendsolid x\n".utf8), fileExtension: "stl", name: "x")
+        }
+        #expect(throws: MeshImportError.self) {
+            try MeshImport.read(Data("not a zip".utf8), fileExtension: "3mf", name: "x")
+        }
+    }
+
+    @Test func threeMFTransformIsRowVector() throws {
+        let m = try #require(ModelPart.transform("1 0 0 0 1 0 0 0 1 7 8 9"))
+        let p = m * SIMD4<Double>(1, 2, 3, 1)
+        #expect(p == SIMD4(8, 10, 12, 1))
+    }
+}
