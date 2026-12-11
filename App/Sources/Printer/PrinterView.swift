@@ -11,7 +11,7 @@ import PrinterKit
 /// (forge D-39), down to export only, which works with no printer set up at all.
 struct PrinterView: View {
     var library: PrinterLibrary = .shared
-    @State private var store = PrinterStore()
+    @Environment(PrinterStore.self) private var store
 
     var body: some View {
         // No saved printer means export only: G-code can still go to Files, an SD card, or

@@ -1,0 +1,54 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Bed": {
+      "comment": "Live Activity: bed temperature",
+      "extractionState": "manual"
+    },
+    "Cancelled": {
+      "comment": "Live Activity: printer state",
+      "extractionState": "manual"
+    },
+    "Done %@": {
+      "comment": "Live Activity: the printer's estimated end time",
+      "extractionState": "manual"
+    },
+    "Done about %@": {
+      "comment": "Live Activity: estimated end time, from file progress",
+      "extractionState": "manual"
+    },
+    "Finished": {
+      "comment": "Live Activity: printer state",
+      "extractionState": "manual"
+    },
+    "Layer %lld": {
+      "comment": "Live Activity: current layer",
+      "extractionState": "manual"
+    },
+    "Layer %lld of %lld": {
+      "comment": "Live Activity: current layer and the total",
+      "extractionState": "manual"
+    },
+    "Not connected": {
+      "comment": "Live Activity: printer state",
+      "extractionState": "manual"
+    },
+    "Nozzle": {
+      "comment": "Live Activity: nozzle temperature",
+      "extractionState": "manual"
+    },
+    "Paused": {
+      "comment": "Live Activity: printer state",
+      "extractionState": "manual"
+    },
+    "Printing": {
+      "comment": "Live Activity: printer state",
+      "extractionState": "manual"
+    },
+    "Stopped": {
+      "comment": "Live Activity: printer state, the print failed",
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}
