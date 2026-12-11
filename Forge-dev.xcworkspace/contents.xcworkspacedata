@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only
+     For work that spans repos: the app project, the local ../SlicerKit checkout (which
+     overrides the SlicerKit version Forge.xcodeproj uses), and the ../forge plan.
+     Clone the three side by side. CI and releases use Forge.xcodeproj alone. -->
+<Workspace
+   version = "1.0">
+   <FileRef
+      location = "group:Forge.xcodeproj">
+   </FileRef>
+   <FileRef
+      location = "group:../SlicerKit">
+   </FileRef>
+   <FileRef
+      location = "group:../forge">
+   </FileRef>
+</Workspace>
