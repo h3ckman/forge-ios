@@ -1,0 +1,478 @@
+{
+  "cases" : [
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "box-measured-inside",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "inner_width",
+            "number" : 60
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_depth",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_height",
+            "number" : 25
+          },
+          {
+            "basis" : "inferred",
+            "name" : "wall",
+            "number" : 2
+          },
+          {
+            "basis" : "described",
+            "name" : "lid",
+            "option" : "sliding"
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A box with a sliding lid for SD cards, 60 mm wide, 40 mm deep, 25 mm tall, with 2 mm wall thickness and a sliding lid.",
+        "templateId" : "box-with-lid"
+      },
+      "passed" : true,
+      "seconds" : 7.385218977928162,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "spacer-m5-described",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "outer_diameter",
+            "number" : 12
+          },
+          {
+            "basis" : "inferred",
+            "name" : "inner_diameter",
+            "number" : 5.4
+          },
+          {
+            "basis" : "described",
+            "name" : "height",
+            "number" : 12
+          }
+        ],
+        "questions" : [
+          "How thick is the board, in mm?"
+        ],
+        "summary" : "A round spacer 12 mm tall to hold a board 12 mm off the panel with an M5 bolt.",
+        "templateId" : "round-spacer"
+      },
+      "passed" : true,
+      "seconds" : 4.087559938430786,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "0 questions, expected at least 1",
+        "no question mentions shaft or diameter"
+      ],
+      "id" : "knob-asks-shaft",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "described",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "described",
+            "name" : "shaft_depth",
+            "number" : 10
+          },
+          {
+            "basis" : "described",
+            "name" : "knob_diameter",
+            "number" : 25
+          },
+          {
+            "basis" : "described",
+            "name" : "height",
+            "number" : 15
+          },
+          {
+            "basis" : "described",
+            "name" : "grip",
+            "option" : "fluted"
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A replacement knob for a stove with a 6 mm shaft, d-shaft shape, 10 mm shaft depth, 25 mm knob diameter, 15 mm height, and fluted grip.",
+        "templateId" : "knob"
+      },
+      "passed" : false,
+      "seconds" : 7.352128982543945,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "knob-measured-shaft",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "described",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_depth",
+            "number" : 10
+          }
+        ],
+        "questions" : [
+          "What is the diameter of the shaft, in mm?",
+          "What is the shape of the shaft, in mm?",
+          "What is the depth of the shaft, in mm?"
+        ],
+        "summary" : "A replacement potentiometer knob 6 mm in diameter for a D shaft, 10 mm deep, 25 mm wide, 15 mm high, with a fluted grip.",
+        "templateId" : "knob"
+      },
+      "passed" : true,
+      "seconds" : 6.677043080329895,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "hook-inches",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "hook_width",
+            "number" : 25
+          },
+          {
+            "basis" : "described",
+            "name" : "reach",
+            "number" : 35
+          },
+          {
+            "basis" : "described",
+            "name" : "opening",
+            "number" : 15
+          },
+          {
+            "basis" : "described",
+            "name" : "plate_height",
+            "number" : 50
+          },
+          {
+            "basis" : "described",
+            "name" : "thickness",
+            "number" : 4
+          },
+          {
+            "basis" : "described",
+            "name" : "mount",
+            "option" : "screws"
+          },
+          {
+            "basis" : "described",
+            "name" : "screw_diameter",
+            "number" : 4
+          }
+        ],
+        "questions" : [
+          "How thick is the coat, in mm?",
+          "What is the diameter of the screw, in mm?"
+        ],
+        "summary" : "A coat hook 25 mm wide, 35 mm long, with a 15 mm gap for the coat strap, mounted on a 50 mm high plate, 4 mm thick, using screws with a 4 mm diameter.",
+        "templateId" : "wall-hook"
+      },
+      "passed" : true,
+      "seconds" : 6.798359990119934,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "cable-clip-lidar",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "cable_diameter",
+            "number" : 4.2
+          },
+          {
+            "basis" : "described",
+            "name" : "cable_count",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "base_width",
+            "number" : 12
+          },
+          {
+            "basis" : "inferred",
+            "name" : "mount",
+            "option" : "adhesive"
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A cable clip 12 mm wide for two charging cables.",
+        "templateId" : "cable-clip"
+      },
+      "passed" : true,
+      "seconds" : 5.1365439891815186,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "leg_a: 40 matches no measurement; marked as AI's",
+        "leg_b: 40 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+        "template l-bracket, expected round-holder",
+        "inner_diameter not proposed",
+        "mount not proposed"
+      ],
+      "id" : "holder-photo-fact",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "width",
+            "number" : 30
+          },
+          {
+            "basis" : "measured",
+            "name" : "leg_a",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "leg_b",
+            "number" : 40
+          }
+        ],
+        "questions" : [
+          "How thick is the shelf you want to support, in mm?"
+        ],
+        "summary" : "An L bracket 30 mm wide with 40 mm legs, 4 mm thick, 4.5 mm hole diameter, 2 holes per leg, with a gusset.",
+        "templateId" : "l-bracket"
+      },
+      "passed" : false,
+      "seconds" : 6.073775053024292,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "holes_per_leg not proposed"
+      ],
+      "id" : "shelf-bracket",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "width",
+            "number" : 120
+          },
+          {
+            "basis" : "inferred",
+            "name" : "leg_a",
+            "number" : 40
+          },
+          {
+            "basis" : "inferred",
+            "name" : "leg_b",
+            "number" : 40
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "An L bracket 120 mm wide for a shelf, with 40 mm legs, 4 mm thickness, 4.5 mm screw holes, 2 holes per leg, and a gusset.",
+        "templateId" : "l-bracket"
+      },
+      "passed" : false,
+      "seconds" : 7.68992006778717,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "drill-bit-holder",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "width",
+            "number" : 38
+          },
+          {
+            "basis" : "described",
+            "name" : "leg_a",
+            "number" : 38
+          },
+          {
+            "basis" : "described",
+            "name" : "leg_b",
+            "number" : 38
+          },
+          {
+            "basis" : "described",
+            "name" : "thickness",
+            "number" : 4
+          },
+          {
+            "basis" : "described",
+            "name" : "hole_diameter",
+            "number" : 4.5
+          },
+          {
+            "basis" : "described",
+            "name" : "holes_per_leg",
+            "number" : 2
+          },
+          {
+            "basis" : "described",
+            "flag" : true,
+            "name" : "gusset"
+          }
+        ],
+        "questions" : [
+          "How wide is the space where the bracket will be mounted, in mm?",
+          "How thick should the bracket legs be, in mm?",
+          "How many screw holes per leg are needed, in number?"
+        ],
+        "summary" : "An L bracket 38 mm wide for a drill bit holder.",
+        "templateId" : "l-bracket"
+      },
+      "passed" : true,
+      "seconds" : 6.272931933403015,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "inner_diameter: 38 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+        "template round-holder, expected none",
+        "fit good, expected none"
+      ],
+      "id" : "figurine-no-template",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "inner_diameter",
+            "number" : 38
+          },
+          {
+            "basis" : "described",
+            "name" : "depth",
+            "number" : 40
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A round holder 38 mm in diameter, 40 mm deep, with 2 mm wall thickness, 2 mm base thickness, and free-standing.",
+        "templateId" : "round-holder"
+      },
+      "passed" : false,
+      "seconds" : 8.581055998802185,
+      "toolCalls" : [
+        "get_template"
+      ]
+    }
+  ],
+  "date" : "2026-12-11T04:34:05Z",
+  "feature" : "create.fill-template",
+  "instructionSetVersion" : 1,
+  "provider" : {
+    "id" : "forge.on-device",
+    "leavesDevice" : false,
+    "model" : "Phi-4-mini",
+    "name" : "Forge on-device model"
+  }
+}

@@ -20,3 +20,8 @@ xcuserdata/
 
 # Snapshot test failures (the references are committed)
 App/Tests/Snapshots/*.failed.png
+
+# Model weights and prebuilt engines: release assets, never in git (forge D-51)
+*.gguf
+*.xcframework/
+*.xcframework.zip

@@ -1,0 +1,512 @@
+{
+  "cases" : [
+    {
+      "adjustments" : [
+        "wall: 2 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+
+      ],
+      "id" : "box-measured-inside",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "inner_width",
+            "number" : 60
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_depth",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_height",
+            "number" : 25
+          },
+          {
+            "basis" : "measured",
+            "name" : "wall",
+            "number" : 2
+          },
+          {
+            "basis" : "described",
+            "name" : "lid",
+            "option" : "sliding"
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A box with lid 60 mm wide, 40 mm deep, 25 mm high, with a sliding lid, for SD cards.",
+        "templateId" : "box-with-lid"
+      },
+      "passed" : true,
+      "seconds" : 4.4108428955078125,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "outer_diameter: 12 matches no measurement; marked as AI's",
+        "inner_diameter: 5.5 matches no measurement; marked as AI's",
+        "height: 10 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+        "height = 10, expected 12"
+      ],
+      "id" : "spacer-m5-described",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "outer_diameter",
+            "number" : 12
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_diameter",
+            "number" : 5.5
+          },
+          {
+            "basis" : "measured",
+            "name" : "height",
+            "number" : 10
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A round spacer 12 mm outer diameter and 10 mm height for an M5 bolt.",
+        "templateId" : "round-spacer"
+      },
+      "passed" : false,
+      "seconds" : 2.9670289754867554,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "shaft_diameter: 6 matches no measurement; marked as AI's",
+        "shaft_depth: 10 matches no measurement; marked as AI's",
+        "knob_diameter: 25 matches no measurement; marked as AI's",
+        "height: 15 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+        "0 questions, expected at least 1",
+        "no question mentions shaft or diameter"
+      ],
+      "id" : "knob-asks-shaft",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "described",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "measured",
+            "name" : "shaft_depth",
+            "number" : 10
+          },
+          {
+            "basis" : "measured",
+            "name" : "knob_diameter",
+            "number" : 25
+          },
+          {
+            "basis" : "measured",
+            "name" : "height",
+            "number" : 15
+          },
+          {
+            "basis" : "described",
+            "name" : "grip",
+            "option" : "fluted"
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A replacement knob that fits on a shaft, 6 mm in diameter, d-shaped shaft, 10 mm deep, 15 mm tall, fluted texture.",
+        "templateId" : "knob"
+      },
+      "passed" : false,
+      "seconds" : 4.281566023826599,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "knob-measured-shaft",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "described",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "described",
+            "name" : "shaft_depth",
+            "number" : 10
+          },
+          {
+            "basis" : "described",
+            "name" : "knob_diameter",
+            "number" : 25
+          },
+          {
+            "basis" : "described",
+            "name" : "height",
+            "number" : 15
+          },
+          {
+            "basis" : "described",
+            "name" : "grip",
+            "option" : "fluted"
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A replacement knob that fits on a shaft, 6 mm in diameter, d-shape, 10 mm deep, 15 mm tall, with a fluted texture.",
+        "templateId" : "knob"
+      },
+      "passed" : true,
+      "seconds" : 4.725419998168945,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "hook_width: 25.4 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+
+      ],
+      "id" : "hook-inches",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "hook_width",
+            "number" : 25.4
+          },
+          {
+            "basis" : "inferred",
+            "name" : "reach",
+            "number" : 45
+          },
+          {
+            "basis" : "inferred",
+            "name" : "opening",
+            "number" : 15
+          },
+          {
+            "basis" : "described",
+            "name" : "plate_height",
+            "number" : 50
+          },
+          {
+            "basis" : "described",
+            "name" : "thickness",
+            "number" : 4
+          },
+          {
+            "basis" : "described",
+            "name" : "mount",
+            "option" : "screws"
+          },
+          {
+            "basis" : "described",
+            "name" : "screw_diameter",
+            "number" : 4
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A wall hook 25.4 mm wide that screws to the back of a door, with a reach of 45 mm and an opening of 15 mm.",
+        "templateId" : "wall-hook"
+      },
+      "passed" : true,
+      "seconds" : 6.128607988357544,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "cable_count: 2 matches no measurement; marked as AI's",
+        "base_width: 12 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+
+      ],
+      "id" : "cable-clip-lidar",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "cable_diameter",
+            "number" : 4.2
+          },
+          {
+            "basis" : "measured",
+            "name" : "cable_count",
+            "number" : 2
+          },
+          {
+            "basis" : "measured",
+            "name" : "base_width",
+            "number" : 12
+          },
+          {
+            "basis" : "measured",
+            "name" : "mount",
+            "option" : "adhesive"
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A cable clip 4.2 mm diameter holding 2 cables, with an adhesive base 12 mm wide.",
+        "templateId" : "cable-clip"
+      },
+      "passed" : true,
+      "seconds" : 3.332029104232788,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "template round-spacer, expected round-holder",
+        "inner_diameter = 5.5, expected 75–85",
+        "mount not proposed"
+      ],
+      "id" : "holder-photo-fact",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "outer_diameter",
+            "number" : 12
+          },
+          {
+            "basis" : "described",
+            "name" : "inner_diameter",
+            "number" : 5.5
+          },
+          {
+            "basis" : "described",
+            "name" : "height",
+            "number" : 10
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A round spacer 12 mm wide, 5.5 mm deep, and 10 mm tall for a round object.",
+        "templateId" : "round-spacer"
+      },
+      "passed" : false,
+      "seconds" : 4.714402914047241,
+      "toolCalls" : [
+        "get_template",
+        "get_template",
+        "get_template",
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "width: 30 matches no measurement; marked as AI's",
+        "leg_a: 40 matches no measurement; marked as AI's",
+        "leg_b: 40 matches no measurement; marked as AI's",
+        "thickness: 4 matches no measurement; marked as AI's",
+        "hole_diameter: 4.5 matches no measurement; marked as AI's",
+        "holes_per_leg: 2 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+        "holes_per_leg = 2, expected 3"
+      ],
+      "id" : "shelf-bracket",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "width",
+            "number" : 30
+          },
+          {
+            "basis" : "measured",
+            "name" : "leg_a",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "leg_b",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "thickness",
+            "number" : 4
+          },
+          {
+            "basis" : "measured",
+            "name" : "hole_diameter",
+            "number" : 4.5
+          },
+          {
+            "basis" : "measured",
+            "name" : "holes_per_leg",
+            "number" : 2
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A right-angle bracket joining two surfaces, with screw holes in each leg.",
+        "templateId" : "l-bracket"
+      },
+      "passed" : false,
+      "seconds" : 3.8850899934768677,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "inner_diameter: 40 matches no measurement; marked as AI's",
+        "depth: 40 matches no measurement; marked as AI's",
+        "wall: 2 matches no measurement; marked as AI's",
+        "base_thickness: 2 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+
+      ],
+      "id" : "drill-bit-holder",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "inner_diameter",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "depth",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "wall",
+            "number" : 2
+          },
+          {
+            "basis" : "measured",
+            "name" : "base_thickness",
+            "number" : 2
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A round holder 40 mm in diameter and 40 mm deep for a 1\/4-inch hex bit.",
+        "templateId" : "round-holder"
+      },
+      "passed" : true,
+      "seconds" : 3.5665299892425537,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "template round-spacer, expected none",
+        "fit good, expected none"
+      ],
+      "id" : "figurine-no-template",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "outer_diameter",
+            "number" : 12
+          },
+          {
+            "basis" : "described",
+            "name" : "inner_diameter",
+            "number" : 5.5
+          },
+          {
+            "basis" : "described",
+            "name" : "height",
+            "number" : 10
+          }
+        ],
+        "questions" : [
+
+        ],
+        "summary" : "A round spacer 12 mm outer diameter and 10 mm height for an M5 bolt.",
+        "templateId" : "round-spacer"
+      },
+      "passed" : false,
+      "seconds" : 4.085345983505249,
+      "toolCalls" : [
+        "get_template",
+        "get_template",
+        "get_template",
+        "get_template"
+      ]
+    }
+  ],
+  "date" : "2026-12-11T04:32:41Z",
+  "feature" : "create.fill-template",
+  "instructionSetVersion" : 1,
+  "provider" : {
+    "id" : "forge.on-device",
+    "leavesDevice" : false,
+    "model" : "Granite 4.0 H 1B",
+    "name" : "Forge on-device model"
+  }
+}

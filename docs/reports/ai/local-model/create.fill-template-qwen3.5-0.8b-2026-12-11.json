@@ -1,0 +1,534 @@
+{
+  "cases" : [
+    {
+      "adjustments" : [
+        "wall: 2 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+
+      ],
+      "id" : "box-measured-inside",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "inner_width",
+            "number" : 60
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_depth",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_height",
+            "number" : 25
+          },
+          {
+            "basis" : "measured",
+            "name" : "wall",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "lid",
+            "option" : "sliding"
+          }
+        ],
+        "questions" : [
+          "How thick is the wall and floor, in mm?",
+          "How high is the lid, in mm?",
+          "How wide is the box, in mm?"
+        ],
+        "summary" : "A box with lid 60 mm wide, 40 mm deep, 25 mm high, with a 2 mm wall and 2 mm floor, for a sliding lid.",
+        "templateId" : "box-with-lid"
+      },
+      "passed" : true,
+      "seconds" : 8.526105046272278,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "spacer-m5-described",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "outer_diameter",
+            "number" : 12
+          },
+          {
+            "basis" : "inferred",
+            "name" : "inner_diameter",
+            "number" : 5.4
+          },
+          {
+            "basis" : "described",
+            "name" : "height",
+            "number" : 12
+          }
+        ],
+        "questions" : [
+          "What is the outer diameter of the spacer in mm?",
+          "What is the inner diameter of the spacer in mm?",
+          "What is the height of the spacer in mm?"
+        ],
+        "summary" : "A round spacer 12 mm tall for an M5 bolt.",
+        "templateId" : "round-spacer"
+      },
+      "passed" : true,
+      "seconds" : 5.734955906867981,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "knob-asks-shaft",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "inferred",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_depth",
+            "number" : 10
+          },
+          {
+            "basis" : "inferred",
+            "name" : "knob_diameter",
+            "number" : 25
+          },
+          {
+            "basis" : "inferred",
+            "name" : "height",
+            "number" : 15
+          },
+          {
+            "basis" : "inferred",
+            "name" : "grip",
+            "option" : "fluted"
+          }
+        ],
+        "questions" : [
+          "What is the diameter of the shaft it fits on, in mm?",
+          "What is the height of the knob, in mm?",
+          "What is the grip texture, smooth or fluted?"
+        ],
+        "summary" : "A stove knob 6 mm diameter that reaches 10 mm deep, for a 25 mm diameter knob with fluted grip.",
+        "templateId" : "knob"
+      },
+      "passed" : true,
+      "seconds" : 7.132056951522827,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "knob-measured-shaft",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_depth",
+            "number" : 10
+          },
+          {
+            "basis" : "inferred",
+            "name" : "knob_diameter",
+            "number" : 25
+          },
+          {
+            "basis" : "inferred",
+            "name" : "height",
+            "number" : 15
+          },
+          {
+            "basis" : "inferred",
+            "name" : "grip",
+            "option" : "fluted"
+          }
+        ],
+        "questions" : [
+          "What is the shaft diameter in mm?",
+          "What is the height of the knob in mm?",
+          "What is the grip texture (smooth or fluted)?"
+        ],
+        "summary" : "A 6 mm diameter knob for a stove, with a 15 mm height and fluted grip, for a potentiometer.",
+        "templateId" : "knob"
+      },
+      "passed" : true,
+      "seconds" : 5.10112202167511,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "template knob, expected wall-hook",
+        "hook_width not proposed",
+        "mount not proposed"
+      ],
+      "id" : "hook-inches",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "inferred",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_depth",
+            "number" : 10
+          },
+          {
+            "basis" : "inferred",
+            "name" : "knob_diameter",
+            "number" : 25
+          },
+          {
+            "basis" : "inferred",
+            "name" : "height",
+            "number" : 15
+          },
+          {
+            "basis" : "inferred",
+            "name" : "grip",
+            "option" : "fluted"
+          }
+        ],
+        "questions" : [
+          "How thick is the door's back panel, in mm?",
+          "How far does the knob extend into the shaft, in mm?"
+        ],
+        "summary" : "A stove knob 6 mm diameter that extends 10 mm deep into the shaft, with a 25 mm diameter grip for a 25 mm thick door back.",
+        "templateId" : "knob"
+      },
+      "passed" : false,
+      "seconds" : 5.226754069328308,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+        "cable_count: 2 matches no measurement; marked as AI's",
+        "base_width: 12 matches no measurement; marked as AI's"
+      ],
+      "failures" : [
+
+      ],
+      "id" : "cable-clip-lidar",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "cable_diameter",
+            "number" : 4.2
+          },
+          {
+            "basis" : "measured",
+            "name" : "cable_count",
+            "number" : 2
+          },
+          {
+            "basis" : "measured",
+            "name" : "base_width",
+            "number" : 12
+          },
+          {
+            "basis" : "inferred",
+            "name" : "mount",
+            "option" : "adhesive"
+          }
+        ],
+        "questions" : [
+          "What is the cable diameter in mm?",
+          "How many cables are side by side?",
+          "What is the base width along the cable in mm?"
+        ],
+        "summary" : "A cable clip with 4.2 mm diameter for 2 cables, 12 mm wide base, for adhesive mounting.",
+        "templateId" : "cable-clip"
+      },
+      "passed" : true,
+      "seconds" : 4.43535304069519,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "holder-photo-fact",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "photo",
+            "name" : "inner_diameter",
+            "number" : 75
+          },
+          {
+            "basis" : "inferred",
+            "name" : "depth",
+            "number" : 25
+          },
+          {
+            "basis" : "inferred",
+            "name" : "wall",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "base_thickness",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "mount",
+            "option" : "screws"
+          }
+        ],
+        "questions" : [
+          "What is the inner diameter of the holder in mm?",
+          "What is the wall thickness of the sink cabinet in mm?",
+          "What is the depth of the spray bottle in mm?"
+        ],
+        "summary" : "A round holder for a spray bottle, with a 75 mm inner diameter, 2 mm wall thickness, and depth for the bottle.",
+        "templateId" : "round-holder"
+      },
+      "passed" : true,
+      "seconds" : 4.948190927505493,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "holes_per_leg = 2, expected 3"
+      ],
+      "id" : "shelf-bracket",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "inferred",
+            "name" : "width",
+            "number" : 30
+          },
+          {
+            "basis" : "inferred",
+            "name" : "leg_a",
+            "number" : 40
+          },
+          {
+            "basis" : "inferred",
+            "name" : "leg_b",
+            "number" : 40
+          },
+          {
+            "basis" : "inferred",
+            "name" : "thickness",
+            "number" : 4
+          },
+          {
+            "basis" : "inferred",
+            "name" : "hole_diameter",
+            "number" : 4.5
+          },
+          {
+            "basis" : "inferred",
+            "name" : "holes_per_leg",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "flag" : true,
+            "name" : "gusset"
+          }
+        ],
+        "questions" : [
+          "How thick is the leg material, in mm?",
+          "How many screw holes does each leg have?",
+          "How deep is the shelf, in mm?"
+        ],
+        "summary" : "A shelf brace 30 mm wide with 40 mm legs, 4 mm thick, 4.5 mm screw holes, and a gusset for strength.",
+        "templateId" : "l-bracket"
+      },
+      "passed" : false,
+      "seconds" : 5.713182091712952,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "drill-bit-holder",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "inferred",
+            "name" : "inner_width",
+            "number" : 60
+          },
+          {
+            "basis" : "inferred",
+            "name" : "inner_depth",
+            "number" : 40
+          },
+          {
+            "basis" : "inferred",
+            "name" : "inner_height",
+            "number" : 25
+          },
+          {
+            "basis" : "inferred",
+            "name" : "wall",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "lid",
+            "option" : "sliding"
+          }
+        ],
+        "questions" : [
+          "How thick is the box's wall, in mm?",
+          "How thick is the box's floor, in mm?"
+        ],
+        "summary" : "A box with lid sized by its inside, for storage.",
+        "templateId" : "box-with-lid"
+      },
+      "passed" : true,
+      "seconds" : 3.8940359354019165,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "template box-with-lid, expected none",
+        "fit good, expected none"
+      ],
+      "id" : "figurine-no-template",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "inferred",
+            "name" : "inner_width",
+            "number" : 60
+          },
+          {
+            "basis" : "inferred",
+            "name" : "inner_depth",
+            "number" : 40
+          },
+          {
+            "basis" : "inferred",
+            "name" : "inner_height",
+            "number" : 25
+          },
+          {
+            "basis" : "inferred",
+            "name" : "wall",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "lid",
+            "option" : "sliding"
+          }
+        ],
+        "questions" : [
+          "How thick is the box's wall, in mm?",
+          "How tall is the box's inside, in mm?"
+        ],
+        "summary" : "A box with lid 60 mm wide, 40 mm deep, 25 mm high, with a 2 mm wall and a sliding lid.",
+        "templateId" : "box-with-lid"
+      },
+      "passed" : false,
+      "seconds" : 4.742018938064575,
+      "toolCalls" : [
+        "get_template"
+      ]
+    }
+  ],
+  "date" : "2026-12-11T04:31:45Z",
+  "feature" : "create.fill-template",
+  "instructionSetVersion" : 1,
+  "provider" : {
+    "id" : "forge.on-device",
+    "leavesDevice" : false,
+    "model" : "Qwen3.5 0.8B",
+    "name" : "Forge on-device model"
+  }
+}
