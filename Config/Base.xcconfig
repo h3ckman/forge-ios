@@ -11,3 +11,11 @@ SWIFT_VERSION = 6.0
 SWIFT_STRICT_CONCURRENCY = complete
 TARGETED_DEVICE_FAMILY = 1,2
 #include? "Signing.local.xcconfig"
+
+// App size (docs/app-size.md). Release archives drop unreferenced code and every symbol the
+// app doesn't export; prebuilt frameworks are stripped by the target's last build phase
+// (tools/app-size/strip-frameworks.sh). Asset catalogs are compiled for size.
+DEAD_CODE_STRIPPING = YES
+STRIP_INSTALLED_PRODUCT = YES
+STRIP_SWIFT_SYMBOLS = YES
+ASSETCATALOG_COMPILER_OPTIMIZATION = space

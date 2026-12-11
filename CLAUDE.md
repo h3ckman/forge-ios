@@ -58,6 +58,7 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - Package tests (also on Linux for the portable ones): `swift test --disable-sandbox` in `Packages/<Name>` (`--disable-sandbox` only because Claude's sandbox blocks SwiftPM's own)
 - Run and look at the app: the iOS Simulator tools (they run outside Claude's sandbox).
 - **Inside Claude's sandbox only:** add `-IDEPackageSupportDisableManifestSandbox=YES -IDEPackageSupportDisablePluginExecutionSandbox=YES 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' CODE_SIGNING_ALLOWED=NO -derivedDataPath $TMPDIR/dd` to `xcodebuild` (SwiftPM and SwiftUI's macros otherwise try to start their own sandboxes, which can't nest). Not needed in a normal terminal or CI. The sandbox also blocks the download of SlicerKit's engine binary: resolve packages once in a terminal tab (`xcodebuild -resolvePackageDependencies -project Forge.xcodeproj -scheme Forge`, which fills SwiftPM's shared cache) before building inside it.
+- App size: CI's *App size* job reports every PR's App Store download and install size against main (`docs/app-size.md`); locally, archive and run `python3 tools/app-size/size_report.py --app <archive>/Products/Applications/Forge.app`. New embedded frameworks are device-only and stripped; model weights never go in the bundle.
 - Plans: the app's next work is `docs/roadmap.md` (forge's Phase 1 plan is finished, in forge `docs/plans/done/phase-1.md`); plans for work spanning sessions in `docs/plans/`, moved to `docs/plans/done/` when they land.
 
 ## Definition of done

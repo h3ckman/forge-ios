@@ -1,0 +1,155 @@
+{
+  "budget_mb": 100,
+  "limit_mb": 200,
+  "growth_warning_mb": 5,
+  "variants": [
+    {
+      "name": "iPhone 18 Pro",
+      "assetutil": [
+        "--idiom",
+        "phone",
+        "--scale",
+        "3",
+        "--display-gamut",
+        "P3",
+        "--graphicsclass",
+        "MTL4,1",
+        "--memory",
+        "8"
+      ]
+    },
+    {
+      "name": "iPhone SE (2nd gen), the smallest iPhone on iOS 27",
+      "assetutil": [
+        "--idiom",
+        "phone",
+        "--scale",
+        "2",
+        "--display-gamut",
+        "P3",
+        "--graphicsclass",
+        "MTL3,2",
+        "--memory",
+        "3"
+      ]
+    },
+    {
+      "name": "iPad (2x)",
+      "assetutil": [
+        "--idiom",
+        "pad",
+        "--scale",
+        "2",
+        "--display-gamut",
+        "P3",
+        "--graphicsclass",
+        "MTL4,1",
+        "--memory",
+        "8"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "SlicerKit: Orca engine",
+      "files": [
+        "Frameworks/OrcaEngineCore.framework/**"
+      ]
+    },
+    {
+      "name": "llama.cpp (ForgeLocalModel)",
+      "files": [
+        "Frameworks/llama.framework/**"
+      ]
+    },
+    {
+      "name": "wgpu G-code renderer",
+      "files": [
+        "Frameworks/*wgpu*/**",
+        "Frameworks/*GCodeRender*/**"
+      ]
+    },
+    {
+      "name": "ViewportKit",
+      "files": [
+        "Frameworks/ViewportKit*/**"
+      ]
+    },
+    {
+      "name": "Extensions",
+      "files": [
+        "PlugIns/**",
+        "Extensions/**"
+      ]
+    },
+    {
+      "name": "Assets and resources",
+      "files": [
+        "*.car",
+        "*.bundle/**",
+        "*.lproj/**",
+        "*.storyboardc/**",
+        "*.png"
+      ]
+    }
+  ],
+  "binary_components": [
+    {
+      "name": "SlicerKit: Swift (GCodeKit, GCodeKitUI, Viewport, engine glue)",
+      "modules": [
+        "SlicerKit",
+        "SlicerKitABI",
+        "SlicerKitOrca",
+        "GCodeKit",
+        "GCodeKitUI",
+        "Viewport",
+        "ViewportUI"
+      ]
+    },
+    {
+      "name": "ViewportKit",
+      "modules": [
+        "ViewportKit"
+      ]
+    },
+    {
+      "name": "wgpu G-code renderer",
+      "modules": [
+        "GCodeRender",
+        "WGPU"
+      ]
+    },
+    {
+      "name": "ForgeLocalModel (llama.cpp glue)",
+      "modules": [
+        "ForgeLocalModel"
+      ]
+    },
+    {
+      "name": "Forge packages",
+      "modules": [
+        "ForgeCore",
+        "ForgeAI",
+        "ForgeAIApple",
+        "ForgeUI",
+        "ForgeTokens",
+        "PrinterKit",
+        "PrinterDoctor",
+        "ProjectFormat",
+        "ProjectStore",
+        "CaptureKit",
+        "MeshKit",
+        "ModelViewer",
+        "LiveActivityShared",
+        "DesignKit",
+        "HubClient"
+      ]
+    },
+    {
+      "name": "App code",
+      "modules": [
+        "Forge"
+      ]
+    }
+  ]
+}
