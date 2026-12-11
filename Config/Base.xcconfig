@@ -6,6 +6,9 @@ FORGE_APP_GROUP = group.$(FORGE_BUNDLE_PREFIX).forge
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 FORGE_BUNDLE_PREFIX = io.github.h3ckman
+// A free (personal) team can't sign time-sensitive notifications; Signing.local.xcconfig
+// switches to App/Forge-PersonalTeam.entitlements, and those alerts arrive as normal ones.
+FORGE_APP_ENTITLEMENTS = App/Forge.entitlements
 IPHONEOS_DEPLOYMENT_TARGET = 27.0
 SWIFT_VERSION = 6.0
 SWIFT_STRICT_CONCURRENCY = complete

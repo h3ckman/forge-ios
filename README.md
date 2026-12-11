@@ -2,7 +2,7 @@
 
 The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a model, or scan or describe one; slice it on the device; print it on your printer at home or away; and keep a record of every version.
 
-> **Status (2026-12-10): early.** The Printer tab (status and controls, tried on the real printer) and the Projects tab (your own model folders) work, and so does the Workspace's Prepare mode: import STL, 3MF, or OBJ, arrange the plate in 3D, and slice through a stand-in ([`docs/workspace.md`](docs/workspace.md)). Real slicing on the device comes next, through SlicerKit. Working name. Built first for one Creality Ender 3 Pro running Klipper. The whole project in one page: [Forge in one page](https://github.com/h3ckman/forge/blob/main/docs/summary.md).
+> **Status (2026-12-11): early.** Slicing runs on the device through SlicerKit (OrcaSlicer 2.5.3). The Printer tab, Printer doctor, the Workspace (import STL, 3MF or OBJ, arrange, slice), Projects, Create (scan or shape templates), app guides, Files and AR, notifications and Live Activities, and Forge's on-device AI model are in. Working name. Built first for one Creality Ender 3 Pro running Klipper. The whole project in one page: [Forge in one page](https://github.com/h3ckman/forge/blob/main/docs/summary.md).
 
 ## Tabs
 
@@ -29,7 +29,7 @@ This app depends on published releases of SlicerKit through Swift Package Manage
 
 ## Build and run
 1. Clone this repo.
-2. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID. Simulator builds work without it.
+2. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID. Simulator builds work without it. A free Apple account (a personal team) works too: the example file has the two extra lines it needs. Forge uses no paid-only capability (no push, no iCloud); on a personal team, time-sensitive alerts arrive as normal ones and the app needs running from Xcode again every seven days.
 3. Open `Forge.xcodeproj` and run the **Forge** scheme. To work on Forge and SlicerKit together, clone [SlicerKit](https://github.com/h3ckman/SlicerKit) beside this repo and open `Forge-dev.xcworkspace`.
 
 ## Requirements (planned)
