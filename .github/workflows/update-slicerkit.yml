@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Moves Forge to SlicerKit's newest published version. Daily, on demand, or when
+# SlicerKit sends a "slicerkit-release" repository_dispatch. If a newer release exists, it
+# updates the pin in Forge.xcodeproj (and Package.resolved), builds and tests the app with it,
+# and opens a PR.
+# A PR opened with the built-in token doesn't start other workflows, so this job runs the
+# same build and test itself; the PR shows the result in its description.
+name: Update SlicerKit
+
+on:
+  schedule:
+    - cron: "41 9 * * *"   # daily at 09:41 UTC, after SlicerKit's own release checks
+  workflow_dispatch:
+  repository_dispatch:
+    types: [slicerkit-release]
+
+permissions:
+  contents: write        # the branch
+  pull-requests: write   # the PR
+
+concurrency:
+  group: update-slicerkit
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update:
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    timeout-minutes: 45
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      GH_TOKEN: ${{ github.token }}
+      PROJECT: Forge.xcodeproj/project.pbxproj
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare with SlicerKit's latest release
+        id: version
+        run: |
+          current=$(sed -n '/XCRemoteSwiftPackageReference "SlicerKit" \*\/ = {/,/};/s/^[[:space:]]*version = \(.*\);/\1/p' "$PROJECT")
+          # The latest published release (drafts and pre-releases excluded); none yet is fine.
+          latest=$(gh release view --repo h3ckman/SlicerKit --json tagName --jq .tagName 2>/dev/null || true)
+          echo "SlicerKit: pinned $current, latest ${latest:-none}"
+          newer=false
+          if [ -n "$latest" ] && [ "$latest" != "$current" ] \
+             && [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)" = "$latest" ]; then
+            newer=true
+          fi
+          if [ "$newer" = true ] && gh pr list --head "slicerkit/$latest" --state all --json number --jq 'length' | grep -qv '^0$'; then
+            echo "A PR for $latest already exists."
+            newer=false
+          fi
+          { echo "current=$current"; echo "latest=$latest"; echo "newer=$newer"; } >> "$GITHUB_OUTPUT"
+
+      - name: Pin the new version
+        if: steps.version.outputs.newer == 'true'
+        run: |
+          sed -i '' "/XCRemoteSwiftPackageReference \"SlicerKit\" \*\/ = {/,/};/s/version = .*;/version = ${{ steps.version.outputs.latest }};/" "$PROJECT"
+          git diff --stat
+
+      - name: Select Xcode
+        if: steps.version.outputs.newer == 'true'
+        run: |
+          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+
+      - name: Build and test with it
+        id: test
+        if: steps.version.outputs.newer == 'true'
+        continue-on-error: true
+        run: |
+          xcodebuild -resolvePackageDependencies -project Forge.xcodeproj -scheme Forge
+          xcodebuild test -project Forge.xcodeproj -scheme Forge \
+            -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
+            ARCHS=arm64
+
+      - name: Open the PR
+        if: steps.version.outputs.newer == 'true'
+        env:
+          CURRENT: ${{ steps.version.outputs.current }}
+          LATEST: ${{ steps.version.outputs.latest }}
+          RESULT: ${{ steps.test.outcome }}
+        run: |
+          branch="slicerkit/$LATEST"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "Use SlicerKit $LATEST"
+          git push -u origin "$branch"
+          if [ "$RESULT" = success ]; then status="Build and tests passed with $LATEST (run ${{ github.run_id }})."
+          else status="**Build or tests failed with $LATEST** (run ${{ github.run_id }}); fix before merging."; fi
+          gh pr create --head "$branch" --title "Use SlicerKit $LATEST" --body "$(printf '%s\n\n%s\n\nSlicerKit [%s](https://github.com/h3ckman/SlicerKit/releases/tag/%s), from %s.' \
+            "Moves Forge from SlicerKit $CURRENT to $LATEST." "$status" "$LATEST" "$LATEST" "$CURRENT")"
+          [ "$RESULT" = success ]

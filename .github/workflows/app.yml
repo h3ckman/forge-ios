@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Builds Forge and runs its tests on an iOS Simulator, with SlicerKit at the published
+# version Forge.xcodeproj pins (the engine comes prebuilt in SlicerKit's release, so nothing
+# here builds C++). The iPhone 18 Pro Max is the device the snapshot references come from.
+name: App
+
+on:
+  pull_request:
+    paths:
+      - "App/**"
+      - "Packages/**"
+      - "Config/**"
+      - "Forge.xcodeproj/**"
+      - ".github/workflows/app.yml"
+  push:
+    branches: [main]
+    paths:
+      - "App/**"
+      - "Packages/**"
+      - "Config/**"
+      - "Forge.xcodeproj/**"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Build and test (iOS Simulator)
+    # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
+    # XCODE_VERSION repository variables override both.
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    timeout-minutes: 45
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode
+        run: |
+          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+
+      # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
+      - name: Build and test
+        run: |
+          xcodebuild test -project Forge.xcodeproj -scheme Forge \
+            -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
+            ARCHS=arm64
