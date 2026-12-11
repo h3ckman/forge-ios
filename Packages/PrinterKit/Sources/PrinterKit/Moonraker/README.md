@@ -17,6 +17,7 @@
 | `MacroRunning` | `gcode_macro` objects (names starting with `_` hidden); recovery: `printer.firmware_restart`, `printer.restart` |
 | `Webcams` | `server.webcams.list` (when the `webcam` component is loaded) |
 | `ExcludingObjects` | `exclude_object` + `EXCLUDE_OBJECT NAME=…` (when the printer has it) |
-| `JobHistory` | `server.history.list` (when the `history` component is loaded) |
+| `JobHistory` | `server.history.list` (when the `history` component is loaded); `hostStatus` keeps Moonraker's own status (`klippy_shutdown`, `interrupted`…) |
+| `LogReading` | `server.files.list` with `root: logs`; `GET /server/files/logs/<file>` with `Range: bytes=-N` for the end of a long log (Moonraker answers `206` with `Content-Range`) |
 
 Klipper's object names stay in this folder: everything else sees `PrinterSnapshot`. Recorded sessions: `Tests/PrinterKitTests/Sessions/moonraker/`.

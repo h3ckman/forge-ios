@@ -13,7 +13,8 @@ import Foundation
 /// Klipper state, which becomes the neutral `PrinterSnapshot`. If the socket drops
 /// it reconnects with backoff, then identifies and resubscribes.
 public actor MoonrakerConnection: PrinterConnection, FileUploading, JobControlling, EmergencyStopping,
-    TemperatureControlling, MotionControlling, GCodeConsole, MacroRunning, Webcams, ExcludingObjects, JobHistory
+    TemperatureControlling, MotionControlling, GCodeConsole, MacroRunning, Webcams, ExcludingObjects, JobHistory,
+    LogReading
 {
     public struct Configuration: Sendable {
         public var endpoint: PrinterEndpoint
@@ -78,7 +79,7 @@ public actor MoonrakerConnection: PrinterConnection, FileUploading, JobControlli
     /// on what's loaded.
     static let baseCapabilities: Set<PrinterCapability> = [
         .fileUploading, .jobControlling, .emergencyStopping, .temperatureControlling,
-        .motionControlling, .gcodeConsole, .macroRunning,
+        .motionControlling, .gcodeConsole, .macroRunning, .logReading,
     ]
 
     public init(
@@ -522,6 +523,52 @@ public actor MoonrakerConnection: PrinterConnection, FileUploading, JobControlli
     public func history(limit: Int) async throws -> [JobRecord] {
         let reply = try await call("server.history.list", params: ["limit": .number(Double(max(1, limit))), "order": "desc"])
         return reply["jobs"]?.arrayValue?.compactMap { JobRecord(moonraker: $0) } ?? []
+    }
+
+    // MARK: LogReading
+
+    /// The `logs` root (`klippy.log`, `moonraker.log` and their rotations), newest first.
+    public func logFiles() async throws -> [RemoteFile] {
+        try await files(root: "logs").sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }
+    }
+
+    /// `GET /server/files/logs/<path>`, with `Range: bytes=-N` for the end of a long log.
+    /// A host that ignores the range sends the whole file, which is cut to the same tail.
+    public func readLog(_ path: String, lastBytes: Int?) async throws -> LogText {
+        let encoded = path.split(separator: "/").map {
+            String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))) ?? String($0)
+        }.joined(separator: "/")
+        var headers = authHeaders
+        if let lastBytes { headers["Range"] = "bytes=-\(max(1, lastBytes))" }
+        let request = HTTPRequest(method: "GET", url: configuration.endpoint.httpURL(path: "/server/files/logs/" + encoded), headers: headers)
+        let response = try await withTimeout(configuration.uploadTimeout, method: "readLog") { [http] in
+            try await http.send(request)
+        }
+        guard (200..<300).contains(response.status) else {
+            throw PrinterError.fromHTTP(status: response.status, message: Self.errorMessage(from: response.body))
+        }
+        var body = response.body
+        var total = Self.totalBytes(fromContentRange: Self.header("Content-Range", in: response.headers))
+        var isTail = response.status == 206
+        if response.status == 200 {
+            total = body.count
+            if let lastBytes, body.count > lastBytes {
+                body = body.suffix(lastBytes)
+                isTail = true
+            }
+        }
+        if isTail, total == body.count { isTail = false }
+        return LogText(path: path, text: String(decoding: body, as: UTF8.self), totalBytes: total, isTail: isTail)
+    }
+
+    /// `bytes 100-199/2000` → 2000.
+    static func totalBytes(fromContentRange value: String?) -> Int? {
+        guard let value, let slash = value.lastIndex(of: "/") else { return nil }
+        return Int(value[value.index(after: slash)...].trimmingCharacters(in: .whitespaces))
+    }
+
+    static func header(_ name: String, in headers: [String: String]) -> String? {
+        headers.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
     }
 
     // MARK: - Helpers
