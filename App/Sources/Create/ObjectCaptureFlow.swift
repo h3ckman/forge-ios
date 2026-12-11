@@ -15,6 +15,9 @@ struct ObjectCaptureFlow: View {
     @State private var session: ObjectCaptureSession?
     @State private var state: ObjectCaptureSession.CaptureState = .initializing
     @State private var passComplete = false
+    /// Object Capture's camera has frames to show. Until then its view is black, so the
+    /// flow says what's happening instead of offering Continue.
+    @State private var cameraIsUp = false
 
     var body: some View {
         ZStack {
@@ -22,6 +25,11 @@ struct ObjectCaptureFlow: View {
             if let session {
                 ObjectCaptureView(session: session)
                     .ignoresSafeArea()
+            }
+            if !cameraIsUp, !isFailed {
+                ProgressView("Starting the camera…")
+                    .padding()
+                    .glassEffect(.regular, in: .rect(cornerRadius: 16))
             }
             VStack {
                 HStack {
@@ -42,8 +50,15 @@ struct ObjectCaptureFlow: View {
         .task { await run() }
     }
 
+    private var isFailed: Bool {
+        if case .failed = state { return true }
+        return false
+    }
+
     @ViewBuilder private var controls: some View {
         switch state {
+        case .ready where !cameraIsUp:
+            EmptyView()
         case .ready:
             primary("Continue", systemImage: "viewfinder") { _ = session?.startDetecting() }
         case .detecting:
@@ -84,14 +99,29 @@ struct ObjectCaptureFlow: View {
                 .glassEffect(.regular, in: .rect(cornerRadius: 16))
         case .failed(let error):
             VStack(spacing: 12) {
-                Text("Object Capture stopped: \(error.localizedDescription)")
+                Text("Object Capture stopped. \(ObjectCaptureFlow.message(for: error))")
                     .multilineTextAlignment(.center)
                 primary("Close", systemImage: "xmark") { onDone(false) }
             }
             .padding()
             .glassEffect(.regular, in: .rect(cornerRadius: 16))
         default:
-            ProgressView()
+            EmptyView()
+        }
+    }
+
+    /// Plain words for why Object Capture stopped; never the framework's domain or code.
+    static func message(for error: any Error) -> String {
+        guard let error = error as? ObjectCaptureSession.Error else {
+            return String(localized: "Try again, or take photos all round the object instead.")
+        }
+        switch error {
+        case .trackingFailed:
+            return String(localized: "It lost track of the object. Move more slowly, keep the object in view, and try again in brighter, even light.")
+        case .insufficientStorage:
+            return String(localized: "There isn’t enough free space on this device. Free up some space and try again.")
+        default:
+            return String(localized: "Try again, or take photos all round the object instead.")
         }
     }
 
@@ -110,6 +140,21 @@ struct ObjectCaptureFlow: View {
         self.session = session
         Task {
             for await done in session.userCompletedScanPassUpdates { passComplete = done }
+        }
+        Task {
+            // `Tracking` isn't Sendable, so its update stream can't be read here; the property
+            // is read on the main actor instead. Continue appears after 12 s regardless, so
+            // the flow can't stall.
+            let start = ContinuousClock.now
+            while !cameraIsUp {
+                switch session.cameraTracking {
+                case .notAvailable, .limited(reason: .initializing):
+                    if ContinuousClock.now - start > .seconds(12) { cameraIsUp = true }
+                default:
+                    cameraIsUp = true
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
         }
         for await newState in session.stateUpdates {
             state = newState
