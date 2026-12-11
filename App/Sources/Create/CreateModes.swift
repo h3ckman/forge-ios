@@ -207,6 +207,8 @@ struct MeasureGuideCard: View {
 /// Scan: what makes a good scan, in one card.
 struct ScanTipsCard: View {
     let photoCount: Int
+    /// Photos picked and still being stored.
+    var photosBeingAdded = 0
     let objectCaptureDone: Bool
     let supportsObjectCapture: Bool
     /// A thin side from the last coverage check, to fill next.
@@ -225,7 +227,7 @@ struct ScanTipsCard: View {
                     .font(.subheadline.bold())
             }
             if !objectCaptureDone {
-                PhotoCountLine(count: photoCount)
+                PhotoCountLine(count: photoCount, adding: photosBeingAdded)
             }
             Text(supportsObjectCapture
                  ? "Take photos all round, or Walk around for a guided Object Capture. Soft light, a plain background, the object still."
@@ -256,19 +258,25 @@ struct ScanTipsCard: View {
     }
 }
 
-/// "12 photos · 20+ to try, 50+ for a good model" on the Scan card.
+/// "12 photos · 20+ to try, 50+ for a good model" on the Scan card; "12 photos · adding 17
+/// more…" while picked photos are still being stored.
 struct PhotoCountLine: View {
     let count: Int
+    var adding = 0
 
     var body: some View {
         Group {
-            switch PhotoRecommendation.level(for: count) {
-            case .tooFew:
-                Text("^[\(count) photo](inflect: true) · \(PhotoRecommendation.minimum)+ to try, \(PhotoRecommendation.good)+ for a good model")
-            case .enough:
-                Text("^[\(count) photo](inflect: true) · enough to try; \(PhotoRecommendation.good)+ is better")
-            case .good, .detailed:
-                Text("^[\(count) photo](inflect: true) · good coverage")
+            if adding > 0 {
+                Text("^[\(count) photo](inflect: true) · adding \(adding) more…")
+            } else {
+                switch PhotoRecommendation.level(for: count) {
+                case .tooFew:
+                    Text("^[\(count) photo](inflect: true) · \(PhotoRecommendation.minimum)+ to try, \(PhotoRecommendation.good)+ for a good model")
+                case .enough:
+                    Text("^[\(count) photo](inflect: true) · enough to try; \(PhotoRecommendation.good)+ is better")
+                case .good, .detailed:
+                    Text("^[\(count) photo](inflect: true) · good coverage")
+                }
             }
         }
         .font(.caption.monospacedDigit())

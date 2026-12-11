@@ -45,6 +45,8 @@ final class ScanModelSession: Identifiable {
     private(set) var profile: (path: Path, bounds: Bounds)?
     /// The Mac has been asked for more detail (`request.json` written).
     private(set) var macRequested = false
+    /// Why the last build or coverage check failed, for the actions offered with it.
+    private(set) var lastFailure: ReconstructionFailure?
 
     // Choices
     var flatBase = true { didSet { refresh() } }
@@ -116,11 +118,15 @@ final class ScanModelSession: Identifiable {
         return merged
     }
 
-    /// Images the capture holds: Object Capture's and the photos.
+    /// Images this build reads: Object Capture's, the photos, or both.
     var imageCount: Int {
         let images = captureFolder.appendingPathComponent(ProjectLayout.objectCaptureImagesFolder)
         let objectCapture = ((try? FileManager.default.contentsOfDirectory(atPath: images.path)) ?? []).filter { !$0.hasPrefix(".") }.count
-        return objectCapture + capture.record.photos.count
+        switch source {
+        case .objectCapture: return objectCapture
+        case .photos: return capture.record.photos.count
+        case .mixed: return objectCapture + capture.record.photos.count
+        }
     }
 
     // MARK: Coverage
@@ -147,8 +153,12 @@ final class ScanModelSession: Identifiable {
                     coverageNote = String(localized: "^[\(unplaced) photo](inflect: true) didn’t match the others (blurred, or too little overlap).")
                 }
             }
+        } catch is CancellationError {
+            return
         } catch {
-            coverageNote = error.localizedDescription
+            let failure = ReconstructionFailure(error)
+            lastFailure = failure
+            coverageNote = Self.message(for: failure, source: source)
         }
     }
 
@@ -158,10 +168,11 @@ final class ScanModelSession: Identifiable {
     // MARK: Reconstruction
 
     func reconstruct() {
+        lastFailure = nil
         do {
             try reconstruction.start(images: try inputFolder(), checkpoint: checkpointURL, output: modelURL)
         } catch {
-            phase = .failed(error.localizedDescription)
+            fail(ReconstructionFailure(error))
             return
         }
         phase = .reconstructing(fraction: 0, stage: .preparing, remaining: nil)
@@ -179,9 +190,10 @@ final class ScanModelSession: Identifiable {
                     capture.reconstructionFinished(file: url.lastPathComponent, detail: .reduced)
                     await prepare(url)
                     return
-                case .failed(let message):
+                case .failed(let failure):
                     activity.end(success: false)
-                    phase = .failed(message)
+                    let unusable = failure == .processingFailed && reconstruction.skippedImages >= imageCount
+                    fail(unusable ? .unreadableImages : failure)
                     return
                 case .cancelled:
                     activity.end(success: false)
@@ -202,6 +214,42 @@ final class ScanModelSession: Identifiable {
         observer?.cancel()
         activity.end(success: false)
         if case .reconstructing = phase { phase = .start(onDevice: Reconstruction.isSupported) }
+    }
+
+    private func fail(_ failure: ReconstructionFailure) {
+        lastFailure = failure
+        phase = .failed(Self.message(for: failure, source: source))
+    }
+
+    /// Plain words for a failed build or coverage check: what happened and what to do next.
+    /// Never the framework's domain or code.
+    static func message(for failure: ReconstructionFailure, source: Source) -> String {
+        switch failure {
+        case .unsupported:
+            return String(localized: "This device can’t build models from photos. Ask your Mac to build it instead.")
+        case .unreadableImages:
+            return String(localized: "These photos couldn’t be read to build a model. Photos taken here in Forge, or a Walk around capture, work best.")
+        case .processingFailed:
+            return source == .objectCapture
+                ? String(localized: "This scan couldn’t be turned into a model on this device. Try Walk around again with slower, closer passes, or ask your Mac to build it.")
+                : String(localized: "The photos couldn’t be matched to each other, so there’s nothing to build from. This happens when they overlap too little, show different things, or the object is plain or shiny. Take photos all round one object, each overlapping the last; use Walk around for a guided capture; or ask your Mac, which matches photos better.")
+        case .outOfSpace(let bytes):
+            if let bytes, bytes > 0 {
+                let size = bytes.formatted(.byteCount(style: .file))
+                return String(localized: "There isn’t enough free space on this device to build the model. Free up about \(size) and try again.")
+            }
+            return String(localized: "There isn’t enough free space on this device to build the model. Free up some space and try again.")
+        case .couldNotWrite:
+            return String(localized: "Forge couldn’t write the model on this device. Try again; if it keeps happening, restart Forge.")
+        case .other:
+            return String(localized: "Building the model stopped unexpectedly. Try again, or ask your Mac to build it.")
+        }
+    }
+
+    /// More photos than this device builds from; the rest would be left out.
+    var exceedsDeviceImageLimit: Bool {
+        guard let limit = Reconstruction.maximumImageCount else { return false }
+        return imageCount > limit
     }
 
     static func stageText(_ stage: Reconstruction.Stage?) -> String {
