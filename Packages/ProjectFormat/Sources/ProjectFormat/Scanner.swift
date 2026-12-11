@@ -15,20 +15,67 @@ import Foundation
 /// - **Hidden:** folders with neither, and code checkouts (a `.git` folder, `platformio.ini`, …).
 ///   The root's own files are "Unsorted".
 public enum ProjectScanner {
+    /// How far the scanner goes. Folders deeper than `maxDepth` below the root are not read
+    /// (projects sit a few levels down; anything deeper is usually an archive or a checkout).
+    public struct Limits: Sendable {
+        public var maxDepth: Int
+        public init(maxDepth: Int = 10) { self.maxDepth = maxDepth }
+        public static let standard = Limits()
+    }
+
     /// Scans `root` and everything under it. Hidden files, `__MACOSX`, and symbolic links
     /// are skipped. Throws only if `root` itself can't be read.
-    public static func scan(root: URL) throws -> ProjectGroup {
-        let fm = FileManager.default
-        _ = try fm.contentsOfDirectory(atPath: root.path)  // surface an unreadable root
-        let node = Node.read(root, fileManager: fm)
-        let children = node.subfolders.compactMap { classify($0) }
-        return ProjectGroup(
-            url: root,
-            name: root.lastPathComponent,
-            groups: children.compactMap(\.group).sorted(by: nameOrder),
-            projects: children.compactMap(\.project).sorted(by: nameOrder),
-            files: files(of: node, relativeTo: node)
-        )
+    public static func scan(root: URL, limits: Limits = .standard) throws -> ProjectGroup {
+        let top = try TopLevel(root: root)
+        return top.library(with: top.folders.map { read(folder: $0, limits: limits) })
+    }
+
+    /// The root's own listing: its loose files and the folders to read next. Reading the root
+    /// this way first lets a caller show the loose files at once and read each top-level
+    /// folder on its own (in parallel, and stopping when it has waited long enough).
+    public struct TopLevel: Sendable {
+        public let root: URL
+        /// The folders in the root, by name. Each one is read with `ProjectScanner.read(folder:)`.
+        public let folders: [URL]
+        let node: Node
+
+        /// Lists `root` (one directory listing, no file contents). Throws if it can't be read.
+        public init(root: URL) throws {
+            self.root = root
+            let entries = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: Node.keys, options: [])
+            node = Node.make(root, entries: entries) { _ in nil }
+            folders = node.subfolderURLs.sorted { a, b in
+                a.lastPathComponent.compare(b.lastPathComponent, options: [.caseInsensitive, .numeric]) == .orderedAscending
+            }
+        }
+
+        /// The library from the root's files and the folders read so far.
+        public func library(with results: [FolderResult]) -> ProjectGroup {
+            let children = results.compactMap(\.classified)
+            return ProjectGroup(
+                url: root,
+                name: root.lastPathComponent,
+                groups: children.compactMap(\.group).sorted(by: nameOrder),
+                projects: children.compactMap(\.project).sorted(by: nameOrder),
+                files: files(of: node, relativeTo: node).sorted(by: fileOrder)
+            )
+        }
+    }
+
+    /// One top-level folder, read and classified.
+    public struct FolderResult: Sendable {
+        public let url: URL
+        let classified: Classified?
+        /// `false` if part of it wasn't read: `shouldStop` said so, or it was deeper than the limits.
+        public let isComplete: Bool
+    }
+
+    /// Reads `folder` and everything under it (listings and file attributes, never contents)
+    /// and classifies it. `shouldStop` is checked before every listing.
+    public static func read(folder: URL, limits: Limits = .standard, shouldStop: () -> Bool = { false }) -> FolderResult {
+        var complete = true
+        let node = Node.read(folder, depth: 1, limits: limits, shouldStop: shouldStop, complete: &complete)
+        return FolderResult(url: folder, classified: node.flatMap(classify), isComplete: complete)
     }
 
     /// Names that mark a subfolder as part of the project around it (case-insensitive).
@@ -67,14 +114,14 @@ public enum ProjectScanner {
 
     // MARK: - Classification
 
-    private enum Classified {
+    enum Classified: Sendable {
         case project(Project)
         case group(ProjectGroup)
         var project: Project? { if case .project(let p) = self { p } else { nil } }
         var group: ProjectGroup? { if case .group(let g) = self { g } else { nil } }
     }
 
-    private static func classify(_ node: Node) -> Classified? {
+    static func classify(_ node: Node) -> Classified? {
         if node.hasForgeFile {
             return .project(project(node, parts: node.subfolders))
         }
@@ -109,10 +156,10 @@ public enum ProjectScanner {
     }
 
     /// The node's own files plus, recursively, those of every subfolder.
-    private static func files(of node: Node, relativeTo base: Node) -> [ProjectFile] {
+    static func files(of node: Node, relativeTo base: Node) -> [ProjectFile] {
         let folder = relativePath(of: node.url, in: base.url)
         let own = node.files.map {
-            ProjectFile(url: $0.url, kind: $0.kind, folder: folder, size: $0.size, modified: $0.modified)
+            ProjectFile(url: $0.url, kind: $0.kind, folder: folder, size: $0.size, modified: $0.modified, isInCloudOnly: $0.isInCloudOnly)
         }
         if node.url == base.url { return own }  // the base's subfolders are handled by the caller
         return own + node.subfolders.flatMap { files(of: $0, relativeTo: base) }
@@ -125,11 +172,11 @@ public enum ProjectScanner {
         return String(path.dropFirst(basePath.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     }
 
-    private static func nameOrder<T: Identifiable>(_ a: T, _ b: T) -> Bool where T.ID == URL {
+    static func nameOrder<T: Identifiable>(_ a: T, _ b: T) -> Bool where T.ID == URL {
         a.id.lastPathComponent.compare(b.id.lastPathComponent, options: [.caseInsensitive, .numeric]) == .orderedAscending
     }
 
-    private static func fileOrder(_ a: ProjectFile, _ b: ProjectFile) -> Bool {
+    static func fileOrder(_ a: ProjectFile, _ b: ProjectFile) -> Bool {
         if a.folder != b.folder {
             return a.folder.compare(b.folder, options: [.caseInsensitive, .numeric]) == .orderedAscending
         }
@@ -140,12 +187,14 @@ public enum ProjectScanner {
 // MARK: - The folder tree, read once
 
 /// One folder as read from disk: its printable files and its subfolders.
-private struct Node {
-    struct File { let url: URL; let kind: ProjectFile.Kind; let size: Int64?; let modified: Date? }
+struct Node: Sendable {
+    struct File: Sendable { let url: URL; let kind: ProjectFile.Kind; let size: Int64?; let modified: Date?; let isInCloudOnly: Bool }
 
     let url: URL
     let files: [File]
     let subfolders: [Node]
+    /// Subfolders found in the listing (read or not).
+    let subfolderURLs: [URL]
     let hasForgeFile: Bool
     /// Models anywhere in this folder or below.
     let containsModels: Bool
@@ -154,32 +203,81 @@ private struct Node {
 
     var name: String { url.lastPathComponent }
 
+    #if canImport(Darwin)
+    static let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey,
+                                         .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
+    #else
     static let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]
+    #endif
 
-    static func read(_ url: URL, fileManager fm: FileManager) -> Node {
-        let entries = (try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+    /// Reads `url` and its subfolders, depth first. `nil` for a code checkout. Unreadable
+    /// subfolders count as empty.
+    static func read(_ url: URL, depth: Int, limits: ProjectScanner.Limits, shouldStop: () -> Bool, complete: inout Bool) -> Node? {
+        guard depth <= limits.maxDepth, !shouldStop() else {
+            complete = false
+            return Node(url: url, files: [], subfolders: [], subfolderURLs: [], hasForgeFile: false, containsModels: false, containsPrintables: false)
+        }
+        let entries = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: [])) ?? []
+        if isCheckout(entries) { return nil }
+        var childComplete = complete
+        let node = make(url, entries: entries) { child in
+            read(child, depth: depth + 1, limits: limits, shouldStop: shouldStop, complete: &childComplete)
+        }
+        complete = childComplete
+        return node
+    }
+
+    /// A folder with a marker file (`.git`, `platformio.ini`, …): skipped with everything inside.
+    static func isCheckout(_ entries: [URL]) -> Bool {
+        entries.contains { ProjectScanner.codeCheckoutMarkers.contains($0.lastPathComponent) }
+    }
+
+    /// Builds a node from a listing; `readSubfolder` reads (or skips) each subfolder.
+    static func make(_ url: URL, entries: [URL], readSubfolder: (URL) -> Node?) -> Node {
         var files: [File] = []
-        var subfolders: [Node] = []
+        var subfolderURLs: [URL] = []
         var hasForgeFile = false
         for entry in entries {
             let name = entry.lastPathComponent
-            if name.hasPrefix(".") || name == "__MACOSX" { continue }
+            if name.hasPrefix(".") {
+                // An iCloud placeholder (`.name.stl.icloud`) stands for a file not on this device.
+                if let placeholder = placeholderName(name), let kind = ProjectFile.kind(forName: placeholder) {
+                    files.append(File(url: url.appendingPathComponent(placeholder), kind: kind, size: nil, modified: nil, isInCloudOnly: true))
+                }
+                continue
+            }
+            if name == "__MACOSX" { continue }
             let values = try? entry.resourceValues(forKeys: Set(keys))
             if values?.isSymbolicLink == true { continue }  // no cycles, no surprises
             if values?.isDirectory == true {
-                let isCheckout = ProjectScanner.codeCheckoutMarkers.contains {
-                    fm.fileExists(atPath: entry.appendingPathComponent($0).path)
-                }
-                if !isCheckout { subfolders.append(read(entry, fileManager: fm)) }
+                subfolderURLs.append(entry)
             } else if name == "forge.json" {
                 hasForgeFile = true
             } else if let kind = ProjectFile.kind(forName: name) {
-                files.append(File(url: entry, kind: kind, size: values?.fileSize.map(Int64.init), modified: values?.contentModificationDate))
+                files.append(File(url: entry, kind: kind, size: values?.fileSize.map(Int64.init),
+                                  modified: values?.contentModificationDate, isInCloudOnly: values.map(isInCloudOnly) ?? false))
             }
         }
+        let subfolders = subfolderURLs.compactMap(readSubfolder)
         let containsModels = files.contains { $0.kind == .model } || subfolders.contains(where: \.containsModels)
         let containsPrintables = !files.isEmpty || subfolders.contains(where: \.containsPrintables)
-        return Node(url: url, files: files, subfolders: subfolders, hasForgeFile: hasForgeFile,
+        return Node(url: url, files: files, subfolders: subfolders, subfolderURLs: subfolderURLs, hasForgeFile: hasForgeFile,
                     containsModels: containsModels, containsPrintables: containsPrintables)
+    }
+
+    /// `report.stl` for `.report.stl.icloud`.
+    static func placeholderName(_ name: String) -> String? {
+        guard name.hasPrefix("."), name.hasSuffix(".icloud") else { return nil }
+        let inner = name.dropFirst().dropLast(".icloud".count)
+        return inner.isEmpty ? nil : String(inner)
+    }
+
+    static func isInCloudOnly(_ values: URLResourceValues) -> Bool {
+        #if canImport(Darwin)
+        guard values.isUbiquitousItem == true, let status = values.ubiquitousItemDownloadingStatus else { return false }
+        return status == .notDownloaded
+        #else
+        return false
+        #endif
     }
 }
