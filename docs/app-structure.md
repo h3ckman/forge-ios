@@ -41,7 +41,7 @@ iPhone (compact)                                   iPad (medium and wider)
 
 ## Discover (D-33)
 - **Model card:** pictures, name, author, license, source; "fits your bed" for the current printer; time and filament from an on-device estimate with the current profile; Save · Open in Workspace · Print.
-- **Import from a link or the share sheet** (share extension): downloads the files into a new project and writes source URL, author, and license into `forge.json` (`ProjectFormat`).
+- **Import from a link or the share sheet** (share extension, built: [`files-and-ar.md`](files-and-ar.md)): files and links to files go into a new or chosen project with their source in `forge.json` (`sources`); a shared page is kept as a link. Author and license come with the catalogue APIs.
 - **Licenses everywhere:** on every card and export; No-Derivatives models can't be opened in Design; attribution travels with shares.
 - **Sources** (D-33, decided): links and the share sheet → Originals → Featured (`forge` `catalog/featured.json`) → official site APIs only, MyMiniFactory first, then Thingiverse after a hands-on test (`forge` `docs/research/catalogue-apis.md`). No scraping; no site API keys in the app.
 

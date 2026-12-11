@@ -30,6 +30,9 @@ struct ProjectsView: View {
                 if case .success(let url) = result { Task { await store.choose(url) } }
             }
             .task { await store.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: SharedImports.didFile)) { _ in
+                Task { await store.refresh() }
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await store.refresh() } }
             }
