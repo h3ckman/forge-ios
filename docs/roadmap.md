@@ -1,17 +1,19 @@
 # Roadmap
 
-**Status:** working toward the public beta on TestFlight (forge D-43), 2026-12-11. The gates (G1, beta, store) and the cross-repo phases are in forge's [`docs/roadmap.md`](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md); this file is the app's own next work. Every line has an issue before work starts (D-37).
+**Status:** working toward the public beta on TestFlight (forge D-43); slicing on the device works, 2026-12-11. The gates (G1, beta, store) and the cross-repo phases are in forge's [`docs/roadmap.md`](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md); this file is the app's own next work. Every line has an issue before work starts (D-37).
 
 ## The public beta bar (D-43)
 Import → place, orient and scale → slice on the device with Orca → layer preview → send through Moonraker or OctoPrint, or export → the Printer tab → projects with slice records.
 - [x] Import STL, 3MF and OBJ; Prepare mode on the plate canvas, with a stand-in slicer ([#12](https://github.com/h3ckman/forge-ios/issues/12), PR [#15](https://github.com/h3ckman/forge-ios/pull/15))
-- [ ] Slice on the device: SlicerKit 0.0.1's Orca engine behind `PlateSlicing`, replacing the stand-in (SlicerKit is pinned since PR [#21](https://github.com/h3ckman/forge-ios/pull/21))
-- [ ] Preview mode: SlicerKit's `GCodePreview` in the Workspace, under the same root and camera
+- [x] Slice on the device: SlicerKit 0.0.1's Orca engine behind `PlateSlicing`, replacing the stand-in ([#33](https://github.com/h3ckman/forge-ios/issues/33))
+- [ ] With SlicerKit's next release: `GCodeGuard` before sending, `estimate()`, common settings, per-object transforms, per-profile hashes ([#33](https://github.com/h3ckman/forge-ios/issues/33) follow-up)
+- [x] Preview mode: SlicerKit's `GCodePreview` in the Workspace with the token palette ([#33](https://github.com/h3ckman/forge-ios/issues/33)); sharing the plate canvas's camera is still open
 - [x] Printer connectors with capabilities: Moonraker, OctoPrint, Export ([#9](https://github.com/h3ckman/forge-ios/issues/9), [#10](https://github.com/h3ckman/forge-ios/issues/10), PR [#13](https://github.com/h3ckman/forge-ios/pull/13))
 - [ ] Saved printers and Bonjour discovery ([#18](https://github.com/h3ckman/forge-ios/issues/18); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24)); a tip when nothing is found ([#27](https://github.com/h3ckman/forge-ios/issues/27))
 - [ ] The preflight (D-17) from capabilities, then Upload and print ([#19](https://github.com/h3ckman/forge-ios/issues/19); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24))
 - [ ] Recorded sessions from real printers, a real OctoPrint among them ([#22](https://github.com/h3ckman/forge-ios/issues/22))
-- [ ] Projects with slice records (`slice.json`, D-42)
+- [x] Projects with slice records: `slice.json` and `hardware.md` in `<iteration>/slices/`, schema in `spec/slice.schema.json` ([#33](https://github.com/h3ckman/forge-ios/issues/33))
+- [ ] A Licenses screen with each engine package's `NOTICE.md`, now that the app links OrcaSlicer (before TestFlight)
 - [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
 
 ## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))

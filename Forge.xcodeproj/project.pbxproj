@@ -11,6 +11,9 @@
 		05C96E467E743790C36C002E /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B00E39477A86C5FC8B20A53 /* ProjectStore */; };
 		5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E6A645BAD62D6FEAE4FCA95C /* ForgeUI */; };
 		60326C0C3C213AC40E9655B9 /* GCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 568E26BFAAC16BE64AB0D494 /* GCodeKit */; };
+		5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */; };
+		5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */; };
+		5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */; };
 		B46252EEB1B64DC19B6365D7 /* ProjectFormat in Frameworks */ = {isa = PBXBuildFile; productRef = 945622A192C261E76F82E099 /* ProjectFormat */; };
 		DD1FDB5BD21A2D6E5035D4D9 /* PrinterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2971BC5A00F7D7EE522A7C8B /* PrinterKit */; };
 /* End PBXBuildFile section */
@@ -70,6 +73,9 @@
 				05C96E467E743790C36C002E /* ProjectStore in Frameworks */,
 				01D12049F608E1283BD1597F /* ModelViewer in Frameworks */,
 				60326C0C3C213AC40E9655B9 /* GCodeKit in Frameworks */,
+				5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */,
+				5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */,
+				5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -150,6 +156,9 @@
 				2B00E39477A86C5FC8B20A53 /* ProjectStore */,
 				550C53202E459A93B71B0AAF /* ModelViewer */,
 				568E26BFAAC16BE64AB0D494 /* GCodeKit */,
+				5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */,
+				5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */,
+				5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */,
 			);
 			productName = Forge;
 			productReference = EAD57FE43439B2C292022C07 /* Forge.app */;
@@ -527,6 +536,21 @@
 		E6A645BAD62D6FEAE4FCA95C /* ForgeUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ForgeUI;
+		};
+		5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */;
+			productName = SlicerKit;
+		};
+		5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */;
+			productName = SlicerKitOrca;
+		};
+		5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */;
+			productName = GCodeKitUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

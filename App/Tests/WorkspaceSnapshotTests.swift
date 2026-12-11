@@ -15,6 +15,7 @@ import ModelViewer
         let size: CGSize
         let regular: Bool
         var accessibilityText = false
+        var sliced = false
         var testDescription: String { name }
     }
 
@@ -25,13 +26,20 @@ import ModelViewer
         Case(name: "expanded", size: CGSize(width: 1180, height: 820), regular: true),
         Case(name: "large", size: CGSize(width: 1366, height: 1024), regular: true),
         Case(name: "compact-ax-text", size: CGSize(width: 393, height: 852), regular: false, accessibilityText: true),
+        Case(name: "compact-sliced", size: CGSize(width: 393, height: 852), regular: false, sliced: true),
+        Case(name: "expanded-sliced", size: CGSize(width: 1180, height: 820), regular: true, sliced: true),
     ]
 
     @Test(arguments: cases)
     func workspace(_ c: Case) async throws {
-        let model = WorkspaceModel(title: "Snapshot", slicer: StandInSlicer(stageDelay: .zero))
+        let model = WorkspaceModel.test()
+        await model.loadProfiles()
         model.addTestCube()
         model.editor.add([ImportedObject(name: "Bracket", mesh: .box(size: [60, 20, 35]))])
+        if c.sliced {
+            model.startSlice()
+            await model.waitForSlice()
+        }
         let view = WorkspaceView(model: model, drawsCanvas: false)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
         let image = try await Self.render(view, size: c.size, regular: c.regular)

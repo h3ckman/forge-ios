@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import GCodeKit
 import Observation
+import PrinterKit
 import UniformTypeIdentifiers
 import ModelViewer
 
-/// One Workspace: the plate editor, the mode, the slicer and its result. One per window
-/// (forge docs/ui-design.md, "State"): the layouts for every size class read this same
-/// object, so resizing a window never loses the selection, the camera, or a slice.
+/// One Workspace: the plate editor, the mode, the slicer, its profiles and its result. One
+/// per window (forge docs/ui-design.md, "State"): the layouts for every size class read this
+/// same object, so resizing a window never loses the selection, the camera, or a slice.
 @MainActor
 @Observable
 final class WorkspaceModel {
@@ -19,6 +21,19 @@ final class WorkspaceModel {
         case idle
         case slicing(progress: Double, stage: String)
         case done(SliceResult)
+        case failed(String, advice: String?)
+    }
+
+    enum ProfilesState: Equatable {
+        case loading
+        case loaded
+        case failed(String)
+    }
+
+    enum PreviewState {
+        case none
+        case loading
+        case loaded(GCodeDocument)
         case failed(String)
     }
 
@@ -26,26 +41,85 @@ final class WorkspaceModel {
     let editor: PlateEditor
     var mode: Mode = .prepare
     let slicer: any PlateSlicing
-    var process: String
-    var filament: String
+    /// The saved printer this plate is for, if any (PrinterKit, forge D-39). Proposes the
+    /// engine's machine profile and the build volume, and is where Print sends.
+    let printer: PrinterRecord?
+    /// Where slices are saved: the iteration folder of the model this was opened from.
+    let destination: SliceDestination?
+    let checker: (any GCodeChecking)?
+
+    private(set) var profiles: SlicerProfiles = .empty
+    private(set) var profilesState: ProfilesState = .loading
+    /// The printer, process and filament profiles; nil until the engine's profiles load.
+    var selection: ProfileSelection? {
+        didSet {
+            guard let selection, selection.printer != oldValue?.printer else { return }
+            // A new machine: keep the process and filament if it offers them, else its defaults.
+            self.selection = ProfileMatching.selection(in: profiles, record: printer, keeping: selection)
+        }
+    }
+
     private(set) var slice: SliceState = .idle
     /// The plate revision the current result was sliced from.
     private(set) var slicedRevision: Int?
+    /// The slice folder in the project, once saved there.
+    private(set) var savedFolder: URL?
+    private(set) var saveError: String?
+    private(set) var check: GCodeCheck?
+    private(set) var isChecking = false
+    private(set) var preview: PreviewState = .none
     var importError: String?
     private(set) var isImporting = false
     /// The Files picker is open.
     var showingImporter = false
+    /// The Print / Export sheet is open.
+    var showingHandOff = false
     private var sliceTask: Task<Void, Never>?
+    private let activity: SliceActivity
 
     static let importTypes: [UTType] = MeshImport.supportedExtensions.compactMap { UTType(filenameExtension: $0) }
 
-    init(title: String, plate: Plate = Plate(), slicer: any PlateSlicing = StandInSlicer()) {
+    init(title: String, plate: Plate? = nil, slicer: any PlateSlicing = SlicerEngines.default,
+         printer: PrinterRecord? = nil, destination: SliceDestination? = nil,
+         checker: (any GCodeChecking)? = SlicerEngines.checker, activity: SliceActivity = SliceActivity()) {
         self.title = title
-        editor = PlateEditor(plate: plate)
+        editor = PlateEditor(plate: plate ?? Plate(machine: Self.machine(for: printer)))
         self.slicer = slicer
-        process = slicer.processes.dropFirst().first ?? slicer.processes.first ?? ""
-        filament = slicer.filaments.first ?? ""
+        self.printer = printer
+        self.destination = destination
+        self.checker = checker
+        self.activity = activity
     }
+
+    /// The build volume from the saved printer, else the Ender-3 Pro's.
+    static func machine(for printer: PrinterRecord?) -> ModelViewer.MachineDefinition {
+        guard let printer, let v = printer.machine.buildVolume else { return .ender3Pro }
+        return ModelViewer.MachineDefinition(name: printer.machine.model ?? printer.name, bedSize: [v.x, v.y], maxHeight: v.z)
+    }
+
+    // MARK: Profiles
+
+    /// Reads the engine's profiles and picks the machine for the saved printer.
+    func loadProfiles() async {
+        guard profiles == .empty else { return }
+        if let reason = slicer.unavailableReason {
+            profilesState = .failed(reason)
+            return
+        }
+        profilesState = .loading
+        do {
+            let loaded = try await slicer.profiles()
+            profiles = loaded
+            selection = ProfileMatching.selection(in: loaded, record: printer, keeping: selection)
+            profilesState = selection == nil ? .failed(String(localized: "The slicer has no printer profiles.")) : .loaded
+        } catch {
+            profilesState = .failed(error.localizedDescription)
+        }
+    }
+
+    var printerProfile: ProfileChoice? { selection.flatMap { profiles.printer($0.printer) } }
+    var processChoices: [ProfileChoice] { selection.map { profiles.processes(for: $0.printer) } ?? [] }
+    var filamentChoices: [ProfileChoice] { selection.map { profiles.filaments(for: $0.printer) } ?? [] }
 
     // MARK: Models
 
@@ -83,6 +157,8 @@ final class WorkspaceModel {
     var sliceBlocker: String? {
         if editor.plate.objects.isEmpty { return String(localized: "Add a model to slice.") }
         if !editor.plate.allFit { return String(localized: "Move or scale the models so everything fits the build volume.") }
+        if case .failed(let reason) = profilesState { return reason }
+        if selection == nil { return String(localized: "Loading the slicer's profiles…") }
         return nil
     }
 
@@ -94,25 +170,52 @@ final class WorkspaceModel {
         return false
     }
 
+    /// The finished slice, if there is one.
+    var result: SliceResult? { if case .done(let r) = slice { r } else { nil } }
+
+    /// A result with G-code: Preview and Print are available.
+    var hasGCode: Bool { result?.gcode != nil }
+
     func startSlice() {
-        guard canSlice else { return }
-        let request = SliceRequest(plate: editor.plate, process: process, filament: filament)
+        guard canSlice, let selection else { return }
+        let plate = editor.plate
+        if let advice = SliceActivity.memoryAdvice(triangles: plate.objects.reduce(0) { $0 + $1.mesh.triangleCount }) {
+            slice = .failed(advice.localizedDescription, advice: advice.recoverySuggestion)
+            return
+        }
+        let folder = SliceStaging.newFolder()
+        let request = SliceRequest(plate: plate, profiles: selection, outputFolder: folder)
         let revision = editor.plateRevision
+        mode = .prepare
+        preview = .none
+        check = nil
+        savedFolder = nil
+        saveError = nil
         slice = .slicing(progress: 0, stage: String(localized: "Starting"))
+        activity.begin(title: String(localized: "Slicing \(title)")) { [weak self] interruption in
+            self?.interrupt(interruption)
+        }
         sliceTask = Task {
             do {
                 for try await event in slicer.slice(request) {
                     switch event {
-                    case .progress(let p, let stage): slice = .slicing(progress: p, stage: stage)
-                    case .finished(let summary):
-                        slice = .done(summary)
+                    case .progress(let p, let stage):
+                        slice = .slicing(progress: p, stage: stage)
+                        activity.update(fraction: p, stage: stage)
+                    case .finished(let result):
+                        activity.end(success: true)
+                        slice = .done(result)
                         slicedRevision = revision
+                        await finish(result, in: folder)
                     }
                 }
             } catch is CancellationError {
-                slice = .idle
+                activity.end(success: false)
+                if isSlicing { slice = .idle }
             } catch {
-                slice = .failed(error.localizedDescription)
+                activity.end(success: false)
+                let failure = error as? LocalizedError
+                slice = .failed(failure?.errorDescription ?? error.localizedDescription, advice: failure?.recoverySuggestion)
             }
         }
     }
@@ -120,9 +223,81 @@ final class WorkspaceModel {
     func cancelSlice() {
         sliceTask?.cancel()
         sliceTask = nil
+        activity.end(success: false)
         slice = .idle
+    }
+
+    private func interrupt(_ interruption: SliceActivity.Interruption) {
+        guard isSlicing else { return }
+        sliceTask?.cancel()
+        sliceTask = nil
+        switch interruption {
+        case .criticalMemory:
+            slice = .failed(SliceFailure.lowMemory.errorDescription ?? "", advice: SliceFailure.lowMemory.recoverySuggestion)
+        case .expired:
+            slice = .failed(String(localized: "The slice stopped when it ran in the background."),
+                            advice: String(localized: "Slice again with Forge open."))
+        }
+    }
+
+    /// Writes `slice.json` and `hardware.md`, saves the slice into the project, and checks
+    /// the G-code.
+    private func finish(_ result: SliceResult, in folder: URL) async {
+        guard let gcode = result.gcode else { return }
+        let created = Date.now
+        if let record = SliceRecord(result: result, printer: printer, created: created), let provenance = result.provenance {
+            do {
+                try SliceStaging.writeRecord(record, printer: printer, in: folder)
+                if let destination {
+                    savedFolder = try await destination.save(
+                        folder, named: SliceRecord.folderName(created: created, provenance: provenance))
+                }
+            } catch {
+                saveError = error.localizedDescription
+            }
+        }
+        if let checker {
+            isChecking = true
+            defer { isChecking = false }
+            do {
+                check = try await checker.check(gcode, printer: printer)
+            } catch {
+                check = GCodeCheck(findings: [.init(severity: .notice, rule: "unchecked",
+                                                    message: error.localizedDescription, line: nil)])
+            }
+        }
     }
 
     /// Waits for the slice in progress (tests).
     func waitForSlice() async { await sliceTask?.value }
+
+    // MARK: Preview and hand-off
+
+    /// Reads the G-code for Preview mode (once per slice).
+    func loadPreview() async {
+        guard let url = result?.gcode else { preview = .none; return }
+        if case .loaded = preview { return }
+        preview = .loading
+        do {
+            preview = .loaded(try await GCodeDocument(contentsOf: url))
+        } catch {
+            preview = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Why Print can't go ahead, or nil.
+    var printBlocker: String? {
+        guard hasGCode else { return String(localized: "Slice first.") }
+        if resultIsStale { return String(localized: "The plate changed since this slice. Slice again to print it.") }
+        if let check, !check.isPassing { return String(localized: "The G-code check found a problem. Fix it and slice again.") }
+        return nil
+    }
+
+    /// The file name the printer or Files gets: the plate and its profiles.
+    var gcodeFilename: String {
+        let base = result?.provenance.map { SliceRecord.folderName(created: .now, provenance: $0) }
+            .map { String($0.drop { $0 != "_" }.dropFirst()) } ?? "plate"
+        let name = title.replacingOccurrences(of: "/", with: "-")
+        return "\(name)_\(base).gcode"
+    }
 }

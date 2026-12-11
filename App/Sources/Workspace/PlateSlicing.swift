@@ -2,57 +2,137 @@
 import Foundation
 import ModelViewer
 
-/// The Workspace's seam for slicing. Today only `StandInSlicer` conforms; when SlicerKit
-/// 0.1.0 is published (gate G1) an adapter around `SlicingSession` takes its place and the
-/// screen doesn't change (forge-ios#12, forge docs/architecture.md "SlicerKit"). Nothing here
-/// names a slicer setting: process and filament are profile names the slicer offers.
+/// The Workspace's seam for slicing (forge docs/architecture.md "SlicerKit"). The app slices
+/// with `EngineSlicer` (SlicerKit, any engine); tests and previews use `StandInSlicer`.
+/// Nothing here names a slicer setting: printers, processes and filaments are profiles the
+/// engine offers, chosen by their ids.
 protocol PlateSlicing: Sendable {
     /// Shown wherever a result appears ("1 h 52 m · 18 g · OrcaSlicer 2.5.3").
     var name: String { get }
     var version: String { get }
     /// Whether this is a placeholder whose numbers mean nothing (the stand-in).
     var isStandIn: Bool { get }
-    var processes: [String] { get }
-    var filaments: [String] { get }
+    /// Why the slicer can't be used on this device, or nil when it can.
+    var unavailableReason: String? { get }
+    /// The engine's printers, processes and filaments.
+    func profiles() async throws -> SlicerProfiles
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error>
 }
 
-struct SliceRequest: Sendable {
-    var plate: Plate
+/// One profile as the inspector lists it.
+struct ProfileChoice: Sendable, Hashable, Identifiable {
+    var id: String
+    var name: String
+    var vendor: String?
+    /// For printers: the model, for matching a saved printer ("Ender-3 Pro").
+    var model: String?
+    var nozzleDiameter: Double?
+
+    init(id: String, name: String, vendor: String? = nil, model: String? = nil, nozzleDiameter: Double? = nil) {
+        self.id = id
+        self.name = name
+        self.vendor = vendor
+        self.model = model
+        self.nozzleDiameter = nozzleDiameter
+    }
+}
+
+/// An engine's catalog: printers, and the processes and filaments meant for each.
+struct SlicerProfiles: Sendable, Equatable {
+    var printers: [ProfileChoice]
+    var processesByPrinter: [String: [ProfileChoice]]
+    var filamentsByPrinter: [String: [ProfileChoice]]
+
+    static let empty = SlicerProfiles(printers: [], processesByPrinter: [:], filamentsByPrinter: [:])
+
+    func processes(for printer: String) -> [ProfileChoice] { processesByPrinter[printer] ?? [] }
+    func filaments(for printer: String) -> [ProfileChoice] { filamentsByPrinter[printer] ?? [] }
+    func printer(_ id: String) -> ProfileChoice? { printers.first { $0.id == id } }
+}
+
+/// The three profiles a slice uses, by id.
+struct ProfileSelection: Sendable, Hashable, Codable {
+    var printer: String
     var process: String
     var filament: String
 }
 
+struct SliceRequest: Sendable {
+    var plate: Plate
+    var profiles: ProfileSelection
+    /// An empty folder the slicer writes `model.gcode` into.
+    var outputFolder: URL
+}
+
 enum SliceEvent: Sendable {
-    /// 0…1, and what's happening ("Slicing layers").
+    /// 0…1, and what's happening ("Generating infill"), in the user's language.
     case progress(Double, String)
     case finished(SliceResult)
 }
 
+/// What a slice produced, with where it came from (forge D-42: engine, version, profiles).
 struct SliceResult: Sendable, Equatable {
     var duration: TimeInterval
     var filamentGrams: Double
+    var filamentMeters: Double?
     var layers: Int
     var slicer: String
     var slicerVersion: String
     var warnings: [String]
+    /// The G-code; nil for the stand-in, whose results can't be printed.
+    var gcode: URL?
+    var provenance: SliceProvenance?
+}
+
+/// Which engine, SlicerKit and profiles made a slice: what `slice.json` records.
+struct SliceProvenance: Sendable, Equatable, Codable {
+    var engineID: String
+    var engineName: String
+    var engineVersion: String
+    var engineRevision: Int
+    var engineLicense: String
+    var kitVersion: String
+    var profiles: [Profile]
+    /// SHA-256 of the configuration the engine wrote into the G-code (its settings block):
+    /// the resolved printer, process and filament together.
+    var configurationHash: String?
+
+    struct Profile: Sendable, Equatable, Codable {
+        var kind: String
+        var id: String
+        var name: String
+    }
 }
 
 /// A stand-in that pretends to slice: it walks through the stages and gives rough numbers
-/// from the models' volume, so the Workspace can be built and tested before G1. Its results
-/// say so; nothing it makes can be printed.
+/// from the models' volume, for tests and previews. Its results say so, and have no G-code.
 struct StandInSlicer: PlateSlicing {
     var name: String { String(localized: "Stand-in slicer") }
     var version: String { "0" }
     var isStandIn: Bool { true }
-    var processes: [String] { ["0.12 mm Detail", "0.20 mm Standard", "0.28 mm Draft"] }
-    var filaments: [String] { ["PLA", "PETG", "TPU"] }
+    var unavailableReason: String? { nil }
     /// Seconds per stage; tests set it to zero.
     var stageDelay: Duration = .milliseconds(350)
+
+    static let catalog: SlicerProfiles = {
+        let printer = ProfileChoice(id: "stand-in/ender-3-pro", name: "Ender-3 Pro 0.4 nozzle", vendor: "Creality",
+                                    model: "Ender-3 Pro", nozzleDiameter: 0.4)
+        return SlicerProfiles(
+            printers: [printer],
+            processesByPrinter: [printer.id: ["0.12 mm Detail", "0.20 mm Standard", "0.28 mm Draft"].map {
+                ProfileChoice(id: $0, name: $0)
+            }],
+            filamentsByPrinter: [printer.id: ["Generic PLA", "Generic PETG", "Generic TPU"].map {
+                ProfileChoice(id: $0, name: $0)
+            }])
+    }()
+
+    func profiles() async throws -> SlicerProfiles { Self.catalog }
 
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
         let delay = stageDelay
         let name = self.name
+        let version = self.version
         return AsyncThrowingStream { continuation in
             let task = Task {
                 let stages = [
@@ -74,7 +154,7 @@ struct StandInSlicer: PlateSlicing {
     static func estimate(_ request: SliceRequest, slicer: String, version: String) -> SliceResult {
         let volume = request.plate.objects.reduce(0) { $0 + $1.volume }
         let height = request.plate.objects.map { $0.worldBounds.max.z }.max() ?? 0
-        let layerHeight = Double(request.process.split(separator: " ").first ?? "0.2") ?? 0.2
+        let layerHeight = Double(request.profiles.process.split(separator: " ").first ?? "0.2") ?? 0.2
         let extruded = volume * 0.35
         return SliceResult(
             duration: extruded / 12 + height / layerHeight * 6,
@@ -82,6 +162,6 @@ struct StandInSlicer: PlateSlicing {
             layers: Int((height / layerHeight).rounded(.up)),
             slicer: slicer,
             slicerVersion: version,
-            warnings: [String(localized: "Placeholder numbers: real slicing arrives with SlicerKit.")])
+            warnings: [String(localized: "Placeholder numbers from the stand-in slicer; nothing to print.")])
     }
 }

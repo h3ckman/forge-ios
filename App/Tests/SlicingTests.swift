@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import Testing
+import ModelViewer
+import PrinterKit
+import ProjectStore
+@testable import Forge
+
+/// The slicing seam, profile matching, and what a slice writes (forge D-12, D-42).
+@Suite("Slicing") @MainActor struct SlicingTests {
+    // MARK: Profiles
+
+    static let orcaLike: SlicerProfiles = {
+        let printers = [
+            ProfileChoice(id: "Creality Ender-3 Pro 0.4 nozzle", name: "Creality Ender-3 Pro 0.4 nozzle", vendor: "Creality",
+                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.4),
+            ProfileChoice(id: "Creality Ender-3 Pro 0.6 nozzle", name: "Creality Ender-3 Pro 0.6 nozzle", vendor: "Creality",
+                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.6),
+            ProfileChoice(id: "Creality Ender-3 S1 Pro 0.4 nozzle", name: "Creality Ender-3 S1 Pro 0.4 nozzle", vendor: "Creality",
+                          model: "Creality Ender-3 S1 Pro", nozzleDiameter: 0.4),
+            ProfileChoice(id: "Creality K1 (0.4 nozzle)", name: "Creality K1 (0.4 nozzle)", vendor: "Creality",
+                          model: "Creality K1", nozzleDiameter: 0.4),
+        ]
+        let processes = ["0.12mm Fine @Creality Ender3 Pro", "0.20mm Standard @Creality Ender3 Pro",
+                         "0.24mm Draft @Creality Ender3 Pro"].map { ProfileChoice(id: $0, name: $0) }
+        let filaments = ["Creality Generic PLA", "Generic PETG @System", "Generic PLA @System", "Generic TPU @System"]
+            .map { ProfileChoice(id: $0, name: $0) }
+        return SlicerProfiles(
+            printers: printers,
+            processesByPrinter: Dictionary(uniqueKeysWithValues: printers.map { ($0.id, processes) }),
+            filamentsByPrinter: Dictionary(uniqueKeysWithValues: printers.map { ($0.id, filaments) }))
+    }()
+
+    static func record(model: String? = nil, profile: String? = nil, nozzle: Double? = nil, material: String? = nil) -> PrinterRecord {
+        PrinterRecord(name: "Ender", connection: .init(connector: ConnectorID("moonraker"), address: "printer.local"),
+                      machine: PrinterKit.MachineDefinition(model: model, profile: profile),
+                      hardware: HardwareSnapshot(nozzleDiameter: nozzle, loadedMaterial: material))
+    }
+
+    @Test func noPrinterStartsOnTheEnder3ProWithStandardPLA() throws {
+        let selection = try #require(ProfileMatching.selection(in: Self.orcaLike, record: nil))
+        #expect(selection.printer == "Creality Ender-3 Pro 0.4 nozzle")
+        #expect(selection.process == "0.20mm Standard @Creality Ender3 Pro")
+        #expect(selection.filament == "Generic PLA @System")
+    }
+
+    @Test func savedPrinterProposesItsMachineNozzleAndMaterial() throws {
+        let selection = try #require(ProfileMatching.selection(
+            in: Self.orcaLike, record: Self.record(model: "Ender-3 Pro", nozzle: 0.6, material: "PETG")))
+        #expect(selection.printer == "Creality Ender-3 Pro 0.6 nozzle")
+        #expect(selection.filament == "Generic PETG @System")
+    }
+
+    @Test func recordedEngineProfileWins() throws {
+        let selection = try #require(ProfileMatching.selection(
+            in: Self.orcaLike, record: Self.record(model: "Ender-3 Pro", profile: "Creality K1 (0.4 nozzle)")))
+        #expect(selection.printer == "Creality K1 (0.4 nozzle)")
+    }
+
+    @Test func exactModelBeatsALongerOne() {
+        let printer = ProfileMatching.printer(in: Self.orcaLike, record: Self.record(model: "ender 3 pro"))
+        #expect(printer?.id == "Creality Ender-3 Pro 0.4 nozzle")
+    }
+
+    @Test func choicesStayWhenTheMachineChanges() async throws {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike))
+        await model.loadProfiles()
+        model.selection?.process = "0.12mm Fine @Creality Ender3 Pro"
+        model.selection?.printer = "Creality K1 (0.4 nozzle)"
+        #expect(model.selection?.process == "0.12mm Fine @Creality Ender3 Pro")
+        #expect(model.selection?.printer == "Creality K1 (0.4 nozzle)")
+    }
+
+    @Test(arguments: [("Generic PETG @System", "PETG"), ("Creality Generic PLA", "PLA"), ("Generic PLA+ @System", "PLA"),
+                      ("Bambu PA-CF", "PA"), ("Mystery", nil)] as [(String, String?)])
+    func materialFromAFilamentName(name: String, material: String?) {
+        #expect(SliceHandOffSheet.material(in: name) == material)
+    }
+
+    // MARK: A slice with G-code
+
+    @Test func sliceWritesItsRecordAndSavesIntoTheIteration() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("project-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let modelFile = root.appendingPathComponent("Bracket/v2 taller/stl/bracket.stl")
+        try FileManager.default.createDirectory(at: modelFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let destination = SliceDestination(location: .onThisDevice(root), modelFile: modelFile)
+        #expect(destination.folder.lastPathComponent == "v2 taller")
+
+        let printer = Self.record(model: "Ender-3 Pro", nozzle: 0.4, material: "PLA")
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike), printer: printer,
+                                        destination: destination, checker: FakeChecker(findings: []))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+
+        let result = try #require(model.result)
+        #expect(model.hasGCode)
+        #expect(model.printBlocker == nil)
+        #expect(model.check == GCodeCheck(findings: []))
+        let saved = try #require(model.savedFolder)
+        #expect(saved.deletingLastPathComponent().lastPathComponent == "slices")
+        #expect(saved.lastPathComponent.contains("_fakeslicer-1.0_0.20-standard_generic-pla"))
+        for name in ["model.gcode", "slice.json", "hardware.md"] {
+            #expect(FileManager.default.fileExists(atPath: saved.appendingPathComponent(name).path), "\(name)")
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let record = try decoder.decode(SliceRecord.self, from: Data(contentsOf: saved.appendingPathComponent("slice.json")))
+        #expect(record.engine.id == "fakeslicer")
+        #expect(record.slicerKit.version == "0.0.1")
+        #expect(record.profiles.map(\.kind) == ["printer", "process", "filament"])
+        #expect(record.configurationHash == result.provenance?.configurationHash)
+        #expect(record.printer?.hardware.loadedMaterial == "PLA")
+        #expect(record.gcode == "model.gcode")
+        let hardware = try String(contentsOf: saved.appendingPathComponent("hardware.md"), encoding: .utf8)
+        #expect(hardware.contains("Material: PLA"))
+        #expect(model.gcodeFilename.hasSuffix(".gcode"))
+
+        model.editor.nudge(dx: 5, dy: 0)
+        #expect(model.printBlocker != nil)  // stale: slice again before printing
+    }
+
+    @Test func failingCheckBlocksPrint() async throws {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike), checker: FakeChecker(findings: [
+            .init(severity: .failure, rule: "inside_bed", message: "Extrudes outside the bed", line: 12),
+        ]))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+        #expect(model.check?.isPassing == false)
+        #expect(model.printBlocker != nil)
+    }
+
+    @Test func configurationHashCoversTheSettingsBlock() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("hash-\(UUID().uuidString).gcode")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("G1 X1\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: url)
+        let hash = try #require(try EngineSlicer.configurationHash(of: url))
+        #expect(hash.count == 64)
+        try Data("G1 X1\n".utf8).write(to: url)
+        #expect(try EngineSlicer.configurationHash(of: url) == nil)
+    }
+
+    @Test func memoryAdviceForAPlateTooBigForWhatsLeft() {
+        #expect(SliceActivity.memoryAdvice(triangles: 12, available: 2 << 30) == nil)
+        #expect(SliceActivity.memoryAdvice(triangles: 5_000_000, available: 1 << 30) == .lowMemory)
+        #expect(SliceActivity.memoryAdvice(triangles: 5_000_000, available: 0) == nil)  // no limit known
+    }
+}
+
+/// A slicer that writes a few lines of G-code, so the parts after the engine can be tested.
+struct FakeSlicer: PlateSlicing {
+    var profiles: SlicerProfiles
+    var name: String { "FakeSlicer" }
+    var version: String { "1.0" }
+    var isStandIn: Bool { false }
+    var unavailableReason: String? { nil }
+
+    func profiles() async throws -> SlicerProfiles { profiles }
+
+    func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
+        AsyncThrowingStream { continuation in
+            do {
+                try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
+                let gcode = request.outputFolder.appendingPathComponent("model.gcode")
+                try Data("G28\nG1 Z0.2 F600\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: gcode)
+                continuation.yield(.progress(0.5, "Slicing layers"))
+                continuation.yield(.finished(SliceResult(
+                    duration: 600, filamentGrams: 3, filamentMeters: 1, layers: 100, slicer: name, slicerVersion: version,
+                    warnings: [], gcode: gcode,
+                    provenance: SliceProvenance(
+                        engineID: "fakeslicer", engineName: name, engineVersion: version, engineRevision: 1,
+                        engineLicense: "MPL-2.0", kitVersion: "0.0.1",
+                        profiles: [.init(kind: "printer", id: request.profiles.printer, name: request.profiles.printer),
+                                   .init(kind: "process", id: request.profiles.process, name: request.profiles.process),
+                                   .init(kind: "filament", id: request.profiles.filament, name: request.profiles.filament)],
+                        configurationHash: try EngineSlicer.configurationHash(of: gcode)))))
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
+            }
+        }
+    }
+}
+
+struct FakeChecker: GCodeChecking {
+    var findings: [GCodeCheck.Finding]
+    func check(_ gcode: URL, printer: PrinterRecord?) async throws -> GCodeCheck { GCodeCheck(findings: findings) }
+}

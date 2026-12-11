@@ -374,23 +374,11 @@ private struct SendGCodeCard: View {
             let copy = folder.appendingPathComponent(result.file.path)
             staged = copy
             data = bytes
-            requirements = Self.requirements(of: copy)
+            requirements = PrintRequirements(gcodeAt: copy)
             status = nil
         } catch {
             status = error.localizedDescription
         }
-    }
-
-    /// What the file says it needs, from its slicer header.
-    private static func requirements(of url: URL) -> PrintRequirements {
-        guard let metadata = try? GCodeDocument.metadata(contentsOf: url) else { return PrintRequirements() }
-        var needs = PrintRequirements(nozzleDiameter: metadata.nozzleDiameter)
-        if let outline = metadata.bedShape, !outline.isEmpty {
-            let xs = outline.map(\.x), ys = outline.map(\.y)
-            needs.bedWidth = xs.max()! - xs.min()!
-            needs.bedDepth = ys.max()! - ys.min()!
-        }
-        return needs
     }
 
     /// The Export connector, writing into the picked folder (Files, an SD card).

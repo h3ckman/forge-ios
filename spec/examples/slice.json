@@ -1,0 +1,51 @@
+{
+  "configurationHash": "5d41402abc4b2a76b9719d911017c592ae0b2ec43e2a0d8e4e2c6c2b9c1c7a10",
+  "created": "2026-12-11T15:30:00Z",
+  "engine": {
+    "id": "orcaslicer",
+    "license": "AGPL-3.0-only",
+    "name": "OrcaSlicer",
+    "revision": 1,
+    "version": "2.5.3"
+  },
+  "estimate": {
+    "durationSeconds": 1530,
+    "filamentGrams": 4.1,
+    "filamentMeters": 1.37,
+    "layers": 100
+  },
+  "format": "forge.slice",
+  "gcode": "model.gcode",
+  "printer": {
+    "connector": "moonraker",
+    "hardware": {
+      "buildPlate": "textured PEI",
+      "loadedMaterial": "PLA",
+      "nozzleDiameter": 0.4
+    },
+    "model": "Ender-3 Pro",
+    "name": "Ender"
+  },
+  "profiles": [
+    {
+      "id": "Creality Ender-3 Pro 0.4 nozzle",
+      "kind": "printer",
+      "name": "Creality Ender-3 Pro 0.4 nozzle"
+    },
+    {
+      "id": "0.20mm Standard @Creality Ender3 Pro 0.4",
+      "kind": "process",
+      "name": "0.20mm Standard @Creality Ender3 Pro 0.4"
+    },
+    {
+      "id": "Generic PLA @System",
+      "kind": "filament",
+      "name": "Generic PLA @System"
+    }
+  ],
+  "slicerKit": {
+    "version": "0.1.0-dev"
+  },
+  "version": 1,
+  "warnings": []
+}

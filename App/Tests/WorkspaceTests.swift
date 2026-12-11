@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 import ModelViewer
+import PrinterKit
 @testable import Forge
 
 @Suite("Workspace") @MainActor struct WorkspaceTests {
@@ -18,7 +19,8 @@ import ModelViewer
     }
 
     @Test func sliceNeedsModelsThatFit() async {
-        let model = WorkspaceModel(title: "Test", slicer: StandInSlicer(stageDelay: .zero))
+        let model = WorkspaceModel.test()
+        await model.loadProfiles()
         #expect(!model.canSlice)
         #expect(model.sliceBlocker != nil)
         model.addTestCube()
@@ -30,8 +32,17 @@ import ModelViewer
         #expect(model.canSlice)
     }
 
+    @Test func sliceWaitsForProfiles() async {
+        let model = WorkspaceModel.test()
+        model.addTestCube()
+        #expect(!model.canSlice)
+        await model.loadProfiles()
+        #expect(model.canSlice)
+    }
+
     @Test func standInSliceFinishesAndGoesStale() async {
-        let model = WorkspaceModel(title: "Test", slicer: StandInSlicer(stageDelay: .zero))
+        let model = WorkspaceModel.test()
+        await model.loadProfiles()
         model.addTestCube()
         model.startSlice()
         await model.waitForSlice()
@@ -39,6 +50,8 @@ import ModelViewer
         #expect(summary.slicer == model.slicer.name)
         #expect(summary.layers == 100)  // 20 mm at 0.20 mm
         #expect(!summary.warnings.isEmpty)  // the stand-in always says it's a stand-in
+        #expect(!model.hasGCode)  // nothing to preview or print
+        #expect(model.printBlocker != nil)
         #expect(!model.resultIsStale)
         #expect(model.editor.selection != nil)  // a new model arrives selected
         model.editor.nudge(dx: 5, dy: 0)
@@ -60,9 +73,18 @@ import ModelViewer
         """
         try Data(stl.utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
-        let model = WorkspaceModel(title: "Test")
+        let model = WorkspaceModel.test()
         await model.importFiles([url, url.deletingPathExtension().appendingPathExtension("step")])
         #expect(model.editor.plate.objects.count == 1)
         #expect(model.importError != nil)  // the .step file is reported, the STL still lands
+    }
+}
+
+extension WorkspaceModel {
+    /// A Workspace with the stand-in slicer, no background task, and no G-code check.
+    static func test(slicer: any PlateSlicing = StandInSlicer(stageDelay: .zero), printer: PrinterRecord? = nil,
+                     destination: SliceDestination? = nil, checker: (any GCodeChecking)? = nil) -> WorkspaceModel {
+        WorkspaceModel(title: "Test", slicer: slicer, printer: printer, destination: destination, checker: checker,
+                       activity: SliceActivity(isEnabled: false))
     }
 }

@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import Testing
+import ModelViewer
+@testable import Forge
+
+/// One slice with the real engine (OrcaSlicer, through SlicerKit) on the simulator: the
+/// 20 mm cube on the Ender-3 Pro with the standard process and PLA. Slicing correctness is
+/// SlicerKit's to test; this checks the app's adapter end to end.
+@Suite("Engine smoke test", .timeLimit(.minutes(5))) @MainActor struct EngineSmokeTests {
+    @Test func slicesTheTwentyMillimeterCube() async throws {
+        let model = WorkspaceModel.test(slicer: SlicerEngines.default)
+        await model.loadProfiles()
+        #expect(model.profilesState == .loaded, "\(model.profilesState)")
+        let selection = try #require(model.selection)
+        #expect(selection.printer.contains("Ender-3 Pro"))
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+
+        guard case .done(let result) = model.slice else {
+            Issue.record("not sliced: \(model.slice)")
+            return
+        }
+        #expect(result.layers >= 90 && result.layers <= 110)  // 20 mm at 0.2 mm
+        #expect(result.duration > 60)
+        #expect(result.filamentGrams > 0.5)
+        let gcode = try #require(result.gcode)
+        #expect(FileManager.default.fileExists(atPath: gcode.path))
+        let provenance = try #require(result.provenance)
+        #expect(provenance.engineID == "orcaslicer")
+        #expect(provenance.configurationHash?.count == 64)
+        #expect(FileManager.default.fileExists(atPath: gcode.deletingLastPathComponent().appendingPathComponent("slice.json").path))
+
+        await model.loadPreview()
+        guard case .loaded(let document) = model.preview else {
+            Issue.record("no preview: \(model.preview)")
+            return
+        }
+        #expect(document.layers.count >= 90)
+    }
+}

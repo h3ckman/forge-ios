@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge-ios/spec/slice.schema.json",
+  "title": "Forge slice record (slice.json)",
+  "description": "Which engine, SlicerKit version and profiles made one slice, what the engine estimated, and the printer it was for (forge D-12, D-42, docs/data-layout.md). Lives beside the G-code at <iteration>/slices/<yyyy-MM-ddTHHmm>_<engine>-<version>_<process>_<filament>/slice.json (UTC), with hardware.md. Licensed CC BY 4.0 (forge D-42).",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "created",
+    "engine",
+    "slicerKit",
+    "profiles",
+    "estimate",
+    "warnings",
+    "gcode"
+  ],
+  "properties": {
+    "format": {
+      "const": "forge.slice"
+    },
+    "version": {
+      "const": 1
+    },
+    "created": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "version",
+        "revision",
+        "license"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "SlicerKit's engine id, e.g. orcaslicer."
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "description": "The engine's own version, e.g. 2.5.3."
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The engine binary's revision (the r1 of engine-orca-2.5.3-r1)."
+        },
+        "license": {
+          "type": "string",
+          "description": "SPDX identifier."
+        }
+      }
+    },
+    "slicerKit": {
+      "type": "object",
+      "required": [
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "printer",
+              "process",
+              "filament"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "The profile's id in the engine's library."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "configurationHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the resolved configuration the engine wrote into the G-code (OrcaSlicer: the text between ; CONFIG_BLOCK_START and ; CONFIG_BLOCK_END)."
+    },
+    "estimate": {
+      "type": "object",
+      "required": [
+        "durationSeconds",
+        "filamentGrams",
+        "layers"
+      ],
+      "properties": {
+        "durationSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "filamentGrams": {
+          "type": "number",
+          "minimum": 0
+        },
+        "filamentMeters": {
+          "type": "number",
+          "minimum": 0
+        },
+        "layers": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "printer": {
+      "type": "object",
+      "description": "The saved printer the slice was for, absent with none.",
+      "required": [
+        "name",
+        "connector",
+        "hardware"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "connector": {
+          "type": "string",
+          "description": "PrinterKit's connector id: moonraker, octoprint, export, \u2026"
+        },
+        "model": {
+          "type": "string"
+        },
+        "hardware": {
+          "type": "object",
+          "description": "PrinterKit's HardwareSnapshot at slicing time.",
+          "properties": {
+            "nozzleDiameter": {
+              "type": "number"
+            },
+            "nozzleMaterial": {
+              "type": "string"
+            },
+            "loadedMaterial": {
+              "type": "string"
+            },
+            "buildPlate": {
+              "type": "string"
+            },
+            "updated": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    },
+    "gcode": {
+      "type": "string",
+      "description": "The G-code file's name in the same folder."
+    }
+  }
+}

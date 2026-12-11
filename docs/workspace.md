@@ -1,11 +1,12 @@
-# The Workspace: Prepare mode and the plate canvas
+# The Workspace: Prepare, slicing, and Preview
 
-_Status: first version built (forge-ios#12), 2026-12-10. The design is forge `docs/ui-design.md` ("The Workspace", "The 3D canvas, the same everywhere"); the review behind the controls is forge `docs/research/ux-landscape.md` ("Plate canvas: what Forge takes"). This page records how it's built and the numbers it uses._
+_Status: Prepare built (forge-ios#12), 2026-12-10; on-device slicing, Preview and the hand-off to printing built (forge-ios#33), 2026-12-11. The design is forge `docs/ui-design.md` ("The Workspace", "The 3D canvas, the same everywhere"); the review behind the controls is forge `docs/research/ux-landscape.md` ("Plate canvas: what Forge takes"). This page records how it's built and the numbers it uses._
 
 ## What's there
-- **Prepare mode:** import STL, 3MF, and OBJ (Files picker, drag and drop, a model file in Projects, or a 20 mm test cube); move, rotate, and scale with gizmos or exact numbers; lay flat (automatic, or pick a face); center; arrange; duplicate; delete; undo and redo; a fit check against the Ender 3 Pro's 235 × 235 × 250 mm volume; **Slice** through a stand-in slicer.
-- **Preview mode:** shown but disabled until SlicerKit's `GCodePreview` lands in `ModelViewer`.
-- **Entry points:** Create › *Import a model* / *Start with a test cube*; tapping a model file in a project. Each opens a full-screen Workspace with its own `WorkspaceModel`, so each iPad window has its own (D-25).
+- **Prepare mode:** import STL, 3MF, and OBJ (Files picker, drag and drop, a model file in Projects, or a 20 mm test cube); move, rotate, and scale with gizmos or exact numbers; lay flat (automatic, or pick a face); center; arrange; duplicate; delete; undo and redo; a fit check against the saved printer's build volume (the Ender 3 Pro's 235 × 235 × 250 mm without one); **Slice** on the device with OrcaSlicer 2.5.3 through SlicerKit (below).
+- **Preview mode:** the slice's G-code in SlicerKit's `GCodePreview` (layer and move sliders, colored by the G-code tokens), available once a slice has G-code.
+- **Print / Export:** the preflight and Upload and print on the saved printer, or Export (share, Files, an SD card) for any printer.
+- **Entry points:** Create › *Import a model* / *Start with a test cube*; tapping a model file in a project (slices are then saved into that model's iteration folder). Each opens a full-screen Workspace with its own `WorkspaceModel`, so each iPad window has its own (D-25).
 
 ## Layout by window size (D-25)
 `WorkspaceArrangement` decides from the window's size, never the device:
@@ -25,7 +26,18 @@ The Workspace draws nothing until it has measured its window, so a phone layout 
   - `OrbitCamera` (MPL-2.0, Foundation and simd only) so SlicerKit's GCodeKitUI can use the same camera.
   - The canvas (`#if os(iOS)`): `PlateCanvas` (a `RealityView` plus our own input layer), `CanvasScene` (entities), `CanvasInput` (UIKit gesture recognizers), `PlateCanvasControls`.
 - **App** (`App/Sources/Workspace`): `WorkspaceModel`, `WorkspaceView`, `ObjectList`, `PrepareInspector`, menu-bar commands, previews.
-- **Slicing seam:** `PlateSlicing` (name, version, profile names, `slice(_:) -> AsyncThrowingStream<SliceEvent, Error>`). `StandInSlicer` walks through the stages and gives rough numbers from the volume, labelled as placeholders. After G1 an adapter around SlicerKit's `SlicingSession` conforms and the screen doesn't change. Nothing here names a slicer setting.
+- **Slicing seam:** `PlateSlicing` (name, version, `profiles()`, `slice(_:) -> AsyncThrowingStream<SliceEvent, Error>`). The app uses `EngineSlicer` over `any SlicingEngine`; `SlicerEngines` is the one file that names OrcaSlicer. `StandInSlicer` (rough numbers, no G-code) and the tests' `FakeSlicer` are test doubles. Nothing here names a slicer setting.
+
+## Slicing on the device (forge-ios#33)
+SlicerKit **0.0.1** (pinned in `Forge.xcodeproj`; `SlicerKit`, `SlicerKitOrca`, `GCodeKitUI` linked to the app target only) with OrcaSlicer 2.5.3's engine, binary revision 1.
+- **Profiles:** the engine's bundled library (the Creality printers with their processes and filaments, and Orca's generic filaments). The inspector's *Printer and profiles* section has Machine, Process and Filament pickers. `ProfileMatching` proposes them: the saved printer's `machine.profile` if set, else its model (an exact model before a longer one: Ender-3 Pro before Ender-3 S1 Pro) and nozzle, else the Ender-3 Pro 0.4; the `0.20mm Standard` process; the loaded material's `Generic … @System` filament, else PLA. Changing the machine keeps the process and filament when it offers them.
+- **The plate goes in as one binary STL** (`MeshExport.placedMesh`, every object where it sits, transforms baked in). 0.0.1's job document has no per-object transforms, so separate files would be re-placed in rows; one mesh keeps the layout, and the engine centres it on its bed. Object labels (exclude_object) then name the plate, not each object, until SlicerKit takes transforms.
+- **Progress and cancel:** the session's fraction and stage (localized: preparing, slicing layers, walls, infill, supports, writing G-code); Cancel and closing the Workspace cancel the engine job.
+- **Background:** each slice asks for a `BGContinuedProcessingTask` (`<bundle id>.slice.<uuid>`, allowed by `BGTaskSchedulerPermittedIdentifiers`; strategy *fail*, so it runs now or not at all). The system shows its progress and can stop it; expiry cancels the slice with advice to slice again with Forge open.
+- **Memory:** before slicing, `os_proc_available_memory()` against 200 MB plus 2 KB per triangle (a rough guide until SlicerKit's `estimate()` ships); a plate over it gets advice instead of a slice. While slicing, a critical memory-pressure event cancels the slice with the same advice (close other apps, fewer or simpler models, a coarser process).
+- **What a slice writes** (D-12, D-42): the engine writes `model.gcode` into a staging folder in Caches; the app adds `slice.json` (engine id, name, version, binary revision and licence; SlicerKit version; printer, process and filament ids and names; the SHA-256 of the settings block Orca writes at the end of the G-code, standing in for per-profile hashes until SlicerKit reports them; the estimates; warnings; the saved printer with its hardware snapshot) and `hardware.md`. Opened from a project, the folder is copied in one coordinated write to `<iteration>/slices/<yyyy-MM-ddTHHmm (UTC)>_<engine>-<version>_<process>_<filament>/`; the iteration is the model's folder, or the one above a part folder (`stl/`, `files/`, …). Nothing existing is replaced.
+- **G-code check:** `GCodeChecking` runs on each result and failures block Print. The app has no checker yet: SlicerKit's `GCodeGuard` is merged on its main branch but not in 0.0.1.
+- **Print:** *Print…* (*Export…* with no saved printer) opens a sheet that connects to the saved printer; *Upload and print…* pushes the existing preflight (requirements from the G-code header plus the filament's material), and only its Start button starts a print. *Upload without starting*, *Share…* and *Save to Files or SD card…* (the Export connector) need no printer. A stale result (the plate changed) or a failed check blocks the hand-off.
 
 ## Rendering (RealityKit)
 - One root entity holds everything in printer millimeters, Z-up (D-15): `scale = 0.001`, rotated −90° about X. The G-code preview uses the same root.
@@ -57,13 +69,14 @@ The canvas is one VoiceOver element: "Plate", with a summary (how many objects, 
 
 ## Tests
 - `swift test --disable-sandbox` in `Packages/ModelViewer`: importers (fixtures in `Tests/ModelViewerTests/Fixtures`), plate operations, snapping, history, camera, picking, gizmo drags, and the touch-precedence rules.
-- App tests (`App/Tests`): the arrangement per window size; the Workspace model (slicing blocked until models fit; the stand-in slice; stale results; import errors); **snapshots** of the Workspace at compact, compact height, medium, expanded, and large, plus compact at an accessibility text size (`App/Tests/Snapshots/`, recorded on first run). The canvas is a placeholder in snapshots (RealityKit doesn't draw offscreen).
+- App tests (`App/Tests`): the arrangement per window size; the Workspace model (slicing blocked until models fit and profiles load; the stand-in slice; stale results; import errors); `SlicingTests` (profile matching, `slice.json` and `hardware.md` saved into the iteration, the check blocking Print, the configuration hash, memory advice, with `FakeSlicer`); `EngineSmokeTests` (the real engine slices the 20 mm cube on the simulator and the preview reads it); **snapshots** of the Workspace at compact, compact height, medium, expanded, and large, compact at an accessibility text size, and sliced at compact and expanded (`App/Tests/Snapshots/`, recorded on first run). The canvas is a placeholder in snapshots (RealityKit doesn't draw offscreen).
 
 ## Needs a real device
 Pencil (precision, hover, double-tap and squeeze), trackpad pinch and scroll feel, frame rate with large meshes (hundreds of thousands of triangles), Stage Manager resizing, and how long the Workspace takes to open (1–3 s in the simulator, mostly RealityView setup).
 
 ## Next
 - Per-pixel darkening of the part outside the volume (a custom material); hover highlights with a pointer or Pencil.
-- Preview mode with GCodeKitUI's `GCodePreview` under the same root and camera.
-- The real slicer behind `PlateSlicing` after G1; profiles from the engine.
+- With SlicerKit's next release: `GCodeGuard` as the checker, `estimate()` for the memory advice, common settings (layer height, infill, supports) above the pickers, per-object transforms and labels, and per-profile hashes in `slice.json`.
+- Preview mode under the plate canvas's camera (`GCodePreview` has its own camera today); object labels and exclude-object from the preview.
+- A Licenses screen with each engine package's `NOTICE.md` (CLAUDE.md), now that the app links OrcaSlicer.
 - Saving plates into the project (`forge.json`) and mesh repair (Manifold, D-23 checked when it lands).
