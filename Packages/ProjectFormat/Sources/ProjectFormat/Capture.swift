@@ -14,6 +14,61 @@ public enum DimensionSource: String, Codable, Sendable, CaseIterable {
     case aiInferred
 }
 
+/// How a Create session works (forge D-45 update): each mode mostly changes what the
+/// assistant is told and asks. Measure, Scan and Custom work fully without AI.
+public enum CaptureMode: String, Codable, Sendable, CaseIterable {
+    /// Guided measurements: LiDAR tap-to-measure and typed numbers into a template.
+    case measure
+    /// Photos and LiDAR through Object Capture.
+    case scan
+    /// A conversation: guided questions about the part.
+    case describe
+    /// Everything fused, AI filling and correcting where allowed. The recommended default.
+    case hybrid
+    /// Set the parameters yourself.
+    case custom
+
+    /// How much AI each mode uses unless the person changes it.
+    public var defaultAssistance: AIAssistance {
+        switch self {
+        case .measure, .scan, .custom: .off
+        case .hybrid: .help
+        case .describe: .lead
+        }
+    }
+}
+
+/// How much AI takes part, per mode (forge D-45): it changes the instructions and the weight
+/// given to AI versus measured data, never a technical knob.
+public enum AIAssistance: String, Codable, Sendable, CaseIterable, Comparable {
+    case off, help, lead
+
+    private var rank: Int { Self.allCases.firstIndex(of: self)! }
+    public static func < (a: Self, b: Self) -> Bool { a.rank < b.rank }
+}
+
+/// Which AI this device and account can use (forge D-45): none, Apple's on-device model
+/// (free, private), or cloud models (opt-in, later a subscription, D-38).
+public enum AITier: String, Codable, Sendable, CaseIterable, Comparable {
+    case none, onDevice, cloud
+
+    /// The highest assistance this tier allows: Off with no AI, Help with the on-device model
+    /// (small: it can suggest and fill), Lead with cloud models (generation, gap-filling).
+    public var maximumAssistance: AIAssistance {
+        switch self {
+        case .none: .off
+        case .onDevice: .help
+        case .cloud: .lead
+        }
+    }
+
+    /// `wanted`, lowered to what this tier allows.
+    public func clamp(_ wanted: AIAssistance) -> AIAssistance { min(wanted, maximumAssistance) }
+
+    private var rank: Int { Self.allCases.firstIndex(of: self)! }
+    public static func < (a: Self, b: Self) -> Bool { a.rank < b.rank }
+}
+
 /// One value for a dimension, from one source. A dimension can have several (fused):
 /// a LiDAR reading first, then the caliper reading that replaces it.
 public struct DimensionReading: Codable, Sendable, Hashable, Identifiable {
@@ -25,13 +80,32 @@ public struct DimensionReading: Codable, Sendable, Hashable, Identifiable {
     /// given without a tolerance and for anything inferred.
     public var toleranceMM: Double?
     public var taken: Date
+    /// AI produced or changed this value (an inference, or a sensor reading AI corrected).
+    /// Always shown with an "AI" mark (forge D-45).
+    public var ai: Bool
 
-    public init(id: UUID = UUID(), valueMM: Double, source: DimensionSource, toleranceMM: Double? = nil, taken: Date = .now) {
+    public init(id: UUID = UUID(), valueMM: Double, source: DimensionSource, toleranceMM: Double? = nil, taken: Date = .now, ai: Bool = false) {
         self.id = id
         self.valueMM = valueMM
         self.source = source
         self.toleranceMM = toleranceMM
         self.taken = taken
+        self.ai = ai || source == .aiInferred
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, valueMM, source, toleranceMM, taken, ai }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let source = try c.decode(DimensionSource.self, forKey: .source)
+        self.init(
+            id: try c.decode(UUID.self, forKey: .id),
+            valueMM: try c.decode(Double.self, forKey: .valueMM),
+            source: source,
+            toleranceMM: try c.decodeIfPresent(Double.self, forKey: .toleranceMM),
+            taken: try c.decode(Date.self, forKey: .taken),
+            ai: try c.decodeIfPresent(Bool.self, forKey: .ai) ?? false
+        )
     }
 
     /// How much to trust a reading, for ranking and for showing it.
@@ -46,11 +120,14 @@ public struct DimensionReading: Codable, Sendable, Hashable, Identifiable {
         public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
     }
 
+    /// AI-touched readings count as inferred, whatever sensor they started from: a value the
+    /// person or a sensor measured always outranks one AI produced or changed.
     public var confidence: Confidence {
+        if ai { return .inferred }
         switch source {
-        case .typed: .measured
-        case .lidar, .scan: .estimated
-        case .aiInferred: .inferred
+        case .typed: return .measured
+        case .lidar, .scan: return .estimated
+        case .aiInferred: return .inferred
         }
     }
 }
@@ -115,6 +192,10 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
     /// The Object Capture images folder, relative to the capture folder, if a guided capture ran.
     public var objectCaptureImages: String?
     public var dimensions: [PartDimension]
+    /// The mode the capture was saved in.
+    public var mode: CaptureMode?
+    /// How much AI the person allowed in that mode.
+    public var aiAssistance: AIAssistance?
 
     public init(
         id: UUID = UUID(),
@@ -122,7 +203,9 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         description: String = "",
         photos: [CapturePhoto] = [],
         objectCaptureImages: String? = nil,
-        dimensions: [PartDimension] = []
+        dimensions: [PartDimension] = [],
+        mode: CaptureMode? = nil,
+        aiAssistance: AIAssistance? = nil
     ) {
         self.format = Self.currentFormat
         self.id = id
@@ -131,6 +214,8 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         self.photos = photos
         self.objectCaptureImages = objectCaptureImages
         self.dimensions = dimensions
+        self.mode = mode
+        self.aiAssistance = aiAssistance
     }
 
     public var isEmpty: Bool {

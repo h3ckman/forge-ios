@@ -19,6 +19,9 @@ extension CaptureSession {
                 PartDimension(label: DimensionPrompt.width.label, prompt: DimensionPrompt.width.id, readings: [
                     DimensionReading(valueMM: 42.1, source: .lidar, toleranceMM: 8, taken: t0.addingTimeInterval(80)),
                 ]),
+                PartDimension(label: String(localized: "Lip depth"), readings: [
+                    DimensionReading(valueMM: 6, source: .aiInferred, taken: t0.addingTimeInterval(90)),
+                ]),
             ]
         ))
     }
@@ -26,8 +29,14 @@ extension CaptureSession {
 
 /// The Create tab as it sits in the app: inside its tab's navigation stack.
 struct CreatePreviewHost: View {
-    var session = CaptureSession.sample()
-    var showsDetails: Bool?
+    let session: CaptureSession
+    let showsDetails: Bool?
+
+    init(session: CaptureSession = .sample(), showsDetails: Bool? = nil, mode: CaptureMode? = nil) {
+        if let mode { session.mode = mode }
+        self.session = session
+        self.showsDetails = showsDetails
+    }
 
     var body: some View {
         NavigationStack {
@@ -53,6 +62,26 @@ struct CreatePreviewHost: View {
 #Preview("Create · large text") {
     CreatePreviewHost()
         .environment(\.dynamicTypeSize, .accessibility3)
+}
+
+#Preview("Create · Measure") {
+    CreatePreviewHost(mode: .measure)
+}
+
+#Preview("Create · Scan") {
+    CreatePreviewHost(mode: .scan)
+}
+
+#Preview("Create · Describe") {
+    CreatePreviewHost(mode: .describe)
+}
+
+#Preview("Create · Custom") {
+    CreatePreviewHost(mode: .custom)
+}
+
+#Preview("Describe: guided questions") {
+    DescribeChat(session: CaptureSession())
 }
 
 #Preview("Name a LiDAR measurement") {

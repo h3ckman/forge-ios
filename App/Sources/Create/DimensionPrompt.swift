@@ -84,7 +84,8 @@ enum ReadingText {
 
     /// "42.0 mm, LiDAR ±8 mm"
     static func full(_ reading: DimensionReading, locale: Locale = .current) -> String {
-        "\(value(reading.valueMM, locale: locale)), \(source(reading, locale: locale))"
+        let ai = reading.ai && reading.source != .aiInferred ? String(localized: ", AI-corrected") : ""
+        return "\(value(reading.valueMM, locale: locale)), \(source(reading, locale: locale))\(ai)"
     }
 
     static func symbol(for source: DimensionSource) -> String {

@@ -61,7 +61,7 @@ struct CreateTests {
         #expect(project.lastPathComponent == "A hook for a 25 mm rail that holds a")
         let capture = project.appendingPathComponent("captures/2026-12-10T1532")
         let record = try JSONDecoder.forge.decode(CaptureRecord.self, from: Data(contentsOf: capture.appendingPathComponent("capture.json")))
-        #expect(record.dimensions.count == 2)
+        #expect(record.dimensions.count == 3)
         #expect(record.photos.map(\.file) == ["photos/photo-001.heic"])
         #expect(FileManager.default.fileExists(atPath: capture.appendingPathComponent("photos/photo-001.heic").path))
         let forgeFile = try JSONDecoder.forge.decode(ForgeProjectFile.self, from: Data(contentsOf: project.appendingPathComponent("forge.json")))
@@ -70,5 +70,44 @@ struct CreateTests {
 
         let library = try ProjectScanner.scan(root: root)
         #expect(library.projects.map(\.name) == [project.lastPathComponent])
+    }
+
+    @Test func theAIControlFollowsTheModeAndTheTier() {
+        let none = CaptureSession(tier: .none)
+        #expect(none.mode == .hybrid)
+        none.mode = .describe
+        #expect(none.aiAssistance == .off)
+        none.aiAssistance = .lead
+        #expect(none.aiAssistance == .off)
+
+        let onDevice = CaptureSession(tier: .onDevice)
+        #expect(onDevice.aiAssistance == .help)          // Hybrid's default
+        onDevice.mode = .measure
+        #expect(onDevice.aiAssistance == .off)           // Measure's default
+        onDevice.aiAssistance = .help
+        onDevice.mode = .describe
+        #expect(onDevice.aiAssistance == .help)          // Lead, capped
+        onDevice.mode = .measure
+        #expect(onDevice.aiAssistance == .help)          // the choice stays with its mode
+
+        let cloud = CaptureSession(tier: .cloud)
+        cloud.mode = .describe
+        #expect(cloud.aiAssistance == .lead)
+    }
+
+    @Test func aiReadingsSayAI() {
+        let corrected = DimensionReading(valueMM: 41, source: .lidar, toleranceMM: 2, ai: true)
+        #expect(ReadingText.full(corrected, locale: posix) == "41.0 mm, LiDAR ±2 mm, AI-corrected")
+        #expect(ReadingText.full(DimensionReading(valueMM: 6, source: .aiInferred), locale: posix) == "6.0 mm, AI-inferred")
+    }
+
+    @Test func theModeIsSavedWithTheCapture() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("create-\(UUID().uuidString)")
+        let session = CaptureSession.sample()
+        session.mode = .measure
+        let project = try await session.save(to: .onThisDevice(root))
+        let record = try JSONDecoder.forge.decode(CaptureRecord.self, from: Data(contentsOf: project.appendingPathComponent("captures/2026-12-10T1532/capture.json")))
+        #expect(record.mode == .measure)
+        #expect(record.aiAssistance == .off)
     }
 }

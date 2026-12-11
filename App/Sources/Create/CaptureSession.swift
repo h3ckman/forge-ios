@@ -22,8 +22,24 @@ final class CaptureSession {
 
     @ObservationIgnored let staging: URL
 
-    init(record: CaptureRecord = CaptureRecord(), staging: URL? = nil) {
+    /// The mode (forge D-45 update); Hybrid, everything fused, unless the person picks another.
+    var mode: CaptureMode = .hybrid
+    /// The AI this device can use; caps the AI control.
+    let tier: AITier
+    /// What the person chose per mode; modes they haven't touched use their default.
+    private var assistanceChoices: [CaptureMode: AIAssistance] = [:]
+
+    /// How much AI the current mode uses: the person's choice or the mode's default, never
+    /// more than the tier allows.
+    var aiAssistance: AIAssistance {
+        get { tier.clamp(assistanceChoices[mode] ?? mode.defaultAssistance) }
+        set { assistanceChoices[mode] = tier.clamp(newValue) }
+    }
+
+    init(record: CaptureRecord = CaptureRecord(), staging: URL? = nil, tier: AITier = .available) {
         self.record = record
+        self.tier = tier
+        if let mode = record.mode { self.mode = mode }
         self.staging = staging ?? FileManager.default.temporaryDirectory
             .appendingPathComponent("Captures", isDirectory: true)
             .appendingPathComponent(record.id.uuidString, isDirectory: true)
@@ -121,6 +137,8 @@ final class CaptureSession {
             ?? String(localized: "Capture \(record.created.formatted(date: .abbreviated, time: .shortened))")
                 .replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
         let fm = FileManager.default
+        record.mode = mode
+        record.aiAssistance = aiAssistance
         try fm.createDirectory(at: stagedCaptureFolder, withIntermediateDirectories: true)
         try JSONEncoder.forge.encode(record).write(to: stagedCaptureFolder.appendingPathComponent(CaptureRecord.fileName))
         let forgeFile = ForgeProjectFile(name: name, created: record.created, captures: [captureFolder])

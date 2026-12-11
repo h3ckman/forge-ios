@@ -29,8 +29,10 @@
       "readings" : [ ]
     }
   ],
+  "aiAssistance" : "help",
   "format" : 1,
   "id" : "5E0B1A9F-2C3D-4E4F-9A50-61728394A5B6",
+  "mode" : "hybrid",
   "objectCaptureImages" : "images",
   "photos" : [
     {

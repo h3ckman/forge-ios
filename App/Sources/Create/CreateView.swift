@@ -5,7 +5,8 @@ import ProjectFormat
 import ProjectStore
 import SwiftUI
 
-/// The Create tab (forge D-45, `docs/create.md`): a live camera with overlays. Describe the
+/// The Create tab (forge D-45, `docs/create.md`): a live camera with overlays and a mode
+/// carousel (Measure, Scan, Describe, Hybrid, Custom), each with its AI level. Describe the
 /// part, measure with LiDAR, answer the dimension prompts, take photos, start Object Capture,
 /// or import a file, all from the same view. Details (dimensions with their sources, photos,
 /// Save) sit in an inspector: a column on wide windows, a sheet on narrow ones. Nothing here
@@ -14,6 +15,7 @@ struct CreateView: View {
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.workspaceLayout) private var layout
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var session: CaptureSession
     @State private var camera: LiveCamera?
@@ -30,6 +32,7 @@ struct CreateView: View {
     @State private var errorMessage: String?
     @State private var previewSize: CGSize = .zero
     @State private var isCompactHeight = false
+    @State private var showsChat = false
 
     /// - Parameters:
     ///   - drawsCamera: `false` in previews and snapshot tests, which show the placeholder.
@@ -47,6 +50,13 @@ struct CreateView: View {
     var body: some View {
         ZStack {
             cameraLayer
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 40).onEnded { drag in
+                        // Swipe across the camera to change mode, as in the Camera app.
+                        guard abs(drag.translation.width) > abs(drag.translation.height) * 2 else { return }
+                        withAnimation(.snappy) { session.mode = drag.translation.width < 0 ? session.mode.next : session.mode.previous }
+                    }
+                )
             overlays
         }
         .onGeometryChange(for: Bool.self) { WorkspaceLayout.isCompactHeight($0.size.height) } action: { isCompactHeight = $0 }
@@ -56,11 +66,20 @@ struct CreateView: View {
             CaptureDetails(session: session, isSaving: isSaving, onSave: save)
                 .inspectorColumnWidth(min: 300, ideal: 360, max: 440)
                 .presentationDetents([.medium, .large])
+                .modifier(DarkWhenPresented(isPresentation: horizontalSizeClass == .compact))
         }
         .sheet(item: $entry, onDismiss: { camera?.clearMarkers() }) { entry in
             DimensionEntrySheet(session: session, entry: entry)
                 .presentationDetents([.medium, .large])
+                .preferredColorScheme(.dark)
         }
+        .sheet(isPresented: $showsChat) {
+            DescribeChat(session: session)
+                .presentationDetents([.medium, .large])
+                .preferredColorScheme(.dark)
+        }
+        .onChange(of: session.mode) { _, _ in modeChanged() }
+        .onChange(of: cameraIsLive) { _, _ in modeChanged() }
         .fullScreenCover(item: $objectCapture) { folders in
             ObjectCaptureFlow(images: folders.images, checkpoint: folders.checkpoint) { captured in
                 if captured { session.objectCaptureFinished() }
@@ -127,28 +146,57 @@ struct CreateView: View {
     @ViewBuilder private var overlays: some View {
         if isCompactHeight {
             // A phone in landscape: the card under the navigation bar (the floating tab bar
-            // takes the bottom), the capture bar on the trailing edge.
+            // takes the bottom), the modes and the capture bar on the trailing edge.
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    DescribeCard(session: session, onPrompt: { entry = .typed($0) })
-                        .frame(maxWidth: 520)
-                    statusBar
+                    modeCard.frame(maxWidth: 520)
+                    topBar
                     Spacer(minLength: 0)
                 }
                 Spacer(minLength: 0)
+                ModeCarousel(mode: $session.mode, vertical: true)
                 captureBar(vertical: true)
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
         } else {
             VStack(spacing: 12) {
-                statusBar
+                topBar
                 Spacer(minLength: 0)
-                DescribeCard(session: session, onPrompt: { entry = .typed($0) })
-                    .frame(maxWidth: 560)
+                modeCard.frame(maxWidth: 560)
+                ModeCarousel(mode: $session.mode)
                 captureBar(vertical: false)
             }
             .padding()
+        }
+    }
+
+    private var topBar: some View {
+        HStack(alignment: .top, spacing: 8) {
+            AIControl(assistance: $session.aiAssistance, tier: session.tier)
+            statusBar
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// What sits above the carousel: the part each mode is about.
+    @ViewBuilder private var modeCard: some View {
+        switch session.mode {
+        case .measure:
+            MeasureGuideCard(session: session, canMeasure: canMeasure, onPrompt: { entry = .typed($0, noLiDAR: !canMeasure) })
+        case .scan:
+            ScanTipsCard(photoCount: session.record.photos.count, objectCaptureDone: session.record.objectCaptureImages != nil, supportsObjectCapture: LiveCamera.supportsObjectCapture)
+        case .describe:
+            DescribeLauncherCard(description: session.description, assistance: session.aiAssistance) { showsChat = true }
+        case .hybrid:
+            DescribeCard(
+                session: session,
+                note: session.aiAssistance == .off && session.tier == .none
+                    ? String(localized: "AI fills gaps and corrects here once it’s available. Everything else works now.") : nil,
+                onPrompt: { entry = .typed($0) }
+            )
+        case .custom:
+            CustomCard(session: session)
         }
     }
 
@@ -160,8 +208,11 @@ struct CreateView: View {
         )
     }
 
+    private var canMeasure: Bool { camera?.canMeasure == true && cameraIsLive }
+
     private func captureBar(vertical: Bool) -> some View {
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 22))
+        let mode = session.mode
         return layout {
             Menu {
                 Button("Import a model", systemImage: "square.and.arrow.down") { importFile() }
@@ -176,35 +227,75 @@ struct CreateView: View {
             .accessibilityLabel("Import a model")
             .accessibilityHint("STL, 3MF, or OBJ from Files. Hold for more.")
 
-            Button { toggleMeasuring() } label: {
-                SideButtonLabel(title: "Measure", systemImage: "ruler", isOn: isMeasuring, showsTitle: !vertical)
-            }
-            .accessibilityLabel(isMeasuring ? "Stop measuring" : "Measure")
-            .accessibilityHint(camera?.canMeasure == true ? "Place two points on the camera view" : "Type a measurement")
-
-            ShutterButton(isMeasuring: isMeasuring, size: vertical ? 60 : 72) {
-                if isMeasuring { addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2)) } else { takePhoto() }
-            }
-            .disabled(!cameraIsLive)
-            .opacity(cameraIsLive ? 1 : 0.35)
-
-            if LiveCamera.supportsObjectCapture {
-                Button { startObjectCapture() } label: {
-                    SideButtonLabel(title: "Walk around", systemImage: "rotate.3d", showsTitle: !vertical)
+            if mode == .scan || mode == .hybrid {
+                Button { toggleMeasuring() } label: {
+                    SideButtonLabel(title: "Measure", systemImage: "ruler", isOn: isMeasuring, showsTitle: !vertical)
                 }
-                .accessibilityLabel("Walk around it with Object Capture")
-                .disabled(session.record.objectCaptureImages != nil)
+                .accessibilityLabel(isMeasuring ? "Stop measuring" : "Measure")
+                .accessibilityHint(camera?.canMeasure == true ? "Place two points on the camera view" : "Type a measurement")
+            } else {
+                typeButton(vertical: vertical)
             }
 
-            Button { entry = .typed(nil) } label: {
-                SideButtonLabel(title: "Type", systemImage: "number", showsTitle: !vertical)
+            if mode == .measure {
+                ShutterButton(isMeasuring: true, size: vertical ? 60 : 72) {
+                    if canMeasure {
+                        addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2))
+                    } else {
+                        entry = .typed(session.prompts.first, noLiDAR: true)
+                    }
+                }
+            } else {
+                ShutterButton(isMeasuring: isMeasuring, size: vertical ? 60 : 72) {
+                    if isMeasuring { addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2)) } else { takePhoto() }
+                }
+                .disabled(!cameraIsLive)
+                .opacity(cameraIsLive ? 1 : 0.35)
             }
-            .accessibilityLabel("Type a measurement")
+
+            switch mode {
+            case .measure:
+                Button { takePhoto() } label: {
+                    SideButtonLabel(title: "Photo", systemImage: "camera", showsTitle: !vertical)
+                }
+                .accessibilityLabel("Take a reference photo")
+                .disabled(!cameraIsLive)
+                .opacity(cameraIsLive ? 1 : 0.35)
+            case .scan, .hybrid:
+                if LiveCamera.supportsObjectCapture {
+                    Button { startObjectCapture() } label: {
+                        SideButtonLabel(title: "Walk around", systemImage: "rotate.3d", showsTitle: !vertical)
+                    }
+                    .accessibilityLabel("Walk around it with Object Capture")
+                    .disabled(session.record.objectCaptureImages != nil)
+                }
+                if mode == .hybrid { typeButton(vertical: vertical) }
+            case .describe:
+                Button { showsChat = true } label: {
+                    SideButtonLabel(title: "Questions", systemImage: "bubble.left.and.text.bubble.right", showsTitle: !vertical)
+                }
+                .accessibilityLabel("Answer questions about the part")
+            case .custom:
+                Button {
+                    detailsChosen = true
+                    showsDetails = true
+                } label: {
+                    SideButtonLabel(title: "All", systemImage: "list.bullet.rectangle", showsTitle: !vertical)
+                }
+                .accessibilityLabel("Show all dimensions")
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
         .padding(.horizontal, vertical ? 0 : 8)
         .glassEffect(.regular, in: .capsule)
+    }
+
+    private func typeButton(vertical: Bool) -> some View {
+        Button { entry = .typed(session.mode == .measure ? session.prompts.first : nil, noLiDAR: false) } label: {
+            SideButtonLabel(title: "Type", systemImage: "number", showsTitle: !vertical)
+        }
+        .accessibilityLabel("Type a measurement")
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -227,6 +318,14 @@ struct CreateView: View {
 
     private func importFile() {
         openWorkspace.empty(title: String(localized: "New plate"), importing: true)
+    }
+
+    /// Measure mode measures straight away where it can; other modes start without it.
+    private func modeChanged() {
+        isMeasuring = session.mode == .measure && canMeasure
+        firstPoint = nil
+        measuringNote = nil
+        camera?.clearMarkers()
     }
 
     private func toggleMeasuring() {
@@ -295,6 +394,16 @@ struct CreateView: View {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+}
+
+/// Sheets over the camera are dark like it. `preferredColorScheme` sets the scheme of the
+/// presentation it's in, so it's only used where the view is presented (the inspector is a
+/// sheet in compact width and a column otherwise, where it would darken the whole window).
+private struct DarkWhenPresented: ViewModifier {
+    let isPresentation: Bool
+    func body(content: Content) -> some View {
+        if isPresentation { content.preferredColorScheme(.dark) } else { content }
     }
 }
 
@@ -405,6 +514,7 @@ private struct SideButtonLabel: View {
 /// that matter for what was described.
 struct DescribeCard: View {
     @Bindable var session: CaptureSession
+    var note: String?
     let onPrompt: (DimensionPrompt) -> Void
     @FocusState private var focused: Bool
 
@@ -438,6 +548,11 @@ struct DescribeCard: View {
                 .controlSize(.small)
             }
             .scrollIndicators(.hidden)
+            if let note {
+                Label(note, systemImage: "sparkles")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(12)
         .glassEffect(.regular, in: .rect(cornerRadius: 22))

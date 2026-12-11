@@ -109,9 +109,19 @@ struct SourceBadge: View {
     let reading: DimensionReading
 
     var body: some View {
-        Label(ReadingText.source(reading), systemImage: ReadingText.symbol(for: reading.source))
-            .font(.caption.weight(.medium))
-            .foregroundStyle(color)
+        HStack(spacing: 6) {
+            Label(ReadingText.source(reading), systemImage: ReadingText.symbol(for: reading.source))
+                .foregroundStyle(color)
+            if reading.ai {
+                Text("AI")
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .overlay(Capsule().stroke(.purple))
+                    .foregroundStyle(.purple)
+                    .accessibilityLabel("from AI")
+            }
+        }
+        .font(.caption.weight(.medium))
     }
 
     private var color: Color {

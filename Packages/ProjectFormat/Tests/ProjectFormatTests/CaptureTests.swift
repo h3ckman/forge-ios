@@ -84,4 +84,30 @@ struct CaptureTests {
         #expect(ProjectLayout.uniqueName("Hook") { taken.contains($0) } == "Hook 3")
         #expect(ProjectLayout.uniqueName("Clip") { taken.contains($0) } == "Clip")
     }
+
+    @Test func anAICorrectedSensorReadingRanksBelowAnUntouchedOne() {
+        let lidar = DimensionReading(valueMM: 40, source: .lidar, toleranceMM: 9, taken: t0)
+        let corrected = DimensionReading(valueMM: 41, source: .lidar, toleranceMM: 2, taken: t0.addingTimeInterval(5), ai: true)
+        #expect(corrected.confidence == .inferred)
+        #expect(PartDimension(label: "Width", readings: [lidar, corrected]).best == lidar)
+        #expect(DimensionReading(valueMM: 3, source: .aiInferred).ai)
+    }
+
+    @Test func readingsWithoutTheAIKeyAreNotAI() throws {
+        let json = #"{"id":"0B1C2D3E-4F50-4A61-8B72-93A4B5C6D7E8","source":"lidar","taken":"2026-12-10T15:33:10Z","valueMM":27}"#
+        let reading = try JSONDecoder.forge.decode(DimensionReading.self, from: Data(json.utf8))
+        #expect(!reading.ai)
+        let round = try JSONDecoder.forge.decode(DimensionReading.self, from: JSONEncoder.forge.encode(DimensionReading(valueMM: 1, source: .scan, ai: true)))
+        #expect(round.ai)
+    }
+
+    @Test func theTierCapsTheAIControl() {
+        #expect(AITier.none.clamp(.lead) == .off)
+        #expect(AITier.onDevice.clamp(.lead) == .help)
+        #expect(AITier.cloud.clamp(.lead) == .lead)
+        #expect(AITier.cloud.clamp(.off) == .off)
+        #expect(CaptureMode.hybrid.defaultAssistance == .help)
+        #expect(CaptureMode.measure.defaultAssistance == .off)
+        #expect(CaptureMode.describe.defaultAssistance == .lead)
+    }
 }
