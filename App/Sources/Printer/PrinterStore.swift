@@ -19,26 +19,47 @@ final class PrinterStore {
     private(set) var address = ""
 
     private(set) var connection: (any PrinterConnection)?
-    private var setup: PrinterSetup?
+    /// The latest webcam list, when the connection has cameras.
+    private(set) var webcams: [Webcam] = []
+    private var target: Target?
+    private var record: PrinterRecord?
     private var tasks: [Task<Void, Never>] = []
     private var attempt: Task<Void, Never>?
 
-    /// Connect to the printer that was set up. Safe to call again: the same setup while
-    /// connected or connecting does nothing. The attempt belongs to the store, not to the
-    /// calling view, so a view appearing or going away doesn't cancel it.
-    func connect(to setup: PrinterSetup) {
-        guard setup != self.setup || connection == nil else { return }
+    /// What a connection is made from: the saved printer's id and connection, or nothing
+    /// for export only. A changed address, connector or API key is a new target.
+    struct Target: Hashable {
+        var id: UUID?
+        var connection: PrinterRecord.Connection?
+
+        init(_ record: PrinterRecord?) {
+            id = record?.id
+            connection = record?.connection
+        }
+    }
+
+    /// Connect to a saved printer, or to export only when there's none. Safe to call again:
+    /// the same target while connected or connecting does nothing; a changed one (another
+    /// printer, a new address or API key) reconnects. The attempt belongs to the store, not
+    /// to the calling view, so a view appearing or going away doesn't cancel it.
+    func connect(to record: PrinterRecord?) {
+        let target = Target(record)
+        guard target != self.target || connection == nil else { return }
         attempt?.cancel()
-        self.setup = setup
-        address = setup.address
+        self.target = target
+        self.record = record
+        address = record?.connection.address ?? ""
         attempt = Task {
             do {
-                await open(try setup.makeConnection(appVersion: Self.appVersion))
+                await open(try PrinterConnectors.makeConnection(for: record, appVersion: Self.appVersion))
             } catch {
                 link = .failed(error.localizedDescription)
             }
         }
     }
+
+    /// The target the store is connected or connecting to (tests).
+    var currentTarget: Target? { target }
 
     /// Show a connection that already exists (previews).
     func attach(_ connection: any PrinterConnection, address: String) {
@@ -49,15 +70,16 @@ final class PrinterStore {
 
     /// Try the same printer again (after a failure, or the printer coming back).
     func retry() {
-        guard let setup else { return }
-        self.setup = nil   // so connect(to:) runs again
-        connect(to: setup)
+        guard target != nil else { return }
+        target = nil   // so connect(to:) runs again
+        connect(to: record)
     }
 
     func disconnect() async {
         attempt?.cancel()
         attempt = nil
-        setup = nil
+        target = nil
+        record = nil
         address = ""
         await teardown()
     }
@@ -86,6 +108,7 @@ final class PrinterStore {
             capabilities = await connection.capabilities
             identity = await connection.identity
             link = .connected
+            await loadWebcams()
         } catch {
             guard !Task.isCancelled else { return }
             await teardown()   // leave no connection behind, so retry() and the next connect run
@@ -103,6 +126,7 @@ final class PrinterStore {
         snapshot = PrinterSnapshot()
         capabilities = []
         identity = nil
+        webcams = []
         link = .idle
         await old?.disconnect()
     }
@@ -149,7 +173,7 @@ final class PrinterStore {
     }
 
     /// Sends a file to the printer without starting it. Starting goes through the
-    /// preflight (D-17), which comes with the files list.
+    /// preflight (D-17): `preflight(for:)`, then `uploadAndPrint`.
     func send(_ data: Data, filename: String) async -> UploadResult? {
         guard let uploader = capability(.fileUploading, as: (any FileUploading).self) else { return nil }
         do {
@@ -160,6 +184,38 @@ final class PrinterStore {
             lastError = error.localizedDescription
             return nil
         }
+    }
+
+    /// True when the printer can take a file and start it: what Upload and print needs.
+    var canUploadAndPrint: Bool {
+        can(.fileUploading) && can(.jobControlling) && connection is any FileUploading & JobControlling
+    }
+
+    /// The preflight for a print on this printer now (forge D-17).
+    func preflight(machine: MachineDefinition?, hardware: HardwareSnapshot?, requirements: PrintRequirements) -> Preflight {
+        Preflight(connected: link == .connected, snapshot: snapshot, capabilities: capabilities, machine: machine, hardware: hardware, requirements: requirements)
+    }
+
+    /// Uploads and starts a print, only with the clearance a confirmed preflight hands out.
+    /// Returns the result, or nil with `lastError` set.
+    func uploadAndPrint(_ data: Data, filename: String, clearance: Clearance) async -> UploadResult? {
+        guard canUploadAndPrint, let printer = connection as? any FileUploading & JobControlling else { return nil }
+        do {
+            let result = try await PrintStart.uploadAndPrint(data, filename: filename, on: printer, clearance: clearance)
+            lastError = nil
+            return result
+        } catch {
+            lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// The camera to show with the bed check: the first enabled one with a still image.
+    var preflightWebcam: Webcam? { webcams.first { $0.isEnabled && $0.snapshotURL != nil } }
+
+    private func loadWebcams() async {
+        guard let cameras = capability(.webcams, as: (any Webcams).self) else { return }
+        webcams = (try? await cameras.webcams()) ?? []
     }
 
     private func job(_ action: (any JobControlling) async throws -> Void) async {

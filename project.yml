@@ -39,7 +39,7 @@ targets:
         NSLocalNetworkUsageDescription: Forge talks to your printer on your local network.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true   # Moonraker and OctoPrint on the LAN speak plain http/ws (forge-pi.local, octopi.local)
-        NSBonjourServices: [_moonraker._tcp, _http._tcp]
+        NSBonjourServices: [_moonraker._tcp, _octoprint._tcp, _prusalink._tcp]   # PrinterService.bonjourTypes (PrinterKit)
         UIFileSharingEnabled: true                 # the app's folder shows in Files as On My iPhone › Forge (D-12)
         LSSupportsOpeningDocumentsInPlace: true
     dependencies:

@@ -1,0 +1,259 @@
+{
+    "connector": "moonraker",
+    "description": "An idle Klipper printer, ready and cold, with its axis limits: what a preflight before a remote start sees. Derived from printing.json.",
+    "source": "Written from Moonraker's API docs (moonraker.readthedocs.io, API v1.5) on 2026-12-10; replace with a pk-probe recording when one exists.",
+    "socket": {
+        "rpc": {
+            "server.connection.identify": {
+                "result": {
+                    "connection_id": 1730367696
+                }
+            },
+            "server.info": {
+                "result": {
+                    "klippy_connected": true,
+                    "klippy_state": "ready",
+                    "components": [
+                        "database",
+                        "file_manager",
+                        "klippy_apis",
+                        "machine",
+                        "data_store",
+                        "shell_command",
+                        "proc_stats",
+                        "history",
+                        "octoprint_compat",
+                        "update_manager",
+                        "webcam"
+                    ],
+                    "failed_components": [],
+                    "registered_directories": [
+                        "config",
+                        "gcodes",
+                        "config_examples",
+                        "docs"
+                    ],
+                    "warnings": [],
+                    "websocket_count": 2,
+                    "moonraker_version": "v0.9.3-0-g0000000",
+                    "api_version": [
+                        1,
+                        5,
+                        0
+                    ],
+                    "api_version_string": "1.5.0"
+                }
+            },
+            "printer.info": {
+                "result": {
+                    "state": "ready",
+                    "state_message": "Printer is ready",
+                    "hostname": "printer-host",
+                    "klipper_path": "/home/pi/klipper",
+                    "python_path": "/home/pi/klippy-env/bin/python",
+                    "process_id": 1234,
+                    "user_id": 1000,
+                    "group_id": 1000,
+                    "log_file": "/home/pi/printer_data/logs/klippy.log",
+                    "config_file": "/home/pi/printer_data/config/printer.cfg",
+                    "software_version": "v0.12.0-0-g0000000",
+                    "cpu_info": "4 core ARMv7 Processor rev 4 (v7l)"
+                }
+            },
+            "printer.objects.list": {
+                "result": {
+                    "objects": [
+                        "webhooks",
+                        "configfile",
+                        "print_stats",
+                        "virtual_sdcard",
+                        "display_status",
+                        "toolhead",
+                        "gcode_move",
+                        "extruder",
+                        "heater_bed",
+                        "heater_generic chamber",
+                        "fan",
+                        "exclude_object",
+                        "gcode_macro PRINT_START",
+                        "gcode_macro _HELPER"
+                    ]
+                }
+            },
+            "printer.objects.subscribe": {
+                "result": {
+                    "eventtime": 578243.57824499,
+                    "status": {
+                        "webhooks": {
+                            "state": "ready",
+                            "state_message": "Printer is ready"
+                        },
+                        "print_stats": {
+                            "filename": "",
+                            "total_duration": 0.0,
+                            "print_duration": 0.0,
+                            "filament_used": 0.0,
+                            "state": "standby",
+                            "message": "",
+                            "info": {
+                                "total_layer": null,
+                                "current_layer": null
+                            }
+                        },
+                        "virtual_sdcard": {
+                            "file_path": null,
+                            "progress": 0.0,
+                            "is_active": false,
+                            "file_position": 0,
+                            "file_size": 0
+                        },
+                        "display_status": {
+                            "progress": 0.0,
+                            "message": null
+                        },
+                        "toolhead": {
+                            "homed_axes": "xyz",
+                            "position": [
+                                100.0,
+                                110.0,
+                                0.6,
+                                1200.5
+                            ],
+                            "print_time": 3000.0,
+                            "estimated_print_time": 3001.5,
+                            "max_velocity": 300.0,
+                            "max_accel": 3000.0,
+                            "axis_minimum": [
+                                -5.0,
+                                -5.0,
+                                0.0,
+                                0.0
+                            ],
+                            "axis_maximum": [
+                                235.0,
+                                235.0,
+                                250.0,
+                                0.0
+                            ]
+                        },
+                        "extruder": {
+                            "temperature": 22.1,
+                            "target": 0.0,
+                            "power": 0.0,
+                            "pressure_advance": 0.05
+                        },
+                        "heater_bed": {
+                            "temperature": 21.8,
+                            "target": 0.0,
+                            "power": 0.0
+                        },
+                        "fan": {
+                            "speed": 0.0,
+                            "rpm": null
+                        },
+                        "gcode_move": {
+                            "speed_factor": 1.0,
+                            "extrude_factor": 1.0,
+                            "gcode_position": [
+                                100.0,
+                                110.0,
+                                0.6,
+                                12.5
+                            ],
+                            "homing_origin": [
+                                0.0,
+                                0.0,
+                                0.0,
+                                0.0
+                            ]
+                        },
+                        "heater_generic chamber": {
+                            "temperature": 21.5,
+                            "target": 0.0,
+                            "power": 0.0
+                        },
+                        "exclude_object": {
+                            "objects": [],
+                            "excluded_objects": [],
+                            "current_object": null
+                        }
+                    }
+                }
+            }
+        },
+        "on": []
+    },
+    "http": [
+        {
+            "method": "POST",
+            "path": "/server/files/upload",
+            "status": 201,
+            "body": {
+                "item": {
+                    "path": "conformance.gcode",
+                    "root": "gcodes",
+                    "modified": 1733800123.0,
+                    "size": 35,
+                    "permissions": "rw"
+                },
+                "print_started": false,
+                "print_queued": false,
+                "action": "create_file"
+            }
+        }
+    ],
+    "expect": {
+        "identity": {
+            "connector": "moonraker",
+            "host": "Moonraker v0.9.3-0-g0000000",
+            "firmware": "Klipper v0.12.0-0-g0000000",
+            "hostname": "printer-host"
+        },
+        "capabilities": [
+            "fileUploading",
+            "jobControlling",
+            "emergencyStopping",
+            "temperatureControlling",
+            "motionControlling",
+            "gcodeConsole",
+            "macroRunning",
+            "webcams",
+            "jobHistory",
+            "excludingObjects"
+        ],
+        "snapshot": {
+            "firmware": "ready",
+            "job": {
+                "state": "idle"
+            },
+            "heaters": [
+                {
+                    "id": "extruder",
+                    "role": "nozzle0",
+                    "actual": 22.1,
+                    "target": 0
+                },
+                {
+                    "id": "heater_bed",
+                    "role": "bed",
+                    "actual": 21.8,
+                    "target": 0
+                },
+                {
+                    "id": "heater_generic chamber",
+                    "role": "chamber",
+                    "actual": 21.5,
+                    "target": 0
+                }
+            ],
+            "heaterOrder": [
+                "extruder",
+                "heater_bed",
+                "heater_generic chamber"
+            ]
+        },
+        "upload": {
+            "path": "conformance.gcode"
+        }
+    }
+}

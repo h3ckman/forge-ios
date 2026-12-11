@@ -184,6 +184,8 @@ struct Toolhead: Sendable, Equatable {
     var estimatedPrintTime: Double?
     var maxVelocity: Double?
     var maxAccel: Double?
+    /// The configured travel, `position_max` − `position_min` per axis.
+    var buildVolume: BuildVolume?
 
     init(_ json: JSONValue?) {
         position = Position(klipper: json?["position"])
@@ -192,6 +194,11 @@ struct Toolhead: Sendable, Equatable {
         estimatedPrintTime = json?["estimated_print_time"]?.doubleValue
         maxVelocity = json?["max_velocity"]?.doubleValue
         maxAccel = json?["max_accel"]?.doubleValue
+        if let high = json?["axis_maximum"]?.arrayValue?.compactMap(\.doubleValue), high.count >= 3 {
+            let low = json?["axis_minimum"]?.arrayValue?.compactMap(\.doubleValue) ?? []
+            let lowAt = { (i: Int) in i < low.count ? low[i] : 0 }
+            buildVolume = BuildVolume(x: high[0] - lowAt(0), y: high[1] - lowAt(1), z: high[2] - lowAt(2))
+        }
     }
 }
 

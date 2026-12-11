@@ -199,6 +199,11 @@ public actor MoonrakerConnection: PrinterConnection, FileUploading, JobControlli
         var raw = klipper.raw
         for (name, value) in result["status"]?.objectValue ?? [:] { raw[name] = value }
         replaceState(KlipperState(raw: raw, eventTime: result["eventtime"]?.doubleValue ?? klipper.eventTime))
+        if let volume = klipper.toolhead.buildVolume {
+            var newIdentity = identity
+            newIdentity.buildVolume = volume
+            setIdentity(newIdentity)
+        }
     }
 
     private func connectionEnded(_ rpc: JSONRPCConnection) {
