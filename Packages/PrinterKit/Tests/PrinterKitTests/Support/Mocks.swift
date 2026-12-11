@@ -34,6 +34,8 @@ actor MockMoonraker {
             "server.connection.identify": .result(try fixture("identify")),
             "server.info": .result(try fixture("server_info")),
             "printer.objects.subscribe": .result(try fixture("subscribe_snapshot")),
+            "printer.info": .result(try fixture("printer_info")),
+            "printer.objects.list": .result(["objects": ["webhooks", "print_stats", "extruder", "heater_bed", "fan", "gcode_macro PRINT_START", "gcode_macro _HIDDEN"]]),
         ]
     }
 
@@ -164,17 +166,17 @@ func eventually(
     return await condition()
 }
 
-/// A host wired to the mocks, with short timeouts and backoff.
+/// A Moonraker connection wired to the mocks, with short timeouts and backoff.
 func makeHost(
     server: MockMoonraker,
     http: MockHTTPClient = MockHTTPClient(response: HTTPResponse(status: 201)),
     apiKey: String? = "test-api-key",
     requestTimeout: Duration = .seconds(2),
     reconnect: ReconnectPolicy = ReconnectPolicy(initialDelay: .milliseconds(10), maximumDelay: .milliseconds(50))
-) throws -> MoonrakerHost {
-    MoonrakerHost(
+) throws -> MoonrakerConnection {
+    MoonrakerConnection(
         configuration: .init(
-            endpoint: try MoonrakerEndpoint("http://printer.local:7125"),
+            endpoint: try PrinterEndpoint("http://printer.local:7125"),
             apiKey: apiKey,
             client: ClientInfo(name: "Forge", version: "0.0.1", kind: .mobile, url: "https://example.invalid/forge"),
             requestTimeout: requestTimeout,
