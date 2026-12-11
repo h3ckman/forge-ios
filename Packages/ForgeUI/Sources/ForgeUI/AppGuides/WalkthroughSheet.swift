@@ -89,7 +89,7 @@ public struct WalkthroughSheet: View {
             Text(index < steps.count
                  ? String(localized: "Step \(done + 1) of \(flowSteps.count)", bundle: .module, comment: "Walkthrough progress")
                  : String(localized: "All steps", bundle: .module, comment: "Walkthrough progress at the end"))
-                .font(.forge(Tokens.Typography.caption))
+                .font(.footnote)
                 .foregroundStyle(Tokens.Color.Text.secondary)
         }
         .accessibilityElement(children: .combine)
@@ -129,10 +129,12 @@ public struct WalkthroughSheet: View {
                         .controlSize(.large)
                 }
                 if let topic = step.help, let page = guides?.helpPage(topic) {
-                    Button(String(localized: "Learn more", bundle: .module, comment: "Walkthrough: open the step's help page")) {
-                        helpPage = page
+                    Button { helpPage = page } label: {
+                        Text(String(localized: "Learn more", bundle: .module, comment: "Walkthrough: open the step's help page"))
+                            .frame(maxWidth: .infinity)
                     }
-                    .font(.forge(Tokens.Typography.caption))
+                    .buttonStyle(.borderless)
+                    .controlSize(.large)
                 }
             }
         }
@@ -165,52 +167,62 @@ public struct WalkthroughSheet: View {
                       systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Tokens.Color.Status.warning)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Tokens.Spacing.s) { buttons(step, done: done) }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.s) { buttons(step, done: done) }
-            }
-            .padding(.top, Tokens.Spacing.s)
+            VStack(spacing: Tokens.Spacing.s) { buttons(step, done: done) }
+                .controlSize(.large)
+                .padding(.top, Tokens.Spacing.s)
             if let footer = step.footer {
                 Text(footer.resolved())
-                    .font(.forge(Tokens.Typography.caption))
+                    .font(.footnote)
                     .foregroundStyle(Tokens.Color.Text.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
 
+    /// The step's buttons, one per row at full width: the main action first, then the others.
     @ViewBuilder private func buttons(_ step: WalkthroughStep, done: Bool) -> some View {
         if let next = step.next {
-            Button(next.resolved()) { finish(step, as: .done) }
+            Button { finish(step, as: .done) } label: { Text(next.resolved()).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
         } else if done {
-            Button(String(localized: "Next", bundle: .module, comment: "Walkthrough: next step")) { advance() }
-                .buttonStyle(.borderedProminent)
+            Button { advance() } label: {
+                Text(String(localized: "Next", bundle: .module, comment: "Walkthrough: next step")).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
         } else if let action = step.doIt {
             Button { Task { await doIt(step, action) } } label: {
-                if working == step.id {
-                    ProgressView()
-                } else {
-                    Label(String(localized: "Do it for me", bundle: .module, comment: "Walkthrough: the app does the step"),
-                          systemImage: "wand.and.stars")
+                Group {
+                    if working == step.id {
+                        ProgressView()
+                    } else {
+                        Label(String(localized: "Do it for me", bundle: .module, comment: "Walkthrough: the app does the step"),
+                              systemImage: "wand.and.stars")
+                    }
                 }
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(working != nil)
         }
         if index == 0, let early = walkthrough.finishEarly {
-            Button(early.resolved()) { dismiss() }
+            Button { dismiss() } label: { Text(early.resolved()).frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered)
         }
         if let topic = step.help, let page = guides?.helpPage(topic) {
-            Button(step.doIt == nil
-                   ? String(localized: "Learn more", bundle: .module, comment: "Walkthrough: open the step's help page")
-                   : String(localized: "Show me how", bundle: .module, comment: "Walkthrough: open the step's help page"),
-                   systemImage: "book") { helpPage = page }
-                .buttonStyle(.bordered)
+            Button { helpPage = page } label: {
+                Label(step.doIt == nil
+                      ? String(localized: "Learn more", bundle: .module, comment: "Walkthrough: open the step's help page")
+                      : String(localized: "Show me how", bundle: .module, comment: "Walkthrough: open the step's help page"),
+                      systemImage: "book")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
         }
         if step.skippable, !done, step.next == nil {
-            Button(String(localized: "Skip", bundle: .module, comment: "Walkthrough: skip the step")) { finish(step, as: .skipped) }
-                .buttonStyle(.borderless)
+            Button { finish(step, as: .skipped) } label: {
+                Text(String(localized: "Skip", bundle: .module, comment: "Walkthrough: skip the step")).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderless)
         }
     }
 
@@ -285,9 +297,12 @@ public struct WalkthroughSheet: View {
                     ? String(localized: "Done", bundle: .module, comment: "Walkthrough step status")
                     : String(localized: "Skipped", bundle: .module, comment: "Walkthrough step status")))
             }
-            Button(String(localized: "Finish", bundle: .module, comment: "Walkthrough: close at the end")) { dismiss() }
-                .buttonStyle(.borderedProminent)
-                .padding(.top, Tokens.Spacing.s)
+            Button { dismiss() } label: {
+                Text(String(localized: "Finish", bundle: .module, comment: "Walkthrough: close at the end")).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .padding(.top, Tokens.Spacing.s)
         }
     }
 
@@ -371,16 +386,16 @@ private struct ChoiceRow: View {
                 Text(choice.title.resolved()).font(.forge(Tokens.Typography.headline))
                 if let message = choice.message {
                     Text(message.resolved())
-                        .font(.forge(Tokens.Typography.caption))
+                        .font(.subheadline)
                         .foregroundStyle(Tokens.Color.Text.secondary)
                 }
                 if let detail {
                     Text(detail)
-                        .font(.forge(Tokens.Typography.caption))
+                        .font(.subheadline)
                         .foregroundStyle(Tokens.Color.Text.secondary)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if isWorking {
                 ProgressView()
             } else if isChosen {

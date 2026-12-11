@@ -6,11 +6,17 @@ import ForgeUI
 // and offers the one step that gets it going. No tab requires another.
 
 struct DiscoverView: View {
+    @State private var router = AppRouter.shared
+
     var body: some View {
         ContentUnavailableView {
             Label("Find something to print", systemImage: "sparkles")
         } description: {
-            Text("Featured models, Forge Originals, and models you save from a link. Coming in Phase 1.")
+            Text("Featured models and Forge Originals will show here. For now, open a model from your projects, or make one in Create.")
+        } actions: {
+            Button("Open Projects") { router.tab = .projects }
+                .buttonStyle(.borderedProminent)
+            Button("Make a Model") { router.tab = .create }
         }
         .safeAreaInset(edge: .top) {
             GuideTipView("tour.start").padding(.horizontal, Tokens.Spacing.l)
@@ -18,11 +24,43 @@ struct DiscoverView: View {
     }
 }
 
+/// Search across Forge. Help pages are what it searches today; until there's a query it
+/// lists them as suggestions rather than saying nothing was found.
 struct SearchView: View {
+    @Environment(\.appGuides) private var guides
     @State private var query = ""
+
+    private var pages: [HelpPage] {
+        (guides.map { Array($0.content.helpPages.values) } ?? []).sorted { $0.title < $1.title }
+    }
+
+    private var matches: [HelpPage] {
+        let query = query.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return pages }
+        return pages.filter { $0.title.localizedCaseInsensitiveContains(query) || $0.markdown.localizedCaseInsensitiveContains(query) }
+    }
+
     var body: some View {
-        ContentUnavailableView.search(text: query)
-            .searchable(text: $query, prompt: "Models and projects")
+        List {
+            if !matches.isEmpty {
+                Section(query.isEmpty ? "Help topics" : "Help") {
+                    ForEach(matches) { page in
+                        NavigationLink { HelpView(page) } label: { Label(page.title, systemImage: "book") }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if matches.isEmpty {
+                if query.isEmpty {
+                    ContentUnavailableView("Search Forge", systemImage: "magnifyingglass",
+                                           description: Text("Find help on slicing, printers, projects and AI."))
+                } else {
+                    ContentUnavailableView.search(text: query)
+                }
+            }
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search help")
     }
 }
 
@@ -68,6 +106,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            // Section headers stop at the bar instead of showing through it as they scroll.
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .fullScreenCover(isPresented: $showingWelcome) {
                 if let welcome = guides?.walkthrough(ForgeGuides.welcomeID) {
