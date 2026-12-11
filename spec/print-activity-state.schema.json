@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge-ios/spec/print-activity-state.schema.json",
+  "title": "Forge print Live Activity state",
+  "description": "What the print Live Activity shows: the ActivityKit content-state of PrintActivityAttributes (LiveActivityShared). The app sets it from its printer connection; a hub or relay that the person opted in to (forge D-13, D-24) sends the same object as aps.content-state in an APNs liveactivity push, to the update token or, with event start and attributes, to the push-to-start token (docs/system-surfaces.md). Times are Unix seconds, temperatures degrees Celsius. Licensed CC BY 4.0 (forge D-42).",
+  "type": "object",
+  "required": ["phase", "endIsEstimate"],
+  "additionalProperties": false,
+  "properties": {
+    "phase": {
+      "description": "Where the print stands. finished, cancelled and failed are final: send them with event end.",
+      "enum": ["printing", "paused", "finished", "cancelled", "failed", "offline"]
+    },
+    "progress": { "description": "0 to 1.", "type": "number", "minimum": 0, "maximum": 1 },
+    "layer": { "type": "integer", "minimum": 0 },
+    "layerCount": { "type": "integer", "minimum": 0 },
+    "endsAt": { "description": "When the print should be done, Unix seconds. Only while printing; the countdown runs on the device between pushes.", "type": "number" },
+    "endIsEstimate": { "description": "The end time was worked out from file progress, not given by the printer.", "type": "boolean" },
+    "nozzle": { "$ref": "#/$defs/temperature" },
+    "bed": { "$ref": "#/$defs/temperature" },
+    "message": { "description": "The printer's message (a pause or error reason) or the printer doctor's finding (forge D-50). Not shown while printing.", "type": "string" }
+  },
+  "$defs": {
+    "temperature": {
+      "type": "object",
+      "required": ["actual"],
+      "additionalProperties": false,
+      "properties": {
+        "actual": { "type": "number" },
+        "target": { "description": "0 or missing when the heater is off.", "type": "number" }
+      }
+    },
+    "attributes": {
+      "description": "PrintActivityAttributes, sent as aps.attributes with attributes-type PrintActivityAttributes when a push starts the activity.",
+      "type": "object",
+      "required": ["info"],
+      "properties": {
+        "info": {
+          "type": "object",
+          "required": ["printerName", "file"],
+          "additionalProperties": false,
+          "properties": {
+            "printerName": { "type": "string" },
+            "file": { "description": "The file printing, as the host names it.", "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

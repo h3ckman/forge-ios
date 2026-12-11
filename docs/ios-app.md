@@ -109,9 +109,10 @@ The tab asks the connection for capabilities, never for its connector: each sect
 | Advanced | "Open Fluidd" (or the printer's own web UI) in an in-app browser (config, updates, logs) (D-16) | Web UI |
 
 ## System surfaces
-- **Live Activity** (ActivityKit + WidgetKit extension). Attributes: printer, file. ContentState: state, progress, ETA, layer/total, hotend, bed. Started locally when a print starts from the app or via push-to-start from the hub; updated by APNs from the hub (Phase 3); ends with a final state.
-- **Notifications**: done/failed/paused, filament runout, macro-triggered alerts, "Mac finished your scan". Actions: View, Pause.
-- **Widgets** (status), **Control Center** control (pause/resume), **App Intents** ("How's my print?", "Pause the printer", "Preheat for PLA+", "Reprint last" with confirmation).
+Built so far, and the push seam for later: [`system-surfaces.md`](system-surfaces.md) ([#46](https://github.com/h3ckman/forge-ios/issues/46)).
+- **Live Activity** (ActivityKit + the `ForgeWidgets` extension, views in `LiveActivityShared`). Attributes: printer, file. Content state: phase, progress, end time, layer/total, nozzle, bed, message (`spec/print-activity-state.schema.json`). Started and updated locally while the app follows the printer; push-to-start and updates from the hub later (forge D-13, opt-in); ends with a final state.
+- **Notifications** (built): finished, stopped (with the printer doctor's finding), cancelled, paused, first layer done; each switchable. Later: filament runout as its own kind, macro-triggered alerts, "Mac finished your scan"; actions View and Pause.
+- **App Intents** (built): time left, printer status, pause and resume with confirmation, slice a file, printer and project entities in Spotlight. Later: "Preheat for PLA+", "Reprint last" (both with confirmation, D-17), **Widgets** (status), a **Control Center** control (pause/resume).
 
 ## Package layout
 Boundaries and the dependency graph: `../forge/docs/architecture.md` › *Package boundaries*. **Portable** = Foundation only, built on Linux in CI (D-29). All of them live in `Packages/` for now (D-35); licenses per D-23.

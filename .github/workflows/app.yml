@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "App/**"
+      - "Extensions/**"
       - "Packages/**"
       - "Config/**"
       - "Forge.xcodeproj/**"
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - "App/**"
+      - "Extensions/**"
       - "Packages/**"
       - "Config/**"
       - "Forge.xcodeproj/**"

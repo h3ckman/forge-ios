@@ -1,0 +1,42 @@
+# System surfaces: notifications, the Live Activity, App Intents
+
+**Status:** first version built ([h3ckman/forge-ios#46](https://github.com/h3ckman/forge-ios/issues/46)) · **Updated:** 2026-12-11
+
+Where Forge shows up outside its own screens while a print runs, from forge's [`research/apple-frameworks.md`](https://github.com/h3ckman/forge/blob/main/docs/research/apple-frameworks.md). Everything here is local: the app follows the printer over its own connection while it runs or was just in use. With the app closed, iOS suspends it, so remote updates need a push sender on the hub or a relay (forge D-13), opt-in (D-24). The seam for that is in; the sender isn't.
+
+## How it fits together
+- **One printer connection for the app.** `AppServices.shared.printer` is the Printer tab's `PrinterStore`, connected to the selected printer at launch whichever tab shows. Sheets (the slice hand-off) and intents for another printer open their own short-lived connections; those drive no surfaces.
+- **`PrintEventDetector`** (PrinterKit, portable) turns consecutive snapshots into events: started, first layer done (layer 2 begins), paused, resumed, finished, cancelled, failed. The first snapshot is only a baseline, so joining mid-print reports nothing old; a snapshot without a job (link down) isn't an end. The hub and Android can run the same rules.
+- **`PrintMonitor`** feeds the detector and the Live Activity from every snapshot. A failed or cancelled print waits up to 20 s for the printer doctor's checks after the end (forge D-50), and uses its story and next step as the notification body and the activity's last message.
+
+## Notifications
+- Kinds: finished, stopped by an error, cancelled, paused, first layer done. Each is a switch in Settings › Notifications (on by default; `notifications.print.<kind>` in the app's defaults).
+- Stopped, paused and first layer are **time sensitive** (`com.apple.developer.usernotifications.time-sensitive` in `App/Forge.entitlements`); finished and cancelled are active.
+- Permission is asked when the first print starts from Forge (`PrinterStore.uploadAndPrint`), never at launch; Settings › Notifications can ask too, or open iOS Settings when they're off.
+- Shown while Forge is open as well; tapping one opens the Printer tab (`forge://printer`).
+
+## The Live Activity
+- `Packages/LiveActivityShared` (AGPL, Apple-only): `PrintActivityAttributes` (printer name, file) with `PrintActivityState` as the content state, the widget (`PrintActivityWidget`: Lock Screen, Dynamic Island compact, minimal and expanded) and its previews for every presentation and state. Colours are the printer-state tokens (`Tokens.Color.Printer`), the Printer tab's status dot.
+- `Extensions/ForgeWidgets` is the widget extension, a one-line `WidgetBundle`.
+- `PrintActivityController` starts the activity when a job is active and the app is connected, updates it only on a noticeable change (phase, layer, message, a percent of progress, a degree, a minute of end time), shows "Not connected" when the link drops, and ends it with the final state, kept on the Lock Screen for an hour. The countdown runs on the device between updates; an activity goes stale 15 minutes after its expected end with no word. An activity still running after a relaunch is adopted, not doubled. ActivityKit sits behind `PrintActivityHost`, so the logic is tested with a recorder.
+
+### Remote updates, later (the seam)
+- `PrintActivityController.relay` takes an `any PrintActivityPushRelay`. With one set, activities are requested with `pushType: .token`; the relay receives each activity's **update token** (with its printer and file) and the app's **push-to-start token** as they change. Nothing implements it yet; it would come with the hub's notification service and its opt-in setting.
+- The push payload is `PrintActivityState` JSON as `aps.content-state`: [`spec/print-activity-state.schema.json`](../spec/print-activity-state.schema.json), example in `spec/examples/`. Times are Unix seconds (not Apple's 2001 reference dates), so a sender in any language writes plain numbers. Final phases go with `"event": "end"`; push-to-start adds `"event": "start"`, `"attributes-type": "PrintActivityAttributes"` and `"attributes": {"info": {"printerName": …, "file": …}}`.
+- Remote pushes also need the `aps-environment` entitlement and an APNs key on the sender's side (forge D-13; a paid developer membership). Not added yet.
+
+## App Intents (forge D-51)
+| Intent | Phrase (with "Forge") | What it does |
+|---|---|---|
+| `PrintTimeLeftIntent` | "How long is left on my print" | Says the time left and the end time, marked "about" when estimated from progress |
+| `PrinterStatusIntent` | "What's my printer doing" | State, progress, time left, nozzle and bed |
+| `PausePrintIntent` | "Pause my print" | Asks to confirm, then pauses (`JobControlling` only) |
+| `ResumePrintIntent` | "Resume my print" | Asks to confirm, every time: the printer moves again (D-17) |
+| `SliceFileIntent` | "Slice a file" | Opens Forge with the picked model in a new Workspace; slicing and printing stay with the person |
+| `OpenPrinterIntent`, `OpenProjectIntent` | (Spotlight, Shortcuts) | Show a printer or a project |
+
+- No intent starts a print or moves the printer on its own (D-17). Each printer intent takes an optional printer; the selected one otherwise. When the app is launched in the background for an intent, it connects and waits up to 10 s for the first snapshot.
+- Entities: `PrinterEntity` (saved printers) and `ProjectEntity` (project folders, id = folder path), both `IndexedEntity`, handed to Spotlight at launch and when the Projects tab reads the folder.
+
+## Not yet
+Remote pushes (the hub's sender and the opt-in, D-13); Home Screen, Lock Screen and StandBy widgets; a Control Center control (never one that starts a print; stop needs hold-to-confirm, D-17); notification actions (View, Pause with confirmation); macro-triggered alerts (`forge_notify`); a check on a real iPhone of the Dynamic Island and the time-sensitive delivery.

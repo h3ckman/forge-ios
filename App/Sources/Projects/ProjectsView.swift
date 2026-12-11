@@ -7,6 +7,7 @@ import ProjectFormat
 /// inferred without moving anything (forge D-12).
 struct ProjectsView: View {
     @State private var store = ProjectsStore()
+    @State private var router = AppRouter.shared
     @State private var choosingFolder = false
     @State private var query = ""
     @Environment(\.scenePhase) private var scenePhase
@@ -29,10 +30,26 @@ struct ProjectsView: View {
             .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
                 if case .success(let url) = result { Task { await store.choose(url) } }
             }
-            .task { await store.refresh() }
+            .task {
+                await store.refresh()
+                ProjectIndex.updateSpotlight(projects: allProjects)
+            }
+            .navigationDestination(item: Binding(get: { router.project.flatMap(project(at:)) }, set: { if $0 == nil { router.project = nil } })) {
+                ProjectDetailView(project: $0, store: store)
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await store.refresh() } }
             }
+    }
+
+    private var allProjects: [Project] {
+        guard case .loaded(let root) = store.state else { return [] }
+        return root.projects + root.groups.flatMap(\.allProjects)
+    }
+
+    /// A project Spotlight or Shortcuts asked for, by its folder.
+    private func project(at url: URL) -> Project? {
+        allProjects.first { $0.url.standardizedFileURL.path(percentEncoded: false) == url.standardizedFileURL.path(percentEncoded: false) }
     }
 
     @ViewBuilder private var content: some View {
