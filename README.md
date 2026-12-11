@@ -1,6 +1,6 @@
 # Forge for iPhone and iPad
 
-The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a model, or scan or describe one; slice it on the device; print it on your Klipper printer at home or away; and keep a record of every version.
+The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a model, or scan or describe one; slice it on the device; print it on your printer at home or away; and keep a record of every version.
 
 > **Status (2026-12-10): early.** The Printer tab (status and controls, tried on the real printer) and the Projects tab (your own model folders) work, and so does the Workspace's Prepare mode: import STL, 3MF, or OBJ, arrange the plate in 3D, and slice through a stand-in ([`docs/workspace.md`](docs/workspace.md)). Real slicing on the device comes next, through SlicerKit. Working name. Built first for one Creality Ender 3 Pro running Klipper. The whole project in one page: [Forge in one page](https://github.com/h3ckman/forge/blob/main/docs/summary.md).
 
@@ -13,9 +13,9 @@ The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a mode
 | Discover | Finding something to print: Featured, Forge Originals, Saved, import from a link |
 | Create | Making something: import, scan, describe a part |
 | Projects | Your projects folder in iCloud Drive: iterations, slices, print records |
-| Printer | Live status, webcam, controls, tunes, files |
+| Printer | Live status, webcam, controls, tunes, files: whatever your printer's connection allows |
 
-**Use as much or as little as you want.** Each tab works on its own: only browse models, only scan, only slice, only control the printer, or any mix. No printer is needed to start, and any Klipper + Moonraker printer works, however it was set up.
+**Use as much or as little as you want.** Each tab works on its own: only browse models, only scan, only slice, only control the printer, or any mix. No printer is needed to start. Printers connect through connectors (forge D-39): export to Files, an SD card or AirDrop for any printer; Moonraker for printers that ship with Klipper or any Klipper + Moonraker setup; OctoPrint next; PrusaLink, Elegoo and Bambu (LAN Developer Mode) later. A Raspberry Pi with Klipper (`forge/infra/pi`) is an upgrade, not a requirement.
 
 ## How the repos fit
 
@@ -30,7 +30,7 @@ This app depends on tagged releases of SlicerKit through Swift Package Manager; 
 ## Requirements (planned)
 - Xcode 27, iOS 27; iPhone and iPad designed together
 - Full features on A17 Pro / M1 and later
-- A printer running Klipper and Moonraker (`forge/infra/pi` sets one up on a Raspberry Pi)
+- Optional: a printer the app can reach (Moonraker, OctoPrint for the public beta; or none, and export the G-code). `forge/infra/pi` turns a Marlin printer into a Klipper printer on a Raspberry Pi
 
 ## License
-[AGPL-3.0](LICENSE): the app links slicing engines built on libslic3r. The packages that may be used outside the app (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`) are MPL-2.0, each with its own `LICENSE` ([`Packages/README.md`](Packages/README.md)). The Forge name and logo aren't licensed. Details: D-23 in `forge/docs/decisions/`.
+[AGPL-3.0](LICENSE): the app links slicing engines built on libslic3r. The packages that may be used outside the app (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`) are MPL-2.0, each with its own `LICENSE` ([`Packages/README.md`](Packages/README.md)). The Forge name and logo aren't licensed. Details: D-23 in `forge/docs/decisions/`. App Store and TestFlight builds: [`docs/app-store-compliance.md`](docs/app-store-compliance.md). Contributing (CLA): [`CONTRIBUTING.md`](CONTRIBUTING.md).

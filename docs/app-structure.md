@@ -1,6 +1,6 @@
 # App structure: navigation and top-level screens
 
-_Status: proposed (D-33, D-25, D-29), 2026-12-09. Screens and flows: [`ios-app.md`](ios-app.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
+_Status: proposed (D-33, D-25, D-29, D-39), 2026-12-10. Screens and flows: [`ios-app.md`](ios-app.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
 
 ## Principle: use what you want (D-36)
 Every tab works without the others being set up. Discover, Create, and Projects need no printer; slicing with no printer connected uses a printer profile and ends in Save or Share instead of Print; the Printer tab needs no projects folder. First run asks "What would you like to do?" (Find a model · Scan something · Slice a file · Connect a printer · Set up everything) and goes straight there. A tab whose setup is missing shows what it does and one button to set it up, never an error.
@@ -34,10 +34,10 @@ iPhone (compact)                                   iPad (medium and wider)
 | **Discover** | Finding something to print: Featured, Forge Originals, Saved; import from a link; later search across catalogue sites | Saved + import from a link or the share sheet (1) · Featured with fit and time estimates (after 2b) · Originals (5) · cross-site search (after 1.0) |
 | **Create** | Making something: import a file, scan, turntable scan, describe (design on device), from a photo (later), reprint recent | Import (1) · Scan (4) · Describe (5) |
 | **Projects** | Your projects folder: projects → iterations → slices → print records; opens the Workspace | Browse + import (1) · Slice (2b) |
-| **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection | Phase 1 |
+| **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection; sections follow the connector's capabilities, down to "export only" (D-39) | Phase 1 (Moonraker) · Export and OctoPrint (public beta) |
 | **Search** | One search over Discover and your projects | Projects only (1) · plus Discover (after Featured) |
 
-**Settings** (from the gear): printer and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, licenses.
+**Settings** (from the gear): printers (connector, address, machine profile, hardware) and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, licenses.
 
 ## Discover (D-33)
 - **Model card:** pictures, name, author, license, source; "fits your bed" for the current printer; time and filament from an on-device estimate with the current profile; Save · Open in Workspace · Print.

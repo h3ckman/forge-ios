@@ -5,8 +5,8 @@ The app's Swift packages (D-35). They all start here; a package moves out (to `f
 | Package | Kind | License | What it is |
 |---|---|---|---|
 | `ForgeCore` | Portable | MPL-2.0 | Domain models, units, errors, flows (slicing and preflight state machines) |
-| `PrinterKit` | Portable | MPL-2.0 | `PrinterHost` and the Moonraker client (JSON-RPC over WebSocket, merged live state, reconnect, uploads with checksum, print control), plus `pk-probe`, a read-only command-line check against a real printer. iOS 17 / macOS 14 and later. Its own public library once its API settles (D-35) |
-| `ProjectFormat` | Portable | MPL-2.0 | Project folders: `ProjectScanner` infers groups, projects, and Unsorted from any folder without changing it (forge D-12 rev 5). Later: `forge.json`, `slice.json`. G-code headers come from SlicerKit's GCodeKit |
+| `PrinterKit` | Portable | MPL-2.0 | `PrinterHost` and the Moonraker client (JSON-RPC over WebSocket, merged live state, reconnect, uploads with checksum, print control), plus `pk-probe`, a read-only command-line check against a real printer. iOS 17 / macOS 14 and later. Becoming connectors and capabilities (`PrinterConnection`, `PrinterSnapshot`, a conformance kit; forge D-39, [`docs/plans/printerkit-connectors.md`](../docs/plans/printerkit-connectors.md)); published as its own library once that lands and a second connector passes the kit (D-35) |
+| `ProjectFormat` | Portable | MPL-2.0 | Project folders: `ProjectScanner` infers groups, projects, and Unsorted from any folder without changing it (forge D-12 rev 5). Later: `forge.json`, `slice.json`, and provenance in 3MF metadata (D-42). G-code headers come from SlicerKit's GCodeKit |
 | `ForgeTokens` | Portable | MPL-2.0 | Design-token values generated from `design/tokens/` |
 | `CaptureKit` | Apple-only | MPL-2.0 | Object Capture flows, turntable capture, USDZ → STL, scale tools |
 | `ForgeUI` | Apple-only | AGPL-3.0 (the repo's) | Layout helper, SwiftUI tokens, shared controls |
