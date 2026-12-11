@@ -157,7 +157,14 @@ struct WorkspaceView: View {
             } else {
                 CanvasPlaceholder()
             }
-            if model.editor.plate.objects.isEmpty { emptyPlate }
+            if model.editor.plate.objects.isEmpty {
+                if model.isImporting {
+                    ProgressView("Opening model…")
+                        .padding(.bottom, arrangement == .sheet ? Self.sheetHeight : 0)
+                } else {
+                    emptyPlate
+                }
+            }
         }
         .overlay(alignment: .top) {
             if !model.editor.plate.objects.isEmpty {
