@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ProjectFormat
 import CaptureKit
+import ForgeUI
 import SwiftUI
 
-// The Create modes and the AI control (forge D-45 update): a mode carousel like the Camera
-// app's, and Off · Help · Lead per mode, capped by the AI tier the device has.
+// The Create modes and the AI control (forge D-45 update): a mode picker under the camera,
+// and Off · Help · Lead per mode, capped by the AI tier the device has.
 
 extension CaptureMode: Identifiable {
     public var id: String { rawValue }
@@ -62,41 +63,54 @@ extension AITier {
     }
 }
 
-/// The modes along the bottom, like the Camera app's: tap one, swipe the camera, or (with
-/// VoiceOver) swipe up and down.
-struct ModeCarousel: View {
+/// The modes, as a segmented control when it fits (a phone held upright, an iPad) and a menu
+/// otherwise (larger text, a phone on its side). Swiping across the camera also changes mode.
+struct ModePicker: View {
     @Binding var mode: CaptureMode
-    var vertical = false
+    /// Always the menu, for the narrow trailing column of a phone on its side.
+    var menuOnly = false
 
     var body: some View {
-        let layout = vertical ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 10)) : AnyLayout(HStackLayout(spacing: 18))
-        layout {
-            ForEach(CaptureMode.allCases) { candidate in
-                Button {
-                    withAnimation(.snappy) { mode = candidate }
-                } label: {
-                    Text(candidate.title.uppercased())
-                        .font(.caption.weight(.semibold))
-                        .tracking(0.6)
-                        .foregroundStyle(candidate == mode ? Color.yellow : Color.white.opacity(0.85))
-                        .padding(.vertical, 6)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
+        ViewThatFits(in: .horizontal) {
+            if !menuOnly { segmented }
+            menu
         }
-        .padding(.horizontal, vertical ? 0 : 4)
-        .accessibilityElement(children: .ignore)
+        .accessibilityHint(mode.summary)
+    }
+
+    private var selection: Binding<CaptureMode> {
+        Binding(get: { mode }, set: { new in withAnimation(.snappy) { mode = new } })
+    }
+
+    private var segmented: some View {
+        Picker("Mode", selection: selection) {
+            ForEach(CaptureMode.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .padding(4)
+        .glassEffect(.regular, in: .capsule)
+    }
+
+    private var menu: some View {
+        Menu {
+            Picker("Mode", selection: selection) {
+                ForEach(CaptureMode.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(mode.title)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .glassEffect(.regular, in: .capsule)
+        }
         .accessibilityLabel("Mode")
         .accessibilityValue(mode.title)
-        .accessibilityHint(mode.summary)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: mode = mode.next
-            case .decrement: mode = mode.previous
-            @unknown default: break
-            }
-        }
     }
 }
 
@@ -110,101 +124,239 @@ extension CaptureMode {
         let all = Self.allCases
         return all[max(0, all.firstIndex(of: self)! - 1)]
     }
+
+    var symbol: String {
+        switch self {
+        case .measure: "ruler"
+        case .scan: "rotate.3d"
+        case .describe: "text.bubble"
+        case .hybrid: "square.stack.3d.up"
+        case .custom: "slider.horizontal.3"
+        }
+    }
 }
 
-/// Off · Help · Lead for the current mode. Steps beyond the available tier are shown,
-/// disabled, with what they need.
-struct AIControl: View {
-    @Binding var assistance: AIAssistance
-    let tier: AITier
+/// "AI Off" in the status row. The choice itself sits in the panel, in a list that stays
+/// readable over the camera.
+struct AIChip: View {
+    let assistance: AIAssistance
+    let action: () -> Void
 
     var body: some View {
-        Menu {
-            Section {
-                ForEach(AIAssistance.allCases, id: \.self) { step in
-                    Button {
-                        assistance = step
-                    } label: {
-                        if step == assistance {
-                            Label(step.title, systemImage: "checkmark")
-                        } else {
-                            Text(step.title)
-                        }
-                        Text(tier.requirement(for: step) ?? step.explanation)
-                    }
-                    .disabled(step > tier.maximumAssistance)
-                }
-            } header: {
-                Text("AI in this mode")
-            }
-        } label: {
+        Button(action: action) {
             Label {
                 Text("AI \(assistance.title)")
             } icon: {
                 Image(systemName: "sparkles")
             }
             .font(.footnote.weight(.semibold))
+            .fixedSize()
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .glassEffect(.regular, in: .capsule)
+            .frame(minHeight: 32)
+            .glassEffect(.regular.interactive(), in: .capsule)
             .foregroundStyle(.white)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("AI assistance")
         .accessibilityValue(assistance.title)
-        .accessibilityHint(assistance.explanation)
+        .accessibilityHint("Shows the AI choices for this mode")
     }
 }
 
-// MARK: - Mode cards
-
-/// Measure: the template's dimensions as a checklist, the next one called out.
-struct MeasureGuideCard: View {
-    @Bindable var session: CaptureSession
-    let canMeasure: Bool
-    let onPrompt: (DimensionPrompt) -> Void
+/// Off · Help · Lead for the current mode, as rows with what each does. Steps beyond the
+/// available tier are shown, disabled, with what they need.
+struct AIAssistanceSection: View {
+    @Binding var assistance: AIAssistance
+    let tier: AITier
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let next = session.prompts.first {
-                Text("Next: \(next.label)")
-                    .font(.headline)
+        Section {
+            ForEach(AIAssistance.allCases, id: \.self) { step in
+                Button {
+                    assistance = step
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(step.title)
+                            Text(tier.requirement(for: step) ?? step.explanation)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if step == assistance {
+                            Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
+                        }
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(step > tier.maximumAssistance)
+                .accessibilityAddTraits(step == assistance ? .isSelected : [])
+            }
+        } header: {
+            Text("AI in this mode")
+        }
+    }
+}
+
+// MARK: - Over the camera
+
+/// The one line above the modes: where the current mode stands. Tapping it opens the panel
+/// with the mode's controls (a sheet on a phone, the inspector column on wider windows).
+struct ModeSummaryBar: View {
+    @Bindable var session: CaptureSession
+    let onOpen: () -> Void
+    /// Shown once there's enough to build a model from.
+    var onMakeModel: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onOpen) {
+                HStack(spacing: 10) {
+                    Image(systemName: session.mode.symbol)
+                        .font(.body.weight(.semibold))
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
+                    title
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.up")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows this mode’s controls")
+            if let onMakeModel {
+                Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
+                    .buttonStyle(.glassProminent)
+                    .fixedSize()
+                    .padding(.trailing, 6)
+            }
+        }
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+    }
+
+    private var title: Text {
+        switch session.mode {
+        case .measure:
+            if let next = session.prompts.first { return Text("Next: \(next.label)") }
+            return Text("Every dimension asked for is in")
+        case .scan:
+            if session.record.objectCaptureImages != nil { return Text("Object Capture images saved") }
+            return PhotoCountLine.short(session.record.photos.count)
+        case .describe, .hybrid:
+            return session.description.isEmpty ? Text("Describe the part") : Text(session.description)
+        case .custom:
+            return Text("^[\(session.record.dimensions.count) dimension](inflect: true) set")
+        }
+    }
+}
+
+// MARK: - The mode's section in the panel
+
+/// What the panel shows first: the current mode's controls, in list rows with the system's
+/// opaque backgrounds so they read the same over any camera image.
+struct ModeSection: View {
+    @Bindable var session: CaptureSession
+    let canMeasure: Bool
+    var onPrompt: (DimensionPrompt) -> Void = { _ in }
+    /// Asks the AI for a template (Help mode); `nil` when AI is off or not ready.
+    var onSuggest: (() -> Void)?
+    var onQuestions: () -> Void = {}
+    var onMakeModel: (() -> Void)?
+    var onAddFromPhotos: (() -> Void)?
+    var onAddFromFiles: (() -> Void)?
+    var supportsObjectCapture = false
+
+    var body: some View {
+        Section {
+            GuideTipView("create.mode.\(session.mode.rawValue)")
+            switch session.mode {
+            case .measure: measure
+            case .scan:
+                ScanTipsCard(photoCount: session.record.photos.count, objectCaptureDone: session.record.objectCaptureImages != nil,
+                             supportsObjectCapture: supportsObjectCapture,
+                             prompt: session.coveragePrompt,
+                             onMakeModel: onMakeModel,
+                             onAddFromPhotos: onAddFromPhotos,
+                             onAddFromFiles: onAddFromFiles)
+            case .describe:
+                Button(action: onQuestions) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Answer questions about the part")
+                            Text(session.aiAssistance == .off ? "Guided questions" : "Guided questions, AI \(session.aiAssistance.title)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "bubble.left.and.text.bubble.right")
+                    }
+                }
+            case .hybrid: hybrid
+            case .custom:
+                Text("Type each dimension under Still wanted, or add your own. Templates to start from come with on-device design.")
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text(session.mode.title)
+        } footer: {
+            Text(session.mode.summary)
+        }
+    }
+
+    @ViewBuilder private var measure: some View {
+        if let next = session.prompts.first {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Next: \(next.label)").font(.headline)
                 Text(canMeasure
                      ? "Aim at one end and tap +, then the other end. Or type it."
                      : "Type each value. Measuring with the camera needs LiDAR.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-            } else {
-                Label("Every dimension asked for is in", systemImage: "checkmark.circle")
-                    .font(.headline)
             }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(session.record.dimensions) { dimension in
-                        if let best = dimension.best {
-                            Label("\(dimension.label) \(ReadingText.value(best.valueMM))", systemImage: "checkmark")
-                                .font(.footnote)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .glassEffect(.regular.tint(.green.opacity(0.35)), in: .capsule)
-                        }
-                    }
-                    ForEach(session.prompts) { prompt in
-                        Button(prompt.question, systemImage: "ruler") { onPrompt(prompt) }
-                            .buttonStyle(.glass)
-                            .controlSize(.small)
-                            .accessibilityHint("Type this measurement")
-                    }
-                }
-            }
-            .scrollIndicators(.hidden)
+            promptRows
+        } else {
+            Label("Every dimension asked for is in", systemImage: "checkmark.circle")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+    }
+
+    @ViewBuilder private var hybrid: some View {
+        if session.aiAssistance == .off && session.tier == .none {
+            Label("AI fills gaps and corrects here once it’s available. Everything else works now.", systemImage: "sparkles")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if let onSuggest, !session.description.isEmpty {
+            Button("Suggest a template", systemImage: "sparkles", action: onSuggest)
+                .tint(.purple)
+                .accessibilityHint("AI proposes a template and values; you choose what to keep")
+        }
+        if session.description.isEmpty {
+            Text("Describe the part below, then measure what matters for it.")
+                .foregroundStyle(.secondary)
+        } else {
+            promptRows
+        }
+    }
+
+    private var promptRows: some View {
+        ForEach(session.prompts) { prompt in
+            Button(prompt.question, systemImage: "ruler") { onPrompt(prompt) }
+                .accessibilityHint("Type this measurement")
+        }
     }
 }
 
-/// Scan: what makes a good scan, in one card.
+/// Scan: what makes a good scan, in one row of the mode's section.
 struct ScanTipsCard: View {
     let photoCount: Int
     let objectCaptureDone: Bool
@@ -232,31 +384,34 @@ struct ScanTipsCard: View {
                  : "Take photos all round (20 or more, two heights): soft light, a plain background, the object still. Object Capture needs a device with LiDAR.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            HStack {
-                if onAddFromPhotos != nil || onAddFromFiles != nil {
-                    Menu {
-                        if let onAddFromPhotos { Button("From Photos", systemImage: "photo.on.rectangle", action: onAddFromPhotos) }
-                        if let onAddFromFiles { Button("From Files", systemImage: "folder", action: onAddFromFiles) }
-                    } label: {
-                        Label("Add photos", systemImage: "plus.rectangle.on.rectangle")
-                    }
-                    .buttonStyle(.glass)
-                }
-                if let onMakeModel {
-                    Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
-                        .buttonStyle(.glassProminent)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack { buttons }
+                VStack(alignment: .leading) { buttons }
             }
             .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if onAddFromPhotos != nil || onAddFromFiles != nil {
+            Menu {
+                if let onAddFromPhotos { Button("From Photos", systemImage: "photo.on.rectangle", action: onAddFromPhotos) }
+                if let onAddFromFiles { Button("From Files", systemImage: "folder", action: onAddFromFiles) }
+            } label: {
+                Label("Add photos", systemImage: "plus.rectangle.on.rectangle")
+            }
+            .buttonStyle(.bordered)
+        }
+        if let onMakeModel {
+            Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
+                .buttonStyle(.borderedProminent)
+        }
     }
 }
 
-/// "12 photos · 20+ to try, 50+ for a good model" on the Scan card.
+/// "12 photos · 20+ to try, 50+ for a good model" in the Scan section.
 struct PhotoCountLine: View {
     let count: Int
 
@@ -274,83 +429,13 @@ struct PhotoCountLine: View {
         .font(.caption.monospacedDigit())
         .foregroundStyle(.secondary)
     }
-}
 
-/// Describe: the field that pulls up into the conversation.
-struct DescribeLauncherCard: View {
-    let description: String
-    let assistance: AIAssistance
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 10) {
-                Image(systemName: "bubble.left.and.text.bubble.right")
-                    .font(.title3)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(description.isEmpty ? String(localized: "Describe the part") : description)
-                        .lineLimit(2)
-                        .foregroundStyle(description.isEmpty ? .secondary : .primary)
-                    Text(assistance == .off ? "Guided questions" : "Guided questions, AI \(assistance.title)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.up").foregroundStyle(.secondary).accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .glassEffect(.regular, in: .rect(cornerRadius: 22))
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens a conversation about the part")
-    }
-}
-
-/// Custom: every dimension as a field to fill in.
-struct CustomCard: View {
-    @Bindable var session: CaptureSession
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Set the dimensions")
-                .font(.headline)
-            ForEach(session.record.dimensions) { dimension in
-                HStack {
-                    Text(dimension.label)
-                    Spacer()
-                    if let best = dimension.best {
-                        Text(ReadingText.value(best.valueMM)).monospacedDigit()
-                    }
-                }
-                .font(.subheadline)
-                .accessibilityElement(children: .combine)
-            }
-            ForEach(session.prompts.prefix(3)) { prompt in
-                CustomParameterRow(label: prompt.label) { session.addTyped($0, label: prompt.label, prompt: prompt) }
-            }
-            Text("Templates to start from come with on-device design.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
-    }
-}
-
-private struct CustomParameterRow: View {
-    let label: String
-    let onAdd: (Double) -> Void
-    @State private var text = ""
-
-    var body: some View {
-        HStack {
-            Text(label).font(.subheadline)
-            Spacer()
-            MillimeterField(text: $text) { onAdd($0); text = "" }
-                .accessibilityLabel(Text("\(label), millimeters"))
+    /// The same, short enough for the line over the camera: "12 photos · 20+ to try".
+    static func short(_ count: Int) -> Text {
+        switch PhotoRecommendation.level(for: count) {
+        case .tooFew: Text("^[\(count) photo](inflect: true) · \(PhotoRecommendation.minimum)+ to try")
+        case .enough: Text("^[\(count) photo](inflect: true) · enough to try")
+        case .good, .detailed: Text("^[\(count) photo](inflect: true) · good coverage")
         }
     }
 }

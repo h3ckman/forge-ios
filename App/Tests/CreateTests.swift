@@ -44,6 +44,19 @@ struct CreateTests {
         #expect(!session.prompts.contains(.holdsWidth))
     }
 
+    /// 23.7 mm ±10 mm can't tell a fit from a miss: it's kept, flagged, and still wanted.
+    @Test func aReadingTooUncertainToUseLeavesItsDimensionWanted() throws {
+        let session = CaptureSession()
+        session.pendingMeasurement = .init(valueMM: 23.7, toleranceMM: 10)
+        session.commitPending(label: "", prompt: .width)
+        let reading = try #require(session.record.dimensions.first?.best)
+        #expect(ReadingText.isTooUncertain(reading))
+        #expect(session.prompts.contains(.width))
+        session.addTyped(24.1, label: "", prompt: .width)
+        #expect(!session.prompts.contains(.width))
+        #expect(!ReadingText.isTooUncertain(DimensionReading(valueMM: 120, source: .lidar, toleranceMM: 10)))
+    }
+
     @Test func millimeterFieldsTakeEitherDecimalSeparator() {
         #expect(MillimeterField.parse("25.4") == 25.4)
         #expect(MillimeterField.parse(" 25,4 ") == 25.4)

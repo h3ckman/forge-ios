@@ -40,6 +40,13 @@ struct MeasuringTests {
         #expect(Measuring.lidarToleranceMM(cameraDistance: 0.3, confidence: .medium) == 16)
         #expect(Measuring.lidarToleranceMM(cameraDistance: 1.0, confidence: .high) == 15)
     }
+
+    @Test func aToleranceOverAFifthOfTheValueIsTooUncertain() {
+        #expect(Measuring.isTooUncertain(valueMM: 23.7, toleranceMM: 10))
+        #expect(!Measuring.isTooUncertain(valueMM: 120, toleranceMM: 10))
+        #expect(!Measuring.isTooUncertain(valueMM: 50, toleranceMM: 10))
+        #expect(!Measuring.isTooUncertain(valueMM: 25, toleranceMM: nil))
+    }
 }
 
 @Suite("Capture conditions")
