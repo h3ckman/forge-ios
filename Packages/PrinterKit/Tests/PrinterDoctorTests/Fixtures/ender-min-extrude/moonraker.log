@@ -1,0 +1,105 @@
+2026-12-10 02:08:36,554 [machine.py:_find_public_ip()] - Detected Local IP: <ip>
+2026-12-10 02:40:58,207 [machine.py:_find_public_ip()] - Detected Local IP: <ip>
+2026-12-10 07:24:24,873 [application.py:prepare()] - Upload Request Received from <ip>
+2026-12-10 07:24:24,879 [authorization.py:_check_trusted_connection()] - Trusted Connection Detected, IP: <ip>
+2026-12-10 07:24:24,879 [application.py:prepare()] - Upload Request Received from <ip>
+2026-12-10 07:24:30,429 [application.py:post()] - Processing Uploaded File: part_1c_H_right_lower.gcode
+2026-12-10 07:24:30,664 [shell_command.py:pipe_data_received()] - INFO:prepropress_cancellation:Shapely not found, complex hulls disabled
+2026-12-10 07:24:30,665 [shell_command.py:pipe_data_received()] - INFO:metadata:Performing Object Processing on file: part_1c_H_right_lower.gcode, sliced by Cura
+2026-12-10 07:24:31,785 [shell_command.py:_check_proc_success()] - Command (/home/<user>/moonraker-env/bin/python /home/<user>/moonraker/moonraker/components/file_manager/metadata.py -c /tmp/metacfg-o51c7nqq.json) successfully finished
+2026-12-10 07:24:31,786 [klippy_apis.py:start_print()] - Requesting Job Start, filename = part_1c_H_right_lower.gcode
+2026-12-10 07:24:31,786 [file_manager.py:_check_action()] - 
+2026-12-10 07:24:31,788 [application.py:log_request()] - 201 POST /server/files/upload (<ip>) [_TRUSTED_USER_] 6909.67ms
+2026-12-10 07:24:31,861 [job_state.py:_send_job_event()] - Job Started: part_1c_H_right_lower.gcode
+2026-12-10 07:24:46,025 [websockets.py:on_close()] - Websocket Closed: ID: 140732792739824 Close Code: 1001, Close Reason: None, Pong Time Elapsed: 8.97
+2026-12-10 07:24:46,184 [application.py:log_request()] - 101 GET /websocket (<ip>) [_TRUSTED_USER_] 0.60ms
+2026-12-10 07:24:46,184 [websockets.py:open()] - Websocket Opened: ID: 140732792343440, Proxied: False, User Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.2 Safari/605.1.15, Host Name: <host>
+2026-12-10 07:24:46,192 [websockets.py:_handle_identify()] - Websocket 140732792343440 Client Identified - Name: fluidd, Version: 1.38.1-8823798, Type: web
+2026-12-10 07:24:46,212 [file_manager.py:get_file_list()] - Updating File List <config>...
+2026-12-10 07:25:23,563 [klippy_apis.py:cancel_print()] - Requesting job cancel...
+2026-12-10 07:25:46,816 [application.py:prepare()] - Upload Request Received from <ip>
+2026-12-10 07:25:46,822 [application.py:prepare()] - Upload Request Received from <ip>
+2026-12-10 07:25:53,801 [application.py:post()] - Processing Uploaded File: part_1d_H_right_upper.gcode
+2026-12-10 07:25:53,933 [shell_command.py:pipe_data_received()] - INFO:prepropress_cancellation:Shapely not found, complex hulls disabled
+2026-12-10 07:25:53,933 [shell_command.py:pipe_data_received()] - INFO:metadata:Performing Object Processing on file: part_1d_H_right_upper.gcode, sliced by Cura
+2026-12-10 07:25:56,106 [shell_command.py:_check_proc_success()] - Command (/home/<user>/moonraker-env/bin/python /home/<user>/moonraker/moonraker/components/file_manager/metadata.py -c /tmp/metacfg-8r_agz26.json) successfully finished
+2026-12-10 07:25:56,107 [application.py:log_request()] - 201 POST /server/files/upload (<ip>) [_TRUSTED_USER_] 9285.59ms
+2026-12-10 07:26:23,563 [klippy_connection.py:wait()] - Request 'pause_resume/cancel' pending: 60.00 seconds
+2026-12-10 07:27:23,564 [klippy_connection.py:wait()] - Request 'pause_resume/cancel' pending: 120.00 seconds
+2026-12-10 07:28:23,566 [klippy_connection.py:wait()] - Request 'pause_resume/cancel' pending: 180.00 seconds
+2026-12-10 07:29:20,491 [klippy_apis.py:start_print()] - Requesting Job Start, filename = part_1d_H_right_upper.gcode
+2026-12-10 07:29:20,742 [job_state.py:_send_job_event()] - Job Started: part_1d_H_right_upper.gcode
+2026-12-10 07:31:05,645 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 0.59ms
+2026-12-10 07:31:05,645 [websockets.py:open()] - Websocket Opened: ID: 140732792356560, Proxied: True, User Agent: Forge/1 CFNetwork/3896.200.61 Darwin/25.6.0, Host Name: <host>
+2026-12-10 07:31:05,669 [websockets.py:_handle_identify()] - Websocket 140732792356560 Client Identified - Name: Forge, Version: 1.0, Type: mobile
+2026-12-10 07:47:44,476 [klippy_apis.py:cancel_print()] - Requesting job cancel...
+2026-12-10 07:49:05,917 [klippy_apis.py:start_print()] - Requesting Job Start, filename = part_1d_H_right_upper.gcode
+2026-12-10 07:49:05,983 [job_state.py:_send_job_event()] - Job Started: part_1d_H_right_upper.gcode
+2026-12-10 07:49:34,768 [websockets.py:on_close()] - Websocket Closed: ID: 140732792347280 Close Code: 1001, Close Reason: None, Pong Time Elapsed: 8.36
+2026-12-10 07:49:34,911 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 0.62ms
+2026-12-10 07:49:34,911 [websockets.py:open()] - Websocket Opened: ID: 140732792347280, Proxied: True, User Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.2 Safari/605.1.15, Host Name: <host>
+2026-12-10 07:49:34,931 [websockets.py:_handle_identify()] - Websocket 140732792347280 Client Identified - Name: fluidd, Version: 1.38.1-8823798, Type: web
+2026-12-10 07:49:34,948 [file_manager.py:get_file_list()] - Updating File List <config>...
+2026-12-10 07:52:09,087 [websockets.py:on_close()] - Websocket Closed: ID: 140732792347280 Close Code: 1001, Close Reason: None, Pong Time Elapsed: 4.16
+2026-12-10 07:52:09,258 [authorization.py:_check_trusted_connection()] - Trusted Connection Detected, IP: <ip>
+2026-12-10 07:52:09,259 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 0.81ms
+2026-12-10 07:52:09,259 [websockets.py:open()] - Websocket Opened: ID: 140732792347280, Proxied: True, User Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.2 Safari/605.1.15, Host Name: <host>
+2026-12-10 07:52:09,272 [websockets.py:_handle_identify()] - Websocket 140732792347280 Client Identified - Name: fluidd, Version: 1.38.1-8823798, Type: web
+2026-12-10 07:52:09,289 [file_manager.py:get_file_list()] - Updating File List <config>...
+2026-12-10 08:51:33,600 [authorization.py:_prune_conn_handler()] - Trusted Connection Expired, IP: <ip>
+2026-12-10 08:56:33,600 [authorization.py:_prune_conn_handler()] - Trusted Connection Expired, IP: <ip>
+2026-12-10 11:09:00,243 [authorization.py:_check_trusted_connection()] - Trusted Connection Detected, IP: <ip>
+2026-12-10 11:09:00,244 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 0.72ms
+2026-12-10 11:09:00,244 [websockets.py:open()] - Websocket Opened: ID: 140732792347600, Proxied: True, User Agent: Forge/1 CFNetwork/3896.200.61 Darwin/25.6.0, Host Name: <host>
+2026-12-10 11:09:00,274 [websockets.py:_handle_identify()] - Websocket 140732792347600 Client Identified - Name: Forge, Version: 1.0, Type: mobile
+2026-12-10 12:11:33,627 [authorization.py:_prune_conn_handler()] - Trusted Connection Expired, IP: <ip>
+2026-12-10 14:18:33,544 [websockets.py:on_close()] - Websocket Closed: ID: 140732792356560 Close Code: None, Close Reason: None, Pong Time Elapsed: 5.81
+2026-12-10 14:18:33,561 [websockets.py:on_close()] - Websocket Closed: ID: 140732792347600 Close Code: None, Close Reason: None, Pong Time Elapsed: 2.34
+2026-12-10 17:01:23,331 [authorization.py:_check_trusted_connection()] - Trusted Connection Detected, IP: <ip>
+2026-12-10 17:01:23,332 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 0.72ms
+2026-12-10 17:01:23,332 [websockets.py:open()] - Websocket Opened: ID: 140732792353360, Proxied: True, User Agent: Forge/1 CFNetwork/3896.200.61 Darwin/25.6.0, Host Name: <host>
+2026-12-10 17:01:23,356 [websockets.py:_handle_identify()] - Websocket 140732792353360 Client Identified - Name: Forge, Version: 1.0, Type: mobile
+2026-12-10 17:02:25,002 [websockets.py:on_close()] - Websocket Closed: ID: 140732792353360 Close Code: None, Close Reason: None, Pong Time Elapsed: 1.66
+2026-12-10 17:04:02,352 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 0.56ms
+2026-12-10 17:04:02,352 [websockets.py:open()] - Websocket Opened: ID: 140732792617744, Proxied: True, User Agent: Forge/1 CFNetwork/3896.200.61 Darwin/25.6.0, Host Name: <host>
+2026-12-10 17:04:02,378 [websockets.py:_handle_identify()] - Websocket 140732792617744 Client Identified - Name: Forge, Version: 1.0, Type: mobile
+2026-12-10 17:04:31,118 [websockets.py:on_close()] - Websocket Closed: ID: 140732792617744 Close Code: 1000, Close Reason: None, Pong Time Elapsed: 8.72
+2026-12-10 18:06:33,681 [authorization.py:_prune_conn_handler()] - Trusted Connection Expired, IP: <ip>
+2026-12-10 20:06:44,925 [authorization.py:_check_trusted_connection()] - Trusted Connection Detected, IP: <ip>
+2026-12-10 20:09:48,983 [klippy_connection.py:_on_connection_closed()] - Klippy Connection Removed
+2026-12-10 20:09:49,005 [server.py:_handle_term_signal()] - Exiting with signal SIGTERM
+2026-12-10 20:09:49,113 [websockets.py:on_close()] - Websocket Closed: ID: 140732792343440 Close Code: 1001, Close Reason: Server Shutdown, Pong Time Elapsed: 9.10
+2026-12-10 20:09:49,324 [websockets.py:on_close()] - Websocket Closed: ID: 140732792347280 Close Code: 1001, Close Reason: Server Shutdown, Pong Time Elapsed: 6.34
+2026-12-10 20:09:49,340 [server.py:main()] - Server Shutdown
+2026-12-10 20:09:51,937 [klippy_connection.py:_do_connect()] - Klippy Connection Established
+2026-12-10 20:09:52,200 [server.py:add_log_rollover_item()] - Klipper Version: v0.14.0-11-g716ec7c2d
+2026-12-10 20:09:52,203 [klippy_connection.py:_request_initial_subscriptions()] - Webhooks Subscribed
+2026-12-10 20:09:52,203 [klippy_connection.py:_request_initial_subscriptions()] - GCode Output Subscribed
+2026-12-10 20:09:52,454 [job_state.py:_handle_started()] - Job state initialized: standby
+2026-12-10 20:09:52,706 [klippy_connection.py:_check_ready()] - Klippy ready
+2026-12-10 20:09:53,205 [data_store.py:_init_sensors()] - Configuring available sensors: ['heater_bed', 'temperature_sensor raspberry_pi', 'extruder']
+2026-12-10 20:10:05,655 [authorization.py:_check_trusted_connection()] - Trusted Connection Detected, IP: <ip>
+2026-12-10 21:14:49,949 [authorization.py:_prune_conn_handler()] - Trusted Connection Expired, IP: <ip>
+2026-12-10 21:25:24,843 [authorization.py:_check_trusted_connection()] - Trusted Connection Detected, IP: <ip>
+2026-12-10 21:25:24,843 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 1.08ms
+2026-12-10 21:25:24,843 [websockets.py:open()] - Websocket Opened: ID: 140734220844544, Proxied: True, User Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.2 Safari/605.1.15, Host Name: <host>
+2026-12-10 21:25:24,860 [websockets.py:_handle_identify()] - Websocket 140734220844544 Client Identified - Name: fluidd, Version: 1.38.1-8823798, Type: web
+2026-12-10 21:25:24,905 [file_manager.py:get_file_list()] - Updating File List <config>...
+2026-12-10 21:25:30,002 [websockets.py:on_close()] - Websocket Closed: ID: 140734220844544 Close Code: 1001, Close Reason: None, Pong Time Elapsed: 5.16
+2026-12-10 21:25:30,152 [application.py:log_request()] - 101 GET /websocket (<ip> via <ip>) [_TRUSTED_USER_] 0.66ms
+2026-12-10 21:25:30,152 [websockets.py:open()] - Websocket Opened: ID: 140734211134224, Proxied: True, User Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.2 Safari/605.1.15, Host Name: <host>
+2026-12-10 21:25:30,175 [websockets.py:_handle_identify()] - Websocket 140734211134224 Client Identified - Name: fluidd, Version: 1.38.1-8823798, Type: web
+2026-12-10 21:25:30,205 [file_manager.py:get_file_list()] - Updating File List <config>...
+2026-12-10 21:26:29,515 [application.py:prepare()] - Upload Request Received from <ip>
+2026-12-10 21:26:38,216 [application.py:post()] - Processing Uploaded File: part_2_e.gcode
+2026-12-10 21:26:38,354 [shell_command.py:pipe_data_received()] - INFO:prepropress_cancellation:Shapely not found, complex hulls disabled
+2026-12-10 21:26:38,354 [shell_command.py:pipe_data_received()] - INFO:metadata:Performing Object Processing on file: part_2_e.gcode, sliced by Cura
+2026-12-10 21:26:40,769 [shell_command.py:_check_proc_success()] - Command (/home/<user>/moonraker-env/bin/python /home/<user>/moonraker/moonraker/components/file_manager/metadata.py -c /tmp/metacfg-c9l53q1v.json) successfully finished
+2026-12-10 21:26:40,769 [klippy_apis.py:start_print()] - Requesting Job Start, filename = part_2_e.gcode
+2026-12-10 21:26:40,772 [application.py:log_request()] - 201 POST /server/files/upload (<ip> via <ip>) [_TRUSTED_USER_] 11257.24ms
+2026-12-10 21:26:40,841 [job_state.py:_send_job_event()] - Job Started: part_2_e.gcode
+2026-12-10 21:29:22,792 [klippy_connection.py:wait()] - Request 'gcode/script' pending: 60.00 seconds
+2026-12-10 21:29:22,876 [klippy_connection.py:wait()] - Request 'gcode/script' pending: 60.00 seconds
+2026-12-10 21:30:22,792 [klippy_connection.py:wait()] - Request 'gcode/script' pending: 120.00 seconds
+2026-12-10 21:30:22,877 [klippy_connection.py:wait()] - Request 'gcode/script' pending: 120.00 seconds
+2026-12-10 22:34:49,964 [authorization.py:_prune_conn_handler()] - Trusted Connection Expired, IP: <ip>

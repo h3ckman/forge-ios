@@ -12,6 +12,9 @@ let package = Package(
         // The printer conformance kit: recorded-session replay and the shared checks
         // every connector passes (forge D-39). For tests only.
         .library(name: "PrinterKitConformance", targets: ["PrinterKitConformance"]),
+        // The printer doctor's checks (forge D-50): job history and host logs in, findings
+        // with evidence out. Read only.
+        .library(name: "PrinterDoctor", targets: ["PrinterDoctor"]),
         .executable(name: "pk-probe", targets: ["pk-probe"]),
     ],
     targets: [
@@ -20,11 +23,17 @@ let package = Package(
             exclude: ["Moonraker/README.md", "OctoPrint/README.md", "Export/README.md"]
         ),
         .target(name: "PrinterKitConformance", dependencies: ["PrinterKit"]),
-        .executableTarget(name: "pk-probe", dependencies: ["PrinterKit"]),
+        .target(name: "PrinterDoctor", dependencies: ["PrinterKit"]),
+        .executableTarget(name: "pk-probe", dependencies: ["PrinterKit", "PrinterDoctor"]),
         .testTarget(
             name: "PrinterKitTests",
             dependencies: ["PrinterKit", "PrinterKitConformance"],
             resources: [.copy("Fixtures"), .copy("Sessions")]
+        ),
+        .testTarget(
+            name: "PrinterDoctorTests",
+            dependencies: ["PrinterDoctor", "PrinterKit"],
+            resources: [.copy("Fixtures")]
         ),
     ],
     swiftLanguageModes: [.v6]

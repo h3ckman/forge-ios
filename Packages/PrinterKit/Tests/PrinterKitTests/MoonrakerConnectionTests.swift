@@ -447,9 +447,50 @@ struct MoonrakerConnectionTests {
         try await host.connect()
         let jobs = try await host.history(limit: 10)
         #expect(jobs.map(\.state) == [.complete, .error])
+        #expect(jobs.map(\.hostStatus) == ["completed", "klippy_shutdown"])
         #expect(jobs.first?.printingTime == 3500)
         #expect(await server.sent("server.history.list").first?["params"]?["order"] == "desc")
         await host.disconnect()
+    }
+
+    @Test("Logs: the logs root, newest first, and the end of a long log by Range")
+    func logs() async throws {
+        let server = try MockMoonraker()
+        await server.setReply("server.files.list", .result([
+            ["path": "klippy.log.2026-12-09", "modified": 1796878799.2, "size": 1922598, "permissions": "r"],
+            ["path": "klippy.log", "modified": 1796960340.3, "size": 17553441, "permissions": "r"],
+        ]))
+        let http = MockHTTPClient(response: HTTPResponse(status: 206, headers: ["content-range": "bytes 17553341-17553440/17553441"], body: Data("cut line\nStats 1.0: whole\n".utf8)))
+        let host = try makeHost(server: server, http: http)
+        try await host.connect()
+        #expect(try await host.logFiles().map(\.path) == ["klippy.log", "klippy.log.2026-12-09"])
+        #expect(await server.sent("server.files.list").first?["params"]?["root"] == "logs")
+
+        let tail = try await host.readLog("klippy.log", lastBytes: 100)
+        #expect(tail.isTail)
+        #expect(tail.totalBytes == 17553441)
+        #expect(tail.text == "cut line\nStats 1.0: whole\n")
+        let request = try #require(await http.requests.last)
+        #expect(request.method == "GET")
+        #expect(request.url.absoluteString == "http://printer.local:7125/server/files/logs/klippy.log")
+        #expect(request.headers["Range"] == "bytes=-100")
+        #expect(request.headers["X-Api-Key"] == "test-api-key")
+        #expect(await host.capabilities.contains(.logReading))
+        await host.disconnect()
+    }
+
+    @Test("A host that ignores Range sends the whole log; only its end is kept")
+    func logsWithoutRange() async throws {
+        let http = MockHTTPClient(response: HTTPResponse(status: 200, body: Data("0123456789".utf8)))
+        let host = try makeHost(server: try MockMoonraker(), http: http)
+        let tail = try await host.readLog("moonraker.log", lastBytes: 4)
+        #expect(tail.text == "6789")
+        #expect(tail.isTail)
+        #expect(tail.totalBytes == 10)
+        let whole = try await host.readLog("moonraker.log", lastBytes: nil)
+        #expect(whole.text == "0123456789")
+        #expect(!whole.isTail)
+        #expect(await http.requests.last?.headers["Range"] == nil)
     }
 
     @Test("Calls before connecting fail with notConnected")

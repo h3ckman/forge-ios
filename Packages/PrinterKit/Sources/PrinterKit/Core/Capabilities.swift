@@ -17,6 +17,7 @@ public enum PrinterCapability: String, Sendable, Hashable, CaseIterable, Codable
     case excludingObjects
     case materialSystem
     case jobHistory
+    case logReading
 
     /// Whether `connection` adopts this capability's protocol.
     public func isAdopted(by connection: any PrinterConnection) -> Bool {
@@ -32,6 +33,7 @@ public enum PrinterCapability: String, Sendable, Hashable, CaseIterable, Codable
         case .excludingObjects: connection is any ExcludingObjects
         case .materialSystem: connection is any MaterialSystem
         case .jobHistory: connection is any JobHistory
+        case .logReading: connection is any LogReading
         }
     }
 
@@ -143,7 +145,34 @@ public protocol JobHistory: PrinterConnection {
     func history(limit: Int) async throws -> [JobRecord]
 }
 
+/// The host's own logs (Klipper's and Moonraker's), read only. What the printer doctor
+/// reads (forge D-50); it never changes the printer.
+public protocol LogReading: PrinterConnection {
+    /// The log files the host keeps, current and rotated.
+    func logFiles() async throws -> [RemoteFile]
+    /// A log file's text: the last `lastBytes` of it, or all of it when `nil`.
+    func readLog(_ path: String, lastBytes: Int?) async throws -> LogText
+}
+
 // MARK: - Supporting types
+
+/// A log file, or the end of one.
+public struct LogText: Sendable, Equatable {
+    /// The file's path, as `logFiles()` lists it.
+    public var path: String
+    public var text: String
+    /// The file's size in bytes, where the host says.
+    public var totalBytes: Int?
+    /// Only the end of the file was read: the first line may be cut.
+    public var isTail: Bool
+
+    public init(path: String, text: String, totalBytes: Int? = nil, isTail: Bool = false) {
+        self.path = path
+        self.text = text
+        self.totalBytes = totalBytes
+        self.isTail = isTail
+    }
+}
 
 /// A G-code macro the printer defines.
 public struct Macro: Sendable, Equatable, Identifiable {
@@ -178,8 +207,11 @@ public struct JobRecord: Sendable, Equatable, Identifiable {
     public var printingTime: TimeInterval?
     /// Millimeters of filament.
     public var filamentUsed: Double?
+    /// The host's own word for how the job ended (Moonraker's `klippy_shutdown`,
+    /// `interrupted`…), where it has more detail than `state`.
+    public var hostStatus: String?
 
-    public init(id: String, file: String, state: JobState, started: Date? = nil, ended: Date? = nil, printingTime: TimeInterval? = nil, filamentUsed: Double? = nil) {
+    public init(id: String, file: String, state: JobState, started: Date? = nil, ended: Date? = nil, printingTime: TimeInterval? = nil, filamentUsed: Double? = nil, hostStatus: String? = nil) {
         self.id = id
         self.file = file
         self.state = state
@@ -187,5 +219,6 @@ public struct JobRecord: Sendable, Equatable, Identifiable {
         self.ended = ended
         self.printingTime = printingTime
         self.filamentUsed = filamentUsed
+        self.hostStatus = hostStatus
     }
 }
