@@ -32,7 +32,6 @@
 		74ED7DDC0654AF88BA238106 /* ForgeUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeUI; path = Packages/ForgeUI; sourceTree = SOURCE_ROOT; };
 		AEFF41F04134A70FE3609829 /* ProjectStore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectStore; path = Packages/ProjectStore; sourceTree = SOURCE_ROOT; };
 		B2E4152245A2FF50DB952B5A /* ProjectFormat */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectFormat; path = Packages/ProjectFormat; sourceTree = SOURCE_ROOT; };
-		B36C7CA2F91ED460C7CF607B /* SlicerKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SlicerKit; path = ../SlicerKit; sourceTree = SOURCE_ROOT; };
 		BB7B7EE780C66C2CB69E0E1B /* ModelViewer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ModelViewer; path = Packages/ModelViewer; sourceTree = SOURCE_ROOT; };
 		EAD57FE43439B2C292022C07 /* Forge.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Forge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -85,7 +84,6 @@
 				53BB598DE8515CBF53817CF8 /* PrinterKit */,
 				B2E4152245A2FF50DB952B5A /* ProjectFormat */,
 				AEFF41F04134A70FE3609829 /* ProjectStore */,
-				B36C7CA2F91ED460C7CF607B /* SlicerKit */,
 			);
 			path = Packages;
 			sourceTree = "<group>";
@@ -205,7 +203,7 @@
 				38FBD8A8B8F858D883D8C492 /* XCLocalSwiftPackageReference "Packages/PrinterKit" */,
 				E0ABCF02C3873FD49A9D55C8 /* XCLocalSwiftPackageReference "Packages/ProjectFormat" */,
 				95C912A90119B36C08C49BE3 /* XCLocalSwiftPackageReference "Packages/ProjectStore" */,
-				FBB6846371B23D8019DEDAC0 /* XCLocalSwiftPackageReference "../SlicerKit" */,
+				FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4D92E0C67E2F7B85FC426E2E /* Products */;
@@ -491,11 +489,18 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ForgeUI;
 		};
-		FBB6846371B23D8019DEDAC0 /* XCLocalSwiftPackageReference "../SlicerKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../SlicerKit;
-		};
 /* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/h3ckman/SlicerKit";
+			requirement = {
+				kind = exactVersion;
+				version = 0.0.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		2971BC5A00F7D7EE522A7C8B /* PrinterKit */ = {
@@ -512,6 +517,7 @@
 		};
 		568E26BFAAC16BE64AB0D494 /* GCodeKit */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */;
 			productName = GCodeKit;
 		};
 		945622A192C261E76F82E099 /* ProjectFormat */ = {
