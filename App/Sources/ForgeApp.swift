@@ -10,6 +10,7 @@ struct ForgeApp: App {
     init() {
         AppGuides.configureTips()
         ForgeGuides.install(on: guides, ai: ai)
+        PrintNotifier.shared.install()
     }
 
     var body: some Scene {
@@ -19,7 +20,10 @@ struct ForgeApp: App {
                 .measuresWorkspaceLayout()
                 .environment(\.appGuides, guides)
                 .environment(\.aiServices, ai)
+                .environment(AppServices.shared.printer)
                 .task { await ai.refresh() }
+                .task { ProjectIndex.updateSpotlight() }
+                .onOpenURL { AppRouter.shared.open($0) }
                 .forgeTipStyle()
         }
         .commands { WorkspaceCommands() }

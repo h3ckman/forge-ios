@@ -34,7 +34,10 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Printer") { NavigationLink("Printers") { PrinterListView() } }
+                Section("Printer") {
+                    NavigationLink("Printers") { PrinterListView() }
+                    NavigationLink("Notifications") { NotificationSettingsView() }
+                }
                 if let ai {
                     Section {
                         NavigationLink { AISettingsView(ai: ai) } label: {
