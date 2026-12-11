@@ -4,7 +4,7 @@ Thanks for looking. Forge is early, personal, open-source work, and help is welc
 
 ## Where to start
 - **Issues labelled [`good first issue`](https://github.com/h3ckman/forge-ios/labels/good%20first%20issue)** are small and self-contained.
-- **Printer connectors** are the best first contribution (forge D-39): each connector (OctoPrint, PrusaLink, Elegoo SDCP…) is self-contained, comes with recorded sessions, and passes PrinterKit's shared conformance tests. Plan: [`docs/plans/printerkit-connectors.md`](docs/plans/printerkit-connectors.md). Use documented or community-documented APIs only and record the source and date in the connector's README. Bambu printers only through their official LAN Developer Mode; never code that defeats a vendor's authorization.
+- **Printer connectors** are the best first contribution (forge D-39): each connector (OctoPrint, PrusaLink, Elegoo SDCP…) is self-contained, comes with recorded sessions, and passes PrinterKit's shared conformance tests. Steps: [`Packages/PrinterKit/README.md`](Packages/PrinterKit/README.md) › Adding a connector; the list: [forge-ios#23](https://github.com/h3ckman/forge-ios/issues/23). Use documented or community-documented APIs only and record the source and date in the connector's README. Bambu printers only through their official LAN Developer Mode; never code that defeats a vendor's authorization.
 - **Printer profiles and calibration data, and translations** (the String Catalog) are welcome too.
 - Before a larger change, open an issue (or comment on one) so we can agree on the shape first. Every piece of work has an issue; reference it in your commits (`Refs h3ckman/forge-ios#N`).
 
