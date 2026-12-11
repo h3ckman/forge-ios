@@ -35,17 +35,20 @@ public struct ReconstructionRequest: Codable, Sendable, Hashable {
     public var detail: ReconstructionDetail
     /// The images, relative to the capture folder: `images` (Object Capture) or `photos`.
     public var images: String
+    /// Further image folders merged into the same capture (photos added to an Object Capture).
+    public var moreImages: [String]?
     /// Object Capture's checkpoint folder, which speeds the Mac's reconstruction up.
     public var checkpoint: String?
     /// Where the helper writes the model, relative to the capture folder.
     public var output: String
 
-    public init(requested: Date = .now, detail: ReconstructionDetail, images: String, checkpoint: String? = nil,
+    public init(requested: Date = .now, detail: ReconstructionDetail, images: String, moreImages: [String]? = nil, checkpoint: String? = nil,
                 output: String = ProjectLayout.macModelFile) {
         self.format = Self.currentFormat
         self.requested = requested
         self.detail = detail
         self.images = images
+        self.moreImages = moreImages
         self.checkpoint = checkpoint
         self.output = output
     }

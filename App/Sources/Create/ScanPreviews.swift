@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import ForgeUI
 import MeshKit
 import ProjectFormat
@@ -9,6 +10,21 @@ extension ScanModelSession {
     /// a patch of tabletop, prepared and ready for choices. For previews and snapshot tests.
     static func sample() -> ScanModelSession {
         ScanModelSession(capture: .sample(), prepared: PrintableScan(source: sampleScan(), units: .objectCapture))
+    }
+
+    /// Before building: 31 photos from the front half (the first straight in front), checked:
+    /// the back and the top are thin.
+    static func sampleStart() -> ScanModelSession {
+        var record = CaptureSession.sample().record
+        record.photos = (1...31).map { CapturePhoto(file: ProjectLayout.photoFile(index: $0), taken: record.created) }
+        let capture = CaptureSession(record: record)
+        let session = ScanModelSession(capture: capture, source: .photos)
+        let cameras = ([0.0] + stride(from: -100.0, through: 100, by: 7)).map { d -> SIMD3<Double> in
+            let a = d * .pi / 180
+            return SIMD3(0.3 * cos(a), 0.08, 0.3 * sin(a))
+        }
+        session.setCoverage(PhotoCoverage(cameras: cameras, center: .zero))
+        return session
     }
 
     static func sampleScan() -> Mesh {
@@ -52,6 +68,6 @@ extension ScanModelSession {
     ScanModelView(session: .sample(), onUse: { _ in }, onClose: {})
 }
 
-#Preview("Make a model · start") {
-    ScanModelView(session: ScanModelSession(capture: .sample(), source: .objectCapture), onUse: { _ in }, onClose: {})
+#Preview("Make a model · start, coverage checked") {
+    ScanModelView(session: .sampleStart(), onUse: { _ in }, onClose: {})
 }

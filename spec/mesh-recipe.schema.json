@@ -12,7 +12,7 @@
       "required": ["file", "capture", "detail", "reconstructedOn"],
       "properties": {
         "file": { "type": "string", "description": "The source model, relative to the project, e.g. captures/2026-12-10T1532/model.usdz." },
-        "capture": { "enum": ["objectCapture", "photos"], "description": "Guided Object Capture or manual photos." },
+        "capture": { "enum": ["objectCapture", "photos", "mixed"], "description": "Guided Object Capture, photos (taken or imported), or both merged." },
         "detail": { "enum": ["reduced", "medium", "full", "raw"] },
         "reconstructedOn": { "enum": ["device", "mac"] }
       }

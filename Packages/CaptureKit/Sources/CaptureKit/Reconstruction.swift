@@ -82,6 +82,31 @@ public final class Reconstruction {
         if case .running = state { state = .cancelled }
     }
 
+    /// A quick pass before the real one: where each camera stood, in image order (Y up when
+    /// the images carry gravity, as Object Capture's and most phone photos do). Feeds
+    /// `PhotoCoverage`. Much faster than building a model; still seconds to a minute.
+    public static func cameraPositions(images: URL) async throws -> [SIMD3<Double>] {
+        guard isSupported else { throw Failure.unsupported }
+        let session = try PhotogrammetrySession(input: images, configuration: PhotogrammetrySession.Configuration())
+        try session.process(requests: [.poses])
+        for try await event in session.outputs {
+            switch event {
+            case .requestComplete(_, .poses(let poses)):
+                return poses.posesBySample.keys.sorted().map { id in
+                    let t = poses.posesBySample[id]!.translation
+                    return SIMD3(Double(t.x), Double(t.y), Double(t.z))
+                }
+            case .requestError(_, let error):
+                throw error
+            case .processingCancelled:
+                throw CancellationError()
+            default:
+                continue
+            }
+        }
+        return []
+    }
+
     private func handle(_ event: PhotogrammetrySession.Output, output: URL) {
         switch event {
         case .requestProgress(_, let fraction):

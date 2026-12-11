@@ -2,6 +2,7 @@
 import CaptureKit
 import ForgeUI
 import ModelViewer
+import PhotosUI
 import ProjectFormat
 import ProjectStore
 import SwiftUI
@@ -29,6 +30,9 @@ struct CreateView: View {
     @State private var entry: DimensionEntry?
     @State private var objectCapture: ObjectCaptureFolders?
     @State private var scanModel: ScanModelSession?
+    @State private var showsPhotoPicker = false
+    @State private var pickedPhotos: [PhotosPickerItem] = []
+    @State private var showsPhotoFiles = false
     @State private var isSaving = false
     @State private var savedProject: String?
     @State private var errorMessage: String?
@@ -92,6 +96,11 @@ struct CreateView: View {
                     Task { await camera?.start() }
                 }
             }
+        }
+        .photosPicker(isPresented: $showsPhotoPicker, selection: $pickedPhotos, matching: .images, preferredItemEncoding: .current)
+        .onChange(of: pickedPhotos) { _, items in importPhotos(items) }
+        .fileImporter(isPresented: $showsPhotoFiles, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { importPhotoFiles(urls) }
         }
         .fullScreenCover(item: $scanModel, onDismiss: { Task { await camera?.start() } }) { scan in
             ScanModelView(session: scan, onUse: useScannedModel, onClose: { scanModel = nil })
@@ -196,7 +205,10 @@ struct CreateView: View {
         case .scan:
             ScanTipsCard(photoCount: session.record.photos.count, objectCaptureDone: session.record.objectCaptureImages != nil,
                          supportsObjectCapture: LiveCamera.supportsObjectCapture,
-                         onMakeModel: session.scanSource == nil ? nil : { makeModel() })
+                         prompt: session.coveragePrompt,
+                         onMakeModel: session.scanSource == nil ? nil : { makeModel() },
+                         onAddFromPhotos: { showsPhotoPicker = true },
+                         onAddFromFiles: { showsPhotoFiles = true })
         case .describe:
             DescribeLauncherCard(description: session.description, assistance: session.aiAssistance) { showsChat = true }
         case .hybrid:
@@ -372,6 +384,7 @@ struct CreateView: View {
         Task {
             do {
                 try session.addPhoto(try await camera.takePhoto())
+                session.photoTakenForPrompt()
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -386,6 +399,38 @@ struct CreateView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Photos picked from the library join the capture's `photos/`, in their own format.
+    private func importPhotos(_ items: [PhotosPickerItem]) {
+        guard !items.isEmpty else { return }
+        pickedPhotos = []
+        Task {
+            for item in items {
+                do {
+                    guard let data = try await item.loadTransferable(type: Data.self) else { continue }
+                    let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "heic"
+                    try session.addPhoto(data, fileExtension: ext)
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            }
+            session.coveragePrompt = nil
+        }
+    }
+
+    /// Photos from Files (any image type) join the capture the same way.
+    private func importPhotoFiles(_ urls: [URL]) {
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                try session.addPhoto(try Data(contentsOf: url), fileExtension: url.pathExtension)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+        session.coveragePrompt = nil
     }
 
     /// Opens Make a model on what the capture has: Object Capture's images or enough photos.

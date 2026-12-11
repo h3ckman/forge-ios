@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import Foundation
 import MeshKit
 import ProjectFormat
@@ -77,7 +78,42 @@ import Testing
         for _ in 0..<CaptureSession.minimumPhotosForModel { try capture.addPhoto(Data([0])) }
         #expect(capture.scanSource == .photos)
         capture.objectCaptureFinished()
+        #expect(capture.scanSource == .mixed)  // the photos join the walk-around
+    }
+}
+
+/// Photos from Photos or Files and Object Capture's images are one capture.
+@Suite("Photos and coverage") @MainActor struct ScanPhotosTests {
+    @Test("Imported photos keep their format and merge with Object Capture's images")
+    func mixed() throws {
+        let capture = CaptureSession()
+        defer { capture.discardStaging() }
+        let folders = try capture.prepareObjectCapture()
+        for i in 1...3 { try Data([UInt8(i)]).write(to: folders.images.appendingPathComponent("IMG_\(i).HEIC")) }
+        capture.objectCaptureFinished()
         #expect(capture.scanSource == .objectCapture)
+        try capture.addPhoto(Data([9]), fileExtension: "JPG")
+        try capture.addPhoto(Data([8]))
+        #expect(capture.record.photos.map(\.file) == ["photos/photo-001.jpg", "photos/photo-002.heic"])
+        #expect(capture.scanSource == .mixed)
+
+        let session = ScanModelSession(capture: capture, source: .mixed)
+        #expect(session.imageCount == 5)
+        let input = try session.inputFolder()
+        let files = try FileManager.default.contentsOfDirectory(atPath: input.path).sorted()
+        #expect(files == ["images-IMG_1.HEIC", "images-IMG_2.HEIC", "images-IMG_3.HEIC", "photos-photo-001.jpg", "photos-photo-002.heic"])
+        // Linked, not moved: the capture's own folders are untouched.
+        #expect(FileManager.default.fileExists(atPath: folders.images.appendingPathComponent("IMG_1.HEIC").path))
+    }
+
+    @Test("A coverage prompt counts down as photos come and then goes")
+    func promptCountsDown() {
+        let capture = CaptureSession()
+        capture.coveragePrompt = PhotoCoverage.Gap(side: .left, missing: 2)
+        capture.photoTakenForPrompt()
+        #expect(capture.coveragePrompt?.missing == 1)
+        capture.photoTakenForPrompt()
+        #expect(capture.coveragePrompt == nil)
     }
 }
 
@@ -91,5 +127,13 @@ import Testing
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
         let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "scan-\(c.name)")
+    }
+
+    /// Before building, after a coverage check: the ring and the sides to fill.
+    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced && ["compact", "expanded"].contains($0.name) })
+    func start(_ c: WorkspaceSnapshotTests.Case) async throws {
+        let view = ScanModelView(session: .sampleStart(), onUse: { _ in }, onClose: {})
+        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "scan-start-\(c.name)")
     }
 }

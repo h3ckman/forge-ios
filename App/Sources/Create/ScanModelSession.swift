@@ -26,9 +26,10 @@ final class ScanModelSession: Identifiable {
         case failed(String)
     }
 
-    /// Where the images came from.
+    /// Where the images came from: Object Capture, photos (taken in Create or imported from
+    /// Photos or Files), or both merged into one capture.
     enum Source: String {
-        case objectCapture, photos
+        case objectCapture, photos, mixed
     }
 
     let capture: CaptureSession
@@ -86,22 +87,79 @@ final class ScanModelSession: Identifiable {
 
     var captureFolder: URL { capture.stagedCaptureFolder }
     var imagesFolderName: String {
-        source == .objectCapture ? ProjectLayout.objectCaptureImagesFolder : ProjectLayout.photosFolder
+        source == .photos ? ProjectLayout.photosFolder : ProjectLayout.objectCaptureImagesFolder
     }
     private var modelURL: URL { captureFolder.appendingPathComponent(ProjectLayout.reconstructedModelFile) }
+    /// Object Capture's checkpoint, only when its images are the whole input (photos added
+    /// later would make it stale).
     private var checkpointURL: URL? {
         guard source == .objectCapture else { return nil }
         let url = captureFolder.appendingPathComponent(ProjectLayout.objectCaptureCheckpointFolder, isDirectory: true)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
+    /// The folder `PhotogrammetrySession` reads. For a mixed capture, a temporary folder of
+    /// hard links to both sets, so nothing is copied and the capture's own folders stay as
+    /// they are.
+    func inputFolder() throws -> URL {
+        let fm = FileManager.default
+        guard source == .mixed else { return captureFolder.appendingPathComponent(imagesFolderName, isDirectory: true) }
+        let merged = capture.staging.appendingPathComponent(".scan-input", isDirectory: true)
+        try? fm.removeItem(at: merged)
+        try fm.createDirectory(at: merged, withIntermediateDirectories: true)
+        for folder in [ProjectLayout.objectCaptureImagesFolder, ProjectLayout.photosFolder] {
+            let dir = captureFolder.appendingPathComponent(folder, isDirectory: true)
+            for file in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where !file.hasPrefix(".") {
+                try fm.linkItem(at: dir.appendingPathComponent(file), to: merged.appendingPathComponent("\(folder)-\(file)"))
+            }
+        }
+        return merged
+    }
+
+    /// Images the capture holds: Object Capture's and the photos.
+    var imageCount: Int {
+        let images = captureFolder.appendingPathComponent(ProjectLayout.objectCaptureImagesFolder)
+        let objectCapture = ((try? FileManager.default.contentsOfDirectory(atPath: images.path)) ?? []).filter { !$0.hasPrefix(".") }.count
+        return objectCapture + capture.record.photos.count
+    }
+
+    // MARK: Coverage
+
+    /// Which sides the photos see, after a quick poses pass; `nil` until checked.
+    private(set) var coverage: PhotoCoverage?
+    private(set) var isCheckingCoverage = false
+    private(set) var coverageNote: String?
+
+    /// Estimates where each photo was taken from and finds the thin sides. A suggestion only:
+    /// building works whatever it finds.
+    func checkCoverage() async {
+        isCheckingCoverage = true
+        coverageNote = nil
+        defer { isCheckingCoverage = false }
+        do {
+            let cameras = try await Reconstruction.cameraPositions(images: try inputFolder())
+            if cameras.count < 3 {
+                coverageNote = String(localized: "Too few photos matched each other to place the cameras. More photos with overlap help.")
+            } else {
+                coverage = PhotoCoverage(cameras: cameras)
+                let unplaced = imageCount - cameras.count
+                if unplaced > 0 {
+                    coverageNote = String(localized: "^[\(unplaced) photo](inflect: true) didn’t match the others (blurred, or too little overlap).")
+                }
+            }
+        } catch {
+            coverageNote = error.localizedDescription
+        }
+    }
+
+    /// Sets coverage directly: previews and tests, where nothing can estimate poses.
+    func setCoverage(_ coverage: PhotoCoverage) { self.coverage = coverage }
+
     // MARK: Reconstruction
 
     func reconstruct() {
         do {
-            try reconstruction.start(
-                images: captureFolder.appendingPathComponent(imagesFolderName, isDirectory: true),
-                checkpoint: checkpointURL, output: modelURL)
+            try reconstruction.start(images: try inputFolder(), checkpoint: checkpointURL, output: modelURL)
         } catch {
             phase = .failed(error.localizedDescription)
             return
@@ -241,6 +299,7 @@ final class ScanModelSession: Identifiable {
     func askMacForDetail(_ detail: ReconstructionDetail = .raw) throws {
         let request = ReconstructionRequest(
             detail: detail, images: imagesFolderName,
+            moreImages: source == .mixed ? [ProjectLayout.photosFolder] : nil,
             checkpoint: checkpointURL == nil ? nil : ProjectLayout.objectCaptureCheckpointFolder)
         try FileManager.default.createDirectory(at: captureFolder, withIntermediateDirectories: true)
         try JSONEncoder.forge.encode(request).write(to: captureFolder.appendingPathComponent(ProjectLayout.reconstructionRequestFile))
@@ -271,9 +330,9 @@ final class ScanModelSession: Identifiable {
         let modelSource = capture.record.model?.file ?? ProjectLayout.reconstructedModelFile
         let provenance = Provenance(
             title: title, application: application,
-            source: source == .objectCapture
-                ? String(localized: "Object Capture scan, reconstructed on this device (reduced detail)")
-                : String(localized: "Photo scan, reconstructed on this device (reduced detail)"))
+            source: source == .photos
+                ? String(localized: "Photo scan, reconstructed on this device (reduced detail)")
+                : String(localized: "Object Capture scan, reconstructed on this device (reduced detail)"))
         let stl = "\(iteration)/\(title).stl", threeMF = "\(iteration)/\(title).3mf"
         let recipe = MeshRecipe(
             source: .init(file: "\(capture.captureFolder)/\(modelSource)", capture: source.rawValue,
@@ -285,6 +344,7 @@ final class ScanModelSession: Identifiable {
             try ThreeMFWriter.data(for: mesh, provenance: provenance).write(to: folder.appendingPathComponent("\(title).3mf"))
             try JSONEncoder.forge.encode(recipe).write(to: folder.appendingPathComponent("\(title).\(MeshRecipe.fileExtension)"))
         }.value
+        try? fm.removeItem(at: capture.staging.appendingPathComponent(".scan-input"))
         let project = try await capture.save(to: location)
         return Saved(project: project, model: project.appendingPathComponent(stl), location: location)
     }

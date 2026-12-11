@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ProjectFormat
+import CaptureKit
 import SwiftUI
 
 // The Create modes and the AI control (forge D-45 update): a mode carousel like the Camera
@@ -209,28 +210,70 @@ struct ScanTipsCard: View {
     let photoCount: Int
     let objectCaptureDone: Bool
     let supportsObjectCapture: Bool
+    /// A thin side from the last coverage check, to fill next.
+    var prompt: PhotoCoverage.Gap?
     /// Shown once there's enough to build a model from.
     var onMakeModel: (() -> Void)?
+    var onAddFromPhotos: (() -> Void)?
+    var onAddFromFiles: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(objectCaptureDone ? "Object Capture images saved" : "Photos from every side")
                 .font(.headline)
+            if let prompt {
+                Label(CoverageText.prompt(prompt), systemImage: "camera.viewfinder")
+                    .font(.subheadline.bold())
+            }
+            if !objectCaptureDone {
+                PhotoCountLine(count: photoCount)
+            }
             Text(supportsObjectCapture
                  ? "Take photos all round, or Walk around for a guided Object Capture. Soft light, a plain background, the object still."
                  : "Take photos all round (20 or more, two heights): soft light, a plain background, the object still. Object Capture needs a device with LiDAR.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            if let onMakeModel {
-                Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
-                    .buttonStyle(.glassProminent)
-                    .padding(.top, 4)
+            HStack {
+                if onAddFromPhotos != nil || onAddFromFiles != nil {
+                    Menu {
+                        if let onAddFromPhotos { Button("From Photos", systemImage: "photo.on.rectangle", action: onAddFromPhotos) }
+                        if let onAddFromFiles { Button("From Files", systemImage: "folder", action: onAddFromFiles) }
+                    } label: {
+                        Label("Add photos", systemImage: "plus.rectangle.on.rectangle")
+                    }
+                    .buttonStyle(.glass)
+                }
+                if let onMakeModel {
+                    Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
+                        .buttonStyle(.glassProminent)
+                }
             }
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
-        .accessibilityElement(children: onMakeModel == nil ? .combine : .contain)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// "12 photos · 20+ to try, 50+ for a good model" on the Scan card.
+struct PhotoCountLine: View {
+    let count: Int
+
+    var body: some View {
+        Group {
+            switch PhotoRecommendation.level(for: count) {
+            case .tooFew:
+                Text("^[\(count) photo](inflect: true) · \(PhotoRecommendation.minimum)+ to try, \(PhotoRecommendation.good)+ for a good model")
+            case .enough:
+                Text("^[\(count) photo](inflect: true) · enough to try; \(PhotoRecommendation.good)+ is better")
+            case .good, .detailed:
+                Text("^[\(count) photo](inflect: true) · good coverage")
+            }
+        }
+        .font(.caption.monospacedDigit())
+        .foregroundStyle(.secondary)
     }
 }
 

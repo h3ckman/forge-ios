@@ -109,7 +109,7 @@ public struct MeshRecipe: Codable, Sendable, Hashable {
     public struct Source: Codable, Sendable, Hashable {
         /// Path of the source model relative to the project, e.g. `captures/2026-12-10T1532/model.usdz`.
         public var file: String
-        /// How it was made: `objectCapture` (guided), `photos` (manual photos).
+        /// How it was made: `objectCapture` (guided), `photos` (taken or imported), `mixed` (both).
         public var capture: String
         /// The reconstruction detail (`reduced`, `medium`, `full`, `raw`).
         public var detail: String

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import Foundation
 import Observation
 import ProjectFormat
@@ -100,9 +101,12 @@ final class CaptureSession {
 
     // MARK: Photos and Object Capture
 
-    /// Stores a photo in the staged capture folder.
-    func addPhoto(_ data: Data, taken: Date = .now) throws {
-        let file = ProjectLayout.photoFile(index: record.photos.count + 1)
+    /// Stores a photo in the staged capture folder: one taken here, or one imported from
+    /// Photos or Files (kept in its own format, `fileExtension`). All go into `photos/`, so
+    /// taken and imported photos are one capture.
+    func addPhoto(_ data: Data, taken: Date = .now, fileExtension: String = "heic") throws {
+        let ext = fileExtension.isEmpty ? "heic" : fileExtension.lowercased()
+        let file = ProjectLayout.photoFile(index: record.photos.count + 1, fileExtension: ext)
         let url = stagedCaptureFolder.appendingPathComponent(file)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url)
@@ -135,13 +139,25 @@ final class CaptureSession {
 
     /// Photos taken by hand are enough to try building a model from (Apple suggests 20 or more
     /// views; fewer rarely reconstruct).
-    static let minimumPhotosForModel = 20
+    static let minimumPhotosForModel = PhotoRecommendation.minimum
 
-    /// What a model could be built from: Object Capture's images, else enough photos.
+    /// What a model could be built from: Object Capture's images (with any photos merged in),
+    /// else enough photos.
     var scanSource: ScanModelSession.Source? {
-        if record.objectCaptureImages != nil { return .objectCapture }
+        if record.objectCaptureImages != nil { return record.photos.isEmpty ? .objectCapture : .mixed }
         if record.photos.count >= Self.minimumPhotosForModel { return .photos }
         return nil
+    }
+
+    /// A thin side the coverage check found, shown on the Scan card until more photos come.
+    /// A suggestion; nothing waits on it.
+    var coveragePrompt: PhotoCoverage.Gap?
+
+    /// Counts a new photo against the prompt; it goes once its photos are taken.
+    func photoTakenForPrompt() {
+        guard var prompt = coveragePrompt else { return }
+        prompt.missing -= 1
+        coveragePrompt = prompt.missing > 0 ? prompt : nil
     }
 
     // MARK: Saving

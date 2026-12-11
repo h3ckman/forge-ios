@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import ForgeUI
 import MeshKit
 import ProjectFormat
@@ -43,8 +44,11 @@ struct ScanModelView: View {
     @ViewBuilder private var content: some View {
         switch session.phase {
         case .start(let onDevice):
-            StartPanel(onDevice: onDevice, macRequested: session.macRequested, photos: session.source == .photos,
-                       onBuild: { session.reconstruct() }, onAskMac: askMac)
+            StartPanel(session: session, onDevice: onDevice, onBuild: { session.reconstruct() }, onAskMac: askMac,
+                       onTakeMore: { gap in
+                           session.capture.coveragePrompt = gap
+                           onClose()
+                       })
         case .reconstructing(let fraction, let stage, let remaining):
             VStack(spacing: 16) {
                 ProgressView(value: fraction) {
@@ -142,32 +146,154 @@ struct ScanModelView: View {
     }
 }
 
-/// Before building: on the device, or by the Mac (D-19) when this device can't.
+/// Before building: how many photos against Apple's guidance, an optional coverage check
+/// with the thin sides to fill, then build on the device, or by the Mac (D-19) when this
+/// device can't. Every prompt is a suggestion; building is never blocked.
 private struct StartPanel: View {
+    @Bindable var session: ScanModelSession
     let onDevice: Bool
-    let macRequested: Bool
-    let photos: Bool
     let onBuild: () -> Void
     let onAskMac: () -> Void
+    let onTakeMore: (PhotoCoverage.Gap) -> Void
 
     var body: some View {
-        ContentUnavailableView {
-            Label(onDevice ? "Build the model" : "Your Mac builds this one", systemImage: "cube.transparent")
-        } description: {
-            if onDevice {
-                Text(photos
-                     ? "Forge turns the photos into a model on this device, at the detail it supports. It takes a few minutes; for finer detail, your Mac can build it later."
-                     : "Forge turns the scan into a model on this device, at the detail it supports. It takes a few minutes; for finer detail, your Mac can build it later.")
-            } else {
-                Text("This device can’t build models from photos. Save the capture and Forge’s Mac helper builds it at full detail once the project syncs.")
+        Form {
+            Section {
+                PhotoCountRow(count: session.imageCount)
+            } header: {
+                Text("Photos")
+            } footer: {
+                Text("Apple suggests 20 to 200 close-up photos, each overlapping its neighbours by about 70 %: about one every 15° on two or three rings, then the underside.")
             }
-        } actions: {
-            if onDevice {
-                Button("Build on this device", systemImage: "hammer", action: onBuild)
-                    .buttonStyle(.glassProminent)
+
+            Section {
+                if let coverage = session.coverage {
+                    HStack(alignment: .center, spacing: 16) {
+                        CoverageRing(coverage: coverage)
+                            .frame(width: 120, height: 120)
+                        VStack(alignment: .leading, spacing: 8) {
+                            if coverage.isComplete {
+                                Label("Every side is covered", systemImage: "checkmark.circle")
+                                    .foregroundStyle(.green)
+                            }
+                            ForEach(coverage.gaps(), id: \.side) { gap in
+                                Button { onTakeMore(gap) } label: {
+                                    Label(CoverageText.prompt(gap), systemImage: "camera")
+                                }
+                            }
+                        }
+                    }
+                } else if session.isCheckingCoverage {
+                    ProgressView("Placing the cameras…")
+                } else if onDevice {
+                    Button("Check coverage", systemImage: "circle.dashed") { Task { await session.checkCoverage() } }
+                }
+                if let note = session.coverageNote {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Coverage")
+            } footer: {
+                Text(onDevice
+                     ? "A quick pass works out where each photo was taken from and which sides are thin. Sides are named from your first photo."
+                     : "This device can’t place the cameras; the Mac checks when it builds.")
             }
-            Button(macRequested ? "Mac asked" : "Ask my Mac for full detail", systemImage: "desktopcomputer", action: onAskMac)
-                .disabled(macRequested)
+
+            Section {
+                if onDevice {
+                    Button("Build on this device", systemImage: "hammer", action: onBuild)
+                        .bold()
+                }
+                Button(session.macRequested ? "Mac asked for full detail" : "Ask my Mac for full detail", systemImage: "desktopcomputer", action: onAskMac)
+                    .disabled(session.macRequested)
+            } footer: {
+                Text(onDevice
+                     ? "Building takes a few minutes at the detail this device supports; your Mac can rebuild it finer later."
+                     : "This device can’t build models from photos. Save the capture and Forge’s Mac helper builds it at full detail once the project syncs.")
+            }
+        }
+    }
+}
+
+/// The photo count against the recommendation.
+struct PhotoCountRow: View {
+    let count: Int
+
+    var body: some View {
+        LabeledContent {
+            switch PhotoRecommendation.level(for: count) {
+            case .tooFew(let missing): Text("^[\(missing) more](inflect: true) for a first try").foregroundStyle(.orange)
+            case .enough: Text("Enough to try; \(PhotoRecommendation.good)+ is better")
+            case .good: Text("Good").foregroundStyle(.green)
+            case .detailed: Text("Plenty for detail").foregroundStyle(.green)
+            }
+        } label: {
+            Text("^[\(count) photo](inflect: true)")
+        }
+    }
+}
+
+/// Words for the coverage prompts.
+enum CoverageText {
+    static func prompt(_ gap: PhotoCoverage.Gap) -> LocalizedStringKey {
+        switch gap.side {
+        case .front: "Take ^[\(gap.missing) more](inflect: true) from the front"
+        case .frontLeft: "Take ^[\(gap.missing) more](inflect: true) from the front left"
+        case .left: "Take ^[\(gap.missing) more](inflect: true) from the left"
+        case .backLeft: "Take ^[\(gap.missing) more](inflect: true) from the back left"
+        case .back: "Take ^[\(gap.missing) more](inflect: true) from the back"
+        case .backRight: "Take ^[\(gap.missing) more](inflect: true) from the back right"
+        case .right: "Take ^[\(gap.missing) more](inflect: true) from the right"
+        case .frontRight: "Take ^[\(gap.missing) more](inflect: true) from the front right"
+        case .top: "Take ^[\(gap.missing) more](inflect: true) from above"
+        }
+    }
+}
+
+/// Eight sides around the object seen from above (the first photo at the bottom, "front"),
+/// each filled by how well it's covered, and the top in the middle.
+struct CoverageRing: View {
+    let coverage: PhotoCoverage
+
+    var body: some View {
+        Canvas { context, size in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let outer = min(size.width, size.height) / 2, inner = outer * 0.55
+            for side in PhotoCoverage.Side.allCases where side != .top {
+                // Front at the bottom, as if standing where the first photo was taken: its
+                // left is on the left (angles run clockwise on screen).
+                let mid = Angle.degrees(90 + Double(side.rawValue) * 45)
+                var wedge = Path()
+                wedge.addArc(center: center, radius: outer, startAngle: mid - .degrees(21), endAngle: mid + .degrees(21), clockwise: false)
+                wedge.addArc(center: center, radius: inner, startAngle: mid + .degrees(21), endAngle: mid - .degrees(21), clockwise: true)
+                wedge.closeSubpath()
+                context.fill(wedge, with: .color(Self.color(coverage.fill(side))))
+            }
+            let dot = Path(ellipseIn: CGRect(x: center.x - inner * 0.6, y: center.y - inner * 0.6, width: inner * 1.2, height: inner * 1.2))
+            context.fill(dot, with: .color(Self.color(coverage.fill(.top))))
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Coverage")
+        .accessibilityValue(coverage.isComplete ? Text("Every side covered") : Text("Thin: \(coverage.gaps(limit: 9).map { String(localized: CoverageText.resource($0.side)) }.formatted(.list(type: .and)))"))
+    }
+
+    static func color(_ fill: Double) -> Color {
+        fill >= 1 ? .green : fill > 0 ? .orange.opacity(0.4 + 0.6 * fill) : .red.opacity(0.35)
+    }
+}
+
+extension CoverageText {
+    static func resource(_ side: PhotoCoverage.Side) -> LocalizedStringResource {
+        switch side {
+        case .front: "the front"
+        case .frontLeft: "the front left"
+        case .left: "the left"
+        case .backLeft: "the back left"
+        case .back: "the back"
+        case .backRight: "the back right"
+        case .right: "the right"
+        case .frontRight: "the front right"
+        case .top: "above"
         }
     }
 }
