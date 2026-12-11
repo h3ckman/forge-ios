@@ -4,8 +4,9 @@ import ForgeUI
 import simd
 import ModelViewer
 
-/// The inspector in Prepare: slice (always first, so it shows in the sheet's smallest
-/// detent), the printer and profiles, the selected object's numbers, and plate actions.
+/// The Workspace's inspector: slice and its result (always first, so they show in the
+/// sheet's smallest detent), the printer and profiles, then in Prepare the objects and the
+/// selected object's numbers.
 struct PrepareInspector: View {
     @Bindable var model: WorkspaceModel
     /// In the compact layouts the object list lives here (there's no navigator column).
@@ -14,25 +15,8 @@ struct PrepareInspector: View {
     var body: some View {
         Form {
             SliceSection(model: model)
-            Section("Printer") {
-                LabeledContent("Printer") {
-                    Text(model.editor.plate.machine.name)
-                }
-                LabeledContent("Build volume") {
-                    let v = model.editor.plate.machine.volume.max
-                    Text("\(Int(v.x)) × \(Int(v.y)) × \(Int(v.z)) mm").monospacedDigit()
-                }
-                LabeledContent("Slicer") {
-                    Text(model.slicer.name)
-                }
-                Picker("Process", selection: $model.process) {
-                    ForEach(model.slicer.processes, id: \.self) { Text($0) }
-                }
-                Picker("Filament", selection: $model.filament) {
-                    ForEach(model.slicer.filaments, id: \.self) { Text($0) }
-                }
-            }
-            if showsObjects {
+            ProfilesSection(model: model)
+            if showsObjects && model.mode == .prepare {
                 Section("Objects") {
                     ForEach(model.editor.plate.objects) { object in
                         Button {
@@ -55,54 +39,11 @@ struct PrepareInspector: View {
                     }
                 }
             }
-            if let object = model.editor.selectedObject {
+            if model.mode == .prepare, let object = model.editor.selectedObject {
                 ObjectInspector(editor: model.editor, object: object)
             }
         }
     }
-}
-
-private struct SliceSection: View {
-    @Bindable var model: WorkspaceModel
-
-    var body: some View {
-        Section {
-            switch model.slice {
-            case .slicing(let progress, let stage):
-                VStack(alignment: .leading, spacing: 6) {
-                    ProgressView(value: progress) { Text(stage) }
-                    Button("Cancel", role: .cancel) { model.cancelSlice() }
-                }
-            default:
-                Button {
-                    model.startSlice()
-                } label: {
-                    Label("Slice", systemImage: "square.stack.3d.up").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!model.canSlice)
-                if let blocker = model.sliceBlocker {
-                    Text(blocker).font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            if case .done(let summary) = model.slice {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                    SliceSummary(.init(printTime: .seconds(summary.duration), filamentGrams: summary.filamentGrams,
-                                       layers: summary.layers, slicer: summary.slicer,
-                                       slicerVersion: summary.slicerVersion, warnings: summary.warnings))
-                    if model.resultIsStale {
-                        Label("The plate changed since this slice.", systemImage: "arrow.triangle.2.circlepath")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if case .failed(let message) = model.slice {
-                Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.critical)
-            }
-        }
-    }
-
 }
 
 /// The selected object's numbers. Typed values are exact (no snapping); objects stay on the bed.

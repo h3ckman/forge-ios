@@ -14,15 +14,16 @@ struct OpenWorkspaceAction {
 
     /// An empty plate; `importing` opens the Files picker straight away.
     @MainActor func empty(title: String, importing: Bool = false, testCube: Bool = false) {
-        let model = WorkspaceModel(title: title)
+        let model = WorkspaceModel(title: title, printer: PrinterLibrary.shared.selected)
         if testCube { model.addTestCube() }
         model.showingImporter = importing
         open(WorkspaceSession(model: model))
     }
 
-    /// A plate with objects already read from a file.
-    @MainActor func with(_ objects: [ImportedObject], title: String) {
-        let model = WorkspaceModel(title: title)
+    /// A plate with objects already read from a file; slices are saved into `destination`
+    /// (the model's iteration folder) when there is one.
+    @MainActor func with(_ objects: [ImportedObject], title: String, destination: SliceDestination? = nil) {
+        let model = WorkspaceModel(title: title, printer: PrinterLibrary.shared.selected, destination: destination)
         model.editor.add(objects)
         open(WorkspaceSession(model: model))
     }
