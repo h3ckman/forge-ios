@@ -145,6 +145,15 @@ private struct SpotlightPreview: View {
 #Preview("Spotlight · medium", traits: .fixedLayout(width: 744, height: 1133)) { SpotlightPreview() }
 #Preview("Spotlight · expanded", traits: .fixedLayout(width: 1180, height: 820)) { SpotlightPreview() }
 #Preview("Spotlight · large", traits: .fixedLayout(width: 1366, height: 1024)) { SpotlightPreview() }
+#Preview("Spotlight · compact, dark", traits: .fixedLayout(width: 393, height: 852)) {
+    SpotlightPreview().preferredColorScheme(.dark)
+}
+#Preview("Spotlight · expanded, dark", traits: .fixedLayout(width: 1180, height: 820)) {
+    SpotlightPreview().preferredColorScheme(.dark)
+}
+#Preview("Spotlight · Reduce Motion and Transparency", traits: .fixedLayout(width: 393, height: 852)) {
+    SpotlightPreview().environment(\.guideReducesMotion, true).environment(\.guideReducesTransparency, true)
+}
 #Preview("Spotlight · large text", traits: .fixedLayout(width: 393, height: 852)) {
     SpotlightPreview().environment(\.dynamicTypeSize, .accessibility3)
 }

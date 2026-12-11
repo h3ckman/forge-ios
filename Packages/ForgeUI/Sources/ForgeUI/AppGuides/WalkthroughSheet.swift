@@ -323,7 +323,8 @@ public struct WalkthroughSheet: View {
 /// Motion.
 private struct HeroMark: View {
     let symbol: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
+    @Environment(\.guideReducesMotion) private var reducesMotion
     @State private var glowing = false
 
     var body: some View {
@@ -335,7 +336,7 @@ private struct HeroMark: View {
             .shadow(color: Color(Tokens.Color.accent).opacity(glowing ? 0.45 : 0.2), radius: glowing ? 28 : 14)
             .accessibilityHidden(true)
             .onAppear {
-                guard !reduceMotion else { return }
+                guard !(reducesMotion ?? systemReducesMotion) else { return }
                 withAnimation(.easeInOut(duration: 1.2)) { glowing = true }
                 withAnimation(.easeInOut(duration: 1.2).delay(1.2)) { glowing = false }
             }

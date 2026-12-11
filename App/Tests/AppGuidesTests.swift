@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import TipKit
 import Testing
 import UIKit
 import ForgeUI
@@ -102,5 +103,70 @@ import ProjectFormat
         let image = try await WorkspaceSnapshotTests.render(try welcome(step: step, guides: guides),
                                                             size: CGSize(width: 393, height: 852), regular: false)
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "welcome-\(name)")
+    }
+}
+
+/// A spotlighted tip over a stand-in screen (forge `app-guides-overlay.md`): compact and
+/// expanded, light and dark, and with Reduce Transparency and Reduce Motion. References are
+/// `Snapshots/spotlight-*.png`.
+@Suite("Spotlight snapshots", .serialized) @MainActor struct SpotlightSnapshotTests {
+    struct Variant: CustomTestStringConvertible, Sendable {
+        let name: String
+        let size: CGSize
+        let regular: Bool
+        var dark = false
+        var reduceTransparency = false
+        var reduceMotion = false
+        var testDescription: String { name }
+    }
+
+    nonisolated static let variants: [Variant] = [
+        Variant(name: "compact", size: CGSize(width: 393, height: 852), regular: false),
+        Variant(name: "compact-dark", size: CGSize(width: 393, height: 852), regular: false, dark: true),
+        Variant(name: "expanded", size: CGSize(width: 1180, height: 820), regular: true),
+        Variant(name: "expanded-dark", size: CGSize(width: 1180, height: 820), regular: true, dark: true),
+        Variant(name: "compact-reduced", size: CGSize(width: 393, height: 852), regular: false,
+                reduceTransparency: true, reduceMotion: true),
+    ]
+
+    @Test(arguments: variants)
+    func spotlight(_ v: Variant) async throws {
+        Tips.showAllTipsForTesting()
+        let guides = testGuides()
+        guides.donate("create.opened")
+        guides.donate("create.opened")
+        let view = SpotlightStage()
+            .environment(\.appGuides, guides)
+            .environment(\.guideReducesTransparency, v.reduceTransparency)
+            .environment(\.guideReducesMotion, v.reduceMotion)
+        let image = try await WorkspaceSnapshotTests.render(view, size: v.size, regular: v.regular, dark: v.dark)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "spotlight-\(v.name)")
+    }
+
+    /// The welcome's opening in dark mode, at both widths.
+    @Test(arguments: [("compact", CGSize(width: 393, height: 852), false), ("expanded", CGSize(width: 1180, height: 820), true)])
+    func welcomeDark(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
+        let guides = testGuides()
+        let entry = try #require(guides.walkthrough(ForgeGuides.welcomeID))
+        let view = WalkthroughSheet(entry, detents: [.large]).environment(\.appGuides, guides)
+        let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular, dark: true)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "welcome-\(name)-dark")
+    }
+}
+
+/// A plain screen with Create's AI control as the spotlight's target.
+private struct SpotlightStage: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Button("Off · Help · Lead", systemImage: "sparkles") {}
+                .buttonStyle(.bordered)
+                .guideSpotlight("create.aiControl")
+            Spacer()
+        }
+        .padding(24)
+        .padding(.top, 60)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.systemBackground))
+        .guideSpotlightHost()
     }
 }

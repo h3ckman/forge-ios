@@ -21,6 +21,13 @@ public extension View {
     }
 }
 
+public extension EnvironmentValues {
+    /// Reduce Motion and Reduce Transparency for the overlay, set by previews and snapshot
+    /// tests (SwiftUI's own values are read-only); nil follows the system.
+    @Entry var guideReducesMotion: Bool? = nil
+    @Entry var guideReducesTransparency: Bool? = nil
+}
+
 struct GuideAnchorKey: PreferenceKey {
     static let defaultValue: [String: Anchor<CGRect>] = [:]
     static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
@@ -45,21 +52,28 @@ private struct GuideSpotlightTarget: ViewModifier {
 private struct GuideSpotlightHost: ViewModifier {
     let paused: Bool
     @Environment(\.appGuides) private var guides
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
+    @Environment(\.guideReducesMotion) private var reducesMotion
     @State private var shownThisVisit: String?
     @State private var presented: GuidePresentation?
 
     func body(content: Content) -> some View {
         content
             .overlayPreferenceValue(GuideAnchorKey.self) { anchors in
-                GeometryReader { proxy in
-                    if let found = current(anchors) {
-                        GuideSpotlightOverlay(tip: found.tip, target: proxy[found.anchor], container: proxy.size,
-                                              reduceMotion: reduceMotion,
-                                              onAction: { act(on: found.tip, $0) }, onClose: { close(found.tip) })
-                            .id(found.tip.id)
-                            .onAppear { shownThisVisit = found.tip.id }
+                GeometryReader { outer in
+                    GeometryReader { proxy in
+                        if let found = current(anchors) {
+                            GuideSpotlightOverlay(tip: found.tip, target: proxy[found.anchor], container: proxy.size,
+                                                  safeArea: outer.safeAreaInsets,
+                                                  reduceMotion: reducesMotion ?? systemReducesMotion,
+                                                  onAction: { act(on: found.tip, $0) }, onClose: { close(found.tip) })
+                                .id(found.tip.id)
+                                .onAppear { shownThisVisit = found.tip.id }
+                        }
                     }
+                    // One coordinate space for the scrim, the opening and the callout: the
+                    // whole container, under the bars too.
+                    .ignoresSafeArea()
                 }
             }
             .guidePresentation($presented)
@@ -95,12 +109,18 @@ struct GuideSpotlightOverlay: View {
     let tip: GuideTip
     let target: CGRect
     let container: CGSize
+    /// The bars' insets: the callout stays clear of them.
+    let safeArea: EdgeInsets
     let reduceMotion: Bool
     let onAction: (String) -> Void
     let onClose: () -> Void
+    @Environment(\.accessibilityReduceTransparency) private var systemReducesTransparency
+    @Environment(\.guideReducesTransparency) private var reducesTransparency
     @State private var arrived = false
     @State private var ringScale = 1.0
     @AccessibilityFocusState private var calloutFocused: Bool
+
+    private var reduceTransparency: Bool { reducesTransparency ?? systemReducesTransparency }
 
     private var hole: CGRect { target.insetBy(dx: -Tokens.Spacing.s, dy: -Tokens.Spacing.s) }
     private var radius: CGFloat { min(Tokens.Radius.l, hole.height / 2) }
@@ -128,10 +148,13 @@ struct GuideSpotlightOverlay: View {
         }
     }
 
-    /// Dims everything but the opening, which stays live: touches there reach the control.
+    /// Dims and lightly blurs everything but the opening, which stays live: touches there
+    /// reach the control. With Reduce Transparency it only dims.
     private var scrim: some View {
-        Rectangle()
-            .fill(Tokens.Color.scrim)
+        ZStack {
+            if !reduceTransparency { Rectangle().fill(.ultraThinMaterial).opacity(0.6) }
+            Rectangle().fill(Tokens.Color.scrim)
+        }
             .mask {
                 Rectangle()
                     .overlay {
@@ -145,18 +168,26 @@ struct GuideSpotlightOverlay: View {
             }
             .contentShape(ScrimShape(hole: hole, radius: radius), eoFill: true)
             .onTapGesture(perform: onClose)
-            .ignoresSafeArea()
             .accessibilityHidden(true)
     }
 
     // MARK: Callout
 
-    private var width: CGFloat { min(container.width - 2 * Tokens.Spacing.l, 360) }
+    private var width: CGFloat {
+        min(container.width - safeArea.leading - safeArea.trailing - 2 * Tokens.Spacing.l, 360)
+    }
+    private static let pointerSize = CGSize(width: 18, height: 9)
+
+    /// Where the callout's leading edge sits when it's above or below the target.
+    private var calloutX: CGFloat {
+        min(max(safeArea.leading + Tokens.Spacing.l, hole.midX - width / 2),
+            container.width - safeArea.trailing - Tokens.Spacing.l - width)
+    }
 
     /// Beside the target on the side with the most room: below or above it, or (when the
     /// window is short and wide) to its side.
     private var placement: Edge {
-        let below = container.height - hole.maxY, above = hole.minY
+        let below = container.height - safeArea.bottom - hole.maxY, above = hole.minY - safeArea.top
         let leading = hole.minX, trailing = container.width - hole.maxX
         if WorkspaceLayout.isCompactHeight(container.height), max(leading, trailing) >= width + Tokens.Spacing.l {
             return trailing >= leading ? .trailing : .leading
@@ -166,26 +197,57 @@ struct GuideSpotlightOverlay: View {
 
     private var callout: some View {
         let edge = placement
-        let gap = Tokens.Spacing.m
+        let gap = Tokens.Spacing.m + Self.pointerSize.height
         return calloutCard
             .frame(width: width)
+            .overlay(alignment: pointerAlignment(edge)) { pointer(edge) }
             .fixedSize(horizontal: false, vertical: true)
             .alignmentGuide(.leading) { d in
                 switch edge {
                 case .trailing: -(hole.maxX + gap)
                 case .leading: -(hole.minX - gap - d.width)
-                default: -min(max(Tokens.Spacing.l, hole.midX - d.width / 2), container.width - Tokens.Spacing.l - d.width)
+                default: -calloutX
                 }
             }
             .alignmentGuide(.top) { d in
                 switch edge {
                 case .bottom: -(hole.maxY + gap)
                 case .top: -(hole.minY - gap - d.height)
-                default: -min(max(Tokens.Spacing.l, hole.midY - d.height / 2), container.height - Tokens.Spacing.l - d.height)
+                default: -min(max(safeArea.top + Tokens.Spacing.l, hole.midY - d.height / 2),
+                              container.height - safeArea.bottom - Tokens.Spacing.l - d.height)
                 }
             }
             .scaleEffect(arrived || reduceMotion ? 1 : 0.96)
             .offset(y: arrived || reduceMotion ? 0 : (edge == .top ? -8 : 8))
+    }
+
+    private func pointerAlignment(_ edge: Edge) -> Alignment {
+        switch edge {
+        case .bottom: .topLeading
+        case .top: .bottomLeading
+        case .leading: .trailing
+        case .trailing: .leading
+        }
+    }
+
+    /// The small triangle on the callout's side that faces the target, under its middle.
+    private func pointer(_ edge: Edge) -> some View {
+        let size = Self.pointerSize
+        let inset = Tokens.Radius.l + size.width / 2
+        let x = min(max(hole.midX - calloutX, inset), width - inset) - size.width / 2
+        let angle: Angle = switch edge {
+        case .bottom: .zero
+        case .top: .degrees(180)
+        case .leading: .degrees(90)
+        case .trailing: .degrees(-90)
+        }
+        return PointerShape()
+            .fill(Tokens.Color.surface)
+            .frame(width: size.width, height: size.height)
+            .rotationEffect(angle)
+            .offset(x: edge == .bottom || edge == .top ? x : (edge == .leading ? size.height + 4 : -size.height - 4),
+                    y: edge == .bottom ? -size.height : (edge == .top ? size.height : 0))
+            .accessibilityHidden(true)
     }
 
     private var calloutCard: some View {
@@ -215,11 +277,36 @@ struct GuideSpotlightOverlay: View {
         }
         .padding(Tokens.Spacing.l)
         .background(Tokens.Color.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
+        .modifier(CalloutGlass(enabled: !reduceTransparency))
         .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityFocused($calloutFocused)
         .accessibilityAction(.escape, onClose)
+    }
+}
+
+/// The platform's glass over the callout's surface, except with Reduce Transparency.
+private struct CalloutGlass: ViewModifier {
+    let enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled {
+            content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
+        } else {
+            content
+        }
+    }
+}
+
+/// A triangle pointing up, its base along the bottom edge.
+private struct PointerShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
 
