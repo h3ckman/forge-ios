@@ -1,6 +1,126 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ × %@ × %@ mm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ × %2$@ × %3$@ mm"
+          }
+        }
+      }
+    },
+    "%@, life size in the camera view" : {
+
+    },
+    "%lld objects, none selected" : {
+
+    },
+    "%lld objects. %@ selected, %@ millimeters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld objects. %2$@ selected, %3$@ millimeters."
+          }
+        }
+      }
+    },
+    "%lld objects. %@ selected, %@ millimeters. Outside the build volume." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld objects. %2$@ selected, %3$@ millimeters. Outside the build volume."
+          }
+        }
+      }
+    },
+    "3D model" : {
+
+    },
+    "AR isn't available here" : {
+
+    },
+    "Automatic" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Center on bed" : {
+
+    },
+    "Done" : {
+
+    },
+    "Lay flat" : {
+
+    },
+    "Lay Flat" : {
+
+    },
+    "Lay on face" : {
+
+    },
+    "Lay on face (F)" : {
+
+    },
+    "Life size · Point at a table or the floor" : {
+
+    },
+    "Move (M)" : {
+
+    },
+    "Off" : {
+
+    },
+    "On" : {
+
+    },
+    "Outside the build volume" : {
+
+    },
+    "Plate" : {
+
+    },
+    "Reset view" : {
+
+    },
+    "Reset view (⌘0)" : {
+
+    },
+    "Rotate (R)" : {
+
+    },
+    "Rotate 90 degrees" : {
+
+    },
+    "Scale (S)" : {
+
+    },
+    "Select next object" : {
+
+    },
+    "Snapping" : {
+
+    },
+    "Snapping: 1 mm, 15°, 5 %" : {
+
+    },
+    "Tap a face to put it on the bed" : {
+
+    },
+    "Tap it again, or Lay Flat" : {
+
+    },
+    "This file (%@) is too large to preview here. Open it in Forge." : {
+
+    },
+    "Viewing a model life size needs an iPhone or iPad camera with world tracking." : {
+
+    }
   },
   "version" : "1.0"
 }
