@@ -1,0 +1,16 @@
+{
+  "id": "sample.holdToStop",
+  "kind": "tip",
+  "title": { "key": "guidance.sample.holdToStop.title", "default": "Hold to stop the printer" },
+  "message": { "key": "guidance.sample.holdToStop.message", "default": "Press and hold the stop button for a second. It stops at once, so a stray tap never does." },
+  "symbol": "exclamationmark.octagon",
+  "when": { "all": [
+    { "fact": "printer.canEmergencyStop", "is": true },
+    { "event": "printer.opened", "atLeast": 2 }
+  ] },
+  "maxDisplayCount": 1,
+  "actions": [
+    { "id": "learnMore", "title": { "key": "guidance.action.learnMore", "default": "Learn more" }, "help": "sample-emergency-stop" }
+  ],
+  "help": "sample-emergency-stop"
+}
