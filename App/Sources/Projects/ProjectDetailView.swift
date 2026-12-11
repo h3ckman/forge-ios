@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ForgeUI
 import UIKit
 import GCodeKit
 import ProjectFormat
@@ -92,12 +93,12 @@ struct FileRow: View {
     @State private var downloading = false
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Tokens.Spacing.m) {
             preview
-                .frame(width: 44, height: 44)
-                .background(.quaternary, in: .rect(cornerRadius: 8))
-                .clipShape(.rect(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 2) {
+                .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
+                .background(.quaternary, in: .rect(cornerRadius: Tokens.Radius.m))
+                .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(file.name).lineLimit(2)
                 Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }

@@ -2,7 +2,8 @@
 #
 # Builds and tests the portable packages (D-29: Foundation only) on Linux, so an Apple-only
 # API slipping into them shows up in the PR. The app and the Apple-only packages are built
-# with Xcode (CLAUDE.md); they're not part of this workflow.
+# with Xcode (CLAUDE.md); they're not part of this workflow. The tokens job checks
+# ForgeTokens' generated Swift against forge's design/tokens at the commit the file names.
 name: Portable packages
 
 on:
@@ -10,12 +11,14 @@ on:
     paths:
       - "Packages/ProjectFormat/**"
       - "Packages/PrinterKit/**"
+      - "Packages/ForgeTokens/**"
       - ".github/workflows/portable.yml"
   push:
     branches: [main]
     paths:
       - "Packages/ProjectFormat/**"
       - "Packages/PrinterKit/**"
+      - "Packages/ForgeTokens/**"
       - ".github/workflows/portable.yml"
   workflow_dispatch:
 
@@ -38,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [ProjectFormat, PrinterKit]
+        package: [ProjectFormat, PrinterKit, ForgeTokens]
     # Official Swift image, pinned by digest (tag 6.4.3-noble), as in SlicerKit's core.yml.
     container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
     defaults:
@@ -49,3 +52,27 @@ jobs:
       - run: swift --version
       - run: swift build
       - run: swift test
+
+  tokens:
+    name: Tokens match forge
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the forge commit the generated file names
+        id: source
+        run: |
+          commit=$(sed -n 's#^// Source: h3ckman/forge design/tokens at \([0-9a-f]\{40\}\)$#\1#p' \
+            Packages/ForgeTokens/Sources/ForgeTokens/Tokens.generated.swift)
+          if [ -z "$commit" ]; then
+            echo "::error::Tokens.generated.swift names no committed forge commit; regenerate from forge after committing the tokens there."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ steps.source.outputs.commit }}
+          path: forge
+      - run: swift run --package-path Packages/ForgeTokens forge-tokens --check --tokens forge/design/tokens

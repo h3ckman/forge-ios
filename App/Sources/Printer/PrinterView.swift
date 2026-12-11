@@ -46,22 +46,26 @@ struct PrinterDashboard: View {
     var body: some View {
         ScrollView {
             if layout == .compact {
-                VStack(spacing: 12) { status; job; temperatures; controls; send }
-                    .padding()
+                VStack(spacing: Tokens.Spacing.m) { status; job; temperatures; controls; send }
+                    .padding(Tokens.Spacing.l)
             } else {
-                HStack(alignment: .top, spacing: 16) {
-                    VStack(spacing: 12) { status; job; send }
-                    VStack(spacing: 12) { temperatures; controls }
+                HStack(alignment: .top, spacing: Tokens.Spacing.l) {
+                    VStack(spacing: Tokens.Spacing.m) { status; job; send }
+                    VStack(spacing: Tokens.Spacing.m) { temperatures; controls }
                 }
-                .padding()
+                .padding(Tokens.Spacing.l)
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Tokens.Color.background)
         .toolbar {
             // Only where the stop is immediate (EmergencyStopping); never a queued M112.
             if store.can(.emergencyStopping) {
                 ToolbarItem(placement: .topBarLeading) {
-                    HoldToStopButton { Task { await store.emergencyStop() } }
+                    HoldToConfirmButton(Text("Emergency stop"), systemImage: "exclamationmark.octagon.fill", style: .ring,
+                                        role: .destructive,
+                                        hint: Text("Press and hold for one second. Stops the printer immediately.")) {
+                        Task { await store.emergencyStop() }
+                    }
                         .disabled(store.link != .connected)
                 }
             }
@@ -85,7 +89,7 @@ struct PrinterDashboard: View {
     private var status: some View {
         Card {
             HStack {
-                Circle().fill(stateColor).frame(width: 10, height: 10)
+                Circle().fill(stateColor).frame(width: Tokens.Size.statusDot, height: Tokens.Size.statusDot)
                 Text(stateTitle).font(.headline)
                 Spacer()
                 Text(linkText).font(.caption).foregroundStyle(.secondary)
@@ -108,7 +112,7 @@ struct PrinterDashboard: View {
                     .buttonStyle(.bordered)
             }
             if let error = store.lastError {
-                Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Tokens.Color.Status.warning)
             }
         }
     }
@@ -232,19 +236,19 @@ struct PrinterDashboard: View {
         }
     }
 
-    private var stateColor: Color {
-        if store.link != .connected { return .gray }
-        if store.isExportOnly { return .secondary }
+    private var stateColor: AdaptiveColor {
+        if store.link != .connected || store.isExportOnly { return Tokens.Color.Printer.offline }
         switch store.snapshot.firmware {
-        case .halted: return .red
+        case .halted: return Tokens.Color.Printer.error
         case .ready, .unknown: break
-        default: return .orange
+        default: return Tokens.Color.Status.warning
         }
         switch store.snapshot.job?.state {
-        case .printing: return .blue
-        case .paused: return .orange
-        case .error: return .red
-        default: return .green
+        case .printing: return Tokens.Color.Printer.printing
+        case .paused: return Tokens.Color.Printer.paused
+        case .error: return Tokens.Color.Printer.error
+        case .complete: return Tokens.Color.Printer.done
+        default: return Tokens.Color.Printer.idle
         }
     }
 
@@ -477,46 +481,13 @@ private struct TemperatureSheet: View {
     }
 }
 
-/// Emergency stop: press and hold for a second, with a ring filling up and a haptic.
-/// Never a stray tap (UX review); never in widgets or the Live Activity.
-private struct HoldToStopButton: View {
-    let action: () -> Void
-    @State private var progress = 0.0
-    @State private var fired = 0
-
-    var body: some View {
-        Image(systemName: "exclamationmark.octagon.fill")
-            .font(.title3)
-            .foregroundStyle(.red)
-            .padding(4)
-            .overlay {
-                Circle().trim(from: 0, to: progress)
-                    .stroke(.red, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .onLongPressGesture(minimumDuration: 1.0) {
-                fired += 1
-                action()
-                progress = 0
-            } onPressingChanged: { pressing in
-                withAnimation(pressing ? .linear(duration: 1.0) : .easeOut(duration: 0.15)) { progress = pressing ? 1 : 0 }
-            }
-            .sensoryFeedback(.impact(weight: .heavy), trigger: fired)
-            .accessibilityElement()
-            .accessibilityLabel("Emergency stop")
-            .accessibilityHint("Press and hold for one second. Stops the printer immediately.")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: "Emergency stop") { fired += 1; action() }
-    }
-}
-
 /// A rounded panel.
 private struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) { content }
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(.background, in: RoundedRectangle(cornerRadius: 14))
+            .padding(Tokens.Spacing.l)
+            .background(Tokens.Color.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
     }
 }

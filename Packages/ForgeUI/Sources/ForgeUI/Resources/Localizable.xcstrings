@@ -1,0 +1,110 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "All steps" : {
+      "comment" : "Assistant progress at the end",
+      "extractionState" : "manual"
+    },
+    "Close" : {
+      "comment" : "Assistant: close the sheet",
+      "extractionState" : "manual"
+    },
+    "Decrease" : {
+      "comment" : "Number entry: step down",
+      "extractionState" : "manual"
+    },
+    "Do it for me" : {
+      "comment" : "Assistant: the app does the step",
+      "extractionState" : "manual"
+    },
+    "Done" : {
+      "comment" : "Assistant step status",
+      "extractionState" : "manual"
+    },
+    "Error" : {
+      "comment" : "Printer state",
+      "extractionState" : "manual"
+    },
+    "Filament" : {
+      "comment" : "Slice summary: filament used",
+      "extractionState" : "manual"
+    },
+    "Finish" : {
+      "comment" : "Assistant: close at the end",
+      "extractionState" : "manual"
+    },
+    "Finished" : {
+      "comment" : "Printer state: the print finished",
+      "extractionState" : "manual"
+    },
+    "Heating" : {
+      "comment" : "Printer state",
+      "extractionState" : "manual"
+    },
+    "Help" : {
+      "comment" : "Help pages: title",
+      "extractionState" : "manual"
+    },
+    "Increase" : {
+      "comment" : "Number entry: step up",
+      "extractionState" : "manual"
+    },
+    "Layers" : {
+      "comment" : "Slice summary: layer count",
+      "extractionState" : "manual"
+    },
+    "Next" : {
+      "comment" : "Assistant: next step",
+      "extractionState" : "manual"
+    },
+    "No help pages yet" : {
+      "comment" : "Help pages: empty",
+      "extractionState" : "manual"
+    },
+    "Not connected" : {
+      "comment" : "Printer state",
+      "extractionState" : "manual"
+    },
+    "Paused" : {
+      "comment" : "Printer state",
+      "extractionState" : "manual"
+    },
+    "Press and hold to confirm." : {
+      "comment" : "Hold-to-confirm button: VoiceOver hint",
+      "extractionState" : "manual"
+    },
+    "Print time" : {
+      "comment" : "Slice summary: estimated print time",
+      "extractionState" : "manual"
+    },
+    "Printing" : {
+      "comment" : "Printer state",
+      "extractionState" : "manual"
+    },
+    "Ready" : {
+      "comment" : "Printer state: connected, nothing printing",
+      "extractionState" : "manual"
+    },
+    "Show me how" : {
+      "comment" : "Assistant: open the step's help page",
+      "extractionState" : "manual"
+    },
+    "Skip" : {
+      "comment" : "Assistant: skip the step",
+      "extractionState" : "manual"
+    },
+    "Skipped" : {
+      "comment" : "Assistant step status",
+      "extractionState" : "manual"
+    },
+    "Step %lld of %lld" : {
+      "comment" : "Assistant progress",
+      "extractionState" : "manual"
+    },
+    "That didn't work. Try again, or see how to do it yourself." : {
+      "comment" : "Assistant: Do it for me failed",
+      "extractionState" : "manual"
+    }
+  },
+  "version" : "1.0"
+}

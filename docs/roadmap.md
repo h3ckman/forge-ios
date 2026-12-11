@@ -1,0 +1,27 @@
+# Roadmap
+
+**Status:** working toward the public beta on TestFlight (forge D-43), 2026-12-11. The gates (G1, beta, store) and the cross-repo phases are in forge's [`docs/roadmap.md`](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md); this file is the app's own next work. Every line has an issue before work starts (D-37).
+
+## The public beta bar (D-43)
+Import → place, orient and scale → slice on the device with Orca → layer preview → send through Moonraker or OctoPrint, or export → the Printer tab → projects with slice records.
+- [x] Import STL, 3MF and OBJ; Prepare mode on the plate canvas, with a stand-in slicer ([#12](https://github.com/h3ckman/forge-ios/issues/12), PR [#15](https://github.com/h3ckman/forge-ios/pull/15))
+- [ ] Slice on the device: SlicerKit 0.0.1's Orca engine behind `PlateSlicing`, replacing the stand-in (SlicerKit is pinned since PR [#21](https://github.com/h3ckman/forge-ios/pull/21))
+- [ ] Preview mode: SlicerKit's `GCodePreview` in the Workspace, under the same root and camera
+- [x] Printer connectors with capabilities: Moonraker, OctoPrint, Export ([#9](https://github.com/h3ckman/forge-ios/issues/9), [#10](https://github.com/h3ckman/forge-ios/issues/10), PR [#13](https://github.com/h3ckman/forge-ios/pull/13))
+- [ ] Saved printers and Bonjour discovery ([#18](https://github.com/h3ckman/forge-ios/issues/18); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24)); a tip when nothing is found ([#27](https://github.com/h3ckman/forge-ios/issues/27))
+- [ ] The preflight (D-17) from capabilities, then Upload and print ([#19](https://github.com/h3ckman/forge-ios/issues/19); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24))
+- [ ] Recorded sessions from real printers, a real OctoPrint among them ([#22](https://github.com/h3ckman/forge-ios/issues/22))
+- [ ] Projects with slice records (`slice.json`, D-42)
+- [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
+
+## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))
+- [x] Design tokens: DTCG files (in forge `design/tokens`), the Swift generator, first shared components ([#25](https://github.com/h3ckman/forge-ios/issues/25), PR [#30](https://github.com/h3ckman/forge-ios/pull/30))
+- [x] The guidance framework (forge D-49): TipKit tips from guidance content, `AssistantSheet`, help pages, Settings › Show tips ([#31](https://github.com/h3ckman/forge-ios/issues/31)); user paths follow ([#27](https://github.com/h3ckman/forge-ios/issues/27), D-45, D-48)
+- [ ] Discover v1: the tab, Saved, import from links and the share sheet with source, author and licence kept (D-33)
+- [ ] The current-print accessory above the tab bar
+
+## After the beta bar
+- [x] Create, first version: camera first, mode carousel, AI levels and labels, LiDAR and typed measurements fused into `capture.json` (D-45, [#17](https://github.com/h3ckman/forge-ios/issues/17), PR [#26](https://github.com/h3ckman/forge-ios/pull/26))
+- [ ] Create on real devices: LiDAR tolerances, Object Capture end to end, then reconstruction to STL (D-45)
+- [ ] Create with AI: on-device Help, opt-in cloud Lead, Describe and Hybrid beyond placeholders (D-45)
+- [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))

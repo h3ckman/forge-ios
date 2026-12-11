@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ForgeUI
 import simd
 import ModelViewer
 
@@ -85,29 +86,23 @@ private struct SliceSection: View {
                 }
             }
             if case .done(let summary) = model.slice {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(summaryLine(summary)).monospacedDigit()
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                    SliceSummary(.init(printTime: .seconds(summary.duration), filamentGrams: summary.filamentGrams,
+                                       layers: summary.layers, slicer: summary.slicer,
+                                       slicerVersion: summary.slicerVersion, warnings: summary.warnings))
                     if model.resultIsStale {
                         Label("The plate changed since this slice.", systemImage: "arrow.triangle.2.circlepath")
                             .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    ForEach(summary.warnings, id: \.self) { warning in
-                        Label(warning, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .accessibilityElement(children: .combine)
             }
             if case .failed(let message) = model.slice {
-                Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.critical)
             }
         }
     }
 
-    private func summaryLine(_ s: SliceSummary) -> String {
-        let time = Duration.seconds(s.duration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
-        let grams = s.filamentGrams.formatted(.number.precision(.fractionLength(s.filamentGrams < 10 ? 1 : 0)))
-        return "\(time) · \(grams) g · \(s.layers) layers · \(s.slicer)"
-    }
 }
 
 /// The selected object's numbers. Typed values are exact (no snapping); objects stay on the bed.
@@ -121,7 +116,7 @@ private struct ObjectInspector: View {
             TextField("Name", text: Binding(get: { object.name }, set: { editor.rename(object.id, to: $0) }))
             if !editor.fit(of: object.id).fits {
                 Label("Outside the build volume", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Tokens.Color.Status.critical)
             }
         } header: {
             Text("Object")

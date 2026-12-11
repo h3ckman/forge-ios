@@ -1,0 +1,25 @@
+{
+  "id": "sample.checkPrinter",
+  "kind": "assistant",
+  "title": { "key": "guidance.sample.checkPrinter.title", "default": "Check your printer" },
+  "steps": [
+    {
+      "id": "connect",
+      "title": { "key": "guidance.sample.checkPrinter.connect.title", "default": "Connect" },
+      "message": { "key": "guidance.sample.checkPrinter.connect.message", "default": "Forge talks to your printer over the network." },
+      "check": "printer.connected"
+    },
+    {
+      "id": "discovery",
+      "title": { "key": "guidance.sample.checkPrinter.discovery.title", "default": "Let apps find the printer" },
+      "message": { "key": "guidance.sample.checkPrinter.discovery.message", "default": "Turning on discovery lets Forge find the printer by itself next time." },
+      "doIt": "printer.enableDiscovery",
+      "help": "sample-discovery"
+    },
+    {
+      "id": "camera",
+      "title": { "key": "guidance.sample.checkPrinter.camera.title", "default": "Add a camera" },
+      "message": { "key": "guidance.sample.checkPrinter.camera.message", "default": "A webcam lets you watch prints from anywhere. You can add one later." }
+    }
+  ]
+}

@@ -26,14 +26,15 @@ struct SliceRequest: Sendable {
 enum SliceEvent: Sendable {
     /// 0…1, and what's happening ("Slicing layers").
     case progress(Double, String)
-    case finished(SliceSummary)
+    case finished(SliceResult)
 }
 
-struct SliceSummary: Sendable, Equatable {
+struct SliceResult: Sendable, Equatable {
     var duration: TimeInterval
     var filamentGrams: Double
     var layers: Int
     var slicer: String
+    var slicerVersion: String
     var warnings: [String]
 }
 
@@ -62,7 +63,7 @@ struct StandInSlicer: PlateSlicing {
                     continuation.yield(.progress(Double(i) / Double(stages.count), stage))
                     try await Task.sleep(for: delay)
                 }
-                continuation.yield(.finished(Self.estimate(request, slicer: name)))
+                continuation.yield(.finished(Self.estimate(request, slicer: name, version: version)))
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
@@ -70,16 +71,17 @@ struct StandInSlicer: PlateSlicing {
     }
 
     /// Rough numbers: about a third of the volume is extruded, PLA at 1.24 g/cm³, 12 mm³/s.
-    static func estimate(_ request: SliceRequest, slicer: String) -> SliceSummary {
+    static func estimate(_ request: SliceRequest, slicer: String, version: String) -> SliceResult {
         let volume = request.plate.objects.reduce(0) { $0 + $1.volume }
         let height = request.plate.objects.map { $0.worldBounds.max.z }.max() ?? 0
         let layerHeight = Double(request.process.split(separator: " ").first ?? "0.2") ?? 0.2
         let extruded = volume * 0.35
-        return SliceSummary(
+        return SliceResult(
             duration: extruded / 12 + height / layerHeight * 6,
             filamentGrams: extruded / 1000 * 1.24,
             layers: Int((height / layerHeight).rounded(.up)),
             slicer: slicer,
+            slicerVersion: version,
             warnings: [String(localized: "Placeholder numbers: real slicing arrives with SlicerKit.")])
     }
 }

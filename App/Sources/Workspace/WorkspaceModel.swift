@@ -18,7 +18,7 @@ final class WorkspaceModel {
     enum SliceState: Equatable {
         case idle
         case slicing(progress: Double, stage: String)
-        case done(SliceSummary)
+        case done(SliceResult)
         case failed(String)
     }
 

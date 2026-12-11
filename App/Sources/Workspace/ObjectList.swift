@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ForgeUI
 import ModelViewer
 
 /// The navigator in Prepare: the objects on the plate. Selection here drives the canvas and
@@ -39,13 +40,13 @@ struct ObjectRow: View {
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(object.name).lineLimit(1)
                 Text(sizeText).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
         } icon: {
             Image(systemName: fits ? "cube" : "exclamationmark.triangle.fill")
-                .foregroundStyle(fits ? Color.secondary : Color.red)
+                .foregroundStyle(fits ? Color.secondary : Color(Tokens.Color.Status.critical))
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(fits ? Text("") : Text("Outside the build volume"))
