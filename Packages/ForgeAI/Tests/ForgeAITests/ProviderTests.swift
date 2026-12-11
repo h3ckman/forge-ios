@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import ForgeAI
+#if canImport(ForgeAIApple)
 import ForgeAIApple
+#endif
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking

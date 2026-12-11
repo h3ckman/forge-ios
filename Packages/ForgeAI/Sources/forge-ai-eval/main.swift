@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import ForgeAI
+#if canImport(ForgeAIApple)
 import ForgeAIApple
+#endif
 import Foundation
 
 // Runs a feature's eval set against a provider and writes a report, like the slicer
@@ -61,11 +63,16 @@ case "openai":
                               requiresKey: !key.isEmpty || base == OpenAIProvider.openAIBaseURL,
                               keys: MemoryKeyStore([OpenAIProvider.providerID: key]))
 case "on-device":
+    #if canImport(FoundationModels)
     guard #available(macOS 27.0, *) else {
         print("The on-device provider needs macOS 27 or later.")
         exit(2)
     }
     provider = OnDeviceProvider()
+    #else
+    print("The on-device provider needs Apple's Foundation Models.")
+    exit(2)
+    #endif
 default:
     print(usage)
     exit(2)

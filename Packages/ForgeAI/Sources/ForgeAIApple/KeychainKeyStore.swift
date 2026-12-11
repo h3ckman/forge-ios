@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 import ForgeAI
 import Foundation
+
+/// Whether this platform has the Apple-only providers. Also gives the module a symbol on
+/// platforms where everything else compiles away, which an empty static library can't have.
+public let hasAppleProviders: Bool = {
+    #if canImport(FoundationModels) && canImport(Security)
+    true
+    #else
+    false
+    #endif
+}()
+
 #if canImport(Security)
 import Security
 

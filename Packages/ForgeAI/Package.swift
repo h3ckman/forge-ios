@@ -17,8 +17,8 @@ let package = Package(
     targets: [
         .target(name: "ForgeAI", resources: [.copy("Content")]),
         .target(name: "ForgeAIApple", dependencies: ["ForgeAI"]),
-        .executableTarget(name: "forge-ai-eval", dependencies: ["ForgeAI", "ForgeAIApple"]),
-        .testTarget(name: "ForgeAITests", dependencies: ["ForgeAI", "ForgeAIApple"]),
+        .executableTarget(name: "forge-ai-eval", dependencies: ["ForgeAI", .target(name: "ForgeAIApple", condition: .when(platforms: [.macOS, .iOS, .visionOS]))]),
+        .testTarget(name: "ForgeAITests", dependencies: ["ForgeAI", .target(name: "ForgeAIApple", condition: .when(platforms: [.macOS, .iOS, .visionOS]))]),
     ],
     swiftLanguageModes: [.v6]
 )
