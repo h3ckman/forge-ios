@@ -137,6 +137,7 @@ struct PreflightSheet: View {
         case .nozzle: String(localized: "Nozzle")
         case .material: String(localized: "Material")
         case .bedSize: String(localized: "Bed size")
+        case .printerHealth: String(localized: "Printer health")
         }
     }
 
@@ -173,6 +174,7 @@ struct PreflightSheet: View {
         case .materialMismatch(let file, let loaded): return String(localized: "The file is for \(file); \(loaded) is loaded.")
         case .materialUnrecorded(let file): return String(localized: "The file is for \(file); nothing is recorded as loaded.")
         case .bedTooSmall(let width, let depth, let printer): return String(localized: "The file was sliced for a \(width.formatted()) × \(depth.formatted()) mm bed; this printer's is \(printer.x.formatted()) × \(printer.y.formatted()) mm.")
+        case .health(let concerns): return concerns.map(DoctorText.concern).joined(separator: " ")
         }
     }
 

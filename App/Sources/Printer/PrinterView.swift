@@ -46,12 +46,12 @@ struct PrinterDashboard: View {
     var body: some View {
         ScrollView {
             if layout == .compact {
-                VStack(spacing: Tokens.Spacing.m) { status; job; temperatures; controls; send }
+                VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; health; temperatures; controls; send }
                     .padding(Tokens.Spacing.l)
             } else {
                 HStack(alignment: .top, spacing: Tokens.Spacing.l) {
-                    VStack(spacing: Tokens.Spacing.m) { status; job; send }
-                    VStack(spacing: Tokens.Spacing.m) { temperatures; controls }
+                    VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; send }
+                    VStack(spacing: Tokens.Spacing.m) { health; temperatures; controls }
                 }
                 .padding(Tokens.Spacing.l)
             }
@@ -185,6 +185,10 @@ struct PrinterDashboard: View {
     private var send: some View {
         SendGCodeCard(store: store, record: record)
     }
+
+    private var jobSummary: some View { JobSummaryCard(store: store) }
+
+    private var health: some View { PrinterHealthCard(store: store) }
 
     private func heaterRow(_ heater: Heater) -> some View {
         let editable = store.can(.temperatureControlling)
@@ -470,7 +474,7 @@ private struct TemperatureSheet: View {
 }
 
 /// A rounded panel.
-private struct Card<Content: View>: View {
+struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) { content }
