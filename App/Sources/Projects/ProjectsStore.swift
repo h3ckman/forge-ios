@@ -53,6 +53,7 @@ final class ProjectsStore {
             let library = try await FolderAccess.scan(location)
             guard location == self.location else { return }  // changed while scanning
             state = .loaded(library)
+            SharedImports.publish(library, root: location.url)
         } catch {
             guard location == self.location else { return }
             state = .failed(error.localizedDescription)

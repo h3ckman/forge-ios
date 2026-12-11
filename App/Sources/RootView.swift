@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ModelViewer
 
 /// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Projects · Printer,
 /// plus Search. A tab bar when compact, a sidebar otherwise. Settings opens from a toolbar button.
@@ -10,6 +11,8 @@ struct RootView: View {
     private var library: PrinterLibrary { .shared }
     @State private var showingSettings = false
     @State private var workspace: WorkspaceSession?
+    @State private var sharedMessages: [String] = []
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -34,10 +37,21 @@ struct RootView: View {
         .fullScreenCover(item: $workspace) { session in
             WorkspaceView(model: session.model)
         }
+        .fullScreenCover(item: $router.gcodeFile) { GCodeFileView(file: $0) }
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
         // The selected printer stays connected whichever tab shows, so notifications and the
         // Live Activity follow the print.
         .task(id: PrinterStore.Target(library.selected)) { printer.connect(to: library.selected) }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            sharedMessages = await SharedImports.fileWaiting()
+        }
+        .alert("From the share sheet", isPresented: Binding(get: { !sharedMessages.isEmpty }, set: { if !$0 { sharedMessages = [] } })) {
+            Button("Show Projects") { router.tab = .projects }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(sharedMessages.joined(separator: "\n"))
+        }
         .onChange(of: router.sliceFile) { _, file in
             guard let file else { return }
             router.sliceFile = nil

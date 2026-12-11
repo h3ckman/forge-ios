@@ -2,6 +2,9 @@
 // Shared build settings. Signing comes from the gitignored Signing.local.xcconfig
 // (copy Signing.local.xcconfig.example and fill in your Team ID).
 PRODUCT_BUNDLE_IDENTIFIER = $(FORGE_BUNDLE_PREFIX).forge
+FORGE_APP_GROUP = group.$(FORGE_BUNDLE_PREFIX).forge
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
 FORGE_BUNDLE_PREFIX = io.github.h3ckman
 IPHONEOS_DEPLOYMENT_TARGET = 27.0
 SWIFT_VERSION = 6.0
