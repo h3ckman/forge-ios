@@ -36,7 +36,7 @@ import ProjectFormat
     /// Every tip the app's screens show exists in the content.
     @Test func everyTipTheScreensShowExists() {
         let content = GuideContent.bundled()
-        let shown = ["tour.start", "tour.projects", "tour.printer", "printer.exportOnly", "printer.discovery.zeroconf",
+        let shown = ["tour.start", "tour.projects", "tour.printer", "printer.discovery.zeroconf",
                      "printer.health", "create.modes", "create.aiControl", "workspace.gestures", "workspace.firstSlice"]
             + CaptureMode.allCases.map { "create.mode.\($0.rawValue)" }
         for id in shown { #expect(content.entries[id]?.kind == .tip, "no tip \(id)") }
@@ -63,6 +63,18 @@ import ProjectFormat
         #expect(!guides.eligibleTips.contains("tour.start"))
         guides.set(ForgeGuides.welcomeSeen, to: true)
         #expect(guides.eligibleTips.contains("tour.start"))
+    }
+
+    /// The welcome's screens and actions reach the app once it's installed: "Find my printer"
+    /// opens Add a printer, and "Export only" works with no printer saved.
+    @Test func installedGuidesOpenTheWelcomesScreens() async {
+        let guides = testGuides()
+        let ai = AIServices(defaults: UserDefaults(suiteName: "forge.ai.tests.\(UUID().uuidString)")!)
+        let printers = PrinterLibrary(records: [])
+        ForgeGuides.install(on: guides, ai: ai, printers: printers)
+        #expect(guides.destination(ForgeGuides.Screen.addPrinter) { _ in } != nil)
+        #expect(await guides.perform(ForgeGuides.Action.exportOnly))
+        #expect(printers.selected == nil)
     }
 
     @Test func noAIIsAChoice() {
