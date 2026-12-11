@@ -97,7 +97,7 @@ private struct FileFacts: View {
     static func lines(for content: PreviewViewController.Content) -> [String] {
         switch content {
         case .model(let model):
-            var lines = [ModelARView.sizeText(model.size)]
+            var lines = [SizeText.millimetres(model.size)]
             let triangles = model.fileTriangleCount.formatted()
             if model.objectCount > 1 {
                 lines.append(String(localized: "\(model.objectCount) objects · \(triangles) triangles"))

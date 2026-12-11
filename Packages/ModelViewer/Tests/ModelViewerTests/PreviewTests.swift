@@ -141,7 +141,68 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
         // +X stays +X; Forge's +Y (away from the viewer on the bed) goes to RealityKit's −Z.
         #expect(simd_distance(apply([50, 50, 5]), [0.02, 0, 0]) < 1e-6)
         #expect(simd_distance(apply([30, 80, 5]), [0, 0, -0.03]) < 1e-6)
-        #expect(ARPlacement.readout(for: bounds) == [40, 60, 30])
+    }
+
+    @Test func arMeshIsBakedLifeSizeInMetresYUp() {
+        // A 40 × 60 × 30 mm box somewhere on the plate, one face per side.
+        let box = Box3(min: [110, 95, 2], max: [150, 155, 32])
+        let corners: [SIMD3<Float>] = (0..<8).map { i in
+            SIMD3(Float(i & 1 == 0 ? box.min.x : box.max.x),
+                  Float(i & 2 == 0 ? box.min.y : box.max.y),
+                  Float(i & 4 == 0 ? box.min.z : box.max.z))
+        }
+        // Outward-facing triangles (counter-clockwise seen from outside).
+        let faces: [UInt32] = [0, 2, 1, 1, 2, 3,  4, 5, 6, 5, 7, 6,  0, 1, 4, 1, 5, 4,
+                               2, 6, 3, 3, 6, 7,  0, 4, 2, 2, 4, 6,  1, 3, 5, 3, 7, 5]
+        let mesh = TriangleMesh(positions: corners, indices: faces)
+        let placed = ARPlacement.placedMesh(mesh)
+        let b = placed.bounds
+        // Width stays on X, height (Forge Z) goes to Y, depth (Forge Y) to Z; all in metres.
+        #expect(abs(b.size.x - 0.040) < 1e-6)
+        #expect(abs(b.size.y - 0.030) < 1e-6)
+        #expect(abs(b.size.z - 0.060) < 1e-6)
+        // Standing on the origin, footprint centered on it.
+        #expect(abs(b.min.y) < 1e-6)
+        #expect(abs(b.center.x) < 1e-6 && abs(b.center.z) < 1e-6)
+        // A rotation, not a mirror: the top face (triangle 2, Forge +Z) still faces out, now +Y.
+        let p = placed.positions, i = placed.indices.map(Int.init)
+        let normal = simd_normalize(simd_cross(p[i[7]] - p[i[6]], p[i[8]] - p[i[6]]))
+        #expect(simd_distance(normal, [0, 1, 0]) < 1e-5)
+        #expect(abs(placed.volume / (mesh.volume * 1e-9) - 1) < 1e-4)
+    }
+
+    @Test func arFileNameIsSafe() {
+        #expect(ARModelFile.fileName(for: "Benchy") == "Benchy.usdz")
+        #expect(ARModelFile.fileName(for: "Bracket 2/3: left") == "Bracket 2-3- left.usdz")
+        #expect(ARModelFile.fileName(for: " ..") == "Model.usdz")
+        #expect(ARModelFile.fileName(for: String(repeating: "a", count: 300)).count == 105)
+    }
+
+    @Test func arFileSaysMetresAndYUpAndHoldsTheMesh() throws {
+        let mesh = TriangleMesh(positions: [[10, 10, 0], [30, 10, 0], [10, 40, 0], [10, 10, 25]],
+                                indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3])
+        let text = ARModelFile.usda(mesh)
+        #expect(text.hasPrefix("#usda 1.0"))
+        #expect(text.contains("metersPerUnit = 1\n"))
+        #expect(text.contains("upAxis = \"Y\""))
+        #expect(text.contains("defaultPrim = \"Model\""))
+        #expect(text.contains("int[] faceVertexCounts = [3,3,3,3]"))
+        #expect(text.contains("int[] faceVertexIndices = [0,2,1,0,1,3,0,3,2,1,2,3]"))
+        // 20 × 30 × 25 mm → metres, Y-up, standing on the origin.
+        let extent = try #require(text.firstMatch(of: /float3\[\] extent = \[\(([^)]*)\), \(([^)]*)\)\]/))
+        let lo = extent.1.split(separator: ",").compactMap { Float($0) }
+        let hi = extent.2.split(separator: ",").compactMap { Float($0) }
+        #expect(lo.count == 3 && hi.count == 3)
+        #expect(abs(hi[0] - lo[0] - 0.020) < 1e-6)
+        #expect(abs(hi[1] - lo[1] - 0.025) < 1e-6 && abs(lo[1]) < 1e-6)
+        #expect(abs(hi[2] - lo[2] - 0.030) < 1e-6)
+        #expect(text.contains("interpolation = \"faceVarying\""))
+        #expect(text.contains("uniform bool doubleSided = 1"))
+    }
+
+    @Test func sizeTextReadsWidthDepthHeight() {
+        #expect(SizeText.millimetres([40, 60, 30.25]).contains("40.0"))
+        #expect(SizeText.millimetres([40, 60, 30.25]).hasSuffix("mm"))
     }
 }
 
