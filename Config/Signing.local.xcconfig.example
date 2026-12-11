@@ -3,3 +3,12 @@
 DEVELOPMENT_TEAM = ABCDE12345
 CODE_SIGN_STYLE = Automatic
 // FORGE_BUNDLE_PREFIX = com.example   // optional: your own reverse-DNS prefix
+
+// Free Apple account (a personal team, no paid program): set DEVELOPMENT_TEAM above to the
+// personal team's ID and uncomment the two lines below. Pick your own prefix, so the real
+// bundle IDs aren't tied to the personal team; the app and its four extensions use five of
+// the personal team's ten App IDs a week, so keep the prefix once chosen. Everything works
+// except time-sensitive alerts (they arrive as normal ones), and the app stops opening after
+// seven days until you run it from Xcode again.
+// FORGE_BUNDLE_PREFIX = com.example.yourname
+// FORGE_APP_ENTITLEMENTS = App/Forge-PersonalTeam.entitlements
