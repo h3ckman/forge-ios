@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/SlicerKit",
       "state" : {
-        "revision" : "e053cd49223abbb1e758ead18dc820fc70100f2b",
-        "version" : "0.0.1"
+        "revision" : "3852c38f44d460a2ac9bcedc5b3c755ee0e27185",
+        "version" : "0.0.2"
       }
     }
   ],

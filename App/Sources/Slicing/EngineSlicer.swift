@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import CryptoKit
 import Foundation
 import ModelViewer
 import SlicerKit
+import simd
 
 /// Slices the Workspace's plate with a SlicerKit engine on the device. Engine-neutral: it
 /// sees `any SlicingEngine`; `SlicerEngines` is the one place that names an engine.
 ///
-/// The plate goes to the engine as one binary STL of every object where it sits; the engine
-/// keeps the objects' relative placement and centers them on its bed.
+/// Each object goes to the engine as a mesh in memory with its transform, so the engine
+/// prints the plate as arranged and labels every object (Klipper's exclude_object).
 struct EngineSlicer: PlateSlicing {
     let engine: any SlicingEngine
     private let library: LibraryCache
@@ -55,21 +55,23 @@ struct EngineSlicer: PlateSlicing {
                     let printer = try catalog.printer(named: request.profiles.printer)
                     let process = try catalog.process(named: request.profiles.process, for: printer)
                     let filament = try catalog.filament(named: request.profiles.filament, for: printer)
-                    let configuration = SlicingSession.Configuration(printer: printer, process: process, filament: filament)
+                    var configuration = SlicingSession.Configuration(printer: printer, process: process, filament: filament)
+                    configuration.common = Self.common(request.settings)
 
                     continuation.yield(.progress(0, String(localized: "Preparing models")))
-                    let fm = FileManager.default
-                    try fm.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
-                    let stl = request.outputFolder.appendingPathComponent("plate.stl")
-                    try MeshExport.binarySTL(MeshExport.placedMesh(of: request.plate)).write(to: stl)
-                    defer { try? fm.removeItem(at: stl) }
-                    let objectName = request.plate.objects.count == 1
-                        ? request.plate.objects[0].name : String(localized: "Plate")
-                    let plate = SlicerKit.Plate(models: [.init(url: stl, name: objectName)])
+                    try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
+                    let plate = Self.plate(request.plate)
 
                     try Task.checkCancellation()
                     let session = try SlicingSession(engine: engine, plate: plate, configuration: configuration)
                     holder.set(session)
+                    continuation.yield(.progress(0, String(localized: "Checking memory")))
+                    let estimate = try await session.estimate()
+                    guard estimate.fitsInMemory else {
+                        throw SlicingSession.Error.insufficientMemory(estimated: estimate.peakMemory,
+                                                                      available: estimate.availableMemory ?? 0)
+                    }
+                    try Task.checkCancellation()
                     let gcode = request.outputFolder.appendingPathComponent("model.gcode")
                     try session.process(requests: [.gcode(to: gcode)])
                     var stage = String(localized: "Slicing")
@@ -77,11 +79,13 @@ struct EngineSlicer: PlateSlicing {
                     loop: for try await output in session.outputs {
                         switch output {
                         case .requestProgressInfo(_, let info):
-                            if let s = info.stage { stage = Self.describe(s) }
+                            if let s = info.stage { stage = s.localizedName }
                         case .requestProgress(_, let fraction):
                             continuation.yield(.progress(fraction, stage))
                         case .requestComplete(_, .gcode(let result)):
                             file = result
+                        case .requestComplete:
+                            continue
                         case .requestError(_, let error):
                             throw error
                         case .warning:
@@ -94,7 +98,6 @@ struct EngineSlicer: PlateSlicing {
                     }
                     guard let file else { throw SlicingSession.Error.engine(message: String(localized: "The slicer finished without G-code.")) }
                     continuation.yield(.progress(1, String(localized: "Reading the result")))
-                    let hash = try? Self.configurationHash(of: file.url)
                     continuation.yield(.finished(SliceResult(
                         duration: file.estimate.duration.seconds,
                         filamentGrams: file.estimate.filamentGrams,
@@ -113,10 +116,11 @@ struct EngineSlicer: PlateSlicing {
                                 .init(kind: "process", id: process.id, name: process.name),
                                 .init(kind: "filament", id: filament.id, name: filament.name),
                             ],
-                            configurationHash: hash))))
+                            settingsHash: file.settingsHash),
+                        settings: request.settings)))
                     continuation.finish()
                 } catch {
-                    continuation.finish(throwing: Self.explain(error))
+                    continuation.finish(throwing: error)
                 }
             }
             continuation.onTermination = { _ in
@@ -128,42 +132,29 @@ struct EngineSlicer: PlateSlicing {
 
     // MARK: Helpers
 
-    /// The engine's stage in the user's language.
-    static func describe(_ stage: SlicingSession.Stage) -> String {
-        switch stage {
-        case .prepare: String(localized: "Preparing models")
-        case .slice: String(localized: "Slicing layers")
-        case .perimeters: String(localized: "Generating walls")
-        case .infill: String(localized: "Generating infill")
-        case .supports: String(localized: "Generating supports")
-        case .gcode: String(localized: "Writing G-code")
-        default: String(localized: "Slicing")
-        }
+    /// The Workspace's objects as SlicerKit models: each mesh as imported (centered on its
+    /// own bounds), moved by its transform made relative to the bed's center, which is
+    /// where SlicerKit places a model with no translation.
+    static func plate(_ plate: ModelViewer.Plate) -> SlicerKit.Plate {
+        let center = plate.machine.bedCenter
+        let toBed = simd_double4x4(columns: ([1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [-center.x, -center.y, 0, 1]))
+        return SlicerKit.Plate(models: plate.objects.map { object in
+            let m = toBed * object.transform.matrix
+            let matrix = simd_float4x4(columns: (SIMD4<Float>(m.columns.0), SIMD4<Float>(m.columns.1),
+                                                 SIMD4<Float>(m.columns.2), SIMD4<Float>(m.columns.3)))
+            return SlicerKit.Plate.Model(
+                mesh: .init(vertices: object.mesh.positions, indices: object.mesh.indices),
+                name: object.name, transform: SlicerKit.Plate.Transform(matrix))
+        })
     }
 
-    /// Errors with what the person can do about them.
-    static func explain(_ error: any Error) -> any Error {
-        if error is CancellationError { return error }
-        if let error = error as? SlicingSession.Error, case .insufficientMemory = error {
-            return SliceFailure.lowMemory
-        }
-        return error
-    }
-
-    /// SHA-256 of the settings block the engine writes at the end of its G-code (OrcaSlicer:
-    /// between `; CONFIG_BLOCK_START` and `; CONFIG_BLOCK_END`), which holds the resolved
-    /// printer, process and filament. Nil when the file has no such block.
-    static func configurationHash(of gcode: URL) throws -> String? {
-        let handle = try FileHandle(forReadingFrom: gcode)
-        defer { try? handle.close() }
-        let size = try handle.seekToEnd()
-        let tail: UInt64 = 1 << 20
-        try handle.seek(toOffset: size > tail ? size - tail : 0)
-        guard let data = try handle.readToEnd(), let text = String(data: data, encoding: .utf8) else { return nil }
-        guard let start = text.range(of: "; CONFIG_BLOCK_START"),
-              let end = text.range(of: "; CONFIG_BLOCK_END", range: start.upperBound..<text.endIndex) else { return nil }
-        let block = text[start.upperBound..<end.lowerBound]
-        return SHA256.hash(data: Data(block.utf8)).map { String(format: "%02x", $0) }.joined()
+    /// The person's changes to the process, as SlicerKit's common settings.
+    static func common(_ settings: CommonSettings) -> [CommonSetting: SettingValue] {
+        var common: [CommonSetting: SettingValue] = [:]
+        if let h = settings.layerHeight { common[.layerHeight] = .millimeters(h) }
+        if let d = settings.infillDensity { common[.infillDensity] = .percent(d) }
+        if let s = settings.supports { common[.supports] = .choice(s.rawValue) }
+        return common
     }
 }
 
