@@ -197,7 +197,10 @@ final class WorkspaceModel {
         activity.begin(title: String(localized: "Slicing \(title)")) { [weak self] interruption in
             self?.interrupt(interruption)
         }
+        // Forge's on-device model lets go of its memory while the engine runs (forge D-51).
+        NotificationCenter.default.post(name: .forgeSlicingWillStart, object: nil)
         sliceTask = Task {
+            defer { NotificationCenter.default.post(name: .forgeSlicingDidEnd, object: nil) }
             do {
                 for try await event in slicer.slice(request) {
                     switch event {

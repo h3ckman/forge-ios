@@ -1,0 +1,5 @@
+# The llama.cpp release Forge's on-device model runs on (read by build-xcframework.sh).
+LLAMA_TAG=b13146
+LLAMA_COMMIT=ade310008647ae40fd48287d0eab6563c061fc31
+LLAMA_ZIP=llama-b13146-forge.xcframework.zip
+LLAMA_URL=https://github.com/h3ckman/forge-ios/releases/download/llama-b13146/llama-b13146-forge.xcframework.zip

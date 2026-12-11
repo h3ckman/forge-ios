@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeAI
+import ForgeLocalModel
 import Foundation
 import ProjectFormat
 import Testing
@@ -9,16 +10,17 @@ import Testing
 struct AITests {
     let feature = try! FillTemplateFeature.bundled()
 
-    func services(onDevice available: Bool, keys: MemoryKeyStore = MemoryKeyStore()) -> AIServices {
-        let defaults = UserDefaults(suiteName: "ai-tests-\(UUID().uuidString)")!
+    func services(onDevice available: Bool, keys: MemoryKeyStore = MemoryKeyStore(),
+                  defaults: UserDefaults = UserDefaults(suiteName: "ai-tests-\(UUID().uuidString)")!) -> AIServices {
         let stub = StubProvider(label: AIProviderLabel(id: "apple.on-device", name: "Apple on device", leavesDevice: false), available: available) { _ in .null }
-        return AIServices(keys: keys, defaults: defaults, onDevice: stub)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ai-tests-\(UUID().uuidString)")
+        return AIServices(keys: keys, defaults: defaults, onDevice: stub, localStore: LocalModelStore(directory: folder, defaults: defaults))
     }
 
     @Test func theTierFollowsTheChosenModel() async throws {
         let off = services(onDevice: false)
         await off.refresh()
-        #expect(off.choice == .onDevice)
+        #expect(off.choice == .automatic)
         #expect(off.tier == .none)
         #expect(off.unavailableReason != nil)
 
@@ -34,6 +36,32 @@ struct AITests {
         #expect(on.provider?.label.leavesDevice == true)
         try on.removeClaudeKey()
         #expect(on.tier == .none)
+    }
+
+    @Test func automaticPrefersApplesModelThenForgesAndExplainsWhenNeitherIsReady() async throws {
+        let apple = services(onDevice: true)
+        await apple.refresh()
+        #expect(apple.provider(for: FillTemplateFeature.id)?.label.id == "apple.on-device")
+        #expect(apple.automaticChoice == "Apple on device")
+        // A feature Apple's model fails its evals on isn't offered on it.
+        #expect(apple.provider(for: CSGProgramFeature.id) == nil)
+
+        // No Apple Intelligence and Forge's model not downloaded (or, in the Simulator, not runnable).
+        let neither = services(onDevice: false)
+        await neither.refresh()
+        #expect(neither.provider == nil)
+        #expect(neither.forgeModel?.isAvailable == false)
+        #expect(neither.forgeModel?.unavailableReason?.isEmpty == false)
+        #expect(neither.local.label.name == "Forge on-device model")
+        #expect(neither.local.label.model == LocalModel.forge.name)
+        neither.choice = .forgeOnDevice
+        #expect(neither.unavailableReason == neither.forgeModel?.unavailableReason)
+    }
+
+    @Test func theEarlierOnDeviceChoiceStillMeansApple() {
+        let defaults = UserDefaults(suiteName: "ai-tests-\(UUID().uuidString)")!
+        defaults.set("onDevice", forKey: "ai.provider")
+        #expect(services(onDevice: true, defaults: defaults).choice == .appleOnDevice)
     }
 
     @Test func onlyMeasurementsAreSentAsFacts() {
