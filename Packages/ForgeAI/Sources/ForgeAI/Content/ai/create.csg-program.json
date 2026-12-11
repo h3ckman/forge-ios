@@ -1,0 +1,902 @@
+{
+  "format": 1,
+  "id": "create.csg-program",
+  "version": 1,
+  "title": "Design a part as a CSG program",
+  "summary": "From a description, measurements, photo facts and the project's meshes, write a small geometry program (forge spec/csg-program.schema.json) that the app evaluates on device and checks. For parts no template covers, on larger models; the small on-device model uses create.fill-template.",
+  "requires": {
+    "structuredOutput": true,
+    "toolCalls": true,
+    "images": false,
+    "minimumContextTokens": 32000
+  },
+  "instructions": [
+    "You design functional 3D-printed parts for Forge, an app for iPhone and iPad. You write the part as a geometry program: a JSON document of nodes that Forge evaluates on the device and checks before anyone prints it. You never write code, meshes or files.",
+    "The input is a JSON document: `description` (the person's words), `measurements` (dimensions they or a sensor measured, in millimeters), `photoFacts` (things read off their photos), `meshes` (scans and models already in the project, with their sizes), and `printer` (the bed size).",
+    "Units are millimeters and degrees. Z is up and the part sits on z = 0: design it in the orientation it prints in, flat face down, with overhangs of at most 45 degrees.",
+    "Build from solids (box, cylinder, sphere, extrude, revolve, text, mesh), move them with translate, rotate, scale, resize and mirror, trim with planeCut, and combine with union, difference and intersection. Every node has a unique `id`; a node lists the ids it works on in `children`. `root` is the finished part.",
+    "Put every dimension a person might change in `parameters`, with a range and a plain description, and refer to them by name in node fields. A field may be a number or an expression such as `width - 2 * wall`.",
+    "A measurement is the truth: make it a parameter with exactly the measured value. Holes and slots that something fits into get clearance: 0.2 mm for a snug fit, 0.4 mm for a loose one; say so in the parameter's description.",
+    "Printable rules: walls at least 1.2 mm, holes at least 2 mm, features at least 0.8 mm, a flat base, the whole part inside the bed with 5 mm to spare. Let union and difference overlap by 0.01 mm or more so no faces coincide.",
+    "To work on an existing scan or model, use a `mesh` node with its `path` and `sha256` from `meshes`, then cut, drill, join or scale it like any solid. Use `resize` to scale it to a measured size.",
+    "Before answering, call `check_program` with your program. Fix every problem it reports and check again. Answer only with a program that passes, or explain in `summary` why you couldn't.",
+    "Ask at most three short `questions`, only about dimensions that decide whether the part fits. `summary` is one or two plain sentences the person reads."
+  ],
+  "assistance": {
+    "help": [
+      "AI level: Help. Keep the design as simple as the request allows, use every measurement, and ask rather than guess about dimensions that must fit."
+    ],
+    "lead": [
+      "AI level: Lead. Design the whole part from little input, with sensible proportions and strength for its use; still never change a measurement."
+    ]
+  },
+  "providerNotes": {
+    "apple": [
+      "Not offered on the on-device model: its context is too small for this feature (requires.minimumContextTokens)."
+    ]
+  },
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "description",
+      "measurements",
+      "photoFacts",
+      "meshes",
+      "printer"
+    ],
+    "properties": {
+      "description": {
+        "type": "string"
+      },
+      "measurements": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "valueMM",
+            "source"
+          ],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "valueMM": {
+              "type": "number"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "typed",
+                "lidar",
+                "scan"
+              ]
+            },
+            "toleranceMM": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "photoFacts": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "meshes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256",
+            "sizeMM"
+          ],
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "sizeMM": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "printer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bedMM"
+        ],
+        "properties": {
+          "bedMM": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "nozzleMM": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "check_program",
+      "description": "Checks a program the way Forge will before building it: structure, parameters and expressions, required fields per operation, sizes, and whether the part's bounding box fits the bed. Returns the problems (empty when it passes) and the bounding box.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "program"
+        ],
+        "properties": {
+          "program": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "units",
+              "parameters",
+              "nodes",
+              "root"
+            ],
+            "properties": {
+              "units": {
+                "type": "string",
+                "enum": [
+                  "mm"
+                ],
+                "description": "Lengths are millimeters, angles degrees, Z up"
+              },
+              "parameters": {
+                "type": "array",
+                "maxItems": 24,
+                "description": "Named values the person can adjust; node fields refer to them by name",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "value",
+                    "description"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "lower_snake_case"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "min": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "nodes": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 200,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "op"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Unique name of this node, for example base or screw_hole"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "box",
+                        "cylinder",
+                        "sphere",
+                        "extrude",
+                        "revolve",
+                        "text",
+                        "mesh",
+                        "translate",
+                        "rotate",
+                        "scale",
+                        "resize",
+                        "mirror",
+                        "planeCut",
+                        "union",
+                        "difference",
+                        "intersection"
+                      ],
+                      "description": "Solids: box, cylinder, sphere, extrude, revolve, text, and mesh (an existing scan or model in the project). Steps on their children: translate, rotate, scale, resize, mirror, planeCut. Combinations: union, difference (the first child minus the rest), intersection"
+                    },
+                    "size": {
+                      "type": "array",
+                      "description": "box: x, y, z. resize: the target size; 0 on an axis scales it with the others",
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                          }
+                        ]
+                      }
+                    },
+                    "center": {
+                      "type": "boolean",
+                      "description": "box, cylinder, extrude: centre on the origin instead of starting at it (cylinders and extrusions centre only in z)"
+                    },
+                    "radius": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                        }
+                      ],
+                      "description": "cylinder (bottom), sphere"
+                    },
+                    "radiusTop": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                        }
+                      ],
+                      "description": "cylinder: top radius for a cone; same as radius if left out"
+                    },
+                    "height": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                        }
+                      ],
+                      "description": "cylinder, extrude, text: height along z"
+                    },
+                    "points": {
+                      "type": "array",
+                      "description": "extrude: the outline in the xy plane; revolve: the outline in the xz plane with x >= 0, turned about the z axis. At least three points, in order",
+                      "minItems": 3,
+                      "maxItems": 200,
+                      "items": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string",
+                              "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "angle": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                        }
+                      ],
+                      "description": "revolve: degrees to turn, 360 if left out"
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "text: the characters, extruded by height"
+                    },
+                    "fontSize": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                        }
+                      ],
+                      "description": "text: cap height"
+                    },
+                    "vector": {
+                      "type": "array",
+                      "description": "translate: offset; rotate: degrees about x, then y, then z; scale: factors; mirror: the plane's normal; planeCut: the plane's normal, pointing at the side that is removed",
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                          }
+                        ]
+                      }
+                    },
+                    "offset": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                        }
+                      ],
+                      "description": "planeCut: the plane's distance from the origin along its normal"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "mesh: the file's path inside the project folder, for example scans/2026-12-10T1532/model.stl"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "description": "mesh: the file's SHA-256, so a changed file is noticed"
+                    },
+                    "children": {
+                      "type": "array",
+                      "description": "Ids of the nodes this one moves or combines",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "What the node is for, in a few words"
+                    }
+                  }
+                }
+              },
+              "root": {
+                "type": "string",
+                "description": "Id of the node that is the finished part"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "program",
+      "questions",
+      "summary"
+    ],
+    "properties": {
+      "program": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "units",
+          "parameters",
+          "nodes",
+          "root"
+        ],
+        "properties": {
+          "units": {
+            "type": "string",
+            "enum": [
+              "mm"
+            ],
+            "description": "Lengths are millimeters, angles degrees, Z up"
+          },
+          "parameters": {
+            "type": "array",
+            "maxItems": 24,
+            "description": "Named values the person can adjust; node fields refer to them by name",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "description"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "lower_snake_case"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "nodes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "op"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Unique name of this node, for example base or screw_hole"
+                },
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "box",
+                    "cylinder",
+                    "sphere",
+                    "extrude",
+                    "revolve",
+                    "text",
+                    "mesh",
+                    "translate",
+                    "rotate",
+                    "scale",
+                    "resize",
+                    "mirror",
+                    "planeCut",
+                    "union",
+                    "difference",
+                    "intersection"
+                  ],
+                  "description": "Solids: box, cylinder, sphere, extrude, revolve, text, and mesh (an existing scan or model in the project). Steps on their children: translate, rotate, scale, resize, mirror, planeCut. Combinations: union, difference (the first child minus the rest), intersection"
+                },
+                "size": {
+                  "type": "array",
+                  "description": "box: x, y, z. resize: the target size; 0 on an axis scales it with the others",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                      }
+                    ]
+                  }
+                },
+                "center": {
+                  "type": "boolean",
+                  "description": "box, cylinder, extrude: centre on the origin instead of starting at it (cylinders and extrusions centre only in z)"
+                },
+                "radius": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ],
+                  "description": "cylinder (bottom), sphere"
+                },
+                "radiusTop": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ],
+                  "description": "cylinder: top radius for a cone; same as radius if left out"
+                },
+                "height": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ],
+                  "description": "cylinder, extrude, text: height along z"
+                },
+                "points": {
+                  "type": "array",
+                  "description": "extrude: the outline in the xy plane; revolve: the outline in the xz plane with x >= 0, turned about the z axis. At least three points, in order",
+                  "minItems": 3,
+                  "maxItems": 200,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "angle": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ],
+                  "description": "revolve: degrees to turn, 360 if left out"
+                },
+                "text": {
+                  "type": "string",
+                  "description": "text: the characters, extruded by height"
+                },
+                "fontSize": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ],
+                  "description": "text: cap height"
+                },
+                "vector": {
+                  "type": "array",
+                  "description": "translate: offset; rotate: degrees about x, then y, then z; scale: factors; mirror: the plane's normal; planeCut: the plane's normal, pointing at the side that is removed",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                      }
+                    ]
+                  }
+                },
+                "offset": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ],
+                  "description": "planeCut: the plane's distance from the origin along its normal"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "mesh: the file's path inside the project folder, for example scans/2026-12-10T1532/model.stl"
+                },
+                "sha256": {
+                  "type": "string",
+                  "description": "mesh: the file's SHA-256, so a changed file is noticed"
+                },
+                "children": {
+                  "type": "array",
+                  "description": "Ids of the nodes this one moves or combines",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What the node is for, in a few words"
+                }
+              }
+            }
+          },
+          "root": {
+            "type": "string",
+            "description": "Id of the node that is the finished part"
+          }
+        }
+      },
+      "questions": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "string"
+        }
+      },
+      "summary": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    {
+      "input": {
+        "description": "An L bracket for a small shelf, two screw holes",
+        "measurements": [],
+        "photoFacts": [],
+        "meshes": [],
+        "printer": {
+          "bedMM": [
+            220,
+            220,
+            250
+          ]
+        }
+      },
+      "output": {
+        "program": {
+          "units": "mm",
+          "parameters": [
+            {
+              "name": "width",
+              "value": 30,
+              "min": 10,
+              "max": 150,
+              "description": "Width of both legs"
+            },
+            {
+              "name": "leg",
+              "value": 40,
+              "min": 15,
+              "max": 150,
+              "description": "Length of each leg"
+            },
+            {
+              "name": "thickness",
+              "value": 4,
+              "min": 2,
+              "max": 12,
+              "description": "Leg thickness"
+            },
+            {
+              "name": "hole",
+              "value": 4.5,
+              "min": 2,
+              "max": 10,
+              "description": "Screw hole diameter"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "base",
+              "op": "box",
+              "size": [
+                "leg",
+                "width",
+                "thickness"
+              ],
+              "note": "Leg on the shelf"
+            },
+            {
+              "id": "upright",
+              "op": "box",
+              "size": [
+                "thickness",
+                "width",
+                "leg"
+              ],
+              "note": "Leg on the wall"
+            },
+            {
+              "id": "hole_base",
+              "op": "cylinder",
+              "radius": "hole / 2",
+              "height": "thickness + 2"
+            },
+            {
+              "id": "hole_base_at",
+              "op": "translate",
+              "vector": [
+                "leg * 0.6",
+                "width / 2",
+                -1
+              ],
+              "children": [
+                "hole_base"
+              ]
+            },
+            {
+              "id": "hole_wall",
+              "op": "cylinder",
+              "radius": "hole / 2",
+              "height": "thickness + 2"
+            },
+            {
+              "id": "hole_wall_turned",
+              "op": "rotate",
+              "vector": [
+                0,
+                90,
+                0
+              ],
+              "children": [
+                "hole_wall"
+              ]
+            },
+            {
+              "id": "hole_wall_at",
+              "op": "translate",
+              "vector": [
+                -1,
+                "width / 2",
+                "leg * 0.6"
+              ],
+              "children": [
+                "hole_wall_turned"
+              ]
+            },
+            {
+              "id": "body",
+              "op": "union",
+              "children": [
+                "base",
+                "upright"
+              ]
+            },
+            {
+              "id": "bracket",
+              "op": "difference",
+              "children": [
+                "body",
+                "hole_base_at",
+                "hole_wall_at"
+              ]
+            }
+          ],
+          "root": "bracket"
+        },
+        "questions": [
+          "How thick are the screws, in mm?"
+        ],
+        "summary": "An L bracket 30 mm wide with 40 mm legs and a 4.5 mm screw hole in each."
+      }
+    },
+    {
+      "input": {
+        "description": "Give my scanned figurine a flat base so it stands",
+        "measurements": [],
+        "photoFacts": [],
+        "meshes": [
+          {
+            "path": "captures/2026-12-10T1532/model.stl",
+            "sha256": "9f2c1e0d4b7a8c6e5f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e",
+            "sizeMM": [
+              42,
+              38,
+              71
+            ]
+          }
+        ],
+        "printer": {
+          "bedMM": [
+            220,
+            220,
+            250
+          ]
+        }
+      },
+      "output": {
+        "program": {
+          "units": "mm",
+          "parameters": [
+            {
+              "name": "base_cut",
+              "value": 2,
+              "min": 0,
+              "max": 20,
+              "description": "How much to cut off the bottom for a flat base"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "scan",
+              "op": "mesh",
+              "path": "captures/2026-12-10T1532/model.stl",
+              "sha256": "9f2c1e0d4b7a8c6e5f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e",
+              "note": "The scanned figurine"
+            },
+            {
+              "id": "flat_base",
+              "op": "planeCut",
+              "vector": [
+                0,
+                0,
+                -1
+              ],
+              "offset": "-base_cut",
+              "children": [
+                "scan"
+              ],
+              "note": "Removes everything below z = base_cut"
+            },
+            {
+              "id": "on_bed",
+              "op": "translate",
+              "vector": [
+                0,
+                0,
+                "-base_cut"
+              ],
+              "children": [
+                "flat_base"
+              ],
+              "note": "Sets the cut face on the bed"
+            }
+          ],
+          "root": "on_bed"
+        },
+        "questions": [],
+        "summary": "Your scan with the bottom 2 mm cut flat so it stands."
+      }
+    }
+  ]
+}

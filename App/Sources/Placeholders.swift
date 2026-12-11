@@ -26,10 +26,20 @@ struct SearchView: View {
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.guidance) private var guidance
+    @Environment(\.aiServices) private var ai
     var body: some View {
         NavigationStack {
             Form {
                 Section("Printer") { NavigationLink("Printers") { PrinterListView() } }
+                if let ai {
+                    Section {
+                        NavigationLink { AISettingsView(ai: ai) } label: {
+                            LabeledContent("AI", value: ai.choice.title)
+                        }
+                    } footer: {
+                        Text("On device by default. Your own Claude account is opt-in.")
+                    }
+                }
                 if let guidance {
                     @Bindable var guidance = guidance
                     Section {

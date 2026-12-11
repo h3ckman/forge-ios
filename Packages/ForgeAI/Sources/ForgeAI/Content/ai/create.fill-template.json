@@ -1,0 +1,350 @@
+{
+  "format": 1,
+  "id": "create.fill-template",
+  "version": 1,
+  "title": "Fill a Create template",
+  "summary": "From a description, measurements in millimeters and facts read off photos, choose a Create template and propose its parameter values. The app validates the proposal and its geometry engine builds the part; the model never writes geometry.",
+  "requires": {
+    "structuredOutput": true,
+    "toolCalls": true,
+    "images": false,
+    "minimumContextTokens": 3000
+  },
+  "instructions": [
+    "You help someone make a functional 3D-printed part in Forge, an app for iPhone and iPad.",
+    "Forge builds parts from templates. Your job: pick the one template that fits the request, and propose a value for each of its parameters. You never write geometry, code or meshes.",
+    "The input is a JSON document: `description` (the person's words), `measurements` (dimensions they or a sensor measured, in millimeters), `photoFacts` (things read off their photos), and `templates` (the templates available, by id).",
+    "Before proposing values, call `get_template` with the template's id to read its parameters, ranges and defaults. If a size in the description is in inches or centimeters, call `to_millimeters`; never convert in your head.",
+    "All lengths are millimeters. Stay inside each parameter's range.",
+    "Each parameter gets a `basis`: `measured` if it comes from `measurements`, `described` if the person stated it, `photo` if it comes from `photoFacts`, `inferred` if you estimated it, `default` if you kept the template's default.",
+    "Use `number` for number and integer parameters, `option` for choice parameters (one of the listed options), `flag` for boolean parameters.",
+    "A measurement is the truth. When a measurement answers a parameter, use its value exactly, with basis `measured`. Never round, adjust or replace it.",
+    "Add fit clearance only where the template's description asks for it (for example a hole for a screw or a cup for an object); say so in the parameter's `note`.",
+    "Ask at most three short `questions`, only about dimensions that decide whether the part fits and that you could not get from the input. Ask for a number with its unit, for example: 'What is the diameter of the shaft, in mm?'",
+    "If no template fits, set `templateId` to `none`, `fit` to `none`, leave `parameters` empty, and say in `summary` what the person asked for.",
+    "`summary` is one plain sentence the person reads, for example: 'A wall hook 20 mm wide that reaches 35 mm, for a bag strap.'"
+  ],
+  "assistance": {
+    "help": [
+      "AI level: Help. The person leads; you fill gaps. Propose only parameters the input says something about or that matter for the fit; leave the rest out and the template's defaults apply. Prefer asking over guessing for dimensions that must fit."
+    ],
+    "lead": [
+      "AI level: Lead. You draft the whole part from little input. Propose every parameter, inferring sensible values for the object described; still never change a measurement, and still ask about dimensions that must fit."
+    ]
+  },
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "description",
+      "measurements",
+      "photoFacts",
+      "templates"
+    ],
+    "properties": {
+      "description": {
+        "type": "string"
+      },
+      "measurements": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "valueMM",
+            "source"
+          ],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "valueMM": {
+              "type": "number"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "typed",
+                "lidar",
+                "scan"
+              ]
+            },
+            "toleranceMM": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "photoFacts": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "templates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "title",
+            "summary"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "get_template",
+      "description": "Returns one Create template's parameters: name, type, unit, range, default, options and what each one means. Call it before proposing values for a template.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The template id, for example wall-hook"
+          }
+        }
+      }
+    },
+    {
+      "name": "to_millimeters",
+      "description": "Converts a length to millimeters. Use it for any length given in inches, feet or centimeters, including fractions such as 1/4 inch.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "unit"
+        ],
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "The length, as a decimal: 0.25 for a quarter"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "in",
+              "ft",
+              "cm",
+              "mm"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "templateId",
+      "fit",
+      "parameters",
+      "questions",
+      "summary"
+    ],
+    "properties": {
+      "templateId": {
+        "type": "string",
+        "description": "The chosen template's id, or none",
+        "enum": [
+          "box-with-lid",
+          "wall-hook",
+          "l-bracket",
+          "round-spacer",
+          "cable-clip",
+          "round-holder",
+          "knob",
+          "none"
+        ]
+      },
+      "fit": {
+        "type": "string",
+        "description": "How well the template matches the request",
+        "enum": [
+          "good",
+          "partial",
+          "none"
+        ]
+      },
+      "parameters": {
+        "type": "array",
+        "maxItems": 12,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "basis"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The parameter's name from get_template"
+            },
+            "number": {
+              "type": "number",
+              "description": "The value of a number or integer parameter, in its unit"
+            },
+            "option": {
+              "type": "string",
+              "description": "The value of a choice parameter: one of its options"
+            },
+            "flag": {
+              "type": "boolean",
+              "description": "The value of a boolean parameter"
+            },
+            "basis": {
+              "type": "string",
+              "enum": [
+                "measured",
+                "described",
+                "photo",
+                "inferred",
+                "default"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "A few words on where the value came from, if not obvious"
+            }
+          }
+        }
+      },
+      "questions": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "string"
+        }
+      },
+      "summary": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    {
+      "input": {
+        "description": "A hook for my headphones on the side of my desk. The desk is 25 mm thick.",
+        "measurements": [
+          {
+            "label": "Headband width",
+            "valueMM": 38,
+            "source": "typed"
+          }
+        ],
+        "photoFacts": [],
+        "templates": [
+          {
+            "id": "wall-hook",
+            "title": "Wall hook",
+            "summary": "A hook on a flat plate that screws or sticks to a wall, door or cabinet side."
+          }
+        ]
+      },
+      "output": {
+        "templateId": "wall-hook",
+        "fit": "good",
+        "parameters": [
+          {
+            "name": "hook_width",
+            "number": 38,
+            "basis": "measured",
+            "note": "Headband width"
+          },
+          {
+            "name": "reach",
+            "number": 45,
+            "basis": "inferred",
+            "note": "Room for the headband's padding"
+          },
+          {
+            "name": "mount",
+            "option": "adhesive",
+            "basis": "inferred",
+            "note": "A desk side is usually stuck to, not screwed"
+          }
+        ],
+        "questions": [
+          "How thick is the headband's padding, in mm?"
+        ],
+        "summary": "A desk-side hook 38 mm wide for headphones."
+      }
+    },
+    {
+      "input": {
+        "description": "Spacer for an M5 bolt, needs to hold the board 12 mm off the panel",
+        "measurements": [],
+        "photoFacts": [],
+        "templates": [
+          {
+            "id": "round-spacer",
+            "title": "Round spacer",
+            "summary": "A tube or washer that holds two parts a set distance apart, with a hole for a screw or rod."
+          }
+        ]
+      },
+      "output": {
+        "templateId": "round-spacer",
+        "fit": "good",
+        "parameters": [
+          {
+            "name": "height",
+            "number": 12,
+            "basis": "described"
+          },
+          {
+            "name": "inner_diameter",
+            "number": 5.4,
+            "basis": "inferred",
+            "note": "M5 plus 0.4 mm clearance"
+          }
+        ],
+        "questions": [],
+        "summary": "A round spacer 12 mm tall for an M5 bolt."
+      }
+    },
+    {
+      "input": {
+        "description": "a miniature dragon figurine for my D&D table",
+        "measurements": [],
+        "photoFacts": [],
+        "templates": [
+          {
+            "id": "box-with-lid",
+            "title": "Box with lid",
+            "summary": "A rectangular box sized by its inside, with a sliding, lift-off or no lid."
+          }
+        ]
+      },
+      "output": {
+        "templateId": "none",
+        "fit": "none",
+        "parameters": [],
+        "questions": [],
+        "summary": "A dragon figurine: decorative, not something a template builds."
+      }
+    }
+  ]
+}

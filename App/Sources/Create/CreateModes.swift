@@ -49,16 +49,15 @@ extension AIAssistance {
 }
 
 extension AITier {
-    /// The AI this build can offer. The assistant isn't part of the app, so it's none; the
-    /// on-device model's availability decides this once it is (forge D-09, D-45).
+    /// The tier before `AIServices` has checked the device and settings.
     static var available: AITier { .none }
 
     /// What it takes to unlock `assistance` beyond this tier.
     func requirement(for assistance: AIAssistance) -> String? {
         guard assistance > maximumAssistance else { return nil }
         return assistance == .lead
-            ? String(localized: "Needs cloud AI (opt-in, later)")
-            : String(localized: "Needs on-device AI")
+            ? String(localized: "Needs your own Claude account (Settings › AI)")
+            : String(localized: "Needs Apple Intelligence or your own Claude account")
     }
 }
 

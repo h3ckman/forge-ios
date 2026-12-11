@@ -5,6 +5,7 @@ import ForgeUI
 @main
 struct ForgeApp: App {
     @State private var guidance = Guidance(content: .bundled())
+    @State private var ai = AIServices()
 
     init() { Guidance.configureTips() }
 
@@ -13,6 +14,8 @@ struct ForgeApp: App {
             RootView()
                 .measuresWorkspaceLayout()
                 .environment(\.guidance, guidance)
+                .environment(\.aiServices, ai)
+                .task { await ai.refresh() }
                 .forgeTipStyle()
         }
         .commands { WorkspaceCommands() }

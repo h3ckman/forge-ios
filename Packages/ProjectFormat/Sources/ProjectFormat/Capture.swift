@@ -83,17 +83,21 @@ public struct DimensionReading: Codable, Sendable, Hashable, Identifiable {
     /// AI produced or changed this value (an inference, or a sensor reading AI corrected).
     /// Always shown with an "AI" mark (forge D-45).
     public var ai: Bool
+    /// Which AI, for the label: "Apple on device", "Claude" (forge D-45, D-51).
+    public var aiProvider: String?
 
-    public init(id: UUID = UUID(), valueMM: Double, source: DimensionSource, toleranceMM: Double? = nil, taken: Date = .now, ai: Bool = false) {
+    public init(id: UUID = UUID(), valueMM: Double, source: DimensionSource, toleranceMM: Double? = nil, taken: Date = .now, ai: Bool = false,
+                aiProvider: String? = nil) {
         self.id = id
         self.valueMM = valueMM
         self.source = source
         self.toleranceMM = toleranceMM
         self.taken = taken
-        self.ai = ai || source == .aiInferred
+        self.ai = ai || source == .aiInferred || aiProvider != nil
+        self.aiProvider = aiProvider
     }
 
-    private enum CodingKeys: String, CodingKey { case id, valueMM, source, toleranceMM, taken, ai }
+    private enum CodingKeys: String, CodingKey { case id, valueMM, source, toleranceMM, taken, ai, aiProvider }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -104,7 +108,8 @@ public struct DimensionReading: Codable, Sendable, Hashable, Identifiable {
             source: source,
             toleranceMM: try c.decodeIfPresent(Double.self, forKey: .toleranceMM),
             taken: try c.decode(Date.self, forKey: .taken),
-            ai: try c.decodeIfPresent(Bool.self, forKey: .ai) ?? false
+            ai: try c.decodeIfPresent(Bool.self, forKey: .ai) ?? false,
+            aiProvider: try c.decodeIfPresent(String.self, forKey: .aiProvider)
         )
     }
 
