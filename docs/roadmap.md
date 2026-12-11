@@ -26,5 +26,6 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] Create, first version: camera first, mode carousel, AI levels and labels, LiDAR and typed measurements fused into `capture.json` (D-45, [#17](https://github.com/h3ckman/forge-ios/issues/17), PR [#37](https://github.com/h3ckman/forge-ios/pull/37))
 - [ ] Create on real devices: LiDAR tolerances, Object Capture end to end, then reconstruction to STL (D-45)
 - [x] The AI layer: instruction sets as data, `AIProvider`, on device and your own Claude key, evals, template suggestions in Create's Help mode (D-51, [#38](https://github.com/h3ckman/forge-ios/issues/38))
+- [x] Forge's own on-device model: Qwen3.5 2B in llama.cpp, picked on the evals, downloaded on demand, Automatic selection (D-51, [#42](https://github.com/h3ckman/forge-ios/issues/42)); still to do: the two release assets, measurements on a 4 GB iPhone, the Apple-hosted asset pack
 - [ ] Create with AI, the rest: building parts from templates (`DesignKit`), Describe's AI chat, Lead's own flow, photo facts (D-45, D-09)
 - [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))

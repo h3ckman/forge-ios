@@ -7,14 +7,25 @@ Every AI feature is written once as data: system instructions, the tools it may 
 ## Providers
 | Provider | Type | Where requests go | Turned on |
 |---|---|---|---|
-| **Apple on device** | `OnDeviceProvider` (`ForgeAIApple`, Foundation Models) | Nowhere: the model runs on the device (D-24) | The default, when Apple Intelligence is on |
+| **Automatic** (the default) | Apple's model where it's available and the feature's evals don't rule it out, else Forge's own | Nowhere | Settings › AI |
+| **Apple on device** | `OnDeviceProvider` (`ForgeAIApple`, Foundation Models) | Nowhere: the model runs on the device (D-24) | When Apple Intelligence is on |
+| **Forge on-device model** | `LlamaProvider` (`ForgeLocalModel`): Qwen3.5 2B in llama.cpp with Metal, grammar-constrained | Nowhere | After the one-time download in Settings › AI (1.2 GB) |
 | **Claude, with your API key** | `AnthropicProvider` (`ForgeAI`) | Straight from the device to `api.anthropic.com`, billed to the person's Anthropic account. No Forge relay | Settings › AI, after pasting a key |
 | An OpenAI account or a compatible server | `OpenAIProvider` (`ForgeAI`): Chat Completions at any base URL (OpenAI, Azure OpenAI, Ollama, LM Studio, the hub) | That server only | Adapter and evals only; not in Settings yet |
 | Forge's subscription | — | Later (D-38) | — |
 
-The app holds `any AIProvider` (`AIServices.provider`) and asks for `capabilities()` (available or why not, context size, tool calls, structured output, images), never for a type. `AIServices.tier` caps Create's AI control: on device → Help, Claude → Lead, neither ready → Off.
+The app holds `any AIProvider` (`AIServices.provider(for: feature)`) and asks for `capabilities()` (available or why not, context size, tool calls, structured output, images), never for a type. `AIServices.tier` caps Create's AI control: on device → Help, Claude → Lead, neither ready → Off.
 
 **On device:** the output schema becomes a `DynamicGenerationSchema` (guided generation, so the model can only produce the document's shape; properties are generated in schema order, the template before its values), and each instruction-set tool a Foundation Models `Tool` that calls the app's handler. Not available (no Apple Intelligence, model downloading, device not eligible) is reported in Settings and the AI control stays at Off.
+
+**Forge on-device model** (forge D-51, [forge-ios#42](https://github.com/h3ckman/forge-ios/issues/42)): one small, permissively licensed model for devices without Apple Intelligence, picked on the eval sets ([comparison](reports/ai/local-model-comparison.md)). How it runs:
+- **Runtime:** llama.cpp b13146 (MIT, [`third_party/llama.cpp`](../third_party/llama.cpp/README.md)) as an XCFramework built with llama.cpp's own script (iOS, Simulator, macOS) on Forge's GitHub release; `LlamaRuntime` is an actor on its own serial queue (never the main thread), one request at a time, streaming text as it's sampled, checking cancellation between tokens and batches. The context stays loaded between calls and only the new part of a prompt is decoded: models with an attention cache drop their tail, recurrent and hybrid ones (Qwen3.5 is hybrid) restore a checkpoint taken after the system message.
+- **Grammar, not trust:** every reply is sampled under a GBNF grammar built from the instruction set's schemas (`GBNF`, `ConstrainedToolLoop` in portable `ForgeAI`, so Android can run the same file the same way): a tool call whose input fits that tool's schema, or the answer document. No provider-specific tool-call format.
+- **Prescriptive for small models** (`AIGuidance`, D-51): a feature can make the app sequence the steps and narrow each reply. For `create.fill-template`: read a template first (its id chosen from the list), then answer for that template only, questions first, then each of its parameters in order with the right kind of value in range (`default` for untouched ones, which the app drops); lengths in inches, feet or centimetres are converted by plain parsing (`Lengths`) before the model reads the description; a `fit: none` answer becomes no template. Cloud providers ignore the guidance.
+- **Delivery** (`LocalModelStore`): never in the app binary. An Apple-hosted Background Assets pack when the build declares one (`BAHasManagedAssetPacks`), otherwise Forge's own GitHub release (`forge-model-1`, no third-party host, D-24): resumable (resume data kept next to the file), Low Data Mode respected, cellular only when the person allows it, held in Low Power Mode unless they tap *Download now*, SHA-256 checked before first use, kept in Application Support out of backups. Settings › AI shows name, size, progress, delete.
+- **Memory** (`MemoryBudget`, `LocalModelHost`): before loading, `os_proc_available_memory` must cover the model's footprint plus 300 MB; devices under 3.5 GB of RAM (3 GB iPhones) get a plain "not enough memory" instead of a download button. The model unloads under memory pressure and while a slice runs (the workspace posts `forgeSlicingWillStart`/`DidEnd`) and loads again on the next request. The increased-memory-limit entitlement isn't used: the measured footprint (about 440 MB above the app's, with the weights mapped from the file) doesn't need it.
+- **Labels** name the model: "Suggested by AI: Forge on-device model (Qwen3.5 2B). Nothing left this device." Settings › About › Licenses carries llama.cpp's MIT licence and the model's Apache-2.0.
+- **Simulator:** it builds, and the provider says it runs on iPhone, iPad and Mac only.
 
 **Claude:** the Messages API with JSON outputs (`output_config.format`), the tools as strict client tools, a tool loop of at most six rounds, the system prompt cached, effort `medium`, and server-side refusal fallback (`fallbacks: "default"`). Default model `claude-opus-5-5`. Requests leave the device only after the person chooses Claude and adds a key; Settings says so in plain words, and every result's AI label names Claude and says it was sent. **OpenAI-compatible:** `response_format` with a strict `json_schema` and strict function tools. Strict mode wants every property in `required`, so `JSONSchema.forStrictMode` sends optional ones as nullable and `removingNulls` strips them from the answer before the app's check. `max_completion_tokens` for OpenAI itself, `max_tokens` for compatible servers; no key needed for a local server. Gemini would be one more adapter. Instruction files stay provider-neutral: optional `providerNotes` add a line or two for one provider family.
 
@@ -54,9 +65,18 @@ cd Packages/ForgeAI && ANTHROPIC_API_KEY=… swift run forge-ai-eval --provider 
 cd Packages/ForgeAI && swift run forge-ai-eval --provider on-device --out ../../docs/reports/ai
 ```
 
+Forge's model, on a Mac with the model file (Metal; outside Claude's sandbox):
+
+```bash
+cd Packages/ForgeLocalModel && swift run -c release forge-local-eval --forge-model <path>/Qwen3.5-2B-Q4_K_M.gguf --out ../../docs/reports/ai
+```
+
+`--model-file <gguf> --name <name>` (with `--assistant-prefix`/`--system-suffix`) runs any other GGUF the same way; the report adds load time, memory and tokens per second. `ForgeLocalModel`'s own tests (CI, macOS) use a stub runtime and a fake download source.
+
 Add `--feature create.csg-program` for the second set, and `--provider openai --model <id>` (with `OPENAI_API_KEY`, or `--base-url` for a local server) for the OpenAI adapter. The Claude run makes paid requests on the key owner's account (ten cases, one to three requests each). The on-device run needs a Mac on macOS 27 with Apple Intelligence on.
 
 ## Not yet
+- Forge's model measured on a 4 GB iPhone (footprint, speed, battery); the Apple-hosted asset pack set up in App Store Connect; Apple's model's own eval run, which Automatic would then use per feature.
 - The Manifold kernel for CSG programs and templates (`DesignKit`): meshes, watertight and printability checks; keeping the chosen template or program in the project.
 - `create.csg-program` in Create's UI (Lead with Claude), and Create's manual edit tools writing CSG steps.
 - OpenAI-compatible accounts and servers in Settings › AI.
