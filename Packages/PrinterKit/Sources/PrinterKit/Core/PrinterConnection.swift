@@ -66,13 +66,16 @@ public struct PrinterIdentity: Sendable, Equatable {
     public var host: String?
     /// The host's network name, if it reports one.
     public var hostname: String?
+    /// The printable volume the firmware is configured for, where it reports one.
+    public var buildVolume: BuildVolume?
 
-    public init(connector: ConnectorID, printerModel: String? = nil, firmware: String? = nil, host: String? = nil, hostname: String? = nil) {
+    public init(connector: ConnectorID, printerModel: String? = nil, firmware: String? = nil, host: String? = nil, hostname: String? = nil, buildVolume: BuildVolume? = nil) {
         self.connector = connector
         self.printerModel = printerModel
         self.firmware = firmware
         self.host = host
         self.hostname = hostname
+        self.buildVolume = buildVolume
     }
 }
 
