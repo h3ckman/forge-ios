@@ -30,6 +30,7 @@ struct CreateView: View {
     @State private var firstPoint: DepthPoint?
     @State private var measuringNote: LocalizedStringKey?
     @State private var entry: DimensionEntry?
+    @State private var localModelPrompt: LocalModelOffer?
     @State private var objectCapture: ObjectCaptureFolders?
     @State private var scanModel: ScanModelSession?
     @State private var showsPhotoPicker = false
@@ -94,6 +95,7 @@ struct CreateView: View {
             }, onRetry: suggestTemplate)
             .presentationDetents([.medium, .large])
         }
+        .localModelPrompt($localModelPrompt, ai: ai, onContinue: suggestWithCurrentModel)
         .onChange(of: ai?.tier, initial: true) { _, tier in
             if let tier { session.tier = tier }
         }
@@ -247,7 +249,7 @@ struct CreateView: View {
 
     /// Help or Lead, a model ready, and something to go on.
     private var canSuggest: Bool {
-        session.aiAssistance >= .help && ai?.provider != nil && ai?.fillTemplate != nil && !session.description.isEmpty
+        session.aiAssistance >= .help && (ai?.provider != nil || ai?.localModelOffer != nil) && ai?.fillTemplate != nil && !session.description.isEmpty
     }
 
     private var suggestAction: (() -> Void)? {
@@ -256,6 +258,16 @@ struct CreateView: View {
     }
 
     private func suggestTemplate() {
+        // First AI use without Forge's model: offer it, unless Apple's model can answer and
+        // the offer was already turned down.
+        if let offer = ai?.localModelOffer, !(ai?.provider != nil && ai?.declinedLocalModel == true) {
+            localModelPrompt = offer
+            return
+        }
+        suggestWithCurrentModel()
+    }
+
+    private func suggestWithCurrentModel() {
         guard let provider = ai?.provider, let feature = ai?.fillTemplate else { return }
         assistant.suggest(for: session, provider: provider, feature: feature)
         showsSuggestion = true

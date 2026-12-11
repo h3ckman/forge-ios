@@ -1,0 +1,377 @@
+{
+  "cases" : [
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "lid not proposed"
+      ],
+      "id" : "box-measured-inside",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "inner_width",
+            "number" : 60
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_depth",
+            "number" : 40
+          },
+          {
+            "basis" : "measured",
+            "name" : "inner_height",
+            "number" : 25
+          }
+        ],
+        "questions" : [
+          "What is the wall thickness you want, in mm?",
+          "Do you want a sliding lid, a lift-off lid, or no lid at all?"
+        ],
+        "summary" : "A box with a sliding lid, 60 mm wide by 40 mm deep by 25 mm high.",
+        "templateId" : "box-with-lid"
+      },
+      "passed" : false,
+      "seconds" : 10.051797032356262,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "spacer-m5-described",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "inferred",
+            "name" : "outer_diameter",
+            "number" : 12
+          },
+          {
+            "basis" : "inferred",
+            "name" : "inner_diameter",
+            "number" : 5.4
+          },
+          {
+            "basis" : "described",
+            "name" : "height",
+            "number" : 12
+          }
+        ],
+        "questions" : [
+          "What is the diameter of the M5 bolt, in mm?"
+        ],
+        "summary" : "A round spacer 12 mm tall for an M5 bolt.",
+        "templateId" : "round-spacer"
+      },
+      "passed" : true,
+      "seconds" : 5.898758053779602,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+        "template none, expected knob"
+      ],
+      "id" : "knob-asks-shaft",
+      "output" : {
+        "fit" : "none",
+        "parameters" : [
+
+        ],
+        "questions" : [
+          "What is the diameter of the stove's shaft, in mm?",
+          "What is the height of the knob, in mm?"
+        ],
+        "summary" : "A replacement stove knob with default dimensions.",
+        "templateId" : "none"
+      },
+      "passed" : false,
+      "seconds" : 7.8762630224227905,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "knob-measured-shaft",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "shaft_diameter",
+            "number" : 6
+          },
+          {
+            "basis" : "inferred",
+            "name" : "shaft_shape",
+            "option" : "d-shaft"
+          },
+          {
+            "basis" : "inferred",
+            "name" : "knob_diameter",
+            "number" : 10
+          }
+        ],
+        "questions" : [
+          "What is the outside diameter of the knob, in mm?",
+          "What is the shaft depth (how far the shaft goes into the knob), in mm?"
+        ],
+        "summary" : "A replacement knob for a guitar amp potentiometer with a 6 mm shaft.",
+        "templateId" : "knob"
+      },
+      "passed" : true,
+      "seconds" : 8.584756016731262,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "hook-inches",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "described",
+            "name" : "hook_width",
+            "number" : 25.4
+          },
+          {
+            "basis" : "inferred",
+            "name" : "mount",
+            "option" : "screws"
+          }
+        ],
+        "questions" : [
+          "What is the width of the coat strap or loop, in mm?",
+          "How thick is the door, in mm?"
+        ],
+        "summary" : "A coat hook 25.4 mm wide that screws to a door.",
+        "templateId" : "wall-hook"
+      },
+      "passed" : true,
+      "seconds" : 8.739225029945374,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "cable-clip-lidar",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "cable_diameter",
+            "number" : 4.2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "cable_count",
+            "number" : 2
+          },
+          {
+            "basis" : "inferred",
+            "name" : "mount",
+            "option" : "adhesive"
+          }
+        ],
+        "questions" : [
+          "How wide should the base be, in mm?",
+          "How many cables side by side?",
+          "How should it attach (adhesive or screw)?"
+        ],
+        "summary" : "A cable clip for two 4.2 mm cables.",
+        "templateId" : "cable-clip"
+      },
+      "passed" : true,
+      "seconds" : 7.175643086433411,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "holder-photo-fact",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "photo",
+            "name" : "inner_diameter",
+            "number" : 75.4
+          },
+          {
+            "basis" : "inferred",
+            "name" : "mount",
+            "option" : "screws"
+          }
+        ],
+        "questions" : [
+          "What is the depth of the spray bottle, in mm?",
+          "What is the wall thickness you want for the holder, in mm?"
+        ],
+        "summary" : "A spray bottle holder 75.4 mm wide that screws under a cabinet.",
+        "templateId" : "round-holder"
+      },
+      "passed" : true,
+      "seconds" : 7.708403944969177,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "shelf-bracket",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "measured",
+            "name" : "width",
+            "number" : 120
+          },
+          {
+            "basis" : "measured",
+            "name" : "leg_a",
+            "number" : 120
+          },
+          {
+            "basis" : "measured",
+            "name" : "leg_b",
+            "number" : 120
+          },
+          {
+            "basis" : "described",
+            "name" : "holes_per_leg",
+            "number" : 3
+          }
+        ],
+        "questions" : [
+          "What is the desired width of the bracket legs, in mm?",
+          "What is the desired length of the first leg, in mm?",
+          "What is the desired length of the second leg, in mm?"
+        ],
+        "summary" : "An L bracket 120 mm wide with 3 screw holes per leg.",
+        "templateId" : "l-bracket"
+      },
+      "passed" : true,
+      "seconds" : 10.143103003501892,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "drill-bit-holder",
+      "output" : {
+        "fit" : "good",
+        "parameters" : [
+          {
+            "basis" : "inferred",
+            "name" : "inner_diameter",
+            "number" : 6.5
+          },
+          {
+            "basis" : "inferred",
+            "name" : "depth",
+            "number" : 25
+          }
+        ],
+        "questions" : [
+          "What is the outer diameter of the hex bit, in mm?",
+          "How deep should the holder be, in mm?"
+        ],
+        "summary" : "A round holder for 1\/4-inch hex bits.",
+        "templateId" : "round-holder"
+      },
+      "passed" : true,
+      "seconds" : 7.9073309898376465,
+      "toolCalls" : [
+        "get_template"
+      ]
+    },
+    {
+      "adjustments" : [
+
+      ],
+      "failures" : [
+
+      ],
+      "id" : "figurine-no-template",
+      "output" : {
+        "fit" : "none",
+        "parameters" : [
+
+        ],
+        "questions" : [
+          "What is the approximate length, width, and height of the dragon figurine in mm?",
+          "Does the dragon need to sit inside a box, or is it just a standalone piece?",
+          "What style of lid would you prefer if it needs to be stored in a box?"
+        ],
+        "summary" : "A miniature dragon figurine for a D&D table.",
+        "templateId" : "none"
+      },
+      "passed" : true,
+      "seconds" : 8.661186933517456,
+      "toolCalls" : [
+        "get_template"
+      ]
+    }
+  ],
+  "date" : "2026-12-11T04:50:14Z",
+  "feature" : "create.fill-template",
+  "instructionSetVersion" : 1,
+  "provider" : {
+    "id" : "forge.on-device",
+    "leavesDevice" : false,
+    "model" : "Qwen3.5 4B",
+    "name" : "Forge on-device model"
+  }
+}

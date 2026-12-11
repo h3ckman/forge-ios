@@ -91,12 +91,17 @@ public struct AIRequest: Sendable {
     /// The AI level (`help`, `lead`), which adds its lines to the instructions.
     public var assistance: String?
     public var tools: AIToolbox
+    /// How a feature steers providers that sample under a grammar (small on-device models);
+    /// others ignore it.
+    public var guidance: AIGuidance?
 
-    public init(instructionSet: InstructionSet, input: JSONValue, assistance: String? = nil, tools: AIToolbox = AIToolbox()) {
+    public init(instructionSet: InstructionSet, input: JSONValue, assistance: String? = nil, tools: AIToolbox = AIToolbox(),
+                guidance: AIGuidance? = nil) {
         self.instructionSet = instructionSet
         self.input = input
         self.assistance = assistance
         self.tools = tools
+        self.guidance = guidance
     }
 
     public var systemPrompt: String { instructionSet.systemPrompt(assistance: assistance) }
@@ -127,6 +132,35 @@ public struct AIRequest: Sendable {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let value = try? JSONValue.parse(trimmed) else { throw AIError.invalidOutput(["$: not JSON"]) }
         return try checkedOutput(value)
+    }
+}
+
+/// The prescriptive version of a feature for small models (forge D-51): the app sequences
+/// the steps and narrows each reply's schema with what it already knows, so a grammar-
+/// constrained model chooses from lists instead of inventing names. Every narrowed schema
+/// must accept only documents the instruction set's own schema accepts.
+public struct AIGuidance: Sendable {
+    /// A tool the model calls before it may answer (`get_template` before proposing values).
+    public var firstTool: String?
+    /// A narrower input schema for a tool, given the calls so far; `nil` keeps the tool's own.
+    public var toolInput: (@Sendable (_ tool: String, _ calls: [AIToolCall]) -> JSONValue?)?
+    /// A narrower output schema, given the calls so far; `nil` keeps the set's own.
+    public var output: (@Sendable (_ calls: [AIToolCall]) -> JSONValue?)?
+
+    /// Turns an answer in the narrowed form back into the feature's own document, before
+    /// the app checks it against the instruction set's schema.
+    public var finish: (@Sendable (JSONValue) -> JSONValue)?
+    /// The input as the model reads it, after the app's own parsing (units converted).
+    public var prepareInput: (@Sendable (JSONValue) -> JSONValue)?
+
+    public init(firstTool: String? = nil, toolInput: (@Sendable (String, [AIToolCall]) -> JSONValue?)? = nil,
+                output: (@Sendable ([AIToolCall]) -> JSONValue?)? = nil, finish: (@Sendable (JSONValue) -> JSONValue)? = nil,
+                prepareInput: (@Sendable (JSONValue) -> JSONValue)? = nil) {
+        self.prepareInput = prepareInput
+        self.firstTool = firstTool
+        self.toolInput = toolInput
+        self.output = output
+        self.finish = finish
     }
 }
 

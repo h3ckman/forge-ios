@@ -304,7 +304,102 @@ public struct FillTemplateFeature: Sendable {
     }
 
     public func request(_ input: JSONValue, assistance: String = "help") -> AIRequest {
-        AIRequest(instructionSet: instructionSet, input: input, assistance: assistance, tools: tools)
+        AIRequest(instructionSet: instructionSet, input: input, assistance: assistance, tools: tools, guidance: guidance)
+    }
+
+    /// The prescriptive version for small models (forge D-51): read a template first, choosing
+    /// its id from the list, then answer for that template (or none) going through each of its
+    /// parameters in order, with the right kind of value inside its range and basis `default`
+    /// for the ones the input says nothing about. The app then drops those (the template's
+    /// defaults apply) and turns a `fit: none` answer into no template.
+    public var guidance: AIGuidance {
+        let catalog = catalog, output = instructionSet.output
+        return AIGuidance(
+            firstTool: "get_template",
+            toolInput: { tool, _ in
+                guard tool == "get_template" else { return nil }
+                return .object([
+                    "type": .string("object"),
+                    "additionalProperties": .bool(false),
+                    "required": .array([.string("id")]),
+                    "properties": .object(["id": .object(["type": .string("string"), "enum": .array(catalog.templates.map { .string($0.id) })])]),
+                ])
+            },
+            output: { calls in
+                let read = calls.last { $0.name == "get_template" && !$0.isError }
+                guard let id = read?.input["id"]?.stringValue, let template = catalog[id] else { return nil }
+                return Self.outputSchema(output, for: template)
+            },
+            finish: Self.finish,
+            prepareInput: { input in
+                guard case .object(var o) = input, let text = o["description"]?.stringValue else { return input }
+                o["description"] = .string(Lengths.annotatingMillimeters(in: text))
+                return .object(o)
+            }
+        )
+    }
+
+    @Sendable static func finish(_ answer: JSONValue) -> JSONValue {
+        guard case .object(var o) = answer else { return answer }
+        if o["fit"]?.stringValue == "none" {
+            o["templateId"] = .string("none")
+            o["parameters"] = .array([])
+        } else if let parameters = o["parameters"]?.arrayValue {
+            o["parameters"] = .array(parameters.filter { $0["basis"]?.stringValue != "default" })
+        }
+        return .object(o)
+    }
+
+    /// `output` narrowed to one template: its id or `none`, questions first, then one entry per parameter, in
+    /// the template's order (`prefixItems`, which the grammar follows), each naming that
+    /// parameter with a value of its kind. `items` says the same for the schema check.
+    static func outputSchema(_ output: JSONValue, for template: CreateTemplate) -> JSONValue {
+        guard case .object(var schema) = output, case .object(var properties)? = schema["properties"] else { return output }
+        let basis = output["properties"]?["parameters"]?["items"]?["properties"]?["basis"] ?? .object(["type": .string("string")])
+        if case .object(var id)? = properties["templateId"] {
+            id["enum"] = .array([.string(template.id), .string("none")])
+            properties["templateId"] = .object(id)
+        }
+        let entries: [JSONValue] = template.parameters.map { parameter in
+            var value = JSONObject()
+            let key: String
+            switch parameter.kind {
+            case .number, .integer:
+                key = "number"
+                value["type"] = .string(parameter.kind == .integer ? "integer" : "number")
+                if let min = parameter.min { value["minimum"] = .number(min) }
+                if let max = parameter.max { value["maximum"] = .number(max) }
+            case .choice:
+                key = "option"
+                value["type"] = .string("string")
+                value["enum"] = .array(parameter.options.map(JSONValue.string))
+            case .boolean:
+                key = "flag"
+                value["type"] = .string("boolean")
+            }
+            return .object([
+                "type": .string("object"),
+                "additionalProperties": .bool(false),
+                "required": .array([.string("name"), .string(key), .string("basis")]),
+                "properties": .object(JSONObject([
+                    ("name", .object(["const": .string(parameter.name)])),
+                    (key, .object(value)),
+                    ("basis", basis),
+                ])),
+            ])
+        }
+        if case .object(var parameters)? = properties["parameters"] {
+            parameters["items"] = .object(["anyOf": .array(entries)])
+            parameters["prefixItems"] = .array(entries)
+            parameters["minItems"] = .number(Double(entries.count))
+            parameters["maxItems"] = .number(Double(entries.count))
+            properties["parameters"] = .object(parameters)
+        }
+        // Questions before values: what's unknown is decided before anything is guessed.
+        let order = ["templateId", "fit", "questions", "parameters"]
+        let ordered = order.compactMap { key in properties[key].map { (key, $0) } } + properties.filter { !order.contains($0.key) }.map { ($0.key, $0.value) }
+        schema["properties"] = .object(JSONObject(ordered))
+        return .object(schema)
     }
 
     /// The proposal and the template it fills, as the app will use them; `nil` when no
