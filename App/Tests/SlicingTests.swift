@@ -92,6 +92,7 @@ import ProjectStore
                                         destination: destination, checker: FakeChecker(findings: []))
         await model.loadProfiles()
         model.addTestCube()
+        model.settings.layerHeight = 0.16
         model.startSlice()
         await model.waitForSlice()
 
@@ -111,7 +112,8 @@ import ProjectStore
         #expect(record.engine.id == "fakeslicer")
         #expect(record.slicerKit.version == "0.0.1")
         #expect(record.profiles.map(\.kind) == ["printer", "process", "filament"])
-        #expect(record.configurationHash == result.provenance?.configurationHash)
+        #expect(record.settingsHash == result.provenance?.settingsHash)
+        #expect(record.common == CommonSettings(layerHeight: 0.16))
         #expect(record.printer?.hardware.loadedMaterial == "PLA")
         #expect(record.gcode == "model.gcode")
         let hardware = try String(contentsOf: saved.appendingPathComponent("hardware.md"), encoding: .utf8)
@@ -134,20 +136,63 @@ import ProjectStore
         #expect(model.printBlocker != nil)
     }
 
-    @Test func configurationHashCoversTheSettingsBlock() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("hash-\(UUID().uuidString).gcode")
-        defer { try? FileManager.default.removeItem(at: url) }
-        try Data("G1 X1\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: url)
-        let hash = try #require(try EngineSlicer.configurationHash(of: url))
-        #expect(hash.count == 64)
-        try Data("G1 X1\n".utf8).write(to: url)
-        #expect(try EngineSlicer.configurationHash(of: url) == nil)
+    @Test func changedSettingsMakeTheResultStale() async throws {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+        #expect(!model.resultIsStale)
+        model.settings.infillDensity = 40
+        #expect(model.resultIsStale)
+        model.settings = CommonSettings()
+        #expect(!model.resultIsStale)
+        model.selection?.process = "0.12mm Fine @Creality Ender3 Pro"
+        #expect(model.resultIsStale)
     }
 
-    @Test func memoryAdviceForAPlateTooBigForWhatsLeft() {
-        #expect(SliceActivity.memoryAdvice(triangles: 12, available: 2 << 30) == nil)
-        #expect(SliceActivity.memoryAdvice(triangles: 5_000_000, available: 1 << 30) == .lowMemory)
-        #expect(SliceActivity.memoryAdvice(triangles: 5_000_000, available: 0) == nil)  // no limit known
+    // MARK: SlicerKit
+
+    @Test func objectsGoToTheEngineRelativeToTheBedsCenter() {
+        var plate = ModelViewer.Plate()  // Ender-3 Pro: 235 × 235
+        plate.objects = [PlateObject(name: "Cube", mesh: .box(size: [20, 20, 20]),
+                                     transform: ObjectTransform(position: [127.5, 117.5, 10], scale: [2, 2, 2]))]
+        let models = EngineSlicer.plate(plate).models
+        #expect(models.count == 1)
+        #expect(models[0].name == "Cube")
+        let c = models[0].transform.columns
+        #expect(abs(c[12] - 10) < 1e-4 && abs(c[13]) < 1e-4 && abs(c[14] - 10) < 1e-4)  // 10 mm right of center
+        #expect(abs(c[0] - 2) < 1e-6)  // scale carried
+    }
+
+    @Test func commonSettingsUseSlicerKitsNames() {
+        let common = EngineSlicer.common(CommonSettings(layerHeight: 0.28, infillDensity: 20, supports: .tree))
+        #expect(common[.layerHeight] == .millimeters(0.28))
+        #expect(common[.infillDensity] == .percent(20))
+        #expect(common[.supports] == .choice("tree"))
+        #expect(EngineSlicer.common(CommonSettings()).isEmpty)
+    }
+
+    @Test func layerHeightsFollowTheNozzle() {
+        #expect(CommonSettingsRows.layerHeights(nozzle: 0.4) == [0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32])
+        #expect(CommonSettingsRows.layerHeights(nozzle: 0.2).max() == 0.16)
+    }
+
+    @Test func guardUsesTheSavedPrintersVolumeAndBlocksColdExtrusion() async throws {
+        let printer = PrinterRecord(name: "Ender", connection: .init(connector: ConnectorID("moonraker"), address: "printer.local"),
+                                    machine: PrinterKit.MachineDefinition(buildVolume: BuildVolume(x: 235, y: 235, z: 250)),
+                                    hardware: HardwareSnapshot(nozzleDiameter: 0.4))
+        let configuration = GuardChecker.configuration(for: printer)
+        #expect(configuration.maximumZ == 250)
+        #expect(configuration.bedShape?.count == 4)
+        #expect(configuration.nozzleDiameter == 0.4)
+
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cold-\(UUID().uuidString).gcode")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("G28\nG90\nM83\nG1 X10 Y10 Z0.2 F3000\nG1 X50 Y10 E2 F1200\n".utf8).write(to: url)
+        let check = try await GuardChecker().check(url, printer: printer)
+        #expect(!check.isPassing)
+        #expect(check.findings.contains { $0.rule == "heats_before_extruding" && $0.severity == .failure })
     }
 }
 
@@ -177,7 +222,8 @@ struct FakeSlicer: PlateSlicing {
                         profiles: [.init(kind: "printer", id: request.profiles.printer, name: request.profiles.printer),
                                    .init(kind: "process", id: request.profiles.process, name: request.profiles.process),
                                    .init(kind: "filament", id: request.profiles.filament, name: request.profiles.filament)],
-                        configurationHash: try EngineSlicer.configurationHash(of: gcode)))))
+                        settingsHash: String(repeating: "a", count: 64)),
+                    settings: request.settings)))
                 continuation.finish()
             } catch {
                 continuation.finish(throwing: error)

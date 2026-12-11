@@ -14,8 +14,11 @@ struct SliceRecord: Codable, Equatable {
     var engine: Engine
     var slicerKit: SlicerKitInfo
     var profiles: [SliceProvenance.Profile]
-    /// SHA-256 of the resolved configuration the engine wrote into the G-code.
-    var configurationHash: String?
+    /// SHA-256 of the resolved configuration the engine sliced with (SlicerKit's
+    /// `GCodeFile.settingsHash`).
+    var settingsHash: String?
+    /// SlicerKit common settings changed on top of the profiles.
+    var common: CommonSettings
     var estimate: Estimate
     var warnings: [String]
     var printer: Printer?
@@ -54,7 +57,8 @@ struct SliceRecord: Codable, Equatable {
                         license: p.engineLicense)
         slicerKit = SlicerKitInfo(version: p.kitVersion)
         profiles = p.profiles
-        configurationHash = p.configurationHash
+        settingsHash = p.settingsHash
+        common = result.settings
         estimate = Estimate(durationSeconds: result.duration, filamentGrams: result.filamentGrams,
                             filamentMeters: result.filamentMeters, layers: result.layers)
         warnings = result.warnings

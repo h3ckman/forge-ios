@@ -1,11 +1,14 @@
 {
-  "configurationHash": "5d41402abc4b2a76b9719d911017c592ae0b2ec43e2a0d8e4e2c6c2b9c1c7a10",
+  "common": {
+    "layer_height": 0.16,
+    "supports": "tree"
+  },
   "created": "2026-12-11T15:30:00Z",
   "engine": {
     "id": "orcaslicer",
     "license": "AGPL-3.0-only",
     "name": "OrcaSlicer",
-    "revision": 1,
+    "revision": 2,
     "version": "2.5.3"
   },
   "estimate": {
@@ -43,6 +46,7 @@
       "name": "Generic PLA @System"
     }
   ],
+  "settingsHash": "5d41402abc4b2a76b9719d911017c592ae0b2ec43e2a0d8e4e2c6c2b9c1c7a10",
   "slicerKit": {
     "version": "0.1.0-dev"
   },

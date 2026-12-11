@@ -1107,7 +1107,7 @@
 			repositoryURL = "https://github.com/h3ckman/SlicerKit";
 			requirement = {
 				kind = exactVersion;
-				version = 0.0.1;
+				version = 0.0.2;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
