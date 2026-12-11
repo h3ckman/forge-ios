@@ -27,6 +27,11 @@ The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a mode
 
 This app depends on tagged releases of SlicerKit through Swift Package Manager; for work on both at once, clone them side by side and open `Forge-dev.xcworkspace`. Packages another app needs later (Android) move out then; `PrinterKit` becomes its own library once its API settles (decision D-35 in `forge/docs/decisions/`).
 
+## Build and run
+1. Clone this repo and [SlicerKit](https://github.com/h3ckman/SlicerKit) side by side. Until SlicerKit publishes its first release, the app builds against the `../SlicerKit` checkout ([#6](https://github.com/h3ckman/forge-ios/pull/6) moves it to a published version).
+2. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID. Simulator builds work without it.
+3. Open `Forge.xcodeproj` (or `Forge-dev.xcworkspace` to work on Forge and SlicerKit together) and run the **Forge** scheme.
+
 ## Requirements (planned)
 - Xcode 27, iOS 27; iPhone and iPad designed together
 - Full features on A17 Pro / M1 and later

@@ -48,8 +48,10 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **Units/axes:** millimeters and Z-up internally. Object Capture/USD output is Y-up in meters; convert (×1000, rotate −90° about X) before writing STL.
 
 ## Commands
-- Generate the Xcode project (XcodeGen, `brew install xcodegen`): `scripts/generate.sh` (writes the gitignored `Forge.xcodeproj` from `project.yml`). Signing: copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig`.
+- Open and run: `Forge.xcodeproj` is committed and opens straight from a clone, with `../SlicerKit` beside it until the app pins a published SlicerKit (h3ckman/forge-ios#6) (or `Forge-dev.xcworkspace` with `../forge` and `../SlicerKit` beside this repo). Signing: copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` (gitignored; simulator builds work without it).
+- The project uses synchronized folders: `App/Sources` belongs to the `Forge` target and `App/Tests` to `ForgeTests`, so adding, moving or deleting files there never edits `project.pbxproj`. Edit the project file only for targets, build settings, packages and schemes; shared settings go in `Config/Base.xcconfig`.
 - Build for the simulator: `xcodebuild -project Forge.xcodeproj -scheme Forge -destination 'generic/platform=iOS Simulator' build`
+- App tests: `xcodebuild test -project Forge.xcodeproj -scheme Forge -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max'` (or ⌘U); the snapshot references are recorded on that device, so others fail them. The simulator can't start inside Claude's sandbox; run tests in a terminal tab.
 - Package tests (also on Linux for the portable ones): `swift test --disable-sandbox` in `Packages/<Name>` (`--disable-sandbox` only because Claude's sandbox blocks SwiftPM's own)
 - Run and look at the app: the iOS Simulator tools (they run outside Claude's sandbox).
 - **Inside Claude's sandbox only:** add `-IDEPackageSupportDisableManifestSandbox=YES -IDEPackageSupportDisablePluginExecutionSandbox=YES 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' CODE_SIGNING_ALLOWED=NO -derivedDataPath $TMPDIR/dd` to `xcodebuild` (SwiftPM and SwiftUI's macros otherwise try to start their own sandboxes, which can't nest). Not needed in a normal terminal or CI.

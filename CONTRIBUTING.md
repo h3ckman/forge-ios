@@ -11,7 +11,9 @@ Thanks for looking. Forge is early, personal, open-source work, and help is welc
 ## How the code is organised
 Read [`CLAUDE.md`](CLAUDE.md) (it's the short guide for people too), [`docs/ios-app.md`](docs/ios-app.md) and [`Packages/README.md`](Packages/README.md). The plan for every Forge repo, including the decisions (`D-nn`), lives in [h3ckman/forge](https://github.com/h3ckman/forge/tree/main/docs). Slicing changes belong in [SlicerKit](https://github.com/h3ckman/SlicerKit), not here.
 
-Before you open a pull request: `scripts/test.sh` passes, the portable packages' `swift test` passes, new screens have previews at every layout class (iPhone and iPad), user-facing text is in the String Catalog, and every new source file starts with its SPDX line.
+To build: clone this repo and SlicerKit side by side, copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID (simulator builds work without it), open `Forge.xcodeproj`, and run. Files you add under `App/Sources` or `App/Tests` join their target on their own.
+
+Before you open a pull request: the `Forge` scheme's tests pass (⌘U), the portable packages' `swift test` passes, new screens have previews at every layout class (iPhone and iPad), user-facing text is in the String Catalog, and every new source file starts with its SPDX line.
 
 ## Licence and the CLA
 This repo is **AGPL-3.0-only**; the packages with their own `LICENSE` (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`) are **MPL-2.0** and must never contain AGPL-derived code (forge D-23). Check the licence of any dependency, snippet, asset, or model before adding it.
