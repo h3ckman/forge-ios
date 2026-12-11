@@ -4,15 +4,14 @@ import Foundation
 import os
 
 /// Keeps a long slice (or a scan's reconstruction, `Kind.scan`) going when the person leaves
-/// the app, and watches memory while it runs (forge-ios CLAUDE.md "Slicing", SlicerKit
-/// docs/on-device.md).
+/// the app (forge-ios CLAUDE.md "Slicing", SlicerKit docs/on-device.md).
 ///
-/// - **Background:** each slice asks for a `BGContinuedProcessingTask`, which shows its
+/// - **Background:** each run asks for a `BGContinuedProcessingTask`, which shows its
 ///   progress in the system UI and lets the person stop it there. If the system won't run
-///   one now, the slice simply carries on in the foreground.
-/// - **Memory:** before slicing, a plate that clearly won't fit in the memory left gets
-///   advice instead of a crash; while slicing, a critical memory-pressure event cancels the
-///   slice so iOS doesn't end the app.
+///   one now, the work simply carries on in the foreground.
+/// - **Memory:** a slice checks `SlicingSession.estimate()` first and SlicerKit cancels it on
+///   critical memory pressure; for a scan, a critical memory-pressure event here cancels
+///   the reconstruction so iOS doesn't end the app.
 @MainActor
 final class SliceActivity {
     /// What the system asked for while slicing.
@@ -53,7 +52,9 @@ final class SliceActivity {
         guard isEnabled else { return }
         self.onInterruption = onInterruption
         fraction = 0
-        watchMemory()
+        // SlicerKit watches memory during a slice itself (and cancels with advice); a scan's
+        // reconstruction has no such guard.
+        if kind == .scan { watchMemory() }
         requestBackgroundTime(title: title)
     }
 
@@ -129,16 +130,6 @@ final class SliceActivity {
         let handler = onInterruption
         end(success: false)
         handler?(interruption)
-    }
-
-    /// Whether a plate this size is likely to slice in the memory the app has left. A rough
-    /// guide (SlicerKit 0.0.1 has no `estimate()`): the engine's base use plus a budget per
-    /// triangle, against `os_proc_available_memory()`. Nil means there's no limit to check
-    /// (the simulator, macOS).
-    static func memoryAdvice(triangles: Int, available: Int = os_proc_available_memory()) -> SliceFailure? {
-        guard available > 0 else { return nil }
-        let needed = 200 << 20 + triangles * 2_000
-        return needed > available ? .lowMemory : nil
     }
 }
 

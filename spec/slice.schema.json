@@ -13,7 +13,8 @@
     "profiles",
     "estimate",
     "warnings",
-    "gcode"
+    "gcode",
+    "common"
   ],
   "properties": {
     "format": {
@@ -97,10 +98,35 @@
         }
       }
     },
-    "configurationHash": {
+    "settingsHash": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",
-      "description": "SHA-256 of the resolved configuration the engine wrote into the G-code (OrcaSlicer: the text between ; CONFIG_BLOCK_START and ; CONFIG_BLOCK_END)."
+      "description": "SHA-256 of the resolved configuration the engine sliced with: profiles, common settings and overrides together (SlicerKit's GCodeFile.settingsHash). Equal hashes mean identical settings."
+    },
+    "common": {
+      "type": "object",
+      "description": "SlicerKit common settings changed on top of the profiles; absent keys keep the profile's value.",
+      "additionalProperties": false,
+      "properties": {
+        "layer_height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Millimeters."
+        },
+        "infill_density": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percent."
+        },
+        "supports": {
+          "enum": [
+            "off",
+            "normal",
+            "tree"
+          ]
+        }
+      }
     },
     "estimate": {
       "type": "object",

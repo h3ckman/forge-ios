@@ -28,7 +28,7 @@ struct SliceSection: View {
                                        filamentMeters: result.filamentMeters, layers: result.layers, slicer: result.slicer,
                                        slicerVersion: result.slicerVersion, warnings: result.warnings))
                     if model.resultIsStale {
-                        Label("The plate changed since this slice.", systemImage: "arrow.triangle.2.circlepath")
+                        Label("The plate or its settings changed since this slice.", systemImage: "arrow.triangle.2.circlepath")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -169,6 +169,7 @@ struct ProfilesSection: View {
                     Picker("Filament", selection: selection.filament) {
                         ForEach(model.filamentChoices) { Text($0.name).tag($0.id) }
                     }
+                    CommonSettingsRows(model: model)
                 }
             }
             LabeledContent("Build volume") {
@@ -183,5 +184,45 @@ struct ProfilesSection: View {
             }
         }
         .disabled(model.isSlicing)
+    }
+}
+
+/// The settings people change most, on top of the process (SlicerKit's common settings,
+/// the same in every engine). "Process" keeps the profile's own value.
+struct CommonSettingsRows: View {
+    @Bindable var model: WorkspaceModel
+
+    var body: some View {
+        Picker("Layer height", selection: $model.settings.layerHeight) {
+            Text("Process").tag(Double?.none)
+            ForEach(Self.layerHeights(nozzle: model.printerProfile?.nozzleDiameter), id: \.self) { h in
+                Text(h.formatted(.number.precision(.fractionLength(2))) + " mm").tag(Optional(h))
+            }
+        }
+        Picker("Infill", selection: $model.settings.infillDensity) {
+            Text("Process").tag(Double?.none)
+            ForEach(Self.infillDensities, id: \.self) { d in
+                Text((d / 100).formatted(.percent)).tag(Optional(d))
+            }
+        }
+        Picker("Supports", selection: $model.settings.supports) {
+            Text("Process").tag(CommonSettings.Supports?.none)
+            Text("Off").tag(Optional(CommonSettings.Supports.off))
+            Text("Normal").tag(Optional(CommonSettings.Supports.normal))
+            Text("Tree").tag(Optional(CommonSettings.Supports.tree))
+        }
+        if !model.settings.isEmpty {
+            Button("Use the process's settings", systemImage: "arrow.uturn.backward") { model.settings = CommonSettings() }
+        }
+    }
+
+    static let infillDensities: [Double] = [0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100]
+
+    /// Layer heights from a fifth to four fifths of the nozzle, in 0.04 mm steps.
+    static func layerHeights(nozzle: Double?) -> [Double] {
+        let d = nozzle ?? 0.4
+        return stride(from: 0.04, through: 1.2, by: 0.04)
+            .map { ($0 * 100).rounded() / 100 }
+            .filter { $0 >= d * 0.2 - 1e-9 && $0 <= d * 0.8 + 1e-9 }
     }
 }

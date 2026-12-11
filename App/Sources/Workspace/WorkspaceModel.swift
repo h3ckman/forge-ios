@@ -59,9 +59,14 @@ final class WorkspaceModel {
         }
     }
 
+    /// The person's changes to the process (layer height, infill, supports).
+    var settings = CommonSettings()
+
     private(set) var slice: SliceState = .idle
     /// The plate revision the current result was sliced from.
     private(set) var slicedRevision: Int?
+    /// The profiles and settings the current result was sliced with.
+    private var slicedWith: (ProfileSelection, CommonSettings)?
     /// The slice folder in the project, once saved there.
     private(set) var savedFolder: URL?
     private(set) var saveError: String?
@@ -166,10 +171,12 @@ final class WorkspaceModel {
 
     var canSlice: Bool { sliceBlocker == nil && !isSlicing }
 
-    /// The result no longer matches the plate (something moved since).
+    /// The result no longer matches the plate, the profiles or the settings.
     var resultIsStale: Bool {
-        if case .done = slice { return slicedRevision != editor.plateRevision }
-        return false
+        guard case .done = slice else { return false }
+        if slicedRevision != editor.plateRevision { return true }
+        guard let (profiles, settings) = slicedWith else { return false }
+        return profiles != selection || settings != self.settings
     }
 
     /// The finished slice, if there is one.
@@ -180,13 +187,9 @@ final class WorkspaceModel {
 
     func startSlice() {
         guard canSlice, let selection else { return }
-        let plate = editor.plate
-        if let advice = SliceActivity.memoryAdvice(triangles: plate.objects.reduce(0) { $0 + $1.mesh.triangleCount }) {
-            slice = .failed(advice.localizedDescription, advice: advice.recoverySuggestion)
-            return
-        }
         let folder = SliceStaging.newFolder()
-        let request = SliceRequest(plate: plate, profiles: selection, outputFolder: folder)
+        let request = SliceRequest(plate: editor.plate, profiles: selection, settings: settings, outputFolder: folder)
+        let used = (selection, settings)
         let revision = editor.plateRevision
         mode = .prepare
         preview = .none
@@ -211,6 +214,7 @@ final class WorkspaceModel {
                         activity.end(success: true)
                         slice = .done(result)
                         slicedRevision = revision
+                        slicedWith = used
                         await finish(result, in: folder)
                     }
                 }
@@ -293,7 +297,7 @@ final class WorkspaceModel {
     /// Why Print can't go ahead, or nil.
     var printBlocker: String? {
         guard hasGCode else { return String(localized: "Slice first.") }
-        if resultIsStale { return String(localized: "The plate changed since this slice. Slice again to print it.") }
+        if resultIsStale { return String(localized: "The plate or its settings changed since this slice. Slice again to print it.") }
         if let check, !check.isPassing { return String(localized: "The G-code check found a problem. Fix it and slice again.") }
         return nil
     }

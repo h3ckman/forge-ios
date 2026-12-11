@@ -6,7 +6,7 @@
 Import → place, orient and scale → slice on the device with Orca → layer preview → send through Moonraker or OctoPrint, or export → the Printer tab → projects with slice records.
 - [x] Import STL, 3MF and OBJ; Prepare mode on the plate canvas, with a stand-in slicer ([#12](https://github.com/h3ckman/forge-ios/issues/12), PR [#15](https://github.com/h3ckman/forge-ios/pull/15))
 - [x] Slice on the device: SlicerKit 0.0.1's Orca engine behind `PlateSlicing`, replacing the stand-in ([#33](https://github.com/h3ckman/forge-ios/issues/33))
-- [ ] With SlicerKit's next release: `GCodeGuard` before sending, `estimate()`, common settings, per-object transforms, per-profile hashes ([#33](https://github.com/h3ckman/forge-ios/issues/33) follow-up)
+- [x] SlicerKit 0.0.2: `GCodeGuard` before sending, `estimate()`, common settings (layer height, infill, supports), per-object placement, the settings hash in `slice.json` ([#51](https://github.com/h3ckman/forge-ios/issues/51))
 - [x] Preview mode: SlicerKit's `GCodePreview` in the Workspace with the token palette ([#33](https://github.com/h3ckman/forge-ios/issues/33)); sharing the plate canvas's camera is still open
 - [x] Printer connectors with capabilities: Moonraker, OctoPrint, Export ([#9](https://github.com/h3ckman/forge-ios/issues/9), [#10](https://github.com/h3ckman/forge-ios/issues/10), PR [#13](https://github.com/h3ckman/forge-ios/pull/13))
 - [ ] Saved printers and Bonjour discovery ([#18](https://github.com/h3ckman/forge-ios/issues/18); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24)); a tip when nothing is found ([#27](https://github.com/h3ckman/forge-ios/issues/27))

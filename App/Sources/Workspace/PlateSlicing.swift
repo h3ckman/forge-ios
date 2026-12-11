@@ -57,9 +57,30 @@ struct ProfileSelection: Sendable, Hashable, Codable {
     var filament: String
 }
 
+/// The person's changes to the process, in SlicerKit's portable common settings; nil keeps
+/// the process profile's value.
+struct CommonSettings: Sendable, Hashable, Codable {
+    enum Supports: String, Sendable, Hashable, Codable, CaseIterable {
+        case off, normal, tree
+    }
+
+    /// Millimeters.
+    var layerHeight: Double?
+    /// Percent, 0–100.
+    var infillDensity: Double?
+    var supports: Supports?
+
+    var isEmpty: Bool { layerHeight == nil && infillDensity == nil && supports == nil }
+
+    enum CodingKeys: String, CodingKey {
+        case layerHeight = "layer_height", infillDensity = "infill_density", supports
+    }
+}
+
 struct SliceRequest: Sendable {
     var plate: Plate
     var profiles: ProfileSelection
+    var settings = CommonSettings()
     /// An empty folder the slicer writes `model.gcode` into.
     var outputFolder: URL
 }
@@ -82,6 +103,8 @@ struct SliceResult: Sendable, Equatable {
     /// The G-code; nil for the stand-in, whose results can't be printed.
     var gcode: URL?
     var provenance: SliceProvenance?
+    /// The common settings the slice used on top of its profiles.
+    var settings = CommonSettings()
 }
 
 /// Which engine, SlicerKit and profiles made a slice: what `slice.json` records.
@@ -93,9 +116,9 @@ struct SliceProvenance: Sendable, Equatable, Codable {
     var engineLicense: String
     var kitVersion: String
     var profiles: [Profile]
-    /// SHA-256 of the configuration the engine wrote into the G-code (its settings block):
-    /// the resolved printer, process and filament together.
-    var configurationHash: String?
+    /// SHA-256 of the resolved configuration the engine sliced with (profiles, common
+    /// settings and overrides): equal hashes mean identical settings.
+    var settingsHash: String?
 
     struct Profile: Sendable, Equatable, Codable {
         var kind: String
