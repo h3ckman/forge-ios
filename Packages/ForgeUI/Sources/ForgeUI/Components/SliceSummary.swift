@@ -3,7 +3,7 @@ import SwiftUI
 
 /// What a slice produced: print time, filament, layers, the slicer and version that made
 /// it, and its warnings. Every result says which slicer made it (forge docs/ui-design.md).
-/// The figures sit in a row and stack when the row doesn't fit. Spec: `docs/components.md`.
+/// The figures sit in a row and stack when the row doesn't fit. Spec: forge `design/components/slice-summary.md`.
 public struct SliceSummary: View {
     /// A slice's figures, as the slicing engine reports them.
     public struct Values: Hashable, Sendable {

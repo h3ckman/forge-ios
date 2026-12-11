@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The layout class for a window, from its width (and height), on Android's
 /// window size class breakpoints so every Forge app shares them (forge docs/ui-design.md).
-/// The numbers come from the layout tokens (`design/tokens/layout.tokens.json`).
+/// The numbers come from the layout tokens (forge `design/tokens/layout.tokens.json`).
 /// Lay out by this, never by device type: iPad windows resize freely.
 public enum WorkspaceLayout: String, Sendable, CaseIterable {
     case compact, medium, expanded, large

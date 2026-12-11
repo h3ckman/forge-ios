@@ -5,7 +5,7 @@ import SwiftUI
 /// (stopping a printer). The fill grows while it's held; letting go early cancels; a heavy
 /// haptic marks the moment it acts. Two looks: `bar`, a capsule with a title that fills
 /// from the leading edge, and `ring`, a symbol with a ring that closes, for toolbars.
-/// VoiceOver users get a named action instead of the hold. Spec: `docs/components.md`.
+/// VoiceOver users get a named action instead of the hold. Spec: forge `design/components/hold-to-confirm-button.md`.
 public struct HoldToConfirmButton: View {
     public enum Style: Sendable {
         /// A capsule with a symbol and title.

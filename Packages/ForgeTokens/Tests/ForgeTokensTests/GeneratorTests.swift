@@ -7,12 +7,30 @@ private let repository = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
 
-/// CI's check that nobody changed the JSON without regenerating, or edited the output.
-@Test func generatedFileIsCurrent() throws {
-    let generated = try SwiftGenerator.generate(tokensDirectory: repository.appendingPathComponent("design/tokens"))
+/// forge's design/tokens, when forge is cloned beside this checkout (or FORGE_TOKENS names it).
+private let forgeTokens: URL? = {
+    let candidates = [ProcessInfo.processInfo.environment["FORGE_TOKENS"].map { URL(fileURLWithPath: $0) },
+                      repository.deletingLastPathComponent().appendingPathComponent("forge/design/tokens")]
+    return candidates.compactMap { $0 }.first { FileManager.default.fileExists(atPath: $0.path) }
+}()
+
+/// Locally, a reminder to regenerate after a token change in forge. CI's own check runs
+/// `forge-tokens --check` against the forge commit the file names.
+@Test(.enabled(if: forgeTokens != nil, "forge isn't cloned beside forge-ios"))
+func generatedFileMatchesForge() throws {
+    let generated = try SwiftGenerator.generate(tokensDirectory: try #require(forgeTokens))
     let committed = try String(contentsOf: repository.appendingPathComponent(
         "Packages/ForgeTokens/Sources/ForgeTokens/Tokens.generated.swift"), encoding: .utf8)
-    #expect(generated == committed, "Tokens.generated.swift is out of date: run `\(SwiftGenerator.command)`")
+    #expect(SwiftGenerator.withoutSource(generated) == SwiftGenerator.withoutSource(committed),
+            "Tokens.generated.swift doesn't match forge: run `\(SwiftGenerator.command)`")
+}
+
+@Test func theSourceLineIsIgnoredWhenComparing() throws {
+    let files: [(name: String, data: Data)] = [("a.tokens.json", Data(#"{"a": {"$type": "number", "b": {"$value": 1}}}"#.utf8))]
+    let plain = try SwiftGenerator.generate(files: files)
+    let sourced = try SwiftGenerator.generate(TokenSet(files: files), source: "0123abcd")
+    #expect(sourced.contains(SwiftGenerator.sourcePrefix + "0123abcd\n"))
+    #expect(SwiftGenerator.withoutSource(sourced) == SwiftGenerator.withoutSource(plain))
 }
 
 private func generate(_ json: String) throws -> String {

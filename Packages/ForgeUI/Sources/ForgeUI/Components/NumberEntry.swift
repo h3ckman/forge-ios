@@ -4,7 +4,7 @@ import SwiftUI
 /// A number you can type or step: a title, − and + buttons around a field, and the unit.
 /// Values are kept inside the range and rounded to the shown precision; holding a button
 /// repeats. At accessibility text sizes the title goes above the controls. VoiceOver
-/// adjusts it with swipes up and down. Spec: `docs/components.md`.
+/// adjusts it with swipes up and down. Spec: forge `design/components/number-entry.md`.
 public struct NumberEntry: View {
     @Binding private var value: Double
     private let title: Text

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /// Forge's design tokens: every color, spacing step, radius, type role, and duration the
-/// apps share, generated from `design/tokens/*.tokens.json` (forge docs/ui-design.md,
+/// apps share, generated from forge's `design/tokens/*.tokens.json` (forge docs/ui-design.md,
 /// "Design system: unique but unified"). The values are plain numbers; `ForgeUI` maps
 /// them to SwiftUI.
 public enum Tokens {}

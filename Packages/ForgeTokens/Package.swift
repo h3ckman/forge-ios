@@ -3,7 +3,7 @@
 import PackageDescription
 
 // Portable package (D-29): the standard library only, no third-party dependencies,
-// buildable on Linux. The values in ForgeTokens are generated from design/tokens by
+// buildable on Linux. The values in ForgeTokens are generated from forge's design/tokens by
 // forge-tokens: `swift run --package-path Packages/ForgeTokens forge-tokens`.
 let package = Package(
     name: "ForgeTokens",

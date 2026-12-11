@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A printer's state as a tinted capsule: a symbol, a word, and an optional detail
 /// (a percentage, a temperature). Color is never the only cue: each state has its own
-/// symbol and word. Spec: `docs/components.md`.
+/// symbol and word. Spec: forge `design/components/printer-state-badge.md`.
 public struct PrinterStateBadge: View {
     /// The states every Forge app shows, with the printer color tokens.
     public enum State: String, CaseIterable, Hashable, Sendable {
