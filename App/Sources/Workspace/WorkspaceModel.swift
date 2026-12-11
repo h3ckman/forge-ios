@@ -30,6 +30,14 @@ final class WorkspaceModel {
         case failed(String)
     }
 
+    /// A page pushed onto the inspector's navigation stack.
+    enum InspectorPage: Hashable {
+        case object(UUID)
+        case machine, process, filament
+        /// Print or Export the finished slice.
+        case handOff
+    }
+
     enum PreviewState {
         case none
         case loading
@@ -61,6 +69,8 @@ final class WorkspaceModel {
 
     /// The person's changes to the process (layer height, infill, supports).
     var settings = CommonSettings()
+    /// The selected process's own values for the same settings; nil until the engine says.
+    private(set) var processValues: CommonSettings?
 
     private(set) var slice: SliceState = .idle
     /// The plate revision the current result was sliced from.
@@ -83,8 +93,10 @@ final class WorkspaceModel {
     var isPreparingAR = false
     /// Why the model couldn't be prepared for AR.
     var arError: String?
-    /// The Print / Export sheet is open.
-    var showingHandOff = false
+    /// The inspector's pages, kept here so every layout shows the same one.
+    var inspectorPath: [InspectorPage] = [] {
+        didSet { if case .object(let id)? = inspectorPath.last, editor.selection != id { editor.selection = id } }
+    }
     private var sliceTask: Task<Void, Never>?
     private let activity: SliceActivity
 
@@ -126,6 +138,15 @@ final class WorkspaceModel {
         } catch {
             profilesState = .failed(error.localizedDescription)
         }
+    }
+
+    /// Reads what the selected process sets for the common settings, to show beside them.
+    func loadProcessValues() async {
+        guard let selection, profilesState == .loaded, !isSlicing else { return }
+        processValues = nil
+        let values = try? await slicer.processValues(for: selection)
+        guard !Task.isCancelled, selection == self.selection else { return }
+        processValues = values
     }
 
     var printerProfile: ProfileChoice? { selection.flatMap { profiles.printer($0.printer) } }
@@ -296,6 +317,15 @@ final class WorkspaceModel {
         } catch {
             preview = .failed(error.localizedDescription)
         }
+    }
+
+    func showHandOff() { inspectorPath = [.handOff] }
+
+    /// An open object page follows the selection on the plate, and closes when nothing is selected.
+    func followSelection(_ selection: UUID?) {
+        guard case .object(let shown)? = inspectorPath.last, shown != selection else { return }
+        inspectorPath.removeLast()
+        if let selection { inspectorPath.append(.object(selection)) }
     }
 
     /// Why Print can't go ahead, or nil.
