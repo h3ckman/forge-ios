@@ -29,7 +29,7 @@ struct PreflightSheet: View {
         Form {
             Section {
                 LabeledContent("File", value: filename)
-                LabeledContent("Printer", value: record?.name ?? store.address)
+                LabeledContent("Printer", value: record?.name ?? PrinterConnectors.displayAddress(store.address))
             }
 
             Section {

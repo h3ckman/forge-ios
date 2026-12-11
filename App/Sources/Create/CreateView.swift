@@ -34,6 +34,12 @@ struct CreateView: View {
     @State private var localModelPrompt: LocalModelOffer?
     @State private var objectCapture: ObjectCaptureFolders?
     @State private var scanModel: ScanModelSession?
+    /// What follows when a full-screen cover finishes dismissing; one cover never presents
+    /// while the other is still on screen.
+    @State private var afterCover: AfterCover?
+    /// The next model is built from the Object Capture images alone (Walk around chosen after
+    /// the photos couldn't be matched).
+    @State private var objectCaptureOnly = false
     @State private var showsPhotoPicker = false
     @State private var pickedPhotos: [PhotosPickerItem] = []
     @State private var showsPhotoFiles = false
@@ -113,15 +119,15 @@ struct CreateView: View {
         }
         .onAppear { guides?.donate("create.opened") }
         .onChange(of: cameraIsLive) { _, _ in modeChanged() }
-        .fullScreenCover(item: $objectCapture) { folders in
+        .fullScreenCover(item: $objectCapture, onDismiss: coverDismissed) { folders in
             ObjectCaptureFlow(images: folders.images, checkpoint: folders.checkpoint) { captured in
-                if captured { session.objectCaptureFinished() }
-                objectCapture = nil
                 if captured {
-                    makeModel()
+                    session.objectCaptureFinished()
+                    afterCover = .makeModel
                 } else {
-                    Task { await camera?.start() }
+                    objectCaptureOnly = false
                 }
+                objectCapture = nil
             }
         }
         .photosPicker(isPresented: $showsPhotoPicker, selection: $pickedPhotos, matching: .images, preferredItemEncoding: .current)
@@ -129,8 +135,12 @@ struct CreateView: View {
         .fileImporter(isPresented: $showsPhotoFiles, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { importPhotoFiles(urls) }
         }
-        .fullScreenCover(item: $scanModel, onDismiss: { Task { await camera?.start() } }) { scan in
-            ScanModelView(session: scan, onUse: useScannedModel, onClose: { scanModel = nil })
+        .fullScreenCover(item: $scanModel, onDismiss: coverDismissed) { scan in
+            ScanModelView(session: scan, onUse: useScannedModel, onClose: { scanModel = nil },
+                          onWalkAround: LiveCamera.supportsObjectCapture ? {
+                              afterCover = .walkAround
+                              scanModel = nil
+                          } : nil)
         }
         .alert("Saved to Projects", isPresented: Binding(get: { savedProject != nil }, set: { if !$0 { savedProject = nil } })) {
             Button("OK") {}
@@ -461,41 +471,66 @@ struct CreateView: View {
         }
     }
 
-    /// Photos picked from the library join the capture's `photos/`, in their own format.
+    /// Photos picked from the library join the capture's `photos/`, readied for building a
+    /// model (`CaptureSession.importPhotos`).
     private func importPhotos(_ items: [PhotosPickerItem]) {
         guard !items.isEmpty else { return }
         pickedPhotos = []
         Task {
-            for item in items {
-                do {
-                    guard let data = try await item.loadTransferable(type: Data.self) else { continue }
-                    let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "heic"
-                    try session.addPhoto(data, fileExtension: ext)
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+            let failures = await session.importPhotos(count: items.count) { index in
+                try await items[index].loadTransferable(type: Data.self)
             }
-            session.coveragePrompt = nil
+            reportImport(failures)
         }
     }
 
     /// Photos from Files (any image type) join the capture the same way.
     private func importPhotoFiles(_ urls: [URL]) {
-        for url in urls {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do {
-                try session.addPhoto(try Data(contentsOf: url), fileExtension: url.pathExtension)
-            } catch {
-                errorMessage = error.localizedDescription
+        guard !urls.isEmpty else { return }
+        Task {
+            let failures = await session.importPhotos(count: urls.count) { index in
+                let url = urls[index]
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                return try Data(contentsOf: url)
             }
+            reportImport(failures)
         }
-        session.coveragePrompt = nil
+    }
+
+    private func reportImport(_ failures: [CaptureSession.PhotoImportFailure]) {
+        guard !failures.isEmpty else { return }
+        errorMessage = failures.contains(.couldNotStore)
+            ? String(localized: "^[\(failures.count) photo](inflect: true) couldn’t be added. Check there’s free space on this device.")
+            : String(localized: "^[\(failures.count) photo](inflect: true) couldn’t be read as an image and wasn’t added.")
+    }
+
+    enum AfterCover {
+        case makeModel, walkAround
+    }
+
+    private func coverDismissed() {
+        let next = afterCover
+        afterCover = nil
+        switch next {
+        case .makeModel:
+            makeModel()
+        case .walkAround:
+            objectCaptureOnly = true
+            startObjectCapture()
+        case nil:
+            Task { await camera?.start() }
+        }
     }
 
     /// Opens Make a model on what the capture has: Object Capture's images or enough photos.
     private func makeModel() {
-        guard let source = session.scanSource else { return }
+        let onlyObjectCapture = objectCaptureOnly && session.record.objectCaptureImages != nil
+        objectCaptureOnly = false
+        guard let source = onlyObjectCapture ? .objectCapture : session.scanSource else {
+            Task { await camera?.start() }
+            return
+        }
         camera?.stop()
         scanModel = ScanModelSession(capture: session, source: source)
     }

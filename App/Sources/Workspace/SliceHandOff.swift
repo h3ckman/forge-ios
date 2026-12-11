@@ -6,15 +6,14 @@ import PrinterKit
 
 /// Where a finished slice goes: the saved printer through the preflight and Upload and print
 /// (forge D-17, D-39), or Export for any printer (share, Files, an SD card). Nothing here
-/// starts a print except the preflight's Start button.
-struct SliceHandOffSheet: View {
+/// starts a print except the preflight's Start button. A page in the Workspace's inspector.
+struct SliceHandOffView: View {
     let model: WorkspaceModel
     @State private var store = PrinterStore()
     @State private var data: Data?
     @State private var choosingFolder = false
     @State private var status: String?
     @State private var working = false
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Form {
@@ -47,9 +46,6 @@ struct SliceHandOffSheet: View {
         }
         .navigationTitle(model.printer == nil ? "Export" : "Print")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
-        }
         .disabled(working)
         .task {
             guard model.printBlocker == nil, let url = model.result?.gcode else { return }

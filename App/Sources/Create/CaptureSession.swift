@@ -115,6 +115,48 @@ final class CaptureSession {
         record.photos.append(CapturePhoto(file: file, taken: taken))
     }
 
+    /// Photos picked but not stored yet. The count shown is the stored photos plus a note of
+    /// these, and nothing builds a model while any are still arriving.
+    private(set) var photosBeingAdded = 0
+    /// Photos added from Photos or Files in this session (not taken here).
+    private(set) var importedPhotos = 0
+
+    /// Imports `count` photos from Photos or Files, in order. `load(i)` fetches the i-th
+    /// photo's bytes (nil when it has none). Each is readied for reconstruction off the main
+    /// actor (`PhotoPreparation`: a format and size this device's `PhotogrammetrySession`
+    /// reads) and stored as it arrives. Returns the photos that couldn't be added.
+    @discardableResult
+    func importPhotos(count: Int, maxDimension: Int? = Reconstruction.maximumImageDimension,
+                      load: @escaping @Sendable (Int) async throws -> Data?) async -> [PhotoImportFailure] {
+        guard count > 0 else { return [] }
+        photosBeingAdded += count
+        var failures: [PhotoImportFailure] = []
+        for index in 0..<count {
+            defer { photosBeingAdded -= 1 }
+            do {
+                guard let data = try await load(index) else {
+                    failures.append(.notAnImage)
+                    continue
+                }
+                let prepared = try await Task.detached(priority: .userInitiated) {
+                    try PhotoPreparation.prepare(data, maxDimension: maxDimension)
+                }.value
+                try addPhoto(prepared.data, fileExtension: prepared.fileExtension)
+                importedPhotos += 1
+            } catch is PhotoPreparation.Failure {
+                failures.append(.notAnImage)
+            } catch {
+                failures.append(.couldNotStore)
+            }
+        }
+        coveragePrompt = nil
+        return failures
+    }
+
+    enum PhotoImportFailure: Equatable {
+        case notAnImage, couldNotStore
+    }
+
     /// URLs of the staged photos, for thumbnails.
     var photoURLs: [URL] { record.photos.map { stagedCaptureFolder.appendingPathComponent($0.file) } }
 
@@ -146,6 +188,7 @@ final class CaptureSession {
     /// What a model could be built from: Object Capture's images (with any photos merged in),
     /// else enough photos.
     var scanSource: ScanModelSession.Source? {
+        guard photosBeingAdded == 0 else { return nil }
         if record.objectCaptureImages != nil { return record.photos.isEmpty ? .objectCapture : .mixed }
         if record.photos.count >= Self.minimumPhotosForModel { return .photos }
         return nil

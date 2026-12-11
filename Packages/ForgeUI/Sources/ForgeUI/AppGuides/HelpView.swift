@@ -96,6 +96,10 @@ public struct HelpView: View {
 }
 
 /// Every help page, searchable. Settings › Help, and later the Search tab and Spotlight.
+///
+/// Rows push their page with a view link rather than a value link: the library is itself
+/// pushed by a view link from a `Form`, and a `navigationDestination(for:)` declared in a
+/// view pushed that way isn't registered with the stack, so value rows would push nothing.
 public struct HelpLibraryView: View {
     private let pages: [HelpPage]
     @State private var query = ""
@@ -109,10 +113,9 @@ public struct HelpLibraryView: View {
 
     public var body: some View {
         List(shown) { page in
-            NavigationLink(page.title, value: page)
+            NavigationLink(page.title) { HelpView(page) }
         }
         .navigationTitle(String(localized: "Help", bundle: .module, comment: "Help pages: title"))
-        .navigationDestination(for: HelpPage.self) { HelpView($0) }
         .searchable(text: $query)
         .overlay {
             if shown.isEmpty {

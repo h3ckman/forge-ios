@@ -28,6 +28,26 @@ enum PrinterConnectors {
         }
     }
 
+    /// A saved address as people read it: the host or IP, with the port only when it isn't
+    /// a usual one, and no scheme, path or interface scope (`%en0`).
+    static func displayAddress(_ address: String) -> String {
+        var text = address.trimmingCharacters(in: .whitespaces)
+        if let scheme = text.range(of: "://") { text = String(text[scheme.upperBound...]) }
+        if let slash = text.firstIndex(of: "/") { text = String(text[..<slash]) }
+        var host = text, port: String?
+        if text.hasPrefix("["), let close = text.firstIndex(of: "]") {
+            host = String(text[...close])
+            let rest = text[text.index(after: close)...]
+            if rest.hasPrefix(":") { port = String(rest.dropFirst()) }
+        } else if text.filter({ $0 == ":" }).count == 1, let colon = text.firstIndex(of: ":") {
+            host = String(text[..<colon])
+            port = String(text[text.index(after: colon)...])
+        }
+        host = DiscoveredPrinter.plainHost(host)
+        guard let port, !["", "80", "443", "7125"].contains(port) else { return host }
+        return host.contains(":") ? "[\(host)]:\(port)" : "\(host):\(port)"
+    }
+
     static func placeholder(_ connector: ConnectorID) -> String {
         connector == .octoPrint ? "octopi.local" : "forge-pi.local"
     }

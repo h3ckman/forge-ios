@@ -3,9 +3,13 @@ import SwiftUI
 import ForgeUI
 
 /// Slice, its progress, and its result: the summary, the G-code check, and the way on to
-/// Preview and Print. First in the inspector, so the phone's smallest sheet detent shows it.
+/// Preview and Print. First in the inspector, so the phone's smallest sheet detent shows it;
+/// once a slice is current, Preview and Print lead and Slice Again steps back.
 struct SliceSection: View {
     @Bindable var model: WorkspaceModel
+
+    /// A current slice with G-code: the next step is Preview or Print, not slicing again.
+    private var nextStepsLead: Bool { model.hasGCode && !model.resultIsStale }
 
     var body: some View {
         Section {
@@ -20,7 +24,7 @@ struct SliceSection: View {
                     Button("Cancel", role: .cancel) { model.cancelSlice() }
                 }
             default:
-                sliceButton
+                if nextStepsLead { nextSteps } else { sliceButton }
             }
             if let result = model.result {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
@@ -35,7 +39,8 @@ struct SliceSection: View {
                 .accessibilityElement(children: .combine)
                 if model.hasGCode {
                     GuideTipView("workspace.firstSlice")
-                    nextSteps
+                    if nextStepsLead { sliceButton } else { nextSteps }
+                    savedNote
                 }
             }
             if case .failed(let message, let advice) = model.slice {
@@ -54,25 +59,33 @@ struct SliceSection: View {
     }
 
     @ViewBuilder private var sliceButton: some View {
-        Button {
-            model.startSlice()
-        } label: {
-            Label(model.result == nil ? "Slice" : "Slice Again", systemImage: "square.stack.3d.up")
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-        .disabled(!model.canSlice)
-        if let blocker = model.sliceBlocker {
-            Text(blocker).font(.footnote).foregroundStyle(.secondary)
+        let label = Label(model.result == nil ? "Slice" : "Slice Again", systemImage: "square.stack.3d.up")
+            .frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            if nextStepsLead {
+                Button { model.startSlice() } label: { label }
+                    .buttonStyle(.bordered)
+                    .disabled(!model.canSlice)
+            } else {
+                Button { model.startSlice() } label: { label }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!model.canSlice)
+            }
+            if let blocker = model.sliceBlocker {
+                Text(blocker).font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 
-    @ViewBuilder private var nextSteps: some View {
+    private var nextSteps: some View {
         ViewThatFits(in: .horizontal) {
             HStack { stepButtons }
             VStack(alignment: .leading) { stepButtons }
         }
         .labelStyle(.titleAndIcon)
+    }
+
+    @ViewBuilder private var savedNote: some View {
         if let folder = model.savedFolder {
             Label("Saved in \(folder.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent) › slices",
                   systemImage: "folder")
@@ -83,13 +96,20 @@ struct SliceSection: View {
         }
     }
 
+    /// Preview (or back to the plate, so the button stays where it was) and Print or Export.
     @ViewBuilder private var stepButtons: some View {
-        if model.mode == .prepare {
-            Button("Preview", systemImage: "eye") { model.mode = .preview }
-                .buttonStyle(.bordered)
+        let previewing = model.mode == .preview
+        Button {
+            model.mode = previewing ? .prepare : .preview
+        } label: {
+            Label(previewing ? "Plate" : "Preview", systemImage: previewing ? "cube" : "eye").frame(maxWidth: .infinity)
         }
-        Button(model.printer == nil ? "Export…" : "Print…", systemImage: model.printer == nil ? "square.and.arrow.up" : "printer") {
-            model.showingHandOff = true
+        .buttonStyle(.bordered)
+        Button {
+            model.showHandOff()
+        } label: {
+            Label(model.printer == nil ? "Export…" : "Print…", systemImage: model.printer == nil ? "square.and.arrow.up" : "printer")
+                .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
     }
@@ -145,39 +165,29 @@ struct FindingRow: View {
     }
 }
 
-/// The printer, and the engine's machine, process and filament profiles.
+/// The printer, the process and filament profiles, and the settings people change most.
 struct ProfilesSection: View {
     @Bindable var model: WorkspaceModel
 
     var body: some View {
         Section {
             LabeledContent("Printer", value: model.printer?.name ?? String(localized: "None (export)"))
-            LabeledContent("Slicer", value: "\(model.slicer.name) \(model.slicer.version)")
             switch model.profilesState {
             case .loading:
                 LabeledContent("Profiles") { ProgressView() }
             case .failed(let reason):
                 Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.warning)
             case .loaded:
-                if let selection = Binding($model.selection) {
-                    Picker("Machine", selection: selection.printer) {
-                        ForEach(model.profiles.printers) { Text($0.name).tag($0.id) }
-                    }
-                    Picker("Process", selection: selection.process) {
-                        ForEach(model.processChoices) { Text($0.name).tag($0.id) }
-                    }
-                    Picker("Filament", selection: selection.filament) {
-                        ForEach(model.filamentChoices) { Text($0.name).tag($0.id) }
-                    }
+                if let selection = model.selection {
+                    ProfileRow(title: "Process", page: .process,
+                               name: model.processChoices.first { $0.id == selection.process }?.name ?? selection.process)
+                    ProfileRow(title: "Filament", page: .filament,
+                               name: model.filamentChoices.first { $0.id == selection.filament }?.name ?? selection.filament)
                     CommonSettingsRows(model: model)
                 }
             }
-            LabeledContent("Build volume") {
-                let v = model.editor.plate.machine.volume.max
-                Text("\(Int(v.x)) × \(Int(v.y)) × \(Int(v.z)) mm").monospacedDigit()
-            }
         } header: {
-            Text("Printer and profiles")
+            Text("Print settings")
         } footer: {
             if model.printer == nil, model.profilesState == .loaded {
                 Text("Add a printer in Settings to have its machine chosen for you and to print from here.")
@@ -187,32 +197,86 @@ struct ProfilesSection: View {
     }
 }
 
+/// A profile and its full name, opening the list to choose another.
+struct ProfileRow: View {
+    let title: LocalizedStringKey
+    let page: WorkspaceModel.InspectorPage
+    let name: String
+
+    var body: some View {
+        NavigationLink(value: page) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(title)
+                Text(name).font(.footnote).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The engine's machine profile, the slicer and the build volume: chosen for the person from
+/// the saved printer, so kept out of the way.
+struct SlicerDetailRows: View {
+    @Bindable var model: WorkspaceModel
+
+    var body: some View {
+        if model.profilesState == .loaded, let selection = model.selection {
+            ProfileRow(title: "Machine", page: .machine, name: model.printerProfile?.name ?? selection.printer)
+                .disabled(model.isSlicing)
+        }
+        LabeledContent("Slicer", value: "\(model.slicer.name) \(model.slicer.version)")
+        LabeledContent("Build volume") {
+            let v = model.editor.plate.machine.volume.max
+            Text("\(Int(v.x)) × \(Int(v.y)) × \(Int(v.z)) mm").monospacedDigit()
+        }
+    }
+}
+
 /// The settings people change most, on top of the process (SlicerKit's common settings,
-/// the same in every engine). "Process" keeps the profile's own value.
+/// the same in every engine). The first choice keeps the process's own value, and shows it.
 struct CommonSettingsRows: View {
     @Bindable var model: WorkspaceModel
 
     var body: some View {
+        let process = model.processValues
         Picker("Layer height", selection: $model.settings.layerHeight) {
-            Text("Process").tag(Double?.none)
+            Text(Self.fromProcess(process?.layerHeight.map(Self.millimeters))).tag(Double?.none)
             ForEach(Self.layerHeights(nozzle: model.printerProfile?.nozzleDiameter), id: \.self) { h in
-                Text(h.formatted(.number.precision(.fractionLength(2))) + " mm").tag(Optional(h))
+                Text(Self.millimeters(h)).tag(Optional(h))
             }
         }
         Picker("Infill", selection: $model.settings.infillDensity) {
-            Text("Process").tag(Double?.none)
+            Text(Self.fromProcess(process?.infillDensity.map(Self.percent))).tag(Double?.none)
             ForEach(Self.infillDensities, id: \.self) { d in
-                Text((d / 100).formatted(.percent)).tag(Optional(d))
+                Text(Self.percent(d)).tag(Optional(d))
             }
         }
         Picker("Supports", selection: $model.settings.supports) {
-            Text("Process").tag(CommonSettings.Supports?.none)
-            Text("Off").tag(Optional(CommonSettings.Supports.off))
-            Text("Normal").tag(Optional(CommonSettings.Supports.normal))
-            Text("Tree").tag(Optional(CommonSettings.Supports.tree))
+            Text(Self.fromProcess(process?.supports.map(Self.name))).tag(CommonSettings.Supports?.none)
+            ForEach(CommonSettings.Supports.allCases, id: \.self) { s in
+                Text(Self.name(s)).tag(Optional(s))
+            }
         }
         if !model.settings.isEmpty {
             Button("Use the process's settings", systemImage: "arrow.uturn.backward") { model.settings = CommonSettings() }
+        }
+    }
+
+    /// The choice that keeps the process's value: "0.20 mm (process)", or "Process" until
+    /// the engine says what the value is.
+    static func fromProcess(_ value: String?) -> String {
+        guard let value else { return String(localized: "Process") }
+        return String(localized: "\(value) (process)", comment: "A setting's value taken from the process profile")
+    }
+
+    static func millimeters(_ h: Double) -> String { h.formatted(.number.precision(.fractionLength(2))) + " mm" }
+    static func percent(_ d: Double) -> String { (d / 100).formatted(.percent) }
+
+    static func name(_ supports: CommonSettings.Supports) -> String {
+        switch supports {
+        case .off: String(localized: "Off", comment: "Supports")
+        case .normal: String(localized: "Normal", comment: "Supports")
+        case .tree: String(localized: "Tree", comment: "Supports")
         }
     }
 

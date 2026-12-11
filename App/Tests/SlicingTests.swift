@@ -4,6 +4,7 @@ import Testing
 import ModelViewer
 import PrinterKit
 import ProjectStore
+import SlicerKit
 @testable import Forge
 
 /// The slicing seam, profile matching, and what a slice writes (forge D-12, D-42).
@@ -74,7 +75,7 @@ import ProjectStore
     @Test(arguments: [("Generic PETG @System", "PETG"), ("Creality Generic PLA", "PLA"), ("Generic PLA+ @System", "PLA"),
                       ("Bambu PA-CF", "PA"), ("Mystery", nil)] as [(String, String?)])
     func materialFromAFilamentName(name: String, material: String?) {
-        #expect(SliceHandOffSheet.material(in: name) == material)
+        #expect(SliceHandOffView.material(in: name) == material)
     }
 
     // MARK: A slice with G-code
@@ -173,6 +174,22 @@ import ProjectStore
         #expect(EngineSlicer.common(CommonSettings()).isEmpty)
     }
 
+    @Test func processValuesComeBackThroughTheSchema() {
+        let schema = SettingsSchema(version: "1", groups: [.init(id: "g", label: "G", settings: [
+            .init(key: "lh", kind: .float, label: "Layer", common: .layerHeight),
+            .init(key: "fill", kind: .percent, label: "Fill", common: .infillDensity),
+            .init(key: "sup_on", kind: .bool, label: "Supports", common: .supports),
+            .init(key: "sup_style", kind: .enumeration,
+                  options: [.init(value: "a", label: "A", common: "normal"), .init(value: "b", label: "B", common: "tree")],
+                  label: "Style", common: .supports),
+        ])])
+        let on = EngineSlicer.common(from: ["lh": "0.24", "fill": "15%", "sup_on": "1", "sup_style": "b"], schema: schema)
+        #expect(on == CommonSettings(layerHeight: 0.24, infillDensity: 15, supports: .tree))
+        let off = EngineSlicer.common(from: ["lh": "0.2", "fill": "20", "sup_on": "0", "sup_style": "b"], schema: schema)
+        #expect(off == CommonSettings(layerHeight: 0.2, infillDensity: 20, supports: .off))
+        #expect(EngineSlicer.common(from: [:], schema: schema).isEmpty)
+    }
+
     @Test func layerHeightsFollowTheNozzle() {
         #expect(CommonSettingsRows.layerHeights(nozzle: 0.4) == [0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32])
         #expect(CommonSettingsRows.layerHeights(nozzle: 0.2).max() == 0.16)
@@ -205,6 +222,10 @@ struct FakeSlicer: PlateSlicing {
     var unavailableReason: String? { nil }
 
     func profiles() async throws -> SlicerProfiles { profiles }
+
+    func processValues(for selection: ProfileSelection) async throws -> CommonSettings {
+        CommonSettings(layerHeight: 0.2, infillDensity: 15, supports: .normal)
+    }
 
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
         AsyncThrowingStream { continuation in
