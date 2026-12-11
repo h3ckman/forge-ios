@@ -244,6 +244,11 @@ public struct HelpPage: Hashable, Sendable, Identifiable {
         let heading = markdown.split(separator: "\n").first { $0.hasPrefix("# ") }
         title = heading.map { String($0.dropFirst(2)).trimmingCharacters(in: .whitespaces) } ?? id
     }
+
+    /// The topics this page links to with `forge-help://topic`, in order.
+    public var links: [String] {
+        markdown.matches(of: /forge-help:\/\/([A-Za-z0-9._-]+)/).map { String($0.output.1) }
+    }
 }
 
 /// Every tip, walkthrough, and help page the app has.
@@ -280,7 +285,8 @@ public struct GuideContent: Sendable {
         return (try? load(from: url)) ?? GuideContent()
     }
 
-    /// Problems a content check should catch: links to missing pages or walkthroughs, tips
+    /// Problems a content check should catch: links (from entries and from help pages) to
+    /// missing pages or walkthroughs, tips
     /// with steps, walkthroughs without them, choices without a fact to record them.
     public func problems() -> [String] {
         var problems: [String] = []
@@ -307,6 +313,11 @@ public struct GuideContent: Sendable {
             case .tip where !entry.steps.isEmpty: problems.append("\(entry.id) is a tip with steps")
             case .walkthrough where entry.steps.isEmpty: problems.append("\(entry.id) is a walkthrough without steps")
             default: break
+            }
+        }
+        for page in helpPages.values.sorted(by: { $0.id < $1.id }) {
+            for topic in page.links where helpPages[topic] == nil {
+                problems.append("help page \(page.id) links to help page \(topic), which doesn't exist")
             }
         }
         return problems
