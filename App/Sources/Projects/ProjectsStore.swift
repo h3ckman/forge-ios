@@ -2,6 +2,7 @@
 import Foundation
 import Observation
 import GCodeKit
+import ModelViewer
 import ProjectFormat
 import ProjectStore
 
@@ -104,5 +105,12 @@ final class ProjectsStore {
         }
         if let metadata { metadataCache[file.url] = metadata }
         return metadata
+    }
+
+    /// Reads a model file for the Workspace (coordinated, so iCloud downloads it first).
+    func models(in file: ProjectFile) async throws -> [ImportedObject] {
+        try await FolderAccess.read(file.url, in: location) { url in
+            try MeshImport.read(contentsOf: url)
+        }
     }
 }

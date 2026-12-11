@@ -37,6 +37,7 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **Generated code:** `HubClient` from the hub's `api/openapi.yaml` (in `forge`) (`swift-openapi-generator`); token values come from `ForgeTokens`. Never hand-edit generated code.
 - **Strings:** the String Catalog only; no hard-coded user-facing text. It's the source for Android and web strings later.
 - **Tests:** Swift Testing. Connectors through PrinterKit's mock `Transport` and recorded sessions (the printer conformance kit, D-39); `pk-probe` (read-only) against a real printer. Slicing correctness is tested in SlicerKit; the app uses a fake engine plus one smoke test with the real engine. Previews and snapshot tests at every layout class and a large accessibility text size.
+- **Comments in code say how it is and why, or nothing.** No history, status, plans or "changed from X" notes in functional code: those belong in commits, issues, `docs/plans/`, logs and decisions. A comment may link the issue or decision that explains a non-obvious *why*.
 - **Secrets:** Keychain only. Signing identity (Team ID, bundle-ID prefix) in a gitignored local config, never committed.
 
 ## Hard constraints
