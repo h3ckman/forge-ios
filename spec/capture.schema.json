@@ -141,6 +141,41 @@
         "lead"
       ],
       "description": "How much AI the person allowed in that mode."
+    },
+    "model": {
+      "type": "object",
+      "description": "The model reconstructed from the capture's images (forge docs/scanning.md).",
+      "required": [
+        "file",
+        "detail",
+        "reconstructedOn",
+        "created"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Path relative to the capture folder, e.g. model.usdz."
+        },
+        "detail": {
+          "enum": [
+            "reduced",
+            "medium",
+            "full",
+            "raw"
+          ],
+          "description": "PhotogrammetrySession's detail level."
+        },
+        "reconstructedOn": {
+          "enum": [
+            "device",
+            "mac"
+          ]
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
     }
   }
 }

@@ -3,8 +3,9 @@ import BackgroundTasks
 import Foundation
 import os
 
-/// Keeps a long slice going when the person leaves the app, and watches memory while it
-/// runs (forge-ios CLAUDE.md "Slicing", SlicerKit docs/on-device.md).
+/// Keeps a long slice (or a scan's reconstruction, `Kind.scan`) going when the person leaves
+/// the app, and watches memory while it runs (forge-ios CLAUDE.md "Slicing", SlicerKit
+/// docs/on-device.md).
 ///
 /// - **Background:** each slice asks for a `BGContinuedProcessingTask`, which shows its
 ///   progress in the system UI and lets the person stop it there. If the system won't run
@@ -24,10 +25,26 @@ final class SliceActivity {
     private var onInterruption: ((Interruption) -> Void)?
     private var fraction = 0.0
 
-    /// Info.plist allows `<bundle id>.slice.*` in `BGTaskSchedulerPermittedIdentifiers`.
-    static var identifierPrefix: String { (Bundle.main.bundleIdentifier ?? "forge") + ".slice" }
+    /// What runs: names the background task and the system UI's subtitle.
+    enum Kind {
+        case slice, scan
 
-    init(isEnabled: Bool = true) {
+        var subtitle: String {
+            switch self {
+            case .slice: String(localized: "Slicing")
+            case .scan: String(localized: "Building the model")
+            }
+        }
+    }
+
+    let kind: Kind
+
+    /// Info.plist allows `<bundle id>.slice.*` and `<bundle id>.scan.*` in
+    /// `BGTaskSchedulerPermittedIdentifiers`.
+    var identifierPrefix: String { (Bundle.main.bundleIdentifier ?? "forge") + (kind == .slice ? ".slice" : ".scan") }
+
+    init(kind: Kind = .slice, isEnabled: Bool = true) {
+        self.kind = kind
         self.isEnabled = isEnabled
     }
 
@@ -61,7 +78,7 @@ final class SliceActivity {
     // MARK: Background time
 
     private func requestBackgroundTime(title: String) {
-        let identifier = "\(Self.identifierPrefix).\(UUID().uuidString)"
+        let identifier = "\(identifierPrefix).\(UUID().uuidString)"
         let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] task in
             MainActor.assumeIsolated {
                 guard let self, let task = task as? BGContinuedProcessingTask else {
@@ -73,7 +90,7 @@ final class SliceActivity {
         }
         guard registered else { return }
         let request = BGContinuedProcessingTaskRequest(
-            identifier: identifier, title: title, subtitle: String(localized: "Slicing"))
+            identifier: identifier, title: title, subtitle: kind.subtitle)
         request.strategy = .fail
         Task {
             do {
