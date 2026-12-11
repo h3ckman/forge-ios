@@ -16,7 +16,7 @@ struct ProjectsView: View {
     var body: some View {
         content
             .safeAreaInset(edge: .top) {
-                GuideTipView("tour.projects").padding(.horizontal, Tokens.Spacing.l)
+                if showsList { GuideTipView("tour.projects").padding(.horizontal, Tokens.Spacing.l) }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -24,16 +24,14 @@ struct ProjectsView: View {
                         Section(store.locationName) {
                             Button("Choose Folder…", systemImage: "folder") { choosingFolder = true }
                             if store.usesChosenFolder {
-                                Button("Use This Device's Folder", systemImage: "iphone") { Task { await store.useThisDevice() } }
+                                Button("Use This Device", systemImage: "internaldrive") { Task { await store.useThisDevice() } }
                             }
-                            Button("Read Again", systemImage: "arrow.clockwise") { Task { await store.refresh() } }
+                            Button("Read Again", systemImage: "arrow.clockwise") { Task { await store.refresh(force: true) } }
                         }
                     }
                 }
             }
-            .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
-                if case .success(let url) = result { Task { await store.choose(url) } }
-            }
+            .projectsFolderPicker(isPresented: $choosingFolder, store: store)
             .task {
                 await store.refresh()
                 ProjectIndex.updateSpotlight(projects: allProjects)
@@ -42,7 +40,7 @@ struct ProjectsView: View {
                 ProjectDetailView(project: $0, store: store)
             }
             .onReceive(NotificationCenter.default.publisher(for: SharedImports.didFile)) { _ in
-                Task { await store.refresh() }
+                Task { await store.refresh(force: true) }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await store.refresh() } }
@@ -59,19 +57,30 @@ struct ProjectsView: View {
         allProjects.first { $0.url.standardizedFileURL.path(percentEncoded: false) == url.standardizedFileURL.path(percentEncoded: false) }
     }
 
+    /// The list is on screen (not the reading, failed or empty state).
+    private var showsList: Bool {
+        guard case .loaded(let library) = store.state else { return false }
+        return !library.isEmpty || store.isRefreshing
+    }
+
     @ViewBuilder private var content: some View {
         switch store.state {
         case .loading:
-            ProgressView("Reading \(store.locationName)…")
+            ContentUnavailableView {
+                ProgressView()
+                Text("Reading \(store.locationName)…")
+            } description: {
+                Text("Forge lists the folder without downloading your files.")
+            }
         case .failed(let message):
             ContentUnavailableView {
                 Label("Can't read the folder", systemImage: "exclamationmark.triangle")
             } description: {
                 Text(message)
             } actions: {
-                Button("Choose Folder…") { choosingFolder = true }.buttonStyle(.borderedProminent)
+                Button("Read Again") { Task { await store.refresh(force: true) } }.buttonStyle(.borderedProminent)
             }
-        case .loaded(let library) where library.groups.isEmpty && library.projects.isEmpty && library.files.isEmpty:
+        case .loaded(let library) where library.isEmpty && !store.isRefreshing:
             ContentUnavailableView {
                 Label("No projects yet", systemImage: "folder")
             } description: {
@@ -79,10 +88,8 @@ struct ProjectsView: View {
                      ? "\(store.locationName) has no models or G-code."
                      : "Choose the folder where your models and G-code live, for example in iCloud Drive. Forge reads it and never moves or changes your files.")
             } actions: {
-                Button("Choose Folder…") { choosingFolder = true }.buttonStyle(.borderedProminent)
-                if store.usesChosenFolder {
-                    Button("Use This Device's Folder") { Task { await store.useThisDevice() } }
-                }
+                Button(store.usesChosenFolder ? "Choose Another Folder…" : "Choose Folder…") { choosingFolder = true }
+                    .buttonStyle(.borderedProminent)
             }
         case .loaded(let library):
             Group {
@@ -93,9 +100,29 @@ struct ProjectsView: View {
                 }
             }
             .searchable(text: $query, prompt: "Projects and files")
-            .refreshable { await store.refresh() }
+            .refreshable { await store.refresh(force: true) }
         }
     }
+}
+
+extension View {
+    /// The system folder picker for the projects folder, opening in the current folder rather
+    /// than Recents (where a folder can't be picked).
+    func projectsFolderPicker(isPresented: Binding<Bool>, store: ProjectsStore,
+                              onPick: @escaping @MainActor () -> Void = {}) -> some View {
+        fileImporter(isPresented: isPresented, allowedContentTypes: [.folder]) { result in
+            guard case .success(let url) = result else { return }
+            Task {
+                await store.choose(url)
+                onPick()
+            }
+        }
+        .fileDialogDefaultDirectory(store.location.url)
+    }
+}
+
+extension ProjectGroup {
+    var isEmpty: Bool { groups.isEmpty && projects.isEmpty && files.isEmpty }
 }
 
 /// A group's folders, projects, and loose files. The root's loose files are "Unsorted".
@@ -116,7 +143,7 @@ private struct GroupList: View {
                             LabeledContent {
                                 Text(sub.allProjects.count, format: .number)
                             } label: {
-                                Label(sub.name, systemImage: "folder")
+                                Label { Text(sub.name).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: "folder") }
                             }
                         }
                     }
@@ -133,6 +160,32 @@ private struct GroupList: View {
                 Section(isRoot ? "Unsorted" : "Loose files") {
                     ForEach(group.files) { FileRow(file: $0, store: store) }
                 }
+            }
+            if isRoot { ReadingStatus(store: store) }
+        }
+    }
+}
+
+/// Under the root list: the folders still being read, or why the last read stopped short.
+private struct ReadingStatus: View {
+    let store: ProjectsStore
+
+    var body: some View {
+        if store.isRefreshing, !store.unreadFolders.isEmpty {
+            Section {
+                Label {
+                    Text(store.unreadFolders.count == 1
+                         ? "Reading \(store.unreadFolders[0])…"
+                         : "Reading \(store.unreadFolders.count) more folders…")
+                } icon: {
+                    ProgressView()
+                }
+                .foregroundStyle(.secondary)
+            }
+        } else if let notice = store.notice {
+            Section {
+                Text(notice).font(.callout).foregroundStyle(.secondary)
+                Button("Read Again", systemImage: "arrow.clockwise") { Task { await store.refresh(force: true) } }
             }
         }
     }
@@ -172,7 +225,7 @@ private struct ProjectRow: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(project.name)
+                Text(project.name).lineLimit(2).truncationMode(.middle)
                 Text(summary).font(.caption).foregroundStyle(.secondary)
             }
         } icon: {
