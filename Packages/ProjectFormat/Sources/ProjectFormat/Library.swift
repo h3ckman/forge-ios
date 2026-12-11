@@ -18,16 +18,20 @@ public struct ProjectFile: Hashable, Sendable, Identifiable {
     /// Size in bytes, if known.
     public let size: Int64?
     public let modified: Date?
+    /// The file is in iCloud but not on this device (a placeholder): reading it downloads it.
+    /// Known from the folder listing, so lists can say so without touching the file.
+    public let isInCloudOnly: Bool
 
     public var id: URL { url }
     public var name: String { url.lastPathComponent }
 
-    public init(url: URL, kind: Kind, folder: String, size: Int64?, modified: Date?) {
+    public init(url: URL, kind: Kind, folder: String, size: Int64?, modified: Date?, isInCloudOnly: Bool = false) {
         self.url = url
         self.kind = kind
         self.folder = folder
         self.size = size
         self.modified = modified
+        self.isInCloudOnly = isInCloudOnly
     }
 
     /// The kind for a file name, or `nil` if it isn't a model or G-code.

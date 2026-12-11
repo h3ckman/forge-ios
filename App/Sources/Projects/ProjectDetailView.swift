@@ -17,23 +17,22 @@ struct ProjectDetailView: View {
     var body: some View {
         List {
             ForEach(sections, id: \.folder) { section in
-                Section(section.folder.isEmpty ? "In the project folder" : section.folder) {
+                Section {
                     ForEach(section.files) { file in
                         if file.kind == .model, MeshImport.supportedExtensions.contains(file.url.pathExtension.lowercased()) {
                             Button { open(file) } label: {
-                                HStack {
-                                    FileRow(file: file, store: store)
-                                    Spacer()
-                                    if opening == file.url { ProgressView() }
-                                }
+                                FileRow(file: file, store: store, activity: opening == file.url
+                                        ? (file.isInCloudOnly ? "Downloading from iCloud…" : "Opening…") : nil)
                             }
                             .tint(.primary)
-                            .disabled(opening != nil)
                             .accessibilityHint("Opens it on a plate in the Workspace")
                         } else {
                             FileRow(file: file, store: store)
                         }
                     }
+                } header: {
+                    Text(section.folder.isEmpty ? "In the project folder" : section.folder)
+                        .lineLimit(1).truncationMode(.middle)
                 }
             }
         }
@@ -47,6 +46,7 @@ struct ProjectDetailView: View {
     }
 
     private func open(_ file: ProjectFile) {
+        guard opening == nil else { return }
         opening = file.url
         Task {
             defer { opening = nil }
@@ -88,6 +88,8 @@ struct ProjectDetailView: View {
 struct FileRow: View {
     let file: ProjectFile
     let store: ProjectsStore
+    /// What's happening to the file (opening, downloading), shown with a spinner.
+    var activity: LocalizedStringKey?
     @State private var metadata: GCodeDocument.Metadata?
     @State private var loaded = false
     @State private var inCloudOnly = false
@@ -100,31 +102,31 @@ struct FileRow: View {
                 .background(.quaternary, in: .rect(cornerRadius: Tokens.Radius.m))
                 .clipShape(.rect(cornerRadius: Tokens.Radius.m))
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                Text(file.name).lineLimit(2)
-                Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-            }
-            if inCloudOnly && file.kind == .gcode {
-                Spacer()
-                if downloading {
-                    ProgressView()
-                } else {
-                    // Only on request: reading an iCloud placeholder downloads the whole file.
-                    Button("Download", systemImage: "icloud.and.arrow.down") {
-                        Task {
-                            downloading = true
-                            metadata = await store.metadata(for: file, download: true)
-                            inCloudOnly = metadata == nil && !store.isOnDevice(file)
-                            downloading = false
-                        }
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
+                Text(file.name).lineLimit(2).truncationMode(.middle)
+                Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                if let activity = activity ?? (downloading ? "Downloading from iCloud…" : nil) {
+                    Label { Text(activity) } icon: { ProgressView().controlSize(.small) }
+                        .font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            Spacer(minLength: 0)
+            if inCloudOnly && file.kind == .gcode && !downloading {
+                // Only on request: reading an iCloud placeholder downloads the whole file.
+                Button("Download", systemImage: "icloud.and.arrow.down") {
+                    Task {
+                        downloading = true
+                        metadata = await store.metadata(for: file, download: true)
+                        inCloudOnly = metadata == nil && !store.isOnDevice(file)
+                        downloading = false
+                    }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
             }
         }
         .task(id: file.url) {
             guard !loaded else { return }
-            inCloudOnly = !store.isOnDevice(file)
+            inCloudOnly = file.isInCloudOnly
             if file.kind == .gcode { metadata = await store.metadata(for: file) }
             loaded = true
         }

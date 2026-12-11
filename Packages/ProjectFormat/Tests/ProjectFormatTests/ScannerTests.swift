@@ -173,4 +173,69 @@ struct ScannerTests {
         #expect(ProjectFile.kind(forName: "a.zip") == nil)
         #expect(ProjectFile.kind(forName: "a.curaprofile") == nil)
     }
+
+    @Test("iCloud placeholders list as files not on this device, under their real names")
+    func placeholders() throws {
+        let root = try tree([
+            "Hook/.hook.stl.icloud",
+            "Hook/hook_0.2.gcode",
+            "Hook/.notes.txt.icloud",
+            ".loose.3mf.icloud",
+        ])
+        defer { cleanUp(root) }
+        let library = try ProjectScanner.scan(root: root)
+        #expect(library.files.map(\.name) == ["loose.3mf"])
+        #expect(library.files.first?.isInCloudOnly == true)
+        let hook = try #require(library.projects.first)
+        #expect(hook.files.map(\.name) == ["hook.stl", "hook_0.2.gcode"])
+        #expect(hook.files.map(\.isInCloudOnly) == [true, false])
+        #expect(hook.files.first?.url == hook.url.appendingPathComponent("hook.stl"), "the URL is where the file will be")
+    }
+
+    @Test("Placeholder names", arguments: [
+        (".a.stl.icloud", "a.stl"), (".icloud", nil), ("..icloud", nil), (".DS_Store", nil), ("a.stl", nil),
+    ] as [(String, String?)])
+    func placeholderNames(name: String, expected: String?) {
+        #expect(Node.placeholderName(name) == expected)
+    }
+
+    @Test("Reading the top level, then each folder, gives the same library as a full scan")
+    func progressive() throws {
+        let root = try tree([
+            "loose.stl",
+            "Tools/Bracket/bracket.stl",
+            "Tools/Hook/hook.gcode",
+            "Decor/Vase/vase.3mf",
+            "Empty/",
+            "Code/.git/HEAD",
+            "Code/sample.stl",
+        ])
+        defer { cleanUp(root) }
+        let top = try ProjectScanner.TopLevel(root: root)
+        #expect(top.folders.map(\.lastPathComponent) == ["Code", "Decor", "Empty", "Tools"])
+        let partial = top.library(with: [])
+        #expect(partial.files.map(\.name) == ["loose.stl"] && partial.groups.isEmpty)
+        let results = top.folders.map { ProjectScanner.read(folder: $0) }
+        #expect(!results.contains { !$0.isComplete })
+        let full = try ProjectScanner.scan(root: root)
+        #expect(top.library(with: results) == full)
+        #expect(top.library(with: results).groups.map(\.name) == ["Decor", "Tools"], "the checkout and the empty folder are hidden")
+    }
+
+    @Test("Reading stops when asked, and below the depth limit")
+    func stopping() throws {
+        let root = try tree([
+            "A/one.stl",
+            "Deep/1/2/3/4/deep.stl",
+        ])
+        defer { cleanUp(root) }
+        let stopped = ProjectScanner.read(folder: root.appendingPathComponent("A"), shouldStop: { true })
+        #expect(!stopped.isComplete)
+        let shallow = ProjectScanner.read(folder: root.appendingPathComponent("Deep"), limits: .init(maxDepth: 3))
+        #expect(!shallow.isComplete)
+        let deep = ProjectScanner.read(folder: root.appendingPathComponent("Deep"), limits: .init(maxDepth: 6))
+        #expect(deep.isComplete)
+        let top = try ProjectScanner.TopLevel(root: root)
+        #expect(top.library(with: [deep]).allProjects.map(\.name) == ["4"])
+    }
 }
