@@ -103,16 +103,8 @@ public struct PlateObject: Identifiable, Sendable {
     public var size: SIMD3<Double> { worldBounds.size }
 
     static func bounds(of mesh: TriangleMesh, linear l: simd_double3x3, position: SIMD3<Double>) -> Box3 {
-        // Float math for speed on large meshes; the error (< 1 µm at bed scale) is far below a layer.
-        let lf = simd_float3x3(SIMD3<Float>(l.columns.0), SIMD3<Float>(l.columns.1), SIMD3<Float>(l.columns.2))
-        var lo = SIMD3<Float>(repeating: .infinity), hi = SIMD3<Float>(repeating: -.infinity)
-        for p in mesh.positions {
-            let q = lf * p
-            lo = simd_min(lo, q)
-            hi = simd_max(hi, q)
-        }
-        guard lo.x <= hi.x else { return .empty }
-        return Box3(min: SIMD3<Double>(lo) + position, max: SIMD3<Double>(hi) + position)
+        let local = mesh.bounds(linear: l)
+        return local.isEmpty ? .empty : local.offset(by: position)
     }
 }
 

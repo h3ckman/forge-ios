@@ -32,6 +32,8 @@ final class CanvasScene {
     private var anyOutside: Bool?
     private var faceKey: String?
     private var accent = UIColor.tintColor
+    /// Called with true while any object's mesh is still being built, false once all are in.
+    var onLoadingChange: (@MainActor (Bool) -> Void)?
 
     init() {
         root.orientation = simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])
@@ -63,6 +65,12 @@ final class CanvasScene {
         syncGizmo(editor)
         syncFootprint(editor)
         syncFaces(editor)
+    }
+
+    /// What a camera step changes: the camera, and the gizmo (sized in screen points).
+    func syncView(_ editor: PlateEditor) {
+        syncCamera(editor.camera)
+        syncGizmo(editor)
     }
 
     private func syncCamera(_ c: OrbitCamera) {
@@ -144,12 +152,15 @@ final class CanvasScene {
         guard !loading.contains(id) else { return }
         loading.insert(id)
         Task {
+            // Reported from the task, not from inside the RealityView update that started it.
+            onLoadingChange?(true)
             // Building the descriptor and the resource happens off the main actor (big meshes).
             let resource = try? await Task.detached(priority: .userInitiated) {
                 try await MeshResource(from: [MeshBuilding.flatShaded(mesh)])
             }.value
             if let resource { meshes[id] = resource }
             loading.remove(id)
+            if loading.isEmpty { onLoadingChange?(false) }
             done()
         }
     }
