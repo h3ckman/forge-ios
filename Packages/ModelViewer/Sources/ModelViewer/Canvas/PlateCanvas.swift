@@ -10,6 +10,7 @@ import UIKit
 public struct PlateCanvas: View {
     @Bindable var editor: PlateEditor
     @State private var scene = CanvasScene()
+    @State private var isLoading = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
@@ -18,12 +19,18 @@ public struct PlateCanvas: View {
     }
 
     public var body: some View {
-        // Reading `revision` makes every editor change redraw.
+        // Reading `revision` makes every editor change redraw. Camera steps don't change it:
+        // they go straight to the scene through `onCameraChange`.
         let _ = editor.revision
         ZStack {
             RealityView { content in
                 content.camera = .virtual
                 content.add(scene.anchor)
+                scene.onLoadingChange = { isLoading = $0 }
+                editor.onCameraChange = { [weak editor, weak scene] in
+                    guard let editor, let scene else { return }
+                    scene.syncView(editor)
+                }
             } update: { _ in
                 scene.sync(editor, accent: UIColor(Color.accentColor))
             }
@@ -34,6 +41,13 @@ public struct PlateCanvas: View {
         .background(Color(white: 0.12))
         .onGeometryChange(for: CGSize.self) { $0.size } action: { editor.viewport = $0 }
         .overlay(alignment: .top) { readout }
+        .overlay {
+            if isLoading {
+                ProgressView { Text("Loading model…", bundle: .module) }
+                    .padding()
+                    .background(.regularMaterial, in: .rect(cornerRadius: 12))
+            }
+        }
         .focusable()
         .focused($focused)
         .focusEffectDisabled()

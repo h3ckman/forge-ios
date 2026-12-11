@@ -43,6 +43,7 @@ SlicerKit **0.0.2** (pinned in `Forge.xcodeproj`; `SlicerKit`, `SlicerKitOrca`, 
 - One root entity holds everything in printer millimeters, Z-up (D-15): `scale = 0.001`, rotated −90° about X. The G-code preview uses the same root.
 - Objects are flat-shaded meshes built off the main actor (`MeshDescriptor`, three corners per triangle) and shared between undo steps. The bed is a 2 mm slab with a 10 mm grid (50 mm major lines); the build volume is drawn as edges.
 - The canvas is always dark, like desktop slicers, so its colors are fixed rather than dynamic.
+- **Camera steps skip SwiftUI** (forge-ios#58): `PlateEditor.camera` is not observed; each change calls `onCameraChange`, which moves the RealityKit camera and the gizmo and nothing else. Edits, selection and drags still bump `revision`, which redraws the canvas and re-syncs the objects. Fit checks read `TriangleMesh.bounds(linear:)`, which keeps the last few rotation-and-scale results per mesh, so a move costs no pass over the vertices. While a mesh is being built the canvas says *Loading model…*, and while a file is read the Workspace says *Opening model…* instead of *Nothing on the plate*.
 - **Why not `realityViewCameraControls`:** it orbits the whole view, can't tell a drag on a handle from a drag on empty space, isn't Z-up, and has no shared home view. **Why not `ManipulationComponent`:** visionOS only. **Why not RealityKit hit tests:** our own ray cast gives the exact triangle for lay flat and runs in unit tests.
 
 ## Camera (shared with SlicerKit's G-code preview)
