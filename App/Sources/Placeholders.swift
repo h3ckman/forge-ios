@@ -12,6 +12,9 @@ struct DiscoverView: View {
         } description: {
             Text("Featured models, Forge Originals, and models you save from a link. Coming in Phase 1.")
         }
+        .safeAreaInset(edge: .top) {
+            GuideTipView("tour.start").padding(.horizontal, Tokens.Spacing.l)
+        }
     }
 }
 
@@ -25,8 +28,9 @@ struct SearchView: View {
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.guidance) private var guidance
+    @Environment(\.appGuides) private var guides
     @Environment(\.aiServices) private var ai
+    @State private var showingWelcome = false
     var body: some View {
         NavigationStack {
             Form {
@@ -43,11 +47,16 @@ struct SettingsView: View {
                         Text("On device by default: Apple's model or Forge's own. Your own Claude account is opt-in.")
                     }
                 }
-                if let guidance {
-                    @Bindable var guidance = guidance
+                if let guides {
+                    @Bindable var guides = guides
                     Section {
-                        Toggle("Show tips", isOn: $guidance.showsTips)
-                        NavigationLink("Help") { HelpLibraryView(Array(guidance.content.helpPages.values)) }
+                        Toggle("Show tips", isOn: $guides.showsTips)
+                        NavigationLink("Help pages") { HelpLibraryView(Array(guides.content.helpPages.values)) }
+                        if guides.walkthrough(ForgeGuides.welcomeID) != nil {
+                            Button("Welcome to Forge", systemImage: "hand.wave") { showingWelcome = true }
+                        }
+                    } header: {
+                        Text("Help")
                     } footer: {
                         Text("Tips appear once, when they're useful. What they react to stays on this device.")
                     }
@@ -60,6 +69,11 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .fullScreenCover(isPresented: $showingWelcome) {
+                if let welcome = guides?.walkthrough(ForgeGuides.welcomeID) {
+                    WalkthroughSheet(welcome, detents: [.large])
+                }
+            }
         }
     }
 }

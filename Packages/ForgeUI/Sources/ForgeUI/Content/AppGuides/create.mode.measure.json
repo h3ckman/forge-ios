@@ -1,0 +1,17 @@
+{
+  "id": "create.mode.measure",
+  "kind": "tip",
+  "title": {
+    "key": "guides.create.mode.measure.title",
+    "default": "Measure what matters"
+  },
+  "message": {
+    "key": "guides.create.mode.measure.message",
+    "default": "Point at two spots to measure with LiDAR, or type a size. Measurements always win over guesses."
+  },
+  "symbol": "ruler",
+  "when": {
+    "event": "create.modeChanged"
+  },
+  "maxDisplayCount": 1
+}

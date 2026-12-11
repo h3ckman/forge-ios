@@ -77,6 +77,8 @@ final class WorkspaceModel {
     private(set) var isImporting = false
     /// The Files picker is open.
     var showingImporter = false
+    /// What "View in AR" shows while it's open.
+    var arContent: ARContent?
     /// The Print / Export sheet is open.
     var showingHandOff = false
     private var sliceTask: Task<Void, Never>?

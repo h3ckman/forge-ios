@@ -30,6 +30,7 @@ struct CanvasInput: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.editor = editor
+        context.coordinator.camera.target = editor
         context.coordinator.onResetView = onResetView
     }
 
@@ -43,16 +44,14 @@ struct CanvasInput: UIViewRepresentable {
         /// Where the finger (or Pencil, or pointer) came down, recorded as the touch begins.
         private var touchDown: CGPoint?
         private var dragging = false
-        private var lastPinch: CGFloat = 1
-        private var lastPan: CGPoint = .zero
-        private weak var twoFingerPan: UIPanGestureRecognizer?
-        private weak var pinch: UIPinchGestureRecognizer?
-        private weak var pointerPan: UIPanGestureRecognizer?
         private weak var oneFingerDrag: UIPanGestureRecognizer?
+        /// Pan, pinch, pointer pan, trackpad and wheel: shared with every 3D view.
+        let camera: CameraGestures
 
         init(editor: PlateEditor, onResetView: @escaping () -> Void) {
             self.editor = editor
             self.onResetView = onResetView
+            camera = CameraGestures(target: editor)
         }
 
         func install(on view: UIView) {
@@ -67,36 +66,8 @@ struct CanvasInput: UIViewRepresentable {
             longPress.delegate = self
             view.addGestureRecognizer(longPress)
 
-            let pan = UIPanGestureRecognizer(target: self, action: #selector(cameraPan(_:)))
-            pan.minimumNumberOfTouches = 2
-            pan.maximumNumberOfTouches = 2
-            pan.allowedTouchTypes = [UITouch.TouchType.direct.rawValue as NSNumber]
-            pan.delegate = self
-            view.addGestureRecognizer(pan)
-            twoFingerPan = pan
-
-            let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:)))
-            pinch.delegate = self
-            view.addGestureRecognizer(pinch)
-            self.pinch = pinch
-
-            // Pointer: right or middle button drags pan (sorted by button in shouldReceive event).
-            let pointerPan = UIPanGestureRecognizer(target: self, action: #selector(cameraPan(_:)))
-            pointerPan.allowedTouchTypes = [UITouch.TouchType.indirectPointer.rawValue as NSNumber]
-            pointerPan.delegate = self
-            view.addGestureRecognizer(pointerPan)
-            self.pointerPan = pointerPan
             self.oneFingerDrag = drag
-
-            // Trackpad two-finger scroll pans; a mouse wheel zooms.
-            let trackpad = UIPanGestureRecognizer(target: self, action: #selector(cameraPan(_:)))
-            trackpad.allowedScrollTypesMask = .continuous
-            trackpad.maximumNumberOfTouches = 0
-            view.addGestureRecognizer(trackpad)
-            let wheel = UIPanGestureRecognizer(target: self, action: #selector(wheel(_:)))
-            wheel.allowedScrollTypesMask = .discrete
-            wheel.maximumNumberOfTouches = 0
-            view.addGestureRecognizer(wheel)
+            camera.install(on: view)
 
             let tap = UITapGestureRecognizer(target: self, action: #selector(tap(_:)))
             view.addGestureRecognizer(tap)
@@ -127,16 +98,8 @@ struct CanvasInput: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive event: UIEvent) -> Bool {
-            // Mouse buttons: the primary drags like a finger; secondary or middle pans.
-            let other = event.buttonMask.contains(.secondary) || event.buttonMask.contains(.button(3))
-            if g === pointerPan { return other }
-            if g === oneFingerDrag { return !other }
-            return true
-        }
-
-        func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool {
-            // Two-finger pan and pinch together, like Maps.
-            (a === twoFingerPan && b === pinch) || (a === pinch && b === twoFingerPan)
+            // Mouse buttons: the primary drags like a finger; secondary or middle pans (CameraGestures).
+            g === oneFingerDrag ? !CameraGestures.isOtherButton(event) : true
         }
 
         // MARK: Actions
@@ -180,35 +143,6 @@ struct CanvasInput: UIViewRepresentable {
                 editor.cancelDrag()
             default: break
             }
-        }
-
-        @objc func cameraPan(_ g: UIPanGestureRecognizer) {
-            let t = g.translation(in: g.view)
-            switch g.state {
-            case .began: lastPan = t
-            case .changed:
-                editor.pan(dx: Double(t.x - lastPan.x), dy: Double(t.y - lastPan.y))
-                lastPan = t
-            default: lastPan = .zero
-            }
-        }
-
-        @objc func pinch(_ g: UIPinchGestureRecognizer) {
-            switch g.state {
-            case .began: lastPinch = g.scale
-            case .changed:
-                editor.zoom(by: Double(g.scale / max(lastPinch, 0.001)))
-                lastPinch = g.scale
-            default: lastPinch = 1
-            }
-        }
-
-        @objc func wheel(_ g: UIPanGestureRecognizer) {
-            guard g.state == .changed || g.state == .began else { return }
-            let dy = g.translation(in: g.view).y
-            g.setTranslation(.zero, in: g.view)
-            guard dy != 0 else { return }
-            editor.zoom(by: pow(OrbitCamera.zoomStep, Double(dy) / 10))
         }
 
         @objc func tap(_ g: UITapGestureRecognizer) {

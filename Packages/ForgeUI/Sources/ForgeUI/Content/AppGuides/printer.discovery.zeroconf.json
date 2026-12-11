@@ -1,0 +1,28 @@
+{
+  "id": "printer.discovery.zeroconf",
+  "kind": "tip",
+  "title": {
+    "key": "guides.printer.discovery.zeroconf.title",
+    "default": "Not seeing your printer?"
+  },
+  "message": {
+    "key": "guides.printer.discovery.zeroconf.message",
+    "default": "Klipper printers show up here once Moonraker's zeroconf is on. Or enter the address below."
+  },
+  "symbol": "wifi.exclamationmark",
+  "when": {
+    "event": "printer.discovery.empty"
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "howTo",
+      "title": {
+        "key": "guides.printer.discovery.zeroconf.howTo",
+        "default": "Turn on zeroconf"
+      },
+      "help": "zeroconf"
+    }
+  ],
+  "help": "zeroconf"
+}

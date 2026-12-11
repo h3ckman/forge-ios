@@ -18,6 +18,8 @@ enum AIProviderChoice: String, CaseIterable, Identifiable {
     case forgeOnDevice
     /// The person's own Claude account through their API key; requests go to Anthropic.
     case claude
+    /// No AI: every feature works without it (D-36).
+    case off
 
     var id: String { rawValue }
 
@@ -27,6 +29,7 @@ enum AIProviderChoice: String, CaseIterable, Identifiable {
         case .appleOnDevice: String(localized: "Apple on device")
         case .forgeOnDevice: String(localized: "Forge on-device model")
         case .claude: String(localized: "Claude, with your API key")
+        case .off: String(localized: "No AI")
         }
     }
 }
@@ -111,6 +114,7 @@ final class AIServices {
         case .appleOnDevice: return apple
         case .forgeOnDevice: return forge
         case .claude: return hasClaudeKey ? claude : nil
+        case .off: return nil
         }
     }
 
@@ -122,6 +126,16 @@ final class AIServices {
     var tier: AITier {
         if choice == .claude { return provider != nil ? .cloud : .none }
         return provider != nil || localModelOffer != nil ? .onDevice : .none
+    }
+
+    /// Whether Forge's own model can run on this device, downloaded or not.
+    var forgeModelFits: Bool {
+        LocalModelHost.platformReason == nil && MemoryBudget().verdict(for: localStore.model) != .deviceTooSmall
+    }
+
+    /// The size of Forge's model's download, as Files would show it.
+    var forgeModelDownloadSize: String {
+        ByteCountFormatter.string(fromByteCount: localStore.model.byteCount, countStyle: .file)
     }
 
     /// What to tell someone who asks for AI while Forge's model isn't here yet: offer the
@@ -159,6 +173,7 @@ final class AIServices {
         case .appleOnDevice: onDevice.map { $0.isAvailable ? nil : $0.unavailableReason } ?? nil
         case .forgeOnDevice: forgeModel.map { $0.isAvailable ? nil : $0.unavailableReason } ?? nil
         case .claude: hasClaudeKey ? nil : String(localized: "Add your Anthropic API key")
+        case .off: nil
         }
     }
 
@@ -221,8 +236,8 @@ struct AISettingsView: View {
     @State private var error: String?
     @State private var confirmDelete = false
 
-    /// Automatic and the two on-device models up front; the person's own key is advanced (D-51).
-    private var choices: [AIProviderChoice] { [.automatic, .appleOnDevice, .forgeOnDevice] }
+    /// Automatic, the two on-device models and no AI up front; the person's own key is advanced (D-51).
+    private var choices: [AIProviderChoice] { [.automatic, .appleOnDevice, .forgeOnDevice, .off] }
 
     var body: some View {
         Form {
@@ -245,6 +260,13 @@ struct AISettingsView: View {
             }
 
             LocalModelSection(ai: ai, store: ai.localStore, confirmDelete: $confirmDelete, error: $error)
+
+            if ai.choice == .off {
+                Section {
+                } footer: {
+                    Text("AI is off. Every feature works without it.")
+                }
+            }
 
             if ai.choice == .appleOnDevice {
                 Section("Apple on device") {

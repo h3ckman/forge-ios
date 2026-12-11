@@ -193,16 +193,8 @@ public final class PlateEditor {
     public func goHome(animated: Bool = true) {
         let target = homeCamera
         guard animated else { resetCamera(); return }
-        let start = camera
-        Task { @MainActor in
-            let steps = 18
-            for i in 1...steps {
-                let t = Double(i) / Double(steps)
-                camera = start.interpolated(to: target, t: 1 - pow(1 - t, 3))
-                try? await Task.sleep(for: .milliseconds(16))
-            }
-            cameraIsHome = true
-        }
+        CameraAnimation.run(from: camera, to: target, apply: { [weak self] in self?.camera = $0 },
+                            done: { [weak self] in self?.cameraIsHome = true })
     }
 
     public func orbit(dx: Double, dy: Double) { cameraIsHome = false; camera.orbit(dx: dx, dy: dy) }
@@ -349,3 +341,5 @@ public final class PlateEditor {
 
     private func changed() { revision &+= 1 }
 }
+
+extension PlateEditor: CameraControlling {}

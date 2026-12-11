@@ -38,6 +38,7 @@ struct WorkspaceView: View {
     @State private var sidePanelShown = true
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appGuides) private var guides
 
     /// The inspector sheet's smallest detent on a phone: the Slice button and a line of status.
     static let sheetHeight: CGFloat = 150
@@ -50,6 +51,10 @@ struct WorkspaceView: View {
             // flashes up in an iPad window.
             if size == .zero { Color(white: 0.12).ignoresSafeArea() } else { content }
         }
+            .onAppear { guides?.donate("workspace.opened") }
+            .onChange(of: model.slicedRevision) { _, revision in
+                if revision != nil { guides?.donate("slice.finished") }
+            }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
                 // Decide the columns in the same update that first builds the split view, so it
                 // starts with the navigator shown or hidden rather than changing afterwards.
@@ -154,6 +159,13 @@ struct WorkspaceView: View {
             }
             if model.editor.plate.objects.isEmpty { emptyPlate }
         }
+        .overlay(alignment: .top) {
+            if !model.editor.plate.objects.isEmpty {
+                GuideTipView("workspace.gestures")
+                    .frame(maxWidth: 480)
+                    .padding(Tokens.Spacing.l)
+            }
+        }
         .overlay(alignment: .bottom) {
             PlateCanvasControls(editor: model.editor) { model.editor.goHome(animated: !reduceMotion) }
                 .padding(.bottom, arrangement == .sheet ? Self.sheetHeight + 50 : Tokens.Spacing.l)
@@ -217,6 +229,9 @@ struct WorkspaceView: View {
             Button("Redo", systemImage: "arrow.uturn.forward") { model.editor.redo() }
                 .disabled(!model.editor.canRedo)
             Button("Add Model", systemImage: "plus") { model.showingImporter = true }
+            Button("View in AR", systemImage: "arkit") { model.showAR() }
+                .disabled(model.editor.plate.objects.isEmpty)
+                .accessibilityHint("Shows the selected model, or the whole plate, life size through the camera.")
             if !compact {
                 Button("Slice", systemImage: "square.stack.3d.up") { model.startSlice() }
                     .disabled(!model.canSlice)
@@ -249,6 +264,9 @@ private extension View {
     func workspaceSheets(_ model: WorkspaceModel) -> some View {
         sheet(isPresented: Binding(get: { model.showingHandOff }, set: { model.showingHandOff = $0 })) {
             NavigationStack { SliceHandOffSheet(model: model) }
+        }
+        .fullScreenCover(item: Binding(get: { model.arContent }, set: { model.arContent = $0 })) { content in
+            ModelARView(mesh: content.mesh, name: content.name)
         }
         .fileImporter(isPresented: Binding(get: { model.showingImporter }, set: { model.showingImporter = $0 }),
                      allowedContentTypes: WorkspaceModel.importTypes, allowsMultipleSelection: true) { result in

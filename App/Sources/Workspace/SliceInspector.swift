@@ -34,6 +34,7 @@ struct SliceSection: View {
                 }
                 .accessibilityElement(children: .combine)
                 if model.hasGCode {
+                    GuideTipView("workspace.firstSlice")
                     nextSteps
                 }
             }
