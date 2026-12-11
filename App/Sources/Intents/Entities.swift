@@ -104,7 +104,8 @@ struct ProjectEntityQuery: EntityStringQuery, EnumerableEntityQuery {
 /// projects current. Reads only (D-12).
 @MainActor
 enum ProjectIndex {
-    static func projects(store: ProjectsStore = ProjectsStore()) async -> [Project] {
+    /// The app's one store, so Spotlight and the Projects tab share a single read of the folder.
+    static func projects(store: ProjectsStore = .shared) async -> [Project] {
         if case .loading = store.state { await store.refresh() }
         guard case .loaded(let root) = store.state else { return [] }
         return root.projects + root.groups.flatMap(\.allProjects)

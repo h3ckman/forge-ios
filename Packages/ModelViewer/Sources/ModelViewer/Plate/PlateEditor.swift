@@ -22,7 +22,11 @@ public final class PlateEditor {
     }
     /// The face a first tap picked, shown highlighted until a second tap or "Lay flat" applies it.
     public private(set) var layFlatPreview: PlateHit?
-    public var camera: OrbitCamera { didSet { changed() } }
+    /// Not observed: a camera step redraws only the 3D view (through `onCameraChange`), never
+    /// SwiftUI or the objects (forge-ios#58).
+    @ObservationIgnored public var camera: OrbitCamera { didSet { onCameraChange?() } }
+    /// Called after every camera or viewport change; the canvas moves its camera and gizmo.
+    @ObservationIgnored var onCameraChange: (@MainActor () -> Void)?
     /// Whether the camera is still at the home view (then it refits when the canvas resizes).
     public private(set) var cameraIsHome = true
     public private(set) var history = PlateHistory()
@@ -35,7 +39,10 @@ public final class PlateEditor {
     /// Bumped only when the plate itself changes (what a slice depends on).
     public private(set) var plateRevision = 0
     public var viewport = CGSize(width: 400, height: 400) {
-        didSet { if viewport != oldValue, cameraIsHome { camera = homeCamera } }
+        didSet {
+            guard viewport != oldValue else { return }
+            if cameraIsHome { camera = homeCamera } else { onCameraChange?() }
+        }
     }
     /// Points at the bottom of the canvas covered by other UI (the inspector sheet on a phone);
     /// the home view keeps the plate above it.
@@ -197,10 +204,13 @@ public final class PlateEditor {
                             done: { [weak self] in self?.cameraIsHome = true })
     }
 
-    public func orbit(dx: Double, dy: Double) { cameraIsHome = false; camera.orbit(dx: dx, dy: dy) }
-    public func orbit(yaw: Double, pitch: Double) { cameraIsHome = false; camera.orbit(yaw: yaw, pitch: pitch) }
-    public func pan(dx: Double, dy: Double) { cameraIsHome = false; camera.pan(dx: dx, dy: dy, viewportHeight: Double(viewport.height)) }
-    public func zoom(by factor: Double) { cameraIsHome = false; camera.zoom(by: factor) }
+    public func orbit(dx: Double, dy: Double) { leaveHome(); camera.orbit(dx: dx, dy: dy) }
+    public func orbit(yaw: Double, pitch: Double) { leaveHome(); camera.orbit(yaw: yaw, pitch: pitch) }
+    public func pan(dx: Double, dy: Double) { leaveHome(); camera.pan(dx: dx, dy: dy, viewportHeight: Double(viewport.height)) }
+    public func zoom(by factor: Double) { leaveHome(); camera.zoom(by: factor) }
+
+    /// Writes `cameraIsHome` only when it changes: every write notifies its observers.
+    private func leaveHome() { if cameraIsHome { cameraIsHome = false } }
 
     // MARK: Canvas input (points in the canvas, origin top-left)
 

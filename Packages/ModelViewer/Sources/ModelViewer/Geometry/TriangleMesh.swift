@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import Synchronization
 import simd
 
 /// An axis-aligned box in millimeters.
@@ -50,6 +51,10 @@ public final class TriangleMesh: Sendable {
     public let indices: [UInt32]
     /// The bounds of `positions`.
     public let bounds: Box3
+    /// Recent `bounds(linear:)` results. Fit checks, the inspector and VoiceOver ask for the
+    /// same rotation and scale many times while only the position changes, and each answer
+    /// is a pass over every vertex.
+    private let linearBounds = Mutex<[(linear: simd_double3x3, bounds: Box3)]>([])
 
     public init(positions: [SIMD3<Float>], indices: [UInt32]) {
         self.positions = positions
@@ -57,6 +62,25 @@ public final class TriangleMesh: Sendable {
         var box = Box3.empty
         for p in positions { box.formUnion(SIMD3<Double>(p)) }
         bounds = box
+    }
+
+    /// The bounds of every vertex after `linear` (rotation and scale, no translation).
+    public func bounds(linear l: simd_double3x3) -> Box3 {
+        if let hit = linearBounds.withLock({ $0.first { $0.linear == l }?.bounds }) { return hit }
+        // Float math for speed on large meshes; the error (< 1 µm at bed scale) is far below a layer.
+        let lf = simd_float3x3(SIMD3<Float>(l.columns.0), SIMD3<Float>(l.columns.1), SIMD3<Float>(l.columns.2))
+        var lo = SIMD3<Float>(repeating: .infinity), hi = SIMD3<Float>(repeating: -.infinity)
+        for p in positions {
+            let q = lf * p
+            lo = simd_min(lo, q)
+            hi = simd_max(hi, q)
+        }
+        let box = lo.x <= hi.x ? Box3(min: SIMD3<Double>(lo), max: SIMD3<Double>(hi)) : .empty
+        linearBounds.withLock { cache in
+            cache.insert((l, box), at: 0)
+            if cache.count > 4 { cache.removeLast() }
+        }
+        return box
     }
 
     public var triangleCount: Int { indices.count / 3 }
