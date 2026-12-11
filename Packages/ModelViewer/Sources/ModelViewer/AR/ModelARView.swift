@@ -76,7 +76,8 @@ public struct ModelARView: View {
         .gesture(
             DragGesture(minimumDistance: 4)
                 .onChanged { value in
-                    yaw += Float(value.translation.width - dragStart) * 0.01
+                    // The canvas's orbit rate, so turning feels the same in every 3D view.
+                    yaw += Float(Double(value.translation.width - dragStart) * OrbitCamera.orbitDegreesPerPoint * .pi / 180)
                     dragStart = value.translation.width
                 }
                 .onEnded { _ in dragStart = 0 }

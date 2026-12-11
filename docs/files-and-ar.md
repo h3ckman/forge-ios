@@ -13,6 +13,8 @@ STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Ma
 | Share extension | `ForgeShare` (`Extensions/Share`) | *Open in Forge* for STL, 3MF, OBJ, G-code and USDZ files, links straight to such files (downloaded to disk), and model pages. Pick a new project (named after the item) or an existing one. |
 | View in AR | `ModelARView` (ModelViewer), Workspace toolbar | The selected object, or the whole plate, life size on a table or the floor, with its size; drag to turn it. |
 
+**One interaction layer for every 3D view.** The plate canvas, the Quick Look preview and the AR view share the camera and its gestures: `OrbitCamera` (rates, home view, limits) and `CameraGestures` (two-finger pan, pinch, pointer pan, trackpad, wheel), which came out of `CanvasInput` and is driven through the `CameraControlling` protocol. `CanvasInput` adds object editing on top; `OrbitInput` adds one-finger orbit and double-tap home for views that don't edit. The preview's home view is `OrbitCamera.home` around the model's bounds, re-framed as the view resizes until the person moves it, and animated home like the canvas (`CameraAnimation`). In AR the device is the camera, so only the turntable drag is shared, at `OrbitCamera.orbitDegreesPerPoint`. The G-code preview is SlicerKit's `GCodePreview`, with its own camera; it moves to the shared camera when the Workspace's open item, "sharing the plate canvas's camera", lands.
+
 `Extensions/Shared` is compiled into the app and both Quick Look extensions: the G-code palette from the tokens (`ForgeGCodePalette`), the header facts (`GCodeFacts`), and the G-code thumbnail renderer with a QOI decoder written from the format's spec.
 
 ## Types

@@ -5,65 +5,78 @@ import SwiftUI
 import UIKit
 import simd
 
-/// One model to look at: drag to turn it, pinch to zoom, double-tap to reset. The same
-/// flat-shaded mesh, lights and millimetre-to-RealityKit mapping as the plate canvas, without
-/// the bed or any editing. Used by the Quick Look preview extension.
+/// One model to look at, with the plate canvas's camera and gestures (`OrbitCamera`,
+/// `OrbitInput`): one finger or the pointer orbits, two fingers pan, pinch or the wheel zooms,
+/// double-tap goes home. The same flat-shaded mesh, lights and millimetre-to-RealityKit
+/// mapping as the canvas, without the bed or any editing. Used by the Quick Look preview.
 public struct ModelPreviewView: View {
     let model: PreviewModel
-    @State private var camera: OrbitCamera
-    @State private var dragStart: CGSize = .zero
-    @State private var zoomStart: Double?
+    @State private var camera: PreviewCamera
     @State private var scene = PreviewScene()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: PreviewModel) {
         self.model = model
-        _camera = State(initialValue: Self.home(for: model))
+        _camera = State(initialValue: PreviewCamera(bounds: model.mesh.bounds))
     }
 
     public var body: some View {
-        RealityView { content in
-            content.camera = .virtual
-            content.add(scene.anchor)
-            await scene.load(model.mesh)
-        } update: { _ in
-            scene.sync(camera)
+        ZStack {
+            RealityView { content in
+                content.camera = .virtual
+                content.add(scene.anchor)
+                await scene.load(model.mesh)
+            } update: { _ in
+                scene.sync(camera.camera)
+            }
+            .accessibilityHidden(true)
+            OrbitInput(target: camera) { camera.goHome(animated: !reduceMotion) }
+                .accessibilityHidden(true)
         }
-        .gesture(orbit.simultaneously(with: zoom))
-        .onTapGesture(count: 2) {
-            if reduceMotion { camera = Self.home(for: model) } else { withAnimation { camera = Self.home(for: model) } }
-        }
-        .accessibilityElement()
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { camera.viewport = $0 }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("3D model", bundle: .module))
         .accessibilityAddTraits(.allowsDirectInteraction)
     }
+}
 
-    private var orbit: some Gesture {
-        DragGesture(minimumDistance: 1)
-            .onChanged { value in
-                let delta = CGSize(width: value.translation.width - dragStart.width, height: value.translation.height - dragStart.height)
-                dragStart = value.translation
-                camera.orbit(dx: delta.width, dy: delta.height)
-            }
-            .onEnded { _ in dragStart = .zero }
+/// A camera around one model: the canvas's home view (`OrbitCamera.home`) taken around the
+/// model's bounds instead of a build volume, re-framed when the view's size changes until
+/// the person moves it.
+@MainActor @Observable
+final class PreviewCamera: CameraControlling {
+    private(set) var camera: OrbitCamera
+    private let bounds: Box3
+    private var isHome = true
+    var viewport: CGSize = CGSize(width: 1, height: 1) {
+        didSet { if viewport != oldValue, isHome { camera = home } }
     }
 
-    private var zoom: some Gesture {
-        MagnifyGesture()
-            .onChanged { value in
-                let start = zoomStart ?? camera.distance
-                zoomStart = start
-                camera.distance = min(max(start / max(value.magnification, 0.01), camera.minDistance), camera.maxDistance)
-            }
-            .onEnded { _ in zoomStart = nil }
+    init(bounds: Box3) {
+        self.bounds = bounds
+        camera = OrbitCamera.home(volumeMin: bounds.min, volumeMax: bounds.max)
+        camera = home
     }
 
-    static func home(for model: PreviewModel) -> OrbitCamera {
-        var camera = MeshThumbnail.framing(model.mesh.bounds, yaw: -35 * .pi / 180, pitch: 25 * .pi / 180, margin: 1.25)
-        camera.minDistance = max(simd_length(model.mesh.bounds.size) * 0.2, 1)
-        camera.maxDistance = camera.distance * 5
-        return camera
+    var home: OrbitCamera {
+        let aspect = Double(viewport.width / max(viewport.height, 1))
+        var home = OrbitCamera.home(volumeMin: bounds.min, volumeMax: bounds.max, aspect: aspect)
+        // Around a model rather than a volume: aim at its middle, and let it be zoomed close.
+        home.target = bounds.center
+        home.minDistance = max(simd_length(bounds.size) * 0.2, 1)
+        return home
     }
+
+    func goHome(animated: Bool) {
+        let target = home
+        guard animated else { camera = target; isHome = true; return }
+        CameraAnimation.run(from: camera, to: target, apply: { [weak self] in self?.camera = $0 },
+                            done: { [weak self] in self?.isHome = true })
+    }
+
+    func orbit(dx: Double, dy: Double) { isHome = false; camera.orbit(dx: dx, dy: dy) }
+    func pan(dx: Double, dy: Double) { isHome = false; camera.pan(dx: dx, dy: dy, viewportHeight: Double(viewport.height)) }
+    func zoom(by factor: Double) { isHome = false; camera.zoom(by: factor) }
 }
 
 @MainActor
