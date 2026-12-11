@@ -44,6 +44,35 @@ struct EngineSlicer: PlateSlicing {
             processesByPrinter: processes, filamentsByPrinter: filaments)
     }
 
+    /// Asks the engine for the configuration it would slice with (a 10 mm cube stands in for
+    /// the plate; nothing is sliced) and reads the common settings back through its schema.
+    func processValues(for selection: ProfileSelection) async throws -> CommonSettings {
+        let catalog = try await library.value()
+        let schema = try await engine.settingsSchema
+        let printer = try catalog.printer(named: selection.printer)
+        let configuration = SlicingSession.Configuration(
+            printer: printer, process: try catalog.process(named: selection.process, for: printer),
+            filament: try catalog.filament(named: selection.filament, for: printer))
+        let cube = ModelViewer.TriangleMesh.box(size: [10, 10, 10])
+        let plate = SlicerKit.Plate(models: [.init(mesh: .init(vertices: cube.positions, indices: cube.indices),
+                                                   name: "probe", transform: SlicerKit.Plate.Transform(matrix_identity_float4x4))])
+        let session = try SlicingSession(engine: engine, plate: plate, configuration: configuration)
+        try session.process(requests: [.resolvedSettings])
+        for try await output in session.outputs {
+            switch output {
+            case .requestComplete(_, .resolvedSettings(let resolved)):
+                return Self.common(from: resolved.values, schema: schema)
+            case .requestError(_, let error):
+                throw error
+            case .processingComplete, .processingCancelled:
+                throw CancellationError()
+            default:
+                continue
+            }
+        }
+        throw CancellationError()
+    }
+
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
         let engine = self.engine
         let library = self.library
@@ -155,6 +184,33 @@ struct EngineSlicer: PlateSlicing {
         if let d = settings.infillDensity { common[.infillDensity] = .percent(d) }
         if let s = settings.supports { common[.supports] = .choice(s.rawValue) }
         return common
+    }
+}
+
+extension EngineSlicer {
+    /// The common settings in an engine's resolved configuration, found through the keys its
+    /// schema maps them to. A supports switch that's off means off; otherwise the style's
+    /// option says which common choice it is.
+    static func common(from values: [SettingKey: String], schema: SettingsSchema) -> CommonSettings {
+        func number(_ common: CommonSetting) -> Double? {
+            for setting in schema.settings(for: common) {
+                guard var text = values[setting.key] else { continue }
+                if text.hasSuffix("%") { text.removeLast() }
+                if let value = Double(text) { return value }
+            }
+            return nil
+        }
+        var settings = CommonSettings(layerHeight: number(.layerHeight), infillDensity: number(.infillDensity))
+        let supports = schema.settings(for: .supports)
+        if supports.contains(where: { $0.kind == .bool && values[$0.key] == "0" }) {
+            settings.supports = .off
+        } else if let style = supports.first(where: { $0.kind == .enumeration }), let value = values[style.key],
+                  let common = style.options.first(where: { $0.value == value })?.common {
+            settings.supports = CommonSettings.Supports(rawValue: common)
+        } else if supports.contains(where: { $0.kind == .bool && values[$0.key] == "1" }) {
+            settings.supports = .normal
+        }
+        return settings
     }
 }
 

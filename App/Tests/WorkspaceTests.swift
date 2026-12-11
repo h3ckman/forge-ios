@@ -58,6 +58,41 @@ import PrinterKit
         #expect(model.resultIsStale)
     }
 
+    @Test func inspectorPagesFollowTheSelection() {
+        let model = WorkspaceModel.test()
+        model.addTestCube()
+        model.addTestCube()
+        let a = model.editor.plate.objects[0].id, b = model.editor.plate.objects[1].id
+        model.inspectorPath = [.object(a)]
+        #expect(model.editor.selection == a)  // opening an object's page selects it
+        model.editor.selection = b
+        model.followSelection(b)
+        #expect(model.inspectorPath == [.object(b)])
+        model.followSelection(nil)
+        #expect(model.inspectorPath.isEmpty)
+        model.inspectorPath = [.process]
+        model.followSelection(a)
+        #expect(model.inspectorPath == [.process])  // other pages stay put
+        model.showHandOff()
+        #expect(model.inspectorPath == [.handOff])
+    }
+
+    @Test func processValuesShowBesideTheSettings() async {
+        let model = WorkspaceModel.test()
+        await model.loadProcessValues()
+        #expect(model.processValues == nil)  // nothing before the profiles load
+        await model.loadProfiles()
+        await model.loadProcessValues()
+        #expect(model.processValues?.layerHeight != nil)
+        #expect(CommonSettingsRows.fromProcess(nil) == String(localized: "Process"))
+    }
+
+    @Test func numbersNeverShowMinusZero() {
+        #expect(NumberRow.format(-0.0001) == "0")
+        #expect(NumberRow.format(-1.5) == "-1.50")
+        #expect(NumberRow.format(90) == "90")
+    }
+
     @Test func importsAnSTLFromFiles() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("tri-\(UUID().uuidString).stl")
         let stl = """
