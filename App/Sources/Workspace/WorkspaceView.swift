@@ -36,6 +36,9 @@ struct WorkspaceView: View {
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var inspectorShown = true
     @State private var sidePanelShown = true
+    @State private var detent: PresentationDetent = .height(Self.sheetHeight)
+    /// Where the canvas starts below the bar in the side-panel layout, to start the panel there.
+    @State private var canvasTop: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appGuides) private var guides
@@ -65,8 +68,8 @@ struct WorkspaceView: View {
             .onChange(of: model.mode) { _, mode in
                 if mode == .preview { guides?.acted(on: "workspace.firstSlice") }
             }
-            .onChange(of: model.showingHandOff) { _, showing in
-                if showing { guides?.acted(on: "workspace.firstSlice") }
+            .onChange(of: model.inspectorPath) { _, path in
+                if path.contains(.handOff) { guides?.acted(on: "workspace.firstSlice") }
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
                 // Decide the columns in the same update that first builds the split view, so it
@@ -81,6 +84,7 @@ struct WorkspaceView: View {
             }
             .focusedSceneValue(\.workspace, model)
             .task { await model.loadProfiles() }
+            .task(id: model.selection) { await model.loadProcessValues() }
             .onChange(of: model.hasGCode) { _, has in if !has { model.mode = .prepare } }
     }
 
@@ -94,27 +98,17 @@ struct WorkspaceView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
             .sheet(isPresented: Binding(get: { arrangement == .sheet }, set: { _ in })) {
-                NavigationStack {
-                    PrepareInspector(model: model, showsObjects: true)
-                        .toolbar(.hidden, for: .navigationBar)
-                }
-                .presentationDetents([.height(Self.sheetHeight), .medium, .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                .interactiveDismissDisabled()
-                .workspaceSheets(model)
+                WorkspaceInspector(model: model, showsObjects: true, hidesRootBar: true)
+                    .presentationDetents([.height(Self.sheetHeight), .medium, .large], selection: $detent)
+                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                    .interactiveDismissDisabled()
+                    .workspaceSheets(model)
+                    .onChange(of: model.inspectorPath) { _, path in growSheet(for: path.last) }
             }
         case .sidePanel:
             NavigationStack {
                 canvas
-                    .overlay(alignment: .trailing) {
-                        if sidePanelShown {
-                            PrepareInspector(model: model, showsObjects: true)
-                                .frame(width: Tokens.Size.inspectorWidth)
-                                .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-                                .padding(Tokens.Spacing.s)
-                                .transition(.move(edge: .trailing))
-                        }
-                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { canvasTop = $0 }
                     .ignoresSafeArea(edges: .bottom)
                     .toolbar {
                         toolbar(compact: true)
@@ -125,6 +119,19 @@ struct WorkspaceView: View {
                         }
                     }
                     .navigationBarTitleDisplayMode(.inline)
+            }
+            // Over the canvas's navigation stack rather than inside it, so the panel's own stack
+            // (its pages) stays separate and its hidden bar doesn't hide the canvas's toolbar.
+            .overlay(alignment: .topTrailing) {
+                if sidePanelShown {
+                    WorkspaceInspector(model: model, showsObjects: true, hidesRootBar: true)
+                        .frame(width: Tokens.Size.inspectorWidth)
+                        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+                        .padding(Tokens.Spacing.s)
+                        .padding(.top, canvasTop)
+                        .ignoresSafeArea(edges: .top)
+                        .transition(.move(edge: .trailing))
+                }
             }
             .workspaceSheets(model)
         case .split:
@@ -138,16 +145,23 @@ struct WorkspaceView: View {
                 canvas
                     .toolbar { toolbar(compact: false) }
                     .navigationBarTitleDisplayMode(.inline)
-                    .inspector(isPresented: $inspectorShown) {
-                        PrepareInspector(model: model, showsObjects: false)
-                            .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
-                            .toolbar {
-                                Button("Hide Inspector", systemImage: "sidebar.trailing") { inspectorShown.toggle() }
-                            }
-                    }
+            }
+            // On the split view rather than the canvas: a full-height column whose navigation
+            // stack is its own, not folded into the detail column's.
+            .inspector(isPresented: $inspectorShown) {
+                WorkspaceInspector(model: model, showsObjects: false) { inspectorShown = false }
+                    .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
             }
             .workspaceSheets(model)
         }
+    }
+
+    /// A page pushed in the phone's sheet needs more than the smallest detent: an object's
+    /// numbers fit at medium, with the plate still in view; lists and Print want the height.
+    private func growSheet(for page: WorkspaceModel.InspectorPage?) {
+        guard let page else { return }
+        let wanted: PresentationDetent = if case .object = page { .medium } else { .large }
+        if detent == .height(Self.sheetHeight) || (wanted == .large && detent == .medium) { detent = wanted }
     }
 
     // MARK: Canvas
@@ -240,19 +254,19 @@ struct WorkspaceView: View {
                 Text("Preview").tag(WorkspaceModel.Mode.preview)
             }
             .pickerStyle(.segmented)
-            .frame(maxWidth: 220)
+            .fixedSize()
             .disabled(!model.hasGCode)
             .accessibilityHint(model.hasGCode ? "" : "Slice the plate to preview it.")
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Undo", systemImage: "arrow.uturn.backward") { model.editor.undo() }
                 .disabled(!model.editor.canUndo)
-            Button("Redo", systemImage: "arrow.uturn.forward") { model.editor.redo() }
-                .disabled(!model.editor.canRedo)
-            Button("Add Model", systemImage: "plus") { model.showingImporter = true }
-            Button("View in AR", systemImage: "arkit") { model.showAR() }
-                .disabled(model.editor.plate.objects.isEmpty)
-                .accessibilityHint("Shows the selected model, or the whole plate, life size through the camera.")
+            if compact {
+                // A phone's bar has room for the mode switch, Undo and one more button.
+                Menu("More", systemImage: "ellipsis") { plateActions }
+            } else {
+                plateActions
+            }
             if !compact {
                 Button("Slice", systemImage: "square.stack.3d.up") { model.startSlice() }
                     .disabled(!model.canSlice)
@@ -262,6 +276,17 @@ struct WorkspaceView: View {
                 }
             }
         }
+    }
+}
+
+extension WorkspaceView {
+    @ViewBuilder fileprivate var plateActions: some View {
+        Button("Redo", systemImage: "arrow.uturn.forward") { model.editor.redo() }
+            .disabled(!model.editor.canRedo)
+        Button("Add Model", systemImage: "plus") { model.showingImporter = true }
+        Button("View in AR", systemImage: "arkit") { model.showAR() }
+            .disabled(model.editor.plate.objects.isEmpty)
+            .accessibilityHint("Shows the selected model, or the whole plate, life size through the camera.")
     }
 }
 
@@ -280,13 +305,10 @@ struct CanvasPlaceholder: View {
 }
 
 private extension View {
-    /// The Files picker for models and the Print / Export sheet, attached to whichever view
-    /// is on top (the inspector sheet, when there is one).
+    /// The Files picker for models and View in AR, attached to whichever view is on top (the
+    /// inspector sheet, when there is one).
     func workspaceSheets(_ model: WorkspaceModel) -> some View {
-        sheet(isPresented: Binding(get: { model.showingHandOff }, set: { model.showingHandOff = $0 })) {
-            NavigationStack { SliceHandOffSheet(model: model) }
-        }
-        .fullScreenCover(item: Binding(get: { model.arContent }, set: { model.arContent = $0 })) { content in
+        fullScreenCover(item: Binding(get: { model.arContent }, set: { model.arContent = $0 })) { content in
             ModelARView(mesh: content.mesh, name: content.name)
         }
         .fileImporter(isPresented: Binding(get: { model.showingImporter }, set: { model.showingImporter = $0 }),

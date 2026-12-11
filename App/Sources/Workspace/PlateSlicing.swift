@@ -16,6 +16,8 @@ protocol PlateSlicing: Sendable {
     var unavailableReason: String? { get }
     /// The engine's printers, processes and filaments.
     func profiles() async throws -> SlicerProfiles
+    /// What a process sets for the common settings, with these printer and filament.
+    func processValues(for selection: ProfileSelection) async throws -> CommonSettings
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error>
 }
 
@@ -151,6 +153,11 @@ struct StandInSlicer: PlateSlicing {
     }()
 
     func profiles() async throws -> SlicerProfiles { Self.catalog }
+
+    func processValues(for selection: ProfileSelection) async throws -> CommonSettings {
+        CommonSettings(layerHeight: Double(selection.process.split(separator: " ").first ?? "0.2") ?? 0.2,
+                       infillDensity: 15, supports: .off)
+    }
 
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
         let delay = stageDelay
