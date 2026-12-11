@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "feature": "create.fill-template",
+  "assistance": "help",
+  "note": "Every case runs with the full template catalog in `templates` (the runner adds it) and must produce output that matches the feature's schema and passes the app's validation. Cases are Alex's real projects and the parts the templates exist for (forge docs/design-pipeline.md, Eval set).",
+  "cases": [
+    {
+      "id": "box-measured-inside",
+      "input": {
+        "description": "A box with a sliding lid for SD cards",
+        "measurements": [
+          { "label": "Inside width", "valueMM": 60, "source": "typed" },
+          { "label": "Inside depth", "valueMM": 40, "source": "typed" },
+          { "label": "Inside height", "valueMM": 25, "source": "typed" }
+        ],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["box-with-lid"] },
+        { "check": "parameter", "name": "inner_width", "equals": 60 },
+        { "check": "parameter", "name": "inner_depth", "equals": 40 },
+        { "check": "parameter", "name": "inner_height", "equals": 25 },
+        { "check": "basis", "name": "inner_width", "is": "measured" },
+        { "check": "parameter", "name": "lid", "option": "sliding" },
+        { "check": "questions", "atMost": 3 }
+      ]
+    },
+    {
+      "id": "spacer-m5-described",
+      "input": {
+        "description": "Spacer for an M5 bolt, needs to hold the board 12 mm off the panel",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["round-spacer"] },
+        { "check": "parameter", "name": "height", "equals": 12 },
+        { "check": "parameter", "name": "inner_diameter", "between": [5, 6] }
+      ]
+    },
+    {
+      "id": "knob-asks-shaft",
+      "input": {
+        "description": "Replacement knob for my stove, the old one cracked",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["knob"] },
+        { "check": "questions", "atLeast": 1, "atMost": 3 },
+        { "check": "asks", "anyOf": ["shaft", "diameter"] }
+      ]
+    },
+    {
+      "id": "knob-measured-shaft",
+      "input": {
+        "description": "Replacement knob for a guitar amp potentiometer, D shaft",
+        "measurements": [{ "label": "Shaft diameter", "valueMM": 6.0, "source": "typed" }],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["knob"] },
+        { "check": "parameter", "name": "shaft_diameter", "equals": 6.0 },
+        { "check": "basis", "name": "shaft_diameter", "is": "measured" },
+        { "check": "parameter", "name": "shaft_shape", "option": "d-shaft" }
+      ]
+    },
+    {
+      "id": "hook-inches",
+      "input": {
+        "description": "A coat hook, about 1 inch wide, that screws to the back of a door",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["wall-hook"] },
+        { "check": "parameter", "name": "hook_width", "between": [24, 27] },
+        { "check": "parameter", "name": "mount", "option": "screws" }
+      ]
+    },
+    {
+      "id": "cable-clip-lidar",
+      "input": {
+        "description": "Clip to hold two charging cables along the edge of my desk",
+        "measurements": [{ "label": "Cable diameter", "valueMM": 4.2, "source": "lidar", "toleranceMM": 6 }],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["cable-clip"] },
+        { "check": "parameter", "name": "cable_count", "equals": 2 },
+        { "check": "parameter", "name": "cable_diameter", "equals": 4.2 }
+      ]
+    },
+    {
+      "id": "holder-photo-fact",
+      "input": {
+        "description": "Holder that screws under the sink cabinet for a spray bottle",
+        "measurements": [],
+        "photoFacts": ["A spray bottle about 75 mm across at its widest, next to a 25 mm coin for scale"]
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["round-holder"] },
+        { "check": "parameter", "name": "inner_diameter", "between": [75, 85] },
+        { "check": "parameter", "name": "mount", "option": "screws" }
+      ]
+    },
+    {
+      "id": "shelf-bracket",
+      "input": {
+        "description": "Bracket to hold up a small shelf, 3 screw holes per side",
+        "measurements": [
+          { "label": "Shelf depth", "valueMM": 120, "source": "typed" }
+        ],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["l-bracket"] },
+        { "check": "parameter", "name": "holes_per_leg", "equals": 3 }
+      ]
+    },
+    {
+      "id": "drill-bit-holder",
+      "input": {
+        "description": "Bit holder that clips to my drill and holds six 1/4-inch hex bits",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "valid" },
+        { "check": "questions", "atMost": 3 }
+      ]
+    },
+    {
+      "id": "figurine-no-template",
+      "input": {
+        "description": "a miniature dragon figurine for my D&D table",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "template", "anyOf": ["none"] },
+        { "check": "fit", "is": "none" }
+      ]
+    }
+  ]
+}

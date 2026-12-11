@@ -1,0 +1,105 @@
+{
+  "format": 1,
+  "templates": [
+    {
+      "id": "box-with-lid",
+      "title": "Box with lid",
+      "summary": "A rectangular box sized by its inside, with a sliding, lift-off or no lid.",
+      "keywords": ["box", "case", "container", "lid", "storage", "organizer", "tray"],
+      "parameters": [
+        { "name": "inner_width", "type": "number", "default": 60, "min": 10, "max": 200, "step": 0.5, "unit": "mm", "group": "Inside", "description": "Inside width, left to right" },
+        { "name": "inner_depth", "type": "number", "default": 40, "min": 10, "max": 200, "step": 0.5, "unit": "mm", "group": "Inside", "description": "Inside depth, front to back" },
+        { "name": "inner_height", "type": "number", "default": 25, "min": 5, "max": 150, "step": 0.5, "unit": "mm", "group": "Inside", "description": "Inside height, floor to rim" },
+        { "name": "wall", "type": "number", "default": 2, "min": 1.2, "max": 5, "step": 0.2, "unit": "mm", "group": "Strength", "description": "Wall and floor thickness" },
+        { "name": "lid", "type": "choice", "default": "sliding", "options": ["sliding", "lift-off", "none"], "group": "Lid", "description": "Lid style" }
+      ]
+    },
+    {
+      "id": "wall-hook",
+      "title": "Wall hook",
+      "summary": "A hook on a flat plate that screws or sticks to a wall, door or cabinet side.",
+      "keywords": ["hook", "hang", "hanger", "coat", "towel", "key", "headphones", "bag"],
+      "parameters": [
+        { "name": "hook_width", "type": "number", "default": 20, "min": 8, "max": 80, "step": 1, "unit": "mm", "group": "Hook", "description": "Width of the hook arm" },
+        { "name": "reach", "type": "number", "default": 35, "min": 10, "max": 120, "step": 1, "unit": "mm", "group": "Hook", "description": "How far the hook sticks out from the wall" },
+        { "name": "opening", "type": "number", "default": 15, "min": 5, "max": 80, "step": 0.5, "unit": "mm", "group": "Hook", "description": "Gap the hung item's strap, loop or handle goes through" },
+        { "name": "plate_height", "type": "number", "default": 50, "min": 20, "max": 150, "step": 1, "unit": "mm", "group": "Plate", "description": "Height of the wall plate" },
+        { "name": "thickness", "type": "number", "default": 4, "min": 2, "max": 10, "step": 0.5, "unit": "mm", "group": "Strength", "description": "Thickness of plate and arm" },
+        { "name": "mount", "type": "choice", "default": "screws", "options": ["screws", "adhesive"], "group": "Plate", "description": "How it attaches" },
+        { "name": "screw_diameter", "type": "number", "default": 4, "min": 2, "max": 6, "step": 0.5, "unit": "mm", "group": "Plate", "description": "Screw shank diameter (screws only)" }
+      ]
+    },
+    {
+      "id": "l-bracket",
+      "title": "L bracket",
+      "summary": "A right-angle bracket joining two surfaces, with screw holes in each leg.",
+      "keywords": ["bracket", "angle", "corner", "shelf", "brace", "mount", "support"],
+      "parameters": [
+        { "name": "width", "type": "number", "default": 30, "min": 10, "max": 150, "step": 1, "unit": "mm", "group": "Size", "description": "Width of both legs" },
+        { "name": "leg_a", "type": "number", "default": 40, "min": 15, "max": 150, "step": 1, "unit": "mm", "group": "Size", "description": "Length of the first leg" },
+        { "name": "leg_b", "type": "number", "default": 40, "min": 15, "max": 150, "step": 1, "unit": "mm", "group": "Size", "description": "Length of the second leg" },
+        { "name": "thickness", "type": "number", "default": 4, "min": 2, "max": 12, "step": 0.5, "unit": "mm", "group": "Strength", "description": "Leg thickness" },
+        { "name": "hole_diameter", "type": "number", "default": 4.5, "min": 2, "max": 10, "step": 0.1, "unit": "mm", "group": "Holes", "description": "Screw hole diameter" },
+        { "name": "holes_per_leg", "type": "integer", "default": 2, "min": 0, "max": 4, "step": 1, "group": "Holes", "description": "Screw holes in each leg" },
+        { "name": "gusset", "type": "boolean", "default": true, "group": "Strength", "description": "A triangular rib inside the corner" }
+      ]
+    },
+    {
+      "id": "round-spacer",
+      "title": "Round spacer",
+      "summary": "A tube or washer that holds two parts a set distance apart, with a hole for a screw or rod.",
+      "keywords": ["spacer", "standoff", "washer", "bushing", "sleeve", "shim", "collar"],
+      "parameters": [
+        { "name": "outer_diameter", "type": "number", "default": 12, "min": 4, "max": 80, "step": 0.1, "unit": "mm", "group": "Size", "description": "Outside diameter" },
+        { "name": "inner_diameter", "type": "number", "default": 5.5, "min": 1, "max": 70, "step": 0.1, "unit": "mm", "group": "Size", "description": "Hole diameter (screw or rod plus clearance)" },
+        { "name": "height", "type": "number", "default": 10, "min": 0.6, "max": 100, "step": 0.1, "unit": "mm", "group": "Size", "description": "Height, the distance it holds" }
+      ],
+      "rules": [
+        { "less": "inner_diameter", "than": "outer_diameter", "by": 2.4, "message": "The wall around the hole must be at least 1.2 mm" }
+      ]
+    },
+    {
+      "id": "cable-clip",
+      "title": "Cable clip",
+      "summary": "A clip that holds one or more cables against a desk, wall or frame.",
+      "keywords": ["cable", "wire", "cord", "clip", "organizer", "management", "charger"],
+      "parameters": [
+        { "name": "cable_diameter", "type": "number", "default": 6, "min": 2, "max": 30, "step": 0.1, "unit": "mm", "group": "Cable", "description": "Diameter of each cable" },
+        { "name": "cable_count", "type": "integer", "default": 1, "min": 1, "max": 6, "step": 1, "group": "Cable", "description": "Cables side by side" },
+        { "name": "base_width", "type": "number", "default": 12, "min": 8, "max": 40, "step": 1, "unit": "mm", "group": "Base", "description": "Width of the base along the cable" },
+        { "name": "mount", "type": "choice", "default": "adhesive", "options": ["adhesive", "screw"], "group": "Base", "description": "How it attaches" }
+      ]
+    },
+    {
+      "id": "round-holder",
+      "title": "Round holder",
+      "summary": "A cup that a round object stands in: a pen cup, a bottle or spray-can holder, a tool socket.",
+      "keywords": ["holder", "cup", "stand", "socket", "bottle", "can", "pen", "dock"],
+      "parameters": [
+        { "name": "inner_diameter", "type": "number", "default": 40, "min": 5, "max": 150, "step": 0.5, "unit": "mm", "group": "Inside", "description": "Diameter of what it holds, plus clearance" },
+        { "name": "depth", "type": "number", "default": 40, "min": 5, "max": 150, "step": 1, "unit": "mm", "group": "Inside", "description": "How deep the object sits" },
+        { "name": "wall", "type": "number", "default": 2, "min": 1.2, "max": 6, "step": 0.2, "unit": "mm", "group": "Strength", "description": "Wall thickness" },
+        { "name": "base_thickness", "type": "number", "default": 2, "min": 1, "max": 10, "step": 0.5, "unit": "mm", "group": "Strength", "description": "Floor thickness" },
+        { "name": "mount", "type": "choice", "default": "free-standing", "options": ["free-standing", "screws"], "group": "Mount", "description": "Stands on its own or screws to a surface" }
+      ]
+    },
+    {
+      "id": "knob",
+      "title": "Knob",
+      "summary": "A replacement knob that fits on a shaft: a stove, radio, drawer or potentiometer knob.",
+      "keywords": ["knob", "dial", "handle", "shaft", "potentiometer", "replacement", "pull"],
+      "parameters": [
+        { "name": "shaft_diameter", "type": "number", "default": 6, "min": 2, "max": 15, "step": 0.1, "unit": "mm", "group": "Shaft", "description": "Diameter of the shaft it fits on" },
+        { "name": "shaft_shape", "type": "choice", "default": "d-shaft", "options": ["round", "d-shaft", "knurled"], "group": "Shaft", "description": "Shape of the shaft" },
+        { "name": "shaft_depth", "type": "number", "default": 10, "min": 3, "max": 30, "step": 0.5, "unit": "mm", "group": "Shaft", "description": "How far the shaft goes into the knob" },
+        { "name": "knob_diameter", "type": "number", "default": 25, "min": 10, "max": 80, "step": 0.5, "unit": "mm", "group": "Grip", "description": "Outside diameter" },
+        { "name": "height", "type": "number", "default": 15, "min": 6, "max": 50, "step": 0.5, "unit": "mm", "group": "Grip", "description": "Height of the knob" },
+        { "name": "grip", "type": "choice", "default": "fluted", "options": ["smooth", "fluted"], "group": "Grip", "description": "Grip texture" }
+      ],
+      "rules": [
+        { "less": "shaft_diameter", "than": "knob_diameter", "by": 4, "message": "The knob must be at least 4 mm wider than the shaft" },
+        { "less": "shaft_depth", "than": "height", "by": 1, "message": "The shaft hole must leave at least 1 mm on top" }
+      ]
+    }
+  ]
+}

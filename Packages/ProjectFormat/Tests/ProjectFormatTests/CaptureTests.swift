@@ -101,6 +101,14 @@ struct CaptureTests {
         #expect(round.ai)
     }
 
+    @Test func aReadingNamesTheAIThatMadeIt() throws {
+        let reading = DimensionReading(valueMM: 38, source: .aiInferred, aiProvider: "Claude")
+        let round = try JSONDecoder.forge.decode(DimensionReading.self, from: JSONEncoder.forge.encode(reading))
+        #expect(round.aiProvider == "Claude")
+        #expect(round.ai)
+        #expect(DimensionReading(valueMM: 1, source: .typed, aiProvider: "Apple on device").ai)
+    }
+
     @Test func theTierCapsTheAIControl() {
         #expect(AITier.none.clamp(.lead) == .off)
         #expect(AITier.onDevice.clamp(.lead) == .help)

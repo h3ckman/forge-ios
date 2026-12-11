@@ -15,7 +15,9 @@ A **mode carousel** sits above the capture bar, like the Camera app's (tap a mod
 | **Hybrid** (default) | Describe field, prompts, a note that AI fills gaps once available | Import · Measure · shutter · Walk around · Type | Help | Yes: every tool, without filling |
 | **Custom** | Fields for each dimension | Import · Type · shutter · All | Off | Yes (templates come with on-device design, D-09) |
 
-**AI control** (top left): *Off · Help · Lead* per mode, the person's choice kept per mode, capped by the **tier**: no AI → Off; on-device AI (Apple's model) → up to Help; cloud AI (opt-in, later a subscription) → Lead. Steps above the tier show disabled with what they need. This build offers no tier (the assistant isn't built), so the control reads "AI Off" and the menu explains the rest. The cap per tier (Help on device, Lead in the cloud) is a first proposal: easy to change once the on-device model is tried.
+**AI control** (top left): *Off · Help · Lead* per mode, the person's choice kept per mode, capped by the **tier**: no AI → Off; on-device AI (Apple's model) → up to Help; cloud AI (opt-in, later a subscription) → Lead. Steps above the tier show disabled with what they need. The tier comes from Settings › AI (`AIServices.tier`, [`ai.md`](ai.md)): Apple's on-device model when Apple Intelligence is on, Lead with the person's own Claude key, Off when neither is ready. The cap per tier (Help on device, Lead in the cloud) is a first proposal: easy to change once the on-device model is tried.
+
+**Help in Hybrid:** *Suggest a template* asks the chosen model for a template and its values (`create.fill-template`, [`ai.md`](ai.md)); the person keeps what they want, and the lengths AI chose enter the capture as AI-inferred readings naming the model.
 
 **AI is always labelled:** a reading AI produced or changed carries `ai: true` in `capture.json` and an **AI** mark beside its source badge ("6.0 mm, AI-inferred"; "41.0 mm, LiDAR ±2 mm, AI-corrected"). AI-touched readings rank below anything measured by the person or a sensor. The capture also records its mode and AI level.
 
@@ -95,7 +97,7 @@ _Built for [forge-ios#40](https://github.com/h3ckman/forge-ios/issues/40), 2026-
 **Needs a device check:** Object Capture → reconstruction end to end, the poses pass on imported photos (whether library photos carry gravity, so "above" is right), background continuation, ModelIO's reading of Object Capture's USDZ (units and transforms), the base suggestion and scale on real scans (forge spike S2), and time and memory at `.reduced`.
 
 ## Not yet
-- AI: on-device template choice (D-09), cloud generation and gap-filling as an opt-in subscription (D-38); the tier detection that turns the AI control's upper steps on; plain-language controls such as accuracy ↔ speed.
+- AI: building the part from the suggested template (DesignKit, D-09), the AI chat in Describe, cloud generation and gap-filling as an opt-in subscription (D-38); plain-language controls such as accuracy ↔ speed.
 - The Mac helper itself (D-19), scale transfer (ICP), and `scan` readings taken off the reconstructed model; reopening a saved capture's model to change its cut or size.
 - Saving into an existing project (as a new capture there), and restoring an unsaved capture after the app is closed (staging is in the temporary folder).
 - Turntable mode, scale-reference detection, snapping measuring points to edges.

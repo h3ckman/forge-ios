@@ -25,8 +25,8 @@ final class CaptureSession {
 
     /// The mode (forge D-45 update); Hybrid, everything fused, unless the person picks another.
     var mode: CaptureMode = .hybrid
-    /// The AI this device can use; caps the AI control.
-    let tier: AITier
+    /// The AI this device can use; caps the AI control. Follows Settings › AI.
+    var tier: AITier
     /// What the person chose per mode; modes they haven't touched use their default.
     private var assistanceChoices: [CaptureMode: AIAssistance] = [:]
 
