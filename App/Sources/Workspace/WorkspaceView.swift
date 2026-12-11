@@ -285,7 +285,7 @@ extension WorkspaceView {
             .disabled(!model.editor.canRedo)
         Button("Add Model", systemImage: "plus") { model.showingImporter = true }
         Button("View in AR", systemImage: "arkit") { model.showAR() }
-            .disabled(model.editor.plate.objects.isEmpty)
+            .disabled(model.editor.plate.objects.isEmpty || model.isPreparingAR)
             .accessibilityHint("Shows the selected model, or the whole plate, life size through the camera.")
     }
 }
@@ -308,8 +308,12 @@ private extension View {
     /// The Files picker for models and View in AR, attached to whichever view is on top (the
     /// inspector sheet, when there is one).
     func workspaceSheets(_ model: WorkspaceModel) -> some View {
-        fullScreenCover(item: Binding(get: { model.arContent }, set: { model.arContent = $0 })) { content in
-            ModelARView(mesh: content.mesh, name: content.name)
+        arQuickLook(Binding(get: { model.arFile }, set: { model.arFile = $0 }))
+        .alert("This model couldn't be shown in AR", isPresented: Binding(
+            get: { model.arError != nil }, set: { if !$0 { model.arError = nil } })) {
+            Button("OK") { model.arError = nil }
+        } message: {
+            Text(model.arError ?? "")
         }
         .fileImporter(isPresented: Binding(get: { model.showingImporter }, set: { model.showingImporter = $0 }),
                      allowedContentTypes: WorkspaceModel.importTypes, allowsMultipleSelection: true) { result in

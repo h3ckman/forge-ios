@@ -11,9 +11,6 @@
         }
       }
     },
-    "%@, life size in the camera view" : {
-
-    },
     "%lld objects, none selected" : {
 
     },
@@ -40,9 +37,6 @@
     "3D model" : {
 
     },
-    "AR isn't available here" : {
-
-    },
     "Automatic" : {
 
     },
@@ -50,9 +44,6 @@
 
     },
     "Center on bed" : {
-
-    },
-    "Done" : {
 
     },
     "Lay flat" : {
@@ -65,9 +56,6 @@
 
     },
     "Lay on face (F)" : {
-
-    },
-    "Life size · Point at a table or the floor" : {
 
     },
     "Loading model…" : {
@@ -119,9 +107,6 @@
 
     },
     "This file (%@) is too large to preview here. Open it in Forge." : {
-
-    },
-    "Viewing a model life size needs an iPhone or iPad camera with world tracking." : {
 
     }
   },
