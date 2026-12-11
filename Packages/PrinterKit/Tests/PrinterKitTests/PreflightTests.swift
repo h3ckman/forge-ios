@@ -31,6 +31,19 @@ struct PreflightTests {
         preflight.checks.first { $0.id == id }?.outcome
     }
 
+    @Test("The printer doctor's concerns are a warning the person must tick")
+    func healthConcerns() {
+        let concerns: [PreflightConcern] = [.lastJobEndedBySensorFault(.nozzle(0)), .sensorGlitching(.nozzle(0), count: 14)]
+        let check = Preflight(connected: true, snapshot: PrinterSnapshot(firmware: .ready), capabilities: [.fileUploading, .jobControlling], concerns: concerns)
+        #expect(outcome(check, .printerHealth) == .warning(.health(concerns)))
+        #expect(check.needsPerson.contains(.printerHealth))
+        #expect(!check.isBlocked)
+        #expect(check.clearance(confirmed: [.bedClear, .filamentLoaded]) == nil)
+        #expect(check.clearance(confirmed: [.bedClear, .filamentLoaded, .printerHealth]) != nil)
+        let none = Preflight(connected: true, snapshot: PrinterSnapshot(firmware: .ready), capabilities: [])
+        #expect(outcome(none, .printerHealth) == nil)
+    }
+
     @Test("A printing printer blocks the start")
     func busy() async throws {
         let (connection, _) = try await moonraker("printing")

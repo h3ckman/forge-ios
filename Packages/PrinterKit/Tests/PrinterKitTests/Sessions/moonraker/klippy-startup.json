@@ -67,7 +67,8 @@
       "temperatureControlling",
       "motionControlling",
       "gcodeConsole",
-      "macroRunning"
+      "macroRunning",
+      "logReading"
     ],
     "snapshot": {
       "firmware": "starting",

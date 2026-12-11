@@ -123,7 +123,7 @@ extension UploadResult {
 
 extension JobRecord {
     /// A job from `server.history.list`.
-    init?(moonraker json: JSONValue) {
+    public init?(moonraker json: JSONValue) {
         guard let id = json["job_id"]?.stringValue, let file = json["filename"]?.stringValue else { return nil }
         let status = json["status"]?.stringValue ?? ""
         let state: JobState = switch status {
@@ -138,7 +138,8 @@ extension JobRecord {
             started: json["start_time"]?.doubleValue.map(Date.init(timeIntervalSince1970:)),
             ended: json["end_time"]?.doubleValue.map(Date.init(timeIntervalSince1970:)),
             printingTime: json["print_duration"]?.doubleValue,
-            filamentUsed: json["filament_used"]?.doubleValue
+            filamentUsed: json["filament_used"]?.doubleValue,
+            hostStatus: status.isEmpty ? nil : status
         )
     }
 }

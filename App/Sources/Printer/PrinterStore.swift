@@ -21,6 +21,10 @@ final class PrinterStore {
     private(set) var connection: (any PrinterConnection)?
     /// The latest webcam list, when the connection has cameras.
     private(set) var webcams: [Webcam] = []
+    /// The printer doctor's checks over this printer's logs and jobs (forge D-50).
+    let doctor = PrinterDoctorStore()
+    /// The job state in the last snapshot, to check again when a job ends.
+    private var lastJobState: JobState?
     private var target: Target?
     private var record: PrinterRecord?
     private var tasks: [Task<Void, Never>] = []
@@ -90,7 +94,7 @@ final class PrinterStore {
         self.connection = connection
         link = .connecting
         tasks.append(Task { [weak self] in
-            for await s in await connection.snapshots() { self?.snapshot = s }
+            for await s in await connection.snapshots() { self?.receive(s) }
         })
         tasks.append(Task { [weak self] in
             for await event in await connection.events() {
@@ -108,6 +112,7 @@ final class PrinterStore {
             capabilities = await connection.capabilities
             identity = await connection.identity
             link = .connected
+            checkHealth()
             await loadWebcams()
         } catch {
             guard !Task.isCancelled else { return }
@@ -127,8 +132,32 @@ final class PrinterStore {
         capabilities = []
         identity = nil
         webcams = []
+        lastJobState = nil
+        doctor.reset()
         link = .idle
         await old?.disconnect()
+    }
+
+    private func receive(_ new: PrinterSnapshot) {
+        let before = lastJobState
+        snapshot = new
+        lastJobState = new.job?.state
+        // A job just ended: read the logs again for what ended it.
+        if before == .printing || before == .paused, let state = new.job?.state, state != .printing, state != .paused {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2))   // Moonraker writes the history entry after the state change
+                self?.checkHealth()
+            }
+        }
+    }
+
+    /// Runs the printer doctor's checks, when the connection can read logs or history.
+    func checkHealth() {
+        guard let connection, link == .connected, can(.logReading) || can(.jobHistory) else {
+            if !(can(.logReading) || can(.jobHistory)) { doctor.reset() }
+            return
+        }
+        doctor.refresh(using: connection)
     }
 
     // MARK: - Capabilities
@@ -193,7 +222,8 @@ final class PrinterStore {
 
     /// The preflight for a print on this printer now (forge D-17).
     func preflight(machine: MachineDefinition?, hardware: HardwareSnapshot?, requirements: PrintRequirements) -> Preflight {
-        Preflight(connected: link == .connected, snapshot: snapshot, capabilities: capabilities, machine: machine, hardware: hardware, requirements: requirements)
+        Preflight(connected: link == .connected, snapshot: snapshot, capabilities: capabilities, machine: machine, hardware: hardware,
+                  requirements: requirements, concerns: doctor.concerns)
     }
 
     /// Uploads and starts a print, only with the clearance a confirmed preflight hands out.

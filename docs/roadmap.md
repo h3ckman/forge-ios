@@ -27,4 +27,6 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] Create on real devices: LiDAR tolerances, Object Capture end to end, then reconstruction to STL (D-45)
 - [x] The AI layer: instruction sets as data, `AIProvider`, on device and your own Claude key, evals, template suggestions in Create's Help mode (D-51, [#38](https://github.com/h3ckman/forge-ios/issues/38))
 - [ ] Create with AI, the rest: building parts from templates (`DesignKit`), Describe's AI chat, Lead's own flow, photo facts (D-45, D-09)
+- [x] Printer doctor, the checks (forge D-50, [#36](https://github.com/h3ckman/forge-ios/issues/36)): job end cause, heater glitches and swings, MCU timing from the history and logs; health card, job summary, preflight warning, log viewer
+- [ ] Printer doctor next: early warnings from live data while printing, more checks (host load, under-voltage, restarts, unknown commands), fixes through guidance assistants (D-49), AI explanations through D-51's providers
 - [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))

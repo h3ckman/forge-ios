@@ -217,6 +217,7 @@
             "motionControlling",
             "gcodeConsole",
             "macroRunning",
+            "logReading",
             "webcams",
             "jobHistory",
             "excludingObjects"
