@@ -37,12 +37,12 @@ defaults:
 jobs:
   test:
     name: Build and test (iOS Simulator)
-    # The app targets iOS 27, so the runner needs Xcode 27: set APP_RUNNER (for example
-    # an xcode-27 image) and XCODE_VERSION as repository variables when the default lacks it.
-    runs-on: ${{ vars.APP_RUNNER || 'macos-26' }}
+    # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
+    # XCODE_VERSION repository variables override both.
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
     timeout-minutes: 45
     env:
-      XCODE_VERSION: ${{ vars.XCODE_VERSION }}
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

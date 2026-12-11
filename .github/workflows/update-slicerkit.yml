@@ -29,10 +29,10 @@ defaults:
 
 jobs:
   update:
-    runs-on: ${{ vars.APP_RUNNER || 'macos-26' }}
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
     timeout-minutes: 45
     env:
-      XCODE_VERSION: ${{ vars.XCODE_VERSION }}
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
       GH_TOKEN: ${{ github.token }}
       PROJECT: Forge.xcodeproj/project.pbxproj
     steps:
