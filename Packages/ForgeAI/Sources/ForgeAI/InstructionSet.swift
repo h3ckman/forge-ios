@@ -12,10 +12,12 @@ public struct InstructionSet: Sendable, Hashable {
         public var minimumContextTokens = 0
     }
 
+    /// A tool shaped like an MCP tool (`name`, `description`, `inputSchema`), so the same
+    /// tools can later be offered to outside assistants over the Model Context Protocol.
     public struct Tool: Sendable, Hashable {
         public var name: String
         public var description: String
-        public var input: JSONValue
+        public var inputSchema: JSONValue
     }
 
     public struct Example: Sendable, Hashable {
@@ -31,6 +33,8 @@ public struct InstructionSet: Sendable, Hashable {
     public var instructions: [String]
     /// Lines added per AI level (forge D-45: `help`, `lead`).
     public var assistance: [String: [String]]
+    /// Lines for one provider family only (`apple`, `anthropic`, `openai`): its quirks.
+    public var providerNotes: [String: [String]]
     public var input: JSONValue
     public var tools: [Tool]
     public var output: JSONValue
@@ -56,14 +60,15 @@ public struct InstructionSet: Sendable, Hashable {
         instructions = lines(json["instructions"])
         guard !instructions.isEmpty else { throw InstructionSetError.missing("instructions") }
         assistance = Dictionary(uniqueKeysWithValues: (json["assistance"]?.objectValue ?? JSONObject()).map { ($0.key, lines($0.value)) })
+        providerNotes = Dictionary(uniqueKeysWithValues: (json["providerNotes"]?.objectValue ?? JSONObject()).map { ($0.key, lines($0.value)) })
         guard let input = json["input"], let output = json["output"] else { throw InstructionSetError.missing("input/output") }
         self.input = input
         self.output = output
         tools = try (json["tools"]?.arrayValue ?? []).map { tool in
-            guard let name = tool["name"]?.stringValue, let description = tool["description"]?.stringValue, let input = tool["input"] else {
-                throw InstructionSetError.missing("tools[].name/description/input")
+            guard let name = tool["name"]?.stringValue, let description = tool["description"]?.stringValue, let schema = tool["inputSchema"] else {
+                throw InstructionSetError.missing("tools[].name/description/inputSchema")
             }
-            return Tool(name: name, description: description, input: input)
+            return Tool(name: name, description: description, inputSchema: schema)
         }
         examples = (json["examples"]?.arrayValue ?? []).compactMap { example in
             guard let input = example["input"], let output = example["output"] else { return nil }
@@ -73,9 +78,10 @@ public struct InstructionSet: Sendable, Hashable {
 
     public init(data: Data) throws { try self.init(json: try JSONValue.parse(data)) }
 
-    /// The system instructions for an AI level: the feature's lines, then the level's.
-    public func systemPrompt(assistance level: String?) -> String {
-        (instructions + (level.flatMap { assistance[$0] } ?? [])).joined(separator: "\n\n")
+    /// The system instructions: the feature's lines, then the AI level's, then the provider
+    /// family's notes.
+    public func systemPrompt(assistance level: String?, provider family: String? = nil) -> String {
+        (instructions + (level.flatMap { assistance[$0] } ?? []) + (family.flatMap { providerNotes[$0] } ?? [])).joined(separator: "\n\n")
     }
 
     /// Problems with the set itself: examples that don't fit its own input or output schema.
@@ -108,6 +114,11 @@ public enum ForgeAIContent {
         let url = directory.appendingPathComponent("ai/evals/\(feature).json")
         guard let data = try? Data(contentsOf: url) else { throw InstructionSetError.notFound(feature) }
         return try EvalSet(json: try JSONValue.parse(data))
+    }
+
+    /// forge `spec/csg-program.schema.json`.
+    public static func csgProgramSchema(in directory: URL = directory) throws -> JSONValue {
+        try JSONValue.parse(try Data(contentsOf: directory.appendingPathComponent("spec/csg-program.schema.json")))
     }
 
     public static func templates(in directory: URL = directory) throws -> TemplateCatalog {

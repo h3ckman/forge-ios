@@ -142,3 +142,68 @@ struct OnDeviceProviderTests {
         #endif
     }
 }
+
+@Suite("OpenAI-compatible provider")
+struct OpenAIProviderTests {
+    let feature = try! FillTemplateFeature.bundled()
+    var input: JSONValue { feature.input(description: "Spacer for an M5 bolt, 12 mm tall", measurements: []) }
+
+    func reply(finish: String, message: String) -> String {
+        #"{"choices":[{"index":0,"finish_reason":"\#(finish)","message":\#(message)}]}"#
+    }
+
+    @Test func runsToolsAndAcceptsNullsForLeftOutFields() async throws {
+        let toolCall = reply(finish: "tool_calls", message: """
+        {"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_template","arguments":"{\\"id\\":\\"round-spacer\\"}"}}]}
+        """)
+        let answer = #"{"templateId":"round-spacer","fit":"good","parameters":[{"name":"height","number":12,"option":null,"flag":null,"basis":"described","note":null}],"questions":[],"summary":"A spacer."}"#
+        let final = JSONValue.object(["choices": .array([.object(["finish_reason": .string("stop"), "message": .object(["role": .string("assistant"), "content": .string(answer), "refusal": .null])])])]).text()
+        let http = RecordedHTTP([(200, toolCall), (200, final)])
+        let provider = OpenAIProvider(model: "test-model", keys: MemoryKeyStore([OpenAIProvider.providerID: "sk-test"]), http: http)
+        let result = try await provider.generate(feature.request(input))
+
+        #expect(result.output["parameters"]?.arrayValue?.first?["option"] == nil)
+        #expect(result.toolCalls.map(\.name) == ["get_template"])
+        #expect(http.requests[0].url?.absoluteString == "https://api.openai.com/v1/chat/completions")
+        #expect(http.requests[0].value(forHTTPHeaderField: "authorization") == "Bearer sk-test")
+        let body = try http.body(0)
+        #expect(body["max_completion_tokens"] != nil)
+        let schema = body["response_format"]?["json_schema"]?["schema"]
+        #expect(schema?["properties"]?["parameters"]?["items"]?["required"]?.arrayValue?.count == 6)
+        #expect(schema?["properties"]?["parameters"]?["items"]?["properties"]?["note"]?["type"] == .array([.string("string"), .string("null")]))
+        let second = try http.body(1)["messages"]?.arrayValue ?? []
+        #expect(second.last?["role"]?.stringValue == "tool")
+        #expect(second.last?["tool_call_id"]?.stringValue == "call_1")
+    }
+
+    @Test func aCompatibleServerNeedsNoKey() async throws {
+        let answer = #"{"templateId":"none","fit":"none","parameters":[],"questions":[],"summary":"No."}"#
+        let final = JSONValue.object(["choices": .array([.object(["finish_reason": .string("stop"), "message": .object(["content": .string(answer)])])])]).text()
+        let http = RecordedHTTP([(200, final)])
+        let provider = OpenAIProvider(model: "llama", baseURL: URL(string: "http://hub.local:11434/v1")!, displayName: "Ollama",
+                                      requiresKey: false, leavesDevice: false, keys: MemoryKeyStore(), http: http)
+        #expect(await provider.capabilities().isAvailable)
+        _ = try await provider.generate(feature.request(input))
+        #expect(http.requests[0].url?.absoluteString == "http://hub.local:11434/v1/chat/completions")
+        #expect(http.requests[0].value(forHTTPHeaderField: "authorization") == nil)
+        #expect(try http.body(0)["max_tokens"] != nil)
+    }
+
+    @Test func refusalsAndErrorsMap() async throws {
+        let refusal = reply(finish: "stop", message: #"{"role":"assistant","content":null,"refusal":"Can't help with that."}"#)
+        let provider = OpenAIProvider(model: "m", keys: MemoryKeyStore([OpenAIProvider.providerID: "k"]), http: RecordedHTTP([(200, refusal), (401, #"{"error":{"message":"bad key"}}"#)]))
+        await #expect(throws: AIError.refused("Can't help with that.")) { try await provider.generate(feature.request(input)) }
+        await #expect(throws: AIError.authenticationFailed) { try await provider.generate(feature.request(input)) }
+    }
+}
+
+@Suite("Provider notes")
+struct ProviderNotesTests {
+    @Test func eachFamilyGetsOnlyItsOwnNotes() throws {
+        let set = try CSGProgramFeature.bundled().instructionSet
+        let apple = AIProviderLabel(id: "apple.on-device", name: "Apple on device", leavesDevice: false)
+        #expect(apple.family == "apple")
+        #expect(set.systemPrompt(assistance: "help", provider: "apple").contains("Not offered on the on-device model"))
+        #expect(!set.systemPrompt(assistance: "help", provider: "anthropic").contains("Not offered on the on-device model"))
+    }
+}

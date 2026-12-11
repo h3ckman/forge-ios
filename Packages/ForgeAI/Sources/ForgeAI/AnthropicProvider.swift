@@ -95,7 +95,7 @@ public struct AnthropicProvider: AIProvider {
         body["max_tokens"] = .number(Double(maxTokens))
         body["system"] = .array([.object([
             "type": .string("text"),
-            "text": .string(request.systemPrompt),
+            "text": .string(request.systemPrompt(for: label)),
             "cache_control": .object(["type": .string("ephemeral")]),
         ])])
         if !request.instructionSet.tools.isEmpty {
@@ -103,7 +103,7 @@ public struct AnthropicProvider: AIProvider {
                 .object([
                     "name": .string(tool.name),
                     "description": .string(tool.description),
-                    "input_schema": JSONSchema.forStructuredOutputs(tool.input),
+                    "input_schema": JSONSchema.forStructuredOutputs(tool.inputSchema),
                     "strict": .bool(true),
                 ])
             })

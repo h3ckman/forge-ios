@@ -9,7 +9,10 @@ public struct EvalSet: Sendable, Hashable {
         public var id: String
         public var assistance: String?
         public var input: JSONValue
-        public var checks: [Check]
+        /// The checks as written; each feature reads the kinds it knows (`EvalFeature`).
+        public var rawChecks: [JSONValue]
+        /// The checks `create.fill-template` knows.
+        public var checks: [Check] { rawChecks.compactMap { try? Check(json: $0) } }
     }
 
     public enum Check: Sendable, Hashable {
@@ -32,8 +35,7 @@ public struct EvalSet: Sendable, Hashable {
         assistance = json["assistance"]?.stringValue ?? "help"
         cases = try (json["cases"]?.arrayValue ?? []).map { c in
             guard let id = c["id"]?.stringValue, let input = c["input"] else { throw InstructionSetError.missing("cases[].id/input") }
-            return Case(id: id, assistance: c["assistance"]?.stringValue, input: input,
-                        checks: try (c["checks"]?.arrayValue ?? []).map(Check.init(json:)))
+            return Case(id: id, assistance: c["assistance"]?.stringValue, input: input, rawChecks: c["checks"]?.arrayValue ?? [])
         }
     }
 }
@@ -102,9 +104,34 @@ extension EvalSet.Check {
     }
 }
 
+/// A feature as the eval runner sees it: what to send, which tools to offer, and how to
+/// judge an answer against a case's checks.
+public protocol EvalFeature: Sendable {
+    var instructionSet: InstructionSet { get }
+    /// Fills in the parts of a case's input that the app supplies itself.
+    func completing(_ input: JSONValue) -> JSONValue
+    /// The request for `input`, with the feature's tools.
+    func request(_ input: JSONValue, assistance: String) -> AIRequest
+    /// Why `output` fails, and what the app adjusted in it.
+    func judge(_ output: JSONValue, input: JSONValue, checks: [JSONValue]) -> (failures: [String], adjustments: [String])
+}
+
+extension FillTemplateFeature: EvalFeature {
+    public func judge(_ output: JSONValue, input: JSONValue, checks: [JSONValue]) -> (failures: [String], adjustments: [String]) {
+        let measurements = (input["measurements"]?.arrayValue ?? []).compactMap { $0["valueMM"]?.numberValue }
+        let (proposal, filled) = fill(output, measurementsMM: measurements)
+        var failures: [String] = []
+        if proposal.templateID != "none", filled == nil { failures.append("unknown template \(proposal.templateID)") }
+        for check in [EvalSet.Check.valid] + checks.compactMap({ try? EvalSet.Check(json: $0) }) {
+            if let failure = check.failure(proposal, filled: filled) { failures.append(failure) }
+        }
+        return (failures, filled?.adjustments ?? [])
+    }
+}
+
 /// Runs an eval set against a provider and reports what passed.
 public enum EvalRunner {
-    public static func run(_ set: EvalSet, feature: FillTemplateFeature, provider: any AIProvider,
+    public static func run(_ set: EvalSet, feature: any EvalFeature, provider: any AIProvider,
                            now: @Sendable () -> Date = Date.init) async -> EvalReport {
         var report = EvalReport(feature: set.feature, instructionSetVersion: feature.instructionSet.version,
                                 provider: provider.label, date: now(), cases: [])
@@ -115,18 +142,12 @@ public enum EvalRunner {
         for evalCase in set.cases {
             let started = now()
             let input = feature.completing(evalCase.input)
-            let measurements = (input["measurements"]?.arrayValue ?? []).compactMap { $0["valueMM"]?.numberValue }
             var result = EvalReport.CaseResult(id: evalCase.id, passed: false, failures: [])
             do {
                 let answer = try await provider.generate(feature.request(input, assistance: evalCase.assistance ?? set.assistance))
-                let (proposal, filled) = feature.fill(answer.output, measurementsMM: measurements)
                 result.output = answer.output
                 result.toolCalls = answer.toolCalls.map(\.name)
-                result.adjustments = filled?.adjustments ?? []
-                if proposal.templateID != "none", filled == nil { result.failures.append("unknown template \(proposal.templateID)") }
-                for check in [.valid] + evalCase.checks {
-                    if let failure = check.failure(proposal, filled: filled) { result.failures.append(failure) }
-                }
+                (result.failures, result.adjustments) = feature.judge(answer.output, input: input, checks: evalCase.rawChecks)
             } catch {
                 result.failures.append(String(describing: error))
             }

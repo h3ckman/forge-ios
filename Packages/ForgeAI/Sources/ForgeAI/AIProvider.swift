@@ -49,6 +49,9 @@ public struct AIProviderLabel: Sendable, Hashable, Codable {
     /// Whether requests leave the device (forge D-24): shown before opting in, and in labels.
     public var leavesDevice: Bool
 
+    /// The key for an instruction set's `providerNotes`: the id's first part (`apple`, `anthropic`, `openai`).
+    public var family: String { String(id.split(separator: ".").first ?? Substring(id)) }
+
     public init(id: String, name: String, model: String? = nil, leavesDevice: Bool) {
         self.id = id
         self.name = name
@@ -98,6 +101,11 @@ public struct AIRequest: Sendable {
 
     public var systemPrompt: String { instructionSet.systemPrompt(assistance: assistance) }
 
+    /// The system prompt with a provider family's notes (`AIProviderLabel.family`).
+    public func systemPrompt(for provider: AIProviderLabel) -> String {
+        instructionSet.systemPrompt(assistance: assistance, provider: provider.family)
+    }
+
     /// The input as the model reads it.
     public var prompt: String { input.text(pretty: true) }
 
@@ -136,7 +144,7 @@ public struct AIToolbox: Sendable {
         guard let tool = set.tools.first(where: { $0.name == name }), let handler = handlers[name] else {
             return AIToolCall(name: name, input: input, output: .string("No tool named \(name)."), isError: true)
         }
-        let problems = JSONSchema.validate(input, against: tool.input)
+        let problems = JSONSchema.validate(input, against: tool.inputSchema)
         guard problems.isEmpty else {
             return AIToolCall(name: name, input: input, output: .string("Invalid input: " + problems.joined(separator: "; ")), isError: true)
         }

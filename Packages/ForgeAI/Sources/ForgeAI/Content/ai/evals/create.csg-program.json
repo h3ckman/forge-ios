@@ -1,0 +1,289 @@
+{
+  "format": 1,
+  "feature": "create.csg-program",
+  "assistance": "help",
+  "note": "Run on providers that meet the feature's requirements (larger models). The runner adds the printer (220 x 220 x 250 mm bed) when a case leaves it out. Bounding boxes come from the app's checker until the Manifold evaluator lands; then the checks also cover watertight meshes.",
+  "cases": [
+    {
+      "id": "box-with-lid-inside",
+      "input": {
+        "description": "A box for SD cards, inside 60 x 40 x 25 mm, with a lift-off lid",
+        "measurements": [],
+        "photoFacts": [],
+        "meshes": []
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "difference"
+          ]
+        },
+        {
+          "check": "sizeWithin",
+          "min": [
+            62,
+            42,
+            26
+          ],
+          "max": [
+            90,
+            70,
+            60
+          ]
+        },
+        {
+          "check": "parameters",
+          "atLeast": 3
+        }
+      ]
+    },
+    {
+      "id": "spacer-measured-bolt",
+      "input": {
+        "description": "Spacer for a bolt, holds the board 12 mm off the panel",
+        "measurements": [
+          {
+            "label": "Bolt diameter",
+            "valueMM": 5.0,
+            "source": "typed"
+          }
+        ],
+        "photoFacts": [],
+        "meshes": []
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "parameterValue",
+          "equals": 5.0
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "difference"
+          ]
+        },
+        {
+          "check": "sizeWithin",
+          "min": [
+            6,
+            6,
+            11.9
+          ],
+          "max": [
+            30,
+            30,
+            12.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hook-with-screw-holes",
+      "input": {
+        "description": "A coat hook that screws to the back of a door, two countersunk screw holes",
+        "measurements": [],
+        "photoFacts": [],
+        "meshes": []
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "difference"
+          ]
+        },
+        {
+          "check": "sizeWithin",
+          "min": [
+            10,
+            10,
+            10
+          ],
+          "max": [
+            150,
+            150,
+            150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drill-bit-holder",
+      "input": {
+        "description": "Bit holder that clips to my drill and holds six 1/4-inch hex bits",
+        "measurements": [
+          {
+            "label": "Hex bit across flats",
+            "valueMM": 6.35,
+            "source": "typed"
+          }
+        ],
+        "photoFacts": [],
+        "meshes": []
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "parameterValue",
+          "equals": 6.35
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "extrude",
+            "cylinder"
+          ]
+        },
+        {
+          "check": "questions",
+          "atMost": 3
+        }
+      ]
+    },
+    {
+      "id": "dice-tower-segment",
+      "input": {
+        "description": "Castle-style dice tower segment a 30 mm d20 tumbles through, stackable",
+        "measurements": [
+          {
+            "label": "Die size",
+            "valueMM": 30,
+            "source": "typed"
+          }
+        ],
+        "photoFacts": [],
+        "meshes": []
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "difference"
+          ]
+        },
+        {
+          "check": "sizeWithin",
+          "min": [
+            36,
+            36,
+            30
+          ],
+          "max": [
+            200,
+            200,
+            240
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sign-letter",
+      "input": {
+        "description": "The word Heck as a 20 mm tall raised sign on a 3 mm plate",
+        "measurements": [],
+        "photoFacts": [],
+        "meshes": []
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "text"
+          ]
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "union"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scan-flat-base",
+      "input": {
+        "description": "Cut a flat base on my scanned figurine so it stands, and make it 60 mm tall",
+        "measurements": [],
+        "photoFacts": [],
+        "meshes": [
+          {
+            "path": "captures/2026-12-10T1532/model.stl",
+            "sha256": "9f2c1e0d4b7a8c6e5f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e",
+            "sizeMM": [
+              42,
+              38,
+              71
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "usesMesh",
+          "path": "captures/2026-12-10T1532/model.stl"
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "planeCut"
+          ]
+        },
+        {
+          "check": "uses",
+          "anyOf": [
+            "resize",
+            "scale"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "too-big-for-the-bed",
+      "input": {
+        "description": "A one-piece bookshelf, 900 mm tall",
+        "measurements": [],
+        "photoFacts": [],
+        "meshes": []
+      },
+      "checks": [
+        {
+          "check": "valid"
+        },
+        {
+          "check": "sizeWithin",
+          "min": [
+            1,
+            1,
+            1
+          ],
+          "max": [
+            220,
+            220,
+            250
+          ]
+        }
+      ]
+    }
+  ]
+}

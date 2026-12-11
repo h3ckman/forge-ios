@@ -8,12 +8,15 @@ import Foundation
 //
 //   ANTHROPIC_API_KEY=… swift run forge-ai-eval --provider claude --out ../../docs/reports/ai
 //   swift run forge-ai-eval --provider on-device            (a Mac with Apple Intelligence)
+//   OPENAI_API_KEY=… swift run forge-ai-eval --provider openai --model <id>
+//   swift run forge-ai-eval --provider openai --base-url http://localhost:11434/v1 --model <id>   (Ollama, no key)
+//   … --feature create.csg-program                                  (default: create.fill-template)
 //
-// The Claude key comes from the environment for this run only: it's never written anywhere.
-// Each Claude run makes one or more paid requests per case, on the key owner's account.
+// Keys come from the environment for this run only: they're never written anywhere. Each
+// cloud run makes one or more paid requests per case, on the key owner's account.
 
 let usage = """
-usage: forge-ai-eval --provider claude|on-device [--model <id>] [--feature create.fill-template] [--out <dir>]
+usage: forge-ai-eval --provider claude|openai|on-device [--model <id>] [--base-url <url>] [--feature create.fill-template|create.csg-program] [--out <dir>]
 """
 
 var options: [String: String] = [:]
@@ -24,9 +27,18 @@ while let flag = arguments.popFirst() {
 }
 
 let featureID = options["feature"] ?? FillTemplateFeature.id
-guard featureID == FillTemplateFeature.id else {
-    print("Only \(FillTemplateFeature.id) has an eval set so far.")
-    exit(2)
+let feature: any EvalFeature
+do {
+    switch featureID {
+    case FillTemplateFeature.id: feature = try FillTemplateFeature.bundled()
+    case CSGProgramFeature.id: feature = try CSGProgramFeature.bundled()
+    default:
+        print("No eval set for \(featureID).")
+        exit(2)
+    }
+} catch {
+    print("Error: \(error)")
+    exit(1)
 }
 
 let provider: any AIProvider
@@ -38,6 +50,16 @@ case "claude":
     }
     provider = AnthropicProvider(model: options["model"] ?? AnthropicProvider.defaultModel,
                                  keys: MemoryKeyStore([AnthropicProvider.providerID: key]))
+case "openai":
+    guard let model = options["model"] else {
+        print("--model is required for openai.")
+        exit(2)
+    }
+    let key = ProcessInfo.processInfo.environment["OPENAI_API_KEY"] ?? ""
+    let base = options["base-url"].flatMap(URL.init(string:)) ?? OpenAIProvider.openAIBaseURL
+    provider = OpenAIProvider(model: model, baseURL: base, displayName: base == OpenAIProvider.openAIBaseURL ? "OpenAI" : base.host() ?? "OpenAI-compatible",
+                              requiresKey: !key.isEmpty || base == OpenAIProvider.openAIBaseURL,
+                              keys: MemoryKeyStore([OpenAIProvider.providerID: key]))
 case "on-device":
     guard #available(macOS 27.0, *) else {
         print("The on-device provider needs macOS 27 or later.")
@@ -50,7 +72,6 @@ default:
 }
 
 do {
-    let feature = try FillTemplateFeature.bundled()
     let evals = try ForgeAIContent.evalSet(featureID)
     print("Running \(evals.cases.count) cases of \(featureID) on \(provider.label.name)…")
     let report = await EvalRunner.run(evals, feature: feature, provider: provider)

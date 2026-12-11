@@ -45,7 +45,7 @@ public struct OnDeviceProvider: AIProvider {
         let recorder = ToolCallRecorder()
         let tools: [any FoundationModels.Tool] = try request.instructionSet.tools.map { spec in
             BridgedTool(name: spec.name, description: spec.description,
-                        parameters: try GenerationSchema(root: GuidedSchema.dynamic(spec.input, name: spec.name), dependencies: [])) { input in
+                        parameters: try GenerationSchema(root: GuidedSchema.dynamic(spec.inputSchema, name: spec.name), dependencies: [])) { input in
                 let call = await request.tools.call(spec.name, input: input, in: request.instructionSet)
                 await recorder.append(call)
                 return call.output.stringValue ?? call.output.text()
@@ -57,7 +57,7 @@ public struct OnDeviceProvider: AIProvider {
         } catch {
             throw AIError.invalidInput(["output schema: \(error)"])
         }
-        let session = LanguageModelSession(model: model, tools: tools, instructions: request.systemPrompt)
+        let session = LanguageModelSession(model: model, tools: tools, instructions: request.systemPrompt(for: label))
         do {
             let response = try await session.respond(to: request.prompt, schema: schema, options: GenerationOptions(temperature: 0))
             let output = try request.checkedOutput(text: response.content.jsonString)
@@ -117,6 +117,10 @@ enum GuidedSchema {
         let description = schema["description"]?.stringValue
         if let options = schema["enum"]?.arrayValue?.compactMap(\.stringValue), !options.isEmpty {
             return DynamicGenerationSchema(name: name, description: description, anyOf: options)
+        }
+        if let choices = schema["anyOf"]?.arrayValue, !choices.isEmpty {
+            return DynamicGenerationSchema(name: name, description: description,
+                                           anyOf: choices.enumerated().map { dynamic($1, name: "\(name)_\($0)") })
         }
         switch schema["type"]?.stringValue {
         case "object":

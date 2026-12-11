@@ -260,14 +260,18 @@ public struct FillTemplateFeature: Sendable {
     public func input(description: String, measurements: [Measurement], photoFacts: [String] = []) -> JSONValue {
         .object([
             "description": .string(description),
-            "measurements": .array(measurements.map { m in
-                var o = JSONObject([("label", .string(m.label)), ("valueMM", .number(m.valueMM)), ("source", .string(m.source))])
-                if let t = m.toleranceMM { o["toleranceMM"] = .number(t) }
-                return .object(o)
-            }),
+            "measurements": Self.measurementsJSON(measurements),
             "photoFacts": .array(photoFacts.map(JSONValue.string)),
             "templates": catalog.summaries,
         ])
+    }
+
+    static func measurementsJSON(_ measurements: [Measurement]) -> JSONValue {
+        .array(measurements.map { m in
+            var o = JSONObject([("label", .string(m.label)), ("valueMM", .number(m.valueMM)), ("source", .string(m.source))])
+            if let t = m.toleranceMM { o["toleranceMM"] = .number(t) }
+            return .object(o)
+        })
     }
 
     /// Fills in the parts of an eval case's input that the app supplies (the template list).
