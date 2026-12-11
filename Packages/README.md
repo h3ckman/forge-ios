@@ -1,6 +1,6 @@
 # Packages
 
-The app's Swift packages (D-35). They all start here; a package moves out (to `forge`, or its own repo) when a second app needs it, with its history. Built so far: `PrinterKit` ([forge-ios#3](https://github.com/h3ckman/forge-ios/issues/3); connectors [#9](https://github.com/h3ckman/forge-ios/issues/9), [#10](https://github.com/h3ckman/forge-ios/issues/10)), `ProjectFormat` and `ProjectStore` ([forge-ios#5](https://github.com/h3ckman/forge-ios/issues/5)), and `ForgeUI`'s layout helper; the others are placeholders holding only their license.
+The app's Swift packages (D-35). They all start here; a package moves out (to `forge`, or its own repo) when a second app needs it, with its history. Built so far: `PrinterKit` ([forge-ios#3](https://github.com/h3ckman/forge-ios/issues/3); connectors [#9](https://github.com/h3ckman/forge-ios/issues/9), [#10](https://github.com/h3ckman/forge-ios/issues/10)), `ProjectFormat` and `ProjectStore` ([forge-ios#5](https://github.com/h3ckman/forge-ios/issues/5)), `ForgeUI`'s layout helper, and `ModelViewer`'s plate canvas ([forge-ios#12](https://github.com/h3ckman/forge-ios/issues/12)); the others are placeholders holding only their license.
 
 | Package | Kind | License | What it is |
 |---|---|---|---|
@@ -11,7 +11,7 @@ The app's Swift packages (D-35). They all start here; a package moves out (to `f
 | `CaptureKit` | Apple-only | MPL-2.0 | Object Capture flows, turntable capture, USDZ → STL, scale tools |
 | `ForgeUI` | Apple-only | AGPL-3.0 (the repo's) | Layout helper, SwiftUI tokens, shared controls |
 | `ProjectStore` | Apple-only | AGPL-3.0 | Where the projects folder is (chosen folder as a security-scoped bookmark, or On My iPhone › Forge), scoped and coordinated reads, iCloud placeholder checks. Later: the iCloud container, change notifications, a SwiftData index |
-| `ModelViewer` | Apple-only | AGPL-3.0 | Plate editor and G-code canvases |
+| `ModelViewer` | Apple-only | AGPL-3.0 (`OrbitCamera.swift` MPL-2.0, to share with GCodeKitUI) | `PlateCanvas` (RealityKit) and the plate editor: STL/3MF/OBJ import, transforms, lay flat, fit, gizmos, undo, the orbit camera ([`docs/workspace.md`](../docs/workspace.md)). Later: the G-code canvas. iOS 26 / macOS 26 and later |
 | `DesignKit` | Apple-only | AGPL-3.0 | Templates, geometry kernel (Manifold, Apache-2.0), on-device model prompts |
 | `HubClient` | Apple-only | AGPL-3.0 | Generated from the hub's OpenAPI |
 | `LiveActivityShared` | Apple-only | AGPL-3.0 | `ActivityAttributes` shared with the widget extension |

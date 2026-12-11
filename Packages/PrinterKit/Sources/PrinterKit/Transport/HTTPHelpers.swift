@@ -10,9 +10,8 @@ enum Checksum {
         #if canImport(CryptoKit)
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         #else
-        // TODO: SHA-256 on Linux without third-party dependencies (a small
-        // in-package implementation, or swift-crypto if D-23 allows it). Until
-        // then uploads from Linux go without a checksum.
+        // No CryptoKit (Linux): the package stays Foundation-only (D-29), so
+        // uploads from here go without a checksum.
         return nil
         #endif
     }

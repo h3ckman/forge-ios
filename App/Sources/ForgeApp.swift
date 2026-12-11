@@ -9,5 +9,6 @@ struct ForgeApp: App {
             RootView()
                 .measuresWorkspaceLayout()
         }
+        .commands { WorkspaceCommands() }
     }
 }

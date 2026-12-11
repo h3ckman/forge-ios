@@ -64,7 +64,7 @@ extension FileUploading {
 
     /// Reads a file and uploads it under its own name.
     public func upload(fileAt url: URL, options: UploadOptions = UploadOptions()) async throws -> UploadResult {
-        // TODO: stream large files instead of reading them into memory.
+        // Reads the whole file into memory: connectors take `Data`.
         let data = try Data(contentsOf: url)
         return try await upload(data, filename: url.lastPathComponent, options: options)
     }
