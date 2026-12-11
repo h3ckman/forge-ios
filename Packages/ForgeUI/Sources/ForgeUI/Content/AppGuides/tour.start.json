@@ -1,0 +1,29 @@
+{
+  "id": "tour.start",
+  "kind": "tip",
+  "title": {
+    "key": "guides.tour.start.title",
+    "default": "Start anywhere"
+  },
+  "message": {
+    "key": "guides.tour.start.message",
+    "default": "Each tab works on its own: find a model, create a part, open a project or check a printer."
+  },
+  "symbol": "square.grid.2x2",
+  "when": {
+    "fact": "welcome.seen",
+    "is": true
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.tour.start.learnMore",
+        "default": "Learn more"
+      },
+      "help": "getting-started"
+    }
+  ],
+  "help": "getting-started"
+}

@@ -48,14 +48,14 @@ import ModelViewer
 
     // MARK: Rendering and comparing
 
-    static func render(_ view: some View, size: CGSize, regular: Bool) async throws -> UIImage {
+    static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false) async throws -> UIImage {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         let host = UIHostingController(rootView: view)
         host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
-        host.traitOverrides.userInterfaceStyle = .light
+        host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
         window.rootViewController = host
         window.isHidden = false
         // Let layout, the inspector, and the sheet settle.

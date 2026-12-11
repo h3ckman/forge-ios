@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import ForgeUI
 import ModelViewer
 
 /// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Projects · Printer,
@@ -11,6 +12,10 @@ struct RootView: View {
     private var library: PrinterLibrary { .shared }
     @State private var showingSettings = false
     @State private var workspace: WorkspaceSession?
+    @Environment(\.appGuides) private var guides
+    @Environment(\.aiServices) private var ai
+    /// `false` in previews and tests, which don't want the first-launch welcome.
+    var showsWelcome = true
     @State private var sharedMessages: [String] = []
     @Environment(\.scenePhase) private var scenePhase
 
@@ -59,6 +64,17 @@ struct RootView: View {
             workspace = WorkspaceSession(model: model)
             Task { await model.importFiles([file]) }
         }
+        .welcomeOnFirstLaunch(guides, enabled: showsWelcome)
+        .task(id: settingsState) {
+            if let guides { ForgeGuides.update(guides, ai: ai) }
+        }
+    }
+
+    /// What the guides' facts mirror; any change updates them.
+    private var settingsState: [String] {
+        [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true) \($0.localStore.state == .ready)" } ?? "",
+         PrinterLibrary.shared.selected?.id.uuidString ?? "", ProjectsStore.shared.usesChosenFolder.description,
+         guides?.showsTips.description ?? ""]
     }
 }
 

@@ -36,22 +36,31 @@ The follow-ups below change a look or a snapshot rather than swap an equal value
 - Bring the off-scale spacings onto the scale (6 pt in the preflight sheet, slice progress, and the printer form), and the canvas controls' 50 pt offset.
 - Add snapshot tests of the components themselves, beside the Workspace's.
 
-## Guidance: tips, assistants, help (forge D-49)
-The framework is in `Packages/ForgeUI/Sources/ForgeUI/Guidance/` ([forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). The specs are forge `design/components/tips.md` and `assistant-sheet.md`. The content format is forge `design/guidance/README.md`.
+## App guides: tips, walkthroughs, help (forge D-49)
+The framework is in `Packages/ForgeUI/Sources/ForgeUI/AppGuides/` ([forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)); the overlay, the welcome and the first tips are [forge-ios#45](https://github.com/h3ckman/forge-ios/issues/45). The specs are forge `design/components/tips.md`, `walkthrough-sheet.md` and `app-guides-overlay.md`; the content format is forge `design/app-guides/README.md`. "Assistant" means AI (D-51); people see only "tips", "help" and the walkthroughs' own titles.
 
-- **`Guidance`** is the app's store, in the environment as `\.guidance`. It holds:
-  - the content (`GuidanceContent`: entries and help pages)
+- **Content:** forge `design/app-guides/` is copied into `Packages/ForgeUI/Sources/ForgeUI/Content/AppGuides` by `Packages/ForgeUI/sync-app-guides.py`, which also writes every text into ForgeUI's String Catalog under its `guides.<entry id>.…` key with the English default. `Content/SOURCE` names the forge commit; CI's *App guides match forge* job runs `sync-app-guides.py --check` against forge at that commit. `GuideContent.bundled()` reads the copy; `GuideText.resolved()` reads ForgeUI's catalog. Help pages stay Markdown files.
+- **`AppGuides`** is the app's store, in the environment as `\.appGuides`. It holds:
+  - the content (`GuideContent`: entries and help pages)
   - the signals rules read: `donate("slice.finished")`, `set("printer.configured", to: true)`, stored in `UserDefaults` on the device only
-  - Settings › Show tips (`showsTips`)
-  - `performAction`, the app's handler for named actions (tip buttons, "Do it for me")
+  - Settings › Show tips (`showsTips`), also the content's `guides.showTips` and `guides.hideTips` actions
+  - `performAction`, the app's handler for named actions, and `destination`, the app's screens for a walkthrough choice's `opens`
 
-  `ForgeApp` creates it, calls `Guidance.configureTips()` once at launch, and applies `.forgeTipStyle()`.
-- **Tips:** every entry becomes a `GuidanceTip`. All of them share one TipKit parameter, the ids whose rules hold, so new tips need no code. TipKit still handles frequency, showing once, and dismissal. Show a tip with `GuidanceTipView("id")` inline or `.guidancePopoverTip("id")` on a control. Their buttons open help pages and assistants, or call the app.
-- **`AssistantSheet(entry)`** shows a short task in steps: check, explain, Do it for me / Show me how / Skip, with progress and a summary at the end.
-- **Help:** `HelpView(page)` renders a Markdown page (headings, paragraphs, lists, inline styles, `forge-help://topic` links). `HelpLibraryView(pages)` lists the pages with search. It's in Settings › Help.
-- **Samples:** a sample tip and a sample assistant exist only in previews (`GuidancePreviews.swift`) and in the tests' fixtures, which match forge's `design/guidance/examples/`.
+  `ForgeApp` creates it, calls `AppGuides.configureTips()` once at launch and `ForgeGuides.install` (`App/Sources/AppGuides/ForgeGuides.swift`: the app's actions, screens and facts), and applies `.forgeTipStyle()`.
+- **Tips:** every entry becomes a `GuideTip`. All of them share one TipKit parameter, the ids whose rules hold, so new tips need no code. TipKit still handles frequency, showing once, and dismissal. Show a tip with `GuideTipView("id")` inline or `.guidePopoverTip("id")` on a control. Their buttons open help pages and walkthroughs, or call the app.
+- **Overlay:** `.guideSpotlight("id")` marks a control; `.guideSpotlightHost(paused:)` on the container draws the scrim (`color.scrim` over a light blur; dim only with Reduce Transparency) with a feathered opening on the live control, an accent ring that breathes once (still with Reduce Motion), and a glass callout with a pointer beside it, arriving with a light haptic. One per visit, none while paused; tapping the scrim or Close ends the tip, and so does using the control. VoiceOver focus moves to the callout; escape closes it.
+- **`WalkthroughSheet(entry)`** shows a short task in steps. A step does one of three things: check and do (Do it for me / Show me how / Skip), ask with **choices** (each runs an app action or opens an app screen; `choiceFact` records the pick, so a reopened walkthrough shows the current setting), or explain and move on (`next`). A `hero` first step fills the screen with the walkthrough's mark, a large title, a badge line, and a big primary button over `finishEarly`. Steps and choices with a `when` rule show only while it holds: the seam for a step whose feature isn't there yet. `outro` sits above the summary.
+- **Help:** `HelpView(page)` renders a Markdown page (headings, paragraphs, lists, inline styles, `forge-help://topic` links). `HelpLibraryView(pages)` lists the pages with search. Settings › Help has them, Show tips, and the welcome.
+- **Samples:** a sample tip and a sample walkthrough exist only in previews (`AppGuidesPreviews.swift`) and in the tests' fixtures, which match forge's `design/app-guides/examples/`.
 
-Next, with the first real entries:
-- Bring forge `design/guidance/` into the app bundle as a `Guidance` folder, checked against forge in CI like the tokens.
-- Add help pages to Spotlight and the Search tab.
-- Build the user paths: forge-ios#27, D-45, D-48.
+### The first user paths
+- **First-launch welcome** (`welcome`): full screen, once (`welcomeOnFirstLaunch`). The AI step offers Forge's own model with its download size (choosing it picks Automatic and starts the download, Wi-Fi only unless cellular is allowed), the device's model, or no AI, and appears only when the device can run one of them. In order: the hero opening ("Set up Forge" / "Just start"), then AI, printer, projects folder and tips, each skippable; closing it any way sets `welcome.seen`. Reopen it from Settings › Help. It asks for no permission: the local network prompt comes when "Find my printer" starts looking, the camera's when Create opens, the folder picker when a folder is chosen.
+- **Tour:** `tour.start` (Discover), `tour.projects`, `tour.printer`, after the welcome.
+- **Printer:** `printer.exportOnly` on the export-only tab; `printer.discovery.zeroconf` and a permanent "How to turn on zeroconf" link when discovery finds nothing for 6 s (#27); `printer.health` in the health card the first time it finds something.
+- **Create:** `create.modes` and `create.aiControl` as spotlights (the second on a later visit), one `create.mode.<mode>` inline after the first mode change.
+- **Workspace:** `workspace.gestures` over the plate, `workspace.firstSlice` in the inspector after the first slice.
+
+Next:
+- Forge's mark in the hero (a flame symbol stands in), walkthroughs that step across real screens with the overlay, steps that wait for the real action.
+- Model-site links in the welcome once a feature uses them, as a step with a `when` rule.
+- Help pages in Spotlight and the Search tab; the printer setup walkthrough (D-48).

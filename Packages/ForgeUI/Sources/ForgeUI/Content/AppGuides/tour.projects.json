@@ -1,0 +1,29 @@
+{
+  "id": "tour.projects",
+  "kind": "tip",
+  "title": {
+    "key": "guides.tour.projects.title",
+    "default": "Your files stay where they are"
+  },
+  "message": {
+    "key": "guides.tour.projects.message",
+    "default": "Projects reads your folder as it is. Forge never moves, renames or deletes your files."
+  },
+  "symbol": "folder",
+  "when": {
+    "fact": "welcome.seen",
+    "is": true
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.tour.projects.learnMore",
+        "default": "Learn more"
+      },
+      "help": "projects-folder"
+    }
+  ],
+  "help": "projects-folder"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "create.mode.describe",
+  "kind": "tip",
+  "title": {
+    "key": "guides.create.mode.describe.title",
+    "default": "Say what you need"
+  },
+  "message": {
+    "key": "guides.create.mode.describe.message",
+    "default": "Answer a few questions and Forge drafts the part. You check every value."
+  },
+  "symbol": "text.bubble",
+  "when": {
+    "event": "create.modeChanged"
+  },
+  "maxDisplayCount": 1
+}

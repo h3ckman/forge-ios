@@ -4,19 +4,21 @@ import ForgeUI
 
 @main
 struct ForgeApp: App {
-    @State private var guidance = Guidance(content: .bundled())
+    @State private var guides = AppGuides(content: .bundled())
     @State private var ai = AIServices()
 
     init() {
-        Guidance.configureTips()
+        AppGuides.configureTips()
+        ForgeGuides.install(on: guides, ai: ai)
         PrintNotifier.shared.install()
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            // The test host shows no welcome: tests render their own windows over it.
+            RootView(showsWelcome: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil)
                 .measuresWorkspaceLayout()
-                .environment(\.guidance, guidance)
+                .environment(\.appGuides, guides)
                 .environment(\.aiServices, ai)
                 .environment(AppServices.shared.printer)
                 .task { await ai.refresh() }

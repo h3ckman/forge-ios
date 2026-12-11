@@ -1,0 +1,17 @@
+{
+  "id": "create.mode.scan",
+  "kind": "tip",
+  "title": {
+    "key": "guides.create.mode.scan.title",
+    "default": "Walk around it"
+  },
+  "message": {
+    "key": "guides.create.mode.scan.message",
+    "default": "Take photos from every side, or let Object Capture guide you around the part."
+  },
+  "symbol": "cube.transparent",
+  "when": {
+    "event": "create.modeChanged"
+  },
+  "maxDisplayCount": 1
+}

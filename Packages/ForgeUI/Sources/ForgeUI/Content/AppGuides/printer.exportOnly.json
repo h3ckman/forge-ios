@@ -1,0 +1,29 @@
+{
+  "id": "printer.exportOnly",
+  "kind": "tip",
+  "title": {
+    "key": "guides.printer.exportOnly.title",
+    "default": "No printer? Export works"
+  },
+  "message": {
+    "key": "guides.printer.exportOnly.message",
+    "default": "Save G-code to Files or an SD card and start it on the printer. Add a printer any time for live status."
+  },
+  "symbol": "square.and.arrow.up",
+  "when": {
+    "fact": "printer.configured",
+    "is": false
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "learnMore",
+      "title": {
+        "key": "guides.printer.exportOnly.learnMore",
+        "default": "Learn more"
+      },
+      "help": "printers"
+    }
+  ],
+  "help": "printers"
+}

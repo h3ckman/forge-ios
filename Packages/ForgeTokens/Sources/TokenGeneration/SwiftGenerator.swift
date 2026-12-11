@@ -154,7 +154,9 @@ public enum SwiftGenerator {
         let alpha = object["alpha"]?.number ?? 1
         guard (0...1).contains(alpha) else { throw TokenError(path, "alpha is 0…1") }
         let value = TokenColorLiteral(red: components[0], green: components[1], blue: components[2], alpha: alpha)
-        if let hex = object["hex"]?.string, hex.lowercased() != value.hex {
+        // DTCG's `hex` is the six-digit fallback and carries no alpha; eight digits must match all four.
+        if let hex = object["hex"]?.string, hex.lowercased() != value.hex,
+           hex.count != 7 || hex.lowercased() != String(value.hex.prefix(7)) {
             throw TokenError(path, "hex \(hex) doesn't match the components (\(value.hex))")
         }
         var literal = "TokenColor(red: \(number(value.red)), green: \(number(value.green)), blue: \(number(value.blue))"

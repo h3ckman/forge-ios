@@ -1,0 +1,17 @@
+{
+  "id": "create.mode.hybrid",
+  "kind": "tip",
+  "title": {
+    "key": "guides.create.mode.hybrid.title",
+    "default": "Use everything at once"
+  },
+  "message": {
+    "key": "guides.create.mode.hybrid.message",
+    "default": "Describe, measure, photograph and scan in one go. Each source is shown next to its value."
+  },
+  "symbol": "square.stack.3d.forward.dottedline",
+  "when": {
+    "event": "create.modeChanged"
+  },
+  "maxDisplayCount": 1
+}

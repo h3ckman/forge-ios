@@ -40,23 +40,27 @@ struct PrinterDashboard: View {
     let store: PrinterStore
     var record: PrinterRecord? = nil
     @Environment(\.workspaceLayout) private var layout
+    @Environment(\.appGuides) private var guides
     @State private var editing: Heater?
     @State private var confirmingCancel = false
 
     var body: some View {
         ScrollView {
-            if layout == .compact {
-                VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; health; temperatures; controls; send }
-                    .padding(Tokens.Spacing.l)
-            } else {
-                HStack(alignment: .top, spacing: Tokens.Spacing.l) {
-                    VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; send }
-                    VStack(spacing: Tokens.Spacing.m) { health; temperatures; controls }
+            VStack(spacing: Tokens.Spacing.m) {
+                GuideTipView(store.isExportOnly ? "printer.exportOnly" : "tour.printer")
+                if layout == .compact {
+                    VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; health; temperatures; controls; send }
+                } else {
+                    HStack(alignment: .top, spacing: Tokens.Spacing.l) {
+                        VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; send }
+                        VStack(spacing: Tokens.Spacing.m) { health; temperatures; controls }
+                    }
                 }
-                .padding(Tokens.Spacing.l)
             }
+            .padding(Tokens.Spacing.l)
         }
         .background(Tokens.Color.background)
+        .onAppear { guides?.donate("printer.opened") }
         .toolbar {
             // Only where the stop is immediate (EmergencyStopping); never a queued M112.
             if store.can(.emergencyStopping) {
