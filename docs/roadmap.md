@@ -17,7 +17,8 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
 
 ## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))
-- [ ] Design tokens: DTCG files, the Swift generator, first shared components ([#25](https://github.com/h3ckman/forge-ios/issues/25))
+- [x] Design tokens: DTCG files (in forge `design/tokens`), the Swift generator, first shared components ([#25](https://github.com/h3ckman/forge-ios/issues/25), PR [#30](https://github.com/h3ckman/forge-ios/pull/30))
+- [x] The guidance framework (forge D-49): TipKit tips from guidance content, `AssistantSheet`, help pages, Settings › Show tips ([#31](https://github.com/h3ckman/forge-ios/issues/31)); user paths follow ([#27](https://github.com/h3ckman/forge-ios/issues/27), D-45, D-48)
 - [ ] Discover v1: the tab, Saved, import from links and the share sheet with source, author and licence kept (D-33)
 - [ ] The current-print accessory above the tab bar
 

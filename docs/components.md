@@ -35,3 +35,23 @@ The follow-ups below change a look or a snapshot rather than swap an equal value
 - Give the G-code preview its palette from `Tokens.GCode` once the app shows `GCodePreview`. Build `GCodePreview.Palette` from `Tokens.GCode.Feature.byName` (its keys are GCodeKit's `Feature` raw values), `travel`, `Gradient.all`, `Tool.all`, and `toolMarker`.
 - Bring the off-scale spacings onto the scale (6 pt in the preflight sheet, slice progress, and the printer form), and the canvas controls' 50 pt offset.
 - Add snapshot tests of the components themselves, beside the Workspace's.
+
+## Guidance: tips, assistants, help (forge D-49)
+The framework is in `Packages/ForgeUI/Sources/ForgeUI/Guidance/` ([forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). The specs are forge `design/components/tips.md` and `assistant-sheet.md`. The content format is forge `design/guidance/README.md`.
+
+- **`Guidance`** is the app's store, in the environment as `\.guidance`. It holds:
+  - the content (`GuidanceContent`: entries and help pages)
+  - the signals rules read: `donate("slice.finished")`, `set("printer.configured", to: true)`, stored in `UserDefaults` on the device only
+  - Settings › Show tips (`showsTips`)
+  - `performAction`, the app's handler for named actions (tip buttons, "Do it for me")
+
+  `ForgeApp` creates it, calls `Guidance.configureTips()` once at launch, and applies `.forgeTipStyle()`.
+- **Tips:** every entry becomes a `GuidanceTip`. All of them share one TipKit parameter, the ids whose rules hold, so new tips need no code. TipKit still handles frequency, showing once, and dismissal. Show a tip with `GuidanceTipView("id")` inline or `.guidancePopoverTip("id")` on a control. Their buttons open help pages and assistants, or call the app.
+- **`AssistantSheet(entry)`** shows a short task in steps: check, explain, Do it for me / Show me how / Skip, with progress and a summary at the end.
+- **Help:** `HelpView(page)` renders a Markdown page (headings, paragraphs, lists, inline styles, `forge-help://topic` links). `HelpLibraryView(pages)` lists the pages with search. It's in Settings › Help.
+- **Samples:** a sample tip and a sample assistant exist only in previews (`GuidancePreviews.swift`) and in the tests' fixtures, which match forge's `design/guidance/examples/`.
+
+Next, with the first real entries:
+- Bring forge `design/guidance/` into the app bundle as a `Guidance` folder, checked against forge in CI like the tokens.
+- Add help pages to Spotlight and the Search tab.
+- Build the user paths: forge-ios#27, D-45, D-48.
