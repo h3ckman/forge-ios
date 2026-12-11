@@ -215,3 +215,19 @@ struct LocalModelStoreTests {
         #expect(notices.allSatisfy { $0.text.count > 500 })
     }
 }
+
+@Suite("Packs by device")
+struct PackTests {
+    @Test func eachDeviceGetsTheLargestPackItFits() {
+        var small = testModel(), large = testModel()
+        small.id = "small"; small.minimumPhysicalMemory = 3_584 << 20
+        large.id = "large"; large.minimumPhysicalMemory = 7_680 << 20
+        let packs = [small, large]
+        #expect(LocalModel.forDevice(physicalMemory: 4 << 30, packs: packs).id == "small")
+        #expect(LocalModel.forDevice(physicalMemory: 8 << 30, packs: packs).id == "large")
+        // Below every floor: the smallest, which the memory budget then explains it can't run.
+        #expect(LocalModel.forDevice(physicalMemory: 3 << 30, packs: packs).id == "small")
+        #expect(MemoryBudget(available: { 3 << 30 }, physical: 3 << 30).verdict(for: small) == .deviceTooSmall)
+        #expect(LocalModel.forDevice(physicalMemory: 16 << 30) == .forge)
+    }
+}

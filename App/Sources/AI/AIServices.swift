@@ -9,7 +9,8 @@ import SwiftUI
 
 /// The model the person chose in Settings › AI (forge D-51).
 enum AIProviderChoice: String, CaseIterable, Identifiable {
-    /// Apple's model where it's available and handles the feature, else Forge's own model.
+    /// Forge's own model where it's downloaded and the device fits it (the same answers on
+    /// every platform), else Apple's model, else no AI (forge D-51).
     case automatic
     /// Apple's on-device model (the raw value predates `automatic`).
     case appleOnDevice = "onDevice"
@@ -99,10 +100,12 @@ final class AIServices {
     /// The provider `feature` uses now; `nil` when none is ready.
     func provider(for feature: String) -> (any AIProvider)? {
         let apple = onDevice?.isAvailable == true ? onDeviceProvider : nil
-        let forge = forgeModel?.isAvailable == true ? local : nil
+        // Read from the store, so a download that finishes makes the model the answer at once.
+        let forgeFits = LocalModelHost.platformReason == nil && MemoryBudget().verdict(for: localStore.model) != .deviceTooSmall
+        let forge = localStore.state == .ready && forgeFits ? local : nil
         switch choice {
         case .automatic:
-            let candidates: [(any AIProvider)?] = [apple, forge]
+            let candidates: [(any AIProvider)?] = [forge, apple]
             let usable = candidates.compactMap { $0 }.filter { AIFeatureSupport.status(feature, on: $0.label.id) != .fails }
             return usable.first
         case .appleOnDevice: return apple
@@ -114,11 +117,34 @@ final class AIServices {
     /// The provider Create's template suggestions use.
     var provider: (any AIProvider)? { provider(for: FillTemplateFeature.id) }
 
-    /// What caps Create's AI control (forge D-45): Help on device, Lead with Claude.
+    /// What caps Create's AI control (forge D-45): Help on device, Lead with Claude. On
+    /// device includes a Forge model that can still be downloaded: the first AI use offers it.
     var tier: AITier {
-        guard provider != nil else { return .none }
-        return choice == .claude ? .cloud : .onDevice
+        if choice == .claude { return provider != nil ? .cloud : .none }
+        return provider != nil || localModelOffer != nil ? .onDevice : .none
     }
+
+    /// What to tell someone who asks for AI while Forge's model isn't here yet: offer the
+    /// download (with its size) at first use, never at launch (forge D-51). `nil` when the
+    /// model is ready, can't run on this device, or another model was chosen.
+    var localModelOffer: LocalModelOffer? {
+        guard choice == .automatic || choice == .forgeOnDevice, LocalModelHost.platformReason == nil,
+              MemoryBudget().verdict(for: localStore.model) != .deviceTooSmall else { return nil }
+        switch localStore.state {
+        case .ready: return nil
+        case .notDownloaded, .failed: return .download(size: ByteCountFormatter.string(fromByteCount: localStore.model.byteCount, countStyle: .file))
+        case .waiting(let reason): return .waiting(reason)
+        case .downloading(let fraction): return .downloading(fraction)
+        case .verifying: return .downloading(1)
+        }
+    }
+
+    /// Whether the person already said no to the download offer; Settings › AI still has it.
+    var declinedLocalModel: Bool {
+        get { defaults.bool(forKey: Self.declinedKey) }
+        set { defaults.set(newValue, forKey: Self.declinedKey) }
+    }
+    private static let declinedKey = "ai.localModel.declined"
 
     /// Who answers under Automatic now, for Settings.
     var automaticChoice: String? { provider(for: FillTemplateFeature.id)?.label.name }
@@ -128,7 +154,7 @@ final class AIServices {
         switch choice {
         case .automatic:
             provider == nil
-                ? String(localized: "No on-device model is ready. Download Forge's model below, or turn on Apple Intelligence.")
+                ? String(localized: "No on-device model is ready. Download Forge's model below, or turn on Apple Intelligence. Everything else works without AI.")
                 : nil
         case .appleOnDevice: onDevice.map { $0.isAvailable ? nil : $0.unavailableReason } ?? nil
         case .forgeOnDevice: forgeModel.map { $0.isAvailable ? nil : $0.unavailableReason } ?? nil
@@ -177,6 +203,12 @@ final class AIServices {
     }
 }
 
+enum LocalModelOffer: Equatable {
+    case download(size: String)
+    case downloading(Double)
+    case waiting(String)
+}
+
 extension EnvironmentValues {
     @Entry var aiServices: AIServices?
 }
@@ -201,7 +233,7 @@ struct AISettingsView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
                 if ai.choice == .automatic {
-                    LabeledContent("Using", value: ai.automaticChoice ?? String(localized: "Nothing yet"))
+                    LabeledContent("Using", value: ai.automaticChoice ?? String(localized: "No AI yet"))
                 }
                 if let reason = ai.unavailableReason, ai.choice != .claude {
                     Text(reason).font(.footnote).foregroundStyle(.secondary)
@@ -209,7 +241,7 @@ struct AISettingsView: View {
             } header: {
                 Text("Model")
             } footer: {
-                Text("Free and private: on-device models run on this device and nothing is sent anywhere. Automatic uses Apple's model where it's available and handles the task, otherwise Forge's own. AI suggests; you decide. Every value AI chooses is marked AI and names the model.")
+                Text("Free and private: on-device models run on this device and nothing is sent anywhere. Automatic uses Forge's own model, the same on every device, and Apple's model while Forge's isn't downloaded or doesn't fit. AI suggests; you decide. Every value AI chooses is marked AI and names the model.")
             }
 
             LocalModelSection(ai: ai, store: ai.localStore, confirmDelete: $confirmDelete, error: $error)
@@ -324,4 +356,59 @@ private struct LocalModelSection: View {
     }
 
     private var deviceTooSmall: Bool { MemoryBudget().verdict(for: store.model) == .deviceTooSmall }
+}
+
+extension View {
+    /// The download offer at first AI use: the model's name and size, what it does, and
+    /// whether AI can answer meanwhile (Apple's model) or not until it's here.
+    func localModelPrompt(_ offer: Binding<LocalModelOffer?>, ai: AIServices?, onContinue: @escaping () -> Void) -> some View {
+        modifier(LocalModelPrompt(offer: offer, ai: ai, onContinue: onContinue))
+    }
+}
+
+private struct LocalModelPrompt: ViewModifier {
+    @Binding var offer: LocalModelOffer?
+    let ai: AIServices?
+    let onContinue: () -> Void
+
+    private var isPresented: Binding<Bool> {
+        Binding(get: { offer != nil }, set: { if !$0 { offer = nil } })
+    }
+
+    private var canAnswerNow: Bool { ai?.provider != nil }
+
+    func body(content: Content) -> some View {
+        content.alert(title, isPresented: isPresented, presenting: offer) { offer in
+            switch offer {
+            case .download(let size):
+                Button("Download (\(size))") {
+                    ai?.localStore.download()
+                    if canAnswerNow { onContinue() }
+                }
+                Button(canAnswerNow ? String(localized: "Not now, use Apple's model") : String(localized: "Not now"), role: .cancel) {
+                    ai?.declinedLocalModel = true
+                    if canAnswerNow { onContinue() }
+                }
+            case .downloading, .waiting:
+                if canAnswerNow { Button("Use Apple's model meanwhile") { onContinue() } }
+                Button("OK", role: .cancel) {}
+            }
+        } message: { offer in
+            switch offer {
+            case .download:
+                Text("\(ai?.localStore.model.name ?? "") runs on this device and nothing is sent anywhere. Download it once to use AI here; everything else works without it.")
+            case .downloading(let fraction):
+                Text("Forge's on-device model is downloading (\(fraction.formatted(.percent.precision(.fractionLength(0))))). AI suggestions use it once it's here.")
+            case .waiting(let reason):
+                Text(reason)
+            }
+        }
+    }
+
+    private var title: String {
+        switch offer {
+        case .download, nil: String(localized: "Download Forge's on-device model?")
+        case .downloading, .waiting: String(localized: "Forge's model isn't ready yet")
+        }
+    }
 }

@@ -34,7 +34,7 @@ public final class LocalModelStore {
     @ObservationIgnored private var task: Task<Void, Never>?
     private static let cellularKey = "ai.localModel.allowsCellular"
 
-    public init(model: LocalModel = .forge, directory: URL = LocalModelStore.defaultDirectory, source: (any LocalModelSource)? = nil,
+    public init(model: LocalModel = .forDevice(), directory: URL = LocalModelStore.defaultDirectory, source: (any LocalModelSource)? = nil,
                 defaults: UserDefaults = .standard,
                 isLowPower: @escaping @Sendable () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }) {
         self.model = model

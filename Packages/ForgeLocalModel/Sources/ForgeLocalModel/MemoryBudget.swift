@@ -30,7 +30,7 @@ public struct MemoryBudget: Sendable {
     /// Devices with less memory than this can't run the model even with the app idle: they
     /// get a plain explanation instead of a download button. 4 GB iPhones (which report a
     /// little under 4 GB) qualify; 3 GB ones don't.
-    public static func minimumPhysical(for model: LocalModel) -> Int64 { max(3_584 << 20, model.footprintBytes * 2) }
+    public static func minimumPhysical(for model: LocalModel) -> Int64 { max(model.minimumPhysicalMemory, model.footprintBytes * 2) }
 
     public enum Verdict: Sendable, Equatable {
         case fits

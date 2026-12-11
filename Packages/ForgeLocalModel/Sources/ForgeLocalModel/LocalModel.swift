@@ -26,7 +26,11 @@ public struct LocalModel: Sendable, Hashable, Codable, Identifiable {
     /// Footprint measured with `contextTokens` loaded and a reply generated (weights, KV
     /// cache, compute buffers); the memory check adds headroom on top.
     public var footprintBytes: Int64
-    /// Model-specific prompt details the chat template doesn't cover.
+    /// The least physical memory a device needs for this pack; the app downloads the
+    /// largest pack the device fits (`forDevice`).
+    public var minimumPhysicalMemory: Int64
+    /// Model-specific chat-format details the chat template doesn't cover. Never instructions:
+    /// those live in the shared instruction sets, the same for every model (forge D-51).
     public var prompt: PromptFormat
 
     public struct PromptFormat: Sendable, Hashable, Codable {
@@ -44,7 +48,8 @@ public struct LocalModel: Sendable, Hashable, Codable, Identifiable {
 
     public init(id: String, name: String, author: String, licence: String, source: URL, fileName: String, byteCount: Int64,
                 sha256: String, download: URL, assetPackID: String, contextTokens: Int, footprintBytes: Int64,
-                prompt: PromptFormat = PromptFormat()) {
+                minimumPhysicalMemory: Int64 = 3_584 << 20, prompt: PromptFormat = PromptFormat()) {
+        self.minimumPhysicalMemory = minimumPhysicalMemory
         self.id = id
         self.name = name
         self.author = author
@@ -58,5 +63,15 @@ public struct LocalModel: Sendable, Hashable, Codable, Identifiable {
         self.contextTokens = contextTokens
         self.footprintBytes = footprintBytes
         self.prompt = prompt
+    }
+
+    /// The packs Forge offers, smallest first: one family in up to two sizes (forge D-51), a
+    /// small one for every supported phone and a larger one for devices with plenty of memory.
+    public static let packs: [LocalModel] = [.forge]
+
+    /// The pack this device downloads: the largest whose memory floor it meets.
+    public static func forDevice(physicalMemory: Int64 = Int64(ProcessInfo.processInfo.physicalMemory),
+                                 packs: [LocalModel] = LocalModel.packs) -> LocalModel {
+        packs.last { physicalMemory >= $0.minimumPhysicalMemory } ?? packs[0]
     }
 }

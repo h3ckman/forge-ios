@@ -156,7 +156,7 @@ public actor LocalModelHost {
         pressureSource = source
     }
 
-    static var platformReason: String? {
+    public static var platformReason: String? {
         #if !canImport(llama)
         String(localized: "Forge's on-device model runs on iPhone, iPad and Mac, not in the Simulator.")
         #elseif targetEnvironment(simulator)

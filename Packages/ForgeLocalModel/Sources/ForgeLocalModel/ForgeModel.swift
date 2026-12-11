@@ -2,9 +2,10 @@
 import Foundation
 
 extension LocalModel {
-    /// The one model Forge ships (forge D-51), picked on the eval sets: see
-    /// `docs/reports/local-model-comparison.md`. Changing it is a new pack: new id, file,
-    /// checksum and eval report.
+    /// Forge's model for every supported device (forge D-51), picked on the eval sets: see
+    /// `docs/reports/ai/local-model-comparison.md`. Qwen3.5 4B, the family's larger size,
+    /// scored no better there at twice the memory, so there's no large pack. Changing a
+    /// model is a new pack: new id, file, checksum and eval report.
     public static let forge = LocalModel(
         id: "forge-model-1",
         name: "Qwen3.5 2B",
@@ -21,6 +22,7 @@ extension LocalModel {
         // the file on top (clean pages the system can drop); rounded up to leave room for
         // Metal's buffers on iOS (docs/reports/ai/local-model-comparison.md).
         footprintBytes: 1_024 << 20,
+        minimumPhysicalMemory: 3_584 << 20,
         prompt: .init(assistantPrefix: "<think>\n\n</think>\n\n")
     )
 }
