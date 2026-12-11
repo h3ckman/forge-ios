@@ -3,118 +3,247 @@ import Foundation
 import Observation
 import PrinterKit
 
-/// The connected printer, for the Printer tab: live state from PrinterKit plus the
-/// few actions v1 offers. Every command goes through Klipper via Moonraker.
+/// The printer for the Printer tab: live state from whichever connector the person set
+/// up, plus the actions its capabilities allow (forge D-39). Nothing here asks which
+/// connector it is.
 @MainActor @Observable
 final class PrinterStore {
     enum Link: Equatable { case idle, connecting, connected, reconnecting(Int), failed(String) }
 
     private(set) var link: Link = .idle
-    private(set) var state = PrinterState()
+    private(set) var snapshot = PrinterSnapshot()
+    private(set) var capabilities: Set<PrinterCapability> = []
+    private(set) var identity: PrinterIdentity?
     private(set) var lastError: String?
+    /// What the status line shows for where the printer is.
     private(set) var address = ""
 
-    private var host: MoonrakerHost?
+    private(set) var connection: (any PrinterConnection)?
+    /// The latest webcam list, when the connection has cameras.
+    private(set) var webcams: [Webcam] = []
+    private var target: Target?
+    private var record: PrinterRecord?
     private var tasks: [Task<Void, Never>] = []
     private var attempt: Task<Void, Never>?
 
-    /// Connect to the printer at `address` (host name, IP, or URL). Safe to call again: the
-    /// same address while connected or connecting does nothing. The attempt belongs to the
-    /// store, not to the calling view, so a view appearing or going away doesn't cancel it.
-    func connect(to address: String) {
-        guard address != self.address || host == nil else { return }
-        attempt?.cancel()
-        self.address = address
-        attempt = Task { await open(address) }
+    /// What a connection is made from: the saved printer's id and connection, or nothing
+    /// for export only. A changed address, connector or API key is a new target.
+    struct Target: Hashable {
+        var id: UUID?
+        var connection: PrinterRecord.Connection?
+
+        init(_ record: PrinterRecord?) {
+            id = record?.id
+            connection = record?.connection
+        }
     }
 
-    /// Try the same address again (after a failure, or the Pi coming back).
-    func retry() { connect(to: address) }   // a failed attempt left no host, so this runs again
+    /// Connect to a saved printer, or to export only when there's none. Safe to call again:
+    /// the same target while connected or connecting does nothing; a changed one (another
+    /// printer, a new address or API key) reconnects. The attempt belongs to the store, not
+    /// to the calling view, so a view appearing or going away doesn't cancel it.
+    func connect(to record: PrinterRecord?) {
+        let target = Target(record)
+        guard target != self.target || connection == nil else { return }
+        attempt?.cancel()
+        self.target = target
+        self.record = record
+        address = record?.connection.address ?? ""
+        attempt = Task {
+            do {
+                await open(try PrinterConnectors.makeConnection(for: record, appVersion: Self.appVersion))
+            } catch {
+                link = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    /// The target the store is connected or connecting to (tests).
+    var currentTarget: Target? { target }
+
+    /// Show a connection that already exists (previews).
+    func attach(_ connection: any PrinterConnection, address: String) {
+        attempt?.cancel()
+        self.address = address
+        attempt = Task { await open(connection) }
+    }
+
+    /// Try the same printer again (after a failure, or the printer coming back).
+    func retry() {
+        guard target != nil else { return }
+        target = nil   // so connect(to:) runs again
+        connect(to: record)
+    }
 
     func disconnect() async {
         attempt?.cancel()
         attempt = nil
+        target = nil
+        record = nil
         address = ""
         await teardown()
     }
 
-    private func open(_ address: String) async {
+    private func open(_ connection: any PrinterConnection) async {
         await teardown()
         guard !Task.isCancelled else { return }   // a newer attempt took over
-        do {
-            let endpoint = try MoonrakerEndpoint(address)
-            let host = MoonrakerHost(configuration: .init(
-                endpoint: endpoint,
-                client: ClientInfo(name: "Forge", version: Self.appVersion, url: "https://github.com/h3ckman/forge-ios")))
-            self.host = host
-            link = .connecting
-            tasks.append(Task { [weak self] in
-                for await s in await host.states() { self?.state = s }
-            })
-            tasks.append(Task { [weak self] in
-                for await event in await host.events() {
-                    guard case .connection(let c) = event else { continue }
-                    self?.link = Self.link(for: c)
+        self.connection = connection
+        link = .connecting
+        tasks.append(Task { [weak self] in
+            for await s in await connection.snapshots() { self?.snapshot = s }
+        })
+        tasks.append(Task { [weak self] in
+            for await event in await connection.events() {
+                switch event {
+                case .connection(let c): self?.link = Self.link(for: c)
+                case .capabilities(let c): self?.capabilities = c
+                case .identity(let i): self?.identity = i
+                default: continue
                 }
-            })
-            try await host.connect()
-            guard !Task.isCancelled else { return }   // the newer attempt already tore this host down
+            }
+        })
+        do {
+            try await connection.connect()
+            guard !Task.isCancelled else { return }   // the newer attempt already tore this down
+            capabilities = await connection.capabilities
+            identity = await connection.identity
             link = .connected
+            await loadWebcams()
         } catch {
             guard !Task.isCancelled else { return }
-            await teardown()   // leave no host behind, so retry() and the next connect run
+            await teardown()   // leave no connection behind, so retry() and the next connect run
             link = .failed(error.localizedDescription)
         }
     }
 
-    /// Drop the current host. Clears state before awaiting, so a concurrent attempt never
-    /// sees a host that is on its way out.
+    /// Drop the current connection. Clears state before awaiting, so a concurrent attempt
+    /// never sees a connection that is on its way out.
     private func teardown() async {
-        let old = host
-        host = nil
+        let old = connection
+        connection = nil
         tasks.forEach { $0.cancel() }
         tasks = []
-        state = PrinterState()
+        snapshot = PrinterSnapshot()
+        capabilities = []
+        identity = nil
+        webcams = []
         link = .idle
         await old?.disconnect()
     }
 
-    // MARK: - Actions
+    // MARK: - Capabilities
 
-    enum HeaterID: String { case extruder, bed = "heater_bed" }
+    func can(_ capability: PrinterCapability) -> Bool { capabilities.contains(capability) }
 
-    func setTarget(_ heater: HeaterID, celsius: Double) async {
-        let target = max(0, celsius.rounded())
-        await run { try await $0.runGCode("SET_HEATER_TEMPERATURE HEATER=\(heater.rawValue) TARGET=\(Int(target))") }
+    /// The connection as a capability protocol, only when that capability is available now.
+    private func capability<P>(_ capability: PrinterCapability, as _: P.Type) -> P? {
+        guard can(capability) else { return nil }
+        return connection as? P
     }
 
-    func pause() async { await run { try await $0.pausePrint() } }
-    func resume() async { await run { try await $0.resumePrint() } }
-    func cancel() async { await run { try await $0.cancelPrint() } }
-    func emergencyStop() async { await run { try await $0.emergencyStop() } }
-    /// After an emergency stop or a shutdown, Klipper needs this before it accepts commands.
-    func firmwareRestart() async { await run { try await $0.runGCode("FIRMWARE_RESTART") } }
+    /// True when the only thing this printer can do is take files (tier 0).
+    var isExportOnly: Bool { link == .connected && capabilities == [.fileUploading] && snapshot.firmware == .unknown }
 
-    private func run(_ action: (MoonrakerHost) async throws -> Void) async {
-        guard let host else { lastError = "Not connected"; return }
-        do { try await action(host); lastError = nil } catch { lastError = error.localizedDescription }
+    // MARK: - Actions
+
+    func setTarget(_ heater: Heater.ID, celsius: Double) async {
+        guard let temperatures = capability(.temperatureControlling, as: (any TemperatureControlling).self) else { return }
+        let target = max(0, celsius.rounded())
+        await run { try await temperatures.setTargetTemperature(target, for: heater) }
+    }
+
+    func pause() async { await job { try await $0.pausePrint() } }
+    func resume() async { await job { try await $0.resumePrint() } }
+    func cancel() async { await job { try await $0.cancelPrint() } }
+
+    func emergencyStop() async {
+        guard let stopper = capability(.emergencyStopping, as: (any EmergencyStopping).self) else { return }
+        await run { try await stopper.emergencyStop() }
+    }
+
+    /// The recovery the printer offers after a halt (Klipper's firmware restart), if any.
+    var recoveryAction: RecoveryAction? {
+        guard can(.macroRunning), case .halted = snapshot.firmware else { return nil }
+        return .firmwareRestart
+    }
+
+    func recover(_ action: RecoveryAction) async {
+        guard let macros = capability(.macroRunning, as: (any MacroRunning).self) else { return }
+        await run { try await macros.perform(action) }
+    }
+
+    /// Sends a file to the printer without starting it. Starting goes through the
+    /// preflight (D-17): `preflight(for:)`, then `uploadAndPrint`.
+    func send(_ data: Data, filename: String) async -> UploadResult? {
+        guard let uploader = capability(.fileUploading, as: (any FileUploading).self) else { return nil }
+        do {
+            let result = try await uploader.upload(data, filename: filename, options: UploadOptions())
+            lastError = nil
+            return result
+        } catch {
+            lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// True when the printer can take a file and start it: what Upload and print needs.
+    var canUploadAndPrint: Bool {
+        can(.fileUploading) && can(.jobControlling) && connection is any FileUploading & JobControlling
+    }
+
+    /// The preflight for a print on this printer now (forge D-17).
+    func preflight(machine: MachineDefinition?, hardware: HardwareSnapshot?, requirements: PrintRequirements) -> Preflight {
+        Preflight(connected: link == .connected, snapshot: snapshot, capabilities: capabilities, machine: machine, hardware: hardware, requirements: requirements)
+    }
+
+    /// Uploads and starts a print, only with the clearance a confirmed preflight hands out.
+    /// Returns the result, or nil with `lastError` set.
+    func uploadAndPrint(_ data: Data, filename: String, clearance: Clearance) async -> UploadResult? {
+        guard canUploadAndPrint, let printer = connection as? any FileUploading & JobControlling else { return nil }
+        do {
+            let result = try await PrintStart.uploadAndPrint(data, filename: filename, on: printer, clearance: clearance)
+            lastError = nil
+            return result
+        } catch {
+            lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// The camera to show with the bed check: the first enabled one with a still image.
+    var preflightWebcam: Webcam? { webcams.first { $0.isEnabled && $0.snapshotURL != nil } }
+
+    private func loadWebcams() async {
+        guard let cameras = capability(.webcams, as: (any Webcams).self) else { return }
+        webcams = (try? await cameras.webcams()) ?? []
+    }
+
+    private func job(_ action: (any JobControlling) async throws -> Void) async {
+        guard let jobs = capability(.jobControlling, as: (any JobControlling).self) else { return }
+        await run { try await action(jobs) }
+    }
+
+    private func run(_ action: () async throws -> Void) async {
+        do { try await action(); lastError = nil } catch { lastError = error.localizedDescription }
     }
 
     // MARK: - Derived
 
-    /// Progress 0…1 from the file position (virtual_sdcard), falling back to M73.
-    var progress: Double? { state.virtualSDCard.progress ?? state.display.progress }
+    var progress: Double? { snapshot.progress }
 
-    /// Time left, estimated from print time so far and file progress. Moonraker sends no
-    /// ETA; this one says what it is in the UI ("from file progress").
+    /// Time left: the printer's own estimate where it has one, else estimated from the
+    /// printing time so far and progress (`isTimeLeftEstimated` says which, for the UI).
     var timeLeft: TimeInterval? {
-        guard let p = progress, p > 0.01, p < 1, let spent = state.print.printDuration, spent > 0 else { return nil }
+        if let left = snapshot.job?.timeLeft { return left }
+        guard let p = progress, p > 0.01, p < 1, let spent = snapshot.job?.printingTime, spent > 0 else { return nil }
         return spent * (1 - p) / p
     }
 
-    var isPrinting: Bool { state.print.state == .printing }
-    var isPaused: Bool { state.print.state == .paused }
-    var hasJob: Bool { isPrinting || isPaused }
+    var isTimeLeftEstimated: Bool { snapshot.job?.timeLeft == nil }
+
+    var isPrinting: Bool { snapshot.job?.state == .printing }
+    var isPaused: Bool { snapshot.job?.state == .paused }
+    var hasJob: Bool { snapshot.hasActiveJob }
 
     private static func link(for c: ConnectionState) -> Link {
         switch c {
@@ -126,7 +255,7 @@ final class PrinterStore {
         }
     }
 
-    private static var appVersion: String {
+    static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
     }
 }

@@ -10,9 +10,8 @@ enum Checksum {
         #if canImport(CryptoKit)
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         #else
-        // TODO: SHA-256 on Linux without third-party dependencies (a small
-        // in-package implementation, or swift-crypto if D-23 allows it). Until
-        // then uploads from Linux go without a checksum.
+        // No CryptoKit (Linux): the package stays Foundation-only (D-29), so
+        // uploads from here go without a checksum.
         return nil
         #endif
     }
@@ -60,4 +59,29 @@ struct MultipartForm {
             .replacingOccurrences(of: "\r", with: "")
             .replacingOccurrences(of: "\n", with: "")
     }
+}
+
+/// Runs `operation`, failing with `.timeout(method:)` after `timeout`.
+func withTimeout<T: Sendable>(
+    _ timeout: Duration, method: String, _ operation: @escaping @Sendable () async throws -> T
+) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await operation() }
+        group.addTask {
+            try await Task.sleep(for: timeout)
+            throw PrinterError.timeout(method: method)
+        }
+        defer { group.cancelAll() }
+        guard let result = try await group.next() else { throw PrinterError.cancelled }
+        return result
+    }
+}
+
+/// Percent-encodes each segment of a file path for use in a URL path.
+func encodePathSegments(_ path: String) -> String {
+    var allowed = CharacterSet.urlPathAllowed
+    allowed.remove(charactersIn: "/?#")
+    return path.split(separator: "/", omittingEmptySubsequences: true)
+        .map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? String($0) }
+        .joined(separator: "/")
 }

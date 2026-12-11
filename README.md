@@ -15,7 +15,7 @@ The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a mode
 | Projects | Your projects folder in iCloud Drive: iterations, slices, print records |
 | Printer | Live status, webcam, controls, tunes, files: whatever your printer's connection allows |
 
-**Use as much or as little as you want.** Each tab works on its own: only browse models, only scan, only slice, only control the printer, or any mix. No printer is needed to start. Printers connect through connectors (forge D-39): export to Files, an SD card or AirDrop for any printer; Moonraker for printers that ship with Klipper or any Klipper + Moonraker setup; OctoPrint next; PrusaLink, Elegoo and Bambu (LAN Developer Mode) later. A Raspberry Pi with Klipper (`forge/infra/pi`) is an upgrade, not a requirement.
+**Use as much or as little as you want.** Each tab works on its own: only browse models, only scan, only slice, only control the printer, or any mix. No printer is needed to start. Printers connect through connectors (forge D-39): export to Files, an SD card or AirDrop for any printer; Moonraker for printers that ship with Klipper or any Klipper + Moonraker setup; OctoPrint; PrusaLink, Elegoo and Bambu (LAN Developer Mode) later. A Raspberry Pi with Klipper (`forge/infra/pi`) is an upgrade, not a requirement.
 
 ## How the repos fit
 

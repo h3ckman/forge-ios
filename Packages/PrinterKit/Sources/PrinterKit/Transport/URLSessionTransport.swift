@@ -105,7 +105,7 @@ public struct URLSessionHTTPClient: HTTPClient {
         }
         let body = request.body
         return try await withCheckedThrowingContinuation { continuation in
-            let task = session.uploadTask(with: urlRequest, from: body) { data, response, error in
+            let completion: @Sendable (Data?, URLResponse?, (any Error)?) -> Void = { data, response, error in
                 if let error {
                     continuation.resume(throwing: PrinterError.transport(error.localizedDescription))
                     return
@@ -120,6 +120,10 @@ public struct URLSessionHTTPClient: HTTPClient {
                 }
                 continuation.resume(returning: HTTPResponse(status: http.statusCode, headers: headers, body: data ?? Data()))
             }
+            // GET and DELETE go without a body; an upload task would add one.
+            let task = body.isEmpty
+                ? session.dataTask(with: urlRequest, completionHandler: completion)
+                : session.uploadTask(with: urlRequest, from: body, completionHandler: completion)
             task.resume()
         }
     }

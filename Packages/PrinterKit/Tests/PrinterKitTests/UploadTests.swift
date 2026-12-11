@@ -35,7 +35,7 @@ struct UploadTests {
         let http = MockHTTPClient(response: HTTPResponse(status: 201, body: try fixture("upload_response").encoded()))
         let host = try makeHost(server: server, http: http)
 
-        let result = try await host.upload(gcode, filename: "cube.gcode", options: UploadOptions(path: "forge", startPrint: true))
+        let result = try await host.upload(gcode, filename: "cube.gcode", options: UploadOptions(folder: "forge", startPrint: true))
 
         let request = try #require(await http.requests.first)
         #expect(request.method == "POST")
@@ -59,11 +59,10 @@ struct UploadTests {
         #expect(form["checksum"] == nil)
         #endif
 
-        #expect(result.item.path == "forge/cube.gcode")
-        #expect(result.item.root == "gcodes")
+        #expect(result.file.path == "forge/cube.gcode")
+        #expect(result.file.location == "gcodes")
         #expect(result.printStarted)
         #expect(!result.printQueued)
-        #expect(result.action == "create_file")
         // Uploading needs no socket: nothing went over JSON-RPC.
         #expect(await server.sent.isEmpty)
     }
@@ -103,7 +102,7 @@ struct UploadTests {
         let http = MockHTTPClient(response: HTTPResponse(status: 201, body: try wrapped.encoded()))
         let host = try makeHost(server: try MockMoonraker(), http: http)
         let result = try await host.upload(gcode, filename: "cube.gcode", options: UploadOptions())
-        #expect(result.item.path == "forge/cube.gcode")
+        #expect(result.file.path == "forge/cube.gcode")
     }
 
     #if canImport(CryptoKit)
