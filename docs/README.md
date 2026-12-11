@@ -9,6 +9,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`workspace.md`](workspace.md) | The Workspace: Prepare mode, the plate canvas, its gestures |
 | [`create.md`](create.md) | Create: the camera, modes and AI levels, measuring, the fused capture record |
 | [`files-and-ar.md`](files-and-ar.md) | Quick Look previews and thumbnails, the share extension, document types, View in AR |
+| [`system-surfaces.md`](system-surfaces.md) | Notifications, the print Live Activity, App Intents and Spotlight; the seam for remote pushes |
 | [`ai.md`](ai.md) | AI: providers (Automatic, Apple on device, Forge's own model, your own Claude), instruction sets as data, Create's template suggestions, evals |
 | [`reports/ai/local-model-comparison.md`](reports/ai/local-model-comparison.md) | Which model Forge ships on device, and the eval runs behind it |
 | [`app-store-compliance.md`](app-store-compliance.md) | App Store and TestFlight rules for an AGPL app (D-38, D-43) |

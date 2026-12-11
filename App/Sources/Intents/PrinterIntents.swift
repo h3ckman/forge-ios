@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import AppIntents
+import Foundation
+import PrinterKit
+import UniformTypeIdentifiers
+
+// Forge's intents (forge D-51: how Siri, Shortcuts and a person's own assistant drive Forge).
+// None starts a print or moves the printer on its own (D-17): reading needs nothing, Pause and
+// Resume ask first, and Slice a File opens Forge where the person carries on.
+
+struct PrintTimeLeftIntent: AppIntent {
+    static let title: LocalizedStringResource = "Time Left on Print"
+    static let description = IntentDescription("Says how long the current print has left and when it should be done.")
+
+    @Parameter(title: "Printer", description: "The selected printer if left empty.")
+    var printer: PrinterEntity?
+
+    static var parameterSummary: some ParameterSummary { Summary("Time left on \(\.$printer)") }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let answer = try await PrinterAccess.with(printer?.id) { store in
+            PrinterAnswers.timeLeft(store.snapshot, printer: store.printerName)
+        }
+        return .result(value: answer, dialog: "\(answer)")
+    }
+}
+
+struct PrinterStatusIntent: AppIntent {
+    static let title: LocalizedStringResource = "Printer Status"
+    static let description = IntentDescription("Says what the printer is doing: its state, the print's progress and temperatures.")
+
+    @Parameter(title: "Printer", description: "The selected printer if left empty.")
+    var printer: PrinterEntity?
+
+    static var parameterSummary: some ParameterSummary { Summary("Status of \(\.$printer)") }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let answer = try await PrinterAccess.with(printer?.id) { store in
+            PrinterAnswers.status(store.snapshot, printer: store.printerName, exportOnly: store.isExportOnly)
+        }
+        return .result(value: answer, dialog: "\(answer)")
+    }
+}
+
+/// What Pause and Resume share: a printer that can control jobs, in the right state, and a
+/// confirmation before anything is sent.
+enum JobIntentCheck {
+    enum Action { case pause, resume }
+
+    /// Why the action can't run now, in words; nil when it can.
+    static func blocker(_ action: Action, snapshot: PrinterSnapshot, canControl: Bool, printer: String) -> String? {
+        guard canControl else { return String(localized: "Forge can't pause or resume prints on \(printer).") }
+        switch (action, snapshot.job?.state) {
+        case (.pause, .printing), (.resume, .paused): return nil
+        case (.pause, .paused): return String(localized: "\(printer) is already paused.")
+        case (.resume, .printing): return String(localized: "\(printer) is already printing.")
+        default: return String(localized: "\(printer) isn't printing anything.")
+        }
+    }
+}
+
+struct PausePrintIntent: AppIntent {
+    static let title: LocalizedStringResource = "Pause Print"
+    static let description = IntentDescription("Pauses the current print, after you confirm. The printer parks the head and waits for you to resume.")
+
+    @Parameter(title: "Printer", description: "The selected printer if left empty.")
+    var printer: PrinterEntity?
+
+    static var parameterSummary: some ParameterSummary { Summary("Pause the print on \(\.$printer)") }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let done = try await PrinterAccess.with(printer?.id) { store in
+            let name = store.printerName
+            if let blocker = JobIntentCheck.blocker(.pause, snapshot: store.snapshot, canControl: store.can(.jobControlling), printer: name) {
+                throw PrinterAccessError.cannot(blocker)
+            }
+            let file = store.snapshot.job?.file.map(PrinterAnswers.display) ?? String(localized: "the print")
+            try await requestConfirmation(
+                actionName: .custom(acceptLabel: "Pause", acceptAlternatives: [], denyLabel: "Keep Printing", denyAlternatives: []),
+                dialog: "Pause \(file) on \(name) at \(PrinterAnswers.percent(store.progress))?")
+            await store.pause()
+            if let error = store.lastError { throw PrinterAccessError.cannot(error) }
+            return String(localized: "Paused \(file) on \(name).")
+        }
+        return .result(dialog: "\(done)")
+    }
+}
+
+struct ResumePrintIntent: AppIntent {
+    static let title: LocalizedStringResource = "Resume Print"
+    static let description = IntentDescription("Resumes a paused print, after you confirm. The printer moves again, so check it's clear first.")
+
+    @Parameter(title: "Printer", description: "The selected printer if left empty.")
+    var printer: PrinterEntity?
+
+    static var parameterSummary: some ParameterSummary { Summary("Resume the print on \(\.$printer)") }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let done = try await PrinterAccess.with(printer?.id) { store in
+            let name = store.printerName
+            if let blocker = JobIntentCheck.blocker(.resume, snapshot: store.snapshot, canControl: store.can(.jobControlling), printer: name) {
+                throw PrinterAccessError.cannot(blocker)
+            }
+            let file = store.snapshot.job?.file.map(PrinterAnswers.display) ?? String(localized: "the print")
+            // Resuming moves the printer: ask, every time (D-17).
+            try await requestConfirmation(
+                actionName: .custom(acceptLabel: "Resume", acceptAlternatives: [], denyLabel: "Stay Paused", denyAlternatives: []),
+                dialog: "Resume \(file) on \(name)? The printer will move again.")
+            await store.resume()
+            if let error = store.lastError { throw PrinterAccessError.cannot(error) }
+            return String(localized: "Resumed \(file) on \(name).")
+        }
+        return .result(dialog: "\(done)")
+    }
+}
+
+/// Opens a model in a new Workspace, ready to slice. Slicing and printing stay in the app,
+/// with the person.
+struct SliceFileIntent: AppIntent {
+    static let title: LocalizedStringResource = "Slice a File"
+    static let description = IntentDescription("Opens a model in Forge's Workspace, ready to slice.")
+    static let supportedModes: IntentModes = .foreground
+
+    @Parameter(title: "Model", supportedContentTypes: SliceFileIntent.modelTypes)
+    var file: IntentFile
+
+    static var parameterSummary: some ParameterSummary { Summary("Slice \(\.$file)") }
+
+    static var modelTypes: [UTType] {
+        [UTType(filenameExtension: "stl"), UTType(filenameExtension: "3mf"), UTType(filenameExtension: "obj"), UTType(filenameExtension: "usdz")]
+            .compactMap(\.self)
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let url = try Self.copyIn(data: file.data, filename: file.filename)
+        AppRouter.shared.slice(url)
+        return .result()
+    }
+
+    /// The file's bytes in the app's own temporary folder: the system's copy may go away
+    /// once the intent returns.
+    static func copyIn(data: Data, filename: String) throws -> URL {
+        let folder = URL.temporaryDirectory.appending(path: "Intents", directoryHint: .isDirectory).appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let name = (filename as NSString).lastPathComponent
+        let url = folder.appending(path: name.isEmpty ? "model.stl" : name)
+        try data.write(to: url)
+        return url
+    }
+}
+
+struct OpenPrinterIntent: OpenIntent {
+    static let title: LocalizedStringResource = "Open Printer"
+    static let description = IntentDescription("Shows a printer in Forge's Printer tab.")
+
+    @Parameter(title: "Printer") var target: PrinterEntity
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        AppRouter.shared.showPrinter(target.id)
+        return .result()
+    }
+}
+
+struct OpenProjectIntent: OpenIntent {
+    static let title: LocalizedStringResource = "Open Project"
+    static let description = IntentDescription("Shows a project in Forge's Projects tab.")
+
+    @Parameter(title: "Project") var target: ProjectEntity
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        AppRouter.shared.show(project: target.url)
+        return .result()
+    }
+}
+
+struct ForgeShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: PrintTimeLeftIntent(), phrases: [
+            "How long is left on my print in \(.applicationName)",
+            "How long is left on my \(.applicationName) print",
+            "When will my print be done in \(.applicationName)",
+        ], shortTitle: "Time Left", systemImageName: "clock")
+        AppShortcut(intent: PrinterStatusIntent(), phrases: [
+            "What's my printer doing in \(.applicationName)",
+            "\(.applicationName) printer status",
+            "Check my printer in \(.applicationName)",
+        ], shortTitle: "Printer Status", systemImageName: "printer")
+        AppShortcut(intent: PausePrintIntent(), phrases: [
+            "Pause my print in \(.applicationName)",
+            "Pause my \(.applicationName) print",
+        ], shortTitle: "Pause Print", systemImageName: "pause.circle")
+        AppShortcut(intent: ResumePrintIntent(), phrases: [
+            "Resume my print in \(.applicationName)",
+            "Resume my \(.applicationName) print",
+        ], shortTitle: "Resume Print", systemImageName: "play.circle")
+        AppShortcut(intent: SliceFileIntent(), phrases: [
+            "Slice a file in \(.applicationName)",
+            "Slice a model with \(.applicationName)",
+        ], shortTitle: "Slice a File", systemImageName: "square.stack.3d.up")
+    }
+}

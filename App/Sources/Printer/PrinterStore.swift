@@ -10,7 +10,9 @@ import PrinterKit
 final class PrinterStore {
     enum Link: Equatable { case idle, connecting, connected, reconnecting(Int), failed(String) }
 
-    private(set) var link: Link = .idle
+    private(set) var link: Link = .idle {
+        didSet { if link != .connected, oldValue == .connected { monitor?.lostConnection() } }
+    }
     private(set) var snapshot = PrinterSnapshot()
     private(set) var capabilities: Set<PrinterCapability> = []
     private(set) var identity: PrinterIdentity?
@@ -23,6 +25,9 @@ final class PrinterStore {
     private(set) var webcams: [Webcam] = []
     /// The printer doctor's checks over this printer's logs and jobs (forge D-50).
     let doctor = PrinterDoctorStore()
+    /// Notifications and the Live Activity follow this store when set (the app's own
+    /// printer; not the short-lived connections of a sheet or an intent).
+    var monitor: PrintMonitor?
     /// The job state in the last snapshot, to check again when a job ends.
     private var lastJobState: JobState?
     private var target: Target?
@@ -64,6 +69,10 @@ final class PrinterStore {
 
     /// The target the store is connected or connecting to (tests).
     var currentTarget: Target? { target }
+
+    /// The saved printer's name, for notifications, the Live Activity and Siri.
+    var printerName: String { record?.name ?? identity?.printerModel ?? String(localized: "Printer") }
+    var printerID: UUID? { record?.id }
 
     /// Show a connection that already exists (previews).
     func attach(_ connection: any PrinterConnection, address: String) {
@@ -134,6 +143,7 @@ final class PrinterStore {
         webcams = []
         lastJobState = nil
         doctor.reset()
+        monitor?.reset()
         link = .idle
         await old?.disconnect()
     }
@@ -142,6 +152,7 @@ final class PrinterStore {
         let before = lastJobState
         snapshot = new
         lastJobState = new.job?.state
+        monitor?.receive(new, from: self)
         // A job just ended: read the logs again for what ended it.
         if before == .printing || before == .paused, let state = new.job?.state, state != .printing, state != .paused {
             Task { [weak self] in
@@ -233,6 +244,7 @@ final class PrinterStore {
         do {
             let result = try await PrintStart.uploadAndPrint(data, filename: filename, on: printer, clearance: clearance)
             lastError = nil
+            PrintNotifier.shared.askAtFirstPrint()
             return result
         } catch {
             lastError = error.localizedDescription
@@ -263,13 +275,17 @@ final class PrinterStore {
 
     /// Time left: the printer's own estimate where it has one, else estimated from the
     /// printing time so far and progress (`isTimeLeftEstimated` says which, for the UI).
-    var timeLeft: TimeInterval? {
-        if let left = snapshot.job?.timeLeft { return left }
-        guard let p = progress, p > 0.01, p < 1, let spent = snapshot.job?.printingTime, spent > 0 else { return nil }
-        return spent * (1 - p) / p
-    }
+    var timeLeft: TimeInterval? { Self.timeLeft(in: snapshot)?.seconds }
 
     var isTimeLeftEstimated: Bool { snapshot.job?.timeLeft == nil }
+
+    /// Time left in a snapshot, and whether it was estimated from file progress rather than
+    /// given by the printer. Shared with the Live Activity and the intents.
+    nonisolated static func timeLeft(in snapshot: PrinterSnapshot) -> (seconds: TimeInterval, isEstimate: Bool)? {
+        if let left = snapshot.job?.timeLeft { return (left, false) }
+        guard let p = snapshot.progress, p > 0.01, p < 1, let spent = snapshot.job?.printingTime, spent > 0 else { return nil }
+        return (spent * (1 - p) / p, true)
+    }
 
     var isPrinting: Bool { snapshot.job?.state == .printing }
     var isPaused: Bool { snapshot.job?.state == .paused }

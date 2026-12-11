@@ -5,9 +5,9 @@ import GCodeKitUI
 
 /// A G-code file opened from Files ("Open in Forge"): the toolpath with its layer and move
 /// sliders, and what the slicer wrote about time and filament.
-struct OpenedGCode: Identifiable {
-    let id = UUID()
+struct OpenedGCode: Identifiable, Equatable {
     let url: URL
+    var id: URL { url }
 }
 
 struct GCodeFileView: View {

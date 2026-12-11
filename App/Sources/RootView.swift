@@ -6,15 +6,16 @@ import ModelViewer
 /// plus Search. A tab bar when compact, a sidebar otherwise. Settings opens from a toolbar button.
 struct RootView: View {
     enum Section: Hashable { case discover, create, projects, printer, search }
-    @State private var selection: Section = .discover
+    @State private var router = AppRouter.shared
+    @Environment(PrinterStore.self) private var printer
+    private var library: PrinterLibrary { .shared }
     @State private var showingSettings = false
     @State private var workspace: WorkspaceSession?
-    @State private var openedGCode: OpenedGCode?
     @State private var sharedMessages: [String] = []
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
                 TabRoot(title: "Discover", showingSettings: $showingSettings) { DiscoverView() }
             }
@@ -36,33 +37,27 @@ struct RootView: View {
         .fullScreenCover(item: $workspace) { session in
             WorkspaceView(model: session.model)
         }
-        .fullScreenCover(item: $openedGCode) { GCodeFileView(file: $0) }
+        .fullScreenCover(item: $router.gcodeFile) { GCodeFileView(file: $0) }
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
-        .onOpenURL(perform: open)
+        // The selected printer stays connected whichever tab shows, so notifications and the
+        // Live Activity follow the print.
+        .task(id: PrinterStore.Target(library.selected)) { printer.connect(to: library.selected) }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()
         }
         .alert("From the share sheet", isPresented: Binding(get: { !sharedMessages.isEmpty }, set: { if !$0 { sharedMessages = [] } })) {
-            Button("Show Projects") { selection = .projects }
+            Button("Show Projects") { router.tab = .projects }
             Button("OK", role: .cancel) {}
         } message: {
             Text(sharedMessages.joined(separator: "\n"))
         }
-    }
-
-    /// A file from Files or another app ("Open in Forge"), opened in place: models on a new
-    /// plate, G-code in the toolpath viewer. Nothing is copied or moved (D-12).
-    private func open(_ url: URL) {
-        let ext = url.pathExtension.lowercased()
-        if ["gcode", "gco", "g"].contains(ext) {
-            workspace = nil
-            openedGCode = OpenedGCode(url: url)
-        } else if MeshImport.supportedExtensions.contains(ext) {
-            openedGCode = nil
-            let model = WorkspaceModel(title: url.deletingPathExtension().lastPathComponent, printer: PrinterLibrary.shared.selected)
+        .onChange(of: router.sliceFile) { _, file in
+            guard let file else { return }
+            router.sliceFile = nil
+            let model = WorkspaceModel(title: file.deletingPathExtension().lastPathComponent, printer: library.selected)
             workspace = WorkspaceSession(model: model)
-            Task { await model.importFiles([url]) }
+            Task { await model.importFiles([file]) }
         }
     }
 }

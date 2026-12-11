@@ -34,3 +34,5 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] Printer doctor, the checks (forge D-50, [#36](https://github.com/h3ckman/forge-ios/issues/36)): job end cause, heater glitches and swings, MCU timing from the history and logs; health card, job summary, preflight warning, log viewer
 - [ ] Printer doctor next: early warnings from live data while printing, more checks (host load, under-voltage, restarts, unknown commands), fixes through guidance assistants (D-49), AI explanations through D-51's providers
 - [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))
+- [x] System surfaces, first version: print notifications, the Live Activity and Dynamic Island, App Intents with App Shortcuts, printer and project entities in Spotlight ([#46](https://github.com/h3ckman/forge-ios/issues/46), [`system-surfaces.md`](system-surfaces.md))
+- [ ] System surfaces next: remote pushes through the hub (forge D-13, opt-in), widgets and a Control Center control, notification actions, a check on a real iPhone
