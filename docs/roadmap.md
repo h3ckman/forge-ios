@@ -21,7 +21,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] The current-print accessory above the tab bar
 
 ## After the beta bar
-- [x] Create, first version: camera first, mode carousel, AI levels and labels, LiDAR and typed measurements fused into `capture.json` (D-45, [#17](https://github.com/h3ckman/forge-ios/issues/17), PR [#26](https://github.com/h3ckman/forge-ios/pull/26))
+- [x] Create, first version: camera first, mode carousel, AI levels and labels, LiDAR and typed measurements fused into `capture.json` (D-45, [#17](https://github.com/h3ckman/forge-ios/issues/17), PR [#37](https://github.com/h3ckman/forge-ios/pull/37))
 - [ ] Create on real devices: LiDAR tolerances, Object Capture end to end, then reconstruction to STL (D-45)
 - [ ] Create with AI: on-device Help, opt-in cloud Lead, Describe and Hybrid beyond placeholders (D-45)
 - [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))
