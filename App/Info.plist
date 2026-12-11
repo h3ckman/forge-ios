@@ -7,6 +7,8 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).slice.*</string>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).scan.*</string>
 	</array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
