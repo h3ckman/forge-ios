@@ -62,6 +62,8 @@ struct WorkspaceView: View {
                 size = newSize
             }
             .focusedSceneValue(\.workspace, model)
+            .task { await model.loadProfiles() }
+            .onChange(of: model.hasGCode) { _, has in if !has { model.mode = .prepare } }
     }
 
     @ViewBuilder private var content: some View {
@@ -81,7 +83,7 @@ struct WorkspaceView: View {
                 .presentationDetents([.height(Self.sheetHeight), .medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .interactiveDismissDisabled()
-                .workspaceImporter(model)
+                .workspaceSheets(model)
             }
         case .sidePanel:
             NavigationStack {
@@ -106,7 +108,7 @@ struct WorkspaceView: View {
                     }
                     .navigationBarTitleDisplayMode(.inline)
             }
-            .workspaceImporter(model)
+            .workspaceSheets(model)
         case .split:
             NavigationSplitView(columnVisibility: $columns) {
                 ObjectList(model: model)
@@ -126,13 +128,22 @@ struct WorkspaceView: View {
                             }
                     }
             }
-            .workspaceImporter(model)
+            .workspaceSheets(model)
         }
     }
 
     // MARK: Canvas
 
     @ViewBuilder private var canvas: some View {
+        if model.mode == .preview {
+            PreviewPane(model: model, drawsCanvas: drawsCanvas)
+                .padding(.bottom, arrangement == .sheet ? Self.sheetHeight : 0)
+        } else {
+            plateCanvas
+        }
+    }
+
+    @ViewBuilder private var plateCanvas: some View {
         ZStack {
             if drawsCanvas {
                 PlateCanvas(editor: model.editor)
@@ -195,8 +206,8 @@ struct WorkspaceView: View {
             }
             .pickerStyle(.segmented)
             .frame(maxWidth: 220)
-            .disabled(true)  // Preview arrives with the G-code canvas (SlicerKit's GCodePreview)
-            .accessibilityHint("Preview becomes available once slicing is linked.")
+            .disabled(!model.hasGCode)
+            .accessibilityHint(model.hasGCode ? "" : "Slice the plate to preview it.")
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Undo", systemImage: "arrow.uturn.backward") { model.editor.undo() }
@@ -231,9 +242,13 @@ struct CanvasPlaceholder: View {
 }
 
 private extension View {
-    /// The Files picker for models, attached to whichever view is on top (a sheet, when there is one).
-    func workspaceImporter(_ model: WorkspaceModel) -> some View {
-        fileImporter(isPresented: Binding(get: { model.showingImporter }, set: { model.showingImporter = $0 }),
+    /// The Files picker for models and the Print / Export sheet, attached to whichever view
+    /// is on top (the inspector sheet, when there is one).
+    func workspaceSheets(_ model: WorkspaceModel) -> some View {
+        sheet(isPresented: Binding(get: { model.showingHandOff }, set: { model.showingHandOff = $0 })) {
+            NavigationStack { SliceHandOffSheet(model: model) }
+        }
+        .fileImporter(isPresented: Binding(get: { model.showingImporter }, set: { model.showingImporter = $0 }),
                      allowedContentTypes: WorkspaceModel.importTypes, allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { Task { await model.importFiles(urls) } }
         }
