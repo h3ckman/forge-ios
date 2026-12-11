@@ -317,12 +317,38 @@ public struct ForgeProjectFile: Codable, Sendable, Hashable {
     public var created: Date
     /// Capture folders, relative to the project.
     public var captures: [String]
+    /// Where imported files came from (share sheet, links, Files), so attribution and the
+    /// way back to the original travel with the project (D-33, D-42).
+    public var sources: [ImportedSource]?
 
-    public init(name: String, created: Date = .now, captures: [String] = []) {
+    public init(name: String, created: Date = .now, captures: [String] = [], sources: [ImportedSource]? = nil) {
         self.format = 1
         self.name = name
         self.created = created
         self.captures = captures
+        self.sources = sources
+    }
+}
+
+/// One imported file and where it came from.
+public struct ImportedSource: Codable, Sendable, Hashable {
+    /// The file, relative to the project.
+    public var file: String?
+    /// The page or download link it came from, if any.
+    public var url: URL?
+    /// The page's title or the shared item's name, as the sharing app gave it.
+    public var title: String?
+    public var author: String?
+    public var license: String?
+    public var imported: Date
+
+    public init(file: String?, url: URL? = nil, title: String? = nil, author: String? = nil, license: String? = nil, imported: Date = .now) {
+        self.file = file
+        self.url = url
+        self.title = title
+        self.author = author
+        self.license = license
+        self.imported = imported
     }
 }
 

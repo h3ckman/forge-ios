@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import GCodeKit
+import GCodeKitUI
+import ModelViewer
+import QuickLook
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+/// Quick Look's preview of STL, 3MF, OBJ and G-code files in Files, Mail and Messages: the
+/// model to turn and zoom with its size, or the G-code toolpath with the slicer's time and
+/// filament. Large files are reduced (models) or summarized (G-code) to stay within the
+/// extension's memory.
+final class PreviewViewController: UIViewController, QLPreviewingController {
+    /// Triangles kept for the interactive model; the rest is clustered away.
+    nonisolated static let maxTriangles = 300_000
+    /// G-code up to this size is parsed for the 3D toolpath (about 40 bytes a move to parse,
+    /// 28 on the GPU); larger files show their header and thumbnail.
+    nonisolated static let maxPreviewedGCodeBytes = 48 * 1024 * 1024
+
+    private var host: UIHostingController<AnyView>?
+
+    func preparePreviewOfFile(at url: URL) async throws {
+        let content = try await Task.detached(priority: .userInitiated) { try Self.load(url) }.value
+        let view = AnyView(PreviewRoot(content: content, fileName: url.lastPathComponent))
+        let host = UIHostingController(rootView: view)
+        addChild(host)
+        host.view.frame = self.view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        self.view.addSubview(host.view)
+        host.didMove(toParent: self)
+        self.host = host
+    }
+
+    enum Content: Sendable {
+        case model(PreviewModel)
+        case gcode(GCodeDocument?, GCodeDocument.Metadata, fileBytes: Int)
+    }
+
+    nonisolated static func load(_ url: URL) throws -> Content {
+        let ext = url.pathExtension.lowercased()
+        if ["gcode", "gco", "g"].contains(ext) {
+            let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            let metadata = try GCodeDocument.metadata(contentsOf: url)
+            guard bytes <= maxPreviewedGCodeBytes else { return .gcode(nil, metadata, fileBytes: bytes) }
+            let document = GCodeDocument(data: try Data(contentsOf: url, options: .alwaysMapped))
+            return .gcode(document, document.metadata.thumbnails.isEmpty ? metadata : document.metadata, fileBytes: bytes)
+        }
+        return .model(try PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles))
+    }
+}
+
+private struct PreviewRoot: View {
+    let content: PreviewViewController.Content
+    let fileName: String
+
+    var body: some View {
+        ZStack {
+            ForgeGCodePalette.canvasBackground.ignoresSafeArea()
+            switch content {
+            case .model(let model):
+                ModelPreviewView(model: model)
+                    .ignoresSafeArea()
+            case .gcode(let document?, _, _):
+                GCodePreview(document: document)
+                    .gcodePreviewPalette(ForgeGCodePalette.dark)
+                    .gcodePreviewControls(.hidden)
+                    .ignoresSafeArea()
+            case .gcode(nil, let metadata, let bytes):
+                LargeGCodeView(metadata: metadata, fileBytes: bytes)
+            }
+        }
+        .overlay(alignment: .bottom) { FileFacts(content: content).padding() }
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// The facts under the preview: size for models; time, filament, layers and printer for G-code.
+private struct FileFacts: View {
+    let content: PreviewViewController.Content
+
+    var body: some View {
+        let lines = Self.lines(for: content)
+        if !lines.isEmpty {
+            VStack(spacing: 2) {
+                ForEach(lines, id: \.self) { Text($0) }
+            }
+            .font(.callout.monospacedDigit())
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .glassEffect(in: .rect(cornerRadius: 16))
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    static func lines(for content: PreviewViewController.Content) -> [String] {
+        switch content {
+        case .model(let model):
+            var lines = [ModelARView.sizeText(model.size)]
+            let triangles = model.fileTriangleCount.formatted()
+            if model.objectCount > 1 {
+                lines.append(String(localized: "\(model.objectCount) objects · \(triangles) triangles"))
+            } else {
+                lines.append(String(localized: "\(triangles) triangles"))
+            }
+            return lines
+        case .gcode(_, let metadata, _):
+            return GCodeFacts.lines(metadata)
+        }
+    }
+}
+
+/// G-code too big to draw in Quick Look: its embedded picture, if any, and a pointer to Forge.
+private struct LargeGCodeView: View {
+    let metadata: GCodeDocument.Metadata
+    let fileBytes: Int
+
+    var body: some View {
+        VStack(spacing: 16) {
+            if let image = GCodeThumbnail.embedded(metadata) {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .interpolation(.medium)
+                    .scaledToFit()
+                    .frame(maxWidth: 360, maxHeight: 360)
+            } else {
+                Image(systemName: "printer.filled.and.paper")
+                    .font(.system(size: 64))
+                    .foregroundStyle(.secondary)
+            }
+            Text("\(ByteCountFormatter.string(fromByteCount: Int64(fileBytes), countStyle: .file)) of G-code. Open it in Forge to see every layer.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+        }
+        .padding(.bottom, 80)
+    }
+}
