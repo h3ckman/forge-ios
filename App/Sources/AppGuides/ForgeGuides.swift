@@ -99,13 +99,13 @@ enum ForgeGuides {
     }
 }
 
-/// The welcome's "Choose a folder" screen: the system folder picker, opened at once, and
-/// a button to open it again.
+/// The welcome's "Choose a folder" screen: one button that opens the system folder picker.
+/// The picker isn't opened on appear: the screen can appear more than once while the
+/// walkthrough pushes it, and each appearance would open it again (forge-ios#62).
 private struct ChooseProjectsFolder: View {
     let projects: ProjectsStore
     let done: @MainActor (Bool) -> Void
     @State private var choosing = false
-    @State private var opened = false
 
     var body: some View {
         ContentUnavailableView {
@@ -115,18 +115,7 @@ private struct ChooseProjectsFolder: View {
         } actions: {
             Button("Choose Folder…") { choosing = true }.buttonStyle(.borderedProminent)
         }
-        .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
-            guard case .success(let url) = result else { return }
-            Task {
-                await projects.choose(url)
-                done(projects.usesChosenFolder)
-            }
-        }
-        .onAppear {
-            guard !opened else { return }
-            opened = true
-            choosing = true
-        }
+        .projectsFolderPicker(isPresented: $choosing, store: projects) { done(projects.usesChosenFolder) }
     }
 }
 
