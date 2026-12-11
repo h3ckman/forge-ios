@@ -25,5 +25,6 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 ## After the beta bar
 - [x] Create, first version: camera first, mode carousel, AI levels and labels, LiDAR and typed measurements fused into `capture.json` (D-45, [#17](https://github.com/h3ckman/forge-ios/issues/17), PR [#37](https://github.com/h3ckman/forge-ios/pull/37))
 - [ ] Create on real devices: LiDAR tolerances, Object Capture end to end, then reconstruction to STL (D-45)
-- [ ] Create with AI: on-device Help, opt-in cloud Lead, Describe and Hybrid beyond placeholders (D-45)
+- [x] The AI layer: instruction sets as data, `AIProvider`, on device and your own Claude key, evals, template suggestions in Create's Help mode (D-51, [#38](https://github.com/h3ckman/forge-ios/issues/38))
+- [ ] Create with AI, the rest: building parts from templates (`DesignKit`), Describe's AI chat, Lead's own flow, photo facts (D-45, D-09)
 - [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))

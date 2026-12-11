@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CaptureKit
+import ForgeAI
 import ForgeUI
 import ProjectFormat
 import ProjectStore
@@ -16,6 +17,7 @@ struct CreateView: View {
     @Environment(\.workspaceLayout) private var layout
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.aiServices) private var ai
 
     @State private var session: CaptureSession
     @State private var camera: LiveCamera?
@@ -33,6 +35,8 @@ struct CreateView: View {
     @State private var previewSize: CGSize = .zero
     @State private var isCompactHeight = false
     @State private var showsChat = false
+    @State private var assistant = TemplateAssistant()
+    @State private var showsSuggestion = false
 
     /// - Parameters:
     ///   - drawsCamera: `false` in previews and snapshot tests, which show the placeholder.
@@ -77,6 +81,15 @@ struct CreateView: View {
             DescribeChat(session: session)
                 .presentationDetents([.medium, .large])
                 .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showsSuggestion, onDismiss: { assistant.cancel() }) {
+            TemplateSuggestionSheet(assistant: assistant, onApply: { filled, provider in
+                session.apply(filled, from: provider)
+            }, onRetry: suggestTemplate)
+            .presentationDetents([.medium, .large])
+        }
+        .onChange(of: ai?.tier, initial: true) { _, tier in
+            if let tier { session.tier = tier }
         }
         .onChange(of: session.mode) { _, _ in modeChanged() }
         .onChange(of: cameraIsLive) { _, _ in modeChanged() }
@@ -193,7 +206,8 @@ struct CreateView: View {
                 session: session,
                 note: session.aiAssistance == .off && session.tier == .none
                     ? String(localized: "AI fills gaps and corrects here once it’s available. Everything else works now.") : nil,
-                onPrompt: { entry = .typed($0) }
+                onPrompt: { entry = .typed($0) },
+                onSuggest: suggestAction
             )
         case .custom:
             CustomCard(session: session)
@@ -206,6 +220,22 @@ struct CreateView: View {
             backend: cameraIsLive ? camera?.backend : nil,
             measuring: isMeasuring ? (measuringNote ?? (firstPoint == nil ? "Aim at the first point" : "Now the second point")) : nil
         )
+    }
+
+    /// Help or Lead, a model ready, and something to go on.
+    private var canSuggest: Bool {
+        session.aiAssistance >= .help && ai?.provider != nil && ai?.fillTemplate != nil && !session.description.isEmpty
+    }
+
+    private var suggestAction: (() -> Void)? {
+        guard canSuggest else { return nil }
+        return { suggestTemplate() }
+    }
+
+    private func suggestTemplate() {
+        guard let provider = ai?.provider, let feature = ai?.fillTemplate else { return }
+        assistant.suggest(for: session, provider: provider, feature: feature)
+        showsSuggestion = true
     }
 
     private var canMeasure: Bool { camera?.canMeasure == true && cameraIsLive }
@@ -516,6 +546,8 @@ struct DescribeCard: View {
     @Bindable var session: CaptureSession
     var note: String?
     let onPrompt: (DimensionPrompt) -> Void
+    /// Asks the AI for a template (Help mode); `nil` when AI is off or not ready.
+    var onSuggest: (() -> Void)?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -538,6 +570,11 @@ struct DescribeCard: View {
                             }
                         }
                     } else {
+                        if let onSuggest {
+                            Button("Suggest a template", systemImage: "sparkles", action: onSuggest)
+                                .tint(.purple)
+                                .accessibilityHint("AI proposes a template and values; you choose what to keep")
+                        }
                         ForEach(session.prompts) { prompt in
                             Button(prompt.question, systemImage: "ruler") { onPrompt(prompt) }
                                 .accessibilityHint("Type this measurement")

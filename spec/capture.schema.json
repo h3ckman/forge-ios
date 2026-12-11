@@ -113,6 +113,10 @@
                   "type": "boolean",
                   "default": false,
                   "description": "AI produced or changed this value; apps show an AI mark. Implied by source aiInferred."
+                },
+                "aiProvider": {
+                  "type": "string",
+                  "description": "Which AI produced or changed the value, as its label names it: \"Apple on device\", \"Claude\" (forge D-51). Implies ai."
                 }
               }
             }

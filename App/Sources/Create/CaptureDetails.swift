@@ -118,7 +118,7 @@ struct SourceBadge: View {
                     .padding(.vertical, 1)
                     .overlay(Capsule().stroke(.purple))
                     .foregroundStyle(.purple)
-                    .accessibilityLabel("from AI")
+                    .accessibilityLabel(reading.aiProvider.map { Text("from AI, \($0)") } ?? Text("from AI"))
             }
         }
         .font(.caption.weight(.medium))

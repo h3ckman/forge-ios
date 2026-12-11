@@ -78,7 +78,7 @@ enum ReadingText {
         case .typed: return tolerance.map { String(localized: "measured \($0)") } ?? String(localized: "measured")
         case .lidar: return tolerance.map { String(localized: "LiDAR \($0)") } ?? String(localized: "LiDAR")
         case .scan: return tolerance.map { String(localized: "scan \($0)") } ?? String(localized: "scan")
-        case .aiInferred: return String(localized: "AI-inferred")
+        case .aiInferred: return reading.aiProvider.map { String(localized: "AI-inferred, \($0)") } ?? String(localized: "AI-inferred")
         }
     }
 
