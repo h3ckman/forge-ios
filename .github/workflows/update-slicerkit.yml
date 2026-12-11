@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Moves Forge to SlicerKit's newest published version. Daily, on demand, or when
-# SlicerKit sends a "slicerkit-release" repository_dispatch. If a newer release exists, it
-# updates the pin in Forge.xcodeproj (and Package.resolved), builds and tests the app with it,
-# and opens a PR.
+# Moves Forge to SlicerKit's newest published version. Hourly, on demand, or when
+# SlicerKit sends a "slicerkit-release" repository_dispatch. A workflow can't trigger on
+# another repository's release, so a small Linux job checks; only when a newer release exists
+# does the macOS job update the pin in Forge.xcodeproj (and Package.resolved), build and test
+# the app with it, and open a PR.
 # A PR opened with the built-in token doesn't start other workflows, so this job runs the
 # same build and test itself; the PR shows the result in its description.
 name: Update SlicerKit
 
 on:
   schedule:
-    - cron: "41 9 * * *"   # daily at 09:41 UTC, after SlicerKit's own release checks
+    - cron: "41 * * * *"   # hourly; the check is a few seconds on the smallest Linux runner
   workflow_dispatch:
   repository_dispatch:
     types: [slicerkit-release]
@@ -28,15 +29,22 @@ defaults:
     shell: bash
 
 jobs:
-  update:
-    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
-    timeout-minutes: 45
+  check:
+    name: Newer SlicerKit release?
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     env:
-      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
       GH_TOKEN: ${{ github.token }}
       PROJECT: Forge.xcodeproj/project.pbxproj
+    outputs:
+      current: ${{ steps.version.outputs.current }}
+      latest: ${{ steps.version.outputs.latest }}
+      newer: ${{ steps.version.outputs.newer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: Forge.xcodeproj/project.pbxproj
+          sparse-checkout-cone-mode: false
 
       - name: Compare with SlicerKit's latest release
         id: version
@@ -50,27 +58,39 @@ jobs:
              && [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)" = "$latest" ]; then
             newer=true
           fi
-          if [ "$newer" = true ] && gh pr list --head "slicerkit/$latest" --state all --json number --jq 'length' | grep -qv '^0$'; then
+          if [ "$newer" = true ] && gh pr list --repo "$GITHUB_REPOSITORY" --head "slicerkit/$latest" --state all --json number --jq 'length' | grep -qv '^0$'; then
             echo "A PR for $latest already exists."
             newer=false
           fi
           { echo "current=$current"; echo "latest=$latest"; echo "newer=$newer"; } >> "$GITHUB_OUTPUT"
 
+  update:
+    name: Build, test and open the PR
+    needs: check
+    if: needs.check.outputs.newer == 'true'
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    timeout-minutes: 45
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      GH_TOKEN: ${{ github.token }}
+      PROJECT: Forge.xcodeproj/project.pbxproj
+      CURRENT: ${{ needs.check.outputs.current }}
+      LATEST: ${{ needs.check.outputs.latest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Pin the new version
-        if: steps.version.outputs.newer == 'true'
         run: |
-          sed -i '' "/XCRemoteSwiftPackageReference \"SlicerKit\" \*\/ = {/,/};/s/version = .*;/version = ${{ steps.version.outputs.latest }};/" "$PROJECT"
+          sed -i '' "/XCRemoteSwiftPackageReference \"SlicerKit\" \*\/ = {/,/};/s/version = .*;/version = $LATEST;/" "$PROJECT"
           git diff --stat
 
       - name: Select Xcode
-        if: steps.version.outputs.newer == 'true'
         run: |
           if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
           xcodebuild -version
 
       - name: Build and test with it
         id: test
-        if: steps.version.outputs.newer == 'true'
         continue-on-error: true
         run: |
           xcodebuild -resolvePackageDependencies -project Forge.xcodeproj -scheme Forge
@@ -79,10 +99,7 @@ jobs:
             ARCHS=arm64
 
       - name: Open the PR
-        if: steps.version.outputs.newer == 'true'
         env:
-          CURRENT: ${{ steps.version.outputs.current }}
-          LATEST: ${{ steps.version.outputs.latest }}
           RESULT: ${{ steps.test.outcome }}
         run: |
           branch="slicerkit/$LATEST"
