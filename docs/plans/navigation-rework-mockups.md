@@ -1,6 +1,6 @@
 # Mockup brief: Thingforge's tabs, Library, Search and Create ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** Draft, for the mockup round of [`navigation-rework.md`](navigation-rework.md) · **Updated:** 2026-12-12
+**Status:** Draft, for the mockup round of [`navigation-rework.md`](navigation-rework.md) · **Updated:** 2026-12-12 (Flow 10 added)
 
 This brief is written to be handed, with the screenshots and the plan, to a designer or a model that knows nothing about the project. In the zip it travels in, the plan is `PLAN.md`, this file is `BRIEF.md`, and the screenshots are in `screens/` (the same images are in this repo's `docs/reports/2026-12-12-navigation-audit/`).
 
@@ -121,6 +121,15 @@ The welcome without the *Where projects live* step: intro → AI (optional) → 
 
 ### Flow 9: Camera Control (the hardware button on the phone's side)
 Two frames: (1) the button's light-press overlay in Scan's photo mode with a picker *Macro · 1× · 2× · 5×* (Apple draws this overlay; show where it appears and what it offers); (2) a note that a click takes the photo, or adds a measuring point while measuring.
+
+### Flow 10: Discover and a catalogue model page
+Discover now has two sign-in sources besides NASA's Featured models and Thingforge's own simple shapes: **MyMiniFactory** and **Thingiverse**, each signed in per person.
+1. **Discover home, varied:** a hero carousel mixing sources (not all NASA); then short rows of about six with *See All*: Featured, Thingforge Originals, *New on MyMiniFactory*, *Popular on Thingiverse*; the NASA shelf lower down; a *Browse* row that opens Search's Browse page.
+2. **No site signed in:** a dismissible card near the top: "See models from MyMiniFactory and Thingiverse" with *Sign In* (opens Settings › Discover › Sources). The same card in Search's Browse page.
+3. **A model page, actions first:** a picture gallery (swipe), title, creator ("by …") and source; then **Open on the Plate** (primary), **Add to Library**, *Open on MyMiniFactory*; a compact licence line ("CC BY 4.0 · credit the creator"); fit ("Fits your printer · 127 × 127 × 74 mm"); the description collapsed to about four lines with *More*, formatted (paragraphs, lists, links); files; links.
+4. **A model without a picture:** a placeholder while the first small file renders on the device, then the rendered image.
+5. **iPad:** gallery on the left, details and actions on the right.
+Today's version: `iphone-model-page.png`, `iphone-discover.png`, `ipad-discover.png`.
 
 ## 6. Don'ts
 - Don't invent features beyond this brief; mark ideas of your own as "idea".

@@ -1,6 +1,6 @@
 # Plan: tabs and navigation, reworked ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** Draft, iterating with Alex: round 2 (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** Draft, iterating with Alex: round 2 (started 2026-12-12) · **Updated:** 2026-12-12 (catalogue notes folded in)
 
 **Goal:** every tab has one job a person can say in a sentence; slicing and models have a clear home; nothing asks for setup before it's needed (D-36); Search finds anything and browses everything; Create keeps its camera, shows less at once, works without the camera for people who only type, and uses the iPhone's depth and lenses fully. App code changes only once Alex picks options; the describe field fix goes first, on its own (step 3).
 
@@ -135,7 +135,15 @@ iPad: the typing page is a two-column form (description and chips left, dimensio
 - **Results:** one list grouped by source, as `SearchView` does now, plus printer files, captures and Settings pages.
 - **Name:** keep *Search* (the tab role gives the magnifier, the bottom-right placement and the field that morphs into the tab bar on iPhone; renaming it *Browse* loses that recognition). The Browse content is what makes it more than a field.
 - **Each tab's own search stays scoped** (Library's, Printer's files, the log's) and ends with *Search everywhere for "…"*. Discover gets none: the Search tab is its search.
-- **Discover's *Browse by category*** moves to Search's Browse page; Discover keeps the editorial rows. This touches the catalogue work in progress in another session: coordinate the categories and sources with it before building.
+- **Category browsing lives in Search's Browse page** (category chips or tiles at the top, before anything is typed). Discover keeps one *Browse* row or button that opens it, instead of its own category section. Agreed with the external-catalogues session, which owns the data side (one shared model format, a JSON Schema in forge `spec/`).
+
+## 6a. Discover and the model page (Alex's notes, via the external-catalogues session, 2026-12-12)
+MyMiniFactory and Thingiverse sign-in, per-site search groups and the full model page from each site are live (forge-ios PR #121). Alex's notes on what's next:
+- **The model page puts actions first.** Today *Open in Workspace* and *Add to Projects* sit below a long description. New order: a picture gallery → title, creator and source → the actions (**Open on the Plate**, **Add to Library**, *Open on MyMiniFactory/Thingiverse*) → a compact licence summary → the description, collapsed to a few lines with *More* → files → links. Descriptions get real formatting: Thingiverse sends Markdown, MyMiniFactory sends HTML whose paragraph breaks are lost today. On regular widths, the gallery on the left and the details on the right.
+- **Discover's order is varied, not all NASA.** A hero carousel mixing sources; then short rows (Featured, Thingforge Originals, one row per signed-in site, newest or popular), each about six items with *See All*; the NASA shelf lower down.
+- **Other sites are one tap away.** When no site is signed in, a dismissible card on Discover and in Search's Browse page: "See models from MyMiniFactory and Thingiverse" → *Sign In*, opening Settings › Discover › Sources. Shown through the guidance (TipKit) layer, once, and brought back from Settings.
+- **Models without a picture:** when the model page opens, render the first small printable file (under about 5 MB) on the device and cache only the image, never the file; otherwise the site's own render, else a placeholder. Never for list cells, since it means a download.
+- **Small fixes noted there:** the system sign-in sheet calls the app "Forge" (`CFBundleDisplayName` should say Thingforge); the catalogue cache keeps old listings across app updates. They belong to the catalogue work, not this plan.
 
 ## 7. Camera and depth: what to build
 Checked against the iOS 27.2 SDK on this Mac, `CaptureKit/LiveCamera.swift`, Apple's documentation and the apps named (research, 2026-12-12). **The constraint that shapes everything:** three camera engines, only one at a time. ARKit gives depth, measuring and the scene mesh, but no macro, no lens choice and no Camera Control sliders. AVFoundation gives macro, lenses, Camera Control sliders and depth inside photos, but no mesh. Object Capture runs its own camera with its own guidance. Thingforge already has the first two (`LiveCamera.Backend`); the goal decides which runs (Part → ARKit, Scan photos → AVFoundation, Walk around → Object Capture), so people never pick an engine.
@@ -194,7 +202,7 @@ Not reproduced: compact height (a phone on its side).
 **The fix, on its own PR (step 3), before the Create rework:** one real `TextField` as the bar in every mode, focused in place; Describe's chat stays as the "questions" flow behind a button; `.ignoresSafeArea(.keyboard)` on the camera controls; the description first in the panel and prompts below it; prompts recomputed on submit or after a pause; the bar kept on regular widths; `showsDetails` reset when the sheet is dismissed (an `onDismiss`-style write-back, or a separate sheet on compact widths instead of the inspector's adaptive sheet). Snapshot tests for each mode at every layout class.
 
 ## 9. Decisions that would change
-- **forge D-33:** Projects → Library; Search's Browse page and wider scope; Discover's categories move to Search; *Recent projects* → *Continue*.
+- **forge D-33:** Projects → Library; Search's Browse page and wider scope; Discover's categories move to Search; *Recent projects* → *Continue*; Discover's order and the model page's layout (§6a); *Open in Workspace* → *Open on the Plate*, *Add to Projects* → *Add to Library*.
 - **forge D-12:** a default save location without asking, any number of added folders, the person choosing which one new projects go to.
 - **forge D-45:** five modes → two goals (Part · Scan) with optional inputs; a typing page; the depth overlay and object box; the review before building; AI level per capture.
 - **forge D-36:** unchanged; the welcome loses the folder step and Create stops asking for the camera before it's used.
@@ -219,6 +227,7 @@ Not reproduced: compact height (a phone on its side).
 | 3 | Fix the describe field (§8), its own PR | to open | not started |
 | 4 | Library: grid, filters, plate entry points, saving (§4); folder step out of the welcome | to open | not started |
 | 5 | Search: Browse page, wider results, scoped search with *Search everywhere* (§6), with the catalogue session | to open | not started |
+| 5a | Discover's order, the sign-in card, and the model page (§6a), with the catalogue session | to open | not started |
 | 6 | Create: goals, typing page, states, full screen (§5) | to open | not started |
 | 7 | Camera: depth overlay and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review (§7); its own plan when it starts | to open | not started |
 
