@@ -163,6 +163,7 @@ p {{ margin: 0; color: #6b6a68; }}
 .board h3 {{ margin: 0 0 8px; font-size: 13px; font-weight: 500; color: #6b6a68; }}
 .board a {{ color: inherit; }}
 .board iframe {{ display: block; border: 0; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }}
+.board .note {{ margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fff6c7; color: #333; font-size: 13px; white-space: pre-line; }}
 </style>
 </head>
 <body>
@@ -210,7 +211,9 @@ def write_index(round_dir: Path, title: str, flows: list[dict]) -> None:
         cells = "\n".join(
             f'<section class="board"><h3><a href="{html.escape(f["file"])}">{html.escape(f["title"])}</a></h3>'
             f'<iframe src="{html.escape(f["file"])}" title="{html.escape(f["title"])}" width="{f["width"]}" '
-            f'height="{f["height"]}" loading="lazy"></iframe></section>'
+            f'height="{f["height"]}" loading="lazy"></iframe>'
+            + (f'<div class="note" style="width:{f["width"]}px">{html.escape(f["note"])}</div>' if f.get("note") else "")
+            + "</section>"
             for f in flow["frames"])
         parts.append(f'<h2>{html.escape(flow["title"])}</h2>\n<div class="boards">\n{cells}\n</div>')
     (round_dir / "index.html").write_text(INDEX.format(title=html.escape(title), flows="\n".join(parts)), encoding="utf-8")

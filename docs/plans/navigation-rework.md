@@ -226,7 +226,7 @@ Not reproduced: compact height (a phone on its side).
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Audit, screenshots, diagnosis, this plan | forge-ios#119 | done |
-| 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md): round 1 (Flows 5, 10, 2) reviewed in [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md), round 2 asked for; Alex picks; decisions updated in forge | forge-ios#119 | in progress |
+| 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md): round 1 (Flows 5, 10, 2) reviewed in [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md), round 2 (every flow) in [`reports/2026-12-12-mockups-round-2.md`](../reports/2026-12-12-mockups-round-2.md); Alex picks; decisions updated in forge | forge-ios#119 | in progress |
 | 2a | Mockups kept as HTML in the repo: [`mockups-in-repo.md`](mockups-in-repo.md) | forge-ios#129 | planned |
 | 3 (done first) | The describe field fix | forge-ios#122, PR [#126](https://github.com/h3ckman/forge-ios/pull/126) | in review |
 | 3 | Fix the describe field (§8), its own PR | to open | not started |

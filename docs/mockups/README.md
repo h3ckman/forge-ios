@@ -31,6 +31,7 @@ docs/mockups/
 
 ## Tools (`tools/mockups/`)
 - **Import an export:** `python3 tools/mockups/import_bundle.py <export.html> [...] --round docs/mockups/<effort>/round-<n> --title "<title>"`. Add `--replace-image <hash>` for an image that can't be committed (a stock photo without a licence for a public repo); it becomes a plain placeholder and is listed in `source.json`.
+- **Import a folder** (when the design tool hands over plain files: `frames/`, `assets/`, `flows/`): `python3 tools/mockups/import_folder.py <folder or .zip> --round docs/mockups/<effort>/round-<n> --title "<title>"`. Keeps each frame's design note; removes web-font links; refuses scripts and other external URLs.
 - **Render:** `python3 tools/mockups/render.py docs/mockups/<effort>/round-<n>` from a terminal (WebKit doesn't start inside Claude's sandbox). Full-size frames go to `renders/frames/` (not committed); a contact sheet per flow to `renders/`.
 
 ## Viewing
