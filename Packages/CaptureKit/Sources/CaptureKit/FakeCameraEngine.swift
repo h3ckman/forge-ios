@@ -67,7 +67,8 @@ public final class FakeCameraEngine: CameraEngine {
         guard source.count > 0 else { return }
         let next = (index + 1) % source.count
         let source = self.source
-        guard let frame = await Task.detached(operation: { try? source.frame(at: next) }).value else { return }
+        guard let frame = await Task.detached(operation: { try? source.frame(at: next) }).value,
+              !Task.isCancelled else { return }  // stopped while it loaded
         index = next
         current = frame
         report()
