@@ -117,7 +117,11 @@ final class DiscoverModel {
         content.flatMap { try? Date($0.featured.updated, strategy: .iso8601.year().month().day()) }
     }
 
-    func source(_ id: CatalogSourceID) -> CatalogSource? { catalog.provider(for: id)?.source }
+    /// The source's name and kind; a site that isn't set up on this device (a model saved
+    /// earlier, say) still has its name.
+    func source(_ id: CatalogSourceID) -> CatalogSource? {
+        catalog.provider(for: id)?.source ?? [MyMiniFactoryProvider.source, ThingiverseProvider.source].first { $0.id == id }
+    }
 
     // MARK: The printer
 

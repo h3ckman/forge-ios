@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CatalogKit
 import ForgeUI
+import ModelViewer
 import SwiftUI
 
 /// A model's page (forge D-33): pictures, who made it and where it's from, the licence in plain
@@ -66,8 +67,9 @@ struct CatalogItemView: View {
             if let recipe = item.shape { sizeSection(recipe) }
             fitSection
             licenseSection
+            if let instructions = item.instructions { instructionsSection(instructions) }
             if !item.notes.isEmpty || item.testPrinted { notesSection }
-            if item.files.count > 1 { filesSection }
+            if item.files.count > 1 || item.files.contains(where: \.isArchive) { filesSection }
             linksSection
         }
         .listStyle(.insetGrouped)
@@ -111,6 +113,13 @@ struct CatalogItemView: View {
                     Text("by \(creator.name)").font(.headline).foregroundStyle(.secondary)
                 }
                 if let source { Text("From \(source.name)").font(.subheadline).foregroundStyle(.secondary) }
+                if let source, item.flags.contains(.staffPick) {
+                    Label("Picked by \(source.name)", systemImage: "star").font(.subheadline).foregroundStyle(.secondary)
+                }
+                if item.flags.contains(.aiGenerated) {
+                    Label(source.map { String(localized: "Made with AI, says \($0.name)") } ?? String(localized: "Made with AI"), systemImage: "sparkles")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
                 if let summary = item.summary { Text(summary).font(.body).padding(.top, Tokens.Spacing.xs) }
             }
             .padding(.horizontal, Tokens.Spacing.l)
@@ -258,26 +267,53 @@ struct CatalogItemView: View {
         }
     }
 
+    private func instructionsSection(_ text: String) -> some View {
+        Section("Instructions") {
+            Text(text)
+        }
+    }
+
     private var filesSection: some View {
-        Section("Files") {
+        Section {
             ForEach(item.files) { file in
                 Button {
                     Task { await open(file) }
                 } label: {
-                    LabeledContent {
-                        if working == .opening(file.url) { ProgressView() } else { Image(systemName: "cube") }
-                    } label: {
-                        Text(file.name)
-                        if let detail = fileDetail(file) { Text(detail) }
+                    HStack(spacing: Tokens.Spacing.m) {
+                        if let thumbnail = file.thumbnail, model.loadsImages {
+                            AsyncImage(url: thumbnail) { $0.resizable().scaledToFit() } placeholder: { Color.secondary.opacity(0.1) }
+                                .frame(width: 44, height: 44)
+                                .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+                                .accessibilityHidden(true)
+                        }
+                        VStack(alignment: .leading) {
+                            Text(file.name).lineLimit(2).truncationMode(.middle)
+                            if let detail = fileDetail(file) { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+                        }
+                        Spacer(minLength: Tokens.Spacing.s)
+                        if working == .opening(file.url) { ProgressView() } else {
+                            Image(systemName: file.isArchive ? "doc.zipper" : "cube").foregroundStyle(.secondary).accessibilityHidden(true)
+                        }
                     }
                 }
                 .disabled(working != nil)
+            }
+        } header: {
+            Text("Files")
+        } footer: {
+            if item.files.contains(where: \.isArchive) {
+                Text("Zip archives are unpacked: Open puts their models on the plate, and Add to Projects keeps their models and guides.")
             }
         }
     }
 
     private func fileDetail(_ file: CatalogFile) -> String? {
-        let parts = [file.format.uppercased(), file.bytes.map { Int64($0).formatted(.byteCount(style: .file)) }, file.dimensions?.formatted].compactMap { $0 }
+        let updated = file.modified.flatMap { modified in
+            item.published.map { modified > $0.addingTimeInterval(86_400) } == true
+                ? String(localized: "updated \(modified.formatted(date: .abbreviated, time: .omitted))") : nil
+        }
+        let parts = [file.format.uppercased(), file.bytes.map { Int64($0).formatted(.byteCount(style: .file)) }, file.dimensions?.formatted,
+                     file.downloads.map { String(localized: "\($0.formatted(.number.notation(.compactName))) downloads") }, updated].compactMap { $0 }
         return parts.joined(separator: " · ")
     }
 
@@ -303,7 +339,10 @@ struct CatalogItemView: View {
         defer { working = nil }
         do {
             let local = try await CatalogActions.download(file, of: item, catalog: model.catalog)
-            let objects = try await CatalogActions.objects(from: local, units: file.units)
+            let contents = try CatalogActions.contents(of: local, file: file)
+            guard !contents.models.isEmpty else { throw CatalogActions.ActionError.nothingToOpen }
+            var objects: [ImportedObject] = []
+            for model in contents.models { objects += try await CatalogActions.objects(from: model, units: file.units) }
             openWorkspace.with(objects, title: item.title)
         } catch {
             problem = error.localizedDescription
@@ -322,7 +361,9 @@ struct CatalogItemView: View {
             } else {
                 for file in item.files {
                     let local = try await CatalogActions.download(file, of: item, catalog: model.catalog)
-                    files.append((local.lastPathComponent, local, file.url))
+                    for unpacked in try CatalogActions.contents(of: local, file: file).all {
+                        files.append((unpacked.lastPathComponent, unpacked, file.url))
+                    }
                 }
             }
             let result = try await CatalogActions.addToProjects(item, files: files)

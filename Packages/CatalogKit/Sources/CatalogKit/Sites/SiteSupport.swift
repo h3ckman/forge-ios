@@ -266,8 +266,12 @@ enum SiteRequest {
         return plain.date(from: text)
     }
 
-    /// Files Thingforge opens; readmes, images and archives stay on the site's page.
-    static let printable: Set<String> = ["stl", "3mf", "obj", "step", "stp", "gcode"]
+    /// Files Thingforge downloads: models, G-code, and zip archives it unpacks. Readmes and
+    /// images stay on the site's page.
+    static let printable: Set<String> = ["stl", "3mf", "obj", "step", "stp", "gcode", "zip"]
+
+    /// Documents worth a link on the model page, such as assembly guides.
+    static let documents: Set<String> = ["pdf", "txt", "md", "rtf", "doc", "docx", "odt", "html", "htm"]
 
     /// "Benchy.STL" → "stl"; download links often end in `/download`, so the name decides.
     static func fileExtension(_ name: String) -> String {
