@@ -51,6 +51,8 @@ struct CreateView: View {
     @State private var showsChat = false
     @State private var assistant = TemplateAssistant()
     @State private var showsSuggestion = false
+    /// Typing in the description over the camera (Describe and Hybrid).
+    @FocusState private var describing: Bool
 
     /// - Parameters:
     ///   - drawsCamera: `false` in previews and snapshot tests, which show the placeholder.
@@ -66,48 +68,22 @@ struct CreateView: View {
     @State private var detailsChosen: Bool
 
     var body: some View {
-        ZStack {
-            cameraLayer
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 40).onEnded { drag in
-                        // Swipe across the camera to change mode, as in the Camera app.
-                        guard abs(drag.translation.width) > abs(drag.translation.height) * 2 else { return }
-                        withAnimation(.snappy) { session.mode = drag.translation.width < 0 ? session.mode.next : session.mode.previous }
-                    }
-                )
-            overlays
-        }
+        captureSheets(on: cameraAndControls, active: !panelIsSheet)
         .guideSpotlightHost(paused: isMeasuring || entry != nil || showsChat || showsSuggestion || objectCapture != nil
-                            || (showsDetails && horizontalSizeClass == .compact))
+                            || describing || panelIsSheet)
         .onGeometryChange(for: Bool.self) { WorkspaceLayout.isCompactHeight($0.size.height) } action: { isCompactHeight = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .inspector(isPresented: $showsDetails) {
-            CaptureDetails(session: session, isSaving: isSaving, onSave: save) {
-                modeSection
-            } afterDescription: {
-                AIAssistanceSection(assistance: $session.aiAssistance, tier: session.tier)
-            }
-            .inspectorColumnWidth(min: 300, ideal: 360, max: 440)
-            .presentationDetents([.medium, .large])
-            .modifier(SolidSheet(isPresentation: horizontalSizeClass == .compact))
+        // The panel: a column on regular widths, a sheet on compact ones. A plain sheet rather
+        // than the inspector's own sheet, which left `showsDetails` true when swiped away, so
+        // the panel wouldn't open again (forge-ios#122).
+        .inspector(isPresented: panelBinding(compact: false)) {
+            details.inspectorColumnWidth(min: 300, ideal: 360, max: 440)
         }
-        .sheet(item: $entry, onDismiss: { camera?.clearMarkers() }) { entry in
-            DimensionEntrySheet(session: session, entry: entry)
-                .presentationDetents([.medium, .large])
-                .modifier(SolidSheet())
-        }
-        .sheet(isPresented: $showsChat) {
-            DescribeChat(session: session)
-                .presentationDetents([.medium, .large])
-                .modifier(SolidSheet(background: Color(uiColor: .systemBackground)))
-        }
-        .sheet(isPresented: $showsSuggestion, onDismiss: { assistant.cancel() }) {
-            TemplateSuggestionSheet(assistant: assistant, onApply: { filled, provider in
-                session.apply(filled, from: provider)
-            }, onRetry: suggestTemplate)
-            .presentationDetents([.medium, .large])
-            .modifier(SolidSheet())
+        .sheet(isPresented: panelBinding(compact: true)) {
+            // While the panel is a sheet, the sheets it opens are presented from it: a view
+            // can't present a second sheet while its first is up.
+            captureSheets(on: details.presentationDetents([.medium, .large]).modifier(SolidSheet()), active: true)
         }
         .localModelPrompt($localModelPrompt, ai: ai, onContinue: suggestWithCurrentModel)
         .onChange(of: ai?.tier, initial: true) { _, tier in
@@ -152,9 +128,11 @@ struct CreateView: View {
         } message: {
             Text(errorMessage ?? "")
         }
-        .onChange(of: layout, initial: true) { _, layout in
+        .onChange(of: PanelDefault(layout: layout, sizeClass: horizontalSizeClass), initial: true) { _, wide in
+            // Open by default only where the panel is a column beside the camera: a wide phone
+            // on its side is still compact, where the panel would cover the camera.
             guard !detailsChosen else { return }
-            showsDetails = layout == .expanded || layout == .large
+            showsDetails = wide.opensPanel
         }
         .task {
             guard drawsCamera else { return }
@@ -170,6 +148,54 @@ struct CreateView: View {
         // the details and sheets follow so they don't wash out over the dark view.
         .environment(\.colorScheme, .dark)
         .toolbarColorScheme(.dark, for: .navigationBar, .tabBar)
+    }
+
+    private var cameraAndControls: some View {
+        ZStack {
+            cameraLayer
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 40).onEnded { drag in
+                        // Swipe across the camera to change mode, as in the Camera app.
+                        guard abs(drag.translation.width) > abs(drag.translation.height) * 2 else { return }
+                        withAnimation(.snappy) { session.mode = drag.translation.width < 0 ? session.mode.next : session.mode.previous }
+                    }
+                )
+            if describing {
+                // Typing: the camera dims, and a tap on it puts the keyboard away.
+                Color.black.opacity(0.4)
+                    .ignoresSafeArea()
+                    .onTapGesture { describing = false }
+                    .accessibilityHidden(true)
+            }
+            overlays
+        }
+    }
+
+    private var panelIsSheet: Bool { showsDetails && horizontalSizeClass == .compact }
+
+    /// Naming or typing a measurement, Describe's questions, and a template suggestion, from
+    /// wherever is on top: the panel's sheet while it's up, the camera otherwise.
+    private func captureSheets(on content: some View, active: Bool) -> some View {
+        content
+            .sheet(item: Binding(get: { active ? entry : nil }, set: { entry = $0 }),
+                   onDismiss: { camera?.clearMarkers() }) { entry in
+                DimensionEntrySheet(session: session, entry: entry)
+                    .presentationDetents([.medium, .large])
+                    .modifier(SolidSheet())
+            }
+            .sheet(isPresented: Binding(get: { active && showsChat }, set: { showsChat = $0 })) {
+                DescribeChat(session: session)
+                    .presentationDetents([.medium, .large])
+                    .modifier(SolidSheet(background: Color(uiColor: .systemBackground)))
+            }
+            .sheet(isPresented: Binding(get: { active && showsSuggestion }, set: { showsSuggestion = $0 }),
+                   onDismiss: { assistant.cancel() }) {
+                TemplateSuggestionSheet(assistant: assistant, onApply: { filled, provider in
+                    session.apply(filled, from: provider)
+                }, onRetry: suggestTemplate)
+                .presentationDetents([.medium, .large])
+                .modifier(SolidSheet())
+            }
     }
 
     // MARK: Camera
@@ -209,22 +235,30 @@ struct CreateView: View {
                     if showsSummary { summaryBar.frame(maxWidth: 420) }
                 }
                 Spacer(minLength: 0)
-                ModePicker(mode: $session.mode, menuOnly: true)
-                    .guideSpotlight("create.modes")
-                captureBar(vertical: true)
+                if !describing {
+                    ModePicker(mode: $session.mode, menuOnly: true)
+                        .guideSpotlight("create.modes")
+                    captureBar(vertical: true)
+                }
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
+            .ignoresSafeArea(.keyboard, edges: describing ? [] : .bottom)
         } else {
             VStack(spacing: 12) {
                 statusRow
                 Spacer(minLength: 0)
                 if showsSummary { summaryBar.frame(maxWidth: 560) }
-                ModePicker(mode: $session.mode)
-                    .guideSpotlight("create.modes")
-                captureBar(vertical: false)
+                if !describing {
+                    ModePicker(mode: $session.mode)
+                        .guideSpotlight("create.modes")
+                    captureBar(vertical: false)
+                }
             }
             .padding()
+            // Only typing over the camera moves the controls: the keyboard of the panel's
+            // fields (a column beside the camera on iPad) leaves them where they are.
+            .ignoresSafeArea(.keyboard, edges: describing ? [] : .bottom)
         }
     }
 
@@ -238,13 +272,41 @@ struct CreateView: View {
         }
     }
 
-    /// The mode's line over the camera, unless the panel already shows beside it.
-    private var showsSummary: Bool { !(showsDetails && horizontalSizeClass == .regular) }
+    /// The mode's line over the camera, unless the panel already shows beside it. The
+    /// description stays over the camera at every width.
+    private var showsSummary: Bool {
+        session.mode.describesOverCamera || !(showsDetails && horizontalSizeClass == .regular)
+    }
 
-    private var summaryBar: some View {
-        ModeSummaryBar(session: session, onOpen: {
-            if session.mode == .describe { showsChat = true } else { openPanel() }
-        }, onMakeModel: session.mode == .scan && session.scanSource != nil ? { makeModel() } : nil)
+    @ViewBuilder private var summaryBar: some View {
+        if session.mode.describesOverCamera {
+            DescribeBar(session: session, focus: $describing) {
+                describing = false
+                if session.mode == .describe { showsChat = true } else { openPanel() }
+            }
+        } else {
+            ModeSummaryBar(session: session, onOpen: openPanel,
+                           onMakeModel: session.mode == .scan && session.scanSource != nil ? { makeModel() } : nil)
+        }
+    }
+
+    private var details: some View {
+        CaptureDetails(session: session, isSaving: isSaving, onSave: save) {
+            modeSection
+        } afterDescription: {
+            AIAssistanceSection(assistance: $session.aiAssistance, tier: session.tier)
+        }
+    }
+
+    /// Shows the panel in one presentation only: the column when `compact` is false, the
+    /// sheet when it's true.
+    private func panelBinding(compact: Bool) -> Binding<Bool> {
+        Binding(get: { showsDetails && (horizontalSizeClass == .compact) == compact },
+                set: { shown in
+                    // Only the presentation in use may close the panel; the other one is
+                    // never shown and mustn't hide it.
+                    if shown || (horizontalSizeClass == .compact) == compact { showsDetails = shown }
+                })
     }
 
     private var modeSection: some View {
@@ -579,18 +641,21 @@ struct CreateView: View {
 /// window's hierarchy even while it's closed, so its preference darkened the whole window
 /// and every other tab with it (forge-ios#103).
 private struct SolidSheet: ViewModifier {
-    var isPresentation = true
     var background = Color(uiColor: .systemGroupedBackground)
 
     func body(content: Content) -> some View {
-        if isPresentation {
-            content
-                .environment(\.colorScheme, .dark)
-                .presentationBackground(background)
-        } else {
-            content
-        }
+        content
+            .environment(\.colorScheme, .dark)
+            .presentationBackground(background)
     }
+}
+
+/// Whether the panel starts open: on expanded and large windows with a regular size class.
+private struct PanelDefault: Equatable {
+    let layout: WorkspaceLayout
+    let sizeClass: UserInterfaceSizeClass?
+
+    var opensPanel: Bool { (layout == .expanded || layout == .large) && sizeClass != .compact }
 }
 
 struct ObjectCaptureFolders: Identifiable {
