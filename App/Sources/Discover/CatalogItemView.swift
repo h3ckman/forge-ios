@@ -7,8 +7,15 @@ import SwiftUI
 /// words, whether it fits the printer, printing notes, files; Open in Workspace, Add to
 /// Projects, Save. Originals can be resized here before they're built.
 struct CatalogItemView: View {
-    let item: CatalogItem
     let model: DiscoverModel
+    /// The listing as search or a shelf had it; another site's model is then read in full
+    /// (its files and licence often aren't in the listing).
+    @State private var item: CatalogItem
+
+    init(item: CatalogItem, model: DiscoverModel) {
+        self.model = model
+        _item = State(initialValue: item)
+    }
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
@@ -87,6 +94,10 @@ struct CatalogItemView: View {
             Button("OK", role: .cancel) {}
         } message: { Text(added ?? "") }
         .onAppear { if values.isEmpty, let recipe = item.shape { values = recipe.defaults } }
+        .task(id: item.id) {
+            guard source?.kind == .site, let full = try? await model.catalog.item(item.id) else { return }
+            item = full
+        }
     }
 
     // MARK: Header
