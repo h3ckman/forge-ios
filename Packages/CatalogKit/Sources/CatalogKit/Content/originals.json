@@ -25,9 +25,10 @@
       "encoding": [
         {
           "name": "Flagstone bases",
-          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/flagstone-bases.stl",
-          "encodingFormat": "stl",
-          "contentSize": 1278184,
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/flagstone-bases.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 242587,
+          "checksum": "sha256:e069d62409e86449fd418b519ce9569e2be122ed53f97db723a9ee063f9fcaf6",
           "size": {
             "x": 99.0,
             "y": 62.0,
@@ -90,9 +91,10 @@
       "encoding": [
         {
           "name": "Twisted vase",
-          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/vase-twist.stl",
-          "encodingFormat": "stl",
-          "contentSize": 3628684,
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/vase-twist.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 768569,
+          "checksum": "sha256:accec9950d21f47b9b7ebf4047d8c19fd430c83ef39796523cee0a5e78aa6e82",
           "size": {
             "x": 102.6,
             "y": 102.3,
@@ -157,9 +159,10 @@
       "encoding": [
         {
           "name": "Cable clips",
-          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/cable-clips.stl",
-          "encodingFormat": "stl",
-          "contentSize": 589084,
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/cable-clips.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 105465,
+          "checksum": "sha256:b9d2f726a7b95b6190e9e70dc895a77ca4e62ba448b3e497c7894752c9f60b68",
           "size": {
             "x": 43.8,
             "y": 30.0,
@@ -195,8 +198,336 @@
           "Printed on their side, so the ring flexes along the layers and doesn't snap.",
           "Stick the flat back on with double-sided foam tape."
         ],
-        "time": 40,
-        "weight": 3.7
+        "time": 41,
+        "weight": 3.8
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "phone-stand"
+      },
+      "name": "Phone and tablet stand",
+      "description": "Holds a phone or a tablet, in its case, at a comfortable 65°, with a slot for the charging cable.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "phone",
+        "tablet",
+        "stand",
+        "desk",
+        "useful"
+      ],
+      "categories": [
+        "household",
+        "gadgets"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 1,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "Prints on its side, as laid out: the back rest's layers run along its length, so it doesn't snap at the base.",
+          "Fits devices up to 12 mm thick, case included."
+        ],
+        "time": 246,
+        "weight": 44.1
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/phone-stand.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Phone and tablet stand",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/phone-stand.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 24070,
+          "checksum": "sha256:2b33f92967afb5ee4576b22ce7e5bc5642dac2ea0d692b4b03f403e8d000882f",
+          "size": {
+            "x": 92.0,
+            "y": 91.5,
+            "z": 62.0
+          }
+        }
+      ],
+      "size": {
+        "x": 92.0,
+        "y": 91.5,
+        "z": 62.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "bag-clip"
+      },
+      "name": "Bag clip",
+      "description": "A 104 mm clip that closes a bag of crisps or coffee with a ridge and a hook. Prints in one piece, already assembled.",
+      "instructions": "Fold the bag's top over twice, slip it between the jaws, and press the free end under the hook.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "bag clip",
+        "kitchen",
+        "clip",
+        "print in place",
+        "useful"
+      ],
+      "categories": [
+        "household"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 1,
+        "settings": {
+          "layer_height": 0.12
+        },
+        "notes": [
+          "Prints flat and closed; the loop at the end is the hinge. Flex the hook outward to open it the first time.",
+          "Every gap is at least 0.45 mm. If the jaws print stuck together, check the first layer isn't squashed too far."
+        ],
+        "time": 71,
+        "weight": 8.4
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/bag-clip.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Bag clip",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/bag-clip.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 30006,
+          "checksum": "sha256:3cbc1fa699c6dd9c9ec56dcde793fee5c611197ae6b3833ca8382ba66dfaab96",
+          "size": {
+            "x": 115.9,
+            "y": 20.1,
+            "z": 7.0
+          }
+        }
+      ],
+      "size": {
+        "x": 115.9,
+        "y": 20.1,
+        "z": 7.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "hex-key-rack"
+      },
+      "name": "Hex key rack",
+      "description": "A stand for metric hex keys from 1.5 to 6 mm: a home for the keys that came with the printer.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "hex key",
+        "allen key",
+        "tools",
+        "organiser",
+        "workshop"
+      ],
+      "categories": [
+        "tools"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 1,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "Each socket is 0.3 mm looser than its key, smallest on the left. Keys stand long leg down.",
+          "The holes are vertical, so it prints as it stands, with no supports."
+        ],
+        "time": 118,
+        "weight": 20.9
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/hex-key-rack.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Hex key rack",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/hex-key-rack.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 9472,
+          "checksum": "sha256:a34063ccbfded09912a2ebf8f5dd74702ba4d8466c92716ba9d629c65c35bf86",
+          "size": {
+            "x": 85.0,
+            "y": 26.0,
+            "z": 22.0
+          }
+        }
+      ],
+      "size": {
+        "x": 85.0,
+        "y": 26.0,
+        "z": 22.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "dice-tray-hex"
+      },
+      "name": "Hex dice tray",
+      "description": "A 130 mm hexagonal tray with a rounded inside edge, so dice roll out of the corners and stay on the table.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "dice tray",
+        "d&d",
+        "tabletop",
+        "dice"
+      ],
+      "categories": [
+        "toys-and-games",
+        "hobby"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 1,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "The floor is flat for a felt or cork insert: cut a hexagon about 120 mm across the flats.",
+          "Prints as it stands, no supports."
+        ],
+        "time": 260,
+        "weight": 57.7
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/dice-tray-hex.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Hex dice tray",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/dice-tray-hex.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 42176,
+          "checksum": "sha256:6f133abab8817ab96a7e8fee5ad78831cc48abb855013ff2ed1e5f4595290a2b",
+          "size": {
+            "x": 130.0,
+            "y": 147.6,
+            "z": 20.0
+          }
+        }
+      ],
+      "size": {
+        "x": 130.0,
+        "y": 147.6,
+        "z": 20.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "gyroid-sphere"
+      },
+      "name": "Gyroid sphere",
+      "description": "A 50 mm ball of gyroid lattice, a curving surface that holds itself up as it prints, on a flat foot.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "gyroid",
+        "lattice",
+        "math art",
+        "showcase",
+        "desk toy"
+      ],
+      "categories": [
+        "art",
+        "learning"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 1,
+        "settings": {
+          "layer_height": 0.12
+        },
+        "notes": [
+          "The lattice is about 1 mm thick and slopes everywhere, so it prints without supports; slow, careful cooling helps.",
+          "Looks best in a silk or two-tone filament."
+        ],
+        "time": 287,
+        "weight": 17.3
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/gyroid-sphere.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Gyroid sphere",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/gyroid-sphere.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 3453321,
+          "checksum": "sha256:004af193a1261f991ff3db5dd68447d800b69b50b8ee97b734c7d3d0fda059df",
+          "size": {
+            "x": 50.0,
+            "y": 50.0,
+            "z": 47.0
+          }
+        }
+      ],
+      "size": {
+        "x": 50.0,
+        "y": 50.0,
+        "z": 47.0
       }
     },
     {

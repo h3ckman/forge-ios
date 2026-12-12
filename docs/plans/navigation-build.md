@@ -19,7 +19,7 @@ Round 3 ([`mockups/navigation-rework/round-3/`](../mockups/navigation-rework/REA
 | **D1 · Discover home** | The varied order, short shelves per source, the NASA shelf lower, the sign-in card, *Browse by Category* opening Search, *Continue* in place of *Recent projects* | `Discover/DiscoverView.swift`, `DiscoverModel.swift`, the home's card files | B1's router fields |
 | **D2 · Model page** | Actions first, *Open on the Plate* with the size chooser, *Add to Library*, one link out, licence line, formatted descriptions (Markdown and HTML), files, the on-device render for models without a picture; iPad two columns | `Discover/CatalogItemView.swift`, `CatalogActions.swift`, new model-page files | nothing |
 
-Later, its own plan when C is done: **E · Camera and depth** (the mesh and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review before building), with device checks.
+Later: **E · Camera and depth**, planned in [`create-camera.md`](create-camera.md) (an engine split first, then four sessions in parallel); it starts when C is done: (the mesh and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review before building), with device checks.
 
 **Interfaces between sessions** (whoever lands second rebases; each is a few lines):
 - **Storage (A1):** `ProjectsStore.folders: [LibraryFolder]` (`id`, `url`, `name`, `isAppFolder`, `isSaveLocation`), `saveLocation: ProjectLocation`, `addFolder(_ url: URL, saveHere: Bool) async`, `setSaveLocation(_ id: LibraryFolder.ID)`, `removeFolder(_ id:)`; each `Project` knows its folder. Writers call `ProjectsStore.shared.saveLocation`. A1 also provides the first-save note as a view any saver can show.
@@ -109,7 +109,7 @@ Mockups: round 2, Flow 1 (1.1–1.3), Flow 3 (3.1–3.3, 3.5; not 3.4).
 | 1 | Round 3 imported and checked | forge-ios#119 | done |
 | 2 | Sessions A1, A2, A3, A4, B1, B2, C, D1, D2 in parallel | one each | starting |
 | 3 | Merge #120 (this plan, the mockups) and forge#98 (the decisions) | forge-ios#119, forge#97 | waiting for Alex |
-| 4 | E · Camera and depth: its plan, then the work | to open | after C |
+| 4 | E · Camera and depth: [`create-camera.md`](create-camera.md) | forge-ios#142 | planned; starts after C |
 
 ## How we'll know it's done
 - A fresh install asks nothing about storage; its first save says where it went; adding a folder asks once and Library shows its projects.
