@@ -3,22 +3,57 @@ import Diagnostics
 import SwiftUI
 import ForgeUI
 import ModelViewer
+import PrinterKit
 
-/// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Projects · Printer,
-/// plus Search. A tab bar when compact, a sidebar otherwise. Settings opens from a toolbar button.
+/// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Library · Printer
+/// · Search, five ordinary tabs. A floating tab bar on iPhone; on iPad the top tab bar, and the
+/// sidebar with Library's sections, its folders and the saved printers. Settings opens from a
+/// toolbar button on every tab and the bottom of the sidebar. The current-print bar sits above
+/// the tab bar while the selected printer prints.
 struct RootView: View {
-    enum Section: Hashable { case discover, create, projects, printer, search }
+    enum Section: Hashable {
+        case discover, create, projects, printer, search
+        /// A sidebar row under Library: one of its sections or folders.
+        case library(LibraryFilter)
+        /// A sidebar row under Printer: one saved printer.
+        case savedPrinter(UUID)
+
+        /// Printer, from the tab bar or a printer's sidebar row.
+        var isPrinter: Bool {
+            switch self {
+            case .printer, .savedPrinter: true
+            default: false
+            }
+        }
+
+        /// Library, from the tab bar or one of its sidebar rows.
+        var isLibrary: Bool {
+            switch self {
+            case .projects, .library: true
+            default: false
+            }
+        }
+    }
     @State private var router = AppRouter.shared
     @Environment(PrinterStore.self) private var printer
-    private var library: PrinterLibrary { .shared }
+    var library: PrinterLibrary = .shared
+    /// Library's folders for the sidebar.
+    var folders: [SidebarFolder] = SidebarFolder.current
     @State private var showingSettings = false
     @State private var workspace: WorkspaceSession?
+    @State private var printBar = PrintBarRequests()
+    /// What keeps the sidebar's rows out of the top tab bar (`defaultVisibility` needs it);
+    /// nothing is customisable.
+    @State private var customization = TabViewCustomization()
     @Environment(\.appGuides) private var guides
     @Environment(\.aiServices) private var ai
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
     @Environment(\.scenePhase) private var scenePhase
+    /// The sidebar's extra rows exist only where there's a sidebar; in the compact tab bar
+    /// they would become tabs of their own.
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var problems = ProblemReports.shared
 
     var body: some View {
@@ -26,20 +61,94 @@ struct RootView: View {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
                 TabRoot(title: "Discover", showingSettings: $showingSettings) { DiscoverView() }
             }
+            .customizationID("discover")
+            .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             Tab("Create", systemImage: "plus.square.on.square", value: .create) {
                 TabRoot(title: "Create", showingSettings: $showingSettings) { CreateView() }
             }
-            Tab("Projects", systemImage: "folder", value: .projects) {
-                TabRoot(title: "Projects", showingSettings: $showingSettings) { ProjectsView() }
+            .customizationID("create")
+            .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            Tab("Library", systemImage: "books.vertical", value: .projects) {
+                TabRoot(title: "Library", showingSettings: $showingSettings) { ProjectsView() }
+            }
+            .customizationID("library")
+            .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            if sizeClass == .regular {
+                TabSection("Library") {
+                    ForEach(SidebarLibraryRow.allCases) { row in
+                        Tab(row.title, systemImage: row.systemImage, value: Section.library(row.filter)) {
+                            TabRoot(title: "Library", showingSettings: $showingSettings) { ProjectsView() }
+                        }
+                        .customizationID("library.\(row)")
+                        .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+                    }
+                }
+                .customizationID("library.sections")
+                .defaultVisibility(.hidden, for: .tabBar)
+                .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+                TabSection("Folders") {
+                    ForEach(folders) { folder in
+                        Tab(value: Section.library(.folder(folder.id))) {
+                            TabRoot(title: "Library", showingSettings: $showingSettings) { ProjectsView() }
+                        } label: {
+                            SidebarFolderLabel(folder: folder)
+                        }
+                        .customizationID("library.folder.\(folder.id)")
+                        .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+                    }
+                }
+                .customizationID("library.folders")
+                .defaultVisibility(.hidden, for: .tabBar)
+                .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             }
             Tab("Printer", systemImage: "printer", value: .printer) {
                 TabRoot(title: "Printer", showingSettings: $showingSettings) { PrinterView() }
             }
-            Tab(value: .search, role: .search) {
+            .customizationID("printer")
+            .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            if sizeClass == .regular {
+                TabSection("Printers") {
+                    ForEach(library.records) { record in
+                        Tab(value: Section.savedPrinter(record.id)) {
+                            TabRoot(title: "Printer", showingSettings: $showingSettings) { PrinterView() }
+                        } label: {
+                            SidebarPrinterLabel(record: record, store: printer, isSelected: record.id == library.selected?.id)
+                        }
+                        .customizationID("printer.\(record.id)")
+                        .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+                    }
+                }
+                .customizationID("printers")
+                .defaultVisibility(.hidden, for: .tabBar)
+                .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            }
+            Tab("Search", systemImage: "magnifyingglass", value: .search) {
                 TabRoot(title: "Search", showingSettings: $showingSettings) { SearchView() }
             }
+            .customizationID("search")
+            .customizationBehavior(.disabled, for: .sidebar, .tabBar)
         }
         .tabViewStyle(.sidebarAdaptable)
+        .tabViewCustomization($customization)
+        .defaultAdaptableTabBarPlacement(router.tab.isLibrary ? .sidebar : .tabBar)
+        .tabViewSidebarBottomBar {
+            Button("Settings", systemImage: "gearshape") { showingSettings = true }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory(isEnabled: showsPrintBar) {
+            PrintAccessory(store: printer) { router.tab = .printer }
+        }
+        .environment(\.printBarRequests, printBar)
+        .onChange(of: router.tab) { _, tab in follow(tab) }
+        .onChange(of: sizeClass) { _, size in
+            // The sidebar's rows go away in compact width; keep the tab they belong to.
+            guard size == .compact else { return }
+            if case .library = router.tab { router.tab = .projects }
+            if case .savedPrinter = router.tab { router.tab = .printer }
+        }
         .sheet(isPresented: $showingSettings) { SettingsView() }
         .fullScreenCover(item: $workspace) { session in
             WorkspaceView(model: session.model)
@@ -71,7 +180,7 @@ struct RootView: View {
             sharedMessages = await SharedImports.fileWaiting()
         }
         .alert("From the share sheet", isPresented: Binding(get: { !sharedMessages.isEmpty }, set: { if !$0 { sharedMessages = [] } })) {
-            Button("Show Projects") { router.tab = .projects }
+            Button("Show in Library") { router.tab = .projects }
             Button("OK", role: .cancel) {}
         } message: {
             Text(sharedMessages.joined(separator: "\n"))
@@ -92,6 +201,19 @@ struct RootView: View {
                 context.setSwitch(ReportContextTags.wgpuPlate, UserDefaults.standard.string(forKey: PlateRenderer.defaultsKey) == PlateRenderer.wgpu.rawValue)
                 context.demoMode = DemoMode.shared.isOn
             }
+        }
+    }
+
+    private var showsPrintBar: Bool {
+        PrintBarVisibility.isShown(hasJob: printer.hasJob, tab: router.tab, hiddenByScreen: printBar.isHidden)
+    }
+
+    /// A sidebar row asks Library for its section or folder, or selects a saved printer.
+    private func follow(_ tab: Section) {
+        switch tab {
+        case .library(let filter): router.libraryFilter = filter
+        case .savedPrinter(let id): if library.selected?.id != id { library.select(id) }
+        default: break
         }
     }
 
@@ -119,6 +241,93 @@ private struct TabRoot<Content: View>: View {
                         Button("Settings", systemImage: "gearshape") { showingSettings = true }
                     }
                 }
+        }
+    }
+}
+
+/// Library's sections in the iPad sidebar (mockups round 3, 2.7).
+enum SidebarLibraryRow: CaseIterable, Identifiable {
+    case models, prints, captures
+
+    var id: Self { self }
+
+    var filter: LibraryFilter {
+        switch self {
+        case .models: .models
+        case .prints: .prints
+        case .captures: .captures
+        }
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .models: "Models"
+        case .prints: "Prints"
+        case .captures: "Captures"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .models: "cube"
+        case .prints: "printer.filled.and.paper"
+        case .captures: "camera.viewfinder"
+        }
+    }
+}
+
+/// One of Library's folders as the sidebar lists it.
+struct SidebarFolder: Identifiable, Hashable {
+    let id: LibraryFolderID
+    let name: String
+    /// New projects save here.
+    let isSaveLocation: Bool
+
+    /// The folders Library reads today: the one location `ProjectsStore` has.
+    @MainActor static var current: [SidebarFolder] {
+        [SidebarFolder(id: appFolderID, name: ProjectsStore.shared.locationName, isSaveLocation: true)]
+    }
+
+    /// The identity of today's single location.
+    static let appFolderID = LibraryFolderID(uuidString: "5F0D7E52-3A1B-4C8E-9C1D-6B2A4E7F9A10")!
+}
+
+private struct SidebarFolderLabel: View {
+    let folder: SidebarFolder
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(folder.name)
+                if folder.isSaveLocation {
+                    Text("saving here").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: "folder")
+        }
+    }
+}
+
+/// A saved printer in the sidebar, with where its print stands when it's the one connected.
+private struct SidebarPrinterLabel: View {
+    let record: PrinterRecord
+    let store: PrinterStore
+    let isSelected: Bool
+
+    var body: some View {
+        Label {
+            HStack {
+                Text(record.name)
+                Spacer()
+                if isSelected, store.hasJob {
+                    Text(PrintAccessoryText.detail(progress: store.progress, timeLeft: nil, paused: store.isPaused))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: "printer")
         }
     }
 }
