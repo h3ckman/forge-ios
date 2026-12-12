@@ -241,6 +241,18 @@ enum SiteRequest {
                          refreshToken: answer.refresh_token)
     }
 
+    /// A size written by people ("70x70x150", "48 x 46 x 57 mm", "6.3 6.8 6.3 cm"), in millimetres.
+    /// Three numbers or nothing; no unit means millimetres.
+    static func dimensions(_ text: String?) -> Dimensions? {
+        guard let text = text?.lowercased(), !text.isEmpty else { return nil }
+        let numbers = text.replacingOccurrences(of: ",", with: ".")
+            .split { !($0.isNumber || $0 == ".") }
+            .compactMap { Double($0) }
+        guard numbers.count == 3, numbers.allSatisfy({ $0 > 0 }) else { return nil }
+        let scale: Double = if text.contains("cm") { 10 } else if text.contains("in") || text.contains("\"") { 25.4 } else { 1 }
+        return Dimensions(x: numbers[0] * scale, y: numbers[1] * scale, z: numbers[2] * scale)
+    }
+
     static func date(_ text: String?) -> Date? {
         guard let text else { return nil }
         let full = ISO8601DateFormatter()

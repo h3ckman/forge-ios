@@ -14,6 +14,24 @@ struct SearchView: View {
     @State private var query = ""
     @State private var groups: [FederatedSearch.Group] = []
     @State private var searching = false
+    @State private var scope: Scope = .all
+
+    /// Which sources a search asks: all of them, Thingforge's own, or one site.
+    enum Scope: Hashable {
+        case all, thingforge
+        case site(CatalogSourceID)
+
+        func includes(_ source: CatalogSource) -> Bool {
+            switch self {
+            case .all: true
+            case .thingforge: source.kind != .site
+            case .site(let id): source.id == id
+            }
+        }
+    }
+
+    /// The signed-in sites, each a scope; none means no scope bar.
+    private var sites: [CatalogSource] { model.catalog.sources.filter { $0.kind == .site } }
 
     /// How many results each source shows before See All.
     static let perSource = 5
@@ -46,7 +64,7 @@ struct SearchView: View {
                     if !group.items.isEmpty || group.error != nil { section(group) }
                 }
             }
-            if !helpMatches.isEmpty {
+            if !helpMatches.isEmpty && (scope == .all || trimmed.isEmpty) {
                 Section(trimmed.isEmpty ? "Help topics" : "Help") {
                     ForEach(helpMatches) { page in
                         NavigationLink { HelpView(page) } label: { Label(page.title, systemImage: "book") }
@@ -63,8 +81,18 @@ struct SearchView: View {
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Models, projects and help")
+        .searchScopes($scope, activation: .onTextEntry) {
+            if !sites.isEmpty {
+                Text("All").tag(Scope.all)
+                Text("Thingforge").tag(Scope.thingforge)
+                ForEach(sites) { site in Text(site.name).tag(Scope.site(site.id)) }
+            }
+        }
+        .onChange(of: sites.map(\.id)) { _, ids in
+            if case .site(let id) = scope, !ids.contains(id) { scope = .all }
+        }
         .catalogDestinations(model)
-        .task(id: trimmed) { await search(trimmed) }
+        .task(id: SearchKey(text: trimmed, scope: scope)) { await search(trimmed) }
     }
 
     private func section(_ group: FederatedSearch.Group) -> some View {
@@ -97,8 +125,10 @@ struct SearchView: View {
                     if item.source == .recent {
                         Text(item.summary ?? "")
                     } else {
-                        Text([item.creator?.name, item.license.isPublicDomain ? String(localized: "Public domain") : item.license.name]
-                            .compactMap { $0 }.joined(separator: " · "))
+                        // Thingiverse listings carry no licence; the model page loads it.
+                        let licence: String? = item.license.isPublicDomain ? String(localized: "Public domain")
+                            : item.license.isKnown || item.license.name != CatalogLicense.unknown.name ? item.license.name : nil
+                        Text([item.creator?.name, licence].compactMap { $0 }.joined(separator: " · "))
                     }
                 }
                 .font(.caption)
@@ -113,6 +143,17 @@ struct SearchView: View {
             .tint(.primary)
         } else {
             NavigationLink(value: CatalogRoute.item(item)) { label }
+                .badge(fitBadge(item))
+        }
+    }
+
+    /// Whether the model fits the selected printer, when both sizes are known.
+    private func fitBadge(_ item: CatalogItem) -> Text? {
+        switch model.fit(item.printSize) {
+        case .fits?: Text("Fits").foregroundStyle(.green)
+        case .fitsTurned?: Text("Fits turned")
+        case .tooBig?: Text("Too big").foregroundStyle(.orange)
+        case nil: nil
         }
     }
 
@@ -124,10 +165,17 @@ struct SearchView: View {
         guard !Task.isCancelled else { return }
         searching = true
         defer { searching = false }
-        for await group in model.catalog.search.stream(CatalogQuery(text: text, pageSize: Self.perSource + 1)) {
+        var search = model.catalog.search
+        search.providers = search.providers.filter { scope.includes($0.source) }
+        for await group in search.stream(CatalogQuery(text: text, pageSize: Self.perSource + 1)) {
             guard !Task.isCancelled else { return }
             groups.append(group)
         }
+    }
+
+    private struct SearchKey: Hashable {
+        var text: String
+        var scope: Scope
     }
 
     static func explain(_ error: CatalogError, source: CatalogSource) -> String {

@@ -193,6 +193,7 @@ enum MMF {
         var license: String?
         var licenses: [LicenseFlag]?
         var price: Price?
+        var dimensions: String?
         var remix: Bool?
 
         var item: CatalogItem {
@@ -221,7 +222,7 @@ enum MMF {
             return CatalogItem(
                 id: .init(source: MyMiniFactoryProvider.id, key: id.value), title: name,
                 summary: description.map(Self.plain), creator: designer?.creator, license: licence,
-                images: pictures, files: downloads, pageURL: SiteRequest.url(url),
+                images: pictures, files: downloads, pageURL: SiteRequest.url(url), dimensions: SiteRequest.dimensions(dimensions),
                 tags: (tags ?? []).map(\.name).filter { !$0.isEmpty },
                 categories: SiteCategories.ids(for: (categories?.items ?? []).map(\.name)),
                 published: SiteRequest.date(published_at), metrics: CatalogMetrics(likes: likes),

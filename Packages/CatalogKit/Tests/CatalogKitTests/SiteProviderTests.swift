@@ -82,6 +82,7 @@ struct MyMiniFactoryTests {
         #expect(dragon.summary == "A dragon bust, supportless .")
         #expect(dragon.categories == ["art"])
         #expect(dragon.metrics?.likes == 812)
+        #expect(dragon.dimensions == Dimensions(x: 48, y: 46, z: 57))
         #expect(dragon.pageURL?.host == "www.myminifactory.com")
 
         let clip = page.items[1]
@@ -170,6 +171,23 @@ struct MyMiniFactoryTests {
         #expect(throws: SiteSignInError.refused("no token")) { try SiteRequest.oauthToken(Data("null".utf8), now: now) }
         #expect(throws: SiteSignInError.refused("invalid client")) { try SiteRequest.oauthToken(Data(#"{"error":"invalid client"}"#.utf8), now: now) }
         #expect(try SiteRequest.oauthToken(Data(#""bare""#.utf8), now: now).accessToken == "bare")
+    }
+
+    @Test(arguments: [
+        ("70x70x150", Dimensions(x: 70, y: 70, z: 150)),
+        ("63 68 63", Dimensions(x: 63, y: 68, z: 63)),
+        ("48 x 46 x 57 mm", Dimensions(x: 48, y: 46, z: 57)),
+        ("6,5 x 2 x 1 cm", Dimensions(x: 65, y: 20, z: 10)),
+        ("2 x 1 x 1 in", Dimensions(x: 50.8, y: 25.4, z: 25.4)),
+    ])
+    func sizesPeopleWrite(text: String, size: Dimensions) {
+        #expect(SiteRequest.dimensions(text) == size)
+    }
+
+    @Test func sizesThatArentThreeNumbersAreIgnored() {
+        #expect(SiteRequest.dimensions("about 10 cm tall") == nil)
+        #expect(SiteRequest.dimensions("") == nil)
+        #expect(SiteRequest.dimensions("0 x 10 x 10") == nil)
     }
 
     @Test func callbacksFromAnotherAttemptOrARefusalFail() async throws {
