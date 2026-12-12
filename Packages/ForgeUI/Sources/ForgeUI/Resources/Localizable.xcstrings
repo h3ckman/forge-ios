@@ -217,6 +217,42 @@
         }
       }
     },
+    "guides.discover.signIn.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to each site to browse and search it here. Optional."
+          }
+        }
+      }
+    },
+    "guides.discover.signIn.signIn" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In"
+          }
+        }
+      }
+    },
+    "guides.discover.signIn.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See models from MyMiniFactory and Thingiverse"
+          }
+        }
+      }
+    },
     "guides.printer.exportOnly.learnMore" : {
       "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
       "extractionState" : "manual",

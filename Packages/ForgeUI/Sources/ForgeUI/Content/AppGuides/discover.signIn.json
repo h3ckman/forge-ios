@@ -1,0 +1,28 @@
+{
+  "id": "discover.signIn",
+  "kind": "tip",
+  "title": {
+    "key": "guides.discover.signIn.title",
+    "default": "See models from MyMiniFactory and Thingiverse"
+  },
+  "message": {
+    "key": "guides.discover.signIn.message",
+    "default": "Sign in to each site to browse and search it here. Optional."
+  },
+  "symbol": "person.crop.circle.badge.plus",
+  "when": {
+    "fact": "discover.needsSignIn",
+    "is": true
+  },
+  "maxDisplayCount": 1,
+  "actions": [
+    {
+      "id": "signIn",
+      "title": {
+        "key": "guides.discover.signIn.signIn",
+        "default": "Sign In"
+      },
+      "perform": "discover.openSources"
+    }
+  ]
+}
