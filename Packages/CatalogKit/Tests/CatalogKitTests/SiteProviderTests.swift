@@ -83,6 +83,8 @@ struct MyMiniFactoryTests {
         #expect(dragon.categories == ["art"])
         #expect(dragon.metrics?.likes == 812)
         #expect(dragon.dimensions == Dimensions(x: 48, y: 46, z: 57))
+        let shared = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(dragon)) as? [String: Any])
+        #expect(shared["size"] as? [String: Double] == ["x": 48, "y": 46, "z": 57], "the size is the shared format's size")
         #expect(dragon.pageURL?.host == "www.myminifactory.com")
 
         let clip = page.items[1]
@@ -100,6 +102,16 @@ struct MyMiniFactoryTests {
         #expect(knight.categories == ["toys-and-games"])
     }
 
+    @Test func ownLicenceWithoutFlagsReadsItsRightsList() throws {
+        let json = #"{"id": 7, "name": "Clip", "license": "Download - Share - Maintain License - Credit - Remix - Commercial"}"#
+        let item = try JSONDecoder().decode(MMF.Object.self, from: Data(json.utf8)).item
+        #expect(item.license.id == "LicenseRef-MyMiniFactory")
+        #expect(item.license.terms == "Download - Share - Maintain License - Credit - Remix - Commercial")
+        #expect(item.license.allowsCommercialUse && item.license.allowsDerivatives)
+        let shared = try JSONDecoder().decode(CatalogItem.self, from: JSONEncoder().encode(item))
+        #expect(shared.license == item.license, "the licence survives the shared format")
+    }
+
     @Test func featuredCollectionAndNextPage() async throws {
         let http = RecordedHTTP([.init(path: "/api/v2/search", status: 200, fixture: "mmf-search")])
         let provider = MyMiniFactoryProvider(app: mmfApp, tokens: MemorySiteTokenStore([MyMiniFactoryProvider.id: valid("t")]), device: device, http: http, now: { now })
@@ -115,6 +127,9 @@ struct MyMiniFactoryTests {
         let provider = MyMiniFactoryProvider(app: mmfApp, tokens: MemorySiteTokenStore([MyMiniFactoryProvider.id: valid("t")]), device: device, http: http, now: { now })
 
         let item = try await provider.item("1001")
+        #expect(item.metrics == CatalogMetrics(likes: 812, makes: 2, views: 9100))
+        #expect(item.creator?.image?.absoluteString == "https://cdn.example/mmf/scanforge-thumb.jpg", "the small avatar first")
+        #expect(item.flags.contains(.presupported), "from the pre-supported tag")
         #expect(item.files.map(\.name) == ["dragon_bust.STL", "base.3mf"])
         #expect(item.files.map(\.format) == ["stl", "3mf"])
         #expect(item.files.first?.bytes == 2_345_678)
@@ -188,6 +203,12 @@ struct MyMiniFactoryTests {
         #expect(SiteRequest.dimensions("about 10 cm tall") == nil)
         #expect(SiteRequest.dimensions("") == nil)
         #expect(SiteRequest.dimensions("0 x 10 x 10") == nil)
+    }
+
+    @Test func presupportedFromTitlesAndTags() {
+        #expect(SiteRequest.isPresupported(title: "Dwarf ranger (Presupported)", tags: []))
+        #expect(SiteRequest.isPresupported(title: "Knight", tags: ["32mm", "pre-supported"]))
+        #expect(!SiteRequest.isPresupported(title: "Bracket", tags: ["supports needed"]))
     }
 
     @Test func callbacksFromAnotherAttemptOrARefusalFail() async throws {
@@ -272,6 +293,9 @@ struct ThingiverseTests {
         #expect(!item.license.allowsCommercialUse)
         #expect(!item.license.allowsDerivatives, "allows_derivatives: false wins")
         #expect(item.flags == [.remix])
+        #expect(item.creator?.image?.absoluteString == "https://cdn.example/tv/boatfan-thumb.jpg")
+        #expect(item.metrics == CatalogMetrics(likes: 120, downloads: 4500, makes: 14, views: 9800, comments: 6, remixes: 3))
+        #expect(item.modified == SiteRequest.date("2024-06-01T10:00:00+00:00"))
         #expect(item.images.first?.url.absoluteString == "https://cdn.example/tv/2001-display-large.jpg")
         #expect(item.images.first?.thumbnail?.absoluteString == "https://cdn.example/tv/2001-thumb-medium.jpg")
         #expect(item.files.map(\.name) == ["benchy_fast.stl"], "the readme stays on the page")

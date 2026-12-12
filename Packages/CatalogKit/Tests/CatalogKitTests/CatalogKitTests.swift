@@ -34,13 +34,31 @@ struct ContentTests {
     }
 
     @Test func originalsBuildWithTheirDefaults() throws {
-        for item in try CatalogContent.bundled().originals {
-            let shape = try #require(item.shape)
+        for item in try CatalogContent.bundled().originals where item.files.isEmpty {
+            let shape = try #require(item.shape, "\(item.id) has neither files nor a shape")
             #expect(item.access == .build)
             #expect(shape.problems(shape.defaults).isEmpty, "\(item.id)")
             let mesh = shape.mesh(shape.defaults, segments: 32)
             #expect(mesh.isWatertight, "\(item.id)")
             #expect(mesh.volume > 0, "\(item.id)")
+        }
+    }
+
+    @Test func designedOriginalsDownloadFromForge() async throws {
+        let content = try CatalogContent.bundled()
+        let designed = content.originals.filter { !$0.files.isEmpty }
+        #expect(!designed.isEmpty)
+        let provider = OriginalsProvider(content: content)
+        #expect(provider.capabilities.contains(.download))
+        for item in designed {
+            #expect(item.access == .download, "\(item.id)")
+            #expect(item.license.id == "CC-BY-NC-SA-4.0", "\(item.id)")
+            #expect(!item.images.isEmpty, "\(item.id)")
+            for file in item.files {
+                #expect(file.url.host() == "raw.githubusercontent.com" && file.url.path().hasPrefix("/h3ckman/forge/"), "\(item.id)")
+                let target = try await provider.download(file, of: item)
+                #expect(target.url == file.url)
+            }
         }
     }
 
@@ -124,6 +142,16 @@ struct LicenseTests {
     ])
     func normalizesSiteStrings(text: String, id: String) {
         #expect(CatalogLicense.normalized(text).id == id)
+    }
+
+    @Test func siteLicencesStayTheirOwnAndGrantOnlyWhatTheySay() {
+        let mmf = CatalogLicense.normalized("LicenseRef-MyMiniFactory")
+        #expect(mmf.id == "LicenseRef-MyMiniFactory" && mmf.isKnown && mmf.isSiteLicence)
+        #expect(!mmf.allowsCommercialUse && !mmf.allowsDerivatives, "a site licence's id grants nothing by itself")
+        let rights = CatalogLicense(id: "LicenseRef-MyMiniFactory", name: "MyMiniFactory licence", terms: "Download - Remix", derivatives: true)
+        #expect(rights.allowsDerivatives && !rights.allowsCommercialUse)
+        #expect(CatalogLicense.normalized("Download - Share - Maintain License - Credit - Remix - Commercial").id == "unknown",
+                "the provider, not normalized, turns MyMiniFactory's rights list into its licence")
     }
 
     @Test func permissions() {
@@ -267,7 +295,7 @@ struct CatalogTests {
         #expect(home.sections.map(\.source) == [.featured, .featured, .originals, .saved])
         let categories = await catalog.categories()
         #expect(categories.first { $0.category.id == "calibration" }?.sources == [.originals])
-        #expect(categories.first { $0.category.id == "learning" }?.sources == [.featured])
+        #expect(categories.first { $0.category.id == "learning" }?.sources.first == .featured)  // Originals may share it
         let wheel = try await catalog.item(.init(source: .featured, key: "nasa-mars-2020-wheel"))
         #expect(wheel.title == "Mars 2020 rover wheel")
     }
