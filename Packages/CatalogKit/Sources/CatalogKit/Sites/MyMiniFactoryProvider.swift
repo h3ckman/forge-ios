@@ -68,7 +68,8 @@ public struct MyMiniFactoryProvider: SiteCatalogProvider {
     /// the mobile login when Thingforge has a client key.
     public func completeSignIn(callback: URL, state: String) async throws {
         var token = try signIn.token(from: callback, state: state, now: now())
-        if app.clientKey != nil { token = try await mobileLogin(token) }
+        // The 2-hour mobile login is a bonus: when MyMiniFactory refuses it, the short sign-in token still works.
+        if app.clientKey != nil, let longer = try? await mobileLogin(token) { token = longer }
         await tokens.setToken(token, for: Self.id)
     }
 
@@ -133,6 +134,8 @@ public struct MyMiniFactoryProvider: SiteCatalogProvider {
         // A category reads as words: MyMiniFactory's own category ids aren't mapped yet.
         let text = [query.text, query.category ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
         parameters["q"] = text
+        // Free models only: the content policy hides paid ones, and a store-heavy page would come back empty.
+        parameters["store"] = "0"
         if query.collection == "featured" { parameters["featured"] = "1" }
         switch query.sort {
         case .newest: parameters["sort"] = "date"; parameters["order"] = "desc"
@@ -186,7 +189,7 @@ enum MMF {
         var images: [Image]?
         var files: List<File>?
         var tags: [LooseTag]?
-        var categories: [Category]?
+        var categories: List<Category>?
         var license: String?
         var licenses: [LicenseFlag]?
         var price: Price?
@@ -198,6 +201,11 @@ enum MMF {
             if remix == true { flags.insert(.remix) }
             let allowed = Dictionary((licenses ?? []).map { ($0.type, $0.value) }, uniquingKeysWith: { a, _ in a })
             var licence = CatalogLicense.normalized(license ?? "")
+            // MyMiniFactory's own licences read as a list of rights ("Download - Share - Credit - …");
+            // name them for the site and keep the list as the terms.
+            if !licence.isKnown, let raw = license, raw.contains(" - ") {
+                licence = CatalogLicense(id: "LicenseRef-MyMiniFactory", name: "MyMiniFactory licence", terms: raw)
+            }
             if let commercial = allowed["commercial-use"] { licence.commercial = commercial }
             if let remix = allowed["remix"] { licence.derivatives = remix }
             let ordered = (images ?? []).sorted { ($0.is_primary ?? false) && !($1.is_primary ?? false) }
@@ -215,7 +223,7 @@ enum MMF {
                 summary: description.map(Self.plain), creator: designer?.creator, license: licence,
                 images: pictures, files: downloads, pageURL: SiteRequest.url(url),
                 tags: (tags ?? []).map(\.name).filter { !$0.isEmpty },
-                categories: SiteCategories.ids(for: (categories ?? []).map(\.name)),
+                categories: SiteCategories.ids(for: (categories?.items ?? []).map(\.name)),
                 published: SiteRequest.date(published_at), metrics: CatalogMetrics(likes: likes),
                 flags: flags
             )

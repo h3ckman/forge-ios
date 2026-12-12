@@ -16,8 +16,8 @@
     {
       "id": "1002", "url": "https://www.myminifactory.com/object/3d-print-cable-clip-1002", "name": "Cable Clip",
       "designer": {"username": "tidydesk"}, "images": [], "tags": [{"name": "cable"}],
-      "categories": [{"id": 3, "name": "Home & Kitchen"}],
-      "license": "MyMiniFactory Exclusive",
+      "categories": {"total_count": 1, "items": [{"id": 3, "name": "Home & Kitchen", "slug": "home"}]},
+      "license": "Download - Share - Maintain License - Credit - Remix - Noncommercial",
       "licenses": [{"type": "commercial-use", "value": false}, {"type": "remix", "value": false}]
     },
     {

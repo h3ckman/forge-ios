@@ -7,8 +7,8 @@ import Testing
 @testable import CatalogKit
 import CatalogKitApple
 
-/// Answers requests from hand-written fixtures shaped like the sites' documented responses
-/// (forge `docs/research/catalogue-apis.md`): there are no registered apps yet (forge#12).
+/// Answers requests from small hand-written fixtures shaped like the sites' live answers
+/// (forge `docs/research/catalogue-apis.md`).
 final class RecordedHTTP: CatalogHTTP, @unchecked Sendable {
     struct Route {
         var path: String
@@ -69,7 +69,7 @@ struct MyMiniFactoryTests {
 
         let request = try #require(http.requests.first)
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer user-token")
-        #expect(query(request) == ["q": "dragon", "page": "1", "per_page": "3", "sort": "popularity", "order": "desc"])
+        #expect(query(request) == ["q": "dragon", "page": "1", "per_page": "3", "sort": "popularity", "order": "desc", "store": "0"])
         #expect(page.total == 41)
         #expect(page.next == CatalogCursor("2"))
 
@@ -86,7 +86,9 @@ struct MyMiniFactoryTests {
 
         let clip = page.items[1]
         #expect(clip.id.key == "1002")
-        #expect(!clip.license.isKnown && !clip.license.allowsCommercialUse && !clip.license.allowsDerivatives)
+        #expect(clip.license.name == "MyMiniFactory licence")
+        #expect(clip.license.terms == "Download - Share - Maintain License - Credit - Remix - Noncommercial")
+        #expect(!clip.license.allowsCommercialUse && !clip.license.allowsDerivatives, "the site's flags decide")
         #expect(clip.creator?.name == "tidydesk")
         #expect(clip.tags == ["cable"])
         #expect(clip.categories == ["household"])
@@ -155,6 +157,19 @@ struct MyMiniFactoryTests {
         let provider = MyMiniFactoryProvider(app: app, tokens: tokens, device: device, http: RecordedHTTP([]), now: { now })
         try await provider.completeSignIn(callback: URL(string: "app.thingforge://oauth/myminifactory#access_token=short&expires_in=600&state=s")!, state: "s")
         #expect(await tokens.token(for: MyMiniFactoryProvider.id)?.accessToken == "short")
+    }
+
+    /// MyMiniFactory answers `null` when it won't give this app the 2-hour mobile login for apps it hasn't enabled.
+    @Test func aRefusedMobileLoginKeepsTheShortToken() async throws {
+        let http = RecordedHTTP([.init(path: "/v1/oauth/mobile/login", status: 200, fixture: "mmf-null")])
+        let tokens = MemorySiteTokenStore()
+        let provider = MyMiniFactoryProvider(app: mmfApp, tokens: tokens, device: device, http: http, now: { now })
+        try await provider.completeSignIn(callback: URL(string: "app.thingforge://oauth/myminifactory#access_token=short&expires_in=600&state=s")!, state: "s")
+        #expect(http.requests.count == 1)
+        #expect(await tokens.token(for: MyMiniFactoryProvider.id) == SiteToken(accessToken: "short", expires: now.addingTimeInterval(600)))
+        #expect(throws: SiteSignInError.refused("no token")) { try SiteRequest.oauthToken(Data("null".utf8), now: now) }
+        #expect(throws: SiteSignInError.refused("invalid client")) { try SiteRequest.oauthToken(Data(#"{"error":"invalid client"}"#.utf8), now: now) }
+        #expect(try SiteRequest.oauthToken(Data(#""bare""#.utf8), now: now).accessToken == "bare")
     }
 
     @Test func callbacksFromAnotherAttemptOrARefusalFail() async throws {

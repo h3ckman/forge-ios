@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AuthenticationServices
 import CatalogKit
+import OSLog
 import SwiftUI
 
 /// Settings › Discover: other sites to sign in to, and what the person hid (forge D-59,
@@ -89,6 +90,8 @@ struct DiscoverSourcesView: View {
         signedIn = ready
     }
 
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "forge", category: "catalog")
+
     private func signIn(_ site: DiscoverSites.Site) async {
         working = site.id
         defer { working = nil }
@@ -96,7 +99,11 @@ struct DiscoverSourcesView: View {
             try await sites.signIn(site, using: session)
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             return
+        } catch SiteSignInError.refused(let words) {
+            Self.log.error("\(site.name, privacy: .public) refused sign-in: \(words, privacy: .public)")
+            problem = String(localized: "\(site.name) didn't sign you in: \(words)")
         } catch {
+            Self.log.error("\(site.name, privacy: .public) sign-in failed: \(String(describing: error), privacy: .public)")
             problem = String(localized: "\(site.name) didn't sign you in. Try again, or check the site in Safari.")
         }
         await refresh()
