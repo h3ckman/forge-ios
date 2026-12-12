@@ -177,12 +177,16 @@ enum TV {
         var like_count: Int?
         var download_count: Int?
         var make_count: Int?
+        var view_count: Int?
+        var comment_count: Int?
+        var remix_count: Int?
         var license: String?
         var allows_derivatives: Bool?
         var is_derivative: Bool?
         var is_nsfw: Bool?
         var description: String?
         var added: String?
+        var modified: String?
         var tags: [LooseTag]?
         var categories: [LooseTag]?
 
@@ -202,8 +206,9 @@ enum TV {
                 license: licence, images: image.map { [$0] } ?? [], pageURL: SiteRequest.url(public_url),
                 tags: (tags ?? []).map(\.name).filter { !$0.isEmpty },
                 categories: SiteCategories.ids(for: (categories ?? []).map(\.name)),
-                published: SiteRequest.date(added),
-                metrics: CatalogMetrics(likes: like_count, downloads: download_count, makes: make_count),
+                published: SiteRequest.date(added), modified: SiteRequest.date(modified),
+                metrics: CatalogMetrics(likes: like_count, downloads: download_count, makes: make_count,
+                                        views: view_count, comments: comment_count, remixes: remix_count),
                 flags: flags
             )
         }

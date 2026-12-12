@@ -294,6 +294,8 @@ struct ThingiverseTests {
         #expect(!item.license.allowsDerivatives, "allows_derivatives: false wins")
         #expect(item.flags == [.remix])
         #expect(item.creator?.image?.absoluteString == "https://cdn.example/tv/boatfan-thumb.jpg")
+        #expect(item.metrics == CatalogMetrics(likes: 120, downloads: 4500, makes: 14, views: 9800, comments: 6, remixes: 3))
+        #expect(item.modified == SiteRequest.date("2024-06-01T10:00:00+00:00"))
         #expect(item.images.first?.url.absoluteString == "https://cdn.example/tv/2001-display-large.jpg")
         #expect(item.images.first?.thumbnail?.absoluteString == "https://cdn.example/tv/2001-thumb-medium.jpg")
         #expect(item.files.map(\.name) == ["benchy_fast.stl"], "the readme stays on the page")
