@@ -16,6 +16,8 @@ public struct ProblemReport: Sendable, Hashable, Codable, Identifiable {
     public var occurredAt: Date?
     public var signature: ReportSignature
     public var summary: ReportSummary
+    /// `summary` in English, written into the file for whoever reads it on our side.
+    public var title: String
     public var context: DiagnosticsContext?
     public var diagnostic: Diagnostic
     /// The person has looked at it (the list marks new ones).
@@ -31,6 +33,7 @@ public struct ProblemReport: Sendable, Hashable, Codable, Identifiable {
         signature = ReportSignature(diagnostic)
         self.context = context
         summary = ReportSummary(diagnostic, context: context)
+        title = summary.english
         seen = false
         sentAt = nil
         let stamp = (payloadEnd ?? payloadBegin).map { String(Int($0.timeIntervalSince1970)) } ?? "-"
@@ -54,7 +57,7 @@ public struct ProblemReport: Sendable, Hashable, Codable, Identifiable {
     /// A plain-text version for the body of an email or an issue: the summary, the context and
     /// the top frames, in English for whoever reads it on our side.
     public var plainText: String {
-        var lines = [summary.english, ""]
+        var lines = [title, ""]
         func add(_ label: String, _ value: String?) { if let value, !value.isEmpty { lines.append("\(label): \(value)") } }
         add("When", occurredAt.map { ISO8601DateFormatter().string(from: $0) })
         add("Kind", diagnostic.kind.rawValue)

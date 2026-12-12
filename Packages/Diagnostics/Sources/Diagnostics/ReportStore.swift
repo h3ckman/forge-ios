@@ -111,9 +111,11 @@ public actor ReportStore {
         return (try? Data(contentsOf: file.url)).flatMap { try? ProblemReport.decode($0) }
     }
 
+    /// Rewrites a kept report in its own file (its name keeps the original receipt time, which
+    /// the report's ISO 8601 dates round to the second).
     public func update(_ report: ProblemReport) throws {
-        guard files(in: reportsFolder).contains(where: { $0.id == report.id }) else { return }
-        try write(report)
+        guard let file = files(in: reportsFolder).first(where: { $0.id == report.id }) else { return }
+        try report.exportData().write(to: file.url, options: .atomic)
     }
 
     public func delete(id: String) {

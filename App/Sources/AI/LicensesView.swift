@@ -24,6 +24,18 @@ struct LicensesView: View {
             } footer: {
                 Text("Thingforge's on-device model runs with llama.cpp. The model file is downloaded separately and keeps its own licence.")
             }
+            Section {
+                Link(destination: URL(string: "https://github.com/ChimeHQ/Meter/blob/main/LICENSE")!) {
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                        Text(verbatim: "Meter (ChimeHQ)")
+                        Text(verbatim: "BSD 3-Clause").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Test data")
+            } footer: {
+                Text("Sample MetricKit reports from Meter check how Thingforge reads problem reports. They're used in Thingforge's tests and aren't part of the app.")
+            }
         }
         .navigationTitle("Licenses")
     }

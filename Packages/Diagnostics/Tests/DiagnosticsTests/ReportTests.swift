@@ -61,6 +61,17 @@ struct SignatureTests {
         #expect(ReportSignature.fnv1a64("") == "cbf29ce484222325")
     }
 
+    @Test("The same values tools/diagnostics/reports.py computes for the same payloads")
+    func matchesPython() throws {
+        let real = try #require(DiagnosticPayload(jsonData: try fixture("third_party/meter/real_report.json")))
+        #expect(real.diagnostics.map { ReportSignature($0).value } == ["981e579095450b0a", "91a71ecd2b3d5a4d"])
+        let simulated = try #require(DiagnosticPayload(jsonData: try fixture("simulated-current.json")))
+        let byKind = Dictionary(uniqueKeysWithValues: simulated.diagnostics.map { ($0.kind, ReportSignature($0).value) })
+        #expect(byKind[.crash] == "b14b8a1dc0819b55")
+        #expect(byKind[.hang] == "49f982cffa073726")
+        #expect(byKind[.appLaunch] == "6ed40069f4353ef0")
+    }
+
     @Test("Different top frames, kinds or crash endings differ; frames below the fifth don't count")
     func distinguishes() {
         let base = ReportSignature(Samples.hang())

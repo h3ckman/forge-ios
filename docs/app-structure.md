@@ -37,7 +37,7 @@ iPhone (compact)                                   iPad (medium and wider)
 | **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection; sections follow the connector's capabilities, down to "export only" (D-39) | Phase 1 (Moonraker) · Export and OctoPrint (public beta) |
 | **Search** | One search over Discover, your projects and help, grouped by source | Catalogue sources, projects and help (built) · connected sites as they join |
 
-**Settings** (from the gear): printers (connector, address, machine profile, hardware) and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, licenses, and demo mode (sample projects and a simulated printer, for trying the app and for App Review: [`store/app-review.md`](store/app-review.md)).
+**Settings** (from the gear): printers (connector, address, machine profile, hardware) and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, Help (tips, help pages, the welcome, and Problem reports: [`problem-reports.md`](problem-reports.md)), licenses, and demo mode (sample projects and a simulated printer, for trying the app and for App Review: [`store/app-review.md`](store/app-review.md)).
 
 ## Discover (D-33)
 - **The home** (built, [`discover.md`](discover.md)): a row of story cards, then rows with See All (Featured's lists, Simple shapes, Recent projects, Saved, later each connected site), Browse by category across sources, a note on sharing pages from other sites. App Store–like but calmer; system controls only.

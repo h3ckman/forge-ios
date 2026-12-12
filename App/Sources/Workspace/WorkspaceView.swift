@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import Diagnostics
 import SwiftUI
 import ForgeUI
 import ModelViewer
@@ -55,6 +56,7 @@ struct WorkspaceView: View {
             if size == .zero { Color(white: 0.12).ignoresSafeArea() } else { content }
         }
             .onAppear { guides?.donate("workspace.opened") }
+            .onChange(of: model.mode, initial: true) { _, mode in ProblemReports.shared.showing(ReportContextTags.screen(mode)) }
             .onChange(of: model.slicedRevision) { _, revision in
                 if revision != nil { guides?.donate("slice.finished") }
             }

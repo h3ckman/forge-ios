@@ -10,7 +10,8 @@
 #      Store IPA and uploads it to App Store Connect, where it reaches TestFlight.
 #   3. release (Linux): the GitHub pre-release ios-v<version> with the notes, the App Store
 #      "What's New" and TestFlight "What to Test" texts; then, once App Store Connect has
-#      processed the build, sets its What to Test.
+#      processed the build, sets its What to Test. The build's dSYMs ride along as release
+#      assets, for symbolicating problem reports (forge D-60, tools/diagnostics).
 # The upload is Alex's call (forge CLAUDE.md: shipping the app needs Alex): only he runs this.
 # The build number is this workflow's run number, so keep this file's name.
 name: Tester release
@@ -157,6 +158,27 @@ jobs:
           plist="$RUNNER_TEMP/Thingforge.xcarchive/Products/Applications/Forge.app/Info.plist"
           echo "Archived $(plutil -extract CFBundleIdentifier raw "$plist") $(plutil -extract CFBundleShortVersionString raw "$plist") ($(plutil -extract CFBundleVersion raw "$plist"))"
 
+      # Each build's dSYMs go on its ios-v release (the release job attaches them), so a problem
+      # report someone sends can be symbolicated later by binary UUID with
+      # tools/diagnostics/symbolicate.py (forge D-60). The app's source is public (AGPL-3.0), so
+      # its symbols are too.
+      - name: Keep the dSYMs
+        run: |
+          mkdir -p "$RUNNER_TEMP/dsyms"
+          archive="$RUNNER_TEMP/Thingforge.xcarchive"
+          [ -d "$archive/dSYMs" ] || { echo "::error::The archive has no dSYMs"; exit 1; }
+          zip_name="Thingforge-$VERSION-$BUILD-dSYMs.zip"
+          ditto -c -k --keepParent "$archive/dSYMs" "$RUNNER_TEMP/dsyms/$zip_name"
+          find "$archive/dSYMs" -name '*.dSYM' -exec dwarfdump --uuid {} \; \
+            | sed "s|$archive/dSYMs/||" > "$RUNNER_TEMP/dsyms/Thingforge-$VERSION-$BUILD-uuids.txt"
+          cat "$RUNNER_TEMP/dsyms/Thingforge-$VERSION-$BUILD-uuids.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsyms
+          path: ${{ runner.temp }}/dsyms
+          retention-days: 30
+
       - name: Export the App Store IPA
         run: |
           cp tools/testflight/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
@@ -205,6 +227,11 @@ jobs:
           name: notes
           path: notes
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dsyms
+          path: dsyms
+
       - name: Create the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -212,7 +239,7 @@ jobs:
         run: |
           gh release create "$TAG" -R "$REPO" --target "$GITHUB_SHA" --prerelease \
             --title "Thingforge $VERSION ($BUILD)" --notes-file notes/notes.md \
-            notes/whats-new.txt notes/what-to-test.txt
+            notes/whats-new.txt notes/what-to-test.txt dsyms/*
 
       - name: Set TestFlight's What to Test
         env:

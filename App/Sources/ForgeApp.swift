@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import Diagnostics
 import ForgeUI
 import ModelViewer
 import ModelViewerWGPU
@@ -10,6 +11,10 @@ struct ForgeApp: App {
     @State private var ai: AIServices
 
     init() {
+        // First, so a crash later in launch is still reported; it only registers with MetricKit.
+        ProblemReports.shared.start()
+        let setup = Signposts.begin("launch.setup", .launch)
+        defer { setup.end() }
         AppGuides.configureTips()
         // Made here and handed to State, not read back from it: State makes an Observable
         // object lazily, so reading it before SwiftUI installs it makes a second one, and the

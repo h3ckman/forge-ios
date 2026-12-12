@@ -81,13 +81,15 @@ struct StoreTests {
     @Test("Seen, sent, delete one, delete all")
     func edits() async throws {
         let s = store()
-        let added = try await s.add(payload([Samples.hang(), Samples.crash()], end: .now))
+        // A receipt time with milliseconds, which the stored dates round away.
+        let added = try await s.add(payload([Samples.hang(), Samples.crash()], end: .now), receivedAt: Date(timeIntervalSince1970: 1_796_982_067.123))
         var first = try #require(added.first)
         first.seen = true
         first.sentAt = .now
         try await s.update(first)
         #expect(await s.report(id: first.id)?.seen == true)
         #expect(await s.report(id: first.id)?.sentAt != nil)
+        #expect(await s.reports().count == 2)
         await s.delete(id: first.id)
         #expect(await s.reports().map(\.id) == [added[1].id])
         try await s.add(try #require(MetricSummary(jsonData: try fixture("metrics-simulated.json"))))
