@@ -48,6 +48,15 @@ struct ProblemReportsTests {
         #expect(context.ownBinaries.contains { $0.uuid == context.appBinaryUUID })
     }
 
+    /// The Library tab is tagged `library`, and reports from earlier versions that say
+    /// `projects` read as Library too.
+    @Test func libraryTabTag() {
+        let tag = ReportContextTags.screen(RootView.Section.projects)
+        #expect(tag == ContextTag("library"))
+        #expect(ProblemReportText.screenName(tag) == "Library")
+        #expect(ProblemReportText.screenName(ContextTag("projects")) == "Library")
+    }
+
     @Test("Summaries in words, from the String Catalog")
     func text() {
         let reports = ProblemReportSamples.reports()
