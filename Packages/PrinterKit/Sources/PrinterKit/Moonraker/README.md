@@ -18,6 +18,6 @@
 | `Webcams` | `server.webcams.list` (when the `webcam` component is loaded) |
 | `ExcludingObjects` | `exclude_object` + `EXCLUDE_OBJECT NAME=…` (when the printer has it) |
 | `JobHistory` | `server.history.list` (when the `history` component is loaded); `hostStatus` keeps Moonraker's own status (`klippy_shutdown`, `interrupted`…) |
-| `LogReading` | `server.files.list` with `root: logs`; `GET /server/files/logs/<file>` with `Range: bytes=-N` for the end of a long log (Moonraker answers `206` with `Content-Range`) |
+| `LogReading` | `server.files.list` with `root: logs`; `GET /server/files/logs/<file>` with `Range: bytes=-N` for the end of a long log and `Range: bytes=a-b` for what's before it (Moonraker answers `206` with `Content-Range`; a host that ignores the range sends the whole file, cut to the same bytes); `logURL` is that address for a browser |
 
 Klipper's object names stay in this folder: everything else sees `PrinterSnapshot`. Recorded sessions: `Tests/PrinterKitTests/Sessions/moonraker/`.

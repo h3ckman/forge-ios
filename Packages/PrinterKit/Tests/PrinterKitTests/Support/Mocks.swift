@@ -169,7 +169,7 @@ func eventually(
 /// A Moonraker connection wired to the mocks, with short timeouts and backoff.
 func makeHost(
     server: MockMoonraker,
-    http: MockHTTPClient = MockHTTPClient(response: HTTPResponse(status: 201)),
+    http: any HTTPClient = MockHTTPClient(response: HTTPResponse(status: 201)),
     apiKey: String? = "test-api-key",
     requestTimeout: Duration = .seconds(2),
     reconnect: ReconnectPolicy = ReconnectPolicy(initialDelay: .milliseconds(10), maximumDelay: .milliseconds(50))
@@ -185,4 +185,38 @@ func makeHost(
         transport: MockTransport(server: server),
         http: http
     )
+}
+
+/// A host serving one file the way Moonraker does: `Range: bytes=-N` and `bytes=a-b` get a
+/// `206` with `Content-Range`, no range gets the whole file. Counts the bytes it sent.
+actor RangeServingHTTPClient: HTTPClient {
+    let file: Data
+    private(set) var requests: [HTTPRequest] = []
+    private(set) var bytesSent = 0
+
+    init(file: Data) { self.file = file }
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        requests.append(request)
+        guard let range = request.headers["Range"], range.hasPrefix("bytes=") else {
+            bytesSent += file.count
+            return HTTPResponse(status: 200, body: file)
+        }
+        let spec = range.dropFirst("bytes=".count)
+        let parts = spec.split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
+        let lower: Int, upper: Int   // inclusive
+        if parts.count == 2, parts[0] == nil, let suffix = parts[1] {
+            lower = max(0, file.count - suffix)
+            upper = file.count - 1
+        } else if parts.count == 2, let a = parts[0] {
+            lower = a
+            upper = min(file.count - 1, parts[1] ?? file.count - 1)
+        } else {
+            return HTTPResponse(status: 416)
+        }
+        guard lower <= upper else { return HTTPResponse(status: 416) }
+        let body = file.subdata(in: lower..<(upper + 1))
+        bytesSent += body.count
+        return HTTPResponse(status: 206, headers: ["content-range": "bytes \(lower)-\(upper)/\(file.count)"], body: body)
+    }
 }

@@ -38,7 +38,7 @@ public struct LogCollector: Sendable {
             var remaining = budget[source] ?? 0
             for file in Self.newestFirst(files.filter { LogSource(fileName: $0.path) == source }).prefix(2) where remaining > 0 {
                 let text = try await reader.readLog(file.path, lastBytes: remaining)
-                documents.append(LogDocument(source: source, name: file.name, text: text.text, isTail: text.isTail))
+                documents.append(LogDocument(source: source, name: file.name, text: text.text, isTail: text.isTail, offset: text.offset))
                 remaining -= text.text.utf8.count
                 if text.isTail { break }
             }

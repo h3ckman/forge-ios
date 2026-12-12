@@ -152,6 +152,24 @@ public protocol LogReading: PrinterConnection {
     func logFiles() async throws -> [RemoteFile]
     /// A log file's text: the last `lastBytes` of it, or all of it when `nil`.
     func readLog(_ path: String, lastBytes: Int?) async throws -> LogText
+    /// The bytes `bytes` of a log file (clamped to its end), for reading further back than
+    /// a tail did.
+    func readLog(_ path: String, bytes: Range<Int>) async throws -> LogText
+    /// Where a browser can open the whole file, when the host serves it.
+    nonisolated func logURL(_ path: String) -> URL?
+}
+
+extension LogReading {
+    /// For a host that can't send part of a file: reads it all and keeps `bytes`.
+    public func readLog(_ path: String, bytes: Range<Int>) async throws -> LogText {
+        let whole = try await readLog(path, lastBytes: nil)
+        let data = Data(whole.text.utf8)
+        let lower = min(max(0, bytes.lowerBound), data.count), upper = min(max(lower, bytes.upperBound), data.count)
+        return LogText(path: path, text: String(decoding: data[lower..<upper], as: UTF8.self), totalBytes: data.count,
+                       isTail: upper == data.count && lower > 0, offset: lower)
+    }
+
+    public nonisolated func logURL(_ path: String) -> URL? { nil }
 }
 
 // MARK: - Supporting types
@@ -165,12 +183,15 @@ public struct LogText: Sendable, Equatable {
     public var totalBytes: Int?
     /// Only the end of the file was read: the first line may be cut.
     public var isTail: Bool
+    /// Where `text` starts in the file, in bytes, where it's known.
+    public var offset: Int?
 
-    public init(path: String, text: String, totalBytes: Int? = nil, isTail: Bool = false) {
+    public init(path: String, text: String, totalBytes: Int? = nil, isTail: Bool = false, offset: Int? = nil) {
         self.path = path
         self.text = text
         self.totalBytes = totalBytes
         self.isTail = isTail
+        self.offset = offset ?? (isTail ? totalBytes.map { $0 - text.utf8.count } : 0)
     }
 }
 

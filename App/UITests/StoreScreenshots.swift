@@ -60,14 +60,13 @@ final class StoreScreenshots: XCTestCase {
         settle(2)
         snap("05-printer", suffix)
 
-        // Discover before Create: Create's dark camera screen keeps the window dark after it (#103).
-        openTab("Discover")
-        settle()
-        snap("07-discover", suffix)
-
         openTab("Create")
         settle(2)
         snap("06-create", suffix)
+
+        openTab("Discover")
+        settle()
+        snap("07-discover", suffix)
         app.terminate()
     }
 

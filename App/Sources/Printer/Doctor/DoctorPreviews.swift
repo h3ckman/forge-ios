@@ -12,6 +12,13 @@ import PrinterKit
 /// A printer whose last job ended from `Extrude below minimum temp` after a hotend glitch,
 /// with logs and history to read.
 actor PreviewDoctorPrinter: PrinterConnection, LogReading, JobHistory {
+    /// Earlier days of log before the made-up print, to make `klippy.log` this many bytes
+    /// long (a real printer's is often tens of megabytes); 0 for just the print.
+    let klippyBytes: Int
+    private var klippy: Data?
+
+    init(klippyBytes: Int = 0) { self.klippyBytes = klippyBytes }
+
     let identity = PrinterIdentity(connector: ConnectorID("preview-doctor"), printerModel: "Ender-3 Pro", firmware: "Klipper v0.14")
     let capabilities: Set<PrinterCapability> = [.logReading, .jobHistory]
     private(set) var connectionState: ConnectionState = .disconnected
@@ -36,7 +43,23 @@ actor PreviewDoctorPrinter: PrinterConnection, LogReading, JobHistory {
     }
 
     func readLog(_ path: String, lastBytes: Int?) async throws -> LogText {
-        LogText(path: path, text: path == "klippy.log" ? DoctorPreviewData.klippyLog : DoctorPreviewData.moonrakerLog)
+        let data = file(path)
+        guard let lastBytes, data.count > lastBytes else { return LogText(path: path, text: String(decoding: data, as: UTF8.self), totalBytes: data.count) }
+        return LogText(path: path, text: String(decoding: data.suffix(lastBytes), as: UTF8.self), totalBytes: data.count, isTail: true)
+    }
+
+    func readLog(_ path: String, bytes: Range<Int>) async throws -> LogText {
+        let data = file(path)
+        let lower = min(max(0, bytes.lowerBound), data.count), upper = min(max(lower, bytes.upperBound), data.count)
+        return LogText(path: path, text: String(decoding: data[lower..<upper], as: UTF8.self), totalBytes: data.count, offset: lower)
+    }
+
+    private func file(_ path: String) -> Data {
+        guard path == "klippy.log" else { return Data(DoctorPreviewData.moonrakerLog.utf8) }
+        if let klippy { return klippy }
+        let made = Data((DoctorPreviewData.earlierKlippyLog(bytes: klippyBytes - DoctorPreviewData.klippyLog.utf8.count) + DoctorPreviewData.klippyLog).utf8)
+        klippy = made
+        return made
     }
 }
 
@@ -83,6 +106,39 @@ enum DoctorPreviewData {
         return lines.joined(separator: "\n") + "\n"
     }()
 
+    /// About `bytes` of the days before the print, as Klipper logs them: a `Stats` line a
+    /// second, gcode replies and unknown commands, a config dump at each restart, and the
+    /// queue dumps of a shutdown. Its own boot, so the print's clock anchor still holds.
+    static func earlierKlippyLog(bytes: Int) -> String {
+        guard bytes > 0 else { return "" }
+        var out = ""
+        out.reserveCapacity(bytes + 4096)
+        var clock = 5_000.0, second = 0, seq = 0
+        while out.utf8.count < bytes {
+            if second % 21_600 == 0 {
+                out += "===== Config file =====\n"
+                for i in 0..<120 { out += "[gcode_macro MACRO_\(i)]\ngcode =\n  M117 step \(i)\n" }
+                out += "=======================\n"
+            }
+            if second % 9_000 == 4_000 {
+                out += "MCU 'mcu' shutdown: Timer too close\nDumping serial stats: bytes_write=1234567 bytes_read=7654321\nDumping send queue 100 messages\n"
+                for i in 0..<100 { seq += 1; out += "Sent \(i) \(clock) \(clock + 0.001) 12: seq: 1\(seq % 16), queue_step oid=\(i % 4) interval=1234 count=5 add=-12\n" }
+                out += "Dumping receive queue 100 messages\n"
+                for i in 0..<100 { out += "Receive: \(i) \(clock) \(clock) 11: seq: 1\(i % 16), stats count=\(i) sum=123456 sumsq=7890\n" }
+                out += "Transition to shutdown state: MCU 'mcu' shutdown: Timer too close\n"
+            }
+            if second % 37 == 0 { out += "echo: G1 X\(second % 220) Y\(second % 220) F6000\n" }
+            if second % 113 == 0 { out += "Unknown command:\"M900\"\n" }
+            out += "Stats \(clock): gcodein=0 mcu: mcu_awake=0.012 mcu_task_avg=0.000012 mcu_task_stddev=0.000011 bytes_write=\(second * 40) bytes_read=\(second * 90) "
+                + "bytes_retransmit=9 bytes_invalid=0 send_seq=\(second * 4) receive_seq=\(second * 4) retransmit_seq=2 srtt=0.001 rttvar=0.000 rto=0.025 "
+                + "ready_bytes=0 upcoming_bytes=0 freq=72000123 heater_bed: target=0 temp=24.1 pwm=0.000 sysload=0.12 cputime=\(second / 10) memavail=812345 "
+                + "print_time=\(clock) buffer_time=0.000 print_stall=0 extruder: target=0 temp=24.6 pwm=0.000\n"
+            clock += 1
+            second += 1
+        }
+        return out
+    }
+
     static let moonrakerLog = """
         2026-12-10 05:33:30,100 [klippy_apis.py:start_print()] - Requesting Job Start, filename = \(file)
         2026-12-10 05:33:30,180 [job_state.py:_send_job_event()] - Job Started: \(file)
@@ -93,10 +149,10 @@ enum DoctorPreviewData {
 
 extension PrinterStore {
     /// A store showing the doctor's preview printer, once the checks have run.
-    static func doctorPreview() async -> PrinterStore {
+    static func doctorPreview(klippyBytes: Int = 0) async -> PrinterStore {
         let store = PrinterStore()
-        store.attach(PreviewDoctorPrinter(), address: "printer.local")
-        for _ in 0..<200 where store.doctor.phase != .ready {
+        store.attach(PreviewDoctorPrinter(klippyBytes: klippyBytes), address: "printer.local")
+        for _ in 0..<(klippyBytes > 0 ? 6_000 : 200) where store.doctor.phase != .ready {
             try? await Task.sleep(for: .milliseconds(10))
         }
         return store
@@ -121,6 +177,16 @@ private struct DoctorPreview: View {
         }
         .environment(\.workspaceLayout, layout)
         .task { store = await PrinterStore.doctorPreview() }
+    }
+}
+
+/// `-doctor.previewKlippyMB 80` at launch shows the doctor's preview printer with a
+/// `klippy.log` that long, to try the log viewer on a real printer's log size.
+@MainActor enum DoctorPreviewLaunch {
+    static func apply(to store: PrinterStore) {
+        let megabytes = UserDefaults.standard.integer(forKey: "doctor.previewKlippyMB")
+        guard megabytes > 0 else { return }
+        store.attach(PreviewDoctorPrinter(klippyBytes: megabytes * 1_000_000), address: "printer.local")
     }
 }
 

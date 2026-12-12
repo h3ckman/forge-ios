@@ -574,10 +574,10 @@ struct CreateView: View {
 }
 
 /// Sheets over the camera are dark like it, on an opaque background: a see-through sheet lets
-/// the camera image and the controls under it show behind the text. `preferredColorScheme`
-/// sets the scheme of the presentation it's in, so it's only used where the view is presented
-/// (the inspector is a sheet in compact width and a column otherwise, where it would darken
-/// the whole window).
+/// the camera image and the controls under it show behind the text. The scheme is set in the
+/// environment, never with `preferredColorScheme`: the inspector's content stays in the
+/// window's hierarchy even while it's closed, so its preference darkened the whole window
+/// and every other tab with it (forge-ios#103).
 private struct SolidSheet: ViewModifier {
     var isPresentation = true
     var background = Color(uiColor: .systemGroupedBackground)
@@ -585,7 +585,7 @@ private struct SolidSheet: ViewModifier {
     func body(content: Content) -> some View {
         if isPresentation {
             content
-                .preferredColorScheme(.dark)
+                .environment(\.colorScheme, .dark)
                 .presentationBackground(background)
         } else {
             content

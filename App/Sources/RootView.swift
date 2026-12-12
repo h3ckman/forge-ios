@@ -51,6 +51,9 @@ struct RootView: View {
         .task(id: PrinterStore.Target(library.selected)) {
             printer.connect(to: library.selected)
             problems.update { $0.connector = ReportContextTags.connector(library.selected?.connection.connector ?? .export) }
+            #if DEBUG
+            DoctorPreviewLaunch.apply(to: printer)
+            #endif
         }
         // What a problem report says the app was doing (forge D-60): the screen, not its content.
         .onChange(of: router.tab, initial: true) { _, tab in
