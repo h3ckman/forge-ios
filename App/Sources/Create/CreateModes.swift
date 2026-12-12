@@ -202,6 +202,65 @@ struct AIAssistanceSection: View {
 
 // MARK: - Over the camera
 
+extension CaptureMode {
+    /// Describe and Hybrid lead with words: their line over the camera is the description
+    /// itself, typed in place.
+    var describesOverCamera: Bool { self == .describe || self == .hybrid }
+}
+
+/// Describe and Hybrid's line over the camera: a real text field for the description, so a
+/// tap types straight away in every layout, and a button for the rest (Describe's questions,
+/// or the panel). forge-ios#122.
+struct DescribeBar: View {
+    @Bindable var session: CaptureSession
+    var focus: FocusState<Bool>.Binding
+    let onOpen: () -> Void
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            Image(systemName: session.mode.symbol)
+                .font(.body.weight(.semibold))
+                .frame(width: 24, height: 44)
+                .accessibilityHidden(true)
+            TextField("Description", text: $session.description,
+                      prompt: Text("Describe the part").foregroundStyle(.white.opacity(0.6)),
+                      axis: .vertical)
+                // Two lines over the camera, as many as four while typing.
+                .lineLimit(focus.wrappedValue ? 4 : 2)
+                .font(.subheadline.weight(.semibold))
+                .focused(focus)
+                .submitLabel(.done)
+                // A field that grows to several lines takes Return as a new line; here it
+                // means done, as its key says.
+                .onChange(of: session.description) { _, text in
+                    guard text.contains("\n") else { return }
+                    focus.wrappedValue = false
+                    // After editing ends: the field doesn't redraw text changed under it while
+                    // it's being edited, and would keep the empty second line.
+                    Task { @MainActor in
+                        session.description = text.replacingOccurrences(of: "\n", with: " ")
+                            .trimmingCharacters(in: .whitespaces)
+                    }
+                }
+                .padding(.vertical, 12)
+                .accessibilityLabel("Description")
+            Button(action: onOpen) {
+                Image(systemName: session.mode == .describe ? "bubble.left.and.text.bubble.right" : "chevron.up")
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(session.mode == .describe ? "Answer questions about the part" : "Show this mode’s controls")
+        }
+        .foregroundStyle(.white)
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .frame(minHeight: 44)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+    }
+}
+
 /// The one line above the modes: where the current mode stands. Tapping it opens the panel
 /// with the mode's controls (a sheet on a phone, the inspector column on wider windows).
 struct ModeSummaryBar: View {
@@ -342,7 +401,7 @@ struct ModeSection: View {
                 .accessibilityHint("AI proposes a template and values; you choose what to keep")
         }
         if session.description.isEmpty {
-            Text("Describe the part below, then measure what matters for it.")
+            Text("Describe the part, then measure what matters for it.")
                 .foregroundStyle(.secondary)
         } else {
             promptRows
