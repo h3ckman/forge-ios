@@ -31,6 +31,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] The current-print accessory above the tab bar
 
 ## After the beta bar
+- [ ] Tabs and navigation reworked: Library, scoped Search, Create's typing path and full-screen camera, the describe field fix (draft plan [`plans/navigation-rework.md`](plans/navigation-rework.md), [#119](https://github.com/h3ckman/forge-ios/issues/119))
 - [x] Create, first version: camera first, mode carousel, AI levels and labels, LiDAR and typed measurements fused into `capture.json` (D-45, [#17](https://github.com/h3ckman/forge-ios/issues/17), PR [#37](https://github.com/h3ckman/forge-ios/pull/37))
 - [x] Scan to printable model with no AI: on-device reconstruction, repair, flat base, scale, STL/3MF with a replayable recipe, into the Workspace ([#40](https://github.com/h3ckman/forge-ios/issues/40))
 - [x] Files and AR: Quick Look previews and thumbnails for STL, 3MF, OBJ and G-code, the share extension into projects, *Open in Forge* from Files, View in AR from the Workspace ([#47](https://github.com/h3ckman/forge-ios/issues/47), [`files-and-ar.md`](files-and-ar.md))
