@@ -99,6 +99,7 @@ struct SettingsView: View {
                         Text("Tips appear once, when they're useful. What they react to stays on this device.")
                     }
                 }
+                DeveloperSettingsSection()
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
                     Link("Source code (AGPL-3.0)", destination: URL(string: "https://github.com/h3ckman/forge-ios")!)

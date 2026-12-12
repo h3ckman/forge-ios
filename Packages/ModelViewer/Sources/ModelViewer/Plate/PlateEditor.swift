@@ -26,7 +26,7 @@ public final class PlateEditor {
     /// SwiftUI or the objects (forge-ios#58).
     @ObservationIgnored public var camera: OrbitCamera { didSet { onCameraChange?() } }
     /// Called after every camera or viewport change; the canvas moves its camera and gizmo.
-    @ObservationIgnored var onCameraChange: (@MainActor () -> Void)?
+    @ObservationIgnored package var onCameraChange: (@MainActor () -> Void)?
     /// Whether the camera is still at the home view (then it refits when the canvas resizes).
     public private(set) var cameraIsHome = true
     public private(set) var history = PlateHistory()

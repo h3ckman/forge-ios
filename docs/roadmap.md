@@ -17,6 +17,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] The app is named Thingforge and every identifier is `app.thingforge` (forge D-58, [#87](https://github.com/h3ckman/forge-ios/issues/87))
 - [ ] A Licenses screen with each engine package's `NOTICE.md`, now that the app links OrcaSlicer (before TestFlight)
 - [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
+- [ ] The plate on ViewportKit's wgpu renderer (forge D-56 step 5): behind Settings › Developer, waiting for Alex's device check ([#94](https://github.com/h3ckman/forge-ios/issues/94), [`plate-wgpu-device-gate.md`](plate-wgpu-device-gate.md)); then the default, and `CanvasScene` goes
 
 ## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))
 - [x] Design tokens: DTCG files (in forge `design/tokens`), the Swift generator, first shared components ([#25](https://github.com/h3ckman/forge-ios/issues/25), PR [#30](https://github.com/h3ckman/forge-ios/pull/30))
