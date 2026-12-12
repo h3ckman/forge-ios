@@ -131,17 +131,27 @@ public struct CatalogContentFilter: Sendable, Hashable {
     public var blockedTerms: Set<String>
     /// Items with any of these flags are left out. Adult content is out by default.
     public var blockedFlags: Set<CatalogItem.Flag>
-    /// Single items taken down on request, whatever their words.
+    /// Single items taken down on request, or hidden by the person, whatever their words.
     public var blockedItems: Set<CatalogItem.ID>
+    /// Creators the person hid, per source (`CatalogContentFilter.creatorKey`).
+    public var blockedCreators: Set<String>
 
-    public init(blockedTerms: Set<String> = [], blockedFlags: Set<CatalogItem.Flag> = [.adult], blockedItems: Set<CatalogItem.ID> = []) {
+    public init(blockedTerms: Set<String> = [], blockedFlags: Set<CatalogItem.Flag> = [.adult], blockedItems: Set<CatalogItem.ID> = [],
+                blockedCreators: Set<String> = []) {
         self.blockedTerms = Set(blockedTerms.map(Self.normalized).filter { !$0.isEmpty })
         self.blockedFlags = blockedFlags
         self.blockedItems = blockedItems
+        self.blockedCreators = blockedCreators
+    }
+
+    /// One creator on one source: "thingiverse:boatfan".
+    public static func creatorKey(_ item: CatalogItem) -> String? {
+        item.creator.map { "\(item.source.rawValue):\($0.name.lowercased())" }
     }
 
     public func allows(_ item: CatalogItem) -> Bool {
         if blockedItems.contains(item.id) { return false }
+        if !blockedCreators.isEmpty, let key = Self.creatorKey(item), blockedCreators.contains(key) { return false }
         if !item.flags.isDisjoint(with: blockedFlags) { return false }
         return !contains(blocked: item.title + " " + item.tags.joined(separator: " , "))
     }

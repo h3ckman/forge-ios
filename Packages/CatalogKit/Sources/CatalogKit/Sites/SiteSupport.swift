@@ -7,6 +7,14 @@ import FoundationNetworking
 // What every site provider shares (forge D-59): the person's own sign-in, held by the app;
 // requests straight from the device to the site; no keys or secrets in the app.
 
+/// A site the person signs in to (forge D-59): the page to open, finishing from the callback,
+/// and signing out. The app offers these in Settings › Discover › Sources.
+public protocol SiteCatalogProvider: CatalogProvider {
+    var signIn: SiteSignIn { get }
+    func completeSignIn(callback: URL, state: String) async throws
+    func signOut() async
+}
+
 /// Sends one request. Tests pass recorded responses; the app passes `URLSessionCatalogHTTP`.
 public protocol CatalogHTTP: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)

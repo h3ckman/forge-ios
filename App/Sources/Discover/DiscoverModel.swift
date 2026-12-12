@@ -12,7 +12,12 @@ import SwiftUI
 /// downloads, fetched from each item's own source (D-24).
 @MainActor @Observable
 final class DiscoverModel {
-    static let shared = DiscoverModel()
+    static let shared: DiscoverModel = {
+        let sites = DiscoverSites.shared
+        let model = DiscoverModel(sites: sites.providers, filter: sites.filter)
+        sites.onChange = { [weak model] in model?.setSites(sites.providers, filter: sites.filter) }
+        return model
+    }()
 
     struct CategoryEntry: Identifiable, Hashable {
         var category: CatalogCategory
@@ -22,7 +27,9 @@ final class DiscoverModel {
 
     enum HomeState { case loading, loaded(CatalogHome) }
 
-    let catalog: Catalog
+    private(set) var catalog: Catalog
+    /// Thingforge's own sources and the person's; sites join after them.
+    @ObservationIgnored private var ownProviders: [any CatalogProvider] = []
     let saved: SavedItems
     /// Thingforge's own content, for the Featured list's date and the categories.
     let content: CatalogContent?
@@ -36,8 +43,10 @@ final class DiscoverModel {
     var bedOverride: (name: String, volume: Dimensions)?
 
     /// `projects` lists the person's projects newest first; `savedFile` nil keeps Saved in memory.
+    /// `sites` are the other sites the person turned on (`DiscoverSites`), after Thingforge's own.
     init(content: CatalogContent? = try? CatalogContent.bundled(), savedFile: URL? = DiscoverModel.defaultSavedFile,
-         projects: @escaping @MainActor () -> [Project] = DiscoverModel.storeProjects) {
+         projects: @escaping @MainActor () -> [Project] = DiscoverModel.storeProjects,
+         sites: [any CatalogProvider] = [], filter: CatalogContentFilter = .init()) {
         self.content = content
         saved = SavedItems(file: savedFile)
         let recent = ListProvider(source: CatalogSource(id: .recent, name: String(localized: "Your projects"), kind: .personal)) {
@@ -50,8 +59,15 @@ final class DiscoverModel {
         }
         providers.append(SavedProvider(store: saved, name: String(localized: "Saved")))
         providers.append(recent)
-        catalog = Catalog(providers: providers)
+        catalog = Catalog(providers: providers + sites, filter: filter)
         self.projects = projects
+        ownProviders = providers
+    }
+
+    /// The person turned a site on or off, or hid something: rebuild and reload.
+    func setSites(_ sites: [any CatalogProvider], filter: CatalogContentFilter) {
+        catalog = Catalog(providers: ownProviders + sites, filter: filter)
+        Task { await load() }
     }
 
     @ObservationIgnored private let projects: @MainActor () -> [Project]

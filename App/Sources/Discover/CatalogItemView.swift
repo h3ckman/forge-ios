@@ -11,6 +11,7 @@ struct CatalogItemView: View {
     let model: DiscoverModel
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.workspaceLayout) private var layout
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var values: ShapeRecipe.Values = [:]
@@ -28,6 +29,26 @@ struct CatalogItemView: View {
 
     private var shapeProblems: [String] { item.shape?.problems(values) ?? [] }
     private var source: CatalogSource? { model.source(item.source) }
+
+    /// Another site's model (forge `docs/content-policy.md`): reports go to the site, where its
+    /// own Report button is; hiding is on this device.
+    private func siteMenu(_ source: CatalogSource) -> some View {
+        Menu("More", systemImage: "ellipsis.circle") {
+            if let page = item.pageURL {
+                Button("Report on \(source.name)…", systemImage: "flag") { openURL(page) }
+            }
+            Button("Hide This Model", systemImage: "eye.slash") {
+                DiscoverSites.shared.hide(item)
+                dismiss()
+            }
+            if let creator = item.creator {
+                Button("Hide Models by \(creator.name)", systemImage: "person.crop.circle.badge.xmark") {
+                    DiscoverSites.shared.hideCreator(of: item, sourceName: source.name)
+                    dismiss()
+                }
+            }
+        }
+    }
 
     var body: some View {
         List {
@@ -52,6 +73,7 @@ struct CatalogItemView: View {
                 Button(model.isSaved(item) ? "Saved" : "Save", systemImage: model.isSaved(item) ? "bookmark.fill" : "bookmark") {
                     Task { await model.toggleSaved(item) }
                 }
+                if let source, source.kind == .site { siteMenu(source) }
             }
         }
         .alert("Couldn't open the model", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {

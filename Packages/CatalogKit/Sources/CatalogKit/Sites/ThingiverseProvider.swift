@@ -8,7 +8,7 @@ import FoundationNetworking
 /// implicit grant, or the code grant through a token broker when `SiteApp.broker` is set
 /// (Thingiverse's code exchange needs the client secret). Its limit is 300 requests per five
 /// minutes per token. Endpoints and fields: forge `docs/research/catalogue-apis.md`.
-public struct ThingiverseProvider: CatalogProvider {
+public struct ThingiverseProvider: SiteCatalogProvider {
     public static let id: CatalogSourceID = "thingiverse"
     public static let api = URL(string: "https://api.thingiverse.com/")!
     public static let authorizePage = URL(string: "https://www.thingiverse.com/login/oauth/authorize")!

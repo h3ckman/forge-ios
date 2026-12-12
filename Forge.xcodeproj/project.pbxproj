@@ -13,6 +13,7 @@
 		C4A7E1000000000000000001 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = C4A7E1000000000000000003 /* CaptureKit */; };
 		3E5A7B100000000000000001 /* MeshKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3E5A7B100000000000000003 /* MeshKit */; };
 		C47A10C00000000000000001 /* CatalogKit in Frameworks */ = {isa = PBXBuildFile; productRef = C47A10C00000000000000003 /* CatalogKit */; };
+		C47A10C00000000000000005 /* CatalogKitApple in Frameworks */ = {isa = PBXBuildFile; productRef = C47A10C00000000000000006 /* CatalogKitApple */; };
 		A1A1E1000000000000000001 /* ForgeAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000003 /* ForgeAI */; };
 		B2B2E1000000000000000001 /* ForgeLocalModel in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2E1000000000000000003 /* ForgeLocalModel */; };
 		A1A1E1000000000000000005 /* ForgeAIApple in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000006 /* ForgeAIApple */; };
@@ -217,6 +218,7 @@
 				C4A7E1000000000000000001 /* CaptureKit in Frameworks */,
 				3E5A7B100000000000000001 /* MeshKit in Frameworks */,
 				C47A10C00000000000000001 /* CatalogKit in Frameworks */,
+				C47A10C00000000000000005 /* CatalogKitApple in Frameworks */,
 				A1A1E1000000000000000001 /* ForgeAI in Frameworks */,
 				B2B2E1000000000000000001 /* ForgeLocalModel in Frameworks */,
 				A1A1E1000000000000000005 /* ForgeAIApple in Frameworks */,
@@ -428,6 +430,7 @@
 				C4A7E1000000000000000003 /* CaptureKit */,
 				3E5A7B100000000000000003 /* MeshKit */,
 				C47A10C00000000000000003 /* CatalogKit */,
+				C47A10C00000000000000006 /* CatalogKitApple */,
 				A1A1E1000000000000000003 /* ForgeAI */,
 				B2B2E1000000000000000003 /* ForgeLocalModel */,
 				A1A1E1000000000000000006 /* ForgeAIApple */,
@@ -1288,6 +1291,10 @@
 		C47A10C00000000000000003 /* CatalogKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CatalogKit;
+		};
+		C47A10C00000000000000006 /* CatalogKitApple */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CatalogKitApple;
 		};
 		A1A1E1000000000000000003 /* ForgeAI */ = {
 			isa = XCSwiftPackageProductDependency;
