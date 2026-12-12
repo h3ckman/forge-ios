@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "categories": [
+    {
+      "id": "calibration",
+      "title": "Calibration and tests"
+    },
+    {
+      "id": "parts",
+      "title": "Parts and hardware"
+    },
+    {
+      "id": "household",
+      "title": "Around the house"
+    },
+    {
+      "id": "tools",
+      "title": "Tools"
+    },
+    {
+      "id": "gadgets",
+      "title": "Gadgets"
+    },
+    {
+      "id": "toys-and-games",
+      "title": "Toys and games"
+    },
+    {
+      "id": "learning",
+      "title": "Learning and science"
+    },
+    {
+      "id": "art",
+      "title": "Art and decor"
+    },
+    {
+      "id": "hobby",
+      "title": "Hobbies"
+    },
+    {
+      "id": "fashion",
+      "title": "Wearables"
+    }
+  ]
+}

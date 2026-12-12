@@ -2,68 +2,6 @@
 import SwiftUI
 import ForgeUI
 
-// Every tab works on its own (D-36): until it's built or set up, it explains what it does
-// and offers the one step that gets it going. No tab requires another.
-
-struct DiscoverView: View {
-    @State private var router = AppRouter.shared
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("Find something to print", systemImage: "sparkles")
-        } description: {
-            Text("Featured models and Thingforge Originals will show here. For now, open a model from your projects, or make one in Create.")
-        } actions: {
-            Button("Open Projects") { router.tab = .projects }
-                .buttonStyle(.borderedProminent)
-            Button("Make a Model") { router.tab = .create }
-        }
-        .safeAreaInset(edge: .top) {
-            GuideTipView("tour.start").padding(.horizontal, Tokens.Spacing.l)
-        }
-    }
-}
-
-/// Search across Forge. Help pages are what it searches today; until there's a query it
-/// lists them as suggestions rather than saying nothing was found.
-struct SearchView: View {
-    @Environment(\.appGuides) private var guides
-    @State private var query = ""
-
-    private var pages: [HelpPage] {
-        (guides.map { Array($0.content.helpPages.values) } ?? []).sorted { $0.title < $1.title }
-    }
-
-    private var matches: [HelpPage] {
-        let query = query.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return pages }
-        return pages.filter { $0.title.localizedCaseInsensitiveContains(query) || $0.markdown.localizedCaseInsensitiveContains(query) }
-    }
-
-    var body: some View {
-        List {
-            if !matches.isEmpty {
-                Section(query.isEmpty ? "Help topics" : "Help") {
-                    ForEach(matches) { page in
-                        NavigationLink { HelpView(page) } label: { Label(page.title, systemImage: "book") }
-                    }
-                }
-            }
-        }
-        .overlay {
-            if matches.isEmpty {
-                if query.isEmpty {
-                    ContentUnavailableView("Search Thingforge", systemImage: "magnifyingglass",
-                                           description: Text("Find help on slicing, printers, projects and AI."))
-                } else {
-                    ContentUnavailableView.search(text: query)
-                }
-            }
-        }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search help")
-    }
-}
-
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appGuides) private var guides
@@ -77,6 +15,7 @@ struct SettingsView: View {
                     NavigationLink("Printers") { PrinterListView() }
                     NavigationLink("Notifications") { NotificationSettingsView() }
                 }
+                DiscoverSettingsSection()
                 if let ai {
                     Section {
                         NavigationLink { AISettingsView(ai: ai) } label: {

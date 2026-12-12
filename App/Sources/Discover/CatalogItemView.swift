@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import CatalogKit
+import ForgeUI
+import SwiftUI
+
+/// A model's page (forge D-33): pictures, who made it and where it's from, the licence in plain
+/// words, whether it fits the printer, printing notes, files; Open in Workspace, Add to
+/// Projects, Save. Originals can be resized here before they're built.
+struct CatalogItemView: View {
+    let item: CatalogItem
+    let model: DiscoverModel
+    @Environment(\.openWorkspace) private var openWorkspace
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.workspaceLayout) private var layout
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var values: ShapeRecipe.Values = [:]
+    @State private var working: Work?
+    @State private var problem: String?
+    @State private var added: String?
+    @State private var addedProject: URL?
+
+    enum Work: Equatable { case opening(URL?), adding }
+
+    private var size: Dimensions? {
+        if let recipe = item.shape { return recipe.dimensions(values) }
+        return item.printSize
+    }
+
+    private var shapeProblems: [String] { item.shape?.problems(values) ?? [] }
+    private var source: CatalogSource? { model.source(item.source) }
+
+    /// Another site's model (forge `docs/content-policy.md`): reports go to the site, where its
+    /// own Report button is; hiding is on this device.
+    private func siteMenu(_ source: CatalogSource) -> some View {
+        Menu("More", systemImage: "ellipsis.circle") {
+            if let page = item.pageURL {
+                Button("Report on \(source.name)…", systemImage: "flag") { openURL(page) }
+            }
+            Button("Hide This Model", systemImage: "eye.slash") {
+                DiscoverSites.shared.hide(item)
+                dismiss()
+            }
+            if let creator = item.creator {
+                Button("Hide Models by \(creator.name)", systemImage: "person.crop.circle.badge.xmark") {
+                    DiscoverSites.shared.hideCreator(of: item, sourceName: source.name)
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    var body: some View {
+        List {
+            Section { header }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            if let recipe = item.shape { sizeSection(recipe) }
+            fitSection
+            licenseSection
+            if !item.notes.isEmpty || item.testPrinted { notesSection }
+            if item.files.count > 1 { filesSection }
+            linksSection
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.horizontal, layout == .compact ? 0 : Tokens.Spacing.xl, for: .scrollContent)
+        .navigationTitle(item.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if let page = item.pageURL, !page.isFileURL { ShareLink(item: page) }
+                Button(model.isSaved(item) ? "Saved" : "Save", systemImage: model.isSaved(item) ? "bookmark.fill" : "bookmark") {
+                    Task { await model.toggleSaved(item) }
+                }
+                if let source, source.kind == .site { siteMenu(source) }
+            }
+        }
+        .alert("Couldn't open the model", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(problem ?? "") }
+        .alert("Added to Projects", isPresented: Binding(get: { added != nil }, set: { if !$0 { added = nil } })) {
+            Button("Show in Projects") {
+                AppRouter.shared.project = addedProject
+                AppRouter.shared.tab = .projects
+            }
+            Button("OK", role: .cancel) {}
+        } message: { Text(added ?? "") }
+        .onAppear { if values.isEmpty, let recipe = item.shape { values = recipe.defaults } }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            media
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                Text(item.title).font(.title.bold())
+                if let creator = item.creator {
+                    Text("by \(creator.name)").font(.headline).foregroundStyle(.secondary)
+                }
+                if let source { Text("From \(source.name)").font(.subheadline).foregroundStyle(.secondary) }
+                if let summary = item.summary { Text(summary).font(.body).padding(.top, Tokens.Spacing.xs) }
+            }
+            .padding(.horizontal, Tokens.Spacing.l)
+            actions.padding(.horizontal, Tokens.Spacing.l)
+        }
+        .padding(.bottom, Tokens.Spacing.s)
+    }
+
+    @ViewBuilder private var media: some View {
+        if item.images.count > 1 && model.loadsImages {
+            TabView {
+                ForEach(item.images, id: \.url) { image in
+                    AsyncImage(url: image.url) { $0.resizable().scaledToFit() } placeholder: { ProgressView() }
+                }
+            }
+            .tabViewStyle(.page)
+            .frame(height: 300)
+        } else {
+            CatalogArtwork(item: item, model: model, values: item.shape == nil ? nil : values, aspect: layout == .compact ? 4 / 3 : 16 / 9)
+                .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+                .frame(maxHeight: layout == .compact ? nil : 400)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Tokens.Spacing.l)
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        switch item.access {
+        case .build, .download:
+            let stack = layout == .compact || typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.m)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+            stack { openButton; addButton }
+            .disabled(working != nil || !shapeProblems.isEmpty)
+        case .link:
+            if let page = item.pageURL {
+                Button("Open \(source?.name ?? String(localized: "the Page"))", systemImage: "safari") { openURL(page) }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    private var openButton: some View {
+        Button {
+            Task { await open(item.files.first) }
+        } label: {
+            Group {
+                if case .opening = working {
+                    HStack(spacing: Tokens.Spacing.s) { ProgressView().tint(.white); Text("Downloading…") }
+                } else {
+                    Label("Open in Workspace", systemImage: "cube").foregroundStyle(.white)
+                }
+            }
+            .frame(maxWidth: layout == .compact ? .infinity : nil)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+    }
+
+    private var addButton: some View {
+        Button {
+            Task { await addToProjects() }
+        } label: {
+            Group {
+                if working == .adding {
+                    HStack(spacing: Tokens.Spacing.s) { ProgressView(); Text("Adding…") }
+                } else {
+                    Label("Add to Projects", systemImage: "folder.badge.plus")
+                }
+            }
+            .frame(maxWidth: layout == .compact ? .infinity : nil)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+    }
+
+    // MARK: Sections
+
+    private func sizeSection(_ recipe: ShapeRecipe) -> some View {
+        Section {
+            ForEach(recipe.parameters) { p in
+                NumberEntry(Text(p.title), value: Binding(get: { values[p.name] ?? p.defaultValue }, set: { values[p.name] = $0 }),
+                            in: p.min...p.max, step: p.step, unit: p.unit, fractionDigits: p.step < 0.1 ? 2 : (p.step < 1 ? 1 : 0))
+            }
+            Button("Reset Sizes", systemImage: "arrow.counterclockwise") { values = recipe.defaults }
+                .disabled(values == recipe.defaults)
+        } header: {
+            Text("Sizes")
+        } footer: {
+            VStack(alignment: .leading) {
+                ForEach(shapeProblems, id: \.self) { Text($0).foregroundStyle(.red) }
+                if let description = recipe.parameters.compactMap(\.description).first { Text(description) }
+            }
+        }
+    }
+
+    private var fitSection: some View {
+        Section {
+            if let size { LabeledContent("Size", value: size.formatted) }
+            if let bed = model.bed {
+                switch model.fit(size) {
+                case .fits?: Label("Fits \(bed.name) (\(bed.volume.formatted))", systemImage: "checkmark.circle").foregroundStyle(.green)
+                case .fitsTurned?: Label("Fits \(bed.name) turned 90° on the bed", systemImage: "rotate.right")
+                case .tooBig?: Label("Bigger than \(bed.name) (\(bed.volume.formatted)): scale it down in the Workspace", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                case nil: EmptyView()
+                }
+            }
+        } header: {
+            Text("Fit")
+        } footer: {
+            if model.bed == nil { Text("Add a printer with its build volume to see whether models fit.") }
+            else if size == nil { Text("The source doesn't give a size; the Workspace shows it once the model is on the plate.") }
+        }
+    }
+
+    private var licenseSection: some View {
+        let license = item.license
+        return Section {
+            LabeledContent("Licence") { LicenseLabel(license: license) }
+            permission("Sell prints", allowed: license.allowsCommercialUse)
+            permission("Remix and change it", allowed: license.allowsDerivatives)
+            LabeledContent("Credit the creator", value: license.requiresAttribution ? String(localized: "Required") : String(localized: "Not required"))
+            if license.isShareAlike { Text("Remixes must use the same licence.").font(.footnote) }
+            if let url = license.url { Link("Read the Licence", destination: url) }
+        } header: {
+            Text("Licence")
+        } footer: {
+            if let terms = license.terms { Text(terms) }
+        }
+    }
+
+    private func permission(_ title: LocalizedStringKey, allowed: Bool) -> some View {
+        LabeledContent(title) {
+            Text("\(Image(systemName: allowed ? "checkmark" : "xmark")) \(allowed ? String(localized: "Yes") : String(localized: "No"))")
+                .foregroundStyle(allowed ? .green : .secondary)
+        }
+    }
+
+    private var notesSection: some View {
+        Section {
+            ForEach(item.notes, id: \.self) { Text($0) }
+        } header: {
+            Text("Printing notes")
+        } footer: {
+            Text(item.testPrinted ? "Thingforge printed this and wrote these notes from that print." : "Not test-printed by Thingforge yet: these notes describe the file.")
+        }
+    }
+
+    private var filesSection: some View {
+        Section("Files") {
+            ForEach(item.files) { file in
+                Button {
+                    Task { await open(file) }
+                } label: {
+                    LabeledContent {
+                        if working == .opening(file.url) { ProgressView() } else { Image(systemName: "cube") }
+                    } label: {
+                        Text(file.name)
+                        if let detail = fileDetail(file) { Text(detail) }
+                    }
+                }
+                .disabled(working != nil)
+            }
+        }
+    }
+
+    private func fileDetail(_ file: CatalogFile) -> String? {
+        let parts = [file.format.uppercased(), file.bytes.map { Int64($0).formatted(.byteCount(style: .file)) }, file.dimensions?.formatted].compactMap { $0 }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder private var linksSection: some View {
+        if (item.pageURL.map { !$0.isFileURL } ?? false) || !item.links.isEmpty || item.creator?.url != nil {
+            Section("Links") {
+                if let page = item.pageURL, !page.isFileURL { Link("Source Page", destination: page) }
+                ForEach(item.links, id: \.url) { Link($0.title, destination: $0.url) }
+                if let creator = item.creator, let url = creator.url { Link("More from \(creator.name)", destination: url) }
+            }
+        }
+    }
+
+    // MARK: Actions
+
+    private func open(_ file: CatalogFile?) async {
+        if let recipe = item.shape {
+            openWorkspace.with(CatalogActions.objects(for: recipe, values: values, name: item.title), title: item.title)
+            return
+        }
+        guard let file else { problem = CatalogActions.ActionError.nothingToOpen.localizedDescription; return }
+        working = .opening(file.url)
+        defer { working = nil }
+        do {
+            let local = try await CatalogActions.download(file, of: item, catalog: model.catalog)
+            let objects = try await CatalogActions.objects(from: local, units: file.units)
+            openWorkspace.with(objects, title: item.title)
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func addToProjects() async {
+        working = .adding
+        defer { working = nil }
+        do {
+            var files: [(name: String, data: URL, source: URL?)] = []
+            if let recipe = item.shape {
+                let temp = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).stl")
+                try recipe.mesh(values).stl().write(to: temp)
+                files.append(("\(item.title).stl", temp, nil))
+            } else {
+                for file in item.files {
+                    let local = try await CatalogActions.download(file, of: item, catalog: model.catalog)
+                    files.append((local.lastPathComponent, local, file.url))
+                }
+            }
+            let result = try await CatalogActions.addToProjects(item, files: files)
+            addedProject = result.project
+            added = String(localized: "It's in the project “\(result.projectName)”, with its source, creator and licence.")
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+}
+
+#Preview("Original") {
+    let model = DiscoverModel(savedFile: nil, projects: { [] })
+    return NavigationStack { CatalogItemView(item: model.content!.originals[3], model: model) }
+}

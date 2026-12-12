@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+
+/// Where catalogue items come from: Thingforge's own lists, the person's own, or a site.
+public struct CatalogSourceID: RawRepresentable, Hashable, Codable, Sendable, ExpressibleByStringLiteral, CustomStringConvertible {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(stringLiteral value: String) { rawValue = value }
+    public var description: String { rawValue }
+
+    /// The curated list in forge `catalog/featured.json`.
+    public static let featured: CatalogSourceID = "featured"
+    /// Thingforge Originals: simple shapes and, later, templates.
+    public static let originals: CatalogSourceID = "originals"
+    /// What the person saved from any source.
+    public static let saved: CatalogSourceID = "saved"
+    /// Recent projects and imports on this device.
+    public static let recent: CatalogSourceID = "recent"
+
+    public init(from decoder: any Decoder) throws { rawValue = try decoder.singleValueContainer().decode(String.self) }
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+/// A source as people see it: its name on every card and result, and what it asks us to show.
+public struct CatalogSource: Hashable, Codable, Sendable, Identifiable {
+    public enum Kind: String, Codable, Sendable {
+        /// Picked by Thingforge (Featured).
+        case curated
+        /// Made by Thingforge (Originals).
+        case original
+        /// The person's own (Saved, Recent); never leaves the device.
+        case personal
+        /// Another site through its official API (D-33).
+        case site
+    }
+
+    public var id: CatalogSourceID
+    public var name: String
+    public var kind: Kind
+    public var homepage: URL?
+    /// What the site's terms ask apps to show beside its content, such as "Powered by …".
+    public var attribution: String?
+
+    public init(id: CatalogSourceID, name: String, kind: Kind, homepage: URL? = nil, attribution: String? = nil) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.homepage = homepage
+        self.attribution = attribution
+    }
+}
+
+/// One model in the catalogue, the same shape whatever the source (forge D-33): who made it,
+/// under what licence, where it lives, and how to get it.
+public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
+    /// Unique across sources: the source plus the source's own key.
+    public struct ID: Hashable, Codable, Sendable, CustomStringConvertible {
+        public var source: CatalogSourceID
+        public var key: String
+        public init(source: CatalogSourceID, key: String) {
+            self.source = source
+            self.key = key
+        }
+        public var description: String { "\(source):\(key)" }
+    }
+
+    /// How the person gets the model, from what the item carries.
+    public enum Access: Hashable, Sendable {
+        /// Files Thingforge can download straight from the source.
+        case download
+        /// A shape Thingforge builds on the device (Originals).
+        case build
+        /// Only a page to open in the browser (sites without file downloads).
+        case link
+    }
+
+    public var id: ID
+    public var title: String
+    public var summary: String?
+    public var creator: CatalogCreator?
+    public var license: CatalogLicense
+    public var images: [CatalogImage]
+    public var files: [CatalogFile]
+    /// Other things worth opening: build instructions, the original page's parts.
+    public var links: [CatalogLink]
+    /// The item's page at its source.
+    public var pageURL: URL?
+    /// The whole model's size in millimeters when known; files carry their own.
+    public var dimensions: Dimensions?
+    public var tags: [String]
+    /// Ids from the shared vocabulary (`CatalogCategory`), so every source browses alike.
+    public var categories: [String]
+    /// Printing notes, from whoever listed it.
+    public var notes: [String]
+    /// Whether whoever listed it printed it and the notes come from that print.
+    public var testPrinted: Bool
+    public var published: Date?
+    /// For Originals: the shape and its parameters.
+    public var shape: ShapeRecipe?
+    public var metrics: CatalogMetrics?
+    /// What the content policy and the UI need to know about it.
+    public var flags: Set<Flag>
+    /// Source-specific values a provider wants to carry along, such as a remix's parent.
+    public var extras: [String: String]
+
+    public enum Flag: String, Codable, Sendable, Hashable {
+        /// The site marks it adult or mature (forge `docs/content-policy.md`).
+        case adult
+        /// Sold, not free: shown as a link to the site, never downloaded.
+        case paid
+        /// A remix of another model.
+        case remix
+    }
+
+    public init(
+        id: ID, title: String, summary: String? = nil, creator: CatalogCreator? = nil, license: CatalogLicense,
+        images: [CatalogImage] = [], files: [CatalogFile] = [], links: [CatalogLink] = [], pageURL: URL? = nil,
+        dimensions: Dimensions? = nil, tags: [String] = [], categories: [String] = [], notes: [String] = [],
+        testPrinted: Bool = false, published: Date? = nil, shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
+        flags: Set<Flag> = [], extras: [String: String] = [:]
+    ) {
+        self.id = id
+        self.title = title
+        self.summary = summary
+        self.creator = creator
+        self.license = license
+        self.images = images
+        self.files = files
+        self.links = links
+        self.pageURL = pageURL
+        self.dimensions = dimensions
+        self.tags = tags
+        self.categories = categories
+        self.notes = notes
+        self.testPrinted = testPrinted
+        self.published = published
+        self.shape = shape
+        self.metrics = metrics
+        self.flags = flags
+        self.extras = extras
+    }
+
+    public var source: CatalogSourceID { id.source }
+
+    public var access: Access {
+        if shape != nil { return .build }
+        if !files.isEmpty && !flags.contains(.paid) { return .download }
+        return .link
+    }
+
+    /// The size to judge fit by: the item's own, else its largest file's.
+    public var printSize: Dimensions? {
+        dimensions ?? files.compactMap(\.dimensions).max { $0.volume < $1.volume }
+    }
+}
+
+public struct CatalogCreator: Hashable, Codable, Sendable {
+    public var name: String
+    public var url: URL?
+    public init(name: String, url: URL? = nil) {
+        self.name = name
+        self.url = url
+    }
+}
+
+public struct CatalogImage: Hashable, Codable, Sendable {
+    public var url: URL
+    /// A smaller rendition for cards, when the source has one.
+    public var thumbnail: URL?
+    public init(url: URL, thumbnail: URL? = nil) {
+        self.url = url
+        self.thumbnail = thumbnail
+    }
+}
+
+public struct CatalogLink: Hashable, Codable, Sendable {
+    public var title: String
+    public var url: URL
+    public init(title: String, url: URL) {
+        self.title = title
+        self.url = url
+    }
+}
+
+/// A printable file at the source. Only its description is ever cached; the bytes go straight
+/// from the source to the person's projects.
+public struct CatalogFile: Hashable, Codable, Sendable, Identifiable {
+    public var name: String
+    /// Where to fetch it. A provider whose links expire or need the person's sign-in resolves
+    /// the real request in `CatalogProvider.download(_:of:)`.
+    public var url: URL
+    /// The file's extension, lowercased: stl, 3mf, obj, step, gcode.
+    public var format: String
+    public var bytes: Int?
+    /// The unit the file's numbers are in; STL has none, so the source says.
+    public var units: LengthUnit
+    /// The model's size in millimeters, after `units`.
+    public var dimensions: Dimensions?
+
+    public var id: URL { url }
+
+    public init(name: String, url: URL, format: String? = nil, bytes: Int? = nil, units: LengthUnit = .millimeters, dimensions: Dimensions? = nil) {
+        self.name = name
+        self.url = url
+        self.format = (format ?? url.pathExtension).lowercased()
+        self.bytes = bytes
+        self.units = units
+        self.dimensions = dimensions
+    }
+}
+
+public enum LengthUnit: String, Codable, Sendable, Hashable {
+    case millimeters = "mm"
+    case centimeters = "cm"
+    case inches = "in"
+
+    /// Multiply by this to get millimeters.
+    public var millimeters: Double {
+        switch self {
+        case .millimeters: 1
+        case .centimeters: 10
+        case .inches: 25.4
+        }
+    }
+}
+
+/// Counts a site reports, shown as it reports them.
+public struct CatalogMetrics: Hashable, Codable, Sendable {
+    public var likes: Int?
+    public var downloads: Int?
+    public var makes: Int?
+    public init(likes: Int? = nil, downloads: Int? = nil, makes: Int? = nil) {
+        self.likes = likes
+        self.downloads = downloads
+        self.makes = makes
+    }
+}
+
+/// A size in millimeters, Z up.
+public struct Dimensions: Hashable, Codable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var z: Double
+
+    public init(x: Double, y: Double, z: Double) {
+        self.x = x
+        self.y = y
+        self.z = z
+    }
+
+    public init?(_ values: [Double]?) {
+        guard let values, values.count == 3 else { return nil }
+        self.init(x: values[0], y: values[1], z: values[2])
+    }
+
+    public var volume: Double { x * y * z }
+
+    /// Whether this fits a build volume, turned on the bed if that helps. Height can't turn:
+    /// a model's up is its maker's choice.
+    public func fit(in volume: Dimensions) -> Fit {
+        guard z <= volume.z else { return .tooBig }
+        if x <= volume.x && y <= volume.y { return .fits }
+        if y <= volume.x && x <= volume.y { return .fitsTurned }
+        return .tooBig
+    }
+
+    public enum Fit: Sendable, Hashable {
+        case fits
+        /// Fits once turned 90° on the bed.
+        case fitsTurned
+        case tooBig
+
+        public var fits: Bool { self != .tooBig }
+    }
+}
