@@ -11,8 +11,19 @@ final class AppRouter {
     static let shared = AppRouter()
 
     var tab: RootView.Section = .discover
-    /// A project folder to show in the Projects tab.
+    /// A project folder to show in Library.
     var project: URL?
+    /// What Library shows: set by the iPad sidebar, Search's *Your library* and Spotlight;
+    /// Library reads it and clears it when the person picks something else. Setting it
+    /// switches to Library.
+    var libraryFilter: LibraryFilter? {
+        didSet { if libraryFilter != nil { tab = .projects } }
+    }
+    /// A query for Search: another tab's *Search everywhere for "…"* sets it and Search fills
+    /// its field with it, then clears it. Setting it switches to Search.
+    var searchQuery: String? {
+        didSet { if searchQuery != nil { tab = .search } }
+    }
     /// A model to open in a new Workspace.
     var sliceFile: URL?
     /// A G-code file opened from Files, shown in the toolpath viewer.
@@ -59,4 +70,27 @@ final class AppRouter {
     func slice(_ file: URL) {
         sliceFile = file
     }
+
+    /// Opens Search with `query` filled in.
+    func search(_ query: String) {
+        searchQuery = query
+    }
+
+    /// Opens Library showing `filter`.
+    func showLibrary(_ filter: LibraryFilter = .all) {
+        libraryFilter = filter
+    }
+}
+
+/// The identity of one of Library's folders (`ProjectsStore.folders`, D-12 rev 6).
+typealias LibraryFolderID = UUID
+
+/// What Library shows: its sections, as the iPad sidebar and Search's *Your library* list them.
+enum LibraryFilter: Hashable, Sendable {
+    case all
+    case models
+    case prints
+    case captures
+    /// One folder's projects.
+    case folder(LibraryFolderID)
 }
