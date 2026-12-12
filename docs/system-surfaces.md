@@ -1,6 +1,6 @@
 # System surfaces: notifications, the Live Activity, App Intents
 
-**Status:** first version built ([h3ckman/forge-ios#46](https://github.com/h3ckman/forge-ios/issues/46)) · **Updated:** 2026-12-11
+**Status:** first version built ([h3ckman/forge-ios#46](https://github.com/h3ckman/forge-ios/issues/46)) · **Updated:** 2026-12-12
 
 Where Forge shows up outside its own screens while a print runs, from forge's [`research/apple-frameworks.md`](https://github.com/h3ckman/forge/blob/main/docs/research/apple-frameworks.md). Everything here is local: the app follows the printer over its own connection while it runs or was just in use. With the app closed, iOS suspends it, so remote updates need a push sender on the hub or a relay (forge D-13), opt-in (D-24). The seam for that is in; the sender isn't.
 
@@ -8,6 +8,9 @@ Where Forge shows up outside its own screens while a print runs, from forge's [`
 - **One printer connection for the app.** `AppServices.shared.printer` is the Printer tab's `PrinterStore`, connected to the selected printer at launch whichever tab shows. Sheets (the slice hand-off) and intents for another printer open their own short-lived connections; those drive no surfaces.
 - **`PrintEventDetector`** (PrinterKit, portable) turns consecutive snapshots into events: started, first layer done (layer 2 begins), paused, resumed, finished, cancelled, failed. The first snapshot is only a baseline, so joining mid-print reports nothing old; a snapshot without a job (link down) isn't an end. The hub and Android can run the same rules.
 - **`PrintMonitor`** feeds the detector and the Live Activity from every snapshot. A failed or cancelled print waits up to 20 s for the printer doctor's checks after the end (forge D-50), and uses its story and next step as the notification body and the activity's last message.
+
+## The current-print bar (in the app)
+Inside the app the print shows in the bar above the tab bar (`App/Sources/System/PrintAccessory.swift`, [#137](https://github.com/h3ckman/forge-ios/issues/137)): the same `PrinterStore` as the Live Activity, the file, a progress ring, progress and time left, and Pause or Resume when the connector has `JobControlling`. A tap opens Printer. It shows only while the selected printer has a job, hides on Printer itself, and hides while a screen applies `.hidesPrintBar()`; the rules are `PrintBarVisibility`, tested with the demo printer printing and idle. Layout: [`app-structure.md`](app-structure.md).
 
 ## Notifications
 - Kinds: finished, stopped by an error, cancelled, paused, first layer done. Each is a switch in Settings › Notifications (on by default; `notifications.print.<kind>` in the app's defaults).

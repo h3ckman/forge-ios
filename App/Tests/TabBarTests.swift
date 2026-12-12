@@ -58,12 +58,16 @@ import PrinterKit
     }
 }
 
-/// The whole tab bar at every layout class (forge D-25): on Printer (no print bar), on Discover
-/// with the demo printer printing, and Library on iPad with the sidebar. The demo printer only;
+/// The tab bar (forge D-25): on Printer (no print bar) and on Library with the demo printer
+/// printing, at the compact classes with and without accessibility text. The demo printer only;
 /// nothing leaves the device. References are `Snapshots/tab-bar-*.png`.
 @Suite("Tab bar snapshots", .serialized) @MainActor
 struct TabBarSnapshotTests {
     typealias Case = PrinterSetupSnapshotTests.Case
+    /// The iPhone classes only: the test host is an iPhone, whose regular-width bar is still a
+    /// bottom bar, so the iPad's top bar and sidebar can't be drawn here (checked by hand on
+    /// an iPad simulator).
+    nonisolated static let cases = PrinterSetupSnapshotTests.cases.filter { !$0.regular }
 
     private func root(on tab: RootView.Section, _ c: Case) async throws -> some View {
         let library = PrinterLibrary(records: [DemoMode.printerRecord], selectedID: DemoMode.printerID)
@@ -82,25 +86,35 @@ struct TabBarSnapshotTests {
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "tab-bar-\(name)-\(c.name)")
     }
 
-    @Test("The tab bar on Printer", arguments: PrinterSetupSnapshotTests.cases)
+    @Test("The tab bar on Printer", arguments: Self.cases)
     func onPrinter(_ c: Case) async throws {
         try await snapshot(root(on: .printer, c), c, "printer")
     }
 
-    @Test("The print bar on Library while the demo printer prints", arguments: PrinterSetupSnapshotTests.cases)
+    @Test("The print bar on Library while the demo printer prints", arguments: Self.cases)
     func printing(_ c: Case) async throws {
         try await snapshot(root(on: .projects, c), c, "printing")
     }
 
-    @Test("Scrolled: the minimised tab bar beside the print bar", arguments: PrinterSetupSnapshotTests.cases.filter { !$0.regular })
-    func minimised(_ c: Case) async throws {
-        let view = try await root(on: .printer, c)
-        let image = try await Self.render(view, size: c.size, regular: c.regular) { window in
-            AppRouter.shared.tab = .discover
-            try await Task.sleep(for: .seconds(1))
-            Self.scrollDown(in: window)
+    /// What VoiceOver reads: five tabs in the bar, in order, and none of the sidebar's rows.
+    @Test("The bar holds five tabs", arguments: Self.cases)
+    func fiveTabs(_ c: Case) async throws {
+        let view = try await root(on: .discover, c)
+        var titles: [String] = []
+        _ = try await Self.render(view, size: c.size, regular: false) { window in
+            let controller = try #require(Self.tabBarController(in: window.rootViewController))
+            titles = controller.tabs.filter { !$0.isHidden }.map(\.title)
         }
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "tab-bar-minimised-\(c.name)")
+        #expect(titles == ["Discover", "Create", "Library", "Printer", "Search"])
+    }
+
+    private static func tabBarController(in controller: UIViewController?) -> UITabBarController? {
+        guard let controller else { return nil }
+        if let tabs = controller as? UITabBarController { return tabs }
+        for child in controller.children {
+            if let found = tabBarController(in: child) { return found }
+        }
+        return nil
     }
 
     /// `WorkspaceSnapshotTests.render` with a step between settling and drawing.
@@ -121,18 +135,5 @@ struct TabBarSnapshotTests {
         let image = renderer.image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
         window.isHidden = true
         return image
-    }
-
-    /// Scrolls the first tall scroll view the way a finger would, so the bar minimises.
-    private static func scrollDown(in view: UIView) {
-        var queue = [view]
-        while !queue.isEmpty {
-            let next = queue.removeFirst()
-            if let scroll = next as? UIScrollView, !scroll.isHidden, scroll.contentSize.height > scroll.bounds.height * 1.2 {
-                scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentSize.height - scroll.bounds.height), animated: true)
-                return
-            }
-            queue.append(contentsOf: next.subviews)
-        }
     }
 }

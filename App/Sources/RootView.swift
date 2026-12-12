@@ -51,9 +51,12 @@ struct RootView: View {
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
     @Environment(\.scenePhase) private var scenePhase
-    /// The sidebar's extra rows exist only where there's a sidebar; in the compact tab bar
-    /// they would become tabs of their own.
+    /// The sidebar's extra rows exist only where there's a sidebar (regular width and height):
+    /// a bottom tab bar ignores `defaultVisibility` and would show them as tabs of their own,
+    /// iPhone landscape included.
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    private var hasSidebar: Bool { sizeClass == .regular && verticalSizeClass == .regular }
     @State private var problems = ProblemReports.shared
 
     var body: some View {
@@ -73,7 +76,7 @@ struct RootView: View {
             }
             .customizationID("library")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
-            if sizeClass == .regular {
+            if hasSidebar {
                 TabSection("Library") {
                     ForEach(SidebarLibraryRow.allCases) { row in
                         Tab(row.title, systemImage: row.systemImage, value: Section.library(row.filter)) {
@@ -106,7 +109,7 @@ struct RootView: View {
             }
             .customizationID("printer")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
-            if sizeClass == .regular {
+            if hasSidebar {
                 TabSection("Printers") {
                     ForEach(library.records) { record in
                         Tab(value: Section.savedPrinter(record.id)) {
@@ -143,9 +146,9 @@ struct RootView: View {
         }
         .environment(\.printBarRequests, printBar)
         .onChange(of: router.tab) { _, tab in follow(tab) }
-        .onChange(of: sizeClass) { _, size in
-            // The sidebar's rows go away in compact width; keep the tab they belong to.
-            guard size == .compact else { return }
+        .onChange(of: hasSidebar) { _, sidebar in
+            // The sidebar's rows go away with the sidebar; keep the tab they belong to.
+            guard !sidebar else { return }
             if case .library = router.tab { router.tab = .projects }
             if case .savedPrinter = router.tab { router.tab = .printer }
         }
