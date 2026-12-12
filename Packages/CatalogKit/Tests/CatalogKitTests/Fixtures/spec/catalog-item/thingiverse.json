@@ -28,7 +28,19 @@
       "name": "cable_clip_6mm.stl",
       "contentUrl": "https://api.thingiverse.com/files/98765432/download",
       "encodingFormat": "stl",
-      "contentSize": 84213
+      "contentSize": 84213,
+      "thumbnailUrl": "https://cdn.thingiverse.com/renders/example/cable_clip_6mm.png",
+      "dateModified": "2026-10-21T09:10:02Z",
+      "downloads": 1288,
+      "checksum": "md5:9e107d9d372bb6826bd81d3542a419d6"
+    },
+    {
+      "name": "cable_clip_sizes.zip",
+      "contentUrl": "https://api.thingiverse.com/files/98765433/download",
+      "encodingFormat": "zip",
+      "contentSize": 240118,
+      "dateModified": "2026-11-02T18:28:40Z",
+      "downloads": 412
     }
   ],
   "keywords": [
@@ -50,10 +62,19 @@
     "makes": 7,
     "views": 4870,
     "comments": 4,
-    "remixes": 2
+    "remixes": 2,
+    "collects": 31
   },
   "flags": [
-    "remix"
+    "remix",
+    "staff-pick"
   ],
-  "dateModified": "2026-11-02T18:30:00Z"
+  "dateModified": "2026-11-02T18:30:00Z",
+  "instructions": "Print the clip flat, no supports. Snap it onto the desk edge with the hook facing down.",
+  "links": [
+    {
+      "name": "Assembly guide (PDF)",
+      "url": "https://cdn.thingiverse.com/assets/example/cable_clip_guide.pdf"
+    }
+  ]
 }

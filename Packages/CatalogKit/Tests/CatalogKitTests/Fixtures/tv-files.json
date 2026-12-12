@@ -1,4 +1,6 @@
 [
-  {"id": 9001, "name": "benchy_fast.stl", "size": 1234567, "download_url": "https://api.thingiverse.com/files/9001/download"},
+  {"id": 9001, "name": "benchy_fast.stl", "size": 1234567, "download_url": "https://api.thingiverse.com/files/9001/download",
+   "thumbnail": "https://cdn.example/tv/benchy_fast.png", "date": "2024-05-06 07:05:00", "download_count": 4100, "hash": "B8AE14B628EEADFB8F9B68A7E3028613"},
+  {"id": 9003, "name": "benchy_parts.zip", "size": 88000, "download_url": "https://api.thingiverse.com/files/9003/download", "date": "2024-06-01 09:59:00", "hash": "not-a-hash"},
   {"id": 9002, "name": "README.txt", "size": 120}
 ]
