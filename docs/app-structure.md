@@ -31,15 +31,16 @@ iPhone (compact)                                   iPad (medium and wider)
 
 | Tab | For | First version (Phase) |
 |---|---|---|
-| **Discover** | Finding something to print: Featured, Thingforge Originals, Saved; import from a link; later search across catalogue sites | Saved + import from a link or the share sheet (1) · Featured with fit and time estimates (after 2b) · Originals (5) · cross-site search (after 1.0) |
+| **Discover** | Finding something to print: Featured, Thingforge Originals, Saved; import from a link; later search across catalogue sites | The home: stories, Featured, Simple shapes (Originals), Recent projects, Saved, categories, model pages with fit (built, [`discover.md`](discover.md)) · time estimates (after 2b) · sites through their APIs (forge D-59) |
 | **Create** | Making something, camera first (D-45, [`create.md`](create.md)): a live camera with a describe field, dimension prompts, LiDAR measuring, photos, Object Capture and import; every dimension shows its source and confidence | Camera, measuring, photos, capture saved to a project (built) · Import (1) · Reconstruction (4) · Describe → design (5) |
 | **Projects** | Your projects folder: projects → iterations → slices → print records; opens the Workspace | Browse + import (1) · Slice (2b) |
 | **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection; sections follow the connector's capabilities, down to "export only" (D-39) | Phase 1 (Moonraker) · Export and OctoPrint (public beta) |
-| **Search** | One search over Discover and your projects | Projects only (1) · plus Discover (after Featured) |
+| **Search** | One search over Discover, your projects and help, grouped by source | Catalogue sources, projects and help (built) · connected sites as they join |
 
 **Settings** (from the gear): printers (connector, address, machine profile, hardware) and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, licenses, and demo mode (sample projects and a simulated printer, for trying the app and for App Review: [`store/app-review.md`](store/app-review.md)).
 
 ## Discover (D-33)
+- **The home** (built, [`discover.md`](discover.md)): a row of story cards, then rows with See All (Featured's lists, Simple shapes, Recent projects, Saved, later each connected site), Browse by category across sources, a note on sharing pages from other sites. App Store–like but calmer; system controls only.
 - **Model card:** pictures, name, author, license, source; "fits your bed" for the current printer; time and filament from an on-device estimate with the current profile; Save · Open in Workspace · Print.
 - **Import from a link or the share sheet** (share extension, built: [`files-and-ar.md`](files-and-ar.md)): files and links to files go into a new or chosen project with their source in `forge.json` (`sources`); a shared page is kept as a link. Author and license come with the catalogue APIs.
 - **Licenses everywhere:** on every card and export; No-Derivatives models can't be opened in Design; attribution travels with shares.

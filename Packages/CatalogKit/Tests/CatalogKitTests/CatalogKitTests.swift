@@ -90,6 +90,14 @@ struct ShapeTests {
         #expect(abs(hex.dimensions(hex.defaults).y - 10) < 1e-9)
     }
 
+    @Test func stlHasEveryFace() {
+        let r = recipe(.box, [("width", 20), ("depth", 10), ("height", 5)])
+        let mesh = r.mesh(r.defaults)
+        let stl = mesh.stl()
+        #expect(stl.count == 84 + mesh.faces.count * 50)
+        #expect(stl[80..<84].withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } == UInt32(mesh.faces.count))
+    }
+
     @Test func valuesAreClampedAndRulesChecked() {
         let rule = ShapeRecipe.Rule(less: "inner_diameter", than: "outer_diameter", by: 1, message: "too thin")
         var r = recipe(.tube, [("outer_diameter", 10), ("inner_diameter", 5), ("height", 5)], rules: [rule])

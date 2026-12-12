@@ -38,4 +38,4 @@ There are no third-party analytics, advertising, attribution or crash-reporting 
 
 ## When this must be revisited
 
-Change the label before shipping any of these: a hub or relay that receives data (forge D-05, D-13 push updates), crash reporting or analytics of our own, Discover fetching from a catalogue server with any identifier, accounts, or a cloud AI provider that uses a Thingforge key instead of the user's own.
+Discover (forge-ios#107) keeps the label as it is: the Featured list ships in the app, Saved stays on the device, and card pictures and downloads are plain requests to each model's own source (NASA's GitHub repository today) with no identifier of ours. Change the label before shipping any of these: a hub or relay that receives data (forge D-05, D-13 push updates), crash reporting or analytics of our own, Discover fetching from a catalogue server with any identifier, accounts, or a cloud AI provider that uses a Thingforge key instead of the user's own.

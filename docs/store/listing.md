@@ -22,7 +22,7 @@ Fields are in the order App Store Connect shows them. Text inside the fences is 
 
 **Category reasoning:** Productivity is where people look for tools that make things (Shapr3D, uMake and slicer companions sit in Graphics & Design or Productivity). Graphics & Design is the alternative; Productivity fits the printer control and projects as well as the modelling. Alex picks.
 
-**Content rights:** the app doesn't ship or show third-party content: the sample projects are Thingforge's own (CC BY-NC-SA 4.0), the printer profiles come from OrcaSlicer's AGPL sources (code and data under its licence, credited in Settings › Licenses), and Discover's catalogue isn't in this release. When Discover shows models from Printables, Thingiverse and others, this answer becomes "Yes" with the rights statement (D-33).
+**Content rights:** **Yes**, the app shows third-party content, all of it free to show: Discover's Featured list is public-domain NASA models (pictures and files fetched from NASA's own repository, with NASA's media guidelines on each model page), the sample projects and Thingforge Originals are Thingforge's own (CC BY-NC-SA 4.0), and the printer profiles come from OrcaSlicer's AGPL sources (credited in Settings › Licenses). When sites such as MyMiniFactory and Thingiverse join (forge D-59), the rights statement adds that each model shows its creator and licence and is fetched from the site with the person's own account (D-33).
 
 ## Version information
 
