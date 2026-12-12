@@ -535,18 +535,7 @@ public actor MoonrakerConnection: PrinterConnection, FileUploading, JobControlli
     /// `GET /server/files/logs/<path>`, with `Range: bytes=-N` for the end of a long log.
     /// A host that ignores the range sends the whole file, which is cut to the same tail.
     public func readLog(_ path: String, lastBytes: Int?) async throws -> LogText {
-        let encoded = path.split(separator: "/").map {
-            String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))) ?? String($0)
-        }.joined(separator: "/")
-        var headers = authHeaders
-        if let lastBytes { headers["Range"] = "bytes=-\(max(1, lastBytes))" }
-        let request = HTTPRequest(method: "GET", url: configuration.endpoint.httpURL(path: "/server/files/logs/" + encoded), headers: headers)
-        let response = try await withTimeout(configuration.uploadTimeout, method: "readLog") { [http] in
-            try await http.send(request)
-        }
-        guard (200..<300).contains(response.status) else {
-            throw PrinterError.fromHTTP(status: response.status, message: Self.errorMessage(from: response.body))
-        }
+        let response = try await getLog(path, range: lastBytes.map { "bytes=-\(max(1, $0))" })
         var body = response.body
         var total = Self.totalBytes(fromContentRange: Self.header("Content-Range", in: response.headers))
         var isTail = response.status == 206
@@ -558,7 +547,56 @@ public actor MoonrakerConnection: PrinterConnection, FileUploading, JobControlli
             }
         }
         if isTail, total == body.count { isTail = false }
-        return LogText(path: path, text: String(decoding: body, as: UTF8.self), totalBytes: total, isTail: isTail)
+        return LogText(path: path, text: String(decoding: body, as: UTF8.self), totalBytes: total, isTail: isTail,
+                       offset: total.map { $0 - body.count })
+    }
+
+    /// `GET /server/files/logs/<path>` with `Range: bytes=a-b`; a host that ignores the range
+    /// sends the whole file, which is cut to the same bytes.
+    public func readLog(_ path: String, bytes: Range<Int>) async throws -> LogText {
+        let lower = max(0, bytes.lowerBound), upper = max(lower, bytes.upperBound)
+        guard upper > lower else { return LogText(path: path, text: "", offset: lower) }
+        let response = try await getLog(path, range: "bytes=\(lower)-\(upper - 1)")
+        if response.status == 206 {
+            let range = Self.header("Content-Range", in: response.headers)
+            return LogText(path: path, text: String(decoding: response.body, as: UTF8.self), totalBytes: Self.totalBytes(fromContentRange: range),
+                           offset: Self.firstByte(fromContentRange: range) ?? lower)
+        }
+        let body = response.body
+        let from = min(lower, body.count), to = min(upper, body.count)
+        return LogText(path: path, text: String(decoding: body[body.startIndex + from..<body.startIndex + to], as: UTF8.self),
+                       totalBytes: body.count, offset: from)
+    }
+
+    /// The file as Moonraker serves it, for a browser on the same network.
+    public nonisolated func logURL(_ path: String) -> URL? {
+        configuration.endpoint.httpURL(path: "/server/files/logs/" + Self.encodedPath(path))
+    }
+
+    private func getLog(_ path: String, range: String?) async throws -> HTTPResponse {
+        var headers = authHeaders
+        if let range { headers["Range"] = range }
+        let request = HTTPRequest(method: "GET", url: configuration.endpoint.httpURL(path: "/server/files/logs/" + Self.encodedPath(path)), headers: headers)
+        let response = try await withTimeout(configuration.uploadTimeout, method: "readLog") { [http] in
+            try await http.send(request)
+        }
+        guard (200..<300).contains(response.status) else {
+            throw PrinterError.fromHTTP(status: response.status, message: Self.errorMessage(from: response.body))
+        }
+        return response
+    }
+
+    private static func encodedPath(_ path: String) -> String {
+        path.split(separator: "/").map {
+            String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))) ?? String($0)
+        }.joined(separator: "/")
+    }
+
+    /// `bytes 100-199/2000` → 100.
+    static func firstByte(fromContentRange value: String?) -> Int? {
+        guard let value, let dash = value.firstIndex(of: "-") else { return nil }
+        let start = value[..<dash].split(separator: " ").last
+        return start.flatMap { Int($0) }
     }
 
     /// `bytes 100-199/2000` → 2000.

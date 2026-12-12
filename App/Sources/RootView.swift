@@ -46,7 +46,12 @@ struct RootView: View {
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
         // The selected printer stays connected whichever tab shows, so notifications and the
         // Live Activity follow the print.
-        .task(id: PrinterStore.Target(library.selected)) { printer.connect(to: library.selected) }
+        .task(id: PrinterStore.Target(library.selected)) {
+            printer.connect(to: library.selected)
+            #if DEBUG
+            DoctorPreviewLaunch.apply(to: printer)
+            #endif
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()
