@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- Generated from docs/store/privacy-policy.md by tools/store/privacy_page.py: edit the Markdown. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thingforge privacy policy</title>
+<link rel="canonical" href="https://thingforge.app/privacy">
+<style>
+:root { color-scheme: light dark; --accent: #C2410C; }
+@media (prefers-color-scheme: dark) { :root { --accent: #FF6A2E; } }
+body { font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+       max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin-bottom: .25rem; }
+h2 { font-size: 1.25rem; margin-top: 2.25rem; }
+a { color: var(--accent); }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; display: block; overflow-x: auto; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .6rem; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+th { font-weight: 600; }
+.meta { color: color-mix(in srgb, currentColor 60%, transparent); margin-top: 0; }
+</style>
+</head>
+<body>
+<h1>Thingforge privacy policy</h1>
+<p class="meta"><strong>Effective:</strong> the day it's published · <strong>Applies to:</strong> Thingforge for iPhone and iPad</p>
+<h2>The short version</h2>
+<p>Thingforge collects nothing. There's no account, no analytics, no advertising and no tracking. Your models, scans, projects and printer details stay on your device, in your iCloud Drive if you put them there, and on your own printer. We, the people who make Thingforge, never receive any of it.</p>
+<p>Nothing you make leaves your device unless you send it somewhere yourself: to your printer, to Claude if you turn it on with your own key, or to iCloud Drive if your projects folder is there. Each of these talks straight to the place you chose.</p>
+<h2>What stays on your device</h2>
+<ul><li><strong>Models, scans, photos and projects.</strong> Thingforge reads and writes the projects folder you choose (or its own folder on your device). Object Capture, photogrammetry, measuring and slicing run on the device.</li><li><strong>Printers.</strong> The addresses and names of the printers you add, and any OctoPrint API keys, stay on the device; keys are kept in the iOS Keychain.</li><li><strong>On-device AI.</strong> Apple's on-device model and Thingforge's own model run on the device. Nothing you ask them is sent anywhere.</li><li><strong>Tips and settings.</strong> Which tips you've seen and your settings stay on the device.</li></ul>
+<h2>When Thingforge uses the network, and why</h2>
+<table><thead><tr><th>What</th><th>When</th><th>Goes to</th><th>What's sent</th></tr></thead><tbody><tr><td>Your printer</td><td>When you add a printer or open the Printer tab</td><td>Your own printer (Klipper/Moonraker or OctoPrint), on your network or the address you entered</td><td>What a printer app needs: status requests, the G-code you send, commands you give</td></tr><tr><td>Finding printers</td><td>When you search for printers</td><td>Your local network (Bonjour)</td><td>A standard local network query; iOS asks for your permission first</td></tr><tr><td>Claude (optional)</td><td>Only after you choose Claude in Settings › AI and add your own Anthropic API key</td><td>Anthropic's API, directly from your device</td><td>The request for the feature you use (for example the description and numbers of a part you're making) and your key. It's billed to your Anthropic account and covered by Anthropic's terms and privacy policy. Thingforge never sees your key or what you send</td></tr><tr><td>Thingforge's on-device model (optional)</td><td>Only when you choose to download it</td><td>GitHub, which hosts our release files</td><td>A normal file download; GitHub's privacy statement applies. After that the model runs offline</td></tr><tr><td>Links you share to Thingforge</td><td>When you share a link to a model file from another app</td><td>The website the link points to</td><td>A normal download of that file</td></tr><tr><td>iCloud Drive</td><td>If your projects folder is in iCloud Drive</td><td>Apple, through iOS</td><td>Handled by iOS and your iCloud account, as for any file in iCloud Drive</td></tr></tbody></table>
+<p>Thingforge has no servers that receive your data. These connections go from your device to the place in the table and nowhere else.</p>
+<h2>What we don't do</h2>
+<ul><li>No accounts or sign-in.</li><li>No analytics, crash reporting or telemetry sent to us or anyone else. (If you choose to share crash reports with developers in iOS Settings, Apple shares them with us under Apple's terms; they contain no content from the app.)</li><li>No advertising, no tracking across apps or websites, no data brokers, no selling or sharing of data.</li></ul>
+<h2>Children</h2>
+<p>Thingforge doesn't collect personal information from anyone, children included.</p>
+<h2>Demo mode</h2>
+<p>Settings has a demo mode with sample projects and a simulated printer, for trying the app without a printer. It's made on your device and sends nothing anywhere.</p>
+<h2>Changes</h2>
+<p>If this policy changes, the new version is posted here with a new effective date, and the app's release notes say so. Because we don't collect data, a change can't apply to anything we already hold: we hold nothing.</p>
+<h2>Contact</h2>
+<p>Questions: <a href="mailto:support@thingforge.app">support@thingforge.app</a>. Thingforge is open source; the code that does everything described here is at <a href="https://github.com/h3ckman/forge-ios">github.com/h3ckman/forge-ios</a>.</p>
+</body>
+</html>

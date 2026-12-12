@@ -7,3 +7,9 @@ import Testing
 @Test func promotionFrameRatesAllowed() {
     #expect(Bundle.main.object(forInfoDictionaryKey: "CADisableMinimumFrameDurationOnPhone") as? Bool == true)
 }
+
+/// Export compliance: the app uses only encryption exempt under Category 5 Part 2 (HTTPS
+/// through URLSession, Apple's hashing and the Keychain), so uploads skip the question.
+@Test func declaresOnlyExemptEncryption() {
+    #expect(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool == false)
+}

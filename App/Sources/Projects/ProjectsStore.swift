@@ -41,8 +41,22 @@ final class ProjectsStore {
     private var chosenName = ""
 
     init() {
-        location = bookmark.resolve().map(ProjectLocation.chosenFolder) ?? .onThisDevice
+        location = DemoMode.shared.isOn ? Self.samples : bookmark.resolve().map(ProjectLocation.chosenFolder) ?? .onThisDevice
         if case .chosenFolder(let url) = location { chosenName = url.lastPathComponent }
+    }
+
+    /// Demo mode's sample projects (`DemoContent`).
+    private static var samples: ProjectLocation { .onThisDevice(DemoContent.folder) }
+
+    var showsSamples: Bool { location == Self.samples }
+
+    /// Shows demo mode's sample projects instead of the person's folder, or goes back to it.
+    func showSamples(_ on: Bool) {
+        let target = on ? Self.samples : bookmark.resolve().map(ProjectLocation.chosenFolder) ?? .onThisDevice
+        guard target != location else { return }
+        switchTo(target)
+        if case .chosenFolder(let url) = target { chosenName = url.lastPathComponent }
+        Task { await refresh(force: true) }
     }
 
     var usesChosenFolder: Bool {
@@ -53,6 +67,7 @@ final class ProjectsStore {
     var locationName: String {
         switch location {
         case .chosenFolder: chosenName
+        case .onThisDevice where showsSamples: String(localized: "Sample projects (demo mode)")
         case .onThisDevice: String(localized: "On This Device › Thingforge")
         }
     }

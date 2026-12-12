@@ -16,6 +16,7 @@ enum PrinterConnectors {
         case .moonraker: String(localized: "Klipper (Moonraker)")
         case .octoPrint: String(localized: "OctoPrint")
         case .export: String(localized: "Export")
+        case .demo: String(localized: "Simulated (demo mode)")
         default: connector.rawValue
         }
     }
@@ -71,6 +72,8 @@ enum PrinterConnectors {
             return OctoPrintConnection(configuration: .init(endpoint: try PrinterEndpoint(address), apiKey: key))
         case .export:
             return ExportConnection(folder: ExportStaging.folder)
+        case .demo:
+            return DemoPrinter()
         default:
             throw PrinterError.unsupported(String(localized: "Thingforge can't talk to this kind of printer yet."))
         }

@@ -17,6 +17,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`reports/2026-12-11-first-device-test.md`](reports/2026-12-11-first-device-test.md) | The first run on an iPhone: Alex's notes and a frame-by-frame review of two screen recordings, by area |
 | [`app-size.md`](app-size.md) | The App Store download size: the budget, how CI measures it on every pull request, what keeps it small |
 | [`app-store-compliance.md`](app-store-compliance.md) | App Store and TestFlight rules for an AGPL app (D-38, D-43) |
+| [`store/`](store/README.md) | The App Store listing, privacy policy and label, age rating, App Review notes and demo mode, and how the screenshots are made |
 | [`roadmap.md`](roadmap.md) | This repo's next work; the cross-repo gates are in forge's roadmap |
 | [`plans/`](plans/README.md) | Plans for work spanning sessions; finished ones in `plans/done/` |
 | [`log/`](log/) | Session entries, one file per month, newest first |
