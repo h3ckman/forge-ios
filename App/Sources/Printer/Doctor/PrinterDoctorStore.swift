@@ -24,6 +24,9 @@ final class PrinterDoctorStore {
     private(set) var logs: [LogDocument] = []
     /// Each log's line levels, by file name, worked out once when the logs arrive.
     private(set) var levels: [String: [LogLevel]] = [:]
+    /// The connection the logs came from, for reading further back and for a link to the
+    /// whole file.
+    private(set) var reader: (any LogReading)?
 
     /// AI "deep analysis" over the findings (D-50's second layer, through D-51's providers).
     /// Nothing sets it yet: whether it's free or paid is undecided.
@@ -49,6 +52,7 @@ final class PrinterDoctorStore {
                 guard !Task.isCancelled else { return }
                 logs = result.logs
                 levels = result.levels
+                reader = connection as? any LogReading
                 diagnosis = result.diagnosis
                 phase = .ready
             } catch {
@@ -66,6 +70,7 @@ final class PrinterDoctorStore {
         diagnosis = nil
         logs = []
         levels = [:]
+        reader = nil
     }
 
     /// Show findings that already exist (previews, tests).
