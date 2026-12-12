@@ -1,48 +1,159 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 import ForgeUI
-import UIKit
 import GCodeKit
 import ProjectFormat
+import ProjectStore
 import ModelViewer
 
-/// One project: its models and G-code, by folder (iterations, slices, `stl/`, …).
+/// A project page (round 3, 2.4 and 7.2): the model big, **Slice**, its prints in words with
+/// **Print Again**, its captures, and *Show in Files*. Folder names show only in Files.
 struct ProjectDetailView: View {
-    let project: Project
+    let item: LibraryItem
     let store: ProjectsStore
+    @State private var details = LibraryDetails.shared
     @Environment(\.openWorkspace) private var openWorkspace
+    @Environment(\.openURL) private var openURL
     @State private var opening: URL?
     @State private var openError: String?
+    @State private var printing: ProjectFile?
+
+    init(item: LibraryItem, store: ProjectsStore) {
+        self.item = item
+        self.store = store
+    }
+
+    init(project: Project, store: ProjectsStore) {
+        self.init(item: .project(project), store: store)
+    }
+
+    private var projectDetails: ProjectDetails? { item.project.flatMap { details.details[$0.url] } }
+
+    /// Models the plate can open, captures' models first.
+    private var sliceable: [ProjectFile] {
+        item.files.filter { $0.kind == .model && MeshImport.supportedExtensions.contains($0.url.pathExtension.lowercased()) }
+    }
+
+    /// G-code, newest first.
+    private var prints: [ProjectFile] {
+        item.files.filter { $0.kind == .gcode }.sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }
+    }
 
     var body: some View {
         List {
-            ForEach(sections, id: \.folder) { section in
-                Section {
-                    ForEach(section.files) { file in
-                        if file.kind == .model, MeshImport.supportedExtensions.contains(file.url.pathExtension.lowercased()) {
-                            Button { open(file) } label: {
-                                FileRow(file: file, store: store, activity: opening == file.url
-                                        ? (file.isInCloudOnly ? "Downloading from iCloud…" : "Opening…") : nil)
-                            }
-                            .tint(.primary)
-                            .accessibilityHint("Opens it on a plate in the Workspace")
-                        } else {
-                            FileRow(file: file, store: store)
-                        }
+            Section {
+                LibraryThumbnail(file: item.coverFile, location: store.location(of: item.id), side: 600)
+                    .aspectRatio(4 / 3, contentMode: .fit)
+                    .frame(maxHeight: 420)
+                    .frame(maxWidth: .infinity)
+                    .listRowInsets(EdgeInsets())
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    Text(item.name).font(.title2.bold())
+                    if let line = fileLine { Text(line).font(.subheadline).foregroundStyle(.secondary) }
+                    if store.folders.count > 1, let folder = store.folder(containing: item.id) {
+                        Label("In \(folder.name) · \(folder.place)", systemImage: "folder")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                } header: {
-                    Text(section.folder.isEmpty ? "In the project folder" : section.folder)
-                        .lineLimit(1).truncationMode(.middle)
+                }
+                if !sliceable.isEmpty { sliceButton }
+            }
+
+            if !prints.isEmpty {
+                Section("Prints") {
+                    ForEach(prints) { file in
+                        PrintRecordRow(file: file, record: projectDetails?.prints[file.url], store: store) { printing = file }
+                    }
                 }
             }
+
+            if let captures = projectDetails?.captures, !captures.isEmpty {
+                Section("Captures") {
+                    ForEach(captures) { CaptureRow(capture: $0) }
+                }
+            }
+
+            if let url = FilesApp.url(showing: folderURL) {
+                Section {
+                    Button("Show in Files", systemImage: "folder") { openURL(url) }
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.horizontal, readableMargin, for: .scrollContent)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+        .navigationTitle(item.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { if let project = item.project { await details.load([project], in: store.location(of: project.url)) } }
+        .sheet(item: $printing) { file in
+            NavigationStack { PrintAgainView(file: file, location: store.location(of: file.url)) }
         }
         .alert("Couldn't open the model", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
             Button("OK") { openError = nil }
         } message: {
             Text(openError ?? "")
         }
-        .navigationTitle(project.name)
-        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @State private var width: CGFloat = 0
+
+    /// Keeps the page to a readable width on a wide iPad window.
+    private var readableMargin: CGFloat { max(0, (width - 760) / 2) }
+
+    private var folderURL: URL {
+        switch item {
+        case .project(let project): project.url
+        case .file(let file, _): file.url.deletingLastPathComponent()
+        }
+    }
+
+    /// "Twisted Vase.stl · 586 KB", or how many models when there are several.
+    private var fileLine: String? {
+        let models = item.files.filter { $0.kind == .model }
+        if models.count == 1, let model = models.first {
+            return [model.name, model.size.map { $0.formatted(.byteCount(style: .file)) }].compactMap(\.self).joined(separator: " · ")
+        }
+        if models.count > 1 { return String(localized: "\(models.count) models") }
+        if let file = item.files.first, item.files.count == 1 {
+            return [file.name, file.size.map { $0.formatted(.byteCount(style: .file)) }].compactMap(\.self).joined(separator: " · ")
+        }
+        return nil
+    }
+
+    @ViewBuilder private var sliceButton: some View {
+        Group {
+            if sliceable.count == 1, let file = sliceable.first {
+                Button { open(file) } label: { sliceLabel }
+            } else {
+                Menu {
+                    ForEach(sliceable) { file in
+                        Button(file.url.deletingPathExtension().lastPathComponent) { open(file) }
+                    }
+                } label: {
+                    sliceLabel
+                }
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .disabled(opening != nil)
+        .listRowInsets(EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.l, bottom: Tokens.Spacing.s, trailing: Tokens.Spacing.l))
+        .accessibilityHint("Opens it on a plate")
+    }
+
+    private var sliceLabel: some View {
+        Group {
+            if let opening {
+                Label {
+                    Text(sliceable.first { $0.url == opening }?.isInCloudOnly == true ? "Downloading from iCloud…" : "Opening…")
+                } icon: {
+                    ProgressView()
+                }
+            } else {
+                Label("Slice", systemImage: "square.3.layers.3d")
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func open(_ file: ProjectFile) {
@@ -51,122 +162,100 @@ struct ProjectDetailView: View {
         Task {
             defer { opening = nil }
             do {
-                openWorkspace.with(try await store.models(in: file), title: project.name,
+                openWorkspace.with(try await store.models(in: file), title: item.name,
                                   destination: SliceDestination(location: store.location(of: file.url), modelFile: file.url))
             } catch {
                 openError = error.localizedDescription
             }
         }
     }
+}
 
-    /// Files grouped by folder. Folders with G-code (iterations, slices: what gets reprinted)
-    /// come first, newest first; then the model folders, by name.
-    private var sections: [(folder: String, files: [ProjectFile])] {
-        var result: [(folder: String, files: [ProjectFile])] = []
-        for file in project.files {
-            if result.last?.folder == file.folder {
-                result[result.count - 1].files.append(file)
-            } else {
-                result.append((file.folder, [file]))
+/// One print in words: "3 h 12 m · 12 g · 0.20 mm", "Workshop · sliced 10 Dec", and Print Again.
+private struct PrintRecordRow: View {
+    let file: ProjectFile
+    let record: ProjectDetails.Print?
+    let store: ProjectsStore
+    let printAgain: () -> Void
+    @State private var metadata: GCodeDocument.Metadata?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Tokens.Spacing.m) {
+                text
+                Spacer(minLength: 0)
+                button
+            }
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                text
+                button
             }
         }
-        func hasGCode(_ s: (folder: String, files: [ProjectFile])) -> Bool { s.files.contains { $0.kind == .gcode } }
-        func newest(_ s: (folder: String, files: [ProjectFile])) -> Date { s.files.compactMap(\.modified).max() ?? .distantPast }
-        return result.sorted { a, b in
-            if hasGCode(a) != hasGCode(b) { return hasGCode(a) }
-            guard hasGCode(a) else {
-                return a.folder.localizedStandardCompare(b.folder) == .orderedAscending
-            }
-            let (da, db) = (newest(a), newest(b))
-            if abs(da.timeIntervalSince(db)) > 60 { return da > db }
-            return a.folder.localizedStandardCompare(b.folder) == .orderedDescending  // v3b before v1
+        .task(id: file.url) { metadata = await store.metadata(for: file) }
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+            Text(headline).monospacedDigit()
+            Text(subline).font(.caption).foregroundStyle(.secondary)
         }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var button: some View {
+        Button("Print Again", systemImage: "arrow.clockwise", action: printAgain)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize()
+    }
+
+    private var headline: String {
+        var parts: [String] = []
+        if let duration = record?.duration ?? metadata?.estimatedDuration {
+            parts.append(duration.formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 2)))
+        }
+        if let grams = record?.grams ?? metadata?.filamentGrams {
+            parts.append(grams.formatted(.number.precision(.fractionLength(grams < 10 ? 1 : 0))) + " g")
+        }
+        if let layer = metadata?.layerHeight {
+            parts.append(layer.formatted(.number.precision(.fractionLength(2))) + " mm")
+        }
+        return parts.isEmpty ? file.name : parts.joined(separator: " · ")
+    }
+
+    private var subline: String {
+        var parts: [String] = []
+        if let printer = record?.printer { parts.append(printer) }
+        if let date = record?.created ?? file.modified {
+            parts.append(String(localized: "sliced \(date.formatted(.dateTime.day().month()))"))
+        }
+        if file.isInCloudOnly { parts.append(String(localized: "In iCloud")) }
+        return parts.joined(separator: " · ")
     }
 }
 
-/// A model or G-code file. G-code shows the slicer's estimates and preview, read lazily.
-struct FileRow: View {
-    let file: ProjectFile
-    let store: ProjectsStore
-    /// What's happening to the file (opening, downloading), shown with a spinner.
-    var activity: LocalizedStringKey?
-    @State private var metadata: GCodeDocument.Metadata?
-    @State private var loaded = false
-    @State private var inCloudOnly = false
-    @State private var downloading = false
+private struct CaptureRow: View {
+    let capture: ProjectDetails.Capture
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.m) {
-            preview
-                .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
-                .background(.quaternary, in: .rect(cornerRadius: Tokens.Radius.m))
-                .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+        Label {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                Text(file.name).lineLimit(2).truncationMode(.middle)
-                Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
-                if let activity = activity ?? (downloading ? "Downloading from iCloud…" : nil) {
-                    Label { Text(activity) } icon: { ProgressView().controlSize(.small) }
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Text(capture.description.isEmpty ? String(localized: "Capture") : capture.description).lineLimit(2)
+                Text(summary).font(.caption).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
-            if inCloudOnly && file.kind == .gcode && !downloading {
-                // Only on request: reading an iCloud placeholder downloads the whole file.
-                Button("Download", systemImage: "icloud.and.arrow.down") {
-                    Task {
-                        downloading = true
-                        metadata = await store.metadata(for: file, download: true)
-                        inCloudOnly = metadata == nil && !store.isOnDevice(file)
-                        downloading = false
-                    }
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-            }
+        } icon: {
+            Image(systemName: "camera.viewfinder")
         }
-        .task(id: file.url) {
-            guard !loaded else { return }
-            inCloudOnly = file.isInCloudOnly
-            if file.kind == .gcode { metadata = await store.metadata(for: file) }
-            loaded = true
-        }
+        .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private var preview: some View {
-        if let thumbnail = metadata?.largestThumbnail, thumbnail.format != .qoi,
-           let image = UIImage(data: thumbnail.data) {
-            Image(uiImage: image).resizable().scaledToFit()
-        } else {
-            Image(systemName: file.kind == .gcode ? "doc.text" : "cube.transparent")
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var detail: String {
+    private var summary: String {
         var parts: [String] = []
-        if file.kind == .gcode {
-            if let metadata {
-                if let duration = metadata.estimatedDuration {
-                    parts.append(duration.formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 2)))
-                }
-                if let grams = metadata.filamentGrams {
-                    parts.append(grams.formatted(.number.precision(.fractionLength(grams < 10 ? 1 : 0))) + " g")
-                } else if let millimeters = metadata.filamentMillimeters {
-                    parts.append((millimeters / 1000).formatted(.number.precision(.fractionLength(1))) + " m")
-                }
-                if let layer = metadata.layerHeight {
-                    parts.append(layer.formatted(.number.precision(.fractionLength(2))) + " mm")
-                }
-            } else if inCloudOnly {
-                parts.append("In iCloud")
-            } else if !loaded {
-                parts.append("G-code")
-            }
-        } else {
-            parts.append(file.url.pathExtension.uppercased())
-            if inCloudOnly { parts.append("In iCloud") }
+        parts.append(capture.photos == 1 ? String(localized: "1 photo") : String(localized: "\(capture.photos) photos"))
+        if capture.dimensions > 0 {
+            parts.append(capture.dimensions == 1 ? String(localized: "1 measurement") : String(localized: "\(capture.dimensions) measurements"))
         }
-        if let size = file.size { parts.append(size.formatted(.byteCount(style: .file))) }
+        parts.append(capture.created.formatted(.dateTime.day().month()))
         return parts.joined(separator: " · ")
     }
 }
