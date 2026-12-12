@@ -295,7 +295,7 @@ struct CatalogTests {
         #expect(home.sections.map(\.source) == [.featured, .featured, .originals, .saved])
         let categories = await catalog.categories()
         #expect(categories.first { $0.category.id == "calibration" }?.sources == [.originals])
-        #expect(categories.first { $0.category.id == "learning" }?.sources == [.featured])
+        #expect(categories.first { $0.category.id == "learning" }?.sources.first == .featured)  // Originals may share it
         let wheel = try await catalog.item(.init(source: .featured, key: "nasa-mars-2020-wheel"))
         #expect(wheel.title == "Mars 2020 rover wheel")
     }
