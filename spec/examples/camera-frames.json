@@ -1,0 +1,35 @@
+{
+  "depthUnit" : 0.0001,
+  "format" : 1,
+  "frames" : [
+    {
+      "cameraTransform" : [
+        1, 0, 0, 0,
+        0, 0.9122, -0.4097, 0,
+        0, 0.4097, 0.9122, 0,
+        0, 0.2, 0.35, 1
+      ],
+      "confidence" : "frames/000000-confidence.png",
+      "depth" : "frames/000000-depth.png",
+      "image" : "frames/000000.heic",
+      "imageSize" : [ 1920, 1440 ],
+      "intrinsics" : [ 1340.5, 0, 0, 0, 1340.5, 0, 958.2, 721.6, 1 ],
+      "timestamp" : 0
+    },
+    {
+      "cameraTransform" : [
+        0.9998, 0, -0.0175, 0,
+        -0.0072, 0.9122, -0.4096, 0,
+        0.0160, 0.4097, 0.9120, 0,
+        0.0061, 0.2003, 0.3499, 1
+      ],
+      "confidence" : "frames/000001-confidence.png",
+      "depth" : "frames/000001-depth.png",
+      "image" : "frames/000001.heic",
+      "imageSize" : [ 1920, 1440 ],
+      "intrinsics" : [ 1340.5, 0, 0, 0, 1340.5, 0, 958.2, 721.6, 1 ],
+      "timestamp" : 0.1
+    }
+  ],
+  "source" : "arkit"
+}
