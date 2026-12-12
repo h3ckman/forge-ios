@@ -28,10 +28,23 @@ STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Ma
 
 Imported, not exported: Forge doesn't own these formats, so a declaration from the system or another app wins. Binary G-code (`.bgcode`) is left out until GCodeKit reads it.
 
-## The share extension and the projects folder (D-12)
-The extension can't reach the projects folder: its security-scoped bookmark belongs to the app. So the share is a hand-off through the app group (`group.app.thingforge`, `FORGE_APP_GROUP` in `Config/Base.xcconfig`):
+## Where projects are: the Library's folders (D-12 rev 6)
+_Built in [forge-ios#139](https://github.com/h3ckman/forge-ios/issues/139), 2026-12-12._
+
+The Library reads **several folders** and saves into **one**:
+- **The app's own folder**, *On My iPhone › Thingforge* (the app's Documents), is always there and is where new projects save on a fresh install: nothing leaves the device until the person chooses.
+- **Added folders** come from the folder picker and are kept as security-scoped bookmarks in a list (`LibraryFolderList` in `ProjectStore`, `UserDefaults` keys `library.folders` and `library.saveLocation`). Each keeps its last known path and name, so a folder that was deleted or whose access ended stays listed as unreachable (`LibraryFolder.isReachable`), is skipped when reading, and is named in the Library's note until it's added again or removed. Removing a folder only stops showing it; its files are untouched (D-12).
+- **The save location** is exactly one of them. While an added save location can't be reached, saving falls back to the app's own folder; the choice comes back with the folder.
+- **Migration:** the single bookmark from before (`projects.folderBookmark`) becomes an added folder that is the save location, once.
+
+`ProjectsStore` (app) reads every reachable folder side by side with the same scanner, keeps each folder's group (`libraries`) and shows them merged (`state`); `folder(of:)` says which folder a project is in and `location(of:)` opens the right security scope for reading a file or slicing into a project. Every writer (Create's save, Make a model, the share sheet, Discover's *Add to Library*) saves into `ProjectsStore.shared.saveLocation` through `ProjectWriter`, which announces each new project (`ProjectWriter.didCreateProject`).
+
+**Saving, said once.** After the first project ever saved into the app's own folder, `.firstSaveNote()` (on the root view) shows *Saved on this iPhone. Keep projects in iCloud Drive instead, to see them on your other devices?* once, answered either way. *Use iCloud Drive* makes the app's own *iCloud Drive › Thingforge* the save location when the iCloud container is on (`url(forUbiquityContainerIdentifier:)`); until Alex's developer account turns it on, it opens the folder picker so the person picks a folder in iCloud Drive. If the first save went to a folder the person had already chosen, the note never shows. `SaveToRow` (*Save to: Thingforge ▾*) shows and changes the save location wherever a saver wants it. Existing projects never move (D-12).
+
+## The share extension and the save location (D-12)
+The extension can't reach the Library's folders: their security-scoped bookmarks belong to the app. So the share is a hand-off through the app group (`group.app.thingforge`, `FORGE_APP_GROUP` in `Config/Base.xcconfig`):
 1. The extension copies the shared files, or downloads linked files straight to disk, into `Inbox/pending-<uuid>/files/`, then writes `request.json` (`ShareRequest`: files, link, title, target project) last.
-2. The person picks *New project* (named after the shared item) or one of their projects; the app keeps that list in `Inbox/projects.json` each time it scans the folder (`SharedImports.publish`).
+2. The person picks *New project* (named after the shared item) or one of their projects; the app keeps that list in `Inbox/projects.json` each time it reads the save location (`SharedImports.publish`), which is where the request is filed.
 3. When Forge is next active it files every waiting request (`ShareInbox.file`): a new project through `ProjectWriter`, or the files added to the chosen project under free names (`hook 2.stl`), with one coordinated write each. `forge.json` gains `sources` (file, link, title, date: `ImportedSource`), so attribution travels with the project (D-33, D-42). An existing `forge.json` Forge can't read is left untouched; a project that's gone becomes a new one; paths can't leave the folder.
 4. The shared originals are only read. Nothing is moved, renamed or replaced.
 

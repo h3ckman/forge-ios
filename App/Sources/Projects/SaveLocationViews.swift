@@ -18,8 +18,8 @@ struct FirstSaveNote: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
-                HStack { buttons }
-                VStack(alignment: .leading) { buttons }
+                HStack { buttons.fixedSize() }
+                VStack(alignment: .leading) { buttons.frame(maxWidth: .infinity) }
             }
         }
         .padding()
@@ -31,7 +31,7 @@ struct FirstSaveNote: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        Button("Use iCloud Drive", systemImage: "icloud", action: useICloud)
+        Button("Use iCloud Drive", action: useICloud)
             .buttonStyle(.glassProminent)
             .disabled(switching)
         Button("Keep on This Device") { store.dismissFirstSaveNote() }
