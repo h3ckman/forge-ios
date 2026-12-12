@@ -38,8 +38,8 @@ import ProjectFormat
     @Test func everyTipTheScreensShowExists() {
         let content = GuideContent.bundled()
         let shown = ["tour.start", "tour.projects", "tour.printer",
-                     "printer.health", "create.modes", "create.aiControl", "workspace.gestures", "workspace.firstSlice"]
-            + CaptureMode.allCases.map { "create.mode.\($0.rawValue)" }
+                     "printer.health", "workspace.gestures", "workspace.firstSlice"]
+            + CaptureGoal.allCases.map(\.guideTip)
         for id in shown { #expect(content.entries[id]?.kind == .tip, "no tip \(id)") }
         #expect(content.entries[ForgeGuides.welcomeID]?.kind == .walkthrough)
     }

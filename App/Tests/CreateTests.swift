@@ -85,27 +85,81 @@ struct CreateTests {
         #expect(library.projects.map(\.name) == [project.lastPathComponent])
     }
 
-    @Test func theAIControlFollowsTheModeAndTheTier() {
+    /// One AI level per capture, whatever the goal, capped by the tier.
+    @Test func theAILevelIsPerCaptureAndFollowsTheTier() {
         let none = CaptureSession(tier: .none)
-        #expect(none.mode == .hybrid)
-        none.mode = .describe
+        #expect(none.goal == .part)
         #expect(none.aiAssistance == .off)
         none.aiAssistance = .lead
         #expect(none.aiAssistance == .off)
 
         let onDevice = CaptureSession(tier: .onDevice)
-        #expect(onDevice.aiAssistance == .help)          // Hybrid's default
-        onDevice.mode = .measure
-        #expect(onDevice.aiAssistance == .off)           // Measure's default
-        onDevice.aiAssistance = .help
-        onDevice.mode = .describe
+        #expect(onDevice.aiAssistance == .help)          // the default
+        onDevice.aiAssistance = .lead
         #expect(onDevice.aiAssistance == .help)          // Lead, capped
-        onDevice.mode = .measure
-        #expect(onDevice.aiAssistance == .help)          // the choice stays with its mode
+        onDevice.aiAssistance = .off
+        onDevice.goal = .scan
+        #expect(onDevice.aiAssistance == .off)           // the choice stays with the capture
 
         let cloud = CaptureSession(tier: .cloud)
-        cloud.mode = .describe
+        cloud.aiAssistance = .lead
+        cloud.goal = .scan
         #expect(cloud.aiAssistance == .lead)
+    }
+
+    /// A capture saved with one of the old modes opens with its goal and AI level.
+    @Test func aSavedCaptureOpensWithItsGoal() {
+        let session = CaptureSession(record: CaptureRecord(goal: .scan, aiAssistance: .off), tier: .cloud)
+        #expect(session.goal == .scan)
+        #expect(session.aiAssistance == .off)
+    }
+
+    /// Undo while measuring takes back the last camera measurement, and only that.
+    @Test func undoTakesBackTheLastMeasurement() {
+        let session = CaptureSession()
+        session.addTyped(25, label: "Rail")
+        session.pendingMeasurement = .init(valueMM: 42, toleranceMM: 6)
+        session.commitPending(label: "Width")
+        #expect(session.record.dimensions.count == 2)
+        session.undoLastMeasurement()
+        #expect(session.record.dimensions.map(\.label) == ["Rail"])
+        session.undoLastMeasurement()
+        #expect(session.record.dimensions.count == 1)
+    }
+
+    /// Suggested values wait for keep or clear; clearing removes the value, keeping leaves it.
+    @Test func suggestedValuesAreKeptOrCleared() throws {
+        let session = CaptureSession()
+        let kept = DimensionReading(valueMM: 18, source: .aiInferred, aiProvider: "Apple on device")
+        let cleared = DimensionReading(valueMM: 3.2, source: .aiInferred, aiProvider: "Apple on device")
+        session.add(kept, label: "Hook depth")
+        session.add(cleared, label: "Wall thickness")
+        session.markForReview([kept.id, cleared.id])
+        let depth = try #require(session.record.dimensions.first)
+        #expect(session.readingToReview(in: depth.id)?.id == kept.id)
+        session.keepAIValue(kept.id)
+        #expect(session.readingToReview(in: depth.id) == nil)
+        #expect(session.record.dimensions.first?.best?.valueMM == 18)
+        let wall = try #require(session.record.dimensions.last)
+        session.clearAIValue(cleared.id, from: wall.id)
+        #expect(session.record.dimensions.map(\.label) == ["Hook depth"])
+        #expect(session.aiValuesToReview.isEmpty)
+    }
+
+    /// The typing page shows until the camera has been used; then Create opens as last left.
+    @Test func createOpensToTheTypingPageUntilTheCameraIsUsed() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.string(forKey: CreatePage.defaultsKey)
+        defer { defaults.set(saved, forKey: CreatePage.defaultsKey) }
+        defaults.removeObject(forKey: CreatePage.defaultsKey)
+        #expect(CreatePage.lastShown == .typing)
+        defaults.set(CreatePage.camera.rawValue, forKey: CreatePage.defaultsKey)
+        #expect(CreatePage.lastShown == .camera)
+    }
+
+    @Test func thePanelIsTitledWithTheDescription() {
+        #expect(PanelTitle.text(for: "  wall holder for this tape measure ") == "wall holder for this tape measure")
+        #expect(PanelTitle.text(for: " ") == String(localized: "New Part"))
     }
 
     @Test func aiReadingsSayAI() {
@@ -114,13 +168,19 @@ struct CreateTests {
         #expect(ReadingText.full(DimensionReading(valueMM: 6, source: .aiInferred), locale: posix) == "6.0 mm, AI-inferred")
     }
 
-    @Test func theModeIsSavedWithTheCapture() async throws {
+    @Test func theGoalAndAILevelAreSavedWithTheCapture() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("create-\(UUID().uuidString)")
         let session = CaptureSession.sample()
-        session.mode = .measure
+        session.tier = .onDevice
+        session.goal = .scan
+        session.aiAssistance = .off
         let project = try await session.save(to: .onThisDevice(root))
-        let record = try JSONDecoder.forge.decode(CaptureRecord.self, from: Data(contentsOf: project.appendingPathComponent("captures/2026-12-10T1532/capture.json")))
-        #expect(record.mode == .measure)
+        let file = project.appendingPathComponent("captures/2026-12-10T1532/capture.json")
+        let record = try JSONDecoder.forge.decode(CaptureRecord.self, from: Data(contentsOf: file))
+        #expect(record.goal == .scan)
         #expect(record.aiAssistance == .off)
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
+        #expect(json?["goal"] as? String == "scan")
+        #expect(json?["mode"] == nil)
     }
 }

@@ -124,6 +124,13 @@
         }
       }
     },
+    "goal": {
+      "enum": [
+        "part",
+        "scan"
+      ],
+      "description": "What the capture was for (forge D-45 update, 2026-12-12): a part made to fit, or a copy of an object's shape."
+    },
     "mode": {
       "enum": [
         "measure",
@@ -132,7 +139,7 @@
         "hybrid",
         "custom"
       ],
-      "description": "The Create mode the capture was saved in (forge D-45)."
+      "description": "Captures saved before the goals: the Create mode. Read as its goal (scan is scan; measure, describe, hybrid and custom are part) and never written."
     },
     "aiAssistance": {
       "enum": [
@@ -140,7 +147,7 @@
         "help",
         "lead"
       ],
-      "description": "How much AI the person allowed in that mode."
+      "description": "How much AI the person allowed in this capture."
     },
     "model": {
       "type": "object",
