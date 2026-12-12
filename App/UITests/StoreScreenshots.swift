@@ -14,15 +14,16 @@ final class StoreScreenshots: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testLight() throws { try capture(.light) }
-    func testDark() throws { try capture(.dark) }
-
-    private func capture(_ appearance: XCUIDevice.Appearance) throws {
-        XCUIDevice.shared.appearance = appearance
+    /// One appearance per run: `tools/store/screenshots.sh` sets the simulator's appearance
+    /// and names it in `SCREENSHOT_APPEARANCE` (xcodebuild's `TEST_RUNNER_` prefix passes it
+    /// on). Switching it from inside the test doesn't reach the app reliably.
+    func testScreens() throws {
+        let appearance = ProcessInfo.processInfo.environment["SCREENSHOT_APPEARANCE"] ?? "light"
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         app = XCUIApplication()
         app.launchArguments += ["-demo.enabled", "YES"]
         app.launch()
-        let suffix = "\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")-\(appearance == .dark ? "dark" : "light")"
+        let suffix = "\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")-\(appearance)"
 
         // The sample project with its slice, then its model on the plate, sliced on the device.
         openTab("Projects")
@@ -93,7 +94,15 @@ final class StoreScreenshots: XCTestCase {
     }
 
     private func snap(_ name: String, _ suffix: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        // A landscape screenshot comes as portrait pixels with a rotation flag; App Store
+        // Connect wants the pixels upright (2752 × 2064 on the 13-inch iPad).
+        let image = XCUIScreen.main.screenshot().image
+        let upright = UIGraphicsImageRenderer(size: image.size, format: {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = image.scale
+            return format
+        }()).image { _ in image.draw(at: .zero) }
+        let attachment = XCTAttachment(data: upright.pngData() ?? Data(), uniformTypeIdentifier: "public.png")
         attachment.name = "\(name)-\(suffix)"
         attachment.lifetime = .keepAlways
         add(attachment)

@@ -45,18 +45,20 @@ for device in $DEVICES; do
   xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 
-  result=$WORK/$device.xcresult
   echo "== $device: $type_name ($udid)"
-  xcodebuild test -project Forge.xcodeproj -scheme Screenshots -destination "id=$udid" ARCHS=arm64 \
-    -derivedDataPath "${TMPDIR:-/tmp}/thingforge-screenshots-dd" -resultBundlePath "$result" -parallel-testing-enabled NO -quiet || {
-      echo "The screenshot run failed on $device; the result bundle is $result" >&2
-      trap - EXIT; exit 1; }
-
   rm -rf "$OUT/$device"
   mkdir -p "$OUT/$device"
-  xcrun xcresulttool export attachments --path "$result" --output-path "$WORK/$device-attachments"
-  # The manifest maps exported files to the names the test gave them.
-  python3 - "$WORK/$device-attachments" "$OUT/$device" <<'PY'
+  for appearance in light dark; do
+    xcrun simctl ui "$udid" appearance "$appearance"
+    result=$WORK/$device-$appearance.xcresult
+    TEST_RUNNER_SCREENSHOT_APPEARANCE=$appearance \
+    xcodebuild test -project Forge.xcodeproj -scheme Screenshots -destination "id=$udid" ARCHS=arm64 \
+      -derivedDataPath "${TMPDIR:-/tmp}/thingforge-screenshots-dd" -resultBundlePath "$result" -parallel-testing-enabled NO -quiet || {
+        echo "The screenshot run failed on $device ($appearance); the result bundle is $result" >&2
+        trap - EXIT; exit 1; }
+    xcrun xcresulttool export attachments --path "$result" --output-path "$WORK/$device-$appearance" >/dev/null
+    # The manifest maps exported files to the names the test gave them.
+    python3 - "$WORK/$device-$appearance" "$OUT/$device" <<'PY'
 import json, pathlib, re, shutil, sys
 source, target = map(pathlib.Path, sys.argv[1:])
 count = 0
@@ -69,6 +71,7 @@ for test in json.loads((source / "manifest.json").read_text()):
             count += 1
 print(f"{count} screenshots in {target}")
 PY
+  done
   xcrun simctl shutdown "$udid" || true
   xcrun simctl delete "$udid"
   trap 'rm -rf "$WORK"' EXIT
