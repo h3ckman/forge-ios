@@ -155,6 +155,7 @@ enum TV {
             var name: String?
             var first_name: String?
             var public_url: String?
+            var thumbnail: String?
         }
         struct DefaultImage: Decodable {
             struct Size: Decodable {
@@ -176,12 +177,16 @@ enum TV {
         var like_count: Int?
         var download_count: Int?
         var make_count: Int?
+        var view_count: Int?
+        var comment_count: Int?
+        var remix_count: Int?
         var license: String?
         var allows_derivatives: Bool?
         var is_derivative: Bool?
         var is_nsfw: Bool?
         var description: String?
         var added: String?
+        var modified: String?
         var tags: [LooseTag]?
         var categories: [LooseTag]?
 
@@ -189,6 +194,7 @@ enum TV {
             var flags: Set<CatalogItem.Flag> = []
             if is_nsfw == true { flags.insert(.adult) }
             if is_derivative == true { flags.insert(.remix) }
+            if SiteRequest.isPresupported(title: name, tags: (tags ?? []).map(\.name)) { flags.insert(.presupported) }
             var licence = license.map { CatalogLicense.normalized($0) } ?? .unknown
             if let allows_derivatives { licence.derivatives = allows_derivatives }
             let large = default_image?.sizes?.first { $0.type == "display" && $0.size == "large" }?.url ?? default_image?.url ?? preview_image
@@ -196,12 +202,13 @@ enum TV {
             let image = (SiteRequest.url(large) ?? SiteRequest.url(small)).map { CatalogImage(url: $0, thumbnail: SiteRequest.url(small)) }
             return CatalogItem(
                 id: .init(source: ThingiverseProvider.id, key: id.value), title: name,
-                summary: description, creator: creator.flatMap { c in (c.name ?? c.first_name).map { CatalogCreator(name: $0, url: SiteRequest.url(c.public_url)) } },
+                summary: description, creator: creator.flatMap { c in (c.name ?? c.first_name).map { CatalogCreator(name: $0, url: SiteRequest.url(c.public_url), image: SiteRequest.url(c.thumbnail)) } },
                 license: licence, images: image.map { [$0] } ?? [], pageURL: SiteRequest.url(public_url),
                 tags: (tags ?? []).map(\.name).filter { !$0.isEmpty },
                 categories: SiteCategories.ids(for: (categories ?? []).map(\.name)),
-                published: SiteRequest.date(added),
-                metrics: CatalogMetrics(likes: like_count, downloads: download_count, makes: make_count),
+                published: SiteRequest.date(added), modified: SiteRequest.date(modified),
+                metrics: CatalogMetrics(likes: like_count, downloads: download_count, makes: make_count,
+                                        views: view_count, comments: comment_count, remixes: remix_count),
                 flags: flags
             )
         }
