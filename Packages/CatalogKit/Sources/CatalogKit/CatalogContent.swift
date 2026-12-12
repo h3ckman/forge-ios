@@ -32,17 +32,21 @@ public struct CatalogContent: Sendable, Hashable {
         return try CatalogContent(featured: read("featured"), originals: read("originals"), categories: read("categories"))
     }
 
+    /// The format of forge's `featured.json` and `originals.json` this reads: their items are
+    /// shared catalogue items (forge `spec/catalog-item.schema.json`).
+    public static let listFormat = 2
+
     public init(featured: Data, originals: Data, categories: Data) throws {
         let decoder = JSONDecoder()
         let f = try decoder.decode(FeaturedFile.self, from: featured)
         let o = try decoder.decode(OriginalsFile.self, from: originals)
         let c = try decoder.decode(CategoriesFile.self, from: categories)
-        guard f.format == 1 else { throw ContentError.unsupportedFormat("featured") }
-        guard o.format == 1 else { throw ContentError.unsupportedFormat("originals") }
+        guard f.format == Self.listFormat else { throw ContentError.unsupportedFormat("featured") }
+        guard o.format == Self.listFormat else { throw ContentError.unsupportedFormat("originals") }
         guard c.format == 1 else { throw ContentError.unsupportedFormat("categories") }
 
-        let items = f.items.map { $0.item(source: .featured) }
-        let byKey = Dictionary(uniqueKeysWithValues: items.map { ($0.id.key, $0) })
+        let items = f.items
+        let byKey = Dictionary(items.map { ($0.id.key, $0) }, uniquingKeysWith: { first, _ in first })
         func lookup(_ key: String) throws -> CatalogItem {
             guard let item = byKey[key] else { throw ContentError.unknownItem(key) }
             return item
@@ -57,7 +61,7 @@ public struct CatalogContent: Sendable, Hashable {
             },
             sectionItems: Dictionary(uniqueKeysWithValues: f.sections.map { ("featured.\($0.id)", $0.items) })
         )
-        self.originals = o.items.map { $0.item(source: .originals) }
+        self.originals = o.items
         self.categories = c.categories
     }
 }
@@ -76,76 +80,21 @@ public struct FeaturedList: Sendable, Hashable {
 
 private struct FeaturedFile: Decodable {
     struct Story: Decodable { var id: String; var kicker: String?; var title: String; var body: String; var item: String }
+    /// Stories and sections name items by their key in this list.
     struct Section: Decodable { var id: String; var title: String; var subtitle: String?; var items: [String] }
     var format: Int
     var updated: String
     var stories: [Story]
     var sections: [Section]
-    var items: [ItemEntry]
+    var items: [CatalogItem]
 }
 
 private struct OriginalsFile: Decodable {
     var format: Int
-    var items: [ItemEntry]
+    var items: [CatalogItem]
 }
 
 private struct CategoriesFile: Decodable {
     var format: Int
     var categories: [CatalogCategory]
-}
-
-/// One item as forge's catalogue files write it.
-private struct ItemEntry: Decodable {
-    struct License: Decodable { var id: String; var name: String; var url: URL?; var terms: String? }
-    struct File: Decodable { var name: String; var url: URL; var format: String?; var bytes: Int?; var units: LengthUnit?; var dimensions: [Double]? }
-
-    var id: String
-    var title: String
-    var summary: String?
-    var creator: CatalogCreator?
-    var license: License
-    var page: URL?
-    var images: [URL]?
-    var files: [File]?
-    var links: [CatalogLink]?
-    var dimensions: [Double]?
-    var tags: [String]?
-    var categories: [String]?
-    var notes: [String]?
-    var tested: Bool?
-    var added: String?
-    // Originals
-    var shape: ShapeRecipe.Kind?
-    var parameters: [ShapeRecipe.Parameter]?
-    var rules: [ShapeRecipe.Rule]?
-
-    func item(source: CatalogSourceID) -> CatalogItem {
-        let recipe = shape.map { ShapeRecipe(kind: $0, parameters: parameters ?? [], rules: rules ?? []) }
-        return CatalogItem(
-            id: .init(source: source, key: id),
-            title: title,
-            summary: summary,
-            creator: creator,
-            license: CatalogLicense(id: license.id, name: license.name, url: license.url, terms: license.terms),
-            images: (images ?? []).map { CatalogImage(url: $0) },
-            files: (files ?? []).map { CatalogFile(name: $0.name, url: $0.url, format: $0.format, bytes: $0.bytes, units: $0.units ?? .millimeters, dimensions: Dimensions($0.dimensions)) },
-            links: links ?? [],
-            pageURL: page,
-            dimensions: Dimensions(dimensions) ?? recipe.map { $0.dimensions($0.defaults) },
-            tags: tags ?? [],
-            categories: categories ?? [],
-            notes: notes ?? [],
-            testPrinted: tested ?? false,
-            published: added.flatMap(Self.day),
-            shape: recipe
-        )
-    }
-
-    static func day(_ text: String) -> Date? {
-        let parts = text.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-    }
 }

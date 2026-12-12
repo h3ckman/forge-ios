@@ -4,8 +4,9 @@ import Foundation
 /// A model's licence, normalized so every source answers the same questions: may I sell
 /// prints, may I remix it, whom do I credit (forge D-23, D-33).
 public struct CatalogLicense: Hashable, Codable, Sendable {
-    /// An SPDX identifier where one exists (`CC-BY-4.0`, `CC0-1.0`), `public-domain` for works
-    /// without copyright, or `unknown`.
+    /// An SPDX identifier where one exists (`CC-BY-4.0`, `CC0-1.0`), `LicenseRef-<name>` for a
+    /// site's own licence (`LicenseRef-MyMiniFactory`), `public-domain` for works without
+    /// copyright, or `unknown`.
     public var id: String
     /// The name to show, as the source gives it.
     public var name: String
@@ -33,18 +34,21 @@ public struct CatalogLicense: Hashable, Codable, Sendable {
 
     public var isPublicDomain: Bool { id == "public-domain" || id.uppercased() == "CC0-1.0" || id.uppercased() == "CC-PDDC" }
     public var isKnown: Bool { id != "unknown" }
+    /// A site's own licence: its id names the site, not the permissions, so only `commercial`
+    /// and `derivatives` grant anything.
+    public var isSiteLicence: Bool { id.hasPrefix("LicenseRef-") }
 
     /// Prints may be sold. Unknown licences say no: ask the creator.
     public var allowsCommercialUse: Bool {
         if let commercial { return commercial }
-        guard isKnown else { return false }
+        guard isKnown, !isSiteLicence else { return false }
         return !(isCreativeCommons && parts.contains("NC")) && !id.uppercased().contains("NONCOMMERCIAL")
     }
 
     /// Remixes are allowed: opening it in Design, scaling it into something new (D-33).
     public var allowsDerivatives: Bool {
         if let derivatives { return derivatives }
-        guard isKnown else { return false }
+        guard isKnown, !isSiteLicence else { return false }
         return !(isCreativeCommons && parts.contains("ND"))
     }
 
@@ -53,9 +57,10 @@ public struct CatalogLicense: Hashable, Codable, Sendable {
 
     /// Reads the licence strings sites use ("Creative Commons - Attribution - Non-Commercial",
     /// "cc-by-nc-sa", "Public Domain") into SPDX ids. Anything it can't read is `unknown`,
-    /// keeping the site's text as the name.
+    /// keeping the site's text as the name. An id that is already a `LicenseRef-` stays as it is.
     public static func normalized(_ text: String, url: URL? = nil) -> CatalogLicense {
         let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.hasPrefix("LicenseRef-"), !raw.contains(where: \.isWhitespace) { return CatalogLicense(id: raw, name: raw, url: url) }
         let lower = raw.lowercased()
         let words = Set(lower.split { !$0.isLetter && !$0.isNumber }.map(String.init))
         let version = lower.range(of: #"\d\.\d"#, options: .regularExpression).map { String(lower[$0]) }

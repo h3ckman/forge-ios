@@ -115,7 +115,7 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Session C (Create) lands; E0 runs alongside | see `navigation-build.md` | in progress |
-| 2 | E0: the engine split and the fake engine (synthetic frames until recording is agreed) | to open | in progress |
+| 2 | E0: the engine split, the fake engine, and a debug recorder Alex runs on his iPhone | to open | in progress |
 | 3 | E-AR, E-Photo, E-Control, E-Review in parallel | to open | after 2 |
 | 4 | Device checks D2, D4–D7; tune; update `create.md` and D-45 | to open | after 3 |
 
@@ -131,8 +131,7 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 - **The Lock Screen camera waits:** no issue until the rest has landed.
 - **E0 starts now**, alongside the navigation build; the sessions after it start when E0 lands (E-AR, E-Photo and E-Control also need session C's camera page).
 
-## Open questions for Alex
-1. **Recording frames:** may a debug build on your iPhone record a few minutes of camera frames (images, depth, poses) of your own parts? Tests and previews would use them, and they'd go in the repo like the round-2 photos. Until then, E0's fake engine runs on synthetic frames.
+- **Recording frames: yes.** A debug build records a few minutes of camera frames (images, depth, poses) of Alex's own parts on his iPhone; Alex records them (Claude runs nothing on his iPhone), and they go in the repo like the round-2 photos, metadata stripped. Until they exist, E0's fake engine runs on synthetic frames.
 
 <!-- When it's finished: set **Status:** done (<date>), add the line below, move anything lasting into a decision or a kept-current doc, and move this file to docs/plans/done/ (git mv). Never delete a plan. -->
 <!-- **Outcome:** <what landed, what didn't, where it lives now> -->
