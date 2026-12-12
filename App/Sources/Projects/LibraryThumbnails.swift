@@ -4,6 +4,8 @@ import QuickLookThumbnailing
 import SwiftUI
 import UIKit
 import ForgeUI
+import GCodeKit
+import ModelViewer
 import ProjectFormat
 import ProjectStore
 
@@ -61,9 +63,39 @@ final class LibraryThumbnails {
         let scoped: Bool
         if case .chosenFolder(let root) = location { scoped = root.startAccessingSecurityScopedResource() } else { scoped = false }
         defer { if scoped { location.url.stopAccessingSecurityScopedResource() } }
-        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: pixels, height: pixels), scale: 1,
-                                                   representationTypes: .thumbnail)
-        return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).uiImage
+        // Quick Look can take a long time to start an extension; the card doesn't wait for it.
+        let quickLook = await withTaskGroup(of: UIImage?.self) { group in
+            group.addTask {
+                let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: pixels, height: pixels), scale: 1,
+                                                           representationTypes: .thumbnail)
+                return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).uiImage
+            }
+            group.addTask { try? await Task.sleep(for: .seconds(4)); return nil }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        if let quickLook { return quickLook }
+        guard FolderAccess.isOnDevice(url, in: location) else { return nil }
+        return try? await FolderAccess.read(url, in: location) { readable in drawn(readable, pixels: Int(pixels)) }
+    }
+
+    /// The same picture the thumbnail extension draws, drawn here when Quick Look has none
+    /// (an extension that isn't registered yet, a file type it doesn't claim): the embedded
+    /// preview of G-code and 3MF, else the mesh on the CPU with a small triangle budget.
+    private nonisolated static func drawn(_ url: URL, pixels: Int) -> UIImage? {
+        switch url.pathExtension.lowercased() {
+        case "gcode", "gco", "g", "bgcode":
+            guard let thumbnail = (try? GCodeDocument.metadata(contentsOf: url))?.largestThumbnail, thumbnail.format != .qoi else { return nil }
+            return UIImage(data: thumbnail.data)
+        case "3mf":
+            if let data = ThreeMFThumbnail.embedded(contentsOf: url), let image = UIImage(data: data) { return image }
+        default:
+            break
+        }
+        guard let model = try? PreviewModelLoader.load(contentsOf: url, maxTriangles: 40_000),
+              let image = MeshThumbnail.render(model.mesh, pixels: pixels) else { return nil }
+        return UIImage(cgImage: image)
     }
 }
 
