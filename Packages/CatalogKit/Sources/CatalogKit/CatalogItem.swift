@@ -54,7 +54,9 @@ public struct CatalogSource: Hashable, Codable, Sendable, Identifiable {
 }
 
 /// One model in the catalogue, the same shape whatever the source (forge D-33): who made it,
-/// under what licence, where it lives, and how to get it.
+/// under what licence, where it lives, and how to get it. Its JSON is forge's shared catalogue
+/// item (`spec/catalog-item.schema.json`, D-29), so bundled lists, caches, saved items and any
+/// served catalogue use one shape on every platform; `CatalogItem+Coding.swift` maps the names.
 public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     /// Unique across sources: the source plus the source's own key.
     public struct ID: Hashable, Codable, Sendable, CustomStringConvertible {
@@ -97,13 +99,35 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public var notes: [String]
     /// Whether whoever listed it printed it and the notes come from that print.
     public var testPrinted: Bool
+    /// A material family whoever listed it suggests: PLA, PETG, ABS, ASA, TPU, resin.
+    public var material: String?
+    /// The nozzle diameter they suggest, in millimeters.
+    public var nozzle: Double?
+    /// How long one print of every part takes, in minutes, from whoever listed it.
+    public var printMinutes: Double?
+    /// Filament for every part, in grams.
+    public var filamentGrams: Double?
+    /// The printer it was test-printed on.
+    public var testPrinter: String?
+    /// How many pieces to print and put together.
+    public var parts: Int?
+    /// Recommended values by SlicerKit common-setting id (`layer_height`, `infill_density`,
+    /// `supports`…), in SlicerKit's units. Advice only: the person's profile decides, and ids
+    /// the app doesn't know are ignored.
+    public var printSettings: [String: CatalogSettingValue]
+    /// When the model was made, when the source says.
+    public var created: Date?
     public var published: Date?
+    /// When the source last changed the model or its files.
+    public var modified: Date?
+    /// What a remix was made from, when known.
+    public var basedOn: [CatalogReference]
     /// For Originals: the shape and its parameters.
     public var shape: ShapeRecipe?
     public var metrics: CatalogMetrics?
     /// What the content policy and the UI need to know about it.
     public var flags: Set<Flag>
-    /// Source-specific values a provider wants to carry along, such as a remix's parent.
+    /// Source-specific values a provider wants to carry along, as text.
     public var extras: [String: String]
 
     public enum Flag: String, Codable, Sendable, Hashable {
@@ -113,13 +137,18 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         case paid
         /// A remix of another model.
         case remix
+        /// The files carry their own supports, so the slicer needn't add them.
+        case presupported
     }
 
     public init(
         id: ID, title: String, summary: String? = nil, creator: CatalogCreator? = nil, license: CatalogLicense,
         images: [CatalogImage] = [], files: [CatalogFile] = [], links: [CatalogLink] = [], pageURL: URL? = nil,
         dimensions: Dimensions? = nil, tags: [String] = [], categories: [String] = [], notes: [String] = [],
-        testPrinted: Bool = false, published: Date? = nil, shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
+        testPrinted: Bool = false, material: String? = nil, nozzle: Double? = nil,
+        printMinutes: Double? = nil, filamentGrams: Double? = nil, testPrinter: String? = nil, parts: Int? = nil,
+        printSettings: [String: CatalogSettingValue] = [:], created: Date? = nil, published: Date? = nil,
+        modified: Date? = nil, basedOn: [CatalogReference] = [], shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
         flags: Set<Flag> = [], extras: [String: String] = [:]
     ) {
         self.id = id
@@ -136,7 +165,17 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         self.categories = categories
         self.notes = notes
         self.testPrinted = testPrinted
+        self.material = material
+        self.nozzle = nozzle
+        self.printMinutes = printMinutes
+        self.filamentGrams = filamentGrams
+        self.testPrinter = testPrinter
+        self.parts = parts
+        self.printSettings = printSettings
+        self.created = created
         self.published = published
+        self.modified = modified
+        self.basedOn = basedOn
         self.shape = shape
         self.metrics = metrics
         self.flags = flags
@@ -151,19 +190,36 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         return .link
     }
 
-    /// The size to judge fit by: the item's own, else its largest file's.
+    /// The size to judge fit by: the item's own, else its shape's at the defaults, else its
+    /// largest file's.
     public var printSize: Dimensions? {
-        dimensions ?? files.compactMap(\.dimensions).max { $0.volume < $1.volume }
+        dimensions ?? shape.map { $0.dimensions($0.defaults) } ?? files.compactMap(\.dimensions).max { $0.volume < $1.volume }
     }
 }
 
 public struct CatalogCreator: Hashable, Codable, Sendable {
     public var name: String
     public var url: URL?
-    public init(name: String, url: URL? = nil) {
+    /// Their picture at the source, for the credit line.
+    public var image: URL?
+    public init(name: String, url: URL? = nil, image: URL? = nil) {
         self.name = name
         self.url = url
+        self.image = image
     }
+}
+
+/// What a remix was made from: the parent's page, or its catalogue id.
+public enum CatalogReference: Hashable, Sendable {
+    case page(URL)
+    case item(CatalogItem.ID)
+}
+
+/// A recommended slicer value: a number, a choice, or a switch.
+public enum CatalogSettingValue: Hashable, Sendable {
+    case number(Double)
+    case text(String)
+    case flag(Bool)
 }
 
 public struct CatalogImage: Hashable, Codable, Sendable {
@@ -232,11 +288,20 @@ public struct CatalogMetrics: Hashable, Codable, Sendable {
     public var likes: Int?
     public var downloads: Int?
     public var makes: Int?
-    public init(likes: Int? = nil, downloads: Int? = nil, makes: Int? = nil) {
+    public var views: Int?
+    public var comments: Int?
+    /// Models made from this one, as the source counts them.
+    public var remixes: Int?
+    public init(likes: Int? = nil, downloads: Int? = nil, makes: Int? = nil, views: Int? = nil, comments: Int? = nil, remixes: Int? = nil) {
         self.likes = likes
         self.downloads = downloads
         self.makes = makes
+        self.views = views
+        self.comments = comments
+        self.remixes = remixes
     }
+
+    var isEmpty: Bool { [likes, downloads, makes, views, comments, remixes].allSatisfy { $0 == nil } }
 }
 
 /// A size in millimeters, Z up.

@@ -10,7 +10,7 @@
         {"id": 2, "is_primary": true, "thumbnail": {"url": "https://cdn.example/mmf/1001-a-thumb.jpg"}, "standard": {"url": "https://cdn.example/mmf/1001-a-std.jpg"}, "large": {"url": "https://cdn.example/mmf/1001-a.jpg"}}
       ],
       "tags": ["dragon", "bust"], "categories": [{"id": 7, "name": "Art"}],
-      "license": "CC BY-SA",
+      "license": "CC BY-SA", "dimensions": "48 x 46 x 57 mm",
       "licenses": [{"type": "commercial-use", "value": true}, {"type": "remix", "value": true}]
     },
     {
