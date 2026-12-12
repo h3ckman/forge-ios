@@ -9,7 +9,7 @@ enum ReportContextTags {
         switch tab {
         case .discover: ContextTag("discover")
         case .create: ContextTag("create")
-        case .projects: ContextTag("projects")
+        case .projects: ContextTag("library")
         case .printer: ContextTag("printer")
         case .search: ContextTag("search")
         }
