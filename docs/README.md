@@ -12,6 +12,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`system-surfaces.md`](system-surfaces.md) | Notifications, the print Live Activity, App Intents and Spotlight; the seam for remote pushes |
 | [`ai.md`](ai.md) | AI: providers (Automatic, Apple on device, Forge's own model, your own Claude), instruction sets as data, Create's template suggestions, evals |
 | [`reports/ai/local-model-comparison.md`](reports/ai/local-model-comparison.md) | Which model Forge ships on device, and the eval runs behind it |
+| [`reports/2026-12-12-thingforge-name.md`](reports/2026-12-12-thingforge-name.md) | The Thingforge name and `app.thingforge` identifiers at runtime on iPhone and iPad, and the free-team prefix override |
 | [`reports/2026-12-12-brand-tokens.md`](reports/2026-12-12-brand-tokens.md) | Brand colour tokens: before-and-after screenshots showing only the welcome badge changed |
 | [`reports/2026-12-11-first-device-test.md`](reports/2026-12-11-first-device-test.md) | The first run on an iPhone: Alex's notes and a frame-by-frame review of two screen recordings, by area |
 | [`app-size.md`](app-size.md) | The App Store download size: the budget, how CI measures it on every pull request, what keeps it small |
