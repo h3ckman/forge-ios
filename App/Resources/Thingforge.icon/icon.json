@@ -1,0 +1,46 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.16471,0.20000,0.25882,1.00000",
+      "srgb:0.09020,0.11765,0.15294,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "glow.png",
+          "name": "glow"
+        },
+        {
+          "hidden": false,
+          "image-name": "anvil.png",
+          "name": "anvil"
+        },
+        {
+          "image-name": "reflection.png",
+          "name": "reflection"
+        },
+        {
+          "image-name": "spark.png",
+          "name": "spark"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.3
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

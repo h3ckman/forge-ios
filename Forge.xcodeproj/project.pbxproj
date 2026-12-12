@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7F0A1C000000000000000002 /* Thingforge.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7F0A1C000000000000000001 /* Thingforge.icon */; };
 		01D12049F608E1283BD1597F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = 550C53202E459A93B71B0AAF /* ModelViewer */; };
 		C4A7E1000000000000000001 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = C4A7E1000000000000000003 /* CaptureKit */; };
 		3E5A7B100000000000000001 /* MeshKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3E5A7B100000000000000003 /* MeshKit */; };
@@ -95,6 +96,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		7F0A1C000000000000000001 /* Thingforge.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Thingforge.icon; path = Resources/Thingforge.icon; sourceTree = "<group>"; };
 		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		53BB598DE8515CBF53817CF8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PrinterKit; path = Packages/PrinterKit; sourceTree = SOURCE_ROOT; };
 		6849B01684B6A695CDF0C7FB /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
@@ -293,6 +295,7 @@
 				1A001D69B1A4EEE3D643339D /* Sources */,
 				EE8EEC569A371691216C7EDF /* Tests */,
 				5F0A1E000000000000000016 /* Forge.entitlements */,
+				7F0A1C000000000000000001 /* Thingforge.icon */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -568,6 +571,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7F0A1C000000000000000002 /* Thingforge.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -708,7 +712,7 @@
 		442FDACF09C5FC0D7B846F4F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Thingforge;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_ENTITLEMENTS = "$(FORGE_APP_ENTITLEMENTS)";
 				INFOPLIST_FILE = App/Info.plist;
@@ -810,7 +814,7 @@
 		CA5431A0961D90652011889D /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Thingforge;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_ENTITLEMENTS = "$(FORGE_APP_ENTITLEMENTS)";
 				INFOPLIST_FILE = App/Info.plist;
