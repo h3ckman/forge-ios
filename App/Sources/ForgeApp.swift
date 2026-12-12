@@ -15,17 +15,22 @@ struct ForgeApp: App {
         // object lazily, so reading it before SwiftUI installs it makes a second one, and the
         // welcome's actions and screens would go to an object nobody shows.
         let guides = AppGuides(content: .bundled())
+        // UI tests and the store screenshots show the app as people see it after the tips.
+        if DemoMode.shared.fromLaunchArgument { guides.showsTips = false }
         let ai = AIServices()
         ForgeGuides.install(on: guides, ai: ai)
         _guides = State(initialValue: guides)
         _ai = State(initialValue: ai)
         PrintNotifier.shared.install()
+        DemoMode.shared.apply()
     }
 
     var body: some Scene {
         WindowGroup {
-            // The test host shows no welcome: tests render their own windows over it.
-            RootView(showsWelcome: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil)
+            // The test host shows no welcome: tests render their own windows over it. Nor do
+            // UI tests, which start in demo mode from the launch argument.
+            RootView(showsWelcome: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+                     && !DemoMode.shared.fromLaunchArgument)
                 .measuresWorkspaceLayout()
                 .environment(\.appGuides, guides)
                 .environment(\.aiServices, ai)

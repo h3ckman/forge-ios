@@ -42,6 +42,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		5C0EE5000000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0290201C0E580E7A86156E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B86A17B415789897E93F9B10;
+			remoteInfo = Forge;
+		};
 		1853ED7F177D7138E479E34C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DD0290201C0E580E7A86156E /* Project object */;
@@ -99,6 +106,7 @@
 /* Begin PBXFileReference section */
 		7F0A1C000000000000000001 /* Thingforge.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Thingforge.icon; path = Resources/Thingforge.icon; sourceTree = "<group>"; };
 		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C0EE5000000000000000002 /* ForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		53BB598DE8515CBF53817CF8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PrinterKit; path = Packages/PrinterKit; sourceTree = SOURCE_ROOT; };
 		6849B01684B6A695CDF0C7FB /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		74ED7DDC0654AF88BA238106 /* ForgeUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeUI; path = Packages/ForgeUI; sourceTree = SOURCE_ROOT; };
@@ -120,6 +128,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		5C0EE5000000000000000001 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		1A001D69B1A4EEE3D643339D /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			explicitFileTypes = {
@@ -283,6 +296,7 @@
 			children = (
 				EAD57FE43439B2C292022C07 /* Forge.app */,
 				083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */,
+				5C0EE5000000000000000002 /* ForgeUITests.xctest */,
 				F11E5A000000000000000002 /* ForgePreview.appex */,
 				F11E5A000000000000000017 /* ForgeThumbnail.appex */,
 				F11E5A00000000000000002C /* ForgeShare.appex */,
@@ -296,6 +310,7 @@
 			children = (
 				1A001D69B1A4EEE3D643339D /* Sources */,
 				EE8EEC569A371691216C7EDF /* Tests */,
+				5C0EE5000000000000000001 /* UITests */,
 				5F0A1E000000000000000016 /* Forge.entitlements */,
 				7F0A1C000000000000000001 /* Thingforge.icon */,
 			);
@@ -353,6 +368,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		5C0EE5000000000000000003 /* ForgeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5C0EE5000000000000000008 /* Build configuration list for PBXNativeTarget "ForgeUITests" */;
+			buildPhases = (
+				5C0EE5000000000000000004 /* Sources */,
+				5C0EE5000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5C0EE5000000000000000006 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5C0EE5000000000000000001 /* UITests */,
+			);
+			name = ForgeUITests;
+			packageProductDependencies = (
+			);
+			productName = ForgeUITests;
+			productReference = 5C0EE5000000000000000002 /* ForgeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		B86A17B415789897E93F9B10 /* Forge */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 14C3B2F58A3E154141422499 /* Build configuration list for PBXNativeTarget "Forge" */;
@@ -561,6 +598,7 @@
 			targets = (
 				B86A17B415789897E93F9B10 /* Forge */,
 				E67681C8A3FB60D1A136A1E4 /* ForgeTests */,
+				5C0EE5000000000000000003 /* ForgeUITests */,
 				F11E5A000000000000000008 /* ForgePreview */,
 				F11E5A00000000000000001D /* ForgeThumbnail */,
 				F11E5A000000000000000032 /* ForgeShare */,
@@ -570,6 +608,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		5C0EE5000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A16CEC7F4CECFBE8099E0D0C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -639,6 +684,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		5C0EE5000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		0F3390C797B685858251930A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -684,6 +736,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		5C0EE5000000000000000006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B86A17B415789897E93F9B10 /* Forge */;
+			targetProxy = 5C0EE5000000000000000007 /* PBXContainerItemProxy */;
+		};
 		EEE0D85C94E4F1E6D58FDEBB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = B86A17B415789897E93F9B10 /* Forge */;
@@ -712,6 +769,38 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		5C0EE5000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Forge;
+			};
+			name = Debug;
+		};
+		5C0EE500000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Forge;
+			};
+			name = Release;
+		};
 		442FDACF09C5FC0D7B846F4F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1024,6 +1113,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		5C0EE5000000000000000008 /* Build configuration list for PBXNativeTarget "ForgeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5C0EE5000000000000000009 /* Debug */,
+				5C0EE500000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		14C3B2F58A3E154141422499 /* Build configuration list for PBXNativeTarget "Forge" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

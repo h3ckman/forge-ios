@@ -25,3 +25,7 @@ App/Tests/Snapshots/*.failed.png
 *.gguf
 *.xcframework/
 *.xcframework.zip
+
+# Store screenshots: made by tools/store/screenshots.sh, committed only once Alex picks a set
+docs/store/screenshots/iphone/
+docs/store/screenshots/ipad/

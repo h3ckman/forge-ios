@@ -19,6 +19,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`app-size.md`](app-size.md) | The App Store download size: the budget, how CI measures it on every pull request, what keeps it small |
 | [`guides/testflight.md`](guides/testflight.md) | TestFlight: Alex's one-time setup (App IDs, app record, API key, secrets) and running the Tester release workflow |
 | [`app-store-compliance.md`](app-store-compliance.md) | App Store and TestFlight rules for an AGPL app (D-38, D-43) |
+| [`store/`](store/README.md) | The App Store listing, privacy policy and label, age rating, App Review notes and demo mode, and how the screenshots are made |
 | [`roadmap.md`](roadmap.md) | This repo's next work; the cross-repo gates are in forge's roadmap |
 | [`plans/`](plans/README.md) | Plans for work spanning sessions; finished ones in `plans/done/` |
 | [`log/`](log/) | Session entries, one file per month, newest first |

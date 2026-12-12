@@ -69,6 +69,7 @@ struct SettingsView: View {
     @Environment(\.appGuides) private var guides
     @Environment(\.aiServices) private var ai
     @State private var showingWelcome = false
+    @State private var demo = DemoMode.shared
     var body: some View {
         NavigationStack {
             Form {
@@ -98,6 +99,11 @@ struct SettingsView: View {
                     } footer: {
                         Text("Tips appear once, when they're useful. What they react to stays on this device.")
                     }
+                }
+                Section {
+                    Toggle("Demo mode", isOn: $demo.isOn)
+                } footer: {
+                    Text("Sample projects and a simulated printer, to try Thingforge without a printer. Your own printers and projects come back when you turn it off.")
                 }
                 DeveloperSettingsSection()
                 Section("About") {
