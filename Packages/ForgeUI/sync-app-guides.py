@@ -39,7 +39,7 @@ def copied_files() -> dict[str, bytes]:
 
 def texts(entry: dict) -> list[dict]:
     """Every GuideText in an entry, as GuideEntry.texts lists them."""
-    found = [entry["title"]] + [entry[k] for k in ("message", "finishEarly", "outro") if k in entry]
+    found = [entry["title"]] + [entry[k] for k in ("message", "finishEarly", "outro", "footer") if k in entry]
     found += [a["title"] for a in entry.get("actions", [])]
     for step in entry.get("steps", []):
         found += [step["title"], step["message"]] + [step[k] for k in ("badge", "next", "footer") if k in step]

@@ -297,6 +297,12 @@ public struct WalkthroughSheet: View {
                     ? String(localized: "Done", bundle: .module, comment: "Walkthrough step status")
                     : String(localized: "Skipped", bundle: .module, comment: "Walkthrough step status")))
             }
+            if let footer = walkthrough.footer {
+                Text(footer.resolved())
+                    .font(.subheadline)
+                    .foregroundStyle(Tokens.Color.Text.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             Button { dismiss() } label: {
                 Text(String(localized: "Finish", bundle: .module, comment: "Walkthrough: close at the end")).frame(maxWidth: .infinity)
             }

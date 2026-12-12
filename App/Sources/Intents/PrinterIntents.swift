@@ -169,7 +169,7 @@ struct OpenPrinterIntent: OpenIntent {
 
 struct OpenProjectIntent: OpenIntent {
     static let title: LocalizedStringResource = "Open Project"
-    static let description = IntentDescription("Shows a project in Thingforge's Projects tab.")
+    static let description = IntentDescription("Shows a project in Thingforge's Library.")
 
     @Parameter(title: "Project") var target: ProjectEntity
 

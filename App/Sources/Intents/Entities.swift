@@ -76,7 +76,7 @@ struct ProjectEntity: AppEntity, IndexedEntity {
     var attributeSet: CSSearchableItemAttributeSet {
         let set = defaultAttributeSet
         set.displayName = name
-        set.contentDescription = String(localized: "Project in Thingforge")
+        set.contentDescription = String(localized: "In your Thingforge library")
         return set
     }
 }
@@ -100,11 +100,11 @@ struct ProjectEntityQuery: EntityStringQuery, EnumerableEntityQuery {
     }
 }
 
-/// Reads the projects folder for the intents and keeps Spotlight's copy of the printers and
+/// Reads Library's projects for the intents and keeps Spotlight's copy of the printers and
 /// projects current. Reads only (D-12).
 @MainActor
 enum ProjectIndex {
-    /// The app's one store, so Spotlight and the Projects tab share a single read of the folder.
+    /// The app's one store, so Spotlight and Library share a single read of the folders.
     static func projects(store: ProjectsStore = .shared) async -> [Project] {
         if case .loading = store.state { await store.refresh() }
         guard case .loaded(let root) = store.state else { return [] }
