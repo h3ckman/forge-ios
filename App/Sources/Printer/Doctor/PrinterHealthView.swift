@@ -56,7 +56,7 @@ struct PrinterHealthView: View {
             } header: {
                 Text("Logs")
             } footer: {
-                Text("Forge reads these from the printer and checks them on this device. It never changes the printer.")
+                Text("Thingforge reads these from the printer and checks them on this device. It never changes the printer.")
             }
         }
         .navigationTitle("Printer health")

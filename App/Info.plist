@@ -12,7 +12,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Forge</string>
+	<string>Thingforge</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -105,11 +105,11 @@
 		<string>_prusalink._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Forge uses the camera to photograph, measure, and scan the part you want to make. Photos and scans stay on this device and in your projects folder.</string>
+	<string>Thingforge uses the camera to photograph, measure, and scan the part you want to make. Photos and scans stay on this device and in your projects folder.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Forge talks to your printer on your local network.</string>
+	<string>Thingforge talks to your printer on your local network.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

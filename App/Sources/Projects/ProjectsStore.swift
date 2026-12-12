@@ -53,7 +53,7 @@ final class ProjectsStore {
     var locationName: String {
         switch location {
         case .chosenFolder: chosenName
-        case .onThisDevice: String(localized: "On This Device › Forge")
+        case .onThisDevice: String(localized: "On This Device › Thingforge")
         }
     }
 

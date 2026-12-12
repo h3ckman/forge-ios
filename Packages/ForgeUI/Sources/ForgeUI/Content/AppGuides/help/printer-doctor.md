@@ -1,5 +1,5 @@
 # Printer health
-Forge reads your printer's logs and recent jobs over your network and checks them on this device. Nothing is sent anywhere, and Forge never changes the printer.
+Thingforge reads your printer's logs and recent jobs over your network and checks them on this device. Nothing is sent anywhere, and Thingforge never changes the printer.
 
 - **OK:** nothing to do.
 - **Worth a look:** something to check before a long print.

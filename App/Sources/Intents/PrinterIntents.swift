@@ -51,7 +51,7 @@ enum JobIntentCheck {
 
     /// Why the action can't run now, in words; nil when it can.
     static func blocker(_ action: Action, snapshot: PrinterSnapshot, canControl: Bool, printer: String) -> String? {
-        guard canControl else { return String(localized: "Forge can't pause or resume prints on \(printer).") }
+        guard canControl else { return String(localized: "Thingforge can't pause or resume prints on \(printer).") }
         switch (action, snapshot.job?.state) {
         case (.pause, .printing), (.resume, .paused): return nil
         case (.pause, .paused): return String(localized: "\(printer) is already paused.")
@@ -122,7 +122,7 @@ struct ResumePrintIntent: AppIntent {
 /// with the person.
 struct SliceFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Slice a File"
-    static let description = IntentDescription("Opens a model in Forge's Workspace, ready to slice.")
+    static let description = IntentDescription("Opens a model in Thingforge's Workspace, ready to slice.")
     static let supportedModes: IntentModes = .foreground
 
     @Parameter(title: "Model", supportedContentTypes: SliceFileIntent.modelTypes)
@@ -156,7 +156,7 @@ struct SliceFileIntent: AppIntent {
 
 struct OpenPrinterIntent: OpenIntent {
     static let title: LocalizedStringResource = "Open Printer"
-    static let description = IntentDescription("Shows a printer in Forge's Printer tab.")
+    static let description = IntentDescription("Shows a printer in Thingforge's Printer tab.")
 
     @Parameter(title: "Printer") var target: PrinterEntity
 
@@ -169,7 +169,7 @@ struct OpenPrinterIntent: OpenIntent {
 
 struct OpenProjectIntent: OpenIntent {
     static let title: LocalizedStringResource = "Open Project"
-    static let description = IntentDescription("Shows a project in Forge's Projects tab.")
+    static let description = IntentDescription("Shows a project in Thingforge's Projects tab.")
 
     @Parameter(title: "Project") var target: ProjectEntity
 

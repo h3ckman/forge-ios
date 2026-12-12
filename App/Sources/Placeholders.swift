@@ -12,7 +12,7 @@ struct DiscoverView: View {
         ContentUnavailableView {
             Label("Find something to print", systemImage: "sparkles")
         } description: {
-            Text("Featured models and Forge Originals will show here. For now, open a model from your projects, or make one in Create.")
+            Text("Featured models and Thingforge Originals will show here. For now, open a model from your projects, or make one in Create.")
         } actions: {
             Button("Open Projects") { router.tab = .projects }
                 .buttonStyle(.borderedProminent)
@@ -53,7 +53,7 @@ struct SearchView: View {
         .overlay {
             if matches.isEmpty {
                 if query.isEmpty {
-                    ContentUnavailableView("Search Forge", systemImage: "magnifyingglass",
+                    ContentUnavailableView("Search Thingforge", systemImage: "magnifyingglass",
                                            description: Text("Find help on slicing, printers, projects and AI."))
                 } else {
                     ContentUnavailableView.search(text: query)
@@ -82,7 +82,7 @@ struct SettingsView: View {
                             LabeledContent("AI", value: ai.choice.title)
                         }
                     } footer: {
-                        Text("On device by default: Apple's model or Forge's own. Your own Claude account is opt-in.")
+                        Text("On device by default: Apple's model or Thingforge's own. Your own Claude account is opt-in.")
                     }
                 }
                 if let guides {
@@ -91,7 +91,7 @@ struct SettingsView: View {
                         Toggle("Show tips", isOn: $guides.showsTips)
                         NavigationLink("Help pages") { HelpLibraryView(Array(guides.content.helpPages.values)) }
                         if guides.walkthrough(ForgeGuides.welcomeID) != nil {
-                            Button("Welcome to Forge", systemImage: "hand.wave") { showingWelcome = true }
+                            Button("Welcome to Thingforge", systemImage: "hand.wave") { showingWelcome = true }
                         }
                     } header: {
                         Text("Help")

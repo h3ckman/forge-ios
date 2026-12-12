@@ -106,7 +106,7 @@ public enum PreviewError: Error, Equatable, LocalizedError {
         switch self {
         case .tooLarge(let bytes):
             let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-            return String(localized: "This file (\(size)) is too large to preview here. Open it in Forge.", bundle: .module)
+            return String(localized: "This file (\(size)) is too large to preview here. Open it in Thingforge.", bundle: .module)
         }
     }
 }

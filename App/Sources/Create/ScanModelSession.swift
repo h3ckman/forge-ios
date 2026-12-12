@@ -228,7 +228,7 @@ final class ScanModelSession: Identifiable {
         case .unsupported:
             return String(localized: "This device can’t build models from photos. Ask your Mac to build it instead.")
         case .unreadableImages:
-            return String(localized: "These photos couldn’t be read to build a model. Photos taken here in Forge, or a Walk around capture, work best.")
+            return String(localized: "These photos couldn’t be read to build a model. Photos taken here in Thingforge, or a Walk around capture, work best.")
         case .processingFailed:
             return source == .objectCapture
                 ? String(localized: "This scan couldn’t be turned into a model on this device. Try Walk around again with slower, closer passes, or ask your Mac to build it.")
@@ -240,7 +240,7 @@ final class ScanModelSession: Identifiable {
             }
             return String(localized: "There isn’t enough free space on this device to build the model. Free up some space and try again.")
         case .couldNotWrite:
-            return String(localized: "Forge couldn’t write the model on this device. Try again; if it keeps happening, restart Forge.")
+            return String(localized: "Thingforge couldn’t write the model on this device. Try again; if it keeps happening, restart Thingforge.")
         case .other:
             return String(localized: "Building the model stopped unexpectedly. Try again, or ask your Mac to build it.")
         }
@@ -388,7 +388,7 @@ final class ScanModelSession: Identifiable {
                           reconstructedOn: capture.record.model?.reconstructedOn ?? "device"),
             operations: scan.operations(choices), outputs: [stl, threeMF], provenance: provenance)
         try await Task.detached(priority: .userInitiated) {
-            try STLWriter.data(for: mesh, header: "Forge scan: \(title)").write(to: folder.appendingPathComponent("\(title).stl"))
+            try STLWriter.data(for: mesh, header: "Thingforge scan: \(title)").write(to: folder.appendingPathComponent("\(title).stl"))
             try ThreeMFWriter.data(for: mesh, provenance: provenance).write(to: folder.appendingPathComponent("\(title).3mf"))
             try JSONEncoder.forge.encode(recipe).write(to: folder.appendingPathComponent("\(title).\(MeshRecipe.fileExtension)"))
         }.value
@@ -399,6 +399,6 @@ final class ScanModelSession: Identifiable {
 
     static var applicationName: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        return version.map { "Forge \($0)" } ?? "Forge"
+        return version.map { "Thingforge \($0)" } ?? "Thingforge"
     }
 }

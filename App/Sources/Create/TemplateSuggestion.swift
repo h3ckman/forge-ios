@@ -60,7 +60,7 @@ final class TemplateAssistant {
         case .rateLimited?: String(localized: "Too many requests right now. Try again in a moment.")
         case .refused?: String(localized: "The model declined this request.")
         case .contextTooLarge?: String(localized: "The description is too long for this model.")
-        case .invalidOutput?: String(localized: "The model's answer didn't make sense, so Forge didn't use it. Try again, or describe the part differently.")
+        case .invalidOutput?: String(localized: "The model's answer didn't make sense, so Thingforge didn't use it. Try again, or describe the part differently.")
         case .network?: String(localized: "Couldn't reach the model. Check the connection.")
         default: String(localized: "Something went wrong: \(String(describing: error))")
         }
@@ -187,7 +187,7 @@ private struct SuggestionList: View {
                     }
                 }
                 if !filled.adjustments.isEmpty {
-                    Section("Forge adjusted") {
+                    Section("Thingforge adjusted") {
                         ForEach(filled.adjustments, id: \.self) { Text($0).font(.footnote) }
                     }
                 }

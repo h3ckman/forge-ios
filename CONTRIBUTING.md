@@ -1,6 +1,6 @@
-# Contributing to Forge for iPhone and iPad
+# Contributing to Thingforge for iPhone and iPad
 
-Thanks for looking. Forge is early, personal, open-source work, and help is welcome: bug reports, ideas, and code.
+Thanks for looking. Thingforge (built on Forge, the internal name) is early, personal, open-source work, and help is welcome: bug reports, ideas, and code.
 
 ## Where to start
 - **Issues labelled [`good first issue`](https://github.com/h3ckman/forge-ios/labels/good%20first%20issue)** are small and self-contained.

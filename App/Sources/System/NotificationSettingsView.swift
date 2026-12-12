@@ -16,7 +16,7 @@ struct NotificationSettingsView: View {
                 Section {
                     Button("Allow Notifications in Settings") { openSettings() }
                 } footer: {
-                    Text("Notifications for Forge are off in iOS Settings. Turn them on there to choose which ones you get.")
+                    Text("Notifications for Thingforge are off in iOS Settings. Turn them on there to choose which ones you get.")
                 }
             } else if !allowed {
                 Section {
@@ -27,13 +27,13 @@ struct NotificationSettingsView: View {
                         }
                     }
                 } footer: {
-                    Text("iOS asks first. Forge also asks when you start your first print.")
+                    Text("iOS asks first. Thingforge also asks when you start your first print.")
                 }
             }
             Section {
                 ForEach(PrintNotificationKind.allCases) { KindToggle(kind: $0, allowed: allowed) }
             } footer: {
-                Text("Sent by this iPhone or iPad while Forge is open or was just in use. With Forge closed, iOS stops it from listening to the printer.")
+                Text("Sent by this iPhone or iPad while Thingforge is open or was just in use. With Thingforge closed, iOS stops it from listening to the printer.")
             }
         }
         .navigationTitle("Notifications")

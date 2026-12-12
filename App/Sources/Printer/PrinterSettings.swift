@@ -91,7 +91,7 @@ struct AddPrinterView: View {
             Section {
                 if access == .blocked, found.isEmpty {
                     Label {
-                        Text("Forge needs Local Network access to find printers. If iOS asked, choose Allow. If you chose Don't Allow, turn on Local Network for Forge in Settings.")
+                        Text("Thingforge needs Local Network access to find printers. If iOS asked, choose Allow. If you chose Don't Allow, turn on Local Network for Thingforge in Settings.")
                     } icon: {
                         Image(systemName: "network.slash").foregroundStyle(Tokens.Color.Status.warning)
                     }
@@ -123,7 +123,7 @@ struct AddPrinterView: View {
                             FoundRow(printer: printer, note: nil)
                         }
                     } else {
-                        FoundRow(printer: printer, note: String(localized: "Forge can't talk to this kind of printer yet. Export works with any printer."))
+                        FoundRow(printer: printer, note: String(localized: "Thingforge can't talk to this kind of printer yet. Export works with any printer."))
                     }
                 }
             } header: {
@@ -253,14 +253,14 @@ struct PrinterRecordForm: View {
                     } else {
                         HStack {
                             ProgressView()
-                            Text("Approve Forge in OctoPrint's web interface…")
+                            Text("Approve Thingforge in OctoPrint's web interface…")
                         }
                         Button("Stop waiting", role: .cancel) { requesting?.cancel(); requesting = nil }
                     }
                 } header: {
                     Text("Access")
                 } footer: {
-                    Text("Forge asks OctoPrint for its own key; you approve it in OctoPrint. The key stays in this device's Keychain.")
+                    Text("Thingforge asks OctoPrint for its own key; you approve it in OctoPrint. The key stays in this device's Keychain.")
                 }
             }
 
@@ -316,7 +316,7 @@ struct PrinterRecordForm: View {
                 dismiss()
             }
         } message: {
-            Text("Forge removes its settings and API key. Nothing changes on the printer.")
+            Text("Thingforge removes its settings and API key. Nothing changes on the printer.")
         }
     }
 
@@ -378,7 +378,7 @@ struct PrinterRecordForm: View {
                     message = String(localized: "No OctoPrint that hands out keys answered at this address. Check the address, or copy a key from OctoPrint's settings (Application Keys).")
                     return
                 }
-                apiKey = try await appKeys.authorize(app: "Forge")
+                apiKey = try await appKeys.authorize(app: "Thingforge")
                 message = String(localized: "Key received. Save to use it.")
             } catch is CancellationError {
             } catch PrinterError.cancelled {

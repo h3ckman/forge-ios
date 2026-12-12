@@ -26,8 +26,8 @@ enum PrinterAccessError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noPrinter: String(localized: "No printer is set up in Forge. Add one in Settings › Printers.")
-        case .unreachable(let name): String(localized: "Forge can't reach \(name) right now.")
+        case .noPrinter: String(localized: "No printer is set up in Thingforge. Add one in Settings › Printers.")
+        case .unreachable(let name): String(localized: "Thingforge can't reach \(name) right now.")
         case .cannot(let what): what
         }
     }

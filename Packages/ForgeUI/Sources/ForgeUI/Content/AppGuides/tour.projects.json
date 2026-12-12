@@ -7,7 +7,7 @@
   },
   "message": {
     "key": "guides.tour.projects.message",
-    "default": "Projects reads your folder as it is. Forge never moves, renames or deletes your files."
+    "default": "Projects reads your folder as it is. Thingforge never moves, renames or deletes your files."
   },
   "symbol": "folder",
   "when": {

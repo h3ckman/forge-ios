@@ -62,7 +62,7 @@ enum PrinterConnectors {
             return MoonrakerConnection(configuration: .init(
                 endpoint: try PrinterEndpoint(address),
                 apiKey: PrinterKeychain.apiKey(for: record.id),
-                client: ClientInfo(name: "Forge", version: appVersion, url: "https://github.com/h3ckman/forge-ios")
+                client: ClientInfo(name: "Thingforge", version: appVersion, url: "https://github.com/h3ckman/forge-ios")
             ))
         case .octoPrint:
             guard let key = PrinterKeychain.apiKey(for: record.id) else {
@@ -72,7 +72,7 @@ enum PrinterConnectors {
         case .export:
             return ExportConnection(folder: ExportStaging.folder)
         default:
-            throw PrinterError.unsupported(String(localized: "Forge can't talk to this kind of printer yet."))
+            throw PrinterError.unsupported(String(localized: "Thingforge can't talk to this kind of printer yet."))
         }
     }
 }
