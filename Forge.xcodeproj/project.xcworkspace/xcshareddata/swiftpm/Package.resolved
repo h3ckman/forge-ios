@@ -1,13 +1,13 @@
 {
-  "originHash" : "ce309741c33f55b94a75e109029561639dc1e02a7d851415220c40e7cdd03dc1",
+  "originHash" : "11e86fd32276229103b5641a2266df3d47ee2254e9cf38060a0e5fc0b8d9dadc",
   "pins" : [
     {
       "identity" : "slicerkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/SlicerKit",
       "state" : {
-        "revision" : "8f223c08374f8380e9d30420fd6e854074824aba",
-        "version" : "0.1.3"
+        "revision" : "f8b53c53608fca87852d41a863597e48a1a50fcb",
+        "version" : "0.2.0"
       }
     },
     {
