@@ -45,9 +45,10 @@ public struct MyMiniFactoryProvider: SiteCatalogProvider {
         self.now = now
     }
 
-    public var source: CatalogSource {
-        CatalogSource(id: Self.id, name: "MyMiniFactory", kind: .site, homepage: URL(string: "https://www.myminifactory.com"))
-    }
+    /// The site as people see it, whether or not it's set up on this device.
+    public static let source = CatalogSource(id: id, name: "MyMiniFactory", kind: .site, homepage: URL(string: "https://www.myminifactory.com"))
+
+    public var source: CatalogSource { Self.source }
 
     public var capabilities: CatalogCapabilities { [.search, .home, .paging, .network, .download, .needsSignIn] }
 

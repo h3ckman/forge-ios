@@ -279,20 +279,20 @@ struct CatalogItemView: View {
                 Button {
                     Task { await open(file) }
                 } label: {
-                    LabeledContent {
-                        if working == .opening(file.url) { ProgressView() } else { Image(systemName: file.isArchive ? "doc.zipper" : "cube") }
-                    } label: {
-                        HStack(spacing: Tokens.Spacing.m) {
-                            if let thumbnail = file.thumbnail, model.loadsImages {
-                                AsyncImage(url: thumbnail) { $0.resizable().scaledToFit() } placeholder: { Color.secondary.opacity(0.1) }
-                                    .frame(width: 44, height: 44)
-                                    .clipShape(.rect(cornerRadius: Tokens.Radius.m))
-                                    .accessibilityHidden(true)
-                            }
-                            VStack(alignment: .leading) {
-                                Text(file.name)
-                                if let detail = fileDetail(file) { Text(detail).font(.footnote).foregroundStyle(.secondary) }
-                            }
+                    HStack(spacing: Tokens.Spacing.m) {
+                        if let thumbnail = file.thumbnail, model.loadsImages {
+                            AsyncImage(url: thumbnail) { $0.resizable().scaledToFit() } placeholder: { Color.secondary.opacity(0.1) }
+                                .frame(width: 44, height: 44)
+                                .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+                                .accessibilityHidden(true)
+                        }
+                        VStack(alignment: .leading) {
+                            Text(file.name).lineLimit(2).truncationMode(.middle)
+                            if let detail = fileDetail(file) { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+                        }
+                        Spacer(minLength: Tokens.Spacing.s)
+                        if working == .opening(file.url) { ProgressView() } else {
+                            Image(systemName: file.isArchive ? "doc.zipper" : "cube").foregroundStyle(.secondary).accessibilityHidden(true)
                         }
                     }
                 }
@@ -313,7 +313,7 @@ struct CatalogItemView: View {
                 ? String(localized: "updated \(modified.formatted(date: .abbreviated, time: .omitted))") : nil
         }
         let parts = [file.format.uppercased(), file.bytes.map { Int64($0).formatted(.byteCount(style: .file)) }, file.dimensions?.formatted,
-                     file.downloads.map { String(localized: "\($0.formatted()) downloads") }, updated].compactMap { $0 }
+                     file.downloads.map { String(localized: "\($0.formatted(.number.notation(.compactName))) downloads") }, updated].compactMap { $0 }
         return parts.joined(separator: " · ")
     }
 

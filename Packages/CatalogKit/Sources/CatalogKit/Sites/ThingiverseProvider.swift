@@ -26,9 +26,10 @@ public struct ThingiverseProvider: SiteCatalogProvider {
         self.now = now
     }
 
-    public var source: CatalogSource {
-        CatalogSource(id: Self.id, name: "Thingiverse", kind: .site, homepage: URL(string: "https://www.thingiverse.com"))
-    }
+    /// The site as people see it, whether or not it's set up on this device.
+    public static let source = CatalogSource(id: id, name: "Thingiverse", kind: .site, homepage: URL(string: "https://www.thingiverse.com"))
+
+    public var source: CatalogSource { Self.source }
 
     public var capabilities: CatalogCapabilities { [.search, .home, .paging, .network, .download, .needsSignIn] }
 
