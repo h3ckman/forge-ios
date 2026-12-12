@@ -1,6 +1,6 @@
 # Contributing to Thingforge for iPhone and iPad
 
-Thanks for looking. Thingforge (built on Forge, the internal name) is early, personal, open-source work, and help is welcome: bug reports, ideas, and code.
+Thanks for looking. Thingforge is early, personal, open-source work, and help is welcome: bug reports, ideas, and code.
 
 ## Where to start
 - **Issues labelled [`good first issue`](https://github.com/h3ckman/forge-ios/labels/good%20first%20issue)** are small and self-contained.
@@ -9,7 +9,7 @@ Thanks for looking. Thingforge (built on Forge, the internal name) is early, per
 - Before a larger change, open an issue (or comment on one) so we can agree on the shape first. Every piece of work has an issue; reference it in your commits (`Refs h3ckman/forge-ios#N`).
 
 ## How the code is organised
-Read [`CLAUDE.md`](CLAUDE.md) (it's the short guide for people too), [`docs/ios-app.md`](docs/ios-app.md) and [`Packages/README.md`](Packages/README.md). The plan for every Forge repo, including the decisions (`D-nn`), lives in [h3ckman/forge](https://github.com/h3ckman/forge/tree/main/docs). Slicing changes belong in [SlicerKit](https://github.com/h3ckman/SlicerKit), not here.
+Read [`CLAUDE.md`](CLAUDE.md) (it's the short guide for people too), [`docs/ios-app.md`](docs/ios-app.md) and [`Packages/README.md`](Packages/README.md). The plan for every Thingforge repo, including the decisions (`D-nn`), lives in [h3ckman/forge](https://github.com/h3ckman/forge/tree/main/docs). Slicing changes belong in [SlicerKit](https://github.com/h3ckman/SlicerKit), not here.
 
 To build: clone, copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID (simulator builds work without it), open `Forge.xcodeproj`, and run. Files you add under `App/Sources` or `App/Tests` join their target on their own.
 
@@ -23,4 +23,4 @@ This repo is **AGPL-3.0-only**; the packages with their own `LICENSE` (`ForgeCor
 ## Conduct
 Be kind and specific. Disagree about code, not people.
 
-The Forge name and logo aren't licensed.
+The Thingforge name and icon aren't licensed.
