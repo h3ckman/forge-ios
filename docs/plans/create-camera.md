@@ -1,6 +1,6 @@
 # Plan: Create's camera and depth ([h3ckman/forge-ios#142](https://github.com/h3ckman/forge-ios/issues/142))
 
-**Status:** Draft, for Alex; the build starts after session C (Create) lands (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** In progress: E0 (the engine split) started; the rest after it and session C (started 2026-12-12) · **Updated:** 2026-12-12
 
 **Goal:** Create's camera shows what it sees in depth and uses the iPhone's camera fully. A light mesh over what's been seen, the object in focus outlined with a 3D box and a live size, depth kept with every photo, macro and lens switching for small parts, Camera Control, tap to focus, and a review before building a model. Every number keeps its source and tolerance (D-45's fused dimensions), and nothing leaves the device (D-24).
 
@@ -114,8 +114,8 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | Session C (Create) lands | see `navigation-build.md` | in progress |
-| 2 | E0: the engine split and the fake engine; record frames on Alex's iPhone (D1 and D3 can ride along) | to open | not started |
+| 1 | Session C (Create) lands; E0 runs alongside | see `navigation-build.md` | in progress |
+| 2 | E0: the engine split and the fake engine (synthetic frames until recording is agreed) | to open | in progress |
 | 3 | E-AR, E-Photo, E-Control, E-Review in parallel | to open | after 2 |
 | 4 | Device checks D2, D4–D7; tune; update `create.md` and D-45 | to open | after 3 |
 
@@ -126,10 +126,13 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 - Every scan stops at the review before building.
 - A five-minute session stays above 30 fps without the thermal hint on an A17 Pro.
 
+## Decided (Alex, 2026-12-12)
+- **The review and the depth overlay are both wanted, as separate efforts** running in parallel after E0 (E-Review and E-AR in the sessions table).
+- **The Lock Screen camera waits:** no issue until the rest has landed.
+- **E0 starts now**, alongside the navigation build; the sessions after it start when E0 lands (E-AR, E-Photo and E-Control also need session C's camera page).
+
 ## Open questions for Alex
-1. **Recording frames:** may a debug build on your iPhone record a few minutes of camera frames (images, depth, poses) of your own parts? Tests and previews would use them, and they'd go in the repo like the round-2 photos.
-2. **Order:** E-Review first (it needs no new sensors and helps scanning right away), or the depth overlay first (the most visible)?
-3. **The Lock Screen camera (E5's later part):** worth an issue now, or after the rest?
+1. **Recording frames:** may a debug build on your iPhone record a few minutes of camera frames (images, depth, poses) of your own parts? Tests and previews would use them, and they'd go in the repo like the round-2 photos. Until then, E0's fake engine runs on synthetic frames.
 
 <!-- When it's finished: set **Status:** done (<date>), add the line below, move anything lasting into a decision or a kept-current doc, and move this file to docs/plans/done/ (git mv). Never delete a plan. -->
 <!-- **Outcome:** <what landed, what didn't, where it lives now> -->
