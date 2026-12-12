@@ -5,6 +5,203 @@
     {
       "id": {
         "source": "originals",
+        "key": "flagstone-bases"
+      },
+      "name": "Flagstone mini bases",
+      "description": "Six round bases with a raised flagstone top, every stone different: four 25 mm and two 32 mm.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/flagstone-bases.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Flagstone bases",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/flagstone-bases.stl",
+          "encodingFormat": "stl",
+          "contentSize": 1278184,
+          "size": {
+            "x": 99.0,
+            "y": 62.0,
+            "z": 3.7
+          }
+        }
+      ],
+      "keywords": [
+        "d&d",
+        "tabletop",
+        "miniatures",
+        "bases",
+        "terrain"
+      ],
+      "categories": [
+        "toys-and-games",
+        "hobby"
+      ],
+      "dateCreated": "2026-12-12",
+      "size": {
+        "x": 99.0,
+        "y": 62.0,
+        "z": 3.7
+      },
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 6,
+        "settings": {
+          "layer_height": 0.12
+        },
+        "notes": [
+          "Made for 0.12 mm layers: the stones stand three to six layers proud, with 0.7 mm joints a 0.4 mm nozzle keeps open.",
+          "Glue a mini on with superglue, or prime and drybrush the stones grey before it goes on."
+        ],
+        "time": 92,
+        "weight": 10.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "vase-twist"
+      },
+      "name": "Twisted vase",
+      "description": "Seven soft lobes that turn a third of a circle on the way up: a 16 cm vase in one continuous wall.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/vase-twist.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Twisted vase",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/vase-twist.stl",
+          "encodingFormat": "stl",
+          "contentSize": 3628684,
+          "size": {
+            "x": 102.6,
+            "y": 102.3,
+            "z": 160.0
+          }
+        }
+      ],
+      "keywords": [
+        "vase",
+        "spiral vase",
+        "decor",
+        "showcase"
+      ],
+      "categories": [
+        "household",
+        "art"
+      ],
+      "dateCreated": "2026-12-12",
+      "size": {
+        "x": 102.6,
+        "y": 102.3,
+        "z": 160.0
+      },
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 1,
+        "settings": {
+          "layer_height": 0.2,
+          "wall_count": 1,
+          "top_layers": 0,
+          "infill_density": 0
+        },
+        "notes": [
+          "Print in spiral vase mode: one wall, no top, no infill. The slicer hollows it.",
+          "Holds dry flowers; a single wall isn't watertight, so use a glass inside for water."
+        ],
+        "time": 136,
+        "weight": 31.6
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "cable-clips"
+      },
+      "name": "Cable clips",
+      "description": "Four stick-on clips that snap over 4, 6, 8 and 10 mm cables, to keep charging leads at the desk's edge.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/cable-clips.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Cable clips",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/cable-clips.stl",
+          "encodingFormat": "stl",
+          "contentSize": 589084,
+          "size": {
+            "x": 43.8,
+            "y": 30.0,
+            "z": 10.0
+          }
+        }
+      ],
+      "keywords": [
+        "cable",
+        "clip",
+        "desk",
+        "organiser",
+        "useful"
+      ],
+      "categories": [
+        "household",
+        "gadgets"
+      ],
+      "dateCreated": "2026-12-12",
+      "size": {
+        "x": 43.8,
+        "y": 30.0,
+        "z": 10.0
+      },
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 4,
+        "settings": {
+          "layer_height": 0.12
+        },
+        "notes": [
+          "Printed on their side, so the ring flexes along the layers and doesn't snap.",
+          "Stick the flat back on with double-sided foam tape."
+        ],
+        "time": 40,
+        "weight": 3.7
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
         "key": "calibration-cube"
       },
       "name": "Calibration cube",

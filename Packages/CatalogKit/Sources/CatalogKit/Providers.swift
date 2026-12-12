@@ -35,8 +35,9 @@ public struct FeaturedProvider: CatalogProvider {
     }
 }
 
-/// Thingforge Originals (forge D-33 stage 2): shapes built on the device from a recipe, so
-/// they're adjustable and need no download. Templates join when Design can build them.
+/// Thingforge Originals (forge D-33 stage 2): our own models. Designed ones are files in forge
+/// (`catalog/originals/`), downloaded like Featured's; simple shapes are built on the device
+/// from a recipe, so they're adjustable and need no download.
 public struct OriginalsProvider: CatalogProvider {
     public let originals: [CatalogItem]
     public let allCategories: [CatalogCategory]
@@ -48,7 +49,7 @@ public struct OriginalsProvider: CatalogProvider {
         source = CatalogSource(id: .originals, name: name, kind: .original)
     }
 
-    public var capabilities: CatalogCapabilities { [.search, .browse, .home, .build] }
+    public var capabilities: CatalogCapabilities { [.search, .browse, .home, .build, .download] }
 
     public func home() async throws -> CatalogHome {
         CatalogHome(sections: [CatalogSection(id: "originals.shapes", source: .originals, title: source.name, items: originals, seeAll: CatalogQuery())])
