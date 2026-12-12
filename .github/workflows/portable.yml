@@ -4,7 +4,8 @@
 # API slipping into them shows up in the PR. The app and the Apple-only packages are built
 # with Xcode (CLAUDE.md); they're not part of this workflow. The tokens job checks
 # ForgeTokens' generated Swift against forge's design/tokens at the commit the file names;
-# the guides job checks ForgeUI's copy of forge's design/app-guides and its strings the same way.
+# the guides job checks ForgeUI's copy of forge's design/app-guides and its strings the same way,
+# and the catalog job CatalogKit's copy of forge's catalog/.
 name: Portable packages
 
 on:
@@ -18,6 +19,7 @@ on:
       - "Packages/ForgeUI/Sources/ForgeUI/Resources/Localizable.xcstrings"
       - "Packages/ForgeUI/sync-app-guides.py"
       - "Packages/MeshKit/**"
+      - "Packages/CatalogKit/**"
       - "spec/**"
       - ".github/workflows/portable.yml"
   push:
@@ -31,6 +33,7 @@ on:
       - "Packages/ForgeUI/Sources/ForgeUI/Resources/Localizable.xcstrings"
       - "Packages/ForgeUI/sync-app-guides.py"
       - "Packages/MeshKit/**"
+      - "Packages/CatalogKit/**"
       - "spec/**"
       - ".github/workflows/portable.yml"
   workflow_dispatch:
@@ -54,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [ProjectFormat, PrinterKit, ForgeTokens, ForgeAI, MeshKit]
+        package: [ProjectFormat, PrinterKit, ForgeTokens, ForgeAI, MeshKit, CatalogKit]
     # Official Swift image, pinned by digest (tag 6.4.3-noble), as in SlicerKit's core.yml.
     container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
     defaults:
@@ -111,3 +114,25 @@ jobs:
           ref: ${{ steps.source.outputs.commit }}
           path: forge
       - run: python3 Packages/ForgeUI/sync-app-guides.py --check forge
+
+  catalog:
+    name: Catalogue matches forge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the forge commit the copy names
+        id: source
+        run: |
+          commit=$(sed -n 's#^forge \([0-9a-f]\{40\}\)$#\1#p' Packages/CatalogKit/Sources/CatalogKit/Content/SOURCE)
+          if [ -z "$commit" ]; then
+            echo "::error::Content/SOURCE names no forge commit; run Packages/CatalogKit/sync-catalog.py after committing the content in forge."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ steps.source.outputs.commit }}
+          path: forge
+      - run: python3 Packages/CatalogKit/sync-catalog.py --check forge

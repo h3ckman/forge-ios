@@ -1,0 +1,366 @@
+{
+  "format": 1,
+  "updated": "2026-12-12",
+  "items": [
+    {
+      "id": "calibration-cube",
+      "title": "Calibration cube",
+      "summary": "The classic first print: measure it to check your printer's dimensions.",
+      "shape": "box",
+      "parameters": [
+        {
+          "name": "width",
+          "title": "Width",
+          "default": 20,
+          "min": 5,
+          "max": 150,
+          "step": 0.5,
+          "unit": "mm"
+        },
+        {
+          "name": "depth",
+          "title": "Depth",
+          "default": 20,
+          "min": 5,
+          "max": 150,
+          "step": 0.5,
+          "unit": "mm"
+        },
+        {
+          "name": "height",
+          "title": "Height",
+          "default": 20,
+          "min": 2,
+          "max": 150,
+          "step": 0.5,
+          "unit": "mm"
+        }
+      ],
+      "tags": [
+        "calibration",
+        "test",
+        "cube"
+      ],
+      "categories": [
+        "calibration"
+      ],
+      "notes": [
+        "Measure each side with calipers: within 0.1–0.2 mm of the size is good."
+      ],
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "creator": {
+        "name": "Thingforge"
+      }
+    },
+    {
+      "id": "first-layer-square",
+      "title": "First-layer square",
+      "summary": "One layer, edge to edge: shows at a glance whether the bed is level and the first layer squished right.",
+      "shape": "box",
+      "parameters": [
+        {
+          "name": "width",
+          "title": "Width",
+          "default": 60,
+          "min": 10,
+          "max": 250,
+          "step": 1,
+          "unit": "mm"
+        },
+        {
+          "name": "depth",
+          "title": "Depth",
+          "default": 60,
+          "min": 10,
+          "max": 250,
+          "step": 1,
+          "unit": "mm"
+        },
+        {
+          "name": "height",
+          "title": "Thickness",
+          "default": 0.3,
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "unit": "mm"
+        }
+      ],
+      "tags": [
+        "calibration",
+        "bed",
+        "first layer",
+        "level"
+      ],
+      "categories": [
+        "calibration"
+      ],
+      "notes": [
+        "Watch it print: gaps between lines mean the nozzle is too high, ridges mean too low."
+      ],
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "creator": {
+        "name": "Thingforge"
+      }
+    },
+    {
+      "id": "cylinder",
+      "title": "Cylinder",
+      "summary": "A solid round post, sized to what you need.",
+      "shape": "cylinder",
+      "parameters": [
+        {
+          "name": "diameter",
+          "title": "Diameter",
+          "default": 20,
+          "min": 2,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm"
+        },
+        {
+          "name": "height",
+          "title": "Height",
+          "default": 20,
+          "min": 1,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm"
+        }
+      ],
+      "tags": [
+        "round",
+        "post",
+        "cylinder"
+      ],
+      "categories": [
+        "parts"
+      ],
+      "notes": [],
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "creator": {
+        "name": "Thingforge"
+      }
+    },
+    {
+      "id": "round-spacer",
+      "title": "Round spacer",
+      "summary": "A tube for a screw to pass through: standoffs, washers, bushings.",
+      "shape": "tube",
+      "parameters": [
+        {
+          "name": "outer_diameter",
+          "title": "Outside diameter",
+          "default": 12,
+          "min": 3,
+          "max": 150,
+          "step": 0.5,
+          "unit": "mm"
+        },
+        {
+          "name": "inner_diameter",
+          "title": "Hole diameter",
+          "default": 5.2,
+          "min": 1,
+          "max": 140,
+          "step": 0.1,
+          "unit": "mm",
+          "description": "Add 0.2 mm to the screw size for a free fit"
+        },
+        {
+          "name": "height",
+          "title": "Height",
+          "default": 10,
+          "min": 0.5,
+          "max": 150,
+          "step": 0.5,
+          "unit": "mm"
+        }
+      ],
+      "rules": [
+        {
+          "less": "inner_diameter",
+          "than": "outer_diameter",
+          "by": 1.2,
+          "message": "The hole must be at least 1.2 mm smaller than the outside."
+        }
+      ],
+      "tags": [
+        "spacer",
+        "standoff",
+        "washer",
+        "bushing",
+        "tube"
+      ],
+      "categories": [
+        "parts"
+      ],
+      "notes": [
+        "M3 screw: 3.2 mm hole. M4: 4.2 mm. M5: 5.2 mm."
+      ],
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "creator": {
+        "name": "Thingforge"
+      }
+    },
+    {
+      "id": "hex-prism",
+      "title": "Hex prism",
+      "summary": "A six-sided bar: a stand-in nut, a knob blank, a pencil that won't roll.",
+      "shape": "hexPrism",
+      "parameters": [
+        {
+          "name": "across_flats",
+          "title": "Across flats",
+          "default": 10,
+          "min": 3,
+          "max": 150,
+          "step": 0.5,
+          "unit": "mm"
+        },
+        {
+          "name": "height",
+          "title": "Height",
+          "default": 20,
+          "min": 1,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm"
+        }
+      ],
+      "tags": [
+        "hex",
+        "hexagon",
+        "prism",
+        "nut"
+      ],
+      "categories": [
+        "parts"
+      ],
+      "notes": [],
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "creator": {
+        "name": "Thingforge"
+      }
+    },
+    {
+      "id": "cone",
+      "title": "Cone",
+      "summary": "A cone or, with a flat top, a frustum: feet, plugs, funnels in reverse.",
+      "shape": "cone",
+      "parameters": [
+        {
+          "name": "bottom_diameter",
+          "title": "Bottom diameter",
+          "default": 30,
+          "min": 2,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm"
+        },
+        {
+          "name": "top_diameter",
+          "title": "Top diameter",
+          "default": 0,
+          "min": 0,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm",
+          "description": "0 for a point"
+        },
+        {
+          "name": "height",
+          "title": "Height",
+          "default": 30,
+          "min": 1,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm"
+        }
+      ],
+      "tags": [
+        "cone",
+        "frustum",
+        "foot",
+        "plug"
+      ],
+      "categories": [
+        "parts"
+      ],
+      "notes": [
+        "Overhangs past 45° need supports: keep the top narrower than the bottom."
+      ],
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "creator": {
+        "name": "Thingforge"
+      }
+    },
+    {
+      "id": "pyramid",
+      "title": "Pyramid",
+      "summary": "A square pyramid: overhang-free and a good way to see layer lines.",
+      "shape": "pyramid",
+      "parameters": [
+        {
+          "name": "base",
+          "title": "Base",
+          "default": 30,
+          "min": 2,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm"
+        },
+        {
+          "name": "height",
+          "title": "Height",
+          "default": 25,
+          "min": 1,
+          "max": 200,
+          "step": 0.5,
+          "unit": "mm"
+        }
+      ],
+      "tags": [
+        "pyramid",
+        "test"
+      ],
+      "categories": [
+        "calibration",
+        "art"
+      ],
+      "notes": [],
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "creator": {
+        "name": "Thingforge"
+      }
+    }
+  ]
+}
