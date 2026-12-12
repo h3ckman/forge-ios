@@ -1,13 +1,22 @@
 {
-  "originHash" : "b1ad37412257c6633d0ba17fccf43fa969fdd0d274d5644ced7c4dc9ff852d14",
+  "originHash" : "ce309741c33f55b94a75e109029561639dc1e02a7d851415220c40e7cdd03dc1",
   "pins" : [
     {
       "identity" : "slicerkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/SlicerKit",
       "state" : {
-        "revision" : "439edb69c3fe177baf89b53b6721e994be3b9868",
-        "version" : "0.1.2"
+        "revision" : "8f223c08374f8380e9d30420fd6e854074824aba",
+        "version" : "0.1.3"
+      }
+    },
+    {
+      "identity" : "viewportkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/h3ckman/ViewportKit",
+      "state" : {
+        "revision" : "d9e5e370c146d87f5886a0196685da66acfa5f22",
+        "version" : "0.2.0"
       }
     }
   ],
