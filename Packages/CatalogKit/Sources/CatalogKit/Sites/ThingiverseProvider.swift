@@ -26,9 +26,10 @@ public struct ThingiverseProvider: SiteCatalogProvider {
         self.now = now
     }
 
-    public var source: CatalogSource {
-        CatalogSource(id: Self.id, name: "Thingiverse", kind: .site, homepage: URL(string: "https://www.thingiverse.com"))
-    }
+    /// The site as people see it, whether or not it's set up on this device.
+    public static let source = CatalogSource(id: id, name: "Thingiverse", kind: .site, homepage: URL(string: "https://www.thingiverse.com"))
+
+    public var source: CatalogSource { Self.source }
 
     public var capabilities: CatalogCapabilities { [.search, .home, .paging, .network, .download, .needsSignIn] }
 
@@ -104,7 +105,9 @@ public struct ThingiverseProvider: SiteCatalogProvider {
         item.files = try await files.compactMap { file in
             guard SiteRequest.printable.contains(SiteRequest.fileExtension(file.name)) else { return nil }
             guard let url = SiteRequest.url(file.download_url) ?? URL(string: "https://api.thingiverse.com/files/\(file.id.value)/download") else { return nil }
-            return CatalogFile(name: file.name, url: url, format: SiteRequest.fileExtension(file.name), bytes: file.size)
+            return CatalogFile(name: file.name, url: url, format: SiteRequest.fileExtension(file.name), bytes: file.size,
+                               thumbnail: SiteRequest.url(file.thumbnail), modified: SiteRequest.date(file.date),
+                               downloads: file.download_count, checksum: file.hash.flatMap { CatalogChecksum(algorithm: .md5, hex: $0) })
         }
         return item
     }
@@ -177,6 +180,7 @@ enum TV {
         var like_count: Int?
         var download_count: Int?
         var make_count: Int?
+        var collect_count: Int?
         var view_count: Int?
         var comment_count: Int?
         var remix_count: Int?
@@ -184,7 +188,12 @@ enum TV {
         var allows_derivatives: Bool?
         var is_derivative: Bool?
         var is_nsfw: Bool?
+        var is_ai: Bool?
+        var is_featured: Bool?
         var description: String?
+        var instructions: String?
+        /// Every file in the thing's download, with a direct link; only documents are used.
+        var zip_data: ZipData?
         var added: String?
         var modified: String?
         var tags: [LooseTag]?
@@ -193,6 +202,8 @@ enum TV {
         var item: CatalogItem {
             var flags: Set<CatalogItem.Flag> = []
             if is_nsfw == true { flags.insert(.adult) }
+            if is_ai == true { flags.insert(.aiGenerated) }
+            if is_featured == true { flags.insert(.staffPick) }
             if is_derivative == true { flags.insert(.remix) }
             if SiteRequest.isPresupported(title: name, tags: (tags ?? []).map(\.name)) { flags.insert(.presupported) }
             var licence = license.map { CatalogLicense.normalized($0) } ?? .unknown
@@ -200,18 +211,28 @@ enum TV {
             let large = default_image?.sizes?.first { $0.type == "display" && $0.size == "large" }?.url ?? default_image?.url ?? preview_image
             let small = default_image?.sizes?.first { $0.type == "thumb" && $0.size == "medium" }?.url ?? thumbnail
             let image = (SiteRequest.url(large) ?? SiteRequest.url(small)).map { CatalogImage(url: $0, thumbnail: SiteRequest.url(small)) }
+            let documents: [CatalogLink] = (zip_data?.files ?? []).compactMap { file in
+                guard let name = file.name, SiteRequest.documents.contains(SiteRequest.fileExtension(name)),
+                      let url = SiteRequest.url(file.url) else { return nil }
+                return CatalogLink(title: name, url: url)
+            }
             return CatalogItem(
                 id: .init(source: ThingiverseProvider.id, key: id.value), title: name,
-                summary: description, creator: creator.flatMap { c in (c.name ?? c.first_name).map { CatalogCreator(name: $0, url: SiteRequest.url(c.public_url), image: SiteRequest.url(c.thumbnail)) } },
-                license: licence, images: image.map { [$0] } ?? [], pageURL: SiteRequest.url(public_url),
+                summary: description, instructions: instructions.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }, creator: creator.flatMap { c in (c.name ?? c.first_name).map { CatalogCreator(name: $0, url: SiteRequest.url(c.public_url), image: SiteRequest.url(c.thumbnail)) } },
+                license: licence, images: image.map { [$0] } ?? [], links: documents, pageURL: SiteRequest.url(public_url),
                 tags: (tags ?? []).map(\.name).filter { !$0.isEmpty },
                 categories: SiteCategories.ids(for: (categories ?? []).map(\.name)),
                 published: SiteRequest.date(added), modified: SiteRequest.date(modified),
                 metrics: CatalogMetrics(likes: like_count, downloads: download_count, makes: make_count,
-                                        views: view_count, comments: comment_count, remixes: remix_count),
+                                        views: view_count, comments: comment_count, remixes: remix_count, collects: collect_count),
                 flags: flags
             )
         }
+    }
+
+    struct ZipData: Decodable {
+        struct Entry: Decodable { var name: String?; var url: String? }
+        var files: [Entry]?
     }
 
     struct File: Decodable {
@@ -219,5 +240,11 @@ enum TV {
         var name: String
         var size: Int?
         var download_url: String?
+        var thumbnail: String?
+        /// UTC, "yyyy-MM-dd HH:mm:ss".
+        var date: String?
+        var download_count: Int?
+        /// MD5, as 32 hex digits (forge `spec/catalog-item.md` › File checksums by source).
+        var hash: String?
     }
 }
