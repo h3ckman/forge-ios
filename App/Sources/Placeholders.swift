@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(\.aiServices) private var ai
     @State private var showingWelcome = false
     @State private var demo = DemoMode.shared
+    @State private var problems = ProblemReports.shared
     var body: some View {
         NavigationStack {
             Form {
@@ -25,17 +26,24 @@ struct SettingsView: View {
                         Text("On device by default: Apple's model or Thingforge's own. Your own Claude account is opt-in.")
                     }
                 }
-                if let guides {
-                    @Bindable var guides = guides
-                    Section {
+                Section {
+                    if let guides {
+                        @Bindable var guides = guides
                         Toggle("Show tips", isOn: $guides.showsTips)
                         NavigationLink("Help pages") { HelpLibraryView(Array(guides.content.helpPages.values)) }
                         if guides.walkthrough(ForgeGuides.welcomeID) != nil {
                             Button("Welcome to Thingforge", systemImage: "hand.wave") { showingWelcome = true }
                         }
-                    } header: {
-                        Text("Help")
-                    } footer: {
+                    }
+                    NavigationLink { ProblemReportsView() } label: {
+                        LabeledContent("Problem reports") {
+                            if problems.unseenCount > 0 { Text(problems.unseenCount.formatted()) }
+                        }
+                    }
+                } header: {
+                    Text("Help")
+                } footer: {
+                    if guides != nil {
                         Text("Tips appear once, when they're useful. What they react to stays on this device.")
                     }
                 }

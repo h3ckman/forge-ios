@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import Diagnostics
 import SwiftUI
 import ForgeUI
 import ModelViewer
@@ -18,6 +19,7 @@ struct RootView: View {
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
     @Environment(\.scenePhase) private var scenePhase
+    @State private var problems = ProblemReports.shared
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -48,10 +50,22 @@ struct RootView: View {
         // Live Activity follow the print.
         .task(id: PrinterStore.Target(library.selected)) {
             printer.connect(to: library.selected)
+            problems.update { $0.connector = ReportContextTags.connector(library.selected?.connection.connector ?? .export) }
             #if DEBUG
             DoctorPreviewLaunch.apply(to: printer)
             #endif
         }
+        // What a problem report says the app was doing (forge D-60): the screen, not its content.
+        .onChange(of: router.tab, initial: true) { _, tab in
+            if workspace == nil, !showingSettings { problems.showing(ReportContextTags.screen(tab)) }
+        }
+        .onChange(of: showingSettings) { _, shown in
+            problems.showing(shown ? ReportContextTags.settings : ReportContextTags.screen(router.tab))
+        }
+        .onChange(of: workspace == nil) { _, closed in
+            if closed { problems.showing(ReportContextTags.screen(router.tab)) }
+        }
+        .sheet(item: $problems.offer) { ProblemReportOfferSheet(report: $0) }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()
@@ -72,6 +86,12 @@ struct RootView: View {
         .welcomeOnFirstLaunch(guides, enabled: showsWelcome)
         .task(id: settingsState) {
             if let guides { ForgeGuides.update(guides, ai: ai) }
+            problems.update { context in
+                for choice in AIProviderChoice.allCases { context.setSwitch(ReportContextTags.ai(choice), choice == ai?.choice) }
+                context.setSwitch(ReportContextTags.tips, guides?.showsTips ?? false)
+                context.setSwitch(ReportContextTags.wgpuPlate, UserDefaults.standard.string(forKey: PlateRenderer.defaultsKey) == PlateRenderer.wgpu.rawValue)
+                context.demoMode = DemoMode.shared.isOn
+            }
         }
     }
 
@@ -79,7 +99,8 @@ struct RootView: View {
     private var settingsState: [String] {
         [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true) \($0.localStore.state == .ready)" } ?? "",
          PrinterLibrary.shared.selected?.id.uuidString ?? "", ProjectsStore.shared.usesChosenFolder.description,
-         guides?.showsTips.description ?? ""]
+         guides?.showsTips.description ?? "", DemoMode.shared.isOn.description,
+         UserDefaults.standard.string(forKey: PlateRenderer.defaultsKey) ?? ""]
     }
 }
 

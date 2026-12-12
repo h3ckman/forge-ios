@@ -17,6 +17,10 @@ struct DeveloperSettingsSection: View {
             if renderer == .wgpu {
                 Toggle("Show frame times", isOn: $showsFrameTimes)
             }
+            // MetricKit reports only on a device, a day later; this fills Problem Reports now.
+            Button("Add Sample Problem Reports") {
+                Task { await ProblemReportSamples.add(to: .shared) }
+            }
         } header: {
             Text("Developer")
         } footer: {

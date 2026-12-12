@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import Diagnostics
 import CatalogKit
 import Foundation
 import Observation
@@ -84,6 +85,8 @@ final class DiscoverModel {
     }
 
     func load() async {
+        let interval = Signposts.begin("catalogue.home", .catalogue)
+        defer { interval.end() }
         let (home, _) = await catalog.home()
         self.home = .loaded(home)
         let order = content?.categories.map(\.id) ?? []

@@ -2,7 +2,8 @@
 #
 # Builds and tests the portable packages (D-29: Foundation only) on Linux, so an Apple-only
 # API slipping into them shows up in the PR. The app and the Apple-only packages are built
-# with Xcode (CLAUDE.md); they're not part of this workflow. The tokens job checks
+# with Xcode (CLAUDE.md); they're not part of this workflow, except Diagnostics, whose decoding,
+# signatures and retention are Foundation only (its MetricKit parts compile out on Linux). The tokens job checks
 # ForgeTokens' generated Swift against forge's design/tokens at the commit the file names;
 # the guides job checks ForgeUI's copy of forge's design/app-guides and its strings the same way,
 # and the catalog job CatalogKit's copy of forge's catalog/.
@@ -20,6 +21,7 @@ on:
       - "Packages/ForgeUI/sync-app-guides.py"
       - "Packages/MeshKit/**"
       - "Packages/CatalogKit/**"
+      - "Packages/Diagnostics/**"
       - "spec/**"
       - ".github/workflows/portable.yml"
   push:
@@ -34,6 +36,7 @@ on:
       - "Packages/ForgeUI/sync-app-guides.py"
       - "Packages/MeshKit/**"
       - "Packages/CatalogKit/**"
+      - "Packages/Diagnostics/**"
       - "spec/**"
       - ".github/workflows/portable.yml"
   workflow_dispatch:
@@ -57,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [ProjectFormat, PrinterKit, ForgeTokens, ForgeAI, MeshKit, CatalogKit]
+        package: [ProjectFormat, PrinterKit, ForgeTokens, ForgeAI, MeshKit, CatalogKit, Diagnostics]
     # Official Swift image, pinned by digest (tag 6.4.3-noble), as in SlicerKit's core.yml.
     container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
     defaults:

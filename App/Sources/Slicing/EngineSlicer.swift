@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import Diagnostics
 import Foundation
 import ModelViewer
 import SlicerKit
@@ -30,6 +31,8 @@ struct EngineSlicer: PlateSlicing {
     }
 
     func profiles() async throws -> SlicerProfiles {
+        let interval = Signposts.begin("profiles.load", .profiles)
+        defer { interval.end() }
         let library = try await library.value()
         var processes: [String: [ProfileChoice]] = [:]
         var filaments: [String: [ProfileChoice]] = [:]
@@ -79,6 +82,8 @@ struct EngineSlicer: PlateSlicing {
         return AsyncThrowingStream { continuation in
             let holder = SessionHolder()
             let task = Task.detached(priority: .userInitiated) {
+                let interval = Signposts.begin("slice.run", .slicing)
+                defer { interval.end() }
                 do {
                     let catalog = try await library.value()
                     let printer = try catalog.printer(named: request.profiles.printer)

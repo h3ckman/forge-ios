@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import Diagnostics
 import Foundation
 import Observation
 import PrinterKit
@@ -59,6 +60,8 @@ final class PrinterStore {
         self.record = record
         address = record?.connection.address ?? ""
         attempt = Task {
+            let interval = Signposts.begin("printer.connect", .printer)
+            defer { interval.end() }
             do {
                 await open(try PrinterConnectors.makeConnection(for: record, appVersion: Self.appVersion))
             } catch {

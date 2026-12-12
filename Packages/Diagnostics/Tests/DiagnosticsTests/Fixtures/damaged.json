@@ -1,0 +1,42 @@
+{
+  "timeStampBegin" : "2026-12-10 22:00:00 +0000",
+  "timeStampEnd" : "not a date",
+  "someFutureKey" : { "nested" : [1, 2, 3] },
+  "crashDiagnostics" : [
+    "this entry is not an object",
+    {
+      "version" : 2,
+      "futureField" : true,
+      "callStackTree" : {
+        "callStackPerThread" : "true",
+        "callStacks" : [
+          {
+            "threadAttributed" : 1,
+            "callStackRootFrames" : [
+              {
+                "binaryUUID" : "not-a-uuid",
+                "offsetIntoBinaryTextSegment" : "0x1f40",
+                "address" : 18446744073709551000,
+                "subFrames" : [
+                  { "binaryName" : "Forge", "offsetIntoBinaryTextSegment" : 4096 },
+                  { "sampleCount" : "many" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "diagnosticMetaData" : {
+        "appVersion" : 0.1,
+        "signal" : "6",
+        "exceptionType" : null,
+        "osVersion" : "iPhone OS 27.1 (24B10)"
+      }
+    }
+  ],
+  "hangDiagnostics" : {
+    "diagnosticMetaData" : { "hangDuration" : "about a while" },
+    "callStackTree" : "missing"
+  },
+  "cpuExceptionDiagnostics" : 7
+}
