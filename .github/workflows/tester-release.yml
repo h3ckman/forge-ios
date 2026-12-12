@@ -136,7 +136,8 @@ jobs:
           ASC_KEY: ${{ secrets.ASC_KEY }}
         run: |
           keys="$RUNNER_TEMP/private_keys"
-          mkdir -p -m 700 "$keys"
+          mkdir -p "$keys"
+          chmod 700 "$keys"
           printf '%s\n' "$ASC_KEY" > "$keys/AuthKey_$ASC_KEY_ID.p8"
           chmod 600 "$keys/AuthKey_$ASC_KEY_ID.p8"
           echo "ASC_KEY_PATH=$keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
