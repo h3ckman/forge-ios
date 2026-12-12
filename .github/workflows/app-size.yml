@@ -2,14 +2,16 @@
 #
 # The App Store size of every change (docs/app-size.md): archives Forge for a generic iOS
 # device, works out each variant's download and install size by component with
-# tools/app-size/size_report.py, and compares with the last report from main. On a pull
-# request the report is the job summary and one comment, updated in place. Warns past the
+# tools/app-size/size_report.py, and compares with the last report from main. Runs on every
+# push to main; on a pull request only with the `size` label, since macOS runners are scarce.
+# On a pull request the report is the job summary and one comment, updated in place. Warns past the
 # budget or on big growth; fails past Apple's cellular download limit, or when a Simulator
 # or Mac slice or debug info reaches the bundle.
 name: App size
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - "App/**"
       - "Extensions/**"
@@ -46,6 +48,7 @@ defaults:
 jobs:
   size:
     name: App size (App Store download)
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'size')
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
     timeout-minutes: 45
     env:
