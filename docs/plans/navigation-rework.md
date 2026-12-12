@@ -1,6 +1,6 @@
 # Plan: tabs and navigation, reworked ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** Draft, iterating with Alex: round 2 (started 2026-12-12) · **Updated:** 2026-12-12 (catalogue notes folded in)
+**Status:** Draft, iterating with Alex: mockups round 1 reviewed, round 2 asked for (started 2026-12-12) · **Updated:** 2026-12-12
 
 **Goal:** every tab has one job a person can say in a sentence; slicing and models have a clear home; nothing asks for setup before it's needed (D-36); Search finds anything and browses everything; Create keeps its camera, shows less at once, works without the camera for people who only type, and uses the iPhone's depth and lenses fully. App code changes only once Alex picks options; the describe field fix goes first, on its own (step 3).
 
@@ -9,7 +9,7 @@ Screenshots (demo mode and a fresh install, iPhone 18 Pro Max and iPad Air 13", 
 ## Decided so far (Alex, 2026-12-12)
 - **Projects becomes Library.**
 - **Where projects are saved is the person's choice.** First launch saves to the app's iCloud folder without asking; adding a folder of your own offers to save there; it's always visible and changeable (§4).
-- **Search keeps its own tab**, and may grow into browsing (§6).
+- **Search keeps its own tab**, and may grow into browsing (§6). It sits **inside the tab bar** like the other tabs, not apart from it (Alex, after mockups round 1).
 - **The describe field is fixed first, on its own** so it can be rolled back, then Create is reworked as a whole (§5, §8).
 - **Camera:** Camera Control, macro and the ultra-wide, LiDAR depth kept and shown, and tap to focus are wanted; the point-cloud review is worth building out (§7).
 
@@ -133,7 +133,10 @@ iPad: the typing page is a two-column form (description and chips left, dimensio
 **Recommendation: keep the system Search tab and make its empty state a Browse page,** as Apple Music, Podcasts and the App Store do: before you type, it's a directory; when you type, results grouped by where they live.
 - **Browse, before typing:** tiles for **categories** (from forge `catalog/categories.json`), then **sources** (Featured, Thingforge Originals, MyMiniFactory, Thingiverse, each with its sign-in state), **your library** (Models, Prints, Captures, Folders), **the printer** (Files, Macros, History, when one is set up), and **help topics** as a list. Tiles on iPhone in two columns; on iPad a grid, or the sidebar can list the same sections.
 - **Results:** one list grouped by source, as `SearchView` does now, plus printer files, captures and Settings pages.
-- **Name:** keep *Search* (the tab role gives the magnifier, the bottom-right placement and the field that morphs into the tab bar on iPhone; renaming it *Browse* loses that recognition). The Browse content is what makes it more than a field.
+- **Inside the tab bar, not apart (Alex, 2026-12-12).** `Tab(role: .search)` is drawn by iOS 26/27 on iPhone as a separate circle at the end of the bar, which Alex finds disjointed. So Search becomes an ordinary fifth `Tab` named *Search* (magnifier), whose page keeps its field at the top (`.searchable(placement: .navigationBarDrawer(displayMode: .always))`) over the Browse content.
+  - *Gives up:* the system's search placement, and on iPhone the field that morphs out of the tab bar.
+  - *Gains:* five equal destinations, as Android's navigation suite has them (D-29), and the same row in the iPad sidebar as every other tab.
+  - *To check when built:* the bar at five equal tabs with the largest text sizes, and that the tab bar's search role isn't needed elsewhere (it isn't today).
 - **Each tab's own search stays scoped** (Library's, Printer's files, the log's) and ends with *Search everywhere for "…"*. Discover gets none: the Search tab is its search.
 - **Category browsing lives in Search's Browse page** (category chips or tiles at the top, before anything is typed). Discover keeps one *Browse* row or button that opens it, instead of its own category section. Agreed with the external-catalogues session, which owns the data side (one shared model format, a JSON Schema in forge `spec/`).
 
@@ -213,7 +216,7 @@ Not reproduced: compact height (a phone on its side).
 ## 10. Open questions for Alex (round 2)
 1. **Tab bar A** (same five, Library, plate entry points): agreed?
 2. **Saving:** the title menu as the main place, plus *Save to* on every save and Settings › Storage: right, or something more visible (a banner in Library)?
-3. **Search:** keep the name *Search* with a Browse page before typing, and move *Browse by category* out of Discover?
+3. ~~**Search:** keep the name *Search* with a Browse page before typing?~~ Settled: *Search*, inside the tab bar, with a Browse page; *Browse by category* moves out of Discover.
 4. **Create goals:** two (*Part · Scan*), or three (*Measure · Part · Scan*)?
 5. **Typing page first** until the camera is used, then remember: or always open to the camera?
 6. **Tint:** ember orange (the brand) or system blue?
@@ -223,7 +226,8 @@ Not reproduced: compact height (a phone on its side).
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Audit, screenshots, diagnosis, this plan | forge-ios#119 | done |
-| 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md); Alex picks; decisions updated in forge | forge-ios#119 | in progress |
+| 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md): round 1 (Flows 5, 10, 2) reviewed in [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md), round 2 asked for; Alex picks; decisions updated in forge | forge-ios#119 | in progress |
+| 3 (done first) | The describe field fix | forge-ios#122, PR [#126](https://github.com/h3ckman/forge-ios/pull/126) | in review |
 | 3 | Fix the describe field (§8), its own PR | to open | not started |
 | 4 | Library: grid, filters, plate entry points, saving (§4); folder step out of the welcome | to open | not started |
 | 5 | Search: Browse page, wider results, scoped search with *Search everywhere* (§6), with the catalogue session | to open | not started |

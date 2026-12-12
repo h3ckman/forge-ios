@@ -1,6 +1,6 @@
 # Mockup brief: Thingforge's tabs, Library, Search and Create ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** Draft, for the mockup round of [`navigation-rework.md`](navigation-rework.md) · **Updated:** 2026-12-12 (Flow 10 added)
+**Status:** Draft, for the mockup rounds of [`navigation-rework.md`](navigation-rework.md); round 1 reviewed in [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md) · **Updated:** 2026-12-12
 
 This brief is written to be handed, with the screenshots and the plan, to a designer or a model that knows nothing about the project. In the zip it travels in, the plan is `PLAN.md`, this file is `BRIEF.md`, and the screenshots are in `screens/` (the same images are in this repo's `docs/reports/2026-12-12-navigation-audit/`).
 
@@ -65,7 +65,7 @@ An iPhone and iPad app for 3D printing, made by one developer (Alex) and meant t
 For each flow: **iPhone (compact) and iPad (expanded or large)**, the key states listed, light and dark where the screen isn't always dark. Annotate what each control does and which system component it is. Where the brief offers alternatives, draw them side by side.
 
 ### Flow 1: The tab bar and the sidebar
-Tabs: **Discover · Create · Library · Printer**, and **Search** set apart at the end (the system search tab). Settings from a gear in each tab's toolbar.
+Tabs: **Discover · Create · Library · Printer · Search**, five equal tabs **inside one bar**. Search is an ordinary tab, not the system's separate search circle (Alex, after round 1). Settings from a gear in each tab's toolbar.
 - iPhone: the floating tab bar, with the **current-print accessory** above it (a small bar: "● Printing tower.gcode · 42 % · 31 min"; tap → Printer).
 - iPad: the sidebar showing Library's sections (Continue, Models, Prints, Captures, Folders) and the printers under Printer; Settings at the bottom of the sidebar.
 
@@ -83,7 +83,7 @@ States:
 1. **Before typing (Browse):** category tiles (Space, Household, Tools, Toys, Repairs…), *Sources* (Featured, Thingforge Originals, MyMiniFactory "Signed in", Thingiverse "Sign in"), *Your library* (Models, Prints, Captures, Folders), *Printer* (Files, Macros, History), *Help* as a list.
 2. **Typing "hook":** results grouped by where they are: *Featured*, *MyMiniFactory*, *Your library*, *Printer files*, *Help*, each with *See All*.
 3. **A scoped search inside Library** whose last row is *Search everywhere for "hook"*.
-4. **Alternative to compare:** the same tab named *Browse* with a magnifier in the toolbar (to show why keeping *Search* is the recommendation, or prove it wrong).
+4. Search is a tab inside the bar like the others; its field sits at the top of its page, always visible.
 
 ### Flow 4: Create, the typing page (no camera)
 For people who only want to type; also what Create shows before the camera has ever been used.
@@ -151,7 +151,10 @@ Answers to the first questions the kit raised:
    - Draw tint alternatives (ember and blue) only for Library's first screen and Create while aiming.
 5. **One canvas page per flow is fine**; no separate HTML files are needed. Export each page as an image at the end of each batch, so they can be linked from the plan.
 
-## 8. What to hand back
+## 8. Round 2 (after the round-1 review)
+Round 1 (Flows 5, 10 and 2) is reviewed in `REVIEW-ROUND-1.md` in the kit (in the repo: [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md)). Its last section, "Round 2: asks for the design model", is the order of work: Search as a fifth tab inside the bar with its Browse page first, then Create with the typing page, then Discover, then Library. Keep everything under "What works".
+
+## 9. What to hand back
 - One file per flow (HTML/CSS or SVG is easiest to review in a browser; images are fine), iPhone and iPad frames side by side, with short annotations.
 - A list of the questions the mockups raised.
 - Where you chose between alternatives, say which and why.
