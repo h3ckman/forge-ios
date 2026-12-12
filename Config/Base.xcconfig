@@ -25,6 +25,14 @@ SWIFT_VERSION = 6.0
 SWIFT_STRICT_CONCURRENCY = complete
 TARGETED_DEVICE_FAMILY = 1,2
 // Keep this include after every setting it may override.
+// Discover's external sources (forge D-59): Thingforge's public client IDs for MyMiniFactory and
+// Thingiverse, from the gitignored Catalog.local.xcconfig (copy Catalog.local.xcconfig.example).
+// Empty means the source isn't offered. Client secrets never go here.
+CATALOG_MMF_CLIENT_ID =
+CATALOG_MMF_CLIENT_KEY =
+CATALOG_THINGIVERSE_CLIENT_ID =
+CATALOG_BROKER_URL =
+#include? "Catalog.local.xcconfig"
 #include? "Signing.local.xcconfig"
 
 // App size (docs/app-size.md). Release archives drop unreferenced code and every symbol the

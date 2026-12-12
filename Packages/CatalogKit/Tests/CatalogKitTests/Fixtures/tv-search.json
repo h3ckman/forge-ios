@@ -1,0 +1,15 @@
+{
+  "total": 75,
+  "hits": [
+    {"id": 2001, "name": "Benchy, but faster", "public_url": "https://www.thingiverse.com/thing:2001",
+     "thumbnail": "https://cdn.example/tv/2001-thumb.jpg", "preview_image": "https://cdn.example/tv/2001.jpg",
+     "creator": {"name": "boatfan", "public_url": "https://www.thingiverse.com/boatfan"},
+     "like_count": 120, "collect_count": 30, "make_count": 14, "is_nsfw": false},
+    {"id": 2002, "name": "Figure study", "public_url": "https://www.thingiverse.com/thing:2002",
+     "thumbnail": "https://cdn.example/tv/2002-thumb.jpg", "creator": {"name": "sculpts"}, "is_nsfw": true},
+    {"id": 2003, "name": "AR-15 lower receiver", "public_url": "https://www.thingiverse.com/thing:2003",
+     "creator": {"name": "someone"}},
+    {"id": 2004, "name": "Gundam stand", "public_url": "https://www.thingiverse.com/thing:2004",
+     "creator": {"name": "modeler"}, "tags": [{"name": "gunpla"}]}
+  ]
+}

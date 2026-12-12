@@ -16,7 +16,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 CONTENT = HERE / "Sources/CatalogKit/Content"
-FILES = ["featured.json", "originals.json", "categories.json"]
+FILES = ["featured.json", "originals.json", "categories.json", "content-filter.json"]
 
 
 def main() -> int:
