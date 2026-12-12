@@ -199,7 +199,7 @@ private struct SpotlightStage: View {
     }
 }
 
-/// Discover's and Search's empty states and a licence page, at both widths (forge-ios#61).
+/// Discover's home with the tour's first tip, Search's empty state and a licence page, at both widths (forge-ios#61).
 /// References are `Snapshots/discover-*.png`, `search-*.png` and `licence-*.png`.
 @Suite("Empty states and licences", .serialized) @MainActor struct EmptyStateSnapshotTests {
     nonisolated static let widths: [(String, CGSize, Bool)] = [("compact", CGSize(width: 393, height: 852), false),
@@ -207,7 +207,12 @@ private struct SpotlightStage: View {
 
     @Test(arguments: widths)
     func discover(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
-        let view = NavigationStack { DiscoverView().navigationTitle("Discover") }.environment(\.appGuides, testGuides())
+        let model = DiscoverModel(savedFile: nil, projects: { [] })
+        model.loadsImages = false
+        await model.load()
+        let view = NavigationStack { DiscoverView(model: model).navigationTitle("Discover") }
+            .environment(\.appGuides, testGuides())
+            .measuresWorkspaceLayout()
         let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular)
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "discover-\(name)")
     }

@@ -175,6 +175,28 @@ public struct ShapeMesh: Hashable, Sendable {
         return edges.allSatisfy { edge, count in count == 1 && edges[SIMD2(edge.y, edge.x)] == 1 }
     }
 
+    /// Binary STL, for saving a built shape into a project.
+    public func stl(header: String = "Thingforge Originals") -> Data {
+        var data = Data(header.utf8.prefix(80))
+        data.append(Data(count: 80 - data.count))
+        func append<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
+        append(UInt32(faces.count).littleEndian)
+        for f in faces {
+            let a = positions[f.x], b = positions[f.y], c = positions[f.z]
+            let u = b - a, v = c - a
+            var n = SIMD3(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x)
+            let length = (n.x * n.x + n.y * n.y + n.z * n.z).squareRoot()
+            if length > 0 { n /= length }
+            for p in [n, a, b, c] {
+                append(Float(p.x).bitPattern.littleEndian)
+                append(Float(p.y).bitPattern.littleEndian)
+                append(Float(p.z).bitPattern.littleEndian)
+            }
+            append(UInt16(0))
+        }
+        return data
+    }
+
     func scaled(x sx: Double, y sy: Double) -> ShapeMesh {
         ShapeMesh(positions: positions.map { SIMD3($0.x * sx, $0.y * sy, $0.z) }, faces: faces)
     }

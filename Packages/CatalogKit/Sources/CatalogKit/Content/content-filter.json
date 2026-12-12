@@ -1,0 +1,19 @@
+{
+  "$comment": "Discover's content filter (docs/content-policy.md). SPDX-License-Identifier: CC-BY-4.0. Terms match whole words, case-insensitive, on an item's name, tags and category; phrases match as written. Loosening this list is a decision, not a quiet edit.",
+  "version": 1,
+  "updated": "2026-12-12",
+  "rules": {
+    "dropSiteFlagged": true,
+    "dropPaid": true,
+    "fields": ["name", "tags", "category"]
+  },
+  "blockedTerms": {
+    "adult": ["nsfw", "nude", "nudity", "naked", "topless", "hentai", "porn", "pornographic", "erotic", "erotica", "lewd", "fetish", "sex toy", "dildo", "18+"],
+    "firearms": ["firearm", "gun receiver", "lower receiver", "upper receiver", "pistol frame", "glock", "ar-15", "ar15", "ar 15", "ak-47", "ak47", "fgc-9", "fgc9", "liberator pistol", "ghost gun", "auto sear", "autosear", "drop in auto sear", "lightning link", "bump stock", "binary trigger", "forced reset trigger", "suppressor", "silencer", "solvent trap", "magazine 9mm", "pistol magazine", "rifle magazine", "barrel extension", "trigger group", "bolt carrier", "stock adapter", "brace adapter", "80% lower", "polymer80"],
+    "ammunition": ["ammunition", "ammo", "cartridge 9mm", "bullet mold", "shotgun shell", "grenade", "explosive", "detonator", "pipe bomb"],
+    "weapons": ["knuckle duster", "brass knuckles", "push dagger", "switchblade", "butterfly knife", "balisong", "shuriken", "throwing star", "taser", "stun gun", "crossbow bolt", "zip gun"],
+    "defeat": ["lock pick", "lockpick", "bump key", "handcuff key", "card skimmer", "skimmer"],
+    "hate": ["swastika", "nazi", "kkk", "ss bolts"]
+  },
+  "blockedItems": []
+}

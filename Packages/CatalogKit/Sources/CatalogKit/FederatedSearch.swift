@@ -93,6 +93,7 @@ public struct FederatedSearch: Sendable {
         case .needsSignIn: return Group(source: provider.source, items: [], error: .needsSignIn)
         case .unavailable(let reason): return Group(source: provider.source, items: [], error: .unavailable(reason))
         }
+        guard filter.allows(query) else { return Group(source: provider.source, items: []) }
         do {
             let page = try await withTimeout(timeout) { try await provider.items(matching: query, after: cursor) }
             return Group(source: provider.source, items: page.items.filter(filter.allows), next: page.next, total: page.total)
@@ -120,24 +121,75 @@ func withTimeout<T: Sendable>(_ timeout: Duration, _ work: @escaping @Sendable (
     }
 }
 
-/// The content policy's filter (forge D-33, `docs/content-policy.md`): weapons and similar stay
-/// out. The word list comes from the policy (forge `catalog/content-filter.json`); sites' own
-/// markings arrive as `CatalogItem.flags`.
+/// The content policy's filter (forge D-33, `docs/content-policy.md`): adult content, working
+/// weapons and paid items stay out. The word list comes from the policy (forge
+/// `catalog/content-filter.json`, `CatalogContentFilter.policy`); sites' own markings arrive as
+/// `CatalogItem.flags`.
 public struct CatalogContentFilter: Sendable, Hashable {
-    /// Lowercased words; an item whose title or tags contain one is left out.
+    /// Lowercased terms; a term of several words ("lower receiver", "ar-15") matches as a phrase.
+    /// An item whose title or tags contain one is left out.
     public var blockedTerms: Set<String>
     /// Items with any of these flags are left out. Adult content is out by default.
     public var blockedFlags: Set<CatalogItem.Flag>
+    /// Single items taken down on request, whatever their words.
+    public var blockedItems: Set<CatalogItem.ID>
 
-    public init(blockedTerms: Set<String> = [], blockedFlags: Set<CatalogItem.Flag> = [.adult]) {
-        self.blockedTerms = Set(blockedTerms.map { $0.lowercased() })
+    public init(blockedTerms: Set<String> = [], blockedFlags: Set<CatalogItem.Flag> = [.adult], blockedItems: Set<CatalogItem.ID> = []) {
+        self.blockedTerms = Set(blockedTerms.map(Self.normalized).filter { !$0.isEmpty })
         self.blockedFlags = blockedFlags
+        self.blockedItems = blockedItems
     }
 
     public func allows(_ item: CatalogItem) -> Bool {
+        if blockedItems.contains(item.id) { return false }
         if !item.flags.isDisjoint(with: blockedFlags) { return false }
-        guard !blockedTerms.isEmpty else { return true }
-        let words = Set((item.title + " " + item.tags.joined(separator: " ")).lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
-        return words.isDisjoint(with: blockedTerms)
+        return !contains(blocked: item.title + " " + item.tags.joined(separator: " , "))
+    }
+
+    /// Whether a search is for something the policy keeps out ("Discover doesn't list these").
+    public func allows(_ query: CatalogQuery) -> Bool { !contains(blocked: query.text) }
+
+    private func contains(blocked text: String) -> Bool {
+        guard !blockedTerms.isEmpty else { return false }
+        let padded = " " + Self.normalized(text) + " "
+        return blockedTerms.contains { padded.contains(" " + $0 + " ") }
+    }
+
+    /// Lowercased words joined by single spaces: "AR-15 Lower" → "ar 15 lower".
+    static func normalized(_ text: String) -> String {
+        text.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "%" && $0 != "+" }.joined(separator: " ")
+    }
+
+    /// The policy as forge writes it in `catalog/content-filter.json`.
+    public static func policy(_ data: Data) throws -> CatalogContentFilter {
+        struct File: Decodable {
+            struct Rules: Decodable {
+                var dropSiteFlagged: Bool
+                var dropPaid: Bool
+            }
+            struct Blocked: Decodable {
+                var source: String
+                var key: String
+            }
+            var rules: Rules
+            var blockedTerms: [String: [String]]
+            var blockedItems: [Blocked]
+        }
+        let file = try JSONDecoder().decode(File.self, from: data)
+        var flags: Set<CatalogItem.Flag> = []
+        if file.rules.dropSiteFlagged { flags.insert(.adult) }
+        if file.rules.dropPaid { flags.insert(.paid) }
+        return CatalogContentFilter(
+            blockedTerms: Set(file.blockedTerms.values.joined()), blockedFlags: flags,
+            blockedItems: Set(file.blockedItems.map { CatalogItem.ID(source: CatalogSourceID(rawValue: $0.source), key: $0.key) })
+        )
+    }
+
+    /// The policy shipped with the app (CatalogKit's copy of forge `catalog/`).
+    public static func bundled() throws -> CatalogContentFilter {
+        guard let url = Bundle.module.url(forResource: "content-filter", withExtension: "json", subdirectory: "Content") else {
+            throw CatalogContent.ContentError.missing("content-filter")
+        }
+        return try policy(Data(contentsOf: url))
     }
 }

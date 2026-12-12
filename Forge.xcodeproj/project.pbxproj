@@ -12,6 +12,7 @@
 		7A6E0C5D1B2C3D4E5F600001 /* ModelViewerWGPU in Frameworks */ = {isa = PBXBuildFile; productRef = 7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */; };
 		C4A7E1000000000000000001 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = C4A7E1000000000000000003 /* CaptureKit */; };
 		3E5A7B100000000000000001 /* MeshKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3E5A7B100000000000000003 /* MeshKit */; };
+		C47A10C00000000000000001 /* CatalogKit in Frameworks */ = {isa = PBXBuildFile; productRef = C47A10C00000000000000003 /* CatalogKit */; };
 		A1A1E1000000000000000001 /* ForgeAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000003 /* ForgeAI */; };
 		B2B2E1000000000000000001 /* ForgeLocalModel in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2E1000000000000000003 /* ForgeLocalModel */; };
 		A1A1E1000000000000000005 /* ForgeAIApple in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000006 /* ForgeAIApple */; };
@@ -115,6 +116,7 @@
 		BB7B7EE780C66C2CB69E0E1B /* ModelViewer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ModelViewer; path = Packages/ModelViewer; sourceTree = SOURCE_ROOT; };
 		C4A7E1000000000000000002 /* CaptureKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CaptureKit; path = Packages/CaptureKit; sourceTree = SOURCE_ROOT; };
 		3E5A7B100000000000000002 /* MeshKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MeshKit; path = Packages/MeshKit; sourceTree = SOURCE_ROOT; };
+		C47A10C00000000000000002 /* CatalogKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CatalogKit; path = Packages/CatalogKit; sourceTree = SOURCE_ROOT; };
 		A1A1E1000000000000000002 /* ForgeAI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeAI; path = Packages/ForgeAI; sourceTree = SOURCE_ROOT; };
 		B2B2E1000000000000000002 /* ForgeLocalModel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeLocalModel; path = Packages/ForgeLocalModel; sourceTree = SOURCE_ROOT; };
 		EAD57FE43439B2C292022C07 /* Forge.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Forge.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -214,6 +216,7 @@
 				7A6E0C5D1B2C3D4E5F600001 /* ModelViewerWGPU in Frameworks */,
 				C4A7E1000000000000000001 /* CaptureKit in Frameworks */,
 				3E5A7B100000000000000001 /* MeshKit in Frameworks */,
+				C47A10C00000000000000001 /* CatalogKit in Frameworks */,
 				A1A1E1000000000000000001 /* ForgeAI in Frameworks */,
 				B2B2E1000000000000000001 /* ForgeLocalModel in Frameworks */,
 				A1A1E1000000000000000005 /* ForgeAIApple in Frameworks */,
@@ -273,6 +276,7 @@
 				BB7B7EE780C66C2CB69E0E1B /* ModelViewer */,
 				C4A7E1000000000000000002 /* CaptureKit */,
 				3E5A7B100000000000000002 /* MeshKit */,
+				C47A10C00000000000000002 /* CatalogKit */,
 				A1A1E1000000000000000002 /* ForgeAI */,
 				5F0A1E000000000000000015 /* LiveActivityShared */,
 				B2B2E1000000000000000002 /* ForgeLocalModel */,
@@ -423,6 +427,7 @@
 				7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */,
 				C4A7E1000000000000000003 /* CaptureKit */,
 				3E5A7B100000000000000003 /* MeshKit */,
+				C47A10C00000000000000003 /* CatalogKit */,
 				A1A1E1000000000000000003 /* ForgeAI */,
 				B2B2E1000000000000000003 /* ForgeLocalModel */,
 				A1A1E1000000000000000006 /* ForgeAIApple */,
@@ -583,6 +588,7 @@
 				E41FCC56723B92816D93E242 /* XCLocalSwiftPackageReference "Packages/ModelViewer" */,
 				C4A7E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/CaptureKit" */,
 				3E5A7B100000000000000004 /* XCLocalSwiftPackageReference "Packages/MeshKit" */,
+				C47A10C00000000000000004 /* XCLocalSwiftPackageReference "Packages/CatalogKit" */,
 				5F0A1E000000000000000010 /* XCLocalSwiftPackageReference "Packages/LiveActivityShared" */,
 				A1A1E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeAI" */,
 				B2B2E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeLocalModel" */,
@@ -1216,6 +1222,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/MeshKit;
 		};
+		C47A10C00000000000000004 /* XCLocalSwiftPackageReference "Packages/CatalogKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CatalogKit;
+		};
 		A1A1E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeAI" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ForgeAI;
@@ -1274,6 +1284,10 @@
 		3E5A7B100000000000000003 /* MeshKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MeshKit;
+		};
+		C47A10C00000000000000003 /* CatalogKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CatalogKit;
 		};
 		A1A1E1000000000000000003 /* ForgeAI */ = {
 			isa = XCSwiftPackageProductDependency;

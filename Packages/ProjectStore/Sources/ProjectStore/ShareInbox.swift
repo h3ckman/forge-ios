@@ -34,14 +34,20 @@ public struct ShareRequest: Codable, Sendable, Hashable {
     public var pageURL: URL?
     /// The shared item's title, as the sharing app gave it.
     public var title: String?
+    /// Who made it and under what licence, when the source says (a catalogue item, D-33).
+    public var author: String?
+    public var license: String?
     public var target: Target
 
-    public init(id: UUID = UUID(), created: Date = .now, files: [SharedFile], pageURL: URL? = nil, title: String? = nil, target: Target) {
+    public init(id: UUID = UUID(), created: Date = .now, files: [SharedFile], pageURL: URL? = nil, title: String? = nil,
+                author: String? = nil, license: String? = nil, target: Target) {
         self.id = id
         self.created = created
         self.files = files
         self.pageURL = pageURL
         self.title = title
+        self.author = author
+        self.license = license
         self.target = target
     }
 }
@@ -213,10 +219,10 @@ enum ShareFiling {
 
     static func sources(_ request: ShareRequest, names: [String]) -> [ImportedSource] {
         if names.isEmpty {
-            return [ImportedSource(file: nil, url: request.pageURL, title: request.title, imported: request.created)]
+            return [ImportedSource(file: nil, url: request.pageURL, title: request.title, author: request.author, license: request.license, imported: request.created)]
         }
         return zip(request.files, names).map { file, name in
-            ImportedSource(file: name, url: file.url ?? request.pageURL, title: request.title, imported: request.created)
+            ImportedSource(file: name, url: file.url ?? request.pageURL, title: request.title, author: request.author, license: request.license, imported: request.created)
         }
     }
 

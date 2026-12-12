@@ -1,0 +1,14 @@
+{
+  "id": 1001, "url": "https://www.myminifactory.com/object/3d-print-dragon-bust-1001", "name": "Dragon Bust",
+  "description": "<p>A dragon bust, <b>supportless</b>.&nbsp;Prints at 0.12&amp;0.16 mm.</p>",
+  "likes": 812, "published_at": "2025-03-04T10:20:30+00:00",
+  "designer": {"username": "scanforge", "name": "Scan Forge", "profile_url": "https://www.myminifactory.com/users/scanforge"},
+  "images": [{"id": 2, "is_primary": true, "thumbnail": {"url": "https://cdn.example/mmf/1001-a-thumb.jpg"}, "large": {"url": "https://cdn.example/mmf/1001-a.jpg"}}],
+  "files": {"total_count": 2, "items": [
+    {"id": 51, "filename": "dragon_bust.STL", "download_url": "https://www.myminifactory.com/download/1001?file_id=51", "size": 2345678},
+    {"id": 52, "filename": "base.3mf", "download_url": "https://www.myminifactory.com/download/1001?file_id=52", "size": 34567},
+    {"id": 53, "filename": "preview.ply"}
+  ]},
+  "tags": ["dragon"], "categories": [{"id": 7, "name": "Art"}, {"id": 12, "name": "Gaming"}],
+  "license": "CC BY-SA", "licenses": [{"type": "commercial-use", "value": true}, {"type": "remix", "value": true}]
+}
