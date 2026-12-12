@@ -1,0 +1,12 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Choose RealityKit in Settings › Developer › Plate renderer." : {
+      "comment" : "The plate when the developer setting picks the wgpu renderer and the device has no usable GPU."
+    },
+    "The wgpu renderer has no GPU" : {
+      "comment" : "The plate when the developer setting picks the wgpu renderer and the device has no usable GPU."
+    }
+  },
+  "version" : "1.0"
+}

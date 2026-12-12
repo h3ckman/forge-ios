@@ -11,6 +11,9 @@ public struct PlateCanvas: View {
     @Bindable var editor: PlateEditor
     @State private var scene = CanvasScene()
     @State private var isLoading = false
+    @AppStorage(PlateRenderer.defaultsKey) private var renderer = PlateRenderer.realityKit
+    @AppStorage(PlateRenderer.frameTimesKey) private var showsFrameTimes = false
+    @Environment(\.wgpuPlateView) private var wgpuPlateView
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
@@ -23,18 +26,8 @@ public struct PlateCanvas: View {
         // they go straight to the scene through `onCameraChange`.
         let _ = editor.revision
         ZStack {
-            RealityView { content in
-                content.camera = .virtual
-                content.add(scene.anchor)
-                scene.onLoadingChange = { isLoading = $0 }
-                editor.onCameraChange = { [weak editor, weak scene] in
-                    guard let editor, let scene else { return }
-                    scene.syncView(editor)
-                }
-            } update: { _ in
-                scene.sync(editor, accent: UIColor(Color.accentColor))
-            }
-            .accessibilityHidden(true)
+            view3D
+                .accessibilityHidden(true)
             CanvasInput(editor: editor, onResetView: resetView)
                 .accessibilityHidden(true)
         }
@@ -57,6 +50,29 @@ public struct PlateCanvas: View {
         .accessibilityValue(accessibilitySummary)
         .accessibilityAddTraits(.allowsDirectInteraction)
         .accessibilityActions { accessibilityActions }
+    }
+
+    /// The 3D view under the input layer: RealityKit, or wgpu when Settings › Developer picks it.
+    @ViewBuilder private var view3D: some View {
+        if renderer == .wgpu, let wgpuPlateView {
+            wgpuPlateView(editor, showsFrameTimes)
+        } else {
+            realityView
+        }
+    }
+
+    private var realityView: some View {
+        RealityView { content in
+            content.camera = .virtual
+            content.add(scene.anchor)
+            scene.onLoadingChange = { isLoading = $0 }
+            editor.onCameraChange = { [weak editor, weak scene] in
+                guard let editor, let scene else { return }
+                scene.syncView(editor)
+            }
+        } update: { _ in
+            scene.sync(editor, accent: UIColor(Color.accentColor))
+        }
     }
 
     @ViewBuilder private var readout: some View {

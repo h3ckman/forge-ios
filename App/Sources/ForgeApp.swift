@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 import ForgeUI
+import ModelViewer
+import ModelViewerWGPU
 
 @main
 struct ForgeApp: App {
@@ -32,6 +34,7 @@ struct ForgeApp: App {
                 .measuresWorkspaceLayout()
                 .environment(\.appGuides, guides)
                 .environment(\.aiServices, ai)
+                .environment(\.wgpuPlateView, WGPUPlate.view)
                 .environment(AppServices.shared.printer)
                 .task { await ai.refresh() }
                 .task { ProjectIndex.updateSpotlight() }
