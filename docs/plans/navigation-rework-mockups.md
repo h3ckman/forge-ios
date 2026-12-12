@@ -154,6 +154,9 @@ Answers to the first questions the kit raised:
 ## 8. Round 2 (after the round-1 review)
 Round 1 (Flows 5, 10 and 2) is reviewed in `REVIEW-ROUND-1.md` in the kit (in the repo: [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md)). Its last section, "Round 2: asks for the design model", is the order of work: Search as a fifth tab inside the bar with its Browse page first, then Create with the typing page, then Discover, then Library. Keep everything under "What works".
 
+## 8a. Round 3: the last round for now
+Round 2 (every flow) is reviewed in `REVIEW-ROUND-2.md` in the kit (in the repo: [`reports/2026-12-12-mockups-round-2.md`](../reports/2026-12-12-mockups-round-2.md)). Alex settled the open choices: **two goals (Part · Scan)**, **Search** as the fifth tab, and the **tab bar kept on Create's camera page with the current-print bar hidden there**. Round 3 makes the eight changes listed at the end of that review and nothing else. **It's the last iteration before the redesign is built**, so the frames it returns become the reference for the code.
+
 ## 9. What to hand back
 - One file per flow (HTML/CSS or SVG is easiest to review in a browser; images are fine), iPhone and iPad frames side by side, with short annotations.
 - A list of the questions the mockups raised.

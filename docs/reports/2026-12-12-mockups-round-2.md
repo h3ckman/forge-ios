@@ -35,10 +35,20 @@ All 21 are addressed. The ones that changed the most:
 6. **"Flip It and Scan the Bottom"** (6.1) is long for a button: "Scan the Bottom".
 7. **iPad navigation varies by frame:** the top tab bar in 3.5, 4.4, 5.8 and 10.5, the sidebar in 1.3 and 2.7. Both are the same system control; pick the sidebar shown for Library and the top bar elsewhere, and say so in the notes, or show the same one throughout.
 
-## Decisions for Alex
-- **Two goals or three** (5.1 vs the *MEASURE · PART · SCAN* alternative).
-- **Search or Browse** as the fifth tab's name (3.1 vs 3.4). The plan recommends *Search*.
-- **The tab bar while the camera is up:** always shown, or minimised (item 3).
+## Decisions (Alex, 2026-12-12)
+- **Two goals, Part · Scan.** Drop the *MEASURE · PART · SCAN* alternative. Part's *Measure* works before anything is described.
+- **The fifth tab is Search**, with Browse before typing (3.1). Drop the *Browse* tab alternative (3.4).
+- **The tab bar stays on Create's camera page; the current-print bar doesn't show there.** Full screen (5.4) is the only way the tab bar hides, by the person's choice, and a tap brings it back. Measuring and walking around take over the screen on their own, as drawn.
 
-## Round 3 asks (for the design model)
-Items 1–7 above; the decisions above once Alex makes them; then Flow 9 as its own page if it grows; nothing else needs redrawing.
+## Round 3: the last round for now
+This is the final iteration before the redesign is built; after it, the frames become the reference for the code. Change only these, and keep everything else as it is:
+1. **The current-print bar** clears content: scrolled content passes under it, and at rest the last row sits above it (Library 2.1–2.4, Discover 10.1–10.3, 7.x).
+2. **It shows only while something prints:** not on 8.6 after *Export only*, and never on Create's camera page (5.1–5.6, 5.9) or the typing page.
+3. **Create's camera page** with the tab bar and without the print bar: the describe field, *PART · SCAN*, the capture bar, the tab bar. Drop 5.1's three-goals alternative.
+4. **The minimised tab bar (1.2)** shows the selected tab and the print bar only, no separate search circle.
+5. **The mesh** stays light on the part, clearer on the surroundings and on what hasn't been seen (5.1, 5.9).
+6. **6.1's button** reads "Scan the Bottom".
+7. **iPad:** the sidebar shown in Library's frames (2.7), the top tab bar elsewhere; say so in the notes.
+8. **Drop 3.4** (the Browse tab).
+
+Hand it back the same way as round 2 (a folder with `frames/`, `assets/` and `flows/`, a note under each frame), with only the changed frames plus any new ones; frames that didn't change can be left out.

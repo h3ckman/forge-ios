@@ -11,6 +11,10 @@ Screenshots (demo mode and a fresh install, iPhone 18 Pro Max and iPad Air 13", 
 - **Where projects are saved is the person's choice.** First launch saves to the app's iCloud folder without asking; adding a folder of your own offers to save there; it's always visible and changeable (§4).
 - **Search keeps its own tab**, and may grow into browsing (§6). It sits **inside the tab bar** like the other tabs, not apart from it (Alex, after mockups round 1).
 - **The describe field is fixed first, on its own** so it can be rolled back, then Create is reworked as a whole (§5, §8).
+- **Create has two goals, Part · Scan** (Alex, after mockups round 2). A separate *Measure* goal adds little: LiDAR's ±5 mm can't settle small parts, Part's *Measure* already works before anything is described, and checking fit belongs later, on a printed part in Library.
+- **The fifth tab is called Search**, with Browse before typing, as in Apple's own apps; *Browse* would blur into Discover.
+- **The tab bar stays visible on Create's camera page**, and the current-print bar hides there (four rows instead of five). The system minimises a tab bar only on scroll and has no gesture to bring a hidden one back, so hiding it is left to full screen, which the person chooses and undoes with a tap.
+- **Round 3 is the last round of mockups for now;** after it, the redesign is built (steps 4–7).
 - **Camera:** Camera Control, macro and the ultra-wide, LiDAR depth kept and shown, and tap to focus are wanted; the point-cloud review is worth building out (§7).
 
 ## 1. What's there today
@@ -90,7 +94,7 @@ Sketch, iPhone:
 | **Part** (default) | a part made to fit: a template with dimensions, then the plate | description (words or voice), LiDAR measurements, typed numbers, reference photos, AI help | ARKit (depth, measuring, the depth overlay) |
 | **Scan** | a copy of the shape: a mesh, repaired, sized, then the plate | photos (with depth), the guided walk-around, one measurement for size | AVFoundation for photos (macro, lenses, Camera Control); Object Capture for the walk-around |
 
-Today's modes map onto these: Measure, Describe, Custom and Hybrid → **Part** (Hybrid's "everything at once" becomes how Part simply works); Scan → **Scan**. The AI level moves from per mode to per capture (one *AI Off · Help · Lead* in the panel). Alternative if two feels too few: keep **Measure · Part · Scan**, with Measure as a quick "just give me numbers" tool (open question 4).
+Today's modes map onto these: Measure, Describe, Custom and Hybrid → **Part** (Hybrid's "everything at once" becomes how Part simply works); Scan → **Scan**. The AI level moves from per mode to per capture (one *AI Off · Help · Lead* in the panel). Decided: two goals (a third, *Measure*, was weighed and dropped; see *Decided so far*).
 
 **The camera or not (for people who only type).**
 - Create opens to **the typing page** until the camera is first used, so camera permission is asked only when someone chooses the camera (D-36). After that it opens the way it was last left.
@@ -213,23 +217,17 @@ Not reproduced: compact height (a phone on its side).
 - **forge D-26 (device floor):** the depth overlay's cost on A17 Pro / M1, after the device check.
 - Docs: forge `docs/ui-design.md`; here `app-structure.md`, `create.md`, `ios-app.md`, `discover.md`; Android's five destinations follow the names.
 
-## 10. Open questions for Alex (round 2)
-1. **Tab bar A** (same five, Library, plate entry points): agreed?
-2. **Saving:** the title menu as the main place, plus *Save to* on every save and Settings › Storage: right, or something more visible (a banner in Library)?
-3. ~~**Search:** keep the name *Search* with a Browse page before typing?~~ Settled: *Search*, inside the tab bar, with a Browse page; *Browse by category* moves out of Discover.
-4. **Create goals:** two (*Part · Scan*), or three (*Measure · Part · Scan*)?
-5. **Typing page first** until the camera is used, then remember: or always open to the camera?
-6. **Tint:** ember orange (the brand) or system blue?
-7. **Depth overlay:** wireframe mesh, object box, or both by default?
+## 10. Open questions for Alex
+Settled: the tab bar (A, with Library and the plate's entry points), Search inside the bar, two goals, the tab bar on the camera page. Taken as the default in the round-2 mockups and to confirm while building: saving from Library's title menu and on every save; the typing page first until the camera is used; ember as the tint; the mesh and the object box together, the mesh light on the part.
 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Audit, screenshots, diagnosis, this plan | forge-ios#119 | done |
 | 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md): round 1 (Flows 5, 10, 2) reviewed in [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md), round 2 (every flow) in [`reports/2026-12-12-mockups-round-2.md`](../reports/2026-12-12-mockups-round-2.md); Alex picks; decisions updated in forge | forge-ios#119 | in progress |
-| 2a | Mockups kept as HTML in the repo: [`mockups-in-repo.md`](mockups-in-repo.md) | forge-ios#129 | planned |
+| 2a | Mockups kept as HTML in the repo: [`mockups-in-repo.md`](mockups-in-repo.md) | forge-ios#129 | in progress (rounds 1 and 2 imported) |
+| 2b | Mockups round 3, **the last round for now**: the asks in [`reports/2026-12-12-mockups-round-2.md`](../reports/2026-12-12-mockups-round-2.md) | forge-ios#119 | asked for |
 | 3 (done first) | The describe field fix | forge-ios#122, PR [#126](https://github.com/h3ckman/forge-ios/pull/126) | in review |
-| 3 | Fix the describe field (§8), its own PR | to open | not started |
 | 4 | Library: grid, filters, plate entry points, saving (§4); folder step out of the welcome | to open | not started |
 | 5 | Search: Browse page, wider results, scoped search with *Search everywhere* (§6), with the catalogue session | to open | not started |
 | 5a | Discover's order, the sign-in card, and the model page (§6a), with the catalogue session | to open | not started |
