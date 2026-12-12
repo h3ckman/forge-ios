@@ -6,6 +6,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 |---|---|
 | [`app-structure.md`](app-structure.md) | Tabs, navigation, layout classes, Settings |
 | [`ios-app.md`](ios-app.md) | Screens and flows, the packages, what each tab does |
+| [`discover.md`](discover.md) | Discover and the catalogue: CatalogKit, the sources, adding a site |
 | [`workspace.md`](workspace.md) | The Workspace: Prepare mode, the plate canvas, its gestures |
 | [`create.md`](create.md) | Create: the camera, modes and AI levels, measuring, the fused capture record |
 | [`files-and-ar.md`](files-and-ar.md) | Quick Look previews and thumbnails, the share extension, document types, View in AR |
