@@ -89,7 +89,7 @@ Whether a skill is worth it: yes, because the import, tokenize, render and revie
 | 4 | `tokenize.py`; `working/` from round 1 | forge-ios | #129 | not started |
 | 5 | README, the skill and the CLAUDE.md line | forge-ios | #129 | done |
 | 5b | `check.py` in the docs check | forge-ios | #129 | not started |
-| 6 | Round 2 imported with the same tools | forge-ios | #119 | waiting for round 2 |
+| 6 | Round 2 imported: it came as a plain folder, so `import_folder.py` joined `import_bundle.py` | forge-ios | #119 | done (67 frames with notes) |
 
 ## How we'll know it's done
 - Round 1 opens from `docs/mockups/index.html` with no network and no scripts, and matches the exported PDFs frame for frame.
