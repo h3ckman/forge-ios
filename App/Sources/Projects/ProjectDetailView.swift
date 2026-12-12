@@ -50,7 +50,7 @@ struct ProjectDetailView: View {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                     Text(item.name).font(.title2.bold())
                     if let line = fileLine { Text(line).font(.subheadline).foregroundStyle(.secondary) }
-                    if store.folders.count > 1, let folder = store.folder(containing: item.id) {
+                    if store.folders.count > 1, let folder = store.folder(of: item.id) {
                         Label("In \(folder.name) · \(folder.place)", systemImage: "folder")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -84,7 +84,7 @@ struct ProjectDetailView: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
-        .task { if let project = item.project { await details.load([project], in: store.location(of: project.url)) } }
+        .task { if let project = item.project { await details.load([project], location: store.location(of:)) } }
         .sheet(item: $printing) { file in
             NavigationStack { PrintAgainView(file: file, location: store.location(of: file.url)) }
         }

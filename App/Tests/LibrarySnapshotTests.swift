@@ -3,6 +3,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ProjectFormat
+import ProjectStore
 @testable import Forge
 
 /// Library, its menus, the empty Library and a project page at every layout class and with
@@ -22,7 +23,7 @@ import ProjectFormat
         await store.refresh(force: true)
         for _ in 0..<100 where store.isRefreshing || store.state == .loading { try await Task.sleep(for: .milliseconds(100)) }
         guard case .loaded(let library) = store.state else { throw CancellationError() }
-        await LibraryDetails.shared.load(library.allProjects, in: store.location)
+        await LibraryDetails.shared.load(library.allProjects, location: store.location(of:))
         return store
     }
 
@@ -57,7 +58,7 @@ import ProjectFormat
 
     @Test(arguments: cases)
     func empty(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let folder = LibraryFolder(url: URL.documentsDirectory, name: "Thingforge", isAppFolder: true, isSaveLocation: true)
+        let folder = LibraryFolder(id: LibraryFolder.appFolderID, url: URL.documentsDirectory, name: "Thingforge", isAppFolder: true, isSaveLocation: true)
         let view = NavigationStack {
             EmptyLibraryView(saveFolder: folder, findModel: {}, importFile: {}, addFolder: {})
                 .navigationTitle("Library")

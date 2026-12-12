@@ -203,14 +203,14 @@ final class LibraryDetails {
     private(set) var details: [URL: ProjectDetails] = [:]
     private var read: [URL: Date] = [:]
 
-    func load(_ projects: [Project], in location: ProjectLocation) async {
+    /// Reads what's new; `location` gives the security scope that reaches each project.
+    func load(_ projects: [Project], location: (URL) -> ProjectLocation) async {
         let wanted = projects.filter { read[$0.url] != ($0.modified ?? .distantPast) }
         guard !wanted.isEmpty else { return }
         for project in wanted { read[project.url] = project.modified ?? .distantPast }
+        let jobs = wanted.map { (project: $0, location: location($0.url)) }
         let found = await Task.detached(priority: .utility) {
-            FolderAccess.withAccess(to: location) {
-                wanted.map { ($0.url, Self.read($0)) }
-            }
+            jobs.map { job in (job.project.url, FolderAccess.withAccess(to: job.location) { Self.read(job.project) }) }
         }.value
         for (url, detail) in found { details[url] = detail }
     }
