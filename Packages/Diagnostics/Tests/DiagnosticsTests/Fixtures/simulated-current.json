@@ -1,0 +1,175 @@
+{
+  "timeStampBegin" : "2026-12-11 09:00:00 +0000",
+  "timeStampEnd" : "2026-12-11 09:41:07 +0000",
+  "crashDiagnostics" : [
+    {
+      "version" : "1.0.0",
+      "callStackTree" : {
+        "callStackPerThread" : true,
+        "callStacks" : [
+          {
+            "threadAttributed" : true,
+            "callStackRootFrames" : [
+              {
+                "binaryUUID" : "8C1A7F5E-2B44-4C55-9A21-0E6F3B2D7C10",
+                "offsetIntoBinaryTextSegment" : 123,
+                "sampleCount" : 20,
+                "binaryName" : "testBinaryName",
+                "address" : 74565
+              }
+            ]
+          }
+        ]
+      },
+      "diagnosticMetaData" : {
+        "appBuildVersion" : "1",
+        "appVersion" : "1.0",
+        "bundleIdentifier" : "app.thingforge",
+        "regionFormat" : "US",
+        "exceptionType" : 1,
+        "exceptionCode" : 0,
+        "signal" : 11,
+        "osVersion" : "iPhone OS 27.0 (24A5300a)",
+        "deviceType" : "iPhone18,2",
+        "platformArchitecture" : "arm64e",
+        "isTestFlightApp" : false,
+        "lowPowerModeEnabled" : false,
+        "pid" : 4242,
+        "terminationReason" : "Namespace SIGNAL, Code 0xb",
+        "exceptionReason" : {
+          "composedMessage" : "*** -[__NSArrayM objectAtIndex:]: index 3 beyond bounds [0 .. 2]",
+          "formatString" : "*** -[__NSArrayM objectAtIndex:]: index %lu beyond bounds [0 .. %lu]",
+          "arguments" : ["3", "2"],
+          "exceptionType" : "NSException",
+          "className" : "NSException",
+          "exceptionName" : "NSRangeException"
+        },
+        "virtualMemoryRegionInfo" : "0 is not in any region."
+      }
+    }
+  ],
+  "hangDiagnostics" : [
+    {
+      "version" : "1.0.0",
+      "callStackTree" : {
+        "callStackPerThread" : true,
+        "callStacks" : [
+          {
+            "threadAttributed" : true,
+            "callStackRootFrames" : [
+              {
+                "binaryUUID" : "8C1A7F5E-2B44-4C55-9A21-0E6F3B2D7C10",
+                "offsetIntoBinaryTextSegment" : 123,
+                "sampleCount" : 20,
+                "binaryName" : "testBinaryName",
+                "address" : 74565
+              }
+            ]
+          }
+        ]
+      },
+      "diagnosticMetaData" : {
+        "appBuildVersion" : "1",
+        "appVersion" : "1.0",
+        "bundleIdentifier" : "app.thingforge",
+        "regionFormat" : "US",
+        "hangDuration" : "4.20 sec",
+        "osVersion" : "iPhone OS 27.0 (24A5300a)",
+        "deviceType" : "iPhone18,2",
+        "platformArchitecture" : "arm64e"
+      }
+    }
+  ],
+  "cpuExceptionDiagnostics" : [
+    {
+      "version" : "1.0.0",
+      "callStackTree" : {
+        "callStackPerThread" : false,
+        "callStacks" : [
+          {
+            "callStackRootFrames" : [
+              {
+                "binaryUUID" : "8C1A7F5E-2B44-4C55-9A21-0E6F3B2D7C10",
+                "offsetIntoBinaryTextSegment" : 123,
+                "sampleCount" : 20,
+                "binaryName" : "testBinaryName",
+                "address" : 74565
+              }
+            ]
+          }
+        ]
+      },
+      "diagnosticMetaData" : {
+        "appBuildVersion" : "1",
+        "appVersion" : "1.0",
+        "regionFormat" : "US",
+        "osVersion" : "iPhone OS 27.0 (24A5300a)",
+        "deviceType" : "iPhone18,2",
+        "platformArchitecture" : "arm64e",
+        "totalCPUTime" : "1 min",
+        "totalSampledTime" : "3 min"
+      }
+    }
+  ],
+  "diskWriteExceptionDiagnostics" : [
+    {
+      "version" : "1.0.0",
+      "callStackTree" : {
+        "callStackPerThread" : false,
+        "callStacks" : [
+          {
+            "callStackRootFrames" : [
+              {
+                "binaryUUID" : "8C1A7F5E-2B44-4C55-9A21-0E6F3B2D7C10",
+                "offsetIntoBinaryTextSegment" : 123,
+                "sampleCount" : 20,
+                "binaryName" : "testBinaryName",
+                "address" : 74565
+              }
+            ]
+          }
+        ]
+      },
+      "diagnosticMetaData" : {
+        "appBuildVersion" : "1",
+        "appVersion" : "1.0",
+        "regionFormat" : "US",
+        "writesCaused" : "1,073,741,824 byte",
+        "osVersion" : "iPhone OS 27.0 (24A5300a)",
+        "deviceType" : "iPhone18,2",
+        "platformArchitecture" : "arm64e"
+      }
+    }
+  ],
+  "appLaunchDiagnostics" : [
+    {
+      "version" : "1.0.0",
+      "callStackTree" : {
+        "callStackPerThread" : true,
+        "callStacks" : [
+          {
+            "threadAttributed" : true,
+            "callStackRootFrames" : [
+              {
+                "binaryUUID" : "8C1A7F5E-2B44-4C55-9A21-0E6F3B2D7C10",
+                "offsetIntoBinaryTextSegment" : 123,
+                "sampleCount" : 20,
+                "binaryName" : "testBinaryName",
+                "address" : 74565
+              }
+            ]
+          }
+        ]
+      },
+      "diagnosticMetaData" : {
+        "appBuildVersion" : "1",
+        "appVersion" : "1.0",
+        "regionFormat" : "US",
+        "launchDuration" : "2,150 ms",
+        "osVersion" : "iPhone OS 27.0 (24A5300a)",
+        "deviceType" : "iPhone18,2",
+        "platformArchitecture" : "arm64e"
+      }
+    }
+  ]
+}
