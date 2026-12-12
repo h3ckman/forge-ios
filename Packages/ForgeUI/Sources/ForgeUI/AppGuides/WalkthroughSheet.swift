@@ -110,7 +110,7 @@ public struct WalkthroughSheet: View {
             if let badge = step.badge {
                 Label(badge.resolved(), systemImage: step.symbol ?? "lock.shield")
                     .font(.forge(Tokens.Typography.headline))
-                    .foregroundStyle(Tokens.Color.accent)
+                    .foregroundStyle(Tokens.Color.accentText)
             }
             Text(step.message.resolved())
                 .font(.forge(Tokens.Typography.body))
