@@ -73,4 +73,13 @@ struct DiscoverSitesTests {
         let results = await model.catalog.search.search(CatalogQuery(text: "benchy"))
         #expect(results.groups.first { $0.id == ThingiverseProvider.id }?.error == .needsSignIn)
     }
+
+    @Test func searchScopesPickTheirSources() {
+        let own = CatalogSource(id: .originals, name: "Originals", kind: .original)
+        let mmf = CatalogSource(id: MyMiniFactoryProvider.id, name: "MyMiniFactory", kind: .site)
+        let tv = CatalogSource(id: ThingiverseProvider.id, name: "Thingiverse", kind: .site)
+        #expect([own, mmf, tv].filter(SearchView.Scope.all.includes) == [own, mmf, tv])
+        #expect([own, mmf, tv].filter(SearchView.Scope.thingforge.includes) == [own])
+        #expect([own, mmf, tv].filter(SearchView.Scope.site(ThingiverseProvider.id).includes) == [tv])
+    }
 }

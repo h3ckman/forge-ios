@@ -92,6 +92,8 @@ public enum SiteSignInError: Error, Hashable, Sendable {
     case refused(String)
     /// The callback had no token or code.
     case malformedCallback
+    /// The token answer wasn't one we can read: its shape (type, size, top-level keys), never its values.
+    case unexpectedAnswer(String)
 }
 
 /// The sign-in steps that need no platform UI: the page to open and reading where it sends the
@@ -207,9 +209,48 @@ enum SiteRequest {
             var expires_in: Double?
             var refresh_token: String?
         }
-        let answer = try JSONDecoder().decode(Answer.self, from: data)
+        struct Refusal: Decodable {
+            var error: String?
+            var error_description: String?
+            var message: String?
+        }
+        guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else {
+            if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" {
+                throw SiteSignInError.refused("no token")
+            }
+            // Some sites answer a refused sign-in with 200 and an error body instead of a token.
+            let refusal = try? JSONDecoder().decode(Refusal.self, from: data)
+            if let words = refusal?.error_description ?? refusal?.message ?? refusal?.error { throw SiteSignInError.refused(words) }
+            let json = try? JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed)
+            // A bare JSON string is the token itself.
+            if let token = json as? String, !token.isEmpty { return SiteToken(accessToken: token, expires: nil) }
+            if let first = (json as? [Any])?.first, let item = try? JSONSerialization.data(withJSONObject: first),
+               let answer = try? JSONDecoder().decode(Answer.self, from: item) {
+                return SiteToken(accessToken: answer.access_token, expires: answer.expires_in.map { now.addingTimeInterval($0) },
+                                 refreshToken: answer.refresh_token)
+            }
+            let shape = switch json {
+            case let object as [String: Any]: "object with keys \(object.keys.sorted())"
+            case let array as [Any]: "array of \(array.count)"
+            case .some(let other): "\(type(of: other))"
+            case nil: "not JSON (\(data.count) bytes, starts \(data.prefix(1).first.map { String(UnicodeScalar($0)) } ?? ""))"
+            }
+            throw SiteSignInError.unexpectedAnswer(shape)
+        }
         return SiteToken(accessToken: answer.access_token, expires: answer.expires_in.map { now.addingTimeInterval($0) },
                          refreshToken: answer.refresh_token)
+    }
+
+    /// A size written by people ("70x70x150", "48 x 46 x 57 mm", "6.3 6.8 6.3 cm"), in millimetres.
+    /// Three numbers or nothing; no unit means millimetres.
+    static func dimensions(_ text: String?) -> Dimensions? {
+        guard let text = text?.lowercased(), !text.isEmpty else { return nil }
+        let numbers = text.replacingOccurrences(of: ",", with: ".")
+            .split { !($0.isNumber || $0 == ".") }
+            .compactMap { Double($0) }
+        guard numbers.count == 3, numbers.allSatisfy({ $0 > 0 }) else { return nil }
+        let scale: Double = if text.contains("cm") { 10 } else if text.contains("in") || text.contains("\"") { 25.4 } else { 1 }
+        return Dimensions(x: numbers[0] * scale, y: numbers[1] * scale, z: numbers[2] * scale)
     }
 
     static func date(_ text: String?) -> Date? {

@@ -10,14 +10,14 @@
         {"id": 2, "is_primary": true, "thumbnail": {"url": "https://cdn.example/mmf/1001-a-thumb.jpg"}, "standard": {"url": "https://cdn.example/mmf/1001-a-std.jpg"}, "large": {"url": "https://cdn.example/mmf/1001-a.jpg"}}
       ],
       "tags": ["dragon", "bust"], "categories": [{"id": 7, "name": "Art"}],
-      "license": "CC BY-SA",
+      "license": "CC BY-SA", "dimensions": "48 x 46 x 57 mm",
       "licenses": [{"type": "commercial-use", "value": true}, {"type": "remix", "value": true}]
     },
     {
       "id": "1002", "url": "https://www.myminifactory.com/object/3d-print-cable-clip-1002", "name": "Cable Clip",
       "designer": {"username": "tidydesk"}, "images": [], "tags": [{"name": "cable"}],
-      "categories": [{"id": 3, "name": "Home & Kitchen"}],
-      "license": "MyMiniFactory Exclusive",
+      "categories": {"total_count": 1, "items": [{"id": 3, "name": "Home & Kitchen", "slug": "home"}]},
+      "license": "Download - Share - Maintain License - Credit - Remix - Noncommercial",
       "licenses": [{"type": "commercial-use", "value": false}, {"type": "remix", "value": false}]
     },
     {
