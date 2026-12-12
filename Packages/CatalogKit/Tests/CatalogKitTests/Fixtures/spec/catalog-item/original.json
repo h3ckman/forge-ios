@@ -1,0 +1,72 @@
+{
+  "id": {
+    "source": "originals",
+    "key": "round-spacer"
+  },
+  "name": "Round spacer",
+  "description": "A tube for a screw to pass through: standoffs, washers, bushings.",
+  "creator": {
+    "name": "Thingforge"
+  },
+  "license": {
+    "id": "CC-BY-NC-SA-4.0",
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  "keywords": [
+    "spacer",
+    "standoff",
+    "washer",
+    "bushing",
+    "tube"
+  ],
+  "categories": [
+    "parts"
+  ],
+  "printing": {
+    "notes": [
+      "M3 screw: 3.2 mm hole. M4: 4.2 mm. M5: 5.2 mm."
+    ]
+  },
+  "shape": {
+    "kind": "tube",
+    "parameters": [
+      {
+        "name": "outer_diameter",
+        "title": "Outside diameter",
+        "default": 12,
+        "min": 3,
+        "max": 150,
+        "step": 0.5,
+        "unit": "mm"
+      },
+      {
+        "name": "inner_diameter",
+        "title": "Hole diameter",
+        "default": 5.2,
+        "min": 1,
+        "max": 140,
+        "step": 0.1,
+        "unit": "mm",
+        "description": "Add 0.2 mm to the screw size for a free fit"
+      },
+      {
+        "name": "height",
+        "title": "Height",
+        "default": 10,
+        "min": 0.5,
+        "max": 150,
+        "step": 0.5,
+        "unit": "mm"
+      }
+    ],
+    "rules": [
+      {
+        "less": "inner_diameter",
+        "than": "outer_diameter",
+        "by": 1.2,
+        "message": "The hole must be at least 1.2 mm smaller than the outside."
+      }
+    ]
+  }
+}

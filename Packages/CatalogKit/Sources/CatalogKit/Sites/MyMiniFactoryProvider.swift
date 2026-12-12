@@ -204,8 +204,11 @@ enum MMF {
             var licence = CatalogLicense.normalized(license ?? "")
             // MyMiniFactory's own licences read as a list of rights ("Download - Share - Credit - …");
             // name them for the site and keep the list as the terms.
+            // The per-object flags below win; without them the list itself says what's granted.
             if !licence.isKnown, let raw = license, raw.contains(" - ") {
-                licence = CatalogLicense(id: "LicenseRef-MyMiniFactory", name: "MyMiniFactory licence", terms: raw)
+                let rights = Set(raw.lowercased().components(separatedBy: " - ").map { $0.trimmingCharacters(in: .whitespaces) })
+                licence = CatalogLicense(id: "LicenseRef-MyMiniFactory", name: "MyMiniFactory licence", terms: raw,
+                                         commercial: rights.contains("commercial"), derivatives: rights.contains("remix"))
             }
             if let commercial = allowed["commercial-use"] { licence.commercial = commercial }
             if let remix = allowed["remix"] { licence.derivatives = remix }

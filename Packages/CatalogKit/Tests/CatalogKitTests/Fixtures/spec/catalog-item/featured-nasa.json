@@ -1,0 +1,58 @@
+{
+  "id": {
+    "source": "featured",
+    "key": "nasa-mars-2020-wheel"
+  },
+  "name": "Mars 2020 rover wheel",
+  "description": "A 5-inch model of a wheel from the Perseverance rover, treads and all.",
+  "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Mars%202020%205%20inch%20wheel",
+  "creator": {
+    "name": "NASA/JPL-Caltech",
+    "url": "https://github.com/nasa/NASA-3D-Resources"
+  },
+  "license": {
+    "id": "public-domain",
+    "name": "Public domain (NASA)",
+    "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
+  },
+  "image": [
+    {
+      "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%205%20inch%20wheel/Mars%202020%205%20inch%20wheel.png"
+    }
+  ],
+  "encoding": [
+    {
+      "name": "Wheel",
+      "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%205%20inch%20wheel/Mars%202020%205%20inch%20wheel.stl",
+      "encodingFormat": "stl",
+      "contentSize": 2266484,
+      "units": "in",
+      "size": {
+        "x": 127.0,
+        "y": 127.0,
+        "z": 73.7
+      }
+    }
+  ],
+  "keywords": [
+    "mars",
+    "rover",
+    "perseverance",
+    "space"
+  ],
+  "categories": [
+    "learning"
+  ],
+  "datePublished": "2026-12-12",
+  "size": {
+    "x": 127.0,
+    "y": 127.0,
+    "z": 73.7
+  },
+  "printing": {
+    "notes": [
+      "Modelled in inches; Thingforge scales it to millimetres when it opens."
+    ]
+  }
+}
