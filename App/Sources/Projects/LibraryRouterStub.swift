@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 import Observation
+import ProjectStore
 
 // Stands in for session B1's router fields (docs/plans/navigation-build.md, "Interfaces
 // between sessions") until they land in `AppRouter`. Delete this file then.

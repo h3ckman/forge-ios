@@ -63,7 +63,7 @@ struct ProjectsView: View {
                 ProjectIndex.updateSpotlight(projects: allProjects)
             }
             .task(id: allProjects.map(\.id)) {
-                await details.load(allProjects, in: store.saveLocation)
+                await details.load(allProjects, location: store.location(of:))
             }
             .navigationDestination(item: Binding(get: { router.project.flatMap(project(at:)) }, set: { if $0 == nil { router.project = nil } })) {
                 ProjectDetailView(project: $0, store: store)

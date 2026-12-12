@@ -1,35 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
-import UIKit
 import ProjectStore
-
-extension LibraryFolder {
-    /// Where the folder is, as Files names the place: *On My iPhone*, *iCloud Drive*, or Files
-    /// for another provider.
-    var place: String {
-        if isAppFolder {
-            return UIDevice.current.userInterfaceIdiom == .pad ? String(localized: "On My iPad") : String(localized: "On My iPhone")
-        }
-        let path = url.standardizedFileURL.path(percentEncoded: false)
-        if path.contains("/Mobile Documents/") { return String(localized: "iCloud Drive") }
-        return String(localized: "Files")
-    }
-
-    /// "On My iPhone › Thingforge".
-    var placeAndName: String { "\(place) › \(name)" }
-}
-
-extension ProjectsStore {
-    var saveFolder: LibraryFolder? { folders.first(where: \.isSaveLocation) ?? folders.first }
-
-    /// The folder `url` sits in, when Library reads more than one.
-    func folder(containing url: URL) -> LibraryFolder? {
-        let path = url.standardizedFileURL.path(percentEncoded: false)
-        return folders
-            .filter { path.hasPrefix($0.url.standardizedFileURL.path(percentEncoded: false)) }
-            .max { $0.url.path().count < $1.url.path().count }
-    }
-}
 
 /// Opens a folder or file in the Files app.
 enum FilesApp {
@@ -51,7 +22,7 @@ struct LibraryTitleMenu: View {
     var body: some View {
         Section("Save new projects to") {
             ForEach(store.folders) { folder in
-                Toggle(isOn: Binding(get: { folder.id == store.saveFolder?.id }, set: { if $0 { store.setSaveLocation(folder.id) } })) {
+                Toggle(isOn: Binding(get: { folder.id == store.saveFolder.id }, set: { if $0 { store.setSaveLocation(folder.id) } })) {
                     Text(folder.name)
                     Text(folder.place)
                 }
@@ -59,7 +30,7 @@ struct LibraryTitleMenu: View {
         }
         Section {
             Button("Add a Folder…", systemImage: "folder.badge.plus", action: addFolder)
-            if let folder = store.saveFolder, let url = FilesApp.url(showing: folder.url) {
+            if let url = FilesApp.url(showing: store.saveFolder.url) {
                 Button("Show in Files", systemImage: "folder") { openURL(url) }
             }
         }
