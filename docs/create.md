@@ -4,6 +4,16 @@ _Status: first version built (forge D-45, [forge-ios#17](https://github.com/h3ck
 
 The Create tab opens to a live camera, kept mostly clear like Apple's Camera and Measure ([#63](https://github.com/h3ckman/forge-ios/issues/63)). A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or a file, in any combination, and every dimension shows where its number came from.
 
+## Where it's going (decided 2026-12-12)
+Forge D-45's 2026-12-12 update replaces the five modes below (forge [#98](https://github.com/h3ckman/forge/pull/98); plan [`plans/navigation-rework.md`](plans/navigation-rework.md) §5 and §7; mockups [`mockups/navigation-rework/`](mockups/navigation-rework/README.md)):
+- **Two goals, Part · Scan.** Part is a part made to fit (words, measurements, typed numbers, photos and AI all optional); Scan is a copy of an object's shape. The AI level is per capture.
+- **A typing page** that Create opens to until the camera is first used, so camera permission is asked only when someone chooses the camera; *Camera* and *Type* switch between the two.
+- **The camera page:** the describe field, *PART · SCAN*, a three-button capture bar and the tab bar (no current-print bar); full screen hides the rest; one hint at a time.
+- **Depth you can see:** a light mesh, an outline and 3D box with a live LiDAR size, depth kept in Scan's photos, macro and lens switching, Camera Control. Its own plan when the work starts; it needs device checks.
+- **A review before building a model:** point cloud or photo positions, coverage, size, then *Make a Model*, *Another Pass* or *Add Photos*.
+
+The rest of this page describes Create as it's built today.
+
 ## Modes and AI (D-45 update, 2026-12-11)
 A **mode picker** sits above the capture bar: a segmented control when it fits, a menu otherwise (larger text, a phone on its side); swiping across the camera also changes mode. Each mode changes the line above the picker, its section at the top of the panel, and the capture bar; underneath, it mostly changes what the assistant will be told and asks.
 

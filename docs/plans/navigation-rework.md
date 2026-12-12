@@ -221,6 +221,8 @@ Not reproduced: compact height (a phone on its side).
 Settled: the tab bar (A, with Library and the plate's entry points), Search inside the bar, two goals, the tab bar on the camera page. Taken as the default in the round-2 mockups and to confirm while building: saving from Library's title menu and on every save; the typing page first until the camera is used; ember as the tint; the mesh and the object box together, the mesh light on the part.
 
 ## Steps, in order
+The build is planned in [`navigation-build.md`](navigation-build.md) (steps 4–7 below, split into Library, Tab bar and Search, Create, Discover, and the camera work).
+
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Audit, screenshots, diagnosis, this plan | forge-ios#119 | done |
