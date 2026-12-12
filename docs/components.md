@@ -56,7 +56,7 @@ The framework is in `Packages/ForgeUI/Sources/ForgeUI/AppGuides/` ([forge-ios#31
 ### The first user paths
 - **First-launch welcome** (`welcome`): full screen, once (`welcomeOnFirstLaunch`). The AI step offers Forge's own model with its download size (choosing it picks Automatic and starts the download, Wi-Fi only unless cellular is allowed), the device's model, or no AI, and appears only when the device can run one of them. In order: the hero opening ("Set up Forge" / "Just start"), then AI, printer, projects folder and tips, each skippable; closing it any way sets `welcome.seen`. Reopen it from Settings › Help. It asks for no permission: the local network prompt comes when "Find my printer" starts looking, the camera's when Create opens, the folder picker when a folder is chosen.
 - **Tour:** `tour.start` (Discover), `tour.projects`, `tour.printer`, after the welcome.
-- **Printer:** `printer.exportOnly` on the export-only tab; `printer.discovery.zeroconf` and a permanent "How to turn on zeroconf" link when discovery finds nothing for 6 s (#27); `printer.health` in the health card the first time it finds something.
+- **Printer:** `printer.exportOnly` on the export-only tab; no tip when discovery finds nothing: Add a printer's own *No printers found* section explains zeroconf every time, with Moonraker's docs and the help page (#27); `printer.health` in the health card the first time it finds something.
 - **Create:** `create.modes` and `create.aiControl` as spotlights (the second on a later visit), one `create.mode.<mode>` inline after the first mode change.
 - **Workspace:** `workspace.gestures` over the plate, `workspace.firstSlice` in the inspector after the first slice.
 
