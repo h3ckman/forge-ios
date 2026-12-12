@@ -14,7 +14,7 @@ The specs (purpose, parts, behaviour, states, accessibility) live in forge `desi
 ## Tokens in SwiftUI
 `import ForgeUI` re-exports `ForgeTokens`.
 - **Numbers:** `Tokens.Spacing.l`, `Tokens.Radius.l`, and `Tokens.Size.hitTarget` go straight into `padding`, `spacing`, and frames.
-- **Colors:** colors are shape styles that follow light, dark, and increased contrast, as in `.foregroundStyle(Tokens.Color.Printer.heating)`. Where an API needs a `Color`, use `Color(Tokens.Color.accent)`.
+- **Colors:** colors are shape styles that follow light, dark, and increased contrast, as in `.foregroundStyle(Tokens.Color.Printer.heating)`. Where an API needs a `Color`, use `Color(Tokens.Color.accent)`. Small text in the accent uses `Tokens.Color.accentText` (darker on light, 5.2:1 on white; the same as the accent otherwise); symbols, fills and large text keep `accent`. `Tokens.Brand` (bronze, steel, the ember line, the temperature scale) is for later features; no screen uses it yet.
 - **Type and motion:** `Font.forge(Tokens.Typography.numeric)` and `Animation.forge(duration:easing:)`.
 - **Layout:** `WorkspaceLayout` reads its breakpoints from `Tokens.Layout`.
 - **Regenerating:** after a token change is committed in forge, run `swift run --package-path Packages/ForgeTokens forge-tokens`.

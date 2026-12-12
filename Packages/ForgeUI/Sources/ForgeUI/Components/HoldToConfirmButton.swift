@@ -41,6 +41,7 @@ public struct HoldToConfirmButton: View {
     }
 
     private var tint: AdaptiveColor { role == .destructive ? Tokens.Color.Status.critical : Tokens.Color.accent }
+    private var textTint: AdaptiveColor { role == .destructive ? Tokens.Color.Status.critical : Tokens.Color.accentText }
 
     public var body: some View {
         Group {
@@ -80,7 +81,7 @@ public struct HoldToConfirmButton: View {
             .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget)
         return ZStack {
             label
-                .foregroundStyle(tint)
+                .foregroundStyle(textTint)
                 .background(tint.opacity(0.15), in: .capsule)
             label
                 .foregroundStyle(Tokens.Color.onAccent)
