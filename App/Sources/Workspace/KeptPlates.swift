@@ -89,7 +89,9 @@ final class KeptPlates {
     func keep(_ model: WorkspaceModel, at date: Date = .now) async throws -> KeptPlate {
         let plate = model.editor.plate
         let record = KeptPlate(
-            id: model.keptID ?? UUID(), title: model.title, kept: date, objectCount: plate.objects.count,
+            id: model.keptID ?? UUID(), title: model.title,
+            // Whole seconds, as plate.json's ISO 8601 dates keep them.
+            kept: Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)), objectCount: plate.objects.count,
             printerID: model.printer?.id, printerName: model.printer?.name, machine: plate.machine,
             profiles: model.selection ?? model.restoredSelection, settings: model.settings,
             objects: plate.objects.map { object in

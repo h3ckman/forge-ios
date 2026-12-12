@@ -162,6 +162,7 @@ struct KeptPlateRow: View {
                 .accessibilityLabel("Open \(plate.title)")
                 .accessibilityHint("Opens the plate as you left it.")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var picture: some View {
