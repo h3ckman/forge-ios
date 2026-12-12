@@ -87,6 +87,14 @@
 			</array>
 		</dict>
 	</array>
+	<key>ThingforgeMyMiniFactoryClientID</key>
+	<string>$(CATALOG_MMF_CLIENT_ID)</string>
+	<key>ThingforgeMyMiniFactoryClientKey</key>
+	<string>$(CATALOG_MMF_CLIENT_KEY)</string>
+	<key>ThingforgeThingiverseClientID</key>
+	<string>$(CATALOG_THINGIVERSE_CLIENT_ID)</string>
+	<key>ThingforgeCatalogBroker</key>
+	<string>$(CATALOG_BROKER_URL)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ForgeAppGroup</key>

@@ -1,0 +1,29 @@
+{
+  "total_count": 41,
+  "items": [
+    {
+      "id": 1001, "url": "https://www.myminifactory.com/object/3d-print-dragon-bust-1001", "name": "Dragon Bust",
+      "description": "<p>A dragon bust, <b>supportless</b>.</p>", "likes": 812, "published_at": "2025-03-04T10:20:30+00:00",
+      "designer": {"username": "scanforge", "name": "Scan Forge", "profile_url": "https://www.myminifactory.com/users/scanforge"},
+      "images": [
+        {"id": 1, "is_primary": false, "thumbnail": {"url": "https://cdn.example/mmf/1001-b-thumb.jpg"}, "large": {"url": "https://cdn.example/mmf/1001-b.jpg"}},
+        {"id": 2, "is_primary": true, "thumbnail": {"url": "https://cdn.example/mmf/1001-a-thumb.jpg"}, "standard": {"url": "https://cdn.example/mmf/1001-a-std.jpg"}, "large": {"url": "https://cdn.example/mmf/1001-a.jpg"}}
+      ],
+      "tags": ["dragon", "bust"], "categories": [{"id": 7, "name": "Art"}],
+      "license": "CC BY-SA",
+      "licenses": [{"type": "commercial-use", "value": true}, {"type": "remix", "value": true}]
+    },
+    {
+      "id": "1002", "url": "https://www.myminifactory.com/object/3d-print-cable-clip-1002", "name": "Cable Clip",
+      "designer": {"username": "tidydesk"}, "images": [], "tags": [{"name": "cable"}],
+      "categories": [{"id": 3, "name": "Home & Kitchen"}],
+      "license": "MyMiniFactory Exclusive",
+      "licenses": [{"type": "commercial-use", "value": false}, {"type": "remix", "value": false}]
+    },
+    {
+      "id": 1003, "url": "https://www.myminifactory.com/object/3d-print-knight-1003", "name": "Knight Miniature",
+      "designer": {"username": "minimaker"}, "categories": [{"id": 9, "name": "Tabletop & Wargaming"}],
+      "license": "Store", "price": {"value": "4.99", "currency": "USD"}
+    }
+  ]
+}

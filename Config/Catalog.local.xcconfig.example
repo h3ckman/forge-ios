@@ -1,0 +1,10 @@
+// Copy to Catalog.local.xcconfig (gitignored) to turn on Discover's external sources (forge D-59).
+// Values come from Thingforge's registrations with each site (forge docs/guides/catalogue-sources.md).
+// Only public values: a client secret never goes in the app or any repo.
+CATALOG_MMF_CLIENT_ID = your-myminifactory-client-id
+// Only once MyMiniFactory confirms its mobile-login client key may ship in an app.
+CATALOG_MMF_CLIENT_KEY =
+CATALOG_THINGIVERSE_CLIENT_ID = your-thingiverse-client-id
+// A token broker for Thingiverse's code sign-in, if its implicit sign-in no longer works.
+// xcconfig treats // as a comment, so write the URL with $() between the slashes.
+CATALOG_BROKER_URL =
