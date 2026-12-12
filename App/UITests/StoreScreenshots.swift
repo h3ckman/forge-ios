@@ -26,7 +26,16 @@ final class StoreScreenshots: XCTestCase {
         let suffix = "\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")-\(appearance)"
 
         // The sample project with its slice, then its model on the plate, sliced on the device.
+        // The first tap waits for launch to settle; a tap during it can land elsewhere.
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30) || app.cells["Projects"].waitForExistence(timeout: 5))
+        settle(3)
         openTab("Projects")
+        if !app.staticTexts["Twisted Vase"].waitForExistence(timeout: 10) {
+            app.terminate()
+            app.launch()
+            settle(3)
+            openTab("Projects")
+        }
         tap(app.staticTexts["Twisted Vase"])
         XCTAssertTrue(app.staticTexts[sampleFile].waitForExistence(timeout: 15), "the sample slice is missing")
         settle()
@@ -51,13 +60,14 @@ final class StoreScreenshots: XCTestCase {
         settle(2)
         snap("05-printer", suffix)
 
-        openTab("Create")
-        settle(2)
-        snap("06-create", suffix)
-
+        // Discover before Create: Create's dark camera screen keeps the window dark after it (#103).
         openTab("Discover")
         settle()
         snap("07-discover", suffix)
+
+        openTab("Create")
+        settle(2)
+        snap("06-create", suffix)
         app.terminate()
     }
 
