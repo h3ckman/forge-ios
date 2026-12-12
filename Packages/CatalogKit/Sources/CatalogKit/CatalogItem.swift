@@ -54,7 +54,9 @@ public struct CatalogSource: Hashable, Codable, Sendable, Identifiable {
 }
 
 /// One model in the catalogue, the same shape whatever the source (forge D-33): who made it,
-/// under what licence, where it lives, and how to get it.
+/// under what licence, where it lives, and how to get it. Its JSON is forge's shared catalogue
+/// item (`spec/catalog-item.schema.json`, D-29), so bundled lists, caches, saved items and any
+/// served catalogue use one shape on every platform; `CatalogItem+Coding.swift` maps the names.
 public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     /// Unique across sources: the source plus the source's own key.
     public struct ID: Hashable, Codable, Sendable, CustomStringConvertible {
@@ -97,13 +99,25 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public var notes: [String]
     /// Whether whoever listed it printed it and the notes come from that print.
     public var testPrinted: Bool
+    /// A material family whoever listed it suggests: PLA, PETG, ABS, ASA, TPU, resin.
+    public var material: String?
+    /// The nozzle diameter they suggest, in millimeters.
+    public var nozzle: Double?
+    /// Recommended values by SlicerKit common-setting id (`layer_height`, `infill_density`,
+    /// `supports`…), in SlicerKit's units. Advice only: the person's profile decides, and ids
+    /// the app doesn't know are ignored.
+    public var printSettings: [String: CatalogSettingValue]
+    /// When the model was made, when the source says.
+    public var created: Date?
     public var published: Date?
+    /// What a remix was made from, when known.
+    public var basedOn: [CatalogReference]
     /// For Originals: the shape and its parameters.
     public var shape: ShapeRecipe?
     public var metrics: CatalogMetrics?
     /// What the content policy and the UI need to know about it.
     public var flags: Set<Flag>
-    /// Source-specific values a provider wants to carry along, such as a remix's parent.
+    /// Source-specific values a provider wants to carry along, as text.
     public var extras: [String: String]
 
     public enum Flag: String, Codable, Sendable, Hashable {
@@ -119,7 +133,9 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         id: ID, title: String, summary: String? = nil, creator: CatalogCreator? = nil, license: CatalogLicense,
         images: [CatalogImage] = [], files: [CatalogFile] = [], links: [CatalogLink] = [], pageURL: URL? = nil,
         dimensions: Dimensions? = nil, tags: [String] = [], categories: [String] = [], notes: [String] = [],
-        testPrinted: Bool = false, published: Date? = nil, shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
+        testPrinted: Bool = false, material: String? = nil, nozzle: Double? = nil,
+        printSettings: [String: CatalogSettingValue] = [:], created: Date? = nil, published: Date? = nil,
+        basedOn: [CatalogReference] = [], shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
         flags: Set<Flag> = [], extras: [String: String] = [:]
     ) {
         self.id = id
@@ -136,7 +152,12 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         self.categories = categories
         self.notes = notes
         self.testPrinted = testPrinted
+        self.material = material
+        self.nozzle = nozzle
+        self.printSettings = printSettings
+        self.created = created
         self.published = published
+        self.basedOn = basedOn
         self.shape = shape
         self.metrics = metrics
         self.flags = flags
@@ -151,9 +172,10 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         return .link
     }
 
-    /// The size to judge fit by: the item's own, else its largest file's.
+    /// The size to judge fit by: the item's own, else its shape's at the defaults, else its
+    /// largest file's.
     public var printSize: Dimensions? {
-        dimensions ?? files.compactMap(\.dimensions).max { $0.volume < $1.volume }
+        dimensions ?? shape.map { $0.dimensions($0.defaults) } ?? files.compactMap(\.dimensions).max { $0.volume < $1.volume }
     }
 }
 
@@ -164,6 +186,19 @@ public struct CatalogCreator: Hashable, Codable, Sendable {
         self.name = name
         self.url = url
     }
+}
+
+/// What a remix was made from: the parent's page, or its catalogue id.
+public enum CatalogReference: Hashable, Sendable {
+    case page(URL)
+    case item(CatalogItem.ID)
+}
+
+/// A recommended slicer value: a number, a choice, or a switch.
+public enum CatalogSettingValue: Hashable, Sendable {
+    case number(Double)
+    case text(String)
+    case flag(Bool)
 }
 
 public struct CatalogImage: Hashable, Codable, Sendable {

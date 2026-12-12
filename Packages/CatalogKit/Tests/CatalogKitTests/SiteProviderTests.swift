@@ -100,6 +100,16 @@ struct MyMiniFactoryTests {
         #expect(knight.categories == ["toys-and-games"])
     }
 
+    @Test func ownLicenceWithoutFlagsReadsItsRightsList() throws {
+        let json = #"{"id": 7, "name": "Clip", "license": "Download - Share - Maintain License - Credit - Remix - Commercial"}"#
+        let item = try JSONDecoder().decode(MMF.Object.self, from: Data(json.utf8)).item
+        #expect(item.license.id == "LicenseRef-MyMiniFactory")
+        #expect(item.license.terms == "Download - Share - Maintain License - Credit - Remix - Commercial")
+        #expect(item.license.allowsCommercialUse && item.license.allowsDerivatives)
+        let shared = try JSONDecoder().decode(CatalogItem.self, from: JSONEncoder().encode(item))
+        #expect(shared.license == item.license, "the licence survives the shared format")
+    }
+
     @Test func featuredCollectionAndNextPage() async throws {
         let http = RecordedHTTP([.init(path: "/api/v2/search", status: 200, fixture: "mmf-search")])
         let provider = MyMiniFactoryProvider(app: mmfApp, tokens: MemorySiteTokenStore([MyMiniFactoryProvider.id: valid("t")]), device: device, http: http, now: { now })

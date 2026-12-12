@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "updated": "2026-12-12",
   "stories": [
     {
@@ -63,9 +63,13 @@
   ],
   "items": [
     {
-      "id": "nasa-mars-2020-wheel",
-      "title": "Mars 2020 rover wheel",
-      "summary": "A 5-inch model of a wheel from the Perseverance rover, treads and all.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-mars-2020-wheel"
+      },
+      "name": "Mars 2020 rover wheel",
+      "description": "A 5-inch model of a wheel from the Perseverance rover, treads and all.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Mars%202020%205%20inch%20wheel",
       "creator": {
         "name": "NASA/JPL-Caltech",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -76,25 +80,26 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Mars%202020%205%20inch%20wheel",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%205%20inch%20wheel/Mars%202020%205%20inch%20wheel.png"
-      ],
-      "files": [
+      "image": [
         {
-          "name": "Wheel",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%205%20inch%20wheel/Mars%202020%205%20inch%20wheel.stl",
-          "format": "stl",
-          "bytes": 2266484,
-          "units": "in",
-          "dimensions": [
-            127.0,
-            127.0,
-            73.7
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%205%20inch%20wheel/Mars%202020%205%20inch%20wheel.png"
         }
       ],
-      "tags": [
+      "encoding": [
+        {
+          "name": "Wheel",
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%205%20inch%20wheel/Mars%202020%205%20inch%20wheel.stl",
+          "encodingFormat": "stl",
+          "contentSize": 2266484,
+          "units": "in",
+          "size": {
+            "x": 127.0,
+            "y": 127.0,
+            "z": 73.7
+          }
+        }
+      ],
+      "keywords": [
         "mars",
         "rover",
         "perseverance",
@@ -103,21 +108,26 @@
       "categories": [
         "learning"
       ],
-      "notes": [
-        "Modelled in inches; Thingforge scales it to millimetres when it opens."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        127.0,
-        127.0,
-        73.7
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 127.0,
+        "y": 127.0,
+        "z": 73.7
+      },
+      "printing": {
+        "notes": [
+          "Modelled in inches; Thingforge scales it to millimetres when it opens."
+        ]
+      }
     },
     {
-      "id": "nasa-mars-2020-sample-tube",
-      "title": "Mars 2020 sample tube",
-      "summary": "The tube Perseverance seals Martian rock cores in, at full size.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-mars-2020-sample-tube"
+      },
+      "name": "Mars 2020 sample tube",
+      "description": "The tube Perseverance seals Martian rock cores in, at full size.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Mars%202020%20sample%20tube",
       "creator": {
         "name": "NASA/JPL-Caltech",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -128,25 +138,26 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Mars%202020%20sample%20tube",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%20sample%20tube/Mars%202020%20sample%20tube.png"
-      ],
-      "files": [
+      "image": [
         {
-          "name": "Sample tube",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%20sample%20tube/Mars%202020%20sample%20tube.stl",
-          "format": "stl",
-          "bytes": 2120884,
-          "units": "in",
-          "dimensions": [
-            22.9,
-            25.4,
-            142.2
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%20sample%20tube/Mars%202020%20sample%20tube.png"
         }
       ],
-      "tags": [
+      "encoding": [
+        {
+          "name": "Sample tube",
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%202020%20sample%20tube/Mars%202020%20sample%20tube.stl",
+          "encodingFormat": "stl",
+          "contentSize": 2120884,
+          "units": "in",
+          "size": {
+            "x": 22.9,
+            "y": 25.4,
+            "z": 142.2
+          }
+        }
+      ],
+      "keywords": [
         "mars",
         "perseverance",
         "space"
@@ -154,22 +165,27 @@
       "categories": [
         "learning"
       ],
-      "notes": [
-        "Modelled in inches; Thingforge scales it to millimetres when it opens.",
-        "142 mm tall and thin: lying down is the steadier way to print it."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        22.9,
-        25.4,
-        142.2
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 22.9,
+        "y": 25.4,
+        "z": 142.2
+      },
+      "printing": {
+        "notes": [
+          "Modelled in inches; Thingforge scales it to millimetres when it opens.",
+          "142 mm tall and thin: lying down is the steadier way to print it."
+        ]
+      }
     },
     {
-      "id": "nasa-hubble",
-      "title": "Hubble Space Telescope",
-      "summary": "A desk-sized Hubble in six parts that glue together.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-hubble"
+      },
+      "name": "Hubble Space Telescope",
+      "description": "A desk-sized Hubble in six parts that glue together.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Hubble%20Space%20Telescope",
       "creator": {
         "name": "NASA",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -180,25 +196,25 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Hubble%20Space%20Telescope",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Hubble%20Space%20Telescope/Hubble%20Space%20Telescope.png"
-      ],
-      "files": [
+      "image": [
         {
-          "name": "All parts on one plate",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Hubble%20Space%20Telescope/All%20pieces.stl",
-          "format": "stl",
-          "bytes": 429584,
-          "units": "mm",
-          "dimensions": [
-            67.2,
-            91.9,
-            39.8
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Hubble%20Space%20Telescope/Hubble%20Space%20Telescope.png"
         }
       ],
-      "tags": [
+      "encoding": [
+        {
+          "name": "All parts on one plate",
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Hubble%20Space%20Telescope/All%20pieces.stl",
+          "encodingFormat": "stl",
+          "contentSize": 429584,
+          "size": {
+            "x": 67.2,
+            "y": 91.9,
+            "z": 39.8
+          }
+        }
+      ],
+      "keywords": [
         "telescope",
         "space",
         "kit"
@@ -207,22 +223,27 @@
         "learning",
         "toys-and-games"
       ],
-      "notes": [
-        "Every part is on one plate; glue them together after printing.",
-        "Small: fits any bed."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        67.2,
-        91.9,
-        39.8
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 67.2,
+        "y": 91.9,
+        "z": 39.8
+      },
+      "printing": {
+        "notes": [
+          "Every part is on one plate; glue them together after printing.",
+          "Small: fits any bed."
+        ]
+      }
     },
     {
-      "id": "nasa-jwst",
-      "title": "James Webb Space Telescope",
-      "summary": "Webb's sunshield and gold mirror, as a kit with its supports drawn in.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-jwst"
+      },
+      "name": "James Webb Space Telescope",
+      "description": "Webb's sunshield and gold mirror, as a kit with its supports drawn in.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/James%20Webb%20Space%20Telescope",
       "creator": {
         "name": "NASA",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -233,32 +254,31 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/James%20Webb%20Space%20Telescope",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/James%20Webb%20Space%20Telescope/James%20Webb%20Space%20Telescope.png"
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/James%20Webb%20Space%20Telescope/James%20Webb%20Space%20Telescope.png"
+        }
       ],
-      "files": [
+      "encoding": [
         {
           "name": "All parts, supports included",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/James%20Webb%20Space%20Telescope/All%20pieces%20%28with%20supports%29.stl",
-          "format": "stl",
-          "bytes": 2355184,
-          "units": "mm",
-          "dimensions": [
-            189.9,
-            117.3,
-            108.5
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/James%20Webb%20Space%20Telescope/All%20pieces%20%28with%20supports%29.stl",
+          "encodingFormat": "stl",
+          "contentSize": 2355184,
+          "size": {
+            "x": 189.9,
+            "y": 117.3,
+            "z": 108.5
+          }
         },
         {
           "name": "All parts, no supports",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/James%20Webb%20Space%20Telescope/All%20pieces%20%28without%20supports%29.stl",
-          "format": "stl",
-          "bytes": 1404884,
-          "units": "mm"
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/James%20Webb%20Space%20Telescope/All%20pieces%20%28without%20supports%29.stl",
+          "encodingFormat": "stl",
+          "contentSize": 1404884
         }
       ],
-      "tags": [
+      "keywords": [
         "telescope",
         "webb",
         "space",
@@ -267,22 +287,27 @@
       "categories": [
         "learning"
       ],
-      "notes": [
-        "Needs a bed at least 190 mm across.",
-        "Use the version with supports unless your slicer adds its own."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        189.9,
-        117.3,
-        108.5
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 189.9,
+        "y": 117.3,
+        "z": 108.5
+      },
+      "printing": {
+        "notes": [
+          "Needs a bed at least 190 mm across.",
+          "Use the version with supports unless your slicer adds its own."
+        ]
+      }
     },
     {
-      "id": "nasa-cubesat",
-      "title": "CubeSat",
-      "summary": "A 1U CubeSat in three parts: the shape of hundreds of small satellites in orbit.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-cubesat"
+      },
+      "name": "CubeSat",
+      "description": "A 1U CubeSat in three parts: the shape of hundreds of small satellites in orbit.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/CubeSat",
       "creator": {
         "name": "NASA",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -293,49 +318,47 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/CubeSat",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat.png"
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat.png"
+        }
       ],
-      "files": [
+      "encoding": [
         {
           "name": "Bottom",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat%20bottom.stl",
-          "format": "stl",
-          "bytes": 237684,
-          "units": "mm",
-          "dimensions": [
-            103.0,
-            102.8,
-            8.8
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat%20bottom.stl",
+          "encodingFormat": "stl",
+          "contentSize": 237684,
+          "size": {
+            "x": 103.0,
+            "y": 102.8,
+            "z": 8.8
+          }
         },
         {
           "name": "Middle",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat%20middle.stl",
-          "format": "stl",
-          "bytes": 1443384,
-          "units": "mm",
-          "dimensions": [
-            104.0,
-            104.0,
-            96.4
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat%20middle.stl",
+          "encodingFormat": "stl",
+          "contentSize": 1443384,
+          "size": {
+            "x": 104.0,
+            "y": 104.0,
+            "z": 96.4
+          }
         },
         {
           "name": "Top",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat%20top.stl",
-          "format": "stl",
-          "bytes": 234884,
-          "units": "mm",
-          "dimensions": [
-            103.0,
-            102.8,
-            8.8
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/CubeSat/CubeSat%20top.stl",
+          "encodingFormat": "stl",
+          "contentSize": 234884,
+          "size": {
+            "x": 103.0,
+            "y": 102.8,
+            "z": 8.8
+          }
         }
       ],
-      "tags": [
+      "keywords": [
         "satellite",
         "cubesat",
         "space"
@@ -343,21 +366,26 @@
       "categories": [
         "learning"
       ],
-      "notes": [
-        "Three prints; the middle is the long one."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        104.0,
-        104.0,
-        114.0
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 104.0,
+        "y": 104.0,
+        "z": 114.0
+      },
+      "printing": {
+        "notes": [
+          "Three prints; the middle is the long one."
+        ]
+      }
     },
     {
-      "id": "nasa-explorer-1",
-      "title": "Explorer 1",
-      "summary": "America's first satellite, launched in 1958, as a five-part kit.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-explorer-1"
+      },
+      "name": "Explorer 1",
+      "description": "America's first satellite, launched in 1958, as a five-part kit.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Explorer%201",
       "creator": {
         "name": "NASA/JPL-Caltech",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -368,73 +396,69 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Explorer%201",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/Explorer%201.png"
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/Explorer%201.png"
+        }
       ],
-      "files": [
+      "encoding": [
         {
           "name": "Side A",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/01_side_a.stl",
-          "format": "stl",
-          "bytes": 143684,
-          "units": "mm",
-          "dimensions": [
-            14.0,
-            100.0,
-            7.0
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/01_side_a.stl",
+          "encodingFormat": "stl",
+          "contentSize": 143684,
+          "size": {
+            "x": 14.0,
+            "y": 100.0,
+            "z": 7.0
+          }
         },
         {
           "name": "Side B",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/02_side_b.stl",
-          "format": "stl",
-          "bytes": 143684,
-          "units": "mm",
-          "dimensions": [
-            14.0,
-            100.0,
-            7.0
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/02_side_b.stl",
+          "encodingFormat": "stl",
+          "contentSize": 143684,
+          "size": {
+            "x": 14.0,
+            "y": 100.0,
+            "z": 7.0
+          }
         },
         {
           "name": "Connector",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/03_connector_PLA.stl",
-          "format": "stl",
-          "bytes": 1084,
-          "units": "mm",
-          "dimensions": [
-            6.0,
-            6.0,
-            2.8
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/03_connector_PLA.stl",
+          "encodingFormat": "stl",
+          "contentSize": 1084,
+          "size": {
+            "x": 6.0,
+            "y": 6.0,
+            "z": 2.8
+          }
         },
         {
           "name": "Nozzle",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/04_nozzle_PLA.stl",
-          "format": "stl",
-          "bytes": 243284,
-          "units": "mm",
-          "dimensions": [
-            11.7,
-            11.7,
-            16.7
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/04_nozzle_PLA.stl",
+          "encodingFormat": "stl",
+          "contentSize": 243284,
+          "size": {
+            "x": 11.7,
+            "y": 11.7,
+            "z": 16.7
+          }
         },
         {
           "name": "Nose cone",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/05_cone_PLA.stl",
-          "format": "stl",
-          "bytes": 127884,
-          "units": "mm",
-          "dimensions": [
-            11.7,
-            11.7,
-            18.9
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Explorer%201/05_cone_PLA.stl",
+          "encodingFormat": "stl",
+          "contentSize": 127884,
+          "size": {
+            "x": 11.7,
+            "y": 11.7,
+            "z": 18.9
+          }
         }
       ],
-      "tags": [
+      "keywords": [
         "satellite",
         "history",
         "space",
@@ -443,16 +467,21 @@
       "categories": [
         "learning"
       ],
-      "notes": [
-        "The PLA versions of the small parts are listed; NASA's folder also has ABS versions."
-      ],
-      "added": "2026-12-12",
-      "tested": false
+      "datePublished": "2026-12-12",
+      "printing": {
+        "notes": [
+          "The PLA versions of the small parts are listed; NASA's folder also has ABS versions."
+        ]
+      }
     },
     {
-      "id": "nasa-asteroid-eros",
-      "title": "Asteroid 433 Eros",
-      "summary": "The shape of Eros as NEAR Shoemaker mapped it, as a relief.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-asteroid-eros"
+      },
+      "name": "Asteroid 433 Eros",
+      "description": "The shape of Eros as NEAR Shoemaker mapped it, as a relief.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%20433%20Eros",
       "creator": {
         "name": "NASA",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -463,25 +492,25 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%20433%20Eros",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%20433%20Eros/Asteroid%20433%20Eros.png"
-      ],
-      "files": [
+      "image": [
         {
-          "name": "Eros",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%20433%20Eros/Asteroid%20433%20Eros.stl",
-          "format": "stl",
-          "bytes": 10042884,
-          "units": "mm",
-          "dimensions": [
-            55.5,
-            51.3,
-            9.8
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%20433%20Eros/Asteroid%20433%20Eros.png"
         }
       ],
-      "tags": [
+      "encoding": [
+        {
+          "name": "Eros",
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%20433%20Eros/Asteroid%20433%20Eros.stl",
+          "encodingFormat": "stl",
+          "contentSize": 10042884,
+          "size": {
+            "x": 55.5,
+            "y": 51.3,
+            "z": 9.8
+          }
+        }
+      ],
+      "keywords": [
         "asteroid",
         "space",
         "relief"
@@ -490,21 +519,26 @@
         "learning",
         "art"
       ],
-      "notes": [
-        "Flat on the back: no supports."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        55.5,
-        51.3,
-        9.8
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 55.5,
+        "y": 51.3,
+        "z": 9.8
+      },
+      "printing": {
+        "notes": [
+          "Flat on the back: no supports."
+        ]
+      }
     },
     {
-      "id": "nasa-moon-near-side",
-      "title": "The Moon, near side",
-      "summary": "The face of the Moon we always see, as a relief from NASA's data.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-moon-near-side"
+      },
+      "name": "The Moon, near side",
+      "description": "The face of the Moon we always see, as a relief from NASA's data.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Moon",
       "creator": {
         "name": "NASA",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -515,37 +549,36 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Moon",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Moon/Moon.png"
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Moon/Moon.png"
+        }
       ],
-      "files": [
+      "encoding": [
         {
           "name": "Near side",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Moon/Moon%20%28near%20side%29.stl",
-          "format": "stl",
-          "bytes": 12362584,
-          "units": "mm",
-          "dimensions": [
-            78.4,
-            78.4,
-            3.6
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Moon/Moon%20%28near%20side%29.stl",
+          "encodingFormat": "stl",
+          "contentSize": 12362584,
+          "size": {
+            "x": 78.4,
+            "y": 78.4,
+            "z": 3.6
+          }
         },
         {
           "name": "Far side",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Moon/Moon%20%28far%20side%29.stl",
-          "format": "stl",
-          "bytes": 12362584,
-          "units": "mm",
-          "dimensions": [
-            78.4,
-            78.4,
-            3.6
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Moon/Moon%20%28far%20side%29.stl",
+          "encodingFormat": "stl",
+          "contentSize": 12362584,
+          "size": {
+            "x": 78.4,
+            "y": 78.4,
+            "z": 3.6
+          }
         }
       ],
-      "tags": [
+      "keywords": [
         "moon",
         "relief",
         "space"
@@ -554,22 +587,27 @@
         "learning",
         "art"
       ],
-      "notes": [
-        "A thin relief, 3.6 mm at its highest: print it flat.",
-        "The far side is in the same folder."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        78.4,
-        78.4,
-        3.6
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 78.4,
+        "y": 78.4,
+        "z": 3.6
+      },
+      "printing": {
+        "notes": [
+          "A thin relief, 3.6 mm at its highest: print it flat.",
+          "The far side is in the same folder."
+        ]
+      }
     },
     {
-      "id": "nasa-curiosity",
-      "title": "Curiosity rover",
-      "summary": "A simplified Curiosity on one plate, with NASA's build instructions.",
+      "id": {
+        "source": "featured",
+        "key": "nasa-curiosity"
+      },
+      "name": "Curiosity rover",
+      "description": "A simplified Curiosity on one plate, with NASA's build instructions.",
+      "url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29",
       "creator": {
         "name": "NASA/JPL-Caltech",
         "url": "https://github.com/nasa/NASA-3D-Resources"
@@ -580,25 +618,31 @@
         "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
         "terms": "Free and without copyright. NASA's guidelines: don't suggest NASA endorses you or your product, and don't use the NASA insignia."
       },
-      "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29",
-      "images": [
-        "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29/Curiosity%20%28200uM%29.png"
-      ],
-      "files": [
+      "image": [
         {
-          "name": "All parts on one plate",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29/Curiosity%20%28200uM%29.stl",
-          "format": "stl",
-          "bytes": 19247184,
-          "units": "mm",
-          "dimensions": [
-            196.3,
-            96.7,
-            32.5
-          ]
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29/Curiosity%20%28200uM%29.png"
         }
       ],
-      "tags": [
+      "encoding": [
+        {
+          "name": "All parts on one plate",
+          "contentUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29/Curiosity%20%28200uM%29.stl",
+          "encodingFormat": "stl",
+          "contentSize": 19247184,
+          "size": {
+            "x": 196.3,
+            "y": 96.7,
+            "z": 32.5
+          }
+        }
+      ],
+      "links": [
+        {
+          "name": "Build instructions (PDF)",
+          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29/Build%20Instructions.pdf"
+        }
+      ],
+      "keywords": [
         "mars",
         "rover",
         "curiosity",
@@ -609,23 +653,18 @@
         "learning",
         "toys-and-games"
       ],
-      "notes": [
-        "Needs a bed nearly 200 mm across.",
-        "NASA's build instructions are linked below."
-      ],
-      "added": "2026-12-12",
-      "dimensions": [
-        196.3,
-        96.7,
-        32.5
-      ],
-      "links": [
-        {
-          "title": "Build instructions (PDF)",
-          "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Curiosity%20Rover%20%28Simplified%29/Build%20Instructions.pdf"
-        }
-      ],
-      "tested": false
+      "datePublished": "2026-12-12",
+      "size": {
+        "x": 196.3,
+        "y": 96.7,
+        "z": 32.5
+      },
+      "printing": {
+        "notes": [
+          "Needs a bed nearly 200 mm across.",
+          "NASA's build instructions are linked below."
+        ]
+      }
     }
   ]
 }
