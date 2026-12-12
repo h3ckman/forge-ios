@@ -66,6 +66,7 @@ struct RootView: View {
             if closed { problems.showing(ReportContextTags.screen(router.tab)) }
         }
         .sheet(item: $problems.offer) { ProblemReportOfferSheet(report: $0) }
+        .firstSaveNote()
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()
