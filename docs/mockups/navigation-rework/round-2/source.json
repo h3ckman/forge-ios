@@ -1,0 +1,598 @@
+{
+  "imported": "2026-12-12",
+  "source": "thingforge-mockups.zip",
+  "sha256": "9c265b651f7ef9377e413aa05ebe1b5b7a59e8d72d5e5d0cb5e22de8b9898e66",
+  "flows": [
+    {
+      "flow": "01-the-tab-bar-and-the-sidebar",
+      "title": "1 · The tab bar and the sidebar",
+      "frames": [
+        {
+          "title": "1.1 Tab bar on Printer",
+          "file": "01-the-tab-bar-and-the-sidebar/1.1-tab-bar-on-printer.html",
+          "width": 440,
+          "height": 956,
+          "note": "1.1 The tab bar: Discover · Create · Library · Printer · Search\n• One floating glass bar, Search inside it as the fifth tab.\n• Settings from the gear on each tab's toolbar.\n• On Printer itself the current-print accessory hides (idea: it would repeat the page). On every other tab it sits above the bar; tap opens Printer.\n• The printer is a title menu when there is more than one.",
+          "received": "flow1-printer.html"
+        },
+        {
+          "title": "1.2 Scrolling: bar minimised",
+          "file": "01-the-tab-bar-and-the-sidebar/1.2-scrolling-bar-minimised.html",
+          "width": 440,
+          "height": 956,
+          "note": "1.2 While scrolling (iOS 26's tab bar minimise)\nThe bar shrinks to the current tab; the accessory moves inline beside it. Scrolling back up restores it. System behaviour; shown so the accessory's second home is visible.",
+          "received": "flow1-minimized.html"
+        },
+        {
+          "title": "1.3 iPad: the sidebar",
+          "file": "01-the-tab-bar-and-the-sidebar/1.3-ipad-the-sidebar.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "1.3 iPad sidebar\nThe five tabs, with Library's sections and Folders under Library, and each printer under Printer with its live state. Settings at the bottom. The top tab bar (seen on other pages) is one tap away.",
+          "received": "flow1-ipad-sidebar.html"
+        }
+      ]
+    },
+    {
+      "flow": "02-library-and-where-things-are-saved",
+      "title": "2 · Library, and where things are saved",
+      "frames": [
+        {
+          "title": "2.1 Library · light · ember",
+          "file": "02-library-and-where-things-are-saved/2.1-library-light-ember.html",
+          "width": 440,
+          "height": 956,
+          "note": "2.1 Library with content\n• Title \"Library ▾\" is the system title menu (toolbarTitleMenu), where saving is chosen.\n• Search field, then a segmented control: All · Models · Prints · Captures.\n• Continue: the unsaved plate, one tap back.\n• Grid of things with Quick Look thumbnails, name and one line in words.\n• Toolbar: Settings and ＋ in one glass group. Current-print accessory above the tab bar (Flow 1) opens Printer.",
+          "received": "flow2-library-ember.html"
+        },
+        {
+          "title": "2.1 Library · dark · ember",
+          "file": "02-library-and-where-things-are-saved/2.1-library-dark-ember.html",
+          "width": 440,
+          "height": 956,
+          "note": "2.1 dark appearance\nSystem backgrounds; thumbnails keep their own light ground (Quick Look renders) or switch to a dark grid for drawn previews.",
+          "received": "flow2-library-dark.html"
+        },
+        {
+          "title": "2.1 Sort and view menu",
+          "file": "02-library-and-where-things-are-saved/2.1-sort-and-view-menu.html",
+          "width": 440,
+          "height": 956,
+          "note": "Sort and view (toolbar menu)\nSort by Last Touched, Name or Date Added; Grid or List; Group by Project. Replaces the orange \"Sort\" link.",
+          "received": "flow2-view-menu.html"
+        },
+        {
+          "title": "2.1 The ＋ menu",
+          "file": "02-library-and-where-things-are-saved/2.1-the-menu.html",
+          "width": 440,
+          "height": 956,
+          "note": "The ＋ menu (system Menu)\nNew Plate opens an empty plate (Flow 7); Import a File opens the Files picker; Add a Folder… is the same as in the title menu.",
+          "received": "flow2-plus-menu.html"
+        },
+        {
+          "title": "2.2 Title menu: where to save",
+          "file": "02-library-and-where-things-are-saved/2.2-title-menu-where-to-save.html",
+          "width": 440,
+          "height": 956,
+          "note": "2.2 Title menu open\n\"Save new projects to\" with a checkmark on the current folder and every added folder, then Add a Folder… and Show in Files. One place, always visible, no settings dig.",
+          "received": "flow2-title-menu.html"
+        },
+        {
+          "title": "2.3 After adding a folder",
+          "file": "02-library-and-where-things-are-saved/2.3-after-adding-a-folder.html",
+          "width": 440,
+          "height": 956,
+          "note": "2.3 After the system folder picker\nOne question. Save Here makes it the save location (Alex's expectation, so it's the prominent button). Only Show Its Projects reads it like today.",
+          "received": "flow2-add-folder.html"
+        },
+        {
+          "title": "2.4 A project page",
+          "file": "02-library-and-where-things-are-saved/2.4-a-project-page.html",
+          "width": 440,
+          "height": 956,
+          "note": "2.4 Project page\n• The model big, then Slice as the main action (opens the plate).\n• Prints as readable records with Print Again.\n• Captures summarised.\n• Folder names only behind Show in Files.",
+          "received": "flow2-project.html"
+        },
+        {
+          "title": "2.5 Empty Library (fresh install)",
+          "file": "02-library-and-where-things-are-saved/2.5-empty-library-fresh-install.html",
+          "width": 440,
+          "height": 956,
+          "note": "2.5 Empty on a fresh install\nSays what Library is; Find a Model goes to Discover, Import a File opens Files. Use a folder you already have is the smaller link. The footnote says where saves go, without asking.",
+          "received": "flow2-empty.html"
+        },
+        {
+          "title": "2.6 The first save's note",
+          "file": "02-library-and-where-things-are-saved/2.6-the-first-save-s-note.html",
+          "width": 440,
+          "height": 956,
+          "note": "2.6 First save's note (once)\nAfter Add to Library on a model page (or Save in Create), a banner: \"Saved to iCloud Drive › Thingforge\" and where to change it. The button turns into \"In Library\". Shown once, then never again.",
+          "received": "flow2-first-save.html"
+        },
+        {
+          "title": "2.7 iPad · light · ember",
+          "file": "02-library-and-where-things-are-saved/2.7-ipad-light-ember.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "2.7 iPad\nSidebar shows Library's sections (Continue, Models, Prints, Captures), Folders (with \"saving here\"), and printers under Printer; Settings at the bottom. Larger cards, three columns at this width.",
+          "received": "flow2-ipad-light.html"
+        },
+        {
+          "title": "2.7 iPad · dark · ember",
+          "file": "02-library-and-where-things-are-saved/2.7-ipad-dark-ember.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "2.7 iPad, dark appearance.",
+          "received": "flow2-ipad-dark.html"
+        }
+      ]
+    },
+    {
+      "flow": "03-search-the-fifth-tab",
+      "title": "3 · Search, the fifth tab",
+      "frames": [
+        {
+          "title": "3.1 Search: Browse, before typing",
+          "file": "03-search-the-fifth-tab/3.1-search-browse-before-typing.html",
+          "width": 440,
+          "height": 956,
+          "note": "3.1 Search is the fifth tab, inside the bar\n• Its page keeps the search field at the top, always visible.\n• Before typing it is a Browse page: categories (moved out of Discover), then Sources with sign-in state (Sign In opens Settings › Discover › Sources).",
+          "received": "flow3-browse.html"
+        },
+        {
+          "title": "3.1 Browse, scrolled",
+          "file": "03-search-the-fifth-tab/3.1-browse-scrolled.html",
+          "width": 440,
+          "height": 956,
+          "note": "3.1 further down\nYour library (Models, Prints, Captures, Folders), the printer (Files, Macros, History, only when one is set up), and Help as a list.",
+          "received": "flow3-browse-2.html"
+        },
+        {
+          "title": "3.2 Typing \"hook\"",
+          "file": "03-search-the-fifth-tab/3.2-typing-hook.html",
+          "width": 440,
+          "height": 956,
+          "note": "3.2 Results grouped by where they live\nThingforge Originals, each signed-in site, your library, printer files, help. Each group has See All. Rows carry licence and fit like Discover's cards.",
+          "received": "flow3-results.html"
+        },
+        {
+          "title": "3.3 Scoped search in Library",
+          "file": "03-search-the-fifth-tab/3.3-scoped-search-in-library.html",
+          "width": 440,
+          "height": 956,
+          "note": "3.3 A tab's own search stays scoped\nLibrary searches only Library; its last row is Search everywhere for \"hook\", which jumps to the Search tab with the query.",
+          "received": "flow3-scoped.html"
+        },
+        {
+          "title": "3.4 Alt: a \"Browse\" tab",
+          "file": "03-search-the-fifth-tab/3.4-alt-a-browse-tab.html",
+          "width": 440,
+          "height": 956,
+          "note": "Alternative: name the tab Browse\nSearch becomes a magnifier in the toolbar. The page reads as a catalogue, but finding your own library or printer files gets one tap further away, and the tab no longer says \"search\". Recommendation stays Search.",
+          "received": "flow3-browse-alt.html"
+        },
+        {
+          "title": "3.5 iPad: Search",
+          "file": "03-search-the-fifth-tab/3.5-ipad-search.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "3.5 iPad\nSearch is a tab in the top bar (and a row in the sidebar). Categories as a three-column grid; Sources, library, printer and help side by side.",
+          "received": "flow3-ipad.html"
+        }
+      ]
+    },
+    {
+      "flow": "04-create-the-typing-page",
+      "title": "4 · Create: the typing page",
+      "frames": [
+        {
+          "title": "4.1 Typing page, empty",
+          "file": "04-create-the-typing-page/4.1-typing-page-empty.html",
+          "width": 440,
+          "height": 956,
+          "note": "4.1 Create before the camera is ever used\n• A large \"What do you want to make?\" field, starter chips, and a link to the camera. No camera permission asked yet.\n• Toolbar: Camera (labelled, switches to the camera page keeping everything), ＋ (New Plate, Import a File, Test Cube), Settings.",
+          "received": "flow4-empty.html"
+        },
+        {
+          "title": "4.2 With a description",
+          "file": "04-create-the-typing-page/4.2-with-a-description.html",
+          "width": 440,
+          "height": 956,
+          "note": "4.2 Once there is a description\nDimensions that matter, each typed in place with its source badge. Suggest values (AI mark, only when AI is on). Make It is the primary action; Save keeps it in Library.",
+          "received": "flow4-described.html"
+        },
+        {
+          "title": "4.3 After Suggest values",
+          "file": "04-create-the-typing-page/4.3-after-suggest-values.html",
+          "width": 440,
+          "height": 956,
+          "note": "4.3 After Suggest values\nFilled rows say \"AI-inferred, Apple's model\", each with keep (✓) and clear (✕). The measured value is untouched.",
+          "received": "flow4-suggested.html"
+        },
+        {
+          "title": "4.2 Dark",
+          "file": "04-create-the-typing-page/4.2-dark.html",
+          "width": 440,
+          "height": 956,
+          "note": "4.2 dark appearance. The typing page follows the system; only the camera page is always dark.",
+          "received": "flow4-described-dark.html"
+        },
+        {
+          "title": "4.4 iPad: two columns",
+          "file": "04-create-the-typing-page/4.4-ipad-two-columns.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "4.4 iPad\nDescription and chips on the left, dimensions and actions on the right.",
+          "received": "flow4-ipad.html"
+        }
+      ]
+    },
+    {
+      "flow": "05-create-the-camera-page-9-camera-control",
+      "title": "5 · Create: the camera page (+ 9 · Camera Control)",
+      "frames": [
+        {
+          "title": "5.1 Aiming, Part",
+          "file": "05-create-the-camera-page-9-camera-control/5.1-aiming-part.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.1 Aiming, goal Part\n• Top: Type (back to the typing page), full screen, Save. No distance unless it matters (5.6).\n• Depth mesh hugs what has been seen: the desk, the turntable and the near side of the part. The far side has no mesh yet. It fades with distance.\n• An outline traced on the part, a 3D box on the turntable with corner dots (dashed edges are hidden ones).\n• Size line under the box, small, with a glass Use. The shutter is the only primary.\n• Current print shows above the tab bar.",
+          "received": "flow5-aim-ember.html"
+        },
+        {
+          "title": "5.1 Alt: three goals",
+          "file": "05-create-the-camera-page-9-camera-control/5.1-alt-three-goals.html",
+          "width": 440,
+          "height": 956,
+          "note": "Alternative: three goals\nMEASURE · PART · SCAN, Measure being a quick \"just give me numbers\" tool. Still open (question 4).",
+          "received": "flow5-aim-three.html"
+        },
+        {
+          "title": "5.6 A hint (distance)",
+          "file": "05-create-the-camera-page-9-camera-control/5.6-a-hint-distance.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.6 One hint at a time\nThe distance appears only when it matters, inside the hint: \"Move closer · 62 cm\". Others: \"More light\", \"Phone is warm: depth may be less accurate\".",
+          "received": "flow5-hint.html"
+        },
+        {
+          "title": "5.2 Typing over the camera",
+          "file": "05-create-the-camera-page-9-camera-control/5.2-typing-over-the-camera.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.2 Typing in the field\n• Camera dims; the field rises with the keyboard; prompt chips above it. Tap a chip to add that dimension.\n• No send arrow: the keyboard's Return reads Done.\n• Nothing above the field moves.",
+          "received": "flow5-typing.html"
+        },
+        {
+          "title": "5.3 Measuring",
+          "file": "05-create-the-camera-page-9-camera-control/5.3-measuring.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.3 Measuring\nThe reticle, \"Now the other end\", the + shutter, Undo for the last point, and Done. Everything else fades, tab bar included.",
+          "received": "flow5-measuring.html"
+        },
+        {
+          "title": "5.4 Full screen",
+          "file": "05-create-the-camera-page-9-camera-control/5.4-full-screen.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.4 Full screen\nThe camera, the live mesh and box, and the shutter. The small button, or a tap on empty camera, restores.",
+          "received": "flow5-fullscreen.html"
+        },
+        {
+          "title": "5.5 Scan, photo mode",
+          "file": "05-create-the-camera-page-9-camera-control/5.5-scan-photo-mode.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.5 Goal Scan (photos)\nMacro badge (appears only up close), coverage ring on the turntable, \"23 photos · enough to try\", the tap-to-focus square. Bar: Photos (last photo as its thumbnail) · shutter · Walk around.",
+          "received": "flow5-scan.html"
+        },
+        {
+          "title": "5.10 Walk around (Object Capture)",
+          "file": "05-create-the-camera-page-9-camera-control/5.10-walk-around-object-capture.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.10 Walk around\nApple's Object Capture runs its own camera and guidance: the captured points on the object and its dial of shots. Thingforge adds only Cancel and Done and a count. After Done: the review before building (Flow 6).",
+          "received": "flow5-walkaround.html"
+        },
+        {
+          "title": "5.7 The panel (sheet)",
+          "file": "05-create-the-camera-page-9-camera-control/5.7-the-panel-sheet.html",
+          "width": 440,
+          "height": 956,
+          "note": "5.7 Panel as a sheet\nTitled with the description; Done only (Save stays in the camera's top bar). Description, Dimensions with source badges, Still wanted, Photos, AI. \"Answer a few questions\" in sentence case.",
+          "received": "flow5-panel.html"
+        },
+        {
+          "title": "9.1 Camera Control: light press",
+          "file": "05-create-the-camera-page-9-camera-control/9.1-camera-control-light-press.html",
+          "width": 440,
+          "height": 956,
+          "note": "9.1 Camera Control, light press (Scan photos)\nApple draws the overlay beside the button; Thingforge offers one control: Macro · 1× · 2× · 5×. Slide to choose. AVFoundation engine only, so Scan photos only. Position approximate.",
+          "received": "flow5-cc-lens.html"
+        },
+        {
+          "title": "9.2 Camera Control: click",
+          "file": "05-create-the-camera-page-9-camera-control/9.2-camera-control-click.html",
+          "width": 440,
+          "height": 956,
+          "note": "9.2 Camera Control, click\nA click takes the photo; while measuring it adds the point. The volume buttons do the same.",
+          "received": "flow5-cc-click.html"
+        },
+        {
+          "title": "5.8 iPad: camera + panel column",
+          "file": "05-create-the-camera-page-9-camera-control/5.8-ipad-camera-panel-column.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "5.8 iPad\nCamera with the panel as an inspector column. Save in the camera's top bar; the column closes with Done. The top tab bar now lists Search as a fifth tab.",
+          "received": "flow5-ipad.html"
+        },
+        {
+          "title": "5.9 Phone on its side",
+          "file": "05-create-the-camera-page-9-camera-control/5.9-phone-on-its-side.html",
+          "width": 956,
+          "height": 440,
+          "note": "5.9 Phone on its side\nIn compact height the tab bar hides while the camera is up (it comes back when you leave Create). Tools on the trailing edge, the field bottom-leading.",
+          "received": "flow5-landscape.html"
+        }
+      ]
+    },
+    {
+      "flow": "06-the-review-before-building-a-model",
+      "title": "6 · The review before building a model",
+      "frames": [
+        {
+          "title": "6.1 Review: point cloud",
+          "file": "06-the-review-before-building-a-model/6.1-review-point-cloud.html",
+          "width": 440,
+          "height": 956,
+          "note": "6.1 Review after a walk-around\n• The captured points in 3D, drag to turn.\n• Coverage ring (eight sides plus the top), thin sides in amber with a plain prompt: \"Take 3 more from the back\".\n• The LiDAR size, so scale is checked before building.\n• Make a Model (primary), Flip It and Scan the Bottom, Add Photos.",
+          "received": "flow6-cloud.html"
+        },
+        {
+          "title": "6.2 Review: photo scan",
+          "file": "06-the-review-before-building-a-model/6.2-review-photo-scan.html",
+          "width": 440,
+          "height": 956,
+          "note": "6.2 Review after a photo scan\nThe camera positions around the object, from the poses pass: the gap at the back is visible at a glance. Another Pass instead of Flip It.",
+          "received": "flow6-photos.html"
+        },
+        {
+          "title": "6.3 iPad: review",
+          "file": "06-the-review-before-building-a-model/6.3-ipad-review.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "6.3 iPad\nPoint cloud large on the left, the checklist and buttons in a column.",
+          "received": "flow6-ipad.html"
+        }
+      ]
+    },
+    {
+      "flow": "07-the-plate-entry-points-and-keeping-a-pla",
+      "title": "7 · The plate: entry points and keeping a plate",
+      "frames": [
+        {
+          "title": "7.1 Library ＋ › New Plate",
+          "file": "07-the-plate-entry-points-and-keeping-a-pla/7.1-library-new-plate.html",
+          "width": 440,
+          "height": 956,
+          "note": "7.1 Front door one: Library's ＋ menu › New Plate (also in Create's ＋ menu, with Import and Test Cube).",
+          "received": "flow7-plus.html"
+        },
+        {
+          "title": "7.2 A project's Slice",
+          "file": "07-the-plate-entry-points-and-keeping-a-pla/7.2-a-project-s-slice.html",
+          "width": 440,
+          "height": 956,
+          "note": "7.2 Front door two: every model and capture has Slice, which opens it on the plate.",
+          "received": "flow7-slice.html"
+        },
+        {
+          "title": "7.3 Discover: Open on the Plate",
+          "file": "07-the-plate-entry-points-and-keeping-a-pla/7.3-discover-open-on-the-plate.html",
+          "width": 440,
+          "height": 956,
+          "note": "7.3 Front door three: a catalogue model's Open on the Plate (renamed from \"Open in Workspace\") and Add to Library.",
+          "received": "flow7-discover.html"
+        },
+        {
+          "title": "7.4 The plate",
+          "file": "07-the-plate-entry-points-and-keeping-a-pla/7.4-the-plate.html",
+          "width": 440,
+          "height": 956,
+          "note": "7.4 The plate\nFull-screen, dark. Close (✕), Prepare · Preview, Undo and More. Tools in one glass bar. Slice in the bottom sheet with the print settings in one line.",
+          "received": "flow7-plate.html"
+        },
+        {
+          "title": "7.5 Keep this plate?",
+          "file": "07-the-plate-entry-points-and-keeping-a-pla/7.5-keep-this-plate.html",
+          "width": 440,
+          "height": 956,
+          "note": "7.5 Closing with changes\nKeep (it appears under Continue in Library) or Discard. Closing an unchanged plate asks nothing.",
+          "received": "flow7-keep.html"
+        },
+        {
+          "title": "7.6 Kept: under Continue",
+          "file": "07-the-plate-entry-points-and-keeping-a-pla/7.6-kept-under-continue.html",
+          "width": 440,
+          "height": 956,
+          "note": "7.6 The kept plate waits under Continue, one tap back.",
+          "received": "flow7-continue.html"
+        },
+        {
+          "title": "7.7 iPad: the plate",
+          "file": "07-the-plate-entry-points-and-keeping-a-pla/7.7-ipad-the-plate.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "7.7 iPad plate\nThe same controls; the Slice sheet is narrower and centred.",
+          "received": "flow7-ipad.html"
+        }
+      ]
+    },
+    {
+      "flow": "08-first-launch",
+      "title": "8 · First launch",
+      "frames": [
+        {
+          "title": "8.1 Welcome",
+          "file": "08-first-launch/8.1-welcome.html",
+          "width": 440,
+          "height": 956,
+          "note": "8.1 Welcome\nThe intro, then Set Up Thingforge (three optional steps) or Just Start. No \"Where projects live\" step: saving defaults to iCloud Drive › Thingforge.",
+          "received": "flow8-intro.html"
+        },
+        {
+          "title": "8.2 Step 1: AI",
+          "file": "08-first-launch/8.2-step-1-ai.html",
+          "width": 440,
+          "height": 956,
+          "note": "8.2 AI, optional\nThis device's model (default) or No AI. Your own Claude account comes later in Settings.",
+          "received": "flow8-ai.html"
+        },
+        {
+          "title": "8.3 Step 2: printer",
+          "file": "08-first-launch/8.3-step-2-printer.html",
+          "width": 440,
+          "height": 956,
+          "note": "8.3 Printer, optional\nFind My Printer (the local-network permission is asked only then) or Export Only; Skip leaves it for later.",
+          "received": "flow8-printer.html"
+        },
+        {
+          "title": "8.4 Step 3: tips",
+          "file": "08-first-launch/8.4-step-3-tips.html",
+          "width": 440,
+          "height": 956,
+          "note": "8.4 Tips\nOne switch and an example.",
+          "received": "flow8-tips.html"
+        },
+        {
+          "title": "8.5 Done",
+          "file": "08-first-launch/8.5-done.html",
+          "width": 440,
+          "height": 956,
+          "note": "8.5 Summary\nWhat was chosen, and one line saying where new projects save and where to change it. Nothing to decide here.",
+          "received": "flow8-done.html"
+        },
+        {
+          "title": "8.6 First tab, with a tip",
+          "file": "08-first-launch/8.6-first-tab-with-a-tip.html",
+          "width": 440,
+          "height": 956,
+          "note": "8.6 Then the first tab\nA one-time tip pointing at the tab bar: \"Each tab works on its own\". (A fresh install would show no current print; it is left on for consistency.)",
+          "received": "flow8-first-tab.html"
+        },
+        {
+          "title": "8.7 iPad: welcome sheet",
+          "file": "08-first-launch/8.7-ipad-welcome-sheet.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "8.7 iPad\nThe welcome as a form sheet over Discover.",
+          "received": "flow8-ipad.html"
+        }
+      ]
+    },
+    {
+      "flow": "10-discover-and-a-model-page",
+      "title": "10 · Discover and a model page",
+      "frames": [
+        {
+          "title": "10.1 Discover home",
+          "file": "10-discover-and-a-model-page/10.1-discover-home.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.1 Discover home, varied\n• Hero carousel mixing sources (MyMiniFactory, NASA, Thingiverse), not all NASA.\n• Short shelves of about six with See All: Featured (mixed), Thingforge Originals, then one per signed-in site.\n• No search field here: the Search tab is Discover's search. Model names and the creator are placeholders.",
+          "received": "flow10-home.html"
+        },
+        {
+          "title": "10.1 Discover, scrolled",
+          "file": "10-discover-and-a-model-page/10.1-discover-scrolled.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.1 further down\nNew on MyMiniFactory, Popular on Thingiverse, then the NASA shelf lower down, and a Browse by Category row that opens Search's Browse page (categories leave Discover).",
+          "received": "flow10-home-scrolled.html"
+        },
+        {
+          "title": "10.1 Discover · dark",
+          "file": "10-discover-and-a-model-page/10.1-discover-dark.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.1 dark appearance.",
+          "received": "flow10-home-dark.html"
+        },
+        {
+          "title": "10.2 No site signed in",
+          "file": "10-discover-and-a-model-page/10.2-no-site-signed-in.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.2 No site signed in\nA dismissible card near the top (a TipKit tip, shown once, can be brought back from Settings). Sign In opens Settings › Discover › Sources. The same card sits at the top of Search's Browse page.",
+          "received": "flow10-signin.html"
+        },
+        {
+          "title": "10.3 Model page, actions first",
+          "file": "10-discover-and-a-model-page/10.3-model-page-actions-first.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.3 Model page, actions first\n• Swipeable gallery, title, creator and source.\n• Open on the Plate (primary), Add to Library, and Open on MyMiniFactory.\n• Licence in one line (tap for details), fit to your printer.\n• Description collapsed to four lines with More. Saved (bookmark) stays a Discover thing.",
+          "received": "flow10-model.html"
+        },
+        {
+          "title": "10.3 Open on the Plate: which size?",
+          "file": "10-discover-and-a-model-page/10.3-open-on-the-plate-which-size.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.3 Open on the Plate with three files\nA short sheet: one size, or all three on one plate. With a single file the button opens the plate straight away (no sheet).",
+          "received": "flow10-chooser.html"
+        },
+        {
+          "title": "10.3 Model page, scrolled",
+          "file": "10-discover-and-a-model-page/10.3-model-page-scrolled.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.3 further down, after More\nDescription formatted: paragraphs, a list, links (Markdown from Thingiverse, HTML from MyMiniFactory). Files, each straight to the plate. Links.",
+          "received": "flow10-model-scrolled.html"
+        },
+        {
+          "title": "10.3 Model page · dark",
+          "file": "10-discover-and-a-model-page/10.3-model-page-dark.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.3 dark appearance.",
+          "received": "flow10-model-dark.html"
+        },
+        {
+          "title": "10.4 No picture: rendering",
+          "file": "10-discover-and-a-model-page/10.4-no-picture-rendering.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.4 A model without a picture\nWhen the page opens, the first small printable file (under about 5 MB) renders on the device. Only the image is cached, never the file. Never done for list cells.",
+          "received": "flow10-nopic-rendering.html"
+        },
+        {
+          "title": "10.4 No picture: rendered",
+          "file": "10-discover-and-a-model-page/10.4-no-picture-rendered.html",
+          "width": 440,
+          "height": 956,
+          "note": "10.4 then the rendered image, with a small note that it was rendered here. Otherwise the site's own render, else a placeholder.",
+          "received": "flow10-nopic-rendered.html"
+        },
+        {
+          "title": "10.5 iPad: Discover",
+          "file": "10-discover-and-a-model-page/10.5-ipad-discover.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "10.5 iPad Discover\nThree heroes across, shelves of six. The top tab bar (sidebar one tap away).",
+          "received": "flow10-ipad-home.html"
+        },
+        {
+          "title": "10.5 iPad: model page",
+          "file": "10-discover-and-a-model-page/10.5-ipad-model-page.html",
+          "width": 1024,
+          "height": 1366,
+          "note": "10.5 iPad model page\nGallery on the left with its thumbnails; details and actions on the right; files listed under the description.",
+          "received": "flow10-ipad-model.html"
+        }
+      ]
+    }
+  ],
+  "replacedImages": []
+}
