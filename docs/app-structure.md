@@ -31,7 +31,7 @@ iPhone (compact)                                   iPad (medium and wider)
 
 | Tab | For | First version (Phase) |
 |---|---|---|
-| **Discover** | Finding something to print: Featured, Forge Originals, Saved; import from a link; later search across catalogue sites | Saved + import from a link or the share sheet (1) · Featured with fit and time estimates (after 2b) · Originals (5) · cross-site search (after 1.0) |
+| **Discover** | Finding something to print: Featured, Thingforge Originals, Saved; import from a link; later search across catalogue sites | Saved + import from a link or the share sheet (1) · Featured with fit and time estimates (after 2b) · Originals (5) · cross-site search (after 1.0) |
 | **Create** | Making something, camera first (D-45, [`create.md`](create.md)): a live camera with a describe field, dimension prompts, LiDAR measuring, photos, Object Capture and import; every dimension shows its source and confidence | Camera, measuring, photos, capture saved to a project (built) · Import (1) · Reconstruction (4) · Describe → design (5) |
 | **Projects** | Your projects folder: projects → iterations → slices → print records; opens the Workspace | Browse + import (1) · Slice (2b) |
 | **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection; sections follow the connector's capabilities, down to "export only" (D-39) | Phase 1 (Moonraker) · Export and OctoPrint (public beta) |
