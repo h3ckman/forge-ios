@@ -12,6 +12,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`files-and-ar.md`](files-and-ar.md) | Quick Look previews and thumbnails, the share extension, document types, View in AR |
 | [`printing-on-a-real-printer.md`](printing-on-a-real-printer.md) | What only the real printer can check in the beta's printing flow: discovery, the preflight, Upload and print, the E-stop |
 | [`system-surfaces.md`](system-surfaces.md) | Notifications, the print Live Activity, App Intents and Spotlight; the seam for remote pushes |
+| [`problem-reports.md`](problem-reports.md) | Problem reports: MetricKit crashes, hangs and metrics kept on the device, the Settings screen, sending, signatures, symbolicating and filing issues (forge D-60) |
 | [`ai.md`](ai.md) | AI: providers (Automatic, Apple on device, Forge's own model, your own Claude), instruction sets as data, Create's template suggestions, evals |
 | [`reports/ai/local-model-comparison.md`](reports/ai/local-model-comparison.md) | Which model Forge ships on device, and the eval runs behind it |
 | [`reports/2026-12-12-discover.md`](reports/2026-12-12-discover.md) | Discover's first version on screen: the home, a model page, Search, an Original, iPad |

@@ -34,6 +34,7 @@ Thingforge has no servers that receive your data. These connections go from your
 
 - No accounts or sign-in.
 - No analytics, crash reporting or telemetry sent to us or anyone else. (If you choose to share crash reports with developers in iOS Settings, Apple shares them with us under Apple's terms; they contain no content from the app.)
+- Problem reports stay on your device. When iOS tells Thingforge that it quit unexpectedly or stopped responding, the report is kept on your device for up to 30 days, in Settings › Help › Problem reports, and is never sent by itself. If you choose to send one (by email, or anywhere the share sheet offers), it holds what iOS reported, the app's version, your device model and iOS version, and which screen was open; never your files, projects, printers or anything you typed. You see the whole report before you send it.
 - No advertising, no tracking across apps or websites, no data brokers, no selling or sharing of data.
 
 ## Children

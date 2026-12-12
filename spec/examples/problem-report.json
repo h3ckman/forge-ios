@@ -1,0 +1,133 @@
+{
+  "context" : {
+    "appBinaryUUID" : "11111111-2222-3333-4444-555555555555",
+    "appBuild" : "42",
+    "appVersion" : "0.1.0",
+    "capturedAt" : "2026-12-11T09:40:00Z",
+    "components" : {
+      "orca" : "2.5.3"
+    },
+    "connector" : "moonraker",
+    "demoMode" : false,
+    "deviceModel" : "iPhone18,2",
+    "osVersion" : "iOS 27.0",
+    "ownBinaries" : [
+      {
+        "name" : "Forge",
+        "uuid" : "11111111-2222-3333-4444-555555555555"
+      }
+    ],
+    "screen" : "prepare",
+    "switches" : {
+      "ai.automatic" : true
+    }
+  },
+  "diagnostic" : {
+    "callStackTree" : {
+      "callStackPerThread" : true,
+      "callStacks" : [
+        {
+          "rootFrames" : [
+            {
+              "address" : 1,
+              "binaryName" : "UIKitCore",
+              "binaryUUID" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+              "offsetIntoBinaryTextSegment" : 1,
+              "subFrames" : [
+
+              ]
+            }
+          ],
+          "threadAttributed" : false
+        },
+        {
+          "rootFrames" : [
+            {
+              "address" : 4295074480,
+              "binaryName" : "Forge",
+              "binaryUUID" : "11111111-2222-3333-4444-555555555555",
+              "offsetIntoBinaryTextSegment" : 107184,
+              "sampleCount" : 1,
+              "subFrames" : [
+                {
+                  "address" : 4295081984,
+                  "binaryName" : "Forge",
+                  "binaryUUID" : "11111111-2222-3333-4444-555555555555",
+                  "offsetIntoBinaryTextSegment" : 114688,
+                  "sampleCount" : 1,
+                  "subFrames" : [
+                    {
+                      "address" : 4294987776,
+                      "binaryName" : "UIKitCore",
+                      "binaryUUID" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+                      "offsetIntoBinaryTextSegment" : 20480,
+                      "sampleCount" : 1,
+                      "subFrames" : [
+                        {
+                          "address" : 4294968320,
+                          "binaryName" : "Forge",
+                          "binaryUUID" : "11111111-2222-3333-4444-555555555555",
+                          "offsetIntoBinaryTextSegment" : 1024,
+                          "sampleCount" : 1,
+                          "subFrames" : [
+                            {
+                              "address" : 4294991872,
+                              "binaryName" : "UIKitCore",
+                              "binaryUUID" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+                              "offsetIntoBinaryTextSegment" : 24576,
+                              "sampleCount" : 1,
+                              "subFrames" : [
+                                {
+                                  "address" : 4294995968,
+                                  "binaryName" : "UIKitCore",
+                                  "binaryUUID" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+                                  "offsetIntoBinaryTextSegment" : 28672,
+                                  "sampleCount" : 1,
+                                  "subFrames" : [
+
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "threadAttributed" : true
+        }
+      ]
+    },
+    "duration" : 4.2,
+    "kind" : "hang",
+    "metadata" : {
+      "appBuild" : "42",
+      "appVersion" : "0.1.0",
+      "deviceType" : "iPhone18,2",
+      "osVersion" : "iPhone OS 27.0 (24A5300a)"
+    },
+    "raw" : {
+      "note" : "MetricKit's own JSON for this diagnostic, whole"
+    }
+  },
+  "format" : 1,
+  "id" : "hang-bc4768870dbe6ebe",
+  "occurredAt" : "2026-12-11T09:41:07Z",
+  "receivedAt" : "2026-12-11T10:41:07Z",
+  "seen" : false,
+  "signature" : {
+    "basis" : "hang|11111111-2222-3333-4444-555555555555+0x1a2b0|11111111-2222-3333-4444-555555555555+0x1c000|aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee+0x5000|11111111-2222-3333-4444-555555555555+0x400|aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee+0x6000",
+    "value" : "af1476fd716edd63"
+  },
+  "summary" : {
+    "duration" : 4.2,
+    "inOwnCode" : true,
+    "kind" : "hang",
+    "screen" : "prepare"
+  },
+  "title" : "Thingforge stopped responding for 4.2 s on Prepare"
+}

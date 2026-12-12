@@ -25,6 +25,7 @@
 		5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */; };
 		B46252EEB1B64DC19B6365D7 /* ProjectFormat in Frameworks */ = {isa = PBXBuildFile; productRef = 945622A192C261E76F82E099 /* ProjectFormat */; };
 		DD1FDB5BD21A2D6E5035D4D9 /* PrinterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2971BC5A00F7D7EE522A7C8B /* PrinterKit */; };
+		D1A6905E0000000000000001 /* Diagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = D1A6905E0000000000000003 /* Diagnostics */; };
 		A7D0C70C1E5B4A2F9D3E6B10 /* PrinterDoctor in Frameworks */ = {isa = PBXBuildFile; productRef = A7D0C70C1E5B4A2F9D3E6B11 /* PrinterDoctor */; };
 		5F0A1E00000000000000000E /* ForgeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F0A1E000000000000000001 /* ForgeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5F0A1E000000000000000012 /* LiveActivityShared in Frameworks */ = {isa = PBXBuildFile; productRef = 5F0A1E000000000000000011 /* LiveActivityShared */; };
@@ -110,6 +111,7 @@
 		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C0EE5000000000000000002 /* ForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		53BB598DE8515CBF53817CF8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PrinterKit; path = Packages/PrinterKit; sourceTree = SOURCE_ROOT; };
+		D1A6905E0000000000000002 /* Diagnostics */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Diagnostics; path = Packages/Diagnostics; sourceTree = SOURCE_ROOT; };
 		6849B01684B6A695CDF0C7FB /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		74ED7DDC0654AF88BA238106 /* ForgeUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeUI; path = Packages/ForgeUI; sourceTree = SOURCE_ROOT; };
 		AEFF41F04134A70FE3609829 /* ProjectStore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectStore; path = Packages/ProjectStore; sourceTree = SOURCE_ROOT; };
@@ -209,6 +211,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DD1FDB5BD21A2D6E5035D4D9 /* PrinterKit in Frameworks */,
+				D1A6905E0000000000000001 /* Diagnostics in Frameworks */,
 				A7D0C70C1E5B4A2F9D3E6B10 /* PrinterDoctor in Frameworks */,
 				5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */,
 				B46252EEB1B64DC19B6365D7 /* ProjectFormat in Frameworks */,
@@ -283,6 +286,7 @@
 				5F0A1E000000000000000015 /* LiveActivityShared */,
 				B2B2E1000000000000000002 /* ForgeLocalModel */,
 				53BB598DE8515CBF53817CF8 /* PrinterKit */,
+				D1A6905E0000000000000002 /* Diagnostics */,
 				B2E4152245A2FF50DB952B5A /* ProjectFormat */,
 				AEFF41F04134A70FE3609829 /* ProjectStore */,
 			);
@@ -421,6 +425,7 @@
 			name = Forge;
 			packageProductDependencies = (
 				2971BC5A00F7D7EE522A7C8B /* PrinterKit */,
+				D1A6905E0000000000000003 /* Diagnostics */,
 				A7D0C70C1E5B4A2F9D3E6B11 /* PrinterDoctor */,
 				E6A645BAD62D6FEAE4FCA95C /* ForgeUI */,
 				945622A192C261E76F82E099 /* ProjectFormat */,
@@ -596,6 +601,7 @@
 				A1A1E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeAI" */,
 				B2B2E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeLocalModel" */,
 				38FBD8A8B8F858D883D8C492 /* XCLocalSwiftPackageReference "Packages/PrinterKit" */,
+				D1A6905E0000000000000004 /* XCLocalSwiftPackageReference "Packages/Diagnostics" */,
 				E0ABCF02C3873FD49A9D55C8 /* XCLocalSwiftPackageReference "Packages/ProjectFormat" */,
 				95C912A90119B36C08C49BE3 /* XCLocalSwiftPackageReference "Packages/ProjectStore" */,
 				FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */,
@@ -1201,6 +1207,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/PrinterKit;
 		};
+		D1A6905E0000000000000004 /* XCLocalSwiftPackageReference "Packages/Diagnostics" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Diagnostics;
+		};
 		95C912A90119B36C08C49BE3 /* XCLocalSwiftPackageReference "Packages/ProjectStore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ProjectStore;
@@ -1262,6 +1272,10 @@
 		2971BC5A00F7D7EE522A7C8B /* PrinterKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PrinterKit;
+		};
+		D1A6905E0000000000000003 /* Diagnostics */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Diagnostics;
 		};
 		2B00E39477A86C5FC8B20A53 /* ProjectStore */ = {
 			isa = XCSwiftPackageProductDependency;
