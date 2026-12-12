@@ -39,7 +39,7 @@ An iPhone and iPad app for 3D printing, made by one developer (Alex) and meant t
 - **iPhone:** 440 × 956 pt (iPhone 18 Pro Max; screenshots are 1320 × 2868 px at 3×). Also check 402 pt wide (smaller Pro) and a phone on its side.
 - **iPad:** 1024 × 1366 pt portrait (iPad Air 13"; screenshots 2048 × 2732 px at 2×). Layout classes by window width: compact < 600 pt, medium 600–839, expanded 840–1199, large ≥ 1200.
 - **Type:** SF Pro, Apple's text styles (Large Title, Headline, Body, Footnote…), Dynamic Type.
-- **Colour:** system backgrounds and labels, light and dark. Brand: **ember** `#E0450C` (light) / `#FF6B1A` (dark) as the accent, **bronze** `#B8693C`, **steel** `#55657A`; printer states: printing `#1C66D9`, heating `#A86000`, paused `#7550D1`, done `#1B7F37`, error `#CC2B2B`. Today's app uses system blue as its tint except in the welcome; **show both ember and blue tints** for at least Library and Create so Alex can choose. The app icon is `brand/AppIcon-1024.png` (a layered anvil with a spark).
+- **Colour:** system backgrounds and labels, light and dark. Brand: **ember** `#E0531B` (light) / `#FF6A2E` (dark) as the accent (from `brand/color.tokens.json`, which the app reads; `color-roles.md` is an older proposal, and where the two disagree the tokens win), **bronze** `#B8693C`, **steel** `#55657A`; printer states: printing `#1C66D9`, heating `#A86000`, paused `#7550D1`, done `#1B7F37`, error `#CC2B2B`. Today's app uses system blue as its tint except in the welcome; **show both ember and blue tints** for at least Library and Create so Alex can choose. The app icon is `brand/AppIcon-1024.png` (a layered anvil with a spark).
 - **Create is always dark** (a camera reads best with dark chrome); every other tab follows the system appearance.
 
 ## 4. Today's screens (in `screens/`)
@@ -139,7 +139,19 @@ Today's version: `iphone-model-page.png`, `iphone-discover.png`, `ipad-discover.
 - Don't use the words "workspace", "working directory" or "mode" in the UI.
 - No real people's names, logos other than the catalogue sources' own names, or personal network details in mockups.
 
-## 7. What to hand back
+## 7. Settled for the mockup round (Alex, 2026-12-12)
+Answers to the first questions the kit raised:
+1. **Colours come from `brand/color.tokens.json`**, not `color-roles.md`. Ember is `#E0531B` light and `#FF6A2E` dark.
+2. **Printer states as the tokens have them**: printing blue `#1C66D9`, heating amber `#A86000`, paused purple `#7550D1`, done green, error red. The ember/bronze/grey scheme in `color-roles.md` isn't adopted; don't draw it.
+3. **The camera image is a picture slot.** Leave a clearly marked slot over a stylised placeholder (a desk, a small grey bracket, soft light); Alex drops a real photo in to judge the glass and the scrim.
+4. **Scope: about 40–50 frames, in batches.**
+   - Batch 1: Flows 5, 2 and 10. Batch 2: 4, 3 and 6. Batch 3: 1, 7, 8 and 9.
+   - Draw every state on iPhone, and only the main state of each flow on iPad.
+   - Create is dark only. Draw Library's and Discover's first screens in both light and dark; everything else in light.
+   - Draw tint alternatives (ember and blue) only for Library's first screen and Create while aiming.
+5. **One canvas page per flow is fine**; no separate HTML files are needed. Export each page as an image at the end of each batch, so they can be linked from the plan.
+
+## 8. What to hand back
 - One file per flow (HTML/CSS or SVG is easiest to review in a browser; images are fine), iPhone and iPad frames side by side, with short annotations.
 - A list of the questions the mockups raised.
 - Where you chose between alternatives, say which and why.
