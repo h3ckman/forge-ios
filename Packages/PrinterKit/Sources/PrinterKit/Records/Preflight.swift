@@ -191,27 +191,81 @@ public struct Clearance: Sendable, Hashable {
     fileprivate init(preflight: Preflight) { self.preflight = preflight }
 }
 
+/// Why Upload and print didn't start a print, and whether the file reached the printer,
+/// so the app can say what to do next (send again, or start it from the printer).
+public enum PrintStartError: Error, Sendable, Equatable {
+    /// The upload failed; nothing is on the printer and nothing started.
+    case uploadFailed(PrinterError)
+    /// The file is on the printer, but the printer stopped being ready while the person
+    /// read the preflight; nothing was started.
+    case noLongerReady(PreflightCheck.Issue, uploadedAs: String)
+    /// The file is on the printer, but the printer refused to start it or the request failed.
+    case startFailed(PrinterError, uploadedAs: String)
+
+    /// Where the file is on the printer, when the upload got that far.
+    public var uploadedFile: String? {
+        switch self {
+        case .uploadFailed: nil
+        case .noLongerReady(_, let path), .startFailed(_, let path): path
+        }
+    }
+
+    /// The connection's own error, when there was one.
+    public var underlying: PrinterError? {
+        switch self {
+        case .uploadFailed(let error), .startFailed(let error, _): error
+        case .noLongerReady: nil
+        }
+    }
+}
+
+extension PrintStartError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .uploadFailed(let error): "The upload failed: \(error.localizedDescription)"
+        case .noLongerReady(_, let path): "The printer is no longer ready; nothing was started. The file is on the printer as \(path)."
+        case .startFailed(let error, let path): "The print didn't start: \(error.localizedDescription) The file is on the printer as \(path)."
+        }
+    }
+}
+
 /// Uploading and starting a print in one step, through any connection that takes files
 /// and controls jobs.
 public enum PrintStart {
     /// Uploads the file, checks once more that the printer is ready (it may have changed
-    /// while the person read the preflight), then starts it. Throws `.notAllowed` without
-    /// starting when the printer is no longer ready; the file stays uploaded.
+    /// while the person read the preflight), then starts it. Throws `PrintStartError`, which
+    /// says whether the file is on the printer; never starts a printer that is no longer ready.
+    /// Cancellation is passed on as `CancellationError` or `PrinterError.cancelled`.
     public static func uploadAndPrint(
         _ data: Data, filename: String,
         on connection: any FileUploading & JobControlling,
         clearance: Clearance
     ) async throws -> UploadResult {
         _ = clearance
-        let uploaded = try await connection.upload(data, filename: filename, options: UploadOptions(startPrint: false))
+        let uploaded: UploadResult
+        do {
+            uploaded = try await connection.upload(data, filename: filename, options: UploadOptions(startPrint: false))
+        } catch {
+            throw failure(error) { .uploadFailed($0) }
+        }
+        let path = uploaded.file.path
         let state = await connection.connectionState
         let snapshot = await connection.currentSnapshot
-        if case .failed = Preflight.readiness(connected: state == .connected, snapshot: snapshot) {
-            throw PrinterError.notAllowed("The printer is no longer ready; nothing was started. The file is on the printer as \(uploaded.file.path).")
+        if case .failed(let issue) = Preflight.readiness(connected: state == .connected, snapshot: snapshot) {
+            throw PrintStartError.noLongerReady(issue, uploadedAs: path)
         }
-        try await connection.startPrint(uploaded.file.path)
+        do {
+            try await connection.startPrint(path)
+        } catch {
+            throw failure(error) { .startFailed($0, uploadedAs: path) }
+        }
         var result = uploaded
         result.printStarted = true
         return result
+    }
+
+    private static func failure(_ error: any Error, _ wrap: (PrinterError) -> PrintStartError) -> any Error {
+        if error is CancellationError || error as? PrinterError == .cancelled { return error }
+        return wrap(error as? PrinterError ?? .transport(error.localizedDescription))
     }
 }
