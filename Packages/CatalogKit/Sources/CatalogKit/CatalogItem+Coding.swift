@@ -11,7 +11,7 @@ import Foundation
 
 extension CatalogItem {
     private enum Keys: String, CodingKey {
-        case id, name, description, url, creator, license, image, encoding, links, keywords, categories
+        case id, name, description, instructions, url, creator, license, image, encoding, links, keywords, categories
         case dateCreated, datePublished, dateModified, isBasedOn, size, printing, shape, metrics, flags, extras
     }
 
@@ -33,6 +33,7 @@ extension CatalogItem {
             id: try c.decode(ID.self, forKey: .id),
             title: try c.decode(String.self, forKey: .name),
             summary: try c.decodeIfPresent(String.self, forKey: .description),
+            instructions: try c.decodeIfPresent(String.self, forKey: .instructions),
             creator: try c.decodeIfPresent(CatalogCreator.self, forKey: .creator),
             license: try c.decode(CatalogLicense.self, forKey: .license),
             images: try c.decodeIfPresent([CatalogImage].self, forKey: .image) ?? [],
@@ -93,6 +94,7 @@ extension CatalogItem {
         try c.encode(id, forKey: .id)
         try c.encode(title, forKey: .name)
         try c.encodeIfPresent(summary, forKey: .description)
+        try c.encodeIfPresent(instructions, forKey: .instructions)
         try c.encodeIfPresent(pageURL, forKey: .url)
         try c.encodeIfPresent(creator, forKey: .creator)
         try c.encode(license, forKey: .license)
@@ -256,7 +258,7 @@ extension CatalogLink {
 
 extension CatalogFile {
     private enum Keys: String, CodingKey {
-        case name, contentUrl, encodingFormat, contentSize, units, size
+        case name, contentUrl, encodingFormat, contentSize, units, size, thumbnailUrl, dateModified, downloads, checksum
         case url, format, bytes, dimensions
     }
 
@@ -268,7 +270,11 @@ extension CatalogFile {
             format: try c.decodeIfPresent(String.self, forKey: .encodingFormat) ?? c.decodeIfPresent(String.self, forKey: .format),
             bytes: try c.decodeIfPresent(Int.self, forKey: .contentSize) ?? c.decodeIfPresent(Int.self, forKey: .bytes),
             units: try c.decodeIfPresent(LengthUnit.self, forKey: .units) ?? .millimeters,
-            dimensions: try c.decodeIfPresent(Dimensions.self, forKey: .size) ?? c.decodeIfPresent(Dimensions.self, forKey: .dimensions)
+            dimensions: try c.decodeIfPresent(Dimensions.self, forKey: .size) ?? c.decodeIfPresent(Dimensions.self, forKey: .dimensions),
+            thumbnail: try c.decodeIfPresent(URL.self, forKey: .thumbnailUrl),
+            modified: try CatalogDate.decode(c, .dateModified),
+            downloads: try c.decodeIfPresent(Int.self, forKey: .downloads),
+            checksum: try c.decodeIfPresent(CatalogChecksum.self, forKey: .checksum)
         )
     }
 
@@ -280,5 +286,9 @@ extension CatalogFile {
         try c.encodeIfPresent(bytes, forKey: .contentSize)
         if units != .millimeters { try c.encode(units, forKey: .units) }
         try c.encodeIfPresent(dimensions, forKey: .size)
+        try c.encodeIfPresent(thumbnail, forKey: .thumbnailUrl)
+        if let modified { try c.encode(CatalogDate.text(modified), forKey: .dateModified) }
+        try c.encodeIfPresent(downloads, forKey: .downloads)
+        try c.encodeIfPresent(checksum, forKey: .checksum)
     }
 }

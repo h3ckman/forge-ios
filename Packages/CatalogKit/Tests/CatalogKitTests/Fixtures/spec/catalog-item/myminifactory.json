@@ -29,7 +29,8 @@
       "name": "dwarf_ranger_supported.stl",
       "contentUrl": "https://www.myminifactory.com/download/123456?downloadfile=dwarf_ranger_supported.stl",
       "encodingFormat": "stl",
-      "contentSize": 18342210
+      "contentSize": 18342210,
+      "thumbnailUrl": "https://cdn.myminifactory.com/assets/object-assets/example/threedfiles/dwarf_ranger_supported.png"
     }
   ],
   "keywords": [
@@ -67,6 +68,8 @@
     "makes": 3
   },
   "flags": [
+    "ai-generated",
     "presupported"
-  ]
+  ],
+  "instructions": "Print upright at 0.12 mm; the supports snap off from the back."
 }
