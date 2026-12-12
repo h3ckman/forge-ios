@@ -1,0 +1,54 @@
+{
+  "id": {
+    "source": "thingiverse",
+    "key": "7654321"
+  },
+  "name": "Example cable clip, remixed for 6 mm cables",
+  "description": "A snap-on clip for a desk edge. Illustrative example, not a real listing.",
+  "url": "https://www.thingiverse.com/thing:7654321",
+  "creator": {
+    "name": "example_maker",
+    "url": "https://www.thingiverse.com/example_maker"
+  },
+  "license": {
+    "id": "CC-BY-SA-4.0",
+    "name": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "derivatives": true
+  },
+  "image": [
+    {
+      "contentUrl": "https://cdn.thingiverse.com/assets/example/large_display_cable_clip.jpg",
+      "thumbnailUrl": "https://cdn.thingiverse.com/assets/example/medium_thumb_cable_clip.jpg"
+    }
+  ],
+  "encoding": [
+    {
+      "name": "cable_clip_6mm.stl",
+      "contentUrl": "https://api.thingiverse.com/files/98765432/download",
+      "encodingFormat": "stl",
+      "contentSize": 84213
+    }
+  ],
+  "keywords": [
+    "cable",
+    "clip",
+    "desk",
+    "organizer"
+  ],
+  "categories": [
+    "household"
+  ],
+  "datePublished": "2026-10-21T09:12:44Z",
+  "isBasedOn": [
+    "https://www.thingiverse.com/thing:1234567"
+  ],
+  "metrics": {
+    "likes": 52,
+    "downloads": 1310,
+    "makes": 7
+  },
+  "flags": [
+    "remix"
+  ]
+}

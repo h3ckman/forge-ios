@@ -83,6 +83,8 @@ struct MyMiniFactoryTests {
         #expect(dragon.categories == ["art"])
         #expect(dragon.metrics?.likes == 812)
         #expect(dragon.dimensions == Dimensions(x: 48, y: 46, z: 57))
+        let shared = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(dragon)) as? [String: Any])
+        #expect(shared["size"] as? [String: Double] == ["x": 48, "y": 46, "z": 57], "the size is the shared format's size")
         #expect(dragon.pageURL?.host == "www.myminifactory.com")
 
         let clip = page.items[1]
@@ -98,6 +100,16 @@ struct MyMiniFactoryTests {
         #expect(knight.flags.contains(.paid))
         #expect(knight.access == .link)
         #expect(knight.categories == ["toys-and-games"])
+    }
+
+    @Test func ownLicenceWithoutFlagsReadsItsRightsList() throws {
+        let json = #"{"id": 7, "name": "Clip", "license": "Download - Share - Maintain License - Credit - Remix - Commercial"}"#
+        let item = try JSONDecoder().decode(MMF.Object.self, from: Data(json.utf8)).item
+        #expect(item.license.id == "LicenseRef-MyMiniFactory")
+        #expect(item.license.terms == "Download - Share - Maintain License - Credit - Remix - Commercial")
+        #expect(item.license.allowsCommercialUse && item.license.allowsDerivatives)
+        let shared = try JSONDecoder().decode(CatalogItem.self, from: JSONEncoder().encode(item))
+        #expect(shared.license == item.license, "the licence survives the shared format")
     }
 
     @Test func featuredCollectionAndNextPage() async throws {

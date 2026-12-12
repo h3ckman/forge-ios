@@ -81,6 +81,22 @@ public struct ShapeRecipe: Hashable, Codable, Sendable {
         self.rules = rules
     }
 
+    private enum CodingKeys: String, CodingKey { case kind, parameters, rules }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        parameters = try c.decode([Parameter].self, forKey: .parameters)
+        rules = try c.decodeIfPresent([Rule].self, forKey: .rules) ?? []
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(parameters, forKey: .parameters)
+        if !rules.isEmpty { try c.encode(rules, forKey: .rules) }
+    }
+
     public typealias Values = [String: Double]
 
     public var defaults: Values { Dictionary(uniqueKeysWithValues: parameters.map { ($0.name, $0.defaultValue) }) }

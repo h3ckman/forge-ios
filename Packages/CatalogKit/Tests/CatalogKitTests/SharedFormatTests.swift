@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+@testable import CatalogKit
+
+/// forge's shared catalogue item (`spec/catalog-item.schema.json`): every example decodes and
+/// writes back the same JSON. The examples are copied from forge by `sync-catalog.py`.
+@Suite("Shared catalogue format")
+struct SharedFormatTests {
+    static let examples: [String] = {
+        guard let dir = Bundle.module.url(forResource: "catalog-item", withExtension: nil, subdirectory: "Fixtures/spec"),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return [] }
+        return names.filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) }.sorted()
+    }()
+
+    static func example(_ name: String) throws -> Data {
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures/spec/catalog-item"))
+        return try Data(contentsOf: url)
+    }
+
+    @Test func everyExampleIsHere() {
+        #expect(Set(Self.examples).isSuperset(of: ["featured-nasa", "myminifactory", "original", "thingiverse"]))
+    }
+
+    @Test(arguments: examples)
+    func roundTrips(_ name: String) throws {
+        let data = try Self.example(name)
+        let item = try JSONDecoder().decode(CatalogItem.self, from: data)
+        let written = try JSONEncoder().encode(item)
+        let original = Self.pruned(try JSONSerialization.jsonObject(with: data))
+        let rewritten = Self.pruned(try JSONSerialization.jsonObject(with: written))
+        #expect(Self.same(original, rewritten), "\(name) wrote \(String(decoding: written, as: UTF8.self))")
+        #expect(try JSONDecoder().decode(CatalogItem.self, from: written) == item)
+    }
+
+    @Test func examplesReadIntoTheirSwiftNames() throws {
+        let decoder = JSONDecoder()
+        let nasa = try decoder.decode(CatalogItem.self, from: Self.example("featured-nasa"))
+        #expect(nasa.id == .init(source: .featured, key: "nasa-mars-2020-wheel"))
+        #expect(nasa.title == "Mars 2020 rover wheel")
+        #expect(nasa.license.isPublicDomain)
+        #expect(nasa.files.first?.units == .inches)
+        #expect(nasa.files.first?.format == "stl")
+        #expect(nasa.files.first?.bytes == 2266484)
+        #expect(nasa.dimensions == Dimensions(x: 127, y: 127, z: 73.7))
+        #expect(nasa.published == CatalogDate.parse("2026-12-12"))
+        #expect(nasa.access == .download)
+
+        let mmf = try decoder.decode(CatalogItem.self, from: Self.example("myminifactory"))
+        #expect(mmf.license.id == "LicenseRef-MyMiniFactory")
+        #expect(!mmf.license.allowsCommercialUse && mmf.license.allowsDerivatives)
+        #expect(mmf.images.first?.thumbnail?.absoluteString.contains("230X230") == true)
+        #expect(mmf.material == "PLA")
+        #expect(mmf.nozzle == 0.4)
+        #expect(mmf.printSettings == ["layer_height": .number(0.12), "supports": .text("tree"), "infill_density": .number(15)])
+        #expect(mmf.notes == ["Presupported; print upright on its base."])
+        #expect(mmf.metrics == CatalogMetrics(likes: 214))
+        #expect(mmf.flags.isEmpty)
+
+        let thing = try decoder.decode(CatalogItem.self, from: Self.example("thingiverse"))
+        #expect(thing.flags == [.remix])
+        #expect(thing.basedOn == [.page(URL(string: "https://www.thingiverse.com/thing:1234567")!)])
+        #expect(thing.published == SiteRequest.date("2026-10-21T09:12:44Z"))
+
+        let original = try decoder.decode(CatalogItem.self, from: Self.example("original"))
+        #expect(original.access == .build)
+        #expect(original.shape?.rules.count == 1)
+        #expect(original.dimensions == nil)
+        #expect(original.printSize == Dimensions(x: 12, y: 12, z: 10))
+    }
+
+    @Test func newFieldsRoundTrip() throws {
+        let item = CatalogItem(
+            id: .init(source: "thingiverse", key: "1"), title: "Remix", license: .unknown,
+            testPrinted: true, material: "PETG", nozzle: 0.6, printSettings: ["supports": .flag(true), "brim_width": .number(5)],
+            created: CatalogDate.parse("2025-01-02"), published: CatalogDate.parse("2025-03-04T10:20:30.5Z"),
+            basedOn: [.item(.init(source: "thingiverse", key: "2")), .page(URL(string: "https://example.org/parent")!)]
+        )
+        let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as? [String: Any])
+        #expect(json["dateCreated"] as? String == "2025-01-02")
+        #expect(json["datePublished"] as? String == "2025-03-04T10:20:30.500Z")
+        let printing = try #require(json["printing"] as? [String: Any])
+        #expect(printing["tested"] as? Bool == true)
+        #expect(printing["material"] as? String == "PETG")
+        let decoded = try JSONDecoder().decode(CatalogItem.self, from: JSONEncoder().encode(item))
+        #expect(decoded == item)
+    }
+
+    @Test func readersSkipWhatTheyDontKnow() throws {
+        let json = #"""
+        {"id": {"source": "featured", "key": "x"}, "name": "X", "license": {"id": "CC0-1.0", "name": "CC0"},
+         "flags": ["remix", "glows-in-the-dark"], "somethingNew": {"a": 1},
+         "printing": {"settings": {"future_setting": "on"}, "speed": 3}}
+        """#
+        let item = try JSONDecoder().decode(CatalogItem.self, from: Data(json.utf8))
+        #expect(item.flags == [.remix])
+        #expect(item.printSettings["future_setting"] == .text("on"))
+    }
+
+    @Test func itemsSavedBeforeTheSharedFormatStillLoad() async throws {
+        // The synthesized shape CatalogItem had before, as SavedItems wrote it.
+        let json = #"""
+        [{"saved": "2026-12-10T08:00:00Z", "item": {
+          "id": {"source": "myminifactory", "key": "1002"}, "title": "Cable clip", "summary": "A clip.",
+          "creator": {"name": "tidydesk"}, "license": {"id": "LicenseRef-MyMiniFactory", "name": "MyMiniFactory licence",
+          "terms": "Download - Share - Remix", "derivatives": true},
+          "images": [{"url": "https://cdn.example/a.jpg", "thumbnail": "https://cdn.example/a-small.jpg"}],
+          "files": [{"name": "clip.stl", "url": "https://example.org/clip.stl", "format": "stl", "bytes": 10, "units": "mm",
+                     "dimensions": {"x": 1, "y": 2, "z": 3}}],
+          "links": [{"title": "Guide", "url": "https://example.org/guide"}], "pageURL": "https://example.org/1002",
+          "tags": ["cable"], "categories": ["household"], "notes": ["Print flat."], "testPrinted": true,
+          "published": "2025-03-04T10:20:30Z", "flags": ["remix"], "extras": {}}}]
+        """#
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("catalogkit-\(UUID().uuidString)/saved.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: file)
+        let items = SavedItems(file: file)
+        let item = try #require(await items.items.first)
+        #expect(item.title == "Cable clip")
+        #expect(item.summary == "A clip.")
+        #expect(item.images == [CatalogImage(url: URL(string: "https://cdn.example/a.jpg")!, thumbnail: URL(string: "https://cdn.example/a-small.jpg")!)])
+        #expect(item.files.first?.dimensions == Dimensions(x: 1, y: 2, z: 3))
+        #expect(item.links.first?.title == "Guide")
+        #expect(item.pageURL?.absoluteString == "https://example.org/1002")
+        #expect(item.notes == ["Print flat."] && item.testPrinted)
+        #expect(item.published == SiteRequest.date("2025-03-04T10:20:30Z"))
+        #expect(item.flags == [.remix])
+        #expect(item.license.allowsDerivatives && !item.license.allowsCommercialUse)
+    }
+
+    @Test func bundledListsAreTheSharedFormat() throws {
+        let content = try CatalogContent.bundled()
+        for item in content.featured.items { #expect(item.source == .featured, "\(item.id)") }
+        for item in content.originals { #expect(item.source == .originals, "\(item.id)") }
+        #expect(throws: CatalogContent.ContentError.unsupportedFormat("featured")) {
+            try CatalogContent(featured: Data(#"{"format": 1, "updated": "", "stories": [], "sections": [], "items": []}"#.utf8),
+                               originals: Data(#"{"format": 2, "items": []}"#.utf8),
+                               categories: Data(#"{"format": 1, "categories": []}"#.utf8))
+        }
+    }
+
+    // MARK: - Comparing JSON
+
+    /// Writers leave out empty arrays and objects; so does the comparison.
+    static func pruned(_ value: Any) -> Any? {
+        if let dict = value as? [String: Any] {
+            let kept = dict.compactMapValues(pruned)
+            return kept.isEmpty ? nil : kept
+        }
+        if let array = value as? [Any] {
+            return array.isEmpty ? nil : array.map { pruned($0) ?? NSNull() }
+        }
+        return value
+    }
+
+    static func same(_ a: Any?, _ b: Any?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): return true
+        case let (a as [String: Any], b as [String: Any]):
+            return Set(a.keys) == Set(b.keys) && a.allSatisfy { same($0.value, b[$0.key]) }
+        case let (a as [Any], b as [Any]):
+            return a.count == b.count && zip(a, b).allSatisfy { same($0, $1) }
+        case let (a as String, b as String): return a == b
+        case let (a as NSNumber, b as NSNumber): return a.doubleValue == b.doubleValue
+        case (is NSNull, is NSNull): return true
+        default: return false
+        }
+    }
+
+}

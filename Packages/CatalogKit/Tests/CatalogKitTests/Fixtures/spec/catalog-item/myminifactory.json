@@ -1,0 +1,65 @@
+{
+  "id": {
+    "source": "myminifactory",
+    "key": "123456"
+  },
+  "name": "Example dwarf ranger (32 mm)",
+  "description": "A presupported tabletop miniature on a 25 mm base. Illustrative example, not a real listing.",
+  "url": "https://www.myminifactory.com/object/3d-print-example-dwarf-ranger-123456",
+  "creator": {
+    "name": "Example Studio",
+    "url": "https://www.myminifactory.com/users/example-studio"
+  },
+  "license": {
+    "id": "LicenseRef-MyMiniFactory",
+    "name": "MyMiniFactory licence",
+    "terms": "Download · Share · Maintain License · Credit · Remix",
+    "commercial": false,
+    "derivatives": true
+  },
+  "image": [
+    {
+      "contentUrl": "https://cdn.myminifactory.com/assets/object-assets/example/images/720X720-dwarf-ranger.jpg",
+      "thumbnailUrl": "https://cdn.myminifactory.com/assets/object-assets/example/images/230X230-dwarf-ranger.jpg"
+    }
+  ],
+  "encoding": [
+    {
+      "name": "dwarf_ranger_supported.stl",
+      "contentUrl": "https://www.myminifactory.com/download/123456?downloadfile=dwarf_ranger_supported.stl",
+      "encodingFormat": "stl",
+      "contentSize": 18342210
+    }
+  ],
+  "keywords": [
+    "miniature",
+    "dwarf",
+    "tabletop",
+    "32mm"
+  ],
+  "categories": [
+    "toys-and-games"
+  ],
+  "datePublished": "2026-11-03T14:20:00Z",
+  "size": {
+    "x": 25,
+    "y": 25,
+    "z": 38.5
+  },
+  "printing": {
+    "notes": [
+      "Presupported; print upright on its base."
+    ],
+    "material": "PLA",
+    "nozzle": 0.4,
+    "settings": {
+      "layer_height": 0.12,
+      "supports": "tree",
+      "infill_density": 15
+    }
+  },
+  "metrics": {
+    "likes": 214
+  },
+  "flags": []
+}

@@ -126,6 +126,16 @@ struct LicenseTests {
         #expect(CatalogLicense.normalized(text).id == id)
     }
 
+    @Test func siteLicencesStayTheirOwnAndGrantOnlyWhatTheySay() {
+        let mmf = CatalogLicense.normalized("LicenseRef-MyMiniFactory")
+        #expect(mmf.id == "LicenseRef-MyMiniFactory" && mmf.isKnown && mmf.isSiteLicence)
+        #expect(!mmf.allowsCommercialUse && !mmf.allowsDerivatives, "a site licence's id grants nothing by itself")
+        let rights = CatalogLicense(id: "LicenseRef-MyMiniFactory", name: "MyMiniFactory licence", terms: "Download - Remix", derivatives: true)
+        #expect(rights.allowsDerivatives && !rights.allowsCommercialUse)
+        #expect(CatalogLicense.normalized("Download - Share - Maintain License - Credit - Remix - Commercial").id == "unknown",
+                "the provider, not normalized, turns MyMiniFactory's rights list into its licence")
+    }
+
     @Test func permissions() {
         let ncnd = CatalogLicense(id: "CC-BY-NC-ND-4.0", name: "")
         #expect(!ncnd.allowsCommercialUse && !ncnd.allowsDerivatives && ncnd.requiresAttribution)
