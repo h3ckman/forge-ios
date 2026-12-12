@@ -1,12 +1,18 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# The GitHub release for a tester build of Forge (forge D-57): tag ios-v<MARKETING_VERSION>,
-# marked as a pre-release, with the notes assembled from the Release note in each pull request
-# since the last ios-v tag (h3ckman/forge tools/release/notes.py). It also attaches the App
-# Store "What's New" and TestFlight "What to Test" texts, ready to paste into App Store Connect.
-# Started by hand for each build that goes to testers; bump MARKETING_VERSION in
-# Config/Base.xcconfig first. The build number is this workflow's run number. Nothing here
-# builds, signs or uploads the app: that, and TestFlight itself, need Alex (forge CLAUDE.md).
+# A tester build of Thingforge (forge D-57, docs/guides/testflight.md), started by hand:
+#   1. preflight (Linux): are the App Store Connect secrets there? If not, the run ends green
+#      with a summary saying which to add, and nothing else happens. Then: the version
+#      (MARKETING_VERSION in Config/Base.xcconfig) has no ios-v release yet, and the notes since
+#      the last ios-v tag are assembled (h3ckman/forge tools/release/notes.py).
+#   2. upload (macOS): archives the Release configuration with this workflow's run number as the
+#      build number, signs it automatically with the App Store Connect API key, exports an App
+#      Store IPA and uploads it to App Store Connect, where it reaches TestFlight.
+#   3. release (Linux): the GitHub pre-release ios-v<version> with the notes, the App Store
+#      "What's New" and TestFlight "What to Test" texts; then, once App Store Connect has
+#      processed the build, sets its What to Test.
+# The upload is Alex's call (forge CLAUDE.md: shipping the app needs Alex): only he runs this.
+# The build number is this workflow's run number, so keep this file's name.
 name: Tester release
 
 on:
@@ -22,49 +28,206 @@ on:
         default: ""
 
 permissions:
-  contents: write   # the tag and release
+  contents: read
+
+concurrency:
+  group: tester-release
+  cancel-in-progress: false
 
 defaults:
   run:
     shell: bash
 
+env:
+  BUNDLE_ID: app.thingforge
+
 jobs:
-  release:
+  preflight:
+    name: Secrets, version and notes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: app
+          sparse-checkout: |
+            Config
+            tools/testflight
+
+      - name: Check secrets and version
+        id: check
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: app/tools/testflight/preflight.sh app
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.check.outputs.ready == 'true'
         with:
           repository: h3ckman/forge
           path: forge-tools
           sparse-checkout: tools/release
 
-      - name: Assemble the notes and release
+      - name: Assemble the notes
+        if: steps.check.outputs.ready == 'true'
         env:
           SINCE: ${{ inputs.since }}
           INTRO: ${{ inputs.intro }}
+          VERSION: ${{ steps.check.outputs.version }}
+          TAG: ${{ steps.check.outputs.tag }}
           BUILD: ${{ github.run_number }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          version=$(sed -n 's/^MARKETING_VERSION = //p' app/Config/Base.xcconfig)
-          tag="ios-v$version"
-          if gh release view "$tag" -R "$REPO" >/dev/null 2>&1; then
-            echo "::error::$tag already has a release; bump MARKETING_VERSION in Config/Base.xcconfig"; exit 1
-          fi
           previous=$(gh api "repos/$REPO/tags?per_page=100" --paginate --jq '.[].name' \
-            | grep -E '^ios-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            | grep -E '^ios-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
           base=${previous:-$SINCE}
           [ -n "$base" ] || { echo "::error::No earlier ios-v tag: give 'since' for the first release"; exit 1; }
-          notes() { python3 forge-tools/tools/release/notes.py assemble "$REPO" "$base" "${{ github.sha }}" \
-            --version "$version" --tag "$tag" "$@"; }
-          notes --intro "$INTRO" --out notes.md
-          notes --format appstore --out whats-new.txt
-          notes --format testflight --out what-to-test.txt
-          printf '\n**Build:** %s (%s)\n' "$version" "$BUILD" >> notes.md
-          cat notes.md >> "$GITHUB_STEP_SUMMARY"
-          gh release create "$tag" -R "$REPO" --target "${{ github.sha }}" --prerelease \
-            --title "Forge $version ($BUILD)" --notes-file notes.md whats-new.txt what-to-test.txt
+          mkdir notes
+          notes() { python3 forge-tools/tools/release/notes.py assemble "$REPO" "$base" "$GITHUB_SHA" \
+            --version "$VERSION" --tag "$TAG" "$@"; }
+          notes --intro "$INTRO" --out notes/notes.md
+          notes --format appstore --out notes/whats-new.txt
+          notes --format testflight --out notes/what-to-test.txt
+          printf '\n**Build:** %s (%s)\n' "$VERSION" "$BUILD" >> notes/notes.md
+          cat notes/notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: notes
+          path: notes
+          retention-days: 30
+
+  upload:
+    name: Archive, sign and upload
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    # GitHub's Xcode 27 image, or the APP_RUNNER repository variable's runner (a self-hosted Mac).
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    timeout-minutes: 60
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      BUILD: ${{ github.run_number }}
+      VERSION: ${{ needs.preflight.outputs.version }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode
+        run: |
+          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+
+      # The key goes to a private folder of this job, where xcodebuild and altool read it, and
+      # is removed at the end even on a self-hosted Mac.
+      - name: Install the API key
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          keys="$RUNNER_TEMP/private_keys"
+          mkdir -p -m 700 "$keys"
+          printf '%s\n' "$ASC_KEY" > "$keys/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$keys/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          echo "API_PRIVATE_KEYS_DIR=$keys" >> "$GITHUB_ENV"
+
+      # The team comes from the secret (no Signing.local.xcconfig here), so the identifiers are
+      # app.thingforge's (D-58). -allowProvisioningUpdates lets Xcode register what's missing and
+      # make or fetch certificates and profiles through the API key.
+      - name: Archive
+        run: |
+          xcodebuild archive -project Forge.xcodeproj -scheme Forge -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Thingforge.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD"
+          plist="$RUNNER_TEMP/Thingforge.xcarchive/Products/Applications/Forge.app/Info.plist"
+          echo "Archived $(plutil -extract CFBundleIdentifier raw "$plist") $(plutil -extract CFBundleShortVersionString raw "$plist") ($(plutil -extract CFBundleVersion raw "$plist"))"
+
+      - name: Export the App Store IPA
+        run: |
+          cp tools/testflight/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Thingforge.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -l "$RUNNER_TEMP/export"
+
+      - name: Upload to App Store Connect
+        run: |
+          ipa=$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' | head -1)
+          [ -n "$ipa" ] || { echo "::error::The export made no IPA"; exit 1; }
+          cd "$RUNNER_TEMP"
+          xcrun altool --upload-app --type ios --file "$ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          {
+            echo "### Uploaded $VERSION ($BUILD)"
+            echo "App Store Connect processes it next (usually 5 to 30 minutes); it then shows in TestFlight."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/ExportOptions.plist"
+
+  release:
+    name: GitHub release and What to Test
+    needs: [preflight, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write   # the tag and release
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      TAG: ${{ needs.preflight.outputs.tag }}
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/testflight
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: notes
+
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release create "$TAG" -R "$REPO" --target "$GITHUB_SHA" --prerelease \
+            --title "Thingforge $VERSION ($BUILD)" --notes-file notes/notes.md \
+            notes/whats-new.txt notes/what-to-test.txt
+
+      - name: Set TestFlight's What to Test
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          (umask 077; printf '%s\n' "$ASC_KEY" > "$ASC_KEY_PATH")
+          status=0
+          python3 tools/testflight/asc.py what-to-test --bundle-id "$BUNDLE_ID" \
+            --version "$VERSION" --build "$BUILD" --text-file notes/what-to-test.txt \
+            --wait-minutes 35 || status=$?
+          if [ "$status" = 3 ]; then
+            echo "::warning::$VERSION ($BUILD) wasn't processed in time; paste what-to-test.txt from the $TAG release into TestFlight by hand."
+          elif [ "$status" != 0 ]; then
+            exit "$status"
+          fi
