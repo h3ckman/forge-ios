@@ -34,7 +34,7 @@ Release archive of `main` plus this page's trims, 2026-12-11 (SlicerKit 0.0.2 wi
 RealityKit, ARKit and the other system frameworks cost nothing: they're part of iOS. The variants come out the same because the app has no asset catalogs yet; they'll differ once icons and artwork arrive. ViewportKit and the wgpu renderer get their own rows when they land. Each pull request's comment has the current numbers.
 
 ## How it's measured
-The **App size** workflow ([`.github/workflows/app-size.yml`](../.github/workflows/app-size.yml)) runs on every pull request that touches the app and on every push to `main`:
+The **App size** workflow ([`.github/workflows/app-size.yml`](../.github/workflows/app-size.yml)) runs on every push to `main` that touches the app, on demand, and on a pull request with the **`size`** label (macOS runners are scarce, so pull requests don't run it by default):
 1. Archives Forge, Release, for `generic/platform=iOS`, unsigned, with a linker map (`LD_GENERATE_MAP_FILE=YES`).
 2. [`tools/app-size/size_report.py`](../tools/app-size/size_report.py) does what App Thinning does, because Apple's own thinning report (`xcodebuild -exportArchive`) needs a signing team that CI doesn't have:
    - **Architectures:** iOS devices are arm64 only, so nothing to cut. Any other slice is an error: a fat binary, an iOS Simulator or Mac slice, or debug info (`__DWARF`, a dSYM) in the bundle fails the job. So does model weights (`.gguf`, `.safetensors`): Forge's on-device model is a Background Assets download, never in the bundle ([`ai.md`](ai.md)).
