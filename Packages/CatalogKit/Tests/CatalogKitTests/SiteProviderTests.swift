@@ -309,6 +309,13 @@ struct SitesTogetherTests {
         let filter = try CatalogContentFilter.policy(Data(json.utf8))
         #expect(!filter.allows(CatalogItem(id: .init(source: "thingiverse", key: "2001"), title: "Benchy", license: .unknown)))
         #expect(filter.allows(CatalogItem(id: .init(source: "thingiverse", key: "2002"), title: "Benchy", license: .unknown)))
+
+        var hiding = filter
+        let byBoatfan = CatalogItem(id: .init(source: "thingiverse", key: "2005"), title: "Tug", creator: CatalogCreator(name: "BoatFan"), license: .unknown)
+        hiding.blockedCreators = [try #require(CatalogContentFilter.creatorKey(byBoatfan))]
+        #expect(!hiding.allows(byBoatfan))
+        let elsewhere = CatalogItem(id: .init(source: "myminifactory", key: "1"), title: "Tug", creator: CatalogCreator(name: "BoatFan"), license: .unknown)
+        #expect(hiding.allows(elsewhere), "hiding a creator is per site")
     }
 
     @Test func oneQueryAsksEverySignedInSiteAndFiltersTheAnswers() async throws {

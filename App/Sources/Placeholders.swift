@@ -15,6 +15,7 @@ struct SettingsView: View {
                     NavigationLink("Printers") { PrinterListView() }
                     NavigationLink("Notifications") { NotificationSettingsView() }
                 }
+                DiscoverSettingsSection()
                 if let ai {
                     Section {
                         NavigationLink { AISettingsView(ai: ai) } label: {
