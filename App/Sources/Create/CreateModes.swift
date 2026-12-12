@@ -225,8 +225,8 @@ struct DescribeBar: View {
             TextField("Description", text: $session.description,
                       prompt: Text("Describe the part").foregroundStyle(.white.opacity(0.6)),
                       axis: .vertical)
-                // Two lines over the camera, as many as four while typing.
-                .lineLimit(focus.wrappedValue ? 4 : 2)
+                // A fixed limit: changing it with focus rebuilds the field and drops the focus.
+                .lineLimit(1...3)
                 .font(.subheadline.weight(.semibold))
                 .focused(focus)
                 .submitLabel(.done)

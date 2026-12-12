@@ -47,7 +47,11 @@ struct CreateView: View {
     @State private var savedProject: String?
     @State private var errorMessage: String?
     @State private var previewSize: CGSize = .zero
-    @State private var isCompactHeight = false
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// A phone on its side. From the size class rather than the measured height, which the
+    /// keyboard shrinks below the threshold on smaller phones: switching layout then rebuilt
+    /// the description field and dropped its focus while typing (forge-ios#122).
+    private var isCompactHeight: Bool { verticalSizeClass == .compact }
     @State private var showsChat = false
     @State private var assistant = TemplateAssistant()
     @State private var showsSuggestion = false
@@ -71,7 +75,6 @@ struct CreateView: View {
         captureSheets(on: cameraAndControls, active: !panelIsSheet)
         .guideSpotlightHost(paused: isMeasuring || entry != nil || showsChat || showsSuggestion || objectCapture != nil
                             || describing || panelIsSheet)
-        .onGeometryChange(for: Bool.self) { WorkspaceLayout.isCompactHeight($0.size.height) } action: { isCompactHeight = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         // The panel: a column on regular widths, a sheet on compact ones. A plain sheet rather
