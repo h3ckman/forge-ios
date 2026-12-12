@@ -2,6 +2,9 @@
 import Foundation
 import Testing
 @testable import CatalogKit
+#if canImport(CryptoKit)
+import CatalogKitApple
+#endif
 
 /// forge's shared catalogue item (`spec/catalog-item.schema.json`): every example decodes and
 /// writes back the same JSON. The examples are copied from forge by `sync-catalog.py`.
@@ -55,12 +58,12 @@ struct SharedFormatTests {
         #expect(mmf.printSettings == ["layer_height": .number(0.12), "supports": .text("tree"), "infill_density": .number(15)])
         #expect(mmf.notes == ["Presupported; print upright on its base."])
         #expect(mmf.metrics == CatalogMetrics(likes: 214, makes: 3, views: 5130))
-        #expect(mmf.flags == [.presupported])
+        #expect(mmf.flags == [.aiGenerated, .presupported])
         #expect(mmf.creator?.image != nil)
         #expect(mmf.printMinutes == 95 && mmf.filamentGrams == 6.5)
 
         let thing = try decoder.decode(CatalogItem.self, from: Self.example("thingiverse"))
-        #expect(thing.flags == [.remix])
+        #expect(thing.flags == [.remix, .staffPick])
         #expect(thing.basedOn == [.page(URL(string: "https://www.thingiverse.com/thing:1234567")!)])
         #expect(thing.published == SiteRequest.date("2026-10-21T09:12:44Z"))
         #expect(thing.modified == SiteRequest.date("2026-11-02T18:30:00Z"))
@@ -177,4 +180,26 @@ struct SharedFormatTests {
         }
     }
 
+}
+
+@Suite("Checksums")
+struct ChecksumTests {
+    @Test func readsAndWritesAlgorithmAndHex() throws {
+        let md5 = try #require(CatalogChecksum("MD5:9E107D9D372BB6826BD81D3542A419D6"))
+        #expect(md5.algorithm == .md5 && md5.description == "md5:9e107d9d372bb6826bd81d3542a419d6")
+        #expect(CatalogChecksum("md5:abc") == nil, "wrong length")
+        #expect(CatalogChecksum("crc32:12345678") == nil, "unknown algorithm")
+        #expect(CatalogChecksum("9e107d9d372bb6826bd81d3542a419d6") == nil, "the algorithm is never guessed")
+    }
+
+    #if canImport(CryptoKit)
+    @Test func checksAFile() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("checksum-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("The quick brown fox jumps over the lazy dog".utf8).write(to: file)
+        #expect(try CatalogChecksum("md5:9e107d9d372bb6826bd81d3542a419d6")!.matches(fileAt: file))
+        #expect(try CatalogChecksum("sha256:d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592")!.matches(fileAt: file))
+        #expect(try !CatalogChecksum("md5:00000000000000000000000000000000")!.matches(fileAt: file))
+    }
+    #endif
 }
