@@ -5,6 +5,7 @@ import PrinterKit
 import ProjectFormat
 import SwiftUI
 import Testing
+import TipKit
 @testable import Forge
 
 /// Search's Browse page and results (forge D-33 update; round 3, Flow 3) at every layout class,
@@ -65,8 +66,10 @@ struct SearchSnapshotTests {
         try await snapshot(view, c, "browse-scrolled")
     }
 
-    @Test("Browse with no printer and no site signed in", arguments: [DiscoverSnapshotTests.cases[0], DiscoverSnapshotTests.cases[2]])
+    @Test("Browse with the sign-in card and no printer", arguments: [DiscoverSnapshotTests.cases[0], DiscoverSnapshotTests.cases[2]])
     func browseBare(_ c: Case) async throws {
+        // The sign-in card shows: every tip whose rule holds is shown, as in other tip snapshots.
+        Tips.showAllTipsForTesting()
         let model = await model()
         var state = Self.state(signedIn: false)
         state.printer = nil
@@ -80,6 +83,8 @@ struct SearchSnapshotTests {
     @Test("Results", arguments: DiscoverSnapshotTests.cases)
     func results(_ c: Case) async throws {
         let model = await model()
+        // Ask once before rendering, so the first case doesn't race the sources' first answer.
+        for await _ in model.catalog.search.stream(CatalogQuery(text: "cube", pageSize: SearchView.perSource + 1)) {}
         let router = AppRouter()
         router.search("cube")
         let view = NavigationStack {
