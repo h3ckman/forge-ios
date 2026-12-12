@@ -51,7 +51,7 @@ public struct NumberEntry: View {
                 #if os(iOS)
                 .keyboardType(fractionDigits > 0 ? .decimalPad : .numberPad)
                 #endif
-            if let unit { Text(verbatim: unit).foregroundStyle(Tokens.Color.Text.secondary) }
+            if let unit { Text(verbatim: unit).foregroundStyle(Tokens.Color.Text.secondary).fixedSize() }
         }
         .font(.forge(Tokens.Typography.numeric))
         .padding(.horizontal, Tokens.Spacing.s)

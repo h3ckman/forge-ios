@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import CatalogKit
+import ForgeUI
+import ModelViewer
+import SwiftUI
+
+/// Where Discover and Search go: a model's page, a full list, a category.
+enum CatalogRoute: Hashable {
+    case item(CatalogItem)
+    case list(title: String, source: CatalogSourceID, query: CatalogQuery)
+    case category(CatalogCategory)
+}
+
+extension View {
+    /// The catalogue's pages, for any navigation stack that links into them.
+    func catalogDestinations(_ model: DiscoverModel) -> some View {
+        navigationDestination(for: CatalogRoute.self) { route in
+            switch route {
+            case .item(let item): CatalogItemView(item: item, model: model)
+            case .list(let title, let source, let query): CatalogListView(title: title, source: source, query: query, model: model)
+            case .category(let category): CatalogCategoryView(category: category, model: model)
+            }
+        }
+    }
+}
+
+/// A model's picture: the source's image, or for Originals the shape drawn on the device.
+struct CatalogArtwork: View {
+    let item: CatalogItem
+    let model: DiscoverModel
+    var values: ShapeRecipe.Values? = nil
+    /// Width over height; the picture fills it and is cropped to it.
+    var aspect: CGFloat = 4 / 3
+    @State private var rendered: UIImage?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(aspect, contentMode: .fit)
+            .overlay { content }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+
+    private var content: some View {
+        ZStack {
+            Rectangle().fill(.fill.tertiary)
+            if let recipe = item.shape {
+                if let rendered {
+                    Image(uiImage: rendered).resizable().scaledToFit().padding(Tokens.Spacing.m)
+                } else {
+                    placeholder
+                }
+                Color.clear.task(id: "\(values ?? recipe.defaults)") { await render(recipe) }
+            } else if model.loadsImages, let url = item.images.first.map({ $0.thumbnail ?? $0.url }) {
+                AsyncImage(url: url, transaction: Transaction(animation: .default)) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        placeholder
+                    }
+                }
+            } else {
+                placeholder
+            }
+        }
+    }
+
+    private var placeholder: some View {
+        Image(systemName: Self.symbol(for: item))
+            .font(.largeTitle)
+            .foregroundStyle(.secondary)
+    }
+
+    static func symbol(for item: CatalogItem) -> String {
+        switch item.source {
+        case .recent: "folder"
+        case .originals: "cube"
+        default: item.categories.first.map(CategoryStyle.symbol) ?? "cube.transparent"
+        }
+    }
+
+    private func render(_ recipe: ShapeRecipe) async {
+        let objects = CatalogActions.objects(for: recipe, values: values ?? recipe.defaults, name: item.title)
+        guard let mesh = objects.first?.mesh else { return }
+        let tint: SIMD3<Double> = colorScheme == .dark ? [0.72, 0.76, 0.82] : [0.55, 0.60, 0.68]
+        let image = await Task.detached(priority: .userInitiated) {
+            MeshThumbnail.render(mesh, pixels: 360, style: .init(color: tint, background: nil)).map { UIImage(cgImage: $0) }
+        }.value
+        rendered = image
+    }
+}
+
+/// The licence in a word or two, on every card (D-23, D-33).
+struct LicenseLabel: View {
+    let license: CatalogLicense
+    var body: some View {
+        Label(license.isPublicDomain ? String(localized: "Public domain") : license.name,
+              systemImage: license.isPublicDomain ? "checkmark.seal" : "c.circle")
+            .labelStyle(.titleAndIcon)
+    }
+}
+
+/// Whether the model fits the selected printer; nothing when there's no printer or size.
+struct FitLabel: View {
+    let fit: Dimensions.Fit?
+    var body: some View {
+        switch fit {
+        case .fits?: Label("Fits your printer", systemImage: "checkmark.circle")
+        case .fitsTurned?: Label("Fits turned", systemImage: "rotate.right")
+        case .tooBig?: Label("Too big for your printer", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+        case nil: EmptyView()
+        }
+    }
+}
+
+/// A model in a row or a grid: picture, title, who made it, licence, and fit.
+struct CatalogCard: View {
+    let item: CatalogItem
+    let model: DiscoverModel
+    var width: CGFloat? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            CatalogArtwork(item: item, model: model)
+                .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                Text(item.title)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(2, reservesSpace: true)
+                if item.source == .recent {
+                    Text(item.summary ?? "")
+                } else {
+                    if let creator = item.creator?.name { Text(creator).lineLimit(1) }
+                    LicenseLabel(license: item.license).lineLimit(1)
+                    FitLabel(fit: model.fit(item.printSize))
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+        }
+        .frame(width: width, alignment: .topLeading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Icons for the shared categories (forge `catalog/categories.json`).
+enum CategoryStyle {
+    static func symbol(_ id: String) -> String {
+        switch id {
+        case "calibration": "ruler"
+        case "parts": "gearshape.2"
+        case "household": "house"
+        case "tools": "wrench.and.screwdriver"
+        case "gadgets": "iphone.gen3"
+        case "toys-and-games": "gamecontroller"
+        case "learning": "graduationcap"
+        case "art": "paintpalette"
+        case "hobby": "puzzlepiece"
+        case "fashion": "tshirt"
+        default: "square.grid.2x2"
+        }
+    }
+}
+
+extension Dimensions {
+    /// "127 × 127 × 74 mm"
+    var formatted: String {
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))
+        return String(localized: "\(x.formatted(style)) × \(y.formatted(style)) × \(z.formatted(style)) mm")
+    }
+}

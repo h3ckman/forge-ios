@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import CatalogKit
+import Foundation
+import Observation
+import PrinterKit
+import ProjectFormat
+import SwiftUI
+
+/// Discover's state (forge D-33, `docs/discover.md`): the catalogue with its sources, what the
+/// home shows, what the person saved, and the printer to check sizes against. Works with no
+/// printer and no projects (D-36); nothing leaves the device except card pictures and
+/// downloads, fetched from each item's own source (D-24).
+@MainActor @Observable
+final class DiscoverModel {
+    static let shared = DiscoverModel()
+
+    struct CategoryEntry: Identifiable, Hashable {
+        var category: CatalogCategory
+        var sources: [CatalogSourceID]
+        var id: String { category.id }
+    }
+
+    enum HomeState { case loading, loaded(CatalogHome) }
+
+    let catalog: Catalog
+    let saved: SavedItems
+    /// Thingforge's own content, for the Featured list's date and the categories.
+    let content: CatalogContent?
+    private(set) var home: HomeState = .loading
+    private(set) var categories: [CategoryEntry] = []
+    private(set) var savedItems: [CatalogItem] = []
+    private(set) var recentProjects: [CatalogItem] = []
+    /// False in snapshot tests and previews: cards show their placeholder, not a network image.
+    var loadsImages = true
+    /// Overrides the selected printer's build volume (tests and previews).
+    var bedOverride: (name: String, volume: Dimensions)?
+
+    /// `projects` lists the person's projects newest first; `savedFile` nil keeps Saved in memory.
+    init(content: CatalogContent? = try? CatalogContent.bundled(), savedFile: URL? = DiscoverModel.defaultSavedFile,
+         projects: @escaping @MainActor () -> [Project] = DiscoverModel.storeProjects) {
+        self.content = content
+        saved = SavedItems(file: savedFile)
+        let recent = ListProvider(source: CatalogSource(id: .recent, name: String(localized: "Your projects"), kind: .personal)) {
+            await MainActor.run { projects().map(DiscoverModel.item(for:)) }
+        }
+        var providers: [any CatalogProvider] = []
+        if let content {
+            providers.append(FeaturedProvider(content: content, name: String(localized: "Featured")))
+            providers.append(OriginalsProvider(content: content, name: String(localized: "Thingforge Originals")))
+        }
+        providers.append(SavedProvider(store: saved, name: String(localized: "Saved")))
+        providers.append(recent)
+        catalog = Catalog(providers: providers)
+        self.projects = projects
+    }
+
+    @ObservationIgnored private let projects: @MainActor () -> [Project]
+
+    nonisolated static var defaultSavedFile: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Discover/saved.json")
+    }
+
+    /// The projects in `ProjectsStore`, the most recently changed first.
+    static func storeProjects() -> [Project] {
+        guard case .loaded(let library) = ProjectsStore.shared.state else { return [] }
+        return library.allProjects.sorted { ($0.lastModified ?? .distantPast) > ($1.lastModified ?? .distantPast) }
+    }
+
+    func load() async {
+        let (home, _) = await catalog.home()
+        self.home = .loaded(home)
+        let order = content?.categories.map(\.id) ?? []
+        categories = await catalog.categories()
+            .map { CategoryEntry(category: $0.category, sources: $0.sources) }
+            .sorted { (order.firstIndex(of: $0.id) ?? .max) < (order.firstIndex(of: $1.id) ?? .max) }
+        await refreshPersonal()
+    }
+
+    func refreshPersonal() async {
+        savedItems = await saved.items
+        recentProjects = Array(projects().prefix(12).map(Self.item(for:)))
+    }
+
+    func isSaved(_ item: CatalogItem) -> Bool { savedItems.contains { $0.id == item.id } }
+
+    func toggleSaved(_ item: CatalogItem) async {
+        if isSaved(item) { try? await saved.remove(item.id) } else { try? await saved.save(item) }
+        savedItems = await saved.items
+    }
+
+    var featuredUpdated: Date? {
+        content.flatMap { try? Date($0.featured.updated, strategy: .iso8601.year().month().day()) }
+    }
+
+    func source(_ id: CatalogSourceID) -> CatalogSource? { catalog.provider(for: id)?.source }
+
+    // MARK: The printer
+
+    /// The selected printer's name and build volume, when it has one.
+    var bed: (name: String, volume: Dimensions)? {
+        if let bedOverride { return bedOverride }
+        guard let printer = PrinterLibrary.shared.selected, let v = printer.machine.buildVolume else { return nil }
+        return (printer.name, Dimensions(x: v.x, y: v.y, z: v.z))
+    }
+
+    func fit(_ size: Dimensions?) -> Dimensions.Fit? {
+        guard let size, let bed else { return nil }
+        return size.fit(in: bed.volume)
+    }
+
+    // MARK: Projects as catalogue items
+
+    nonisolated static func item(for project: Project) -> CatalogItem {
+        var summary: [String] = []
+        if project.modelCount > 0 { summary.append(String(localized: "\(project.modelCount) models")) }
+        if project.gcodeCount > 0 { summary.append(String(localized: "\(project.gcodeCount) G-code files")) }
+        return CatalogItem(
+            id: .init(source: .recent, key: project.url.path),
+            title: project.name,
+            summary: summary.joined(separator: " · "),
+            license: CatalogLicense(id: "unknown", name: String(localized: "Your project")),
+            pageURL: project.url,
+            published: project.lastModified
+        )
+    }
+}
+
+extension Project {
+    /// When anything in it last changed.
+    var lastModified: Date? { files.compactMap(\.modified).max() }
+}

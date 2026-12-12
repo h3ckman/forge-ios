@@ -1,6 +1,21 @@
 # Discover and the catalogue
 
-_Status: the catalogue layer (`CatalogKit`) with Featured, Thingforge Originals, Saved and Recent ([#106](https://github.com/h3ckman/forge-ios/issues/106)); the Discover home ([#107](https://github.com/h3ckman/forge-ios/issues/107)) and catalogue search ([#108](https://github.com/h3ckman/forge-ios/issues/108)) next. Sites through their official APIs (MyMiniFactory, Thingiverse) come from forge D-59's work. Decisions: forge D-33 (Discover), D-23 (licences), D-24 (private by default), D-36 (works alone), D-59 (sign-in per site)._
+_Status: built: the catalogue layer (`CatalogKit`, [#106](https://github.com/h3ckman/forge-ios/issues/106)), the Discover home and model pages ([#107](https://github.com/h3ckman/forge-ios/issues/107)), and Search across catalogue sources ([#108](https://github.com/h3ckman/forge-ios/issues/108)). Sites through their official APIs (MyMiniFactory, Thingiverse) come from forge D-59's work. Decisions: forge D-33 (Discover), D-23 (licences), D-24 (private by default), D-36 (works alone), D-59 (sign-in per site)._
+
+## The home (`App/Sources/Discover`)
+App Store–like but calmer, system controls only, laid out by window width (D-25):
+1. **Stories:** cards from Featured's `stories` (picture, kicker, headline, a line), paging sideways; one across on iPhone, two or three on iPad.
+2. **Rows**, each with See All into a grid that loads more as you scroll: Featured's first list (Space, from NASA), **Simple shapes** (Originals, drawn on the device), **Recent projects** (opens Projects; hidden when there are none), **Saved** (teaches the bookmark when empty), Featured's other lists, then any other source's rows in the catalogue's order.
+3. **Browse by category:** list rows for the shared categories any source has, each a page grouped by source.
+4. **From other sites:** how to share a page from Safari into Projects (D-33 stage 1), then when the Featured list was updated.
+
+Every card shows the picture, title, creator, licence in a word or two, and, when the selected printer has a build volume, whether it fits (turning 90° on the bed counts).
+
+**The model page:** pictures (or the shape, redrawn as its sizes change), title, creator, source, summary; **Open in Workspace** (downloads the first file straight from the source, scales inches to millimetres, puts it on a plate; Originals build on the device) and **Add to Projects** (a new project with the files and `forge.json` `sources` carrying the source URL, author and licence, through the share sheet's filing code); Save and Share in the toolbar. Sections: Sizes (Originals' parameters with their ranges and rules), Fit, Licence in plain words (sell prints, remix, credit, share-alike, the licence link, extra terms), Printing notes (and whether Thingforge test-printed it), Files (each opens on its own), Links.
+
+**Search** (the Search tab) asks every source at once and shows each source's results as they arrive, five each with See All, then help pages. A signed-out site says how to sign in; a slow one says it didn't answer, without holding up the rest.
+
+Not yet: an on-device time and filament estimate per model (needs a slice per model; after SlicerKit's `estimate()`), Print straight from the model page (today: Open in Workspace, then Print), opening a downloaded inch file from Projects at the right scale (the `units` aren't in `forge.json` yet), localized catalogue text.
 
 ## The catalogue layer (`Packages/CatalogKit`)
 Portable (Foundation only, built and tested on Linux, MPL-2.0), so Android can share it. One model of a catalogue whatever the source:

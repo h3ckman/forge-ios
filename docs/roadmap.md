@@ -26,7 +26,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] The guidance framework (forge D-49): TipKit tips from guide content, `WalkthroughSheet`, help pages, Settings › Show tips ([#31](https://github.com/h3ckman/forge-ios/issues/31))
 - [x] App guides, the first paths: the overlay, the first-launch welcome, the tour, first tips in Printer, Create, the Workspace and the printer doctor; content from forge with a CI check ([#45](https://github.com/h3ckman/forge-ios/issues/45))
 - [ ] The printer setup walkthrough (D-48), help pages in Spotlight and Search, Forge's own model in the welcome (#42)
-- [ ] Discover v1: the tab, Saved, import from links and the share sheet with source, author and licence kept (D-33)
+- [x] Discover v1: the home over CatalogKit (Featured NASA models, Simple shapes, Recent projects, Saved, categories, model pages with fit), Add to Projects with source, author and licence kept, Search across catalogue sources and projects (D-33, [#106](https://github.com/h3ckman/forge-ios/issues/106), [#107](https://github.com/h3ckman/forge-ios/issues/107), [#108](https://github.com/h3ckman/forge-ios/issues/108), [`discover.md`](discover.md)); next: on-device estimates, Print from the model page, sites through their APIs (forge D-59)
 - [ ] The current-print accessory above the tab bar
 
 ## After the beta bar
