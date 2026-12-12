@@ -8,7 +8,7 @@ Screenshots (demo mode and a fresh install, iPhone 18 Pro Max and iPad Air 13", 
 
 ## Decided so far (Alex, 2026-12-12)
 - **Projects becomes Library.**
-- **Where projects are saved is the person's choice.** First launch saves to the app's iCloud folder without asking; adding a folder of your own offers to save there; it's always visible and changeable (§4).
+- **Where projects are saved is the person's choice.** First launch saves to *On My iPhone › Thingforge* without asking; the note after the first save offers iCloud Drive with one tap (iCloud by default would break the promise that nothing leaves the device unless the person chooses, and fill free iCloud plans with captures); adding a folder of your own offers to save there; it's always visible and changeable (§4, D-12 rev 6).
 - **Search keeps its own tab**, and may grow into browsing (§6). It sits **inside the tab bar** like the other tabs, not apart from it (Alex, after mockups round 1).
 - **The describe field is fixed first, on its own** so it can be rolled back, then Create is reworked as a whole (§5, §8).
 - **Create has two goals, Part · Scan** (Alex, after mockups round 2). A separate *Measure* goal adds little: LiDAR's ±5 mm can't settle small parts, Part's *Measure* already works before anything is described, and checking fit belongs later, on a printed part in Library.
@@ -59,7 +59,7 @@ Tabs: **Discover · Create · Projects · Printer**, plus **Search** (`Tab(role:
 **Library's layout (to mock up):** a grid of things with thumbnails (Quick Look thumbnails exist, [`files-and-ar.md`](../files-and-ar.md)), sorted by last touched; a segmented filter *All · Models · Prints · Captures*; group by project as a view option. A project page leads with its model and a big *Slice* button, then *Prints* (slice records in words: "3 h 12 m · 12 g · 0.20 mm · Ender 3", with *Print again*), then *Captures*; folder names only under *Show in Files*. Discover's *Recent projects* becomes *Continue* and opens Library; *Saved* stays in Discover (catalogue bookmarks).
 
 **Saving, transparent and the person's choice (Alex's answer):**
-- **First launch asks nothing.** New projects go to *iCloud Drive › Thingforge* (the app's iCloud folder, D-12's second option), or *On My iPhone › Thingforge* without iCloud. The welcome loses its *Where projects live* step.
+- **First launch asks nothing.** New projects go to *On My iPhone › Thingforge*; the welcome loses its *Where projects live* step. The note after the first save offers *iCloud Drive* in one tap (decided 2026-12-12, D-12 rev 6).
 - **Always visible, in three places** (to mock up; the first is the main one):
   1. **Library's title menu** (the system's `toolbarTitleMenu`, as Files and Notes use): tapping *Library ▾* shows *Save new projects to:* with a checkmark on the current folder, every added folder, *Add a Folder…*, and *Show in Files*.
   2. **Every save says where.** Create's Save, Discover's *Add to Library* and the share extension show a *Save to: Thingforge ▾* row, and the first save shows a one-time note: "Saved to iCloud Drive › Thingforge. Change where new projects go from Library's title."
