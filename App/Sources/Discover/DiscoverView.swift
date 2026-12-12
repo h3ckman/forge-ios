@@ -203,7 +203,7 @@ struct DiscoverView: View {
 
     @ViewBuilder private var footer: some View {
         if let updated = model.featuredUpdated {
-            Text("Featured list updated \(updated.formatted(date: .long, time: .omitted)). Pictures and downloads come straight from each model's source.")
+            Text("Featured list updated \(updated.formatted(Date.FormatStyle(date: .long, time: .omitted, timeZone: .gmt))). Pictures and downloads come straight from each model's source.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, margin)

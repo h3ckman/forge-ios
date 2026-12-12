@@ -110,6 +110,7 @@ struct SearchView: View {
                 router.project = item.pageURL
                 router.tab = .projects
             } label: { label }
+            .tint(.primary)
         } else {
             NavigationLink(value: CatalogRoute.item(item)) { label }
         }

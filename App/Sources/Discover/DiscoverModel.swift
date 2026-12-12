@@ -75,6 +75,11 @@ final class DiscoverModel {
             .map { CategoryEntry(category: $0.category, sources: $0.sources) }
             .sorted { (order.firstIndex(of: $0.id) ?? .max) < (order.firstIndex(of: $1.id) ?? .max) }
         await refreshPersonal()
+        // The Projects tab reads the folder when it first shows; the home needs it sooner.
+        if self === Self.shared {
+            await ProjectsStore.shared.refresh()
+            await refreshPersonal()
+        }
     }
 
     func refreshPersonal() async {
@@ -113,8 +118,8 @@ final class DiscoverModel {
 
     nonisolated static func item(for project: Project) -> CatalogItem {
         var summary: [String] = []
-        if project.modelCount > 0 { summary.append(String(localized: "\(project.modelCount) models")) }
-        if project.gcodeCount > 0 { summary.append(String(localized: "\(project.gcodeCount) G-code files")) }
+        if project.modelCount > 0 { summary.append(String(AttributedString(localized: "^[\(project.modelCount) model](inflect: true)").characters)) }
+        if project.gcodeCount > 0 { summary.append(String(AttributedString(localized: "^[\(project.gcodeCount) G-code file](inflect: true)").characters)) }
         return CatalogItem(
             id: .init(source: .recent, key: project.url.path),
             title: project.name,
