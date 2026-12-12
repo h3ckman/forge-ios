@@ -103,6 +103,14 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public var material: String?
     /// The nozzle diameter they suggest, in millimeters.
     public var nozzle: Double?
+    /// How long one print of every part takes, in minutes, from whoever listed it.
+    public var printMinutes: Double?
+    /// Filament for every part, in grams.
+    public var filamentGrams: Double?
+    /// The printer it was test-printed on.
+    public var testPrinter: String?
+    /// How many pieces to print and put together.
+    public var parts: Int?
     /// Recommended values by SlicerKit common-setting id (`layer_height`, `infill_density`,
     /// `supports`…), in SlicerKit's units. Advice only: the person's profile decides, and ids
     /// the app doesn't know are ignored.
@@ -110,6 +118,8 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     /// When the model was made, when the source says.
     public var created: Date?
     public var published: Date?
+    /// When the source last changed the model or its files.
+    public var modified: Date?
     /// What a remix was made from, when known.
     public var basedOn: [CatalogReference]
     /// For Originals: the shape and its parameters.
@@ -127,6 +137,8 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         case paid
         /// A remix of another model.
         case remix
+        /// The files carry their own supports, so the slicer needn't add them.
+        case presupported
     }
 
     public init(
@@ -134,8 +146,9 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         images: [CatalogImage] = [], files: [CatalogFile] = [], links: [CatalogLink] = [], pageURL: URL? = nil,
         dimensions: Dimensions? = nil, tags: [String] = [], categories: [String] = [], notes: [String] = [],
         testPrinted: Bool = false, material: String? = nil, nozzle: Double? = nil,
+        printMinutes: Double? = nil, filamentGrams: Double? = nil, testPrinter: String? = nil, parts: Int? = nil,
         printSettings: [String: CatalogSettingValue] = [:], created: Date? = nil, published: Date? = nil,
-        basedOn: [CatalogReference] = [], shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
+        modified: Date? = nil, basedOn: [CatalogReference] = [], shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
         flags: Set<Flag> = [], extras: [String: String] = [:]
     ) {
         self.id = id
@@ -154,9 +167,14 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         self.testPrinted = testPrinted
         self.material = material
         self.nozzle = nozzle
+        self.printMinutes = printMinutes
+        self.filamentGrams = filamentGrams
+        self.testPrinter = testPrinter
+        self.parts = parts
         self.printSettings = printSettings
         self.created = created
         self.published = published
+        self.modified = modified
         self.basedOn = basedOn
         self.shape = shape
         self.metrics = metrics
@@ -182,9 +200,12 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
 public struct CatalogCreator: Hashable, Codable, Sendable {
     public var name: String
     public var url: URL?
-    public init(name: String, url: URL? = nil) {
+    /// Their picture at the source, for the credit line.
+    public var image: URL?
+    public init(name: String, url: URL? = nil, image: URL? = nil) {
         self.name = name
         self.url = url
+        self.image = image
     }
 }
 
@@ -267,11 +288,20 @@ public struct CatalogMetrics: Hashable, Codable, Sendable {
     public var likes: Int?
     public var downloads: Int?
     public var makes: Int?
-    public init(likes: Int? = nil, downloads: Int? = nil, makes: Int? = nil) {
+    public var views: Int?
+    public var comments: Int?
+    /// Models made from this one, as the source counts them.
+    public var remixes: Int?
+    public init(likes: Int? = nil, downloads: Int? = nil, makes: Int? = nil, views: Int? = nil, comments: Int? = nil, remixes: Int? = nil) {
         self.likes = likes
         self.downloads = downloads
         self.makes = makes
+        self.views = views
+        self.comments = comments
+        self.remixes = remixes
     }
+
+    var isEmpty: Bool { [likes, downloads, makes, views, comments, remixes].allSatisfy { $0 == nil } }
 }
 
 /// A size in millimeters, Z up.

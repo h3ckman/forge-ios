@@ -8,7 +8,8 @@
   "url": "https://www.thingiverse.com/thing:7654321",
   "creator": {
     "name": "example_maker",
-    "url": "https://www.thingiverse.com/example_maker"
+    "url": "https://www.thingiverse.com/example_maker",
+    "image": "https://cdn.thingiverse.com/renders/example/avatar_thumb_medium.jpg"
   },
   "license": {
     "id": "CC-BY-SA-4.0",
@@ -46,9 +47,13 @@
   "metrics": {
     "likes": 52,
     "downloads": 1310,
-    "makes": 7
+    "makes": 7,
+    "views": 4870,
+    "comments": 4,
+    "remixes": 2
   },
   "flags": [
     "remix"
-  ]
+  ],
+  "dateModified": "2026-11-02T18:30:00Z"
 }

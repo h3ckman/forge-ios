@@ -54,13 +54,17 @@ struct SharedFormatTests {
         #expect(mmf.nozzle == 0.4)
         #expect(mmf.printSettings == ["layer_height": .number(0.12), "supports": .text("tree"), "infill_density": .number(15)])
         #expect(mmf.notes == ["Presupported; print upright on its base."])
-        #expect(mmf.metrics == CatalogMetrics(likes: 214))
-        #expect(mmf.flags.isEmpty)
+        #expect(mmf.metrics == CatalogMetrics(likes: 214, makes: 3, views: 5130))
+        #expect(mmf.flags == [.presupported])
+        #expect(mmf.creator?.image != nil)
+        #expect(mmf.printMinutes == 95 && mmf.filamentGrams == 6.5)
 
         let thing = try decoder.decode(CatalogItem.self, from: Self.example("thingiverse"))
         #expect(thing.flags == [.remix])
         #expect(thing.basedOn == [.page(URL(string: "https://www.thingiverse.com/thing:1234567")!)])
         #expect(thing.published == SiteRequest.date("2026-10-21T09:12:44Z"))
+        #expect(thing.modified == SiteRequest.date("2026-11-02T18:30:00Z"))
+        #expect(thing.metrics?.comments == 4 && thing.metrics?.remixes == 2)
 
         let original = try decoder.decode(CatalogItem.self, from: Self.example("original"))
         #expect(original.access == .build)
@@ -72,8 +76,10 @@ struct SharedFormatTests {
     @Test func newFieldsRoundTrip() throws {
         let item = CatalogItem(
             id: .init(source: "thingiverse", key: "1"), title: "Remix", license: .unknown,
-            testPrinted: true, material: "PETG", nozzle: 0.6, printSettings: ["supports": .flag(true), "brim_width": .number(5)],
+            testPrinted: true, material: "PETG", nozzle: 0.6, printMinutes: 240, filamentGrams: 82.5,
+            testPrinter: "Voron 2.4", parts: 5, printSettings: ["supports": .flag(true), "brim_width": .number(5)],
             created: CatalogDate.parse("2025-01-02"), published: CatalogDate.parse("2025-03-04T10:20:30.5Z"),
+            modified: CatalogDate.parse("2025-04-01"),
             basedOn: [.item(.init(source: "thingiverse", key: "2")), .page(URL(string: "https://example.org/parent")!)]
         )
         let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as? [String: Any])
@@ -82,6 +88,9 @@ struct SharedFormatTests {
         let printing = try #require(json["printing"] as? [String: Any])
         #expect(printing["tested"] as? Bool == true)
         #expect(printing["material"] as? String == "PETG")
+        #expect(printing["time"] as? Double == 240 && printing["weight"] as? Double == 82.5)
+        #expect(printing["printer"] as? String == "Voron 2.4" && printing["parts"] as? Int == 5)
+        #expect(json["dateModified"] as? String == "2025-04-01")
         let decoded = try JSONDecoder().decode(CatalogItem.self, from: JSONEncoder().encode(item))
         #expect(decoded == item)
     }
