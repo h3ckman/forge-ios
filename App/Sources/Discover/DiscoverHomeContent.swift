@@ -62,7 +62,8 @@ struct DiscoverHomeContent: Equatable {
         }
 
         if let section = sections(.originals).first {
-            originals = Self.shelf(section, subtitle: String(localized: "Sized on your device, no download"))
+            originals = Self.shelf(section, title: String(localized: "Thingforge Originals"),
+                                   subtitle: String(localized: "Our own models, made to print well"))
         }
 
         // Each signed-in site's other shelf: what's new or popular there; its picks already joined Featured.
@@ -78,11 +79,12 @@ struct DiscoverHomeContent: Equatable {
 
     // MARK: Building blocks
 
-    static func shelf(_ section: CatalogSection, subtitle: String? = nil) -> Shelf {
-        Shelf(id: section.id, title: section.title, subtitle: subtitle ?? section.subtitle,
-              items: Array(section.items.prefix(shelfLength)),
-              seeAll: section.seeAll.map { .list(title: section.title, source: section.source, query: $0) }
-                ?? (section.items.count > shelfLength ? .shelf(title: section.title, items: section.items) : nil))
+    static func shelf(_ section: CatalogSection, title: String? = nil, subtitle: String? = nil) -> Shelf {
+        let title = title ?? section.title
+        return Shelf(id: section.id, title: title, subtitle: subtitle ?? section.subtitle,
+                     items: Array(section.items.prefix(shelfLength)),
+                     seeAll: section.seeAll.map { .list(title: title, source: section.source, query: $0) }
+                       ?? (section.items.count > shelfLength ? .shelf(title: title, items: section.items) : nil))
     }
 
     /// A site's model as a hero: the site as the kicker, the model's name, who made it.
@@ -94,10 +96,11 @@ struct DiscoverHomeContent: Equatable {
                      item: item)
     }
 
+    /// One of Thingforge's own models as a hero, in its own words.
     static func originalsStory(_ item: CatalogItem) -> CatalogStory {
         CatalogStory(id: "originals.hero", kicker: String(localized: "Thingforge Originals"),
-                     title: String(localized: "Shapes you size yourself"),
-                     body: String(localized: "Set the size on your device and print it. Nothing to download."),
+                     title: item.title,
+                     body: item.summary ?? String(localized: "Our own models, made to print well."),
                      item: item)
     }
 
