@@ -83,6 +83,8 @@ struct MyMiniFactoryTests {
         #expect(dragon.categories == ["art"])
         #expect(dragon.metrics?.likes == 812)
         #expect(dragon.dimensions == Dimensions(x: 48, y: 46, z: 57))
+        let shared = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(dragon)) as? [String: Any])
+        #expect(shared["size"] as? [String: Double] == ["x": 48, "y": 46, "z": 57], "the size is the shared format's size")
         #expect(dragon.pageURL?.host == "www.myminifactory.com")
 
         let clip = page.items[1]
