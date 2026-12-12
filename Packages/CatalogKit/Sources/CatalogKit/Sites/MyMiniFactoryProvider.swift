@@ -184,6 +184,7 @@ enum MMF {
         var name: String
         var description: String?
         var likes: Int?
+        var views: Int?
         var published_at: String?
         var designer: User?
         var images: [Image]?
@@ -195,11 +196,15 @@ enum MMF {
         var price: Price?
         var dimensions: String?
         var remix: Bool?
+        /// The makes people posted; only their number is kept.
+        var prints: [Ignored]?
 
         var item: CatalogItem {
             var flags: Set<CatalogItem.Flag> = []
             if let value = price?.amount, value > 0 { flags.insert(.paid) }
             if remix == true { flags.insert(.remix) }
+            let tagNames = (tags ?? []).map(\.name)
+            if SiteRequest.isPresupported(title: name, tags: tagNames) { flags.insert(.presupported) }
             let allowed = Dictionary((licenses ?? []).map { ($0.type, $0.value) }, uniquingKeysWith: { a, _ in a })
             var licence = CatalogLicense.normalized(license ?? "")
             // MyMiniFactory's own licences read as a list of rights ("Download - Share - Credit - …");
@@ -228,7 +233,7 @@ enum MMF {
                 images: pictures, files: downloads, pageURL: SiteRequest.url(url), dimensions: SiteRequest.dimensions(dimensions),
                 tags: (tags ?? []).map(\.name).filter { !$0.isEmpty },
                 categories: SiteCategories.ids(for: (categories?.items ?? []).map(\.name)),
-                published: SiteRequest.date(published_at), metrics: CatalogMetrics(likes: likes),
+                published: SiteRequest.date(published_at), metrics: CatalogMetrics(likes: likes, makes: prints?.count, views: views),
                 flags: flags
             )
         }
@@ -245,9 +250,12 @@ enum MMF {
         var username: String?
         var name: String?
         var profile_url: String?
+        var avatar_url: String?
+        var avatar_thumbnail_url: String?
         var creator: CatalogCreator? {
             guard let shown = name ?? username else { return nil }
-            return CatalogCreator(name: shown, url: SiteRequest.url(profile_url))
+            return CatalogCreator(name: shown, url: SiteRequest.url(profile_url),
+                                  image: SiteRequest.url(avatar_thumbnail_url) ?? SiteRequest.url(avatar_url))
         }
     }
 

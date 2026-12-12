@@ -127,6 +127,9 @@ struct MyMiniFactoryTests {
         let provider = MyMiniFactoryProvider(app: mmfApp, tokens: MemorySiteTokenStore([MyMiniFactoryProvider.id: valid("t")]), device: device, http: http, now: { now })
 
         let item = try await provider.item("1001")
+        #expect(item.metrics == CatalogMetrics(likes: 812, makes: 2, views: 9100))
+        #expect(item.creator?.image?.absoluteString == "https://cdn.example/mmf/scanforge-thumb.jpg", "the small avatar first")
+        #expect(item.flags.contains(.presupported), "from the pre-supported tag")
         #expect(item.files.map(\.name) == ["dragon_bust.STL", "base.3mf"])
         #expect(item.files.map(\.format) == ["stl", "3mf"])
         #expect(item.files.first?.bytes == 2_345_678)
@@ -200,6 +203,12 @@ struct MyMiniFactoryTests {
         #expect(SiteRequest.dimensions("about 10 cm tall") == nil)
         #expect(SiteRequest.dimensions("") == nil)
         #expect(SiteRequest.dimensions("0 x 10 x 10") == nil)
+    }
+
+    @Test func presupportedFromTitlesAndTags() {
+        #expect(SiteRequest.isPresupported(title: "Dwarf ranger (Presupported)", tags: []))
+        #expect(SiteRequest.isPresupported(title: "Knight", tags: ["32mm", "pre-supported"]))
+        #expect(!SiteRequest.isPresupported(title: "Bracket", tags: ["supports needed"]))
     }
 
     @Test func callbacksFromAnotherAttemptOrARefusalFail() async throws {
@@ -284,6 +293,7 @@ struct ThingiverseTests {
         #expect(!item.license.allowsCommercialUse)
         #expect(!item.license.allowsDerivatives, "allows_derivatives: false wins")
         #expect(item.flags == [.remix])
+        #expect(item.creator?.image?.absoluteString == "https://cdn.example/tv/boatfan-thumb.jpg")
         #expect(item.images.first?.url.absoluteString == "https://cdn.example/tv/2001-display-large.jpg")
         #expect(item.images.first?.thumbnail?.absoluteString == "https://cdn.example/tv/2001-thumb-medium.jpg")
         #expect(item.files.map(\.name) == ["benchy_fast.stl"], "the readme stays on the page")

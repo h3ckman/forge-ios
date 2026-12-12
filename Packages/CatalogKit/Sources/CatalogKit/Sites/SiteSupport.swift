@@ -275,6 +275,12 @@ enum SiteRequest {
         return name[name.index(after: dot)...].lowercased()
     }
 
+    /// Sites have no field for it; makers say it in the title or a tag.
+    static func isPresupported(title: String, tags: [String]) -> Bool {
+        let text = ([title] + tags).joined(separator: " ").lowercased()
+        return ["presupported", "pre-supported", "pre supported"].contains { text.contains($0) }
+    }
+
     static func url(_ text: String?) -> URL? {
         guard let text, !text.isEmpty else { return nil }
         return URL(string: text)
@@ -328,4 +334,9 @@ struct LooseTag: Decodable, Hashable {
         let named = try Named(from: decoder)
         name = named.name ?? named.tag ?? ""
     }
+}
+
+/// Any JSON value, read and dropped: for lists where only the count matters.
+struct Ignored: Decodable {
+    init(from decoder: any Decoder) throws {}
 }

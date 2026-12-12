@@ -8,7 +8,8 @@
   "url": "https://www.myminifactory.com/object/3d-print-example-dwarf-ranger-123456",
   "creator": {
     "name": "Example Studio",
-    "url": "https://www.myminifactory.com/users/example-studio"
+    "url": "https://www.myminifactory.com/users/example-studio",
+    "image": "https://cdn.myminifactory.com/assets/users/example-studio/avatar-230x230.jpg"
   },
   "license": {
     "id": "LicenseRef-MyMiniFactory",
@@ -56,10 +57,16 @@
       "layer_height": 0.12,
       "supports": "tree",
       "infill_density": 15
-    }
+    },
+    "time": 95,
+    "weight": 6.5
   },
   "metrics": {
-    "likes": 214
+    "views": 5130,
+    "likes": 214,
+    "makes": 3
   },
-  "flags": []
+  "flags": [
+    "presupported"
+  ]
 }

@@ -12,10 +12,10 @@ import Foundation
 extension CatalogItem {
     private enum Keys: String, CodingKey {
         case id, name, description, url, creator, license, image, encoding, links, keywords, categories
-        case dateCreated, datePublished, isBasedOn, size, printing, shape, metrics, flags, extras
+        case dateCreated, datePublished, dateModified, isBasedOn, size, printing, shape, metrics, flags, extras
     }
 
-    private enum PrintingKeys: String, CodingKey { case tested, notes, material, nozzle, settings }
+    private enum PrintingKeys: String, CodingKey { case tested, notes, material, nozzle, time, weight, printer, parts, settings }
 
     /// The synthesized shape CatalogItem had before the shared format.
     private enum LegacyKeys: String, CodingKey {
@@ -46,9 +46,14 @@ extension CatalogItem {
             testPrinted: try printing?.decodeIfPresent(Bool.self, forKey: .tested) ?? false,
             material: try printing?.decodeIfPresent(String.self, forKey: .material),
             nozzle: try printing?.decodeIfPresent(Double.self, forKey: .nozzle),
+            printMinutes: try printing?.decodeIfPresent(Double.self, forKey: .time),
+            filamentGrams: try printing?.decodeIfPresent(Double.self, forKey: .weight),
+            testPrinter: try printing?.decodeIfPresent(String.self, forKey: .printer),
+            parts: try printing?.decodeIfPresent(Int.self, forKey: .parts),
             printSettings: try printing?.decodeIfPresent([String: CatalogSettingValue].self, forKey: .settings) ?? [:],
             created: try CatalogDate.decode(c, .dateCreated),
             published: try CatalogDate.decode(c, .datePublished),
+            modified: try CatalogDate.decode(c, .dateModified),
             basedOn: try c.decodeIfPresent([CatalogReference].self, forKey: .isBasedOn) ?? [],
             shape: try c.decodeIfPresent(ShapeRecipe.self, forKey: .shape),
             metrics: try c.decodeIfPresent(CatalogMetrics.self, forKey: .metrics),
@@ -98,18 +103,24 @@ extension CatalogItem {
         if !categories.isEmpty { try c.encode(categories, forKey: .categories) }
         if let created { try c.encode(CatalogDate.day(created), forKey: .dateCreated) }
         if let published { try c.encode(CatalogDate.text(published), forKey: .datePublished) }
+        if let modified { try c.encode(CatalogDate.text(modified), forKey: .dateModified) }
         if !basedOn.isEmpty { try c.encode(basedOn, forKey: .isBasedOn) }
         try c.encodeIfPresent(dimensions, forKey: .size)
-        if testPrinted || !notes.isEmpty || material != nil || nozzle != nil || !printSettings.isEmpty {
+        if testPrinted || !notes.isEmpty || material != nil || nozzle != nil || printMinutes != nil || filamentGrams != nil
+            || testPrinter != nil || parts != nil || !printSettings.isEmpty {
             var p = c.nestedContainer(keyedBy: PrintingKeys.self, forKey: .printing)
             if testPrinted { try p.encode(true, forKey: .tested) }
             if !notes.isEmpty { try p.encode(notes, forKey: .notes) }
             try p.encodeIfPresent(material, forKey: .material)
             try p.encodeIfPresent(nozzle, forKey: .nozzle)
+            try p.encodeIfPresent(printMinutes, forKey: .time)
+            try p.encodeIfPresent(filamentGrams, forKey: .weight)
+            try p.encodeIfPresent(testPrinter, forKey: .printer)
+            try p.encodeIfPresent(parts, forKey: .parts)
             if !printSettings.isEmpty { try p.encode(printSettings, forKey: .settings) }
         }
         try c.encodeIfPresent(shape, forKey: .shape)
-        if let metrics, metrics.likes != nil || metrics.downloads != nil || metrics.makes != nil {
+        if let metrics, !metrics.isEmpty {
             try c.encode(metrics, forKey: .metrics)
         }
         if !flags.isEmpty { try c.encode(flags.map(\.rawValue).sorted(), forKey: .flags) }
