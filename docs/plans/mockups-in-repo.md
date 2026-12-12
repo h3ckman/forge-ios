@@ -68,7 +68,7 @@ docs/mockups/
 - **Into Penpot:** frame renders as images, or SVG; Penpot's own token import reads DTCG directly.
 
 ## Rules for Claude (a skill, and a line in CLAUDE.md)
-A project skill, `.claude/skills/mockups/SKILL.md` (Alex adds it: Claude's sandbox can't write skills), and one line in `CLAUDE.md` pointing to `docs/mockups/README.md`:
+The rules for Claude are a *Mockups* line in `CLAUDE.md`; the steps are a project skill, `.claude/skills/mockups/SKILL.md`; `docs/mockups/README.md` is for people (layout, conventions, viewing) and holds no Claude rules. All three are in (2026-12-12). What they say:
 1. **Import every export with `import_bundle.py`**; never commit a Claude Design export as it came (8 MB of runtime and fonts).
 2. **Received rounds are read-only.** Edits go in `working/`, or become the next round.
 3. **Use the tokens.** In `working/`, colours, radii and spacing come from `tokens.css` variables; a value that has no token is either added to forge's tokens first, or marked with a comment saying why.
@@ -87,7 +87,8 @@ Whether a skill is worth it: yes, because the import, tokenize, render and revie
 | 2 | `tools/mockups/import_bundle.py`; import round 1 of the navigation rework | forge-ios | #129 | not started (format checked) |
 | 3 | `render.py` and renders for round 1; `docs/mockups/index.html` and the boards pages | forge-ios | #129 | not started |
 | 4 | `tokenize.py`; `working/` from round 1 | forge-ios | #129 | not started |
-| 5 | `check.py` in the docs check; README; the skill (Alex adds it) and the CLAUDE.md line | forge-ios | #129 | not started |
+| 5 | README, the skill and the CLAUDE.md line | forge-ios | #129 | done |
+| 5b | `check.py` in the docs check | forge-ios | #129 | not started |
 | 6 | Round 2 imported with the same tools | forge-ios | #119 | waiting for round 2 |
 
 ## How we'll know it's done

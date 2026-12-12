@@ -2,7 +2,7 @@
 name: mockups
 description: Keep Thingforge's design mockups as plain HTML in forge-ios `docs/mockups/`. Use when Alex hands over a design export (Claude Design HTML, PDFs), when reviewing or editing mockups, when writing the brief for the next design round, or when sending mockups to Figma or Penpot.
 ---
-Follow `docs/mockups/README.md` (the rules) and `docs/plans/mockups-in-repo.md` (the plan, forge-ios#129). In short:
+The rules are the *Mockups* line in `CLAUDE.md`; the layout and conventions are in `docs/mockups/README.md`; the plan is `docs/plans/mockups-in-repo.md` (forge-ios#129). The steps:
 
 1. **An export arrives** (a Claude Design `.html`, several MB): never commit it as it is. Import it into a new round folder, `docs/mockups/<effort>/round-<n>/`, with `python3 tools/mockups/import_bundle.py <export.html> <round folder>`. The export is a two-level self-unpacking bundle; the importer keeps each frame's static markup, drops React, the runtime and the fonts, restores the renamed SVG attributes (`sc-camel-view-box` → `viewBox`), and stores images once by content hash. Until the importer exists (forge-ios#129), stop and say so rather than committing the export.
 2. **Received rounds are read-only.** Fix nothing in them; edits go in `<effort>/working/`, or become the next round.
