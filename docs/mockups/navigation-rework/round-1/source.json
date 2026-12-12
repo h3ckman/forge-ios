@@ -1,0 +1,242 @@
+{
+  "imported": "2026-12-12",
+  "flows": [
+    {
+      "export": "Design - 2 · Library, and where things are saved.html",
+      "title": "Design - 2 · Library, and where things are saved",
+      "flow": "02-library-and-where-things-are-saved",
+      "sha256": "cfbeafeaab22d37551fe4501ebc08dc544cf62fe40b1e94acb61198c708cea10",
+      "frames": [
+        {
+          "title": "2.1 Library · light · ember",
+          "file": "02-library-and-where-things-are-saved/2.1-library-light-ember.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.1 Library · light · blue",
+          "file": "02-library-and-where-things-are-saved/2.1-library-light-blue.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.1 Library · dark · ember",
+          "file": "02-library-and-where-things-are-saved/2.1-library-dark-ember.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.1 The ＋ menu",
+          "file": "02-library-and-where-things-are-saved/2.1-the-menu.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.2 Title menu: where to save",
+          "file": "02-library-and-where-things-are-saved/2.2-title-menu-where-to-save.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.3 After adding a folder",
+          "file": "02-library-and-where-things-are-saved/2.3-after-adding-a-folder.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.4 A project page",
+          "file": "02-library-and-where-things-are-saved/2.4-a-project-page.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.5 Empty Library (fresh install)",
+          "file": "02-library-and-where-things-are-saved/2.5-empty-library-fresh-install.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.6 The first save's note",
+          "file": "02-library-and-where-things-are-saved/2.6-the-first-save-s-note.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "2.7 iPad · light · ember",
+          "file": "02-library-and-where-things-are-saved/2.7-ipad-light-ember.html",
+          "width": 1024,
+          "height": 1366
+        },
+        {
+          "title": "2.7 iPad · dark · ember",
+          "file": "02-library-and-where-things-are-saved/2.7-ipad-dark-ember.html",
+          "width": 1024,
+          "height": 1366
+        }
+      ]
+    },
+    {
+      "export": "Design - 5 · Create the camera page.html",
+      "title": "Design - 5 · Create the camera page",
+      "flow": "05-create-the-camera-page",
+      "sha256": "8d1e8223aa30f8e67f4a39fc37e68190bac75223b3d463c6c42074d3ddd4f891",
+      "frames": [
+        {
+          "title": "5.1 Aiming, Part · ember",
+          "file": "05-create-the-camera-page/5.1-aiming-part-ember.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.1 Aiming, Part · blue",
+          "file": "05-create-the-camera-page/5.1-aiming-part-blue.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.1 Alt: mesh only",
+          "file": "05-create-the-camera-page/5.1-alt-mesh-only.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.1 Alt: box only",
+          "file": "05-create-the-camera-page/5.1-alt-box-only.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.1 Alt: three goals",
+          "file": "05-create-the-camera-page/5.1-alt-three-goals.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.2 Typing over the camera",
+          "file": "05-create-the-camera-page/5.2-typing-over-the-camera.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.3 Measuring",
+          "file": "05-create-the-camera-page/5.3-measuring.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.4 Full screen",
+          "file": "05-create-the-camera-page/5.4-full-screen.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.5 Scan, photo mode",
+          "file": "05-create-the-camera-page/5.5-scan-photo-mode.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.6 A hint",
+          "file": "05-create-the-camera-page/5.6-a-hint.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.7 The panel (sheet)",
+          "file": "05-create-the-camera-page/5.7-the-panel-sheet.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "5.8 iPad: camera + panel column",
+          "file": "05-create-the-camera-page/5.8-ipad-camera-panel-column.html",
+          "width": 1024,
+          "height": 1366
+        },
+        {
+          "title": "5.9 Phone on its side",
+          "file": "05-create-the-camera-page/5.9-phone-on-its-side.html",
+          "width": 956,
+          "height": 440
+        }
+      ]
+    },
+    {
+      "export": "Design - 10 · Discover and a model page.html",
+      "title": "Design - 10 · Discover and a model page",
+      "flow": "10-discover-and-a-model-page",
+      "sha256": "40b8690db49f898fed2de665ab60fb4dce63b60ce958bb3361862118ae0940e7",
+      "frames": [
+        {
+          "title": "10.1 Discover home",
+          "file": "10-discover-and-a-model-page/10.1-discover-home.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.1 Discover, scrolled",
+          "file": "10-discover-and-a-model-page/10.1-discover-scrolled.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.1 Discover · dark",
+          "file": "10-discover-and-a-model-page/10.1-discover-dark.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.2 No site signed in",
+          "file": "10-discover-and-a-model-page/10.2-no-site-signed-in.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.3 Model page, actions first",
+          "file": "10-discover-and-a-model-page/10.3-model-page-actions-first.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.3 Model page, scrolled",
+          "file": "10-discover-and-a-model-page/10.3-model-page-scrolled.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.3 Model page · dark",
+          "file": "10-discover-and-a-model-page/10.3-model-page-dark.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.4 No picture: rendering",
+          "file": "10-discover-and-a-model-page/10.4-no-picture-rendering.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.4 No picture: rendered",
+          "file": "10-discover-and-a-model-page/10.4-no-picture-rendered.html",
+          "width": 440,
+          "height": 956
+        },
+        {
+          "title": "10.5 iPad: Discover",
+          "file": "10-discover-and-a-model-page/10.5-ipad-discover.html",
+          "width": 1024,
+          "height": 1366
+        },
+        {
+          "title": "10.5 iPad: model page",
+          "file": "10-discover-and-a-model-page/10.5-ipad-model-page.html",
+          "width": 1024,
+          "height": 1366
+        }
+      ]
+    }
+  ],
+  "replacedImages": [
+    "08903485df30d62b"
+  ]
+}

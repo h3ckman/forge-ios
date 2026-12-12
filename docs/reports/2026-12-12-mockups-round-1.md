@@ -2,7 +2,7 @@
 
 _Status: reviewed, round 2 asked for, 2026-12-12. Brief: [`plans/navigation-rework-mockups.md`](../plans/navigation-rework-mockups.md); plan: [`plans/navigation-rework.md`](../plans/navigation-rework.md)._
 
-The first batch from the design model: Flows 5, 10 and 2 (35 frames, iPhone and iPad). Alex: "not quite what I want yet", and he doesn't like Search sitting apart from the tab bar. The frames are kept here as contact sheets (the original PDFs are Alex's). Below are the review and the asks for round 2; the "Round 2" list at the end is written to be handed straight back to the design model.
+The first batch from the design model: Flows 5, 10 and 2 (35 frames, iPhone and iPad). Alex: "not quite what I want yet", and he doesn't like Search sitting apart from the tab bar. The frames are kept here as contact sheets of the PDFs; the HTML export of the same round is imported as plain HTML in [`mockups/navigation-rework/round-1/`](../mockups/navigation-rework/README.md). Below are the review and the asks for round 2; the "Round 2" list at the end is written to be handed straight back to the design model.
 
 ## What came back
 
@@ -33,7 +33,7 @@ The first batch from the design model: Flows 5, 10 and 2 (35 frames, iPhone and 
 
 **Create**
 5. **The depth mesh** is a flat floor grid behind the object. It should hug the surfaces that have been seen (the desk *and* the part), fade with distance, and make "seen" and "not seen yet" look different. That's what tells the person it's scanning.
-6. **The object box** is drawn as a hexagonal icon. Draw an outline that follows the real object in the photo slot, plus a 3D box aligned to the object, with corner dots.
+6. **The object box.** In the PDFs it shows as a hexagonal icon over an empty slot; the HTML export (imported later, `docs/mockups/navigation-rework/round-1/`) shows the outline does trace the object in the photo. Keep that, and align the 3D box with the object too, with corner dots.
 7. **"Use these sizes"** floats mid-frame as an orange primary button, competing with the shutter. Anchor the size line under the box, smaller, with *Use* as a secondary (glass) button; the shutter stays the only primary.
 8. **The top bar:** the keyboard icon on its own is cryptic; label it *Type* (it switches to the typing page). The "42 cm" pill looks like a measurement of the part; show the distance small, inside the hint area, and only when it matters (too close or too far).
 9. **Save appears twice** (top bar and panel). Keep the top bar's *Save*; the panel closes with *Done*.

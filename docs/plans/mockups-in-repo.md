@@ -1,6 +1,6 @@
 # Plan: design mockups as HTML in the repo ([h3ckman/forge-ios#129](https://github.com/h3ckman/forge-ios/issues/129))
 
-**Status:** Draft, for Alex (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** In progress: importer and renderer built, round 1 imported (started 2026-12-12) · **Updated:** 2026-12-12
 
 **Goal:** every round of mockups lives in forge-ios as plain HTML pages: one file per screen state, styled from forge's design tokens. Anyone can open them in a browser; Claude edits them like code; GitHub shows PNG renders in pull requests; a finished round goes into Figma or Penpot when a canvas is wanted. No design tool is the source of truth, and nothing has to be synced.
 
@@ -84,8 +84,8 @@ Whether a skill is worth it: yes, because the import, tokenize, render and revie
 | # | Step | Repo | Issue | State |
 |---|---|---|---|---|
 | 1 | `tools/tokens/css.py` and `design/tokens/css/tokens.css` | forge | to open | not started |
-| 2 | `tools/mockups/import_bundle.py`; import round 1 of the navigation rework | forge-ios | #129 | not started (format checked) |
-| 3 | `render.py` and renders for round 1; `docs/mockups/index.html` and the boards pages | forge-ios | #129 | not started |
+| 2 | `tools/mockups/import_bundle.py`; import round 1 of the navigation rework | forge-ios | #129 | done: 35 frames, under 1 MB (from 18 MB of exports); one stock photo replaced by a placeholder |
+| 3 | `render.py` and renders for round 1; `docs/mockups/index.html` and the boards pages | forge-ios | #129 | done (WebKit through `snapshot.swift`, outside Claude's sandbox) |
 | 4 | `tokenize.py`; `working/` from round 1 | forge-ios | #129 | not started |
 | 5 | README, the skill and the CLAUDE.md line | forge-ios | #129 | done |
 | 5b | `check.py` in the docs check | forge-ios | #129 | not started |
@@ -96,6 +96,10 @@ Whether a skill is worth it: yes, because the import, tokenize, render and revie
 - A round of 35 frames costs under about 2 MB in git, contact sheets included.
 - Changing a colour token in forge and re-copying `tokens.css` changes every working frame that uses it.
 - One frame goes into Figma through `html_to_figma` and keeps its text editable.
+
+## Learned while building (2026-12-12)
+- **Check every image's licence before committing.** Round 1's camera photo was a watermarked Unsplash+ preview, visible only in the HTML export (the PDF showed a placeholder). The importer's `--replace-image` swaps such an image for a plain placeholder and records it in `source.json`.
+- **WebKit can't start inside Claude's sandbox**, so `render.py` runs from a terminal tab. Claude's built-in browser shows local files as static snapshots without their images or iframes, so it's no substitute for rendering.
 
 ## Open questions for Alex
 1. **forge-ios or forge?** The plan puts mockups in forge-ios (they're iPhone and iPad screens) and the CSS generator in forge (the web app will need it). Alternatively, everything in forge `design/mockups/`, shared with Android later.
