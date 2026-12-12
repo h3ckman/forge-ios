@@ -62,7 +62,7 @@ final class PrinterStore {
             do {
                 await open(try PrinterConnectors.makeConnection(for: record, appVersion: Self.appVersion))
             } catch {
-                link = .failed(error.localizedDescription)
+                link = .failed(PrinterErrorText.connecting(error))
             }
         }
     }
@@ -126,7 +126,7 @@ final class PrinterStore {
         } catch {
             guard !Task.isCancelled else { return }
             await teardown()   // leave no connection behind, so retry() and the next connect run
-            link = .failed(error.localizedDescription)
+            link = .failed(PrinterErrorText.connecting(error))
         }
     }
 
@@ -221,7 +221,7 @@ final class PrinterStore {
             lastError = nil
             return result
         } catch {
-            lastError = error.localizedDescription
+            lastError = PrinterErrorText.uploading(error)
             return nil
         }
     }
@@ -238,7 +238,8 @@ final class PrinterStore {
     }
 
     /// Uploads and starts a print, only with the clearance a confirmed preflight hands out.
-    /// Returns the result, or nil with `lastError` set.
+    /// Returns the result, or nil with `lastError` set to what happened, whether the file is
+    /// on the printer, and what to do.
     func uploadAndPrint(_ data: Data, filename: String, clearance: Clearance) async -> UploadResult? {
         guard canUploadAndPrint, let printer = connection as? any FileUploading & JobControlling else { return nil }
         do {
@@ -247,7 +248,7 @@ final class PrinterStore {
             PrintNotifier.shared.askAtFirstPrint()
             return result
         } catch {
-            lastError = error.localizedDescription
+            lastError = PrinterErrorText.starting(error)
             return nil
         }
     }
@@ -266,7 +267,9 @@ final class PrinterStore {
     }
 
     private func run(_ action: () async throws -> Void) async {
-        do { try await action(); lastError = nil } catch { lastError = error.localizedDescription }
+        do { try await action(); lastError = nil } catch {
+            lastError = (error as? PrinterError).map(PrinterErrorText.explained) ?? error.localizedDescription
+        }
     }
 
     // MARK: - Derived
@@ -297,7 +300,7 @@ final class PrinterStore {
         case .connecting: .connecting
         case .connected: .connected
         case .reconnecting(let attempt, _): .reconnecting(attempt)
-        case .failed(let e): .failed(e.localizedDescription)
+        case .failed(let e): .failed(PrinterErrorText.connecting(e))
         }
     }
 

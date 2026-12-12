@@ -79,11 +79,12 @@ struct AddPrinterView: View {
     var discovery: any PrinterDiscovery = BonjourPrinterDiscovery()
     /// Shows Cancel; off where the screen is pushed and Back already leaves it.
     var showsCancel = true
+    /// How long to look before explaining why nothing turned up.
+    var patience: Duration = .seconds(6)
     let done: () -> Void
     @State private var found: [DiscoveredPrinter] = []
     @State private var access: LocalNetworkAccess = .unknown
     @State private var waitedAWhile = false
-    @Environment(\.appGuides) private var guides
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -101,18 +102,8 @@ struct AddPrinterView: View {
                 } else if found.isEmpty {
                     HStack(spacing: Tokens.Spacing.m) {
                         ProgressView()
-                        Text(waitedAWhile
-                             ? "None found yet. Klipper printers announce themselves when Moonraker's [zeroconf] section is on; or enter the address below."
-                             : "Looking for printers on this network…")
+                        Text(waitedAWhile ? "Still looking…" : "Looking for printers on this network…")
                             .foregroundStyle(.secondary)
-                    }
-                    if waitedAWhile {
-                        GuideTipView("printer.discovery.zeroconf")
-                        if let page = guides?.helpPage("zeroconf") {
-                            NavigationLink { HelpView(page) } label: {
-                                Label("How to turn on zeroconf", systemImage: "book")
-                            }
-                        }
                     }
                 }
                 ForEach(found) { printer in
@@ -130,6 +121,10 @@ struct AddPrinterView: View {
                 Text("On this network")
             } footer: {
                 Text("Klipper (Moonraker) and OctoPrint printers announce themselves here.")
+            }
+
+            if waitedAWhile, found.isEmpty, access != .blocked {
+                NoPrinterFoundSection()
             }
 
             Section {
@@ -157,14 +152,46 @@ struct AddPrinterView: View {
             }
         }
         .task {
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: patience)
             waitedAWhile = true
-            if found.isEmpty, access != .blocked { guides?.donate("printer.discovery.empty") }
         }
     }
 
     private func draft(_ printer: DiscoveredPrinter, _ connector: ConnectorID) -> PrinterRecord {
         PrinterRecord(name: printer.suggestedName, connection: .init(connector: connector, address: printer.address))
+    }
+}
+
+/// Why no printer turned up (forge-ios#27): Klipper printers are found only when Moonraker
+/// announces them, which its `[zeroconf]` section turns on. Thingforge can't see or change
+/// the printer's configuration, so this explains and points to Moonraker's documentation;
+/// entering the address, the section below, always works.
+struct NoPrinterFoundSection: View {
+    static let moonrakerZeroconfDocs = URL(string: "https://moonraker.readthedocs.io/en/latest/configuration/#zeroconf")!
+    @Environment(\.appGuides) private var guides
+
+    var body: some View {
+        Section {
+            Label {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    Text("No printers found")
+                    Text("Klipper printers show up here only when Moonraker announces them, which needs a [zeroconf] section in moonraker.conf. Many Klipper installs leave it out. Whoever looks after the printer can add it; Moonraker's documentation explains how.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "wifi.exclamationmark").foregroundStyle(.secondary)
+            }
+            Link(destination: Self.moonrakerZeroconfDocs) {
+                Label("Moonraker's zeroconf documentation", systemImage: "arrow.up.forward.square")
+            }
+            if let page = guides?.helpPage("zeroconf") {
+                NavigationLink { HelpView(page) } label: {
+                    Label("Why a printer doesn't show up", systemImage: "book")
+                }
+            }
+        } footer: {
+            Text("You don't need it: enter the printer's address below, such as printer.local or its IP address.")
+        }
     }
 }
 

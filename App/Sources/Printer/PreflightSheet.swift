@@ -29,7 +29,16 @@ struct PreflightSheet: View {
         Form {
             Section {
                 LabeledContent("File", value: filename)
-                LabeledContent("Printer", value: record?.name ?? PrinterConnectors.displayAddress(store.address))
+                LabeledContent {
+                    Text(record?.name ?? PrinterConnectors.displayAddress(store.address))
+                } label: {
+                    Text("Printer")
+                    if record != nil, !store.address.isEmpty {
+                        Text(PrinterConnectors.displayAddress(store.address))
+                    }
+                }
+            } footer: {
+                Text("Check this is the printer in front of you. Only Start print starts it.")
             }
 
             Section {
@@ -51,7 +60,11 @@ struct PreflightSheet: View {
 
             if let failure {
                 Section {
-                    Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.warning)
+                    Label {
+                        Text(failure)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Tokens.Color.Status.warning)
+                    }
                 }
             }
         }
