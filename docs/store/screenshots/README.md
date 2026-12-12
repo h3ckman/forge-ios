@@ -12,7 +12,7 @@ In a normal terminal (the simulator can't start inside Claude's sandbox):
 tools/store/screenshots.sh
 ```
 
-It creates its own iPhone 18 Pro Max (6.9″, 1320 × 2868) and iPad Pro 13-inch (M5) (13″, 2064 × 2752) simulators, sets Apple's usual status bar (9:41, full battery, Wi-Fi and signal), runs the `Screenshots` scheme's `StoreScreenshots` test (`App/UITests/StoreScreenshots.swift`) once in light and once in dark, and copies the attachments here as `iphone/` and `ipad/`, replacing the last set. The iPad is in landscape. Then delete the simulators. One device: `tools/store/screenshots.sh iphone`.
+It creates its own iPhone 18 Pro Max (6.9″, 1320 × 2868) and iPad Pro 13-inch (M5) (13″, 2064 × 2752) simulators, sets Apple's usual status bar (9:41, full battery, Wi-Fi and signal), runs the `Screenshots` scheme's `StoreScreenshots` test (`App/UITests/StoreScreenshots.swift`) once in light and once in dark, and copies the attachments here as `iphone/` and `ipad/`, replacing the last set. The iPad is in portrait (landscape captures come out as rotated portrait pixels). Then delete the simulators. One device: `tools/store/screenshots.sh iphone`.
 
 The app runs in demo mode from the launch argument (`-demo.enabled YES`): the sample projects and the simulated printer, fresh samples each run, no welcome and no tips. The slice in `02-sliced` is a real slice by the on-device engine.
 

@@ -37,7 +37,7 @@ iPhone (compact)                                   iPad (medium and wider)
 | **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection; sections follow the connector's capabilities, down to "export only" (D-39) | Phase 1 (Moonraker) · Export and OctoPrint (public beta) |
 | **Search** | One search over Discover and your projects | Projects only (1) · plus Discover (after Featured) |
 
-**Settings** (from the gear): printers (connector, address, machine profile, hardware) and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, licenses.
+**Settings** (from the gear): printers (connector, address, machine profile, hardware) and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, licenses, and demo mode (sample projects and a simulated printer, for trying the app and for App Review: [`store/app-review.md`](store/app-review.md)).
 
 ## Discover (D-33)
 - **Model card:** pictures, name, author, license, source; "fits your bed" for the current printer; time and filament from an on-device estimate with the current profile; Save · Open in Workspace · Print.

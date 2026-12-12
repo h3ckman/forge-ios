@@ -48,7 +48,7 @@ for device in $DEVICES; do
   result=$WORK/$device.xcresult
   echo "== $device: $type_name ($udid)"
   xcodebuild test -project Forge.xcodeproj -scheme Screenshots -destination "id=$udid" ARCHS=arm64 \
-    -derivedDataPath "$WORK/dd" -resultBundlePath "$result" -parallel-testing-enabled NO -quiet || {
+    -derivedDataPath "${TMPDIR:-/tmp}/thingforge-screenshots-dd" -resultBundlePath "$result" -parallel-testing-enabled NO -quiet || {
       echo "The screenshot run failed on $device; the result bundle is $result" >&2
       trap - EXIT; exit 1; }
 

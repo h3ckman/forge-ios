@@ -19,7 +19,6 @@ final class StoreScreenshots: XCTestCase {
 
     private func capture(_ appearance: XCUIDevice.Appearance) throws {
         XCUIDevice.shared.appearance = appearance
-        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         app = XCUIApplication()
         app.launchArguments += ["-demo.enabled", "YES"]
         app.launch()
@@ -32,15 +31,15 @@ final class StoreScreenshots: XCTestCase {
         settle()
         snap("04-project", suffix)
         tap(app.staticTexts["Twisted Vase.stl"])
-        XCTAssertTrue(app.buttons["Slice"].waitForExistence(timeout: 30), "the Workspace didn't open")
+        XCTAssertTrue(app.buttons["Slice"].firstMatch.waitForExistence(timeout: 30), "the Workspace didn't open")
         settle()
         snap("01-plate", suffix)
-        tap(app.buttons["Slice"])
+        tap(button("Slice"))
         let summary = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Print time")).firstMatch
         XCTAssertTrue(summary.waitForExistence(timeout: 120), "the slice didn't finish")
         settle()
         snap("02-sliced", suffix)
-        tap(app.buttons["Preview"].firstMatch)
+        tap(button("Preview"))
         settle(4)
         snap("03-preview", suffix)
         closeWorkspace()
@@ -65,10 +64,18 @@ final class StoreScreenshots: XCTestCase {
 
     // MARK: Steps
 
-    /// The tab bar on iPhone, the sidebar or top tabs on iPad.
+    /// The tab bar on iPhone and in compact iPad windows; the sidebar's rows on a wide iPad.
     private func openTab(_ name: String) {
-        let tab = app.tabBars.buttons[name].exists ? app.tabBars.buttons[name] : app.buttons[name].firstMatch
-        tap(tab)
+        let candidates = [app.tabBars.buttons[name], app.cells[name], app.buttons[name]].map(\.firstMatch)
+        tap(candidates.first { $0.waitForExistence(timeout: 3) } ?? app.buttons[name].firstMatch)
+    }
+
+    /// The visible button with this label, the widest when there are several: on iPad the
+    /// Workspace has a small Slice icon in its toolbar besides the inspector's Slice button.
+    private func button(_ label: String) -> XCUIElement {
+        _ = app.buttons[label].firstMatch.waitForExistence(timeout: 20)
+        return app.buttons.matching(identifier: label).allElementsBoundByIndex
+            .filter(\.isHittable).max { $0.frame.width < $1.frame.width } ?? app.buttons[label].firstMatch
     }
 
     private func closeWorkspace() {
