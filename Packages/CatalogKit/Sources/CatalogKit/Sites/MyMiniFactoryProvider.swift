@@ -7,7 +7,7 @@ import FoundationNetworking
 /// MyMiniFactory through its API v2 with the person's own sign-in (forge D-59). Sign-in uses
 /// the implicit grant, then MyMiniFactory's mobile login for a longer token, so no client secret
 /// is involved. Endpoints and fields: forge `docs/research/catalogue-apis.md`.
-public struct MyMiniFactoryProvider: CatalogProvider {
+public struct MyMiniFactoryProvider: SiteCatalogProvider {
     public static let id: CatalogSourceID = "myminifactory"
     public static let api = URL(string: "https://www.myminifactory.com/api/v2/")!
     public static let authService = URL(string: "https://auth.myminifactory.com/")!
