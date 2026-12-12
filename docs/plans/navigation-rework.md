@@ -1,207 +1,233 @@
 # Plan: tabs and navigation, reworked ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** Draft, iterating with Alex (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** Draft, iterating with Alex: round 2 (started 2026-12-12) · **Updated:** 2026-12-12
 
-**Goal:** every tab has one job a person can say in a sentence; slicing and models have a clear home; nothing asks for setup before it's needed (D-36); Search works both everywhere and on the screen you're on; Create keeps its camera and gains a plain typing path and a full-screen camera. Nothing here changes app code until Alex picks the options below.
+**Goal:** every tab has one job a person can say in a sentence; slicing and models have a clear home; nothing asks for setup before it's needed (D-36); Search finds anything and browses everything; Create keeps its camera, shows less at once, works without the camera for people who only type, and uses the iPhone's depth and lenses fully. App code changes only once Alex picks options; the describe field fix goes first, on its own (step 3).
 
-Screenshots for this plan (demo mode, iPhone 18 Pro Max and iPad Air 13", iOS 27.2 simulators): [`reports/2026-12-12-navigation-audit/`](../reports/2026-12-12-navigation-audit/).
+Screenshots (demo mode and a fresh install, iPhone 18 Pro Max and iPad Air 13", iOS 27.2 simulators): [`reports/2026-12-12-navigation-audit/`](../reports/2026-12-12-navigation-audit/). The brief for the mockup round is [`navigation-rework-mockups.md`](navigation-rework-mockups.md).
+
+## Decided so far (Alex, 2026-12-12)
+- **Projects becomes Library.**
+- **Where projects are saved is the person's choice.** First launch saves to the app's iCloud folder without asking; adding a folder of your own offers to save there; it's always visible and changeable (§4).
+- **Search keeps its own tab**, and may grow into browsing (§6).
+- **The describe field is fixed first, on its own** so it can be rolled back, then Create is reworked as a whole (§5, §8).
+- **Camera:** Camera Control, macro and the ultra-wide, LiDAR depth kept and shown, and tap to focus are wanted; the point-cloud review is worth building out (§7).
 
 ## 1. What's there today
-Tabs: **Discover · Create · Projects · Printer**, plus **Search** (`Tab(role: .search)`); Settings from a gear on every tab's root (`RootView.swift`). Sidebar-adaptable `TabView`: a floating tab bar on iPhone, the iPadOS top tab bar on iPad (the sidebar is one tap away).
+Tabs: **Discover · Create · Projects · Printer**, plus **Search** (`Tab(role: .search)`); Settings from a gear on every tab's root (`RootView.swift`). Sidebar-adaptable `TabView`: a floating tab bar on iPhone, the iPadOS top tab bar on iPad (the sidebar is one tap away, and holds only the five tabs).
 
 | Tab | What it does now | How people get there | Overlaps |
 |---|---|---|---|
-| **Discover** | Catalogue home: story cards, NASA Featured, Simple shapes, Recent projects, Saved, categories; model pages with fit, licence, *Open in Workspace*, *Add to Projects* | First tab | *Recent projects* and *Saved* are a second Projects; no search field of its own (Search tab does it) |
-| **Create** | Live camera, five modes (Measure · Scan · Describe · Hybrid · Custom), AI chip, panel with description, dimensions, photos, Save; *Import* and *Start with a test cube* open the Workspace | Second tab | *Import* is a Projects/slicing job; Describe and Hybrid both show a describe bar that does different things |
-| **Projects** | The projects folder as groups, projects, Unsorted; a project is a file list (G-code with time and filament, models); tap a model → Workspace | Third tab; share sheet's "Show Projects" | Its own `.searchable` *and* the Search tab; Printer also lists G-code |
+| **Discover** | Catalogue home: story cards, NASA Featured, Simple shapes, Recent projects, Saved, categories; model pages with fit, licence, *Open in Workspace*, *Add to Projects* | First tab | *Recent projects* and *Saved* are a second Projects; no search field of its own |
+| **Create** | Live camera, five modes (Measure · Scan · Describe · Hybrid · Custom), AI chip, panel with description, dimensions, photos, Save; *Import* and *Start with a test cube* open the plate | Second tab | *Import* is a Library/slicing job; Describe and Hybrid both show a describe bar that does different things |
+| **Projects** | The projects folder as groups, projects, Unsorted; a project is a file list; tap a model → the plate | Third tab; share sheet's "Show Projects" | Its own `.searchable` *and* the Search tab; Printer also lists G-code |
 | **Printer** | Status, health and doctor, temperatures, controls, files, send G-code, preflight | Fourth tab; Live Activity | G-code files overlap Projects |
 | **Search** | Help topics before a query; then catalogue sources, projects and help, grouped by source | Search tab | Projects' search; no printer files, captures or settings |
-| *(Workspace)* | The plate: Prepare, Slice, Preview, Print/Export. A full-screen cover | Create › Import, a model in a project, Discover's *Open in Workspace*, Shortcuts | **No tab or button says "slice"**: the beta bar's main flow has no home |
-| *(Settings)* | Printers, AI, storage, notifications, demo, licences | Gear on each tab | — |
+| *(the plate, "Workspace")* | Prepare, Slice, Preview, Print/Export. A full-screen cover | Create › Import, a model in a project, Discover's *Open in Workspace*, Shortcuts | **No tab or button says "slice"** |
+| *(Settings)* | AI, tips and help, demo mode, developer, licences | Gear on each tab | — |
 
 **What the audit found**
-1. **Slicing has no front door.** The Workspace, where the app's core flow happens (D-43's beta bar: import → plate → slice → print), is only reachable sideways: through Create's *Import*, a file deep in Projects, or a Discover model page.
-2. **Projects is a file browser.** Rows with a hammer icon and no picture ([projects](../reports/2026-12-12-navigation-audit/iphone-projects.png)); inside a project, raw folder names such as `slices/2026-12-12T1…0.20-vase_generic-pla` as section headers ([detail](../reports/2026-12-12-navigation-audit/iphone-project-detail.png)). It reads like Files, which is the "Desktop" feeling.
-3. **The folder is asked for up front.** The welcome's fourth step, *Where projects live* (On this device · Choose a folder), and the empty Projects tab's *Choose Folder…* lead with storage before there is anything to store. "Workspace" also means two things: Alex's word for this folder, and the app's name for the plate editor.
-4. **Three places hold "your things":** Projects, Discover's *Recent projects* and *Saved*, and Printer's files.
-5. **Search is split:** a global tab that knows catalogue, projects and help; Projects' own search field; none on Discover or Printer.
-6. **Create is loved and crowded:** five modes in one carousel, a describe bar that is not a text field, and every control on screen all the time.
+1. **Slicing has no front door.** The plate, where the beta's core flow happens (import → plate → slice → print), is only reachable sideways. Closing it discards the plate without asking.
+2. **Projects is a file browser:** hammer icons, no pictures, raw folder names like `slices/2026-12-12T1…0.20-vase_generic-pla` as headers.
+3. **Storage is asked about first.** The welcome's *Where projects live* step defaults to *On this device* (not iCloud) and says "Change it later from the Projects tab"; a fresh Projects tab is an empty state whose only button is *Choose Folder…*. "Workspace" also means two things.
+4. **Three places hold your things:** Projects, Discover's *Recent projects* and *Saved*, and Printer's files.
+5. **Search is split:** a global tab, plus a field in Projects only.
+6. **Create shows everything at once:** status row, AI chip, summary bar, five-way mode picker, capture bar, and the tab bar, all over the camera; camera permission is asked the moment the tab opens, even for someone who only wants to type.
+7. **The app's tint is system blue**; the brand's accent is ember orange (forge `design/brand/color-roles.md` proposes ember as the tint; the welcome already uses it). The mockups should settle it.
 
-## 2. Each tab's job, in one sentence (proposed)
+## 2. Each tab's job, in one sentence
 - **Discover:** find something someone else made and print it.
 - **Create:** make something new: from the camera, from words, or both.
-- **Library** *(was Projects)*: everything you have, models first, each one a tap from the plate.
+- **Library:** everything you have, models first, each one a tap from the plate.
 - **Printer:** what the printer is doing, and what it needs.
-- **Search:** find anything in Thingforge, wherever it lives.
+- **Search:** find anything in Thingforge, or browse it.
 
-## 3. Tab bar options
-
+## 3. Tab bar
 | | Tabs | For | Against |
 |---|---|---|---|
-| **A. Same five, sharper jobs** *(recommended)* | Discover · Create · Library · Printer · Search | Least churn; matches D-33; every job above has a tab; Android's five destinations stay | Slicing still lives inside Library and Create, not a tab of its own: needs the *Plate* entry points below |
-| **B. Slicing gets a tab** | Discover · Create · Plate · Printer · Search, Library inside Plate's sidebar | The core flow is one tap away; iPad's Workspace already has a navigator that could hold the library | The Workspace is a full-screen cover with its own chrome; as a tab it either loses the canvas space or hides the tab bar; two concepts in one tab |
-| **C. Four tabs, Create as an action** | Discover · Library · Printer · Search, with a prominent **+ Create** (bottom accessory or toolbar) that opens the camera full screen | Camera gets the whole screen, like Camera opened from Photos; the immersive mode comes free | Create is Alex's favourite part, demoted to a button; one fewer destination on Android; `tabViewBottomAccessory` is meant for the current print |
-| **D. Search inside screens only** | Discover · Create · Library · Printer, `.searchable` on each root | Fewer tabs; each search is precise | Loses "find anything"; help and cross-source results need a home; iOS 26+ expects the Search tab role for app-wide search |
+| **A. Same five, sharper jobs** *(recommended)* | Discover · Create · Library · Printer · Search | Least churn; matches D-33; Android's five destinations stay | Slicing lives inside Library and Create, so it needs the entry points below |
+| B. Slicing gets a tab | Discover · Create · Plate · Printer · Search | The core flow is one tap away | The plate is a full-screen canvas; as a tab it loses space or hides the tab bar |
+| C. Four tabs, Create as an action | Discover · Library · Printer · Search, **+ Create** opens the camera full screen | Camera gets the whole screen | Demotes Create, Alex's favourite part |
 
-**Recommendation: A**, with these changes:
-- **Projects → Library**, a visual library (§4).
-- **The plate gets front doors:** *New Plate* in Library's toolbar and in Create's *Import* menu; *Continue on the plate* for an unsaved plate as the first row of Library (and in the iPad sidebar under Library); *Slice* on every model and capture. The plate editor is called **the plate** in the UI ("Open on the plate"), so "Workspace" stops meaning two things.
-- **Search both ways** (§6).
+**Recommendation: A**, with the plate's front doors: *New Plate* in Library's toolbar and Create's Import menu; *Continue on the plate* as Library's first row when a plate is open or was closed unsaved; *Slice* on every model and capture. In the UI the editor is **the plate** ("Open on the plate"), so "Workspace" stops meaning two things. Closing a plate with changes asks *Keep this plate?* (Keep · Discard), and a kept plate shows under *Continue*.
 
-### Sketches
+## 4. Library, and where things are saved
+**Library's layout (to mock up):** a grid of things with thumbnails (Quick Look thumbnails exist, [`files-and-ar.md`](../files-and-ar.md)), sorted by last touched; a segmented filter *All · Models · Prints · Captures*; group by project as a view option. A project page leads with its model and a big *Slice* button, then *Prints* (slice records in words: "3 h 12 m · 12 g · 0.20 mm · Ender 3", with *Print again*), then *Captures*; folder names only under *Show in Files*. Discover's *Recent projects* becomes *Continue* and opens Library; *Saved* stays in Discover (catalogue bookmarks).
 
-iPhone (compact):
+**Saving, transparent and the person's choice (Alex's answer):**
+- **First launch asks nothing.** New projects go to *iCloud Drive › Thingforge* (the app's iCloud folder, D-12's second option), or *On My iPhone › Thingforge* without iCloud. The welcome loses its *Where projects live* step.
+- **Always visible, in three places** (to mock up; the first is the main one):
+  1. **Library's title menu** (the system's `toolbarTitleMenu`, as Files and Notes use): tapping *Library ▾* shows *Save new projects to:* with a checkmark on the current folder, every added folder, *Add a Folder…*, and *Show in Files*.
+  2. **Every save says where.** Create's Save, Discover's *Add to Library* and the share extension show a *Save to: Thingforge ▾* row, and the first save shows a one-time note: "Saved to iCloud Drive › Thingforge. Change where new projects go from Library's title."
+  3. **Settings › Storage:** the same list, with how much space captures use.
+- **Adding your own folder** (*Add a Folder…*, or the empty Library's *Use a folder you already have*): after the picker, one question: *Save new projects in "3d Printing"?* → **Save Here** (it becomes the save location: Alex's expectation) or **Only Show Its Projects** (read, like today). Either way its projects appear in Library, badged with their folder when there's more than one.
+- **Several folders:** Library shows everything from every folder; the title menu and a *Folders* section at the bottom (iPad: in the sidebar under Library) list them. One is the save location at a time.
+- Avoid the words "workspace" and "working directory": *Save new projects to* says what it does.
+
+Sketch, iPhone:
 ```
-┌─────────────────────────────┐   ┌─────────────────────────────┐
-│ Library                ⚙ ⋯ │   │ ● Printing tower.gcode 42%  │ ← bottom accessory
-│ ⌕ Search your library       │   │   31 min · 215° / 60°       │   (current print)
-│ ┌───────┐┌───────┐┌───────┐ │   ├─────────────────────────────┤
-│ │ plate │ │ vase  │ │ cube  │ │   │ Discover Create Library      │
-│ │ (cont.)│ │ 3h12m │ │ STL   │ │   │ Printer               ⌕     │
-│ └───────┘└───────┘└───────┘ │   └─────────────────────────────┘
-│ Models · Prints · Captures  │
-│ ┌──┐ Twisted Vase   ▸ Slice │
-│ └──┘ 1 model · printed      │
-│ ┌──┐ Desk Gear      ▸ Slice │
-│ └──┘ 1 model                │
-│ Folders: iCloud › Thingforge│
+┌─────────────────────────────┐      ┌─────────────────────────────┐
+│        Library ▾       ⚙  ＋ │      │ Save new projects to        │
+│ ⌕ Search your library        │      │ ✓ Thingforge   iCloud Drive │
+│ [All|Models|Prints|Captures] │      │   3d Printing  iCloud Drive │
+│ Continue                     │      │ ─────────────────────────── │
+│ ┌──────┐ plate, 2 objects    │      │   Add a Folder…             │
+│ └──────┘ unsaved · 5 min ago │      │   Show in Files             │
+│ ┌────┐┌────┐┌────┐           │      └─────────────────────────────┘
+│ │vase││gear││cube│           │        ↑ tapping "Library ▾"
+│ └────┘└────┘└────┘           │
+│ Folders: Thingforge ·        │
+│          3d Printing         │
 └─────────────────────────────┘
 ```
 
-iPad (expanded and large), sidebar showing:
-```
-┌──────────────┬──────────────────────────────────────────────┐
-│ ⌕ Search     │ Library            [New Plate] [Add Folder]  │
-│ Discover     │ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ │
-│ Create       │ │thumb │ │thumb │ │thumb │ │thumb │ │thumb │ │
-│ Library      │ │Vase  │ │Gear  │ │Cube  │ │Hook  │ │Mars  │ │
-│   Plate (1)  │ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ │
-│   Models     │ Prints                                       │
-│   Prints     │  tower.gcode  3h 12m · 12 g · Ender 3   ▸    │
-│   Captures   │  bracket.gcode cancelled (sensor glitch) ▸   │
-│   Folders    │                                              │
-│ Printer      │                                              │
-│   Ender 3 ●  │                                              │
-│ ⚙ Settings   │                                              │
-└──────────────┴──────────────────────────────────────────────┘
-```
-iPad starts with the top tab bar today; the sidebar with Library's sections and printers under Printer (already planned in `app-structure.md`) is what makes the iPad layout worth its width.
+## 5. Create: less at once, a typing page, two goals
+**Why the modes overlap.** Measure, Describe, Custom and most of Hybrid all end in the same thing: **a part made to fit**, built from a template and its dimensions. They differ only in which inputs they lead with (LiDAR points, words, typed numbers). Only **Scan** ends somewhere else: **a copy of an object's shape**, a mesh from photos, sized by a measurement. Five modes describe inputs; the person thinks in outcomes.
 
-## 4. What Projects becomes: Library
-- **Things, not folders.** The default view is a grid of models with thumbnails (Quick Look thumbnails already exist, [`files-and-ar.md`](../files-and-ar.md)), sorted by last touched. Filters: *Models · Prints · Captures*; group by project as an option. A project page leads with its model, then its prints (slice records as "Printed 3h 12m, 12 g, 0.20 mm, Ender 3"), then captures; raw folder names only under *Show in Files*.
-- **Slicing and STL first:** every model has *Slice* (opens the plate), every print has *Print again* (preflight) and *Open on the plate*.
-- **Discover's *Recent projects* and *Saved*:** Saved stays in Discover (it's catalogue bookmarks); *Recent projects* becomes "Continue" and opens Library.
-- **Printer's files** stay in Printer (they're on the printer); a print in Library links to its file on the printer when it's there.
-
-### The folder ("Workspace") becomes invisible
-- **Nothing asks at first.** Remove *Where projects live* from the welcome. The first save goes to the app's iCloud folder (*iCloud Drive › Thingforge*), else *On My iPhone › Thingforge* (`ProjectStore`'s existing order, D-12), and says once: "Saved to iCloud Drive › Thingforge. Change in Settings › Storage."
-- **Existing folders are an addition, not a choice:** *Add Folder…* in Library (and Settings › Storage) adds a folder like Alex's *3d Printing* as a source next to Thingforge's own, read as today (D-12's inference rules). That changes D-12's "one root" to "one save location plus any number of read folders": open question 3.
-- **The empty Library** shows what it's for and two buttons: *Find a model* (Discover) and *Import a file*; *Add a folder you already have* is a link under them.
-
-## 5. Create: a typing path and a full-screen camera
-**What stays:** the camera first, overlays, the fused dimensions with sources (D-45).
-
-**The split (recommended: one tab, two ways in):**
-- **Typing:** the describe bar becomes a real text field over the camera, in every mode. Focusing it pauses and dims the camera and turns Create into the conversation (today's Describe chat, full height): the description, then the questions for the dimensions that matter, then *Make it* / *Save*. *Back to the camera* returns with everything kept. A setting, *Create starts with: Camera · Typing*, for people who never want the camera.
-- **Camera:** the carousel keeps the camera modes. Proposed: **Measure · Hybrid · Scan**, Hybrid in the middle as the default. *Describe* leaves the carousel (it is the typing path); *Custom* becomes the *Type* button's sheet, which every mode already has.
-- Alternative (open question 5): two entry points at the top of Create, *Camera* and *Type*, as a segmented control; or keep all five modes and only fix the bar.
-
-**Full-screen camera (immersive):**
-- A button (`arrow.up.left.and.arrow.down.right`) and a tap on an empty part of the camera hide the tab bar, navigation bar, status row, summary bar and mode picker (`.toolbarVisibility(.hidden, for: .tabBar, .navigationBar)`, `.statusBarHidden()`, `.persistentSystemOverlays(.hidden)`); only the shutter, the reticle while measuring, and live hints stay. Tap again to bring them back.
-- Enters on its own while measuring two points or taking a series of scan photos, and leaves after the shot; the Camera Control button works in it (§7).
-- Sketch (iPhone):
-```
- normal                              full screen
-┌─────────────────────────────┐    ┌─────────────────────────────┐
-│ Create            ⚙ ☰ Save │    │                          ⤡  │
-│ [AI Help] [More light]      │    │      [More light]           │
-│                             │    │                             │
-│          camera             │    │          camera             │
-│            ⊕                │    │            ⊕                │
-│ [ Describe the part…     ⌨ ]│    │                             │
-│ [Measure | Hybrid | Scan]   │    │                             │
-│  Import Measure ◯ Type      │    │             ◯               │
-│ Discover Create Library …   │    │                             │
-└─────────────────────────────┘    └─────────────────────────────┘
-```
-- iPad: the inspector column hides with the chrome; the camera takes the whole window.
-
-## 6. Search: a tab and on every screen (recommended)
-- **The Search tab stays** as "find anything": catalogue sources, Library (models, prints, captures), printer files and macros when a printer is connected, Settings pages, help. Results grouped by where they live (already how `SearchView` groups).
-- **Each root gets its own scoped search** with `.searchable`: Discover (catalogue only, the same `FederatedSearch` without Library), Library (today's), Printer (files, macros, the log already has one). Each has a last row *Search everywhere for "…"* that switches to the Search tab with the query, so the two never compete.
-- Create gets no search field; its "search" is the describe field, and Search's results can offer *Describe "…" in Create* when nothing matches.
-- Spotlight and Shortcuts keep indexing projects and printers (`system-surfaces.md`); Library's models join them.
-
-## 7. Camera and Apple frameworks: done, possible, worth doing
-Checked against the iOS 27.2 SDK on this Mac and `CaptureKit` (`LiveCamera.swift`). iPhone 18 Pro specifics are not in the SDK; the rows assume the Pro line's triple camera, LiDAR and Camera Control.
-
-| Capability | Today | Possible | Worth doing? |
+**Proposal: two goals, inputs as tools.**
+| Goal | Ends in | Inputs, all optional | Camera engine |
 |---|---|---|---|
-| LiDAR scene depth | ARKit `sceneDepth` + `smoothedSceneDepth`, confidence map, measuring by unprojection | — | Done |
-| High-resolution stills with ARKit | `captureHighResolutionFrame` | Pick `recommendedVideoFormatForHighResolutionFrameCapturing` / 4K format for sharper photos | **Yes**, small |
-| Lens choice: ultra-wide, telephoto | Wide only (`builtInWideAngleCamera`, and ARKit's default) | AVFoundation `builtInTripleCamera` with automatic switching for photo-only modes; telephoto for small parts at a distance | **Yes** for Scan photos (Measure stays on ARKit) |
-| Macro | None | The ultra-wide's close focus, via the virtual device's automatic switching | **Yes**: small parts (screws, clips) are the common case |
-| Depth with stills | Photos carry no depth (AVFoundation path) | `builtInLiDARDepthCamera` + `isDepthDataDeliveryEnabled` puts LiDAR depth in each HEIC | **Yes**: gives scale to hand-taken photos, as Object Capture's images have |
-| Focus and exposure | System auto | Tap to focus/expose (point of interest), lock focus during a scan series; iOS 27 `AVMetadataFocusTrackedObject` keeps a tracked object in focus | **Yes**, tap-to-focus first |
-| Camera Control button | Not handled | `onCameraCaptureEvent` (shutter, and measuring point when measuring); `AVCaptureSystemZoomSlider` and custom `AVCaptureIndexPicker` for the mode on the button | **Yes**: the mode picker on the button is a natural fit |
-| Launch from the Lock Screen / Camera Control | No | `LockedCameraCapture` extension: Create's camera from the Lock Screen and as the Camera Control app | **Maybe**: valuable, but an extension with its own limits (no project access until unlocked) |
-| ProRAW | Imports DNG (re-encoded to HEIC) | Capture ProRAW for photogrammetry | **No** for now: Object Capture and `PhotogrammetrySession` want HEIC/JPEG; RAW costs memory and storage |
-| Low light | Hint "More light" | iOS 27 low-light video noise reduction on the connection; ARKit `environmentTexturingEnabled` (iOS 27) | **Maybe**: try on device |
-| Object Capture guidance | `ObjectCaptureView`, over-capture, Flip/Another pass | `ObjectCapturePointCloudView` to review coverage before building; no new Object Capture API in iOS 27.2 | **Yes**: the point cloud review before *Make a model* |
-| Object tracking | No | iOS 27 ARKit `trackingObjects` with `.referenceobject`: track the real part once scanned, to overlay the printed model for a fit check | **Later**: the *check fit* idea in `files-and-ar.md` |
-| Orientation | Photo orientation from the interface | iOS 27 `ARSession.viewRotationAngle` and `ARCamera.viewMatrix(viewRotationAngle:)` | **Yes**: it's the "photo orientation in every interface orientation" device check in `create.md` |
-| Thermal and battery | Not watched | `AVCaptureSystemPressureState` (iOS 27 adds battery stress); depth module temperature | **Yes**: say "Phone is warm, depth may be less accurate" rather than silently worse numbers |
-| Reading numbers | Typed | VisionKit `DataScannerViewController` / Vision text recognition to read a caliper's display or a label | **Maybe**: nice in Measure |
-| Dictation | Keyboard microphone | `SpeechAnalyzer` for hands-free description while holding the part | **Later** |
-| Foundation Models | Template suggestion (D-51) | Unchanged by this plan | — |
-| Foldable (iPhone Duo in the simulator list) | Not checked | Layout by width already (D-25); Create's inspector beside the camera when open | Check with the app-resizability steps |
+| **Part** (default) | a part made to fit: a template with dimensions, then the plate | description (words or voice), LiDAR measurements, typed numbers, reference photos, AI help | ARKit (depth, measuring, the depth overlay) |
+| **Scan** | a copy of the shape: a mesh, repaired, sized, then the plate | photos (with depth), the guided walk-around, one measurement for size | AVFoundation for photos (macro, lenses, Camera Control); Object Capture for the walk-around |
 
-## 8. Why the describe field is "spotty" (diagnosis, not fixed)
-Reproduced on both simulators ([Hybrid panel](../reports/2026-12-12-navigation-audit/iphone-hybrid-panel.png), [typing](../reports/2026-12-12-navigation-audit/iphone-hybrid-typing.png), [iPad typing](../reports/2026-12-12-navigation-audit/ipad-hybrid-typing.png)). Four causes, in order of how much they matter:
+Today's modes map onto these: Measure, Describe, Custom and Hybrid → **Part** (Hybrid's "everything at once" becomes how Part simply works); Scan → **Scan**. The AI level moves from per mode to per capture (one *AI Off · Help · Lead* in the panel). Alternative if two feels too few: keep **Measure · Part · Scan**, with Measure as a quick "just give me numbers" tool (open question 4).
 
-1. **The bar over the camera is not a text field, and it does a different thing per mode.** `ModeSummaryBar` (`App/Sources/Create/CreateModes.swift:207`) is a button styled like a field. In Describe it opens `DescribeChat`, which focuses its field (`CreateModes.swift:530`): typing works at once. In Hybrid it calls `openPanel()` (`CreateView.swift:244–248`, `266`), which opens the panel at the medium detent with the real field as the *second* section and **not focused** (`CaptureDetails.swift:22–26`; its `@FocusState` is only set by the starter chips). So one tap types in Describe and the same tap in Hybrid shows a list you then have to find the field in. In Measure, Scan and Custom the bar shows other text and there's no field at all.
-2. **The rows above the field change while you type.** In Hybrid the mode section sits above the description (`CreateView.swift:86–87`). `ModeSection.hybrid` (`CreateModes.swift:333`) swaps its one-line hint for *Suggest a template* plus up to five prompt rows on the first character, and `CaptureSession.prompts` (`CaptureSession.swift:58`) re-derives those rows from the description on every keystroke. The field jumps about 170 pt down under your finger, the sheet grows to the large detent, and the rows keep reshuffling as words are recognised ("Width?" became "Hole diameter?" mid-sentence). On iPad the field moved from y 290 to 463 while typing.
-3. **On iPad the keyboard lifts the camera controls.** The panel is an inspector column in the same window, so the keyboard's safe area applies to the camera overlays: the mode picker and capture bar jump up into the middle of the camera (y ≈ 1125 → 773) because the overlay `VStack` (`CreateView.swift:219–227`) doesn't ignore the keyboard safe area (only the camera layer ignores safe areas, `CreateView.swift:184`).
-4. **On wider windows the bar disappears.** `showsSummary` (`CreateView.swift:242`) hides the bar whenever the panel shows on a regular-width window, so on iPad (panel open by default at expanded and large, `CreateView.swift:155–158`) there's no field over the camera; at medium width it comes and goes as the panel opens and closes.
+**The camera or not (for people who only type).**
+- Create opens to **the typing page** until the camera is first used, so camera permission is asked only when someone chooses the camera (D-36). After that it opens the way it was last left.
+- **The typing page** is a normal page (system background, no camera): a large *What do you want to make?* field with starter chips; once there's a description, the dimensions that matter appear below as rows to fill (*Hole diameter · mm*), with *Suggest values* (AI) and the photos and measurements already taken; at the bottom *Make it* and *Save*. A **camera button** in the toolbar switches to the camera, keeping everything.
+- **The camera page** has a **keyboard button** that switches back. Typing into the describe field on the camera page doesn't switch pages; the field just works in place.
 
-Not reproduced: compact height (a phone on its side), where the bar sits in the leading column; to check with the fix.
+**What the camera page shows, by state** (less at once):
+| State | On screen |
+|---|---|
+| Aiming (default) | Top: *Done/Save* only when there's something to save, and the depth readout ("42 cm"). Bottom: the **describe field** (a real text field), the goal switcher as plain text like the Camera app (*PART · SCAN*), and a three-button bar: tool · shutter · tool. Tab bar visible |
+| Something to say | One hint pill at a time ("More light"), replacing the depth readout |
+| Measuring | Only the reticle, the instruction ("Now the other end"), the **+** shutter and *Done*. The rest fades |
+| Typing in the field | Camera dims; the field rises with the keyboard; the dimension prompts show as chips above it; nothing else moves |
+| Full screen | Button or a tap on empty camera: tab bar, navigation bar, status bar and the field hide; shutter, reticle and live hints stay. Tap again to restore |
 
-**Fix direction (for when Alex says go):** one real `TextField` as the bar in every mode (focus in place, `axis: .vertical`, grows upward); `.ignoresSafeArea(.keyboard)` on the camera controls; the description first in the panel, prompts below it; prompts recomputed on submit or after a pause, not per keystroke; the bar stays on regular widths. This is the typing path of §5, so it should land with it.
+The capture bar per goal: **Part**: *Measure* · shutter (photo, or + while measuring) · *Type a number*. **Scan**: *Photos* (library import) · shutter · *Walk around*. *Import a model* moves to the toolbar's ＋ menu with *New Plate* and *Test cube*. The AI chip leaves the camera; AI shows where it acts (a *Suggest values* button, the AI marks on values).
+
+Sketches (iPhone):
+```
+ Typing page                      Camera, Part, aiming             Camera, measuring
+┌─────────────────────────────┐ ┌─────────────────────────────┐ ┌─────────────────────────────┐
+│ Create            📷  Save  │ │ Create         ⌨  ⤢  Save  │ │                       Done  │
+│                             │ │                     42 cm   │ │   Now the other end         │
+│ What do you want to make?   │ │                             │ │                             │
+│ ┌─────────────────────────┐ │ │   ┌───────────────────┐     │ │         camera              │
+│ │ hook for a 20 mm rail   │ │ │   │  ░░ depth mesh ░░ │     │ │     •────────⊕              │
+│ └─────────────────────────┘ │ │   │  ░ object box  ░  │     │ │      38.5 mm ±6             │
+│ Hook · Box · Bracket · …    │ │   │  ≈ 64×22×40 mm    │     │ │                             │
+│ Dimensions that matter      │ │   └───────────────────┘     │ │                             │
+│  Rail diameter      20 mm ✓ │ │ [hole diameter?][depth?]    │ │                             │
+│  Hook depth          — mm   │ │ [ Describe the part…     ] │ │                             │
+│  Wall thickness      — mm   │ │        PART · SCAN          │ │                             │
+│ [✦ Suggest values]          │ │  Measure    ◯    Type       │ │             ⊕               │
+│ [Make it]   [Save]          │ │ Discover Create Library …   │ │                             │
+└─────────────────────────────┘ └─────────────────────────────┘ └─────────────────────────────┘
+```
+iPad: the typing page is a two-column form (description and chips left, dimensions right). The camera page keeps the panel as an inspector column (open by default on wide windows); the describe field stays over the camera at every width.
+
+## 6. Search, and browsing
+**Recommendation: keep the system Search tab and make its empty state a Browse page,** as Apple Music, Podcasts and the App Store do: before you type, it's a directory; when you type, results grouped by where they live.
+- **Browse, before typing:** tiles for **categories** (from forge `catalog/categories.json`), then **sources** (Featured, Thingforge Originals, MyMiniFactory, Thingiverse, each with its sign-in state), **your library** (Models, Prints, Captures, Folders), **the printer** (Files, Macros, History, when one is set up), and **help topics** as a list. Tiles on iPhone in two columns; on iPad a grid, or the sidebar can list the same sections.
+- **Results:** one list grouped by source, as `SearchView` does now, plus printer files, captures and Settings pages.
+- **Name:** keep *Search* (the tab role gives the magnifier, the bottom-right placement and the field that morphs into the tab bar on iPhone; renaming it *Browse* loses that recognition). The Browse content is what makes it more than a field.
+- **Each tab's own search stays scoped** (Library's, Printer's files, the log's) and ends with *Search everywhere for "…"*. Discover gets none: the Search tab is its search.
+- **Discover's *Browse by category*** moves to Search's Browse page; Discover keeps the editorial rows. This touches the catalogue work in progress in another session: coordinate the categories and sources with it before building.
+
+## 7. Camera and depth: what to build
+Checked against the iOS 27.2 SDK on this Mac, `CaptureKit/LiveCamera.swift`, Apple's documentation and the apps named (research, 2026-12-12). **The constraint that shapes everything:** three camera engines, only one at a time. ARKit gives depth, measuring and the scene mesh, but no macro, no lens choice and no Camera Control sliders. AVFoundation gives macro, lenses, Camera Control sliders and depth inside photos, but no mesh. Object Capture runs its own camera with its own guidance. Thingforge already has the first two (`LiveCamera.Backend`); the goal decides which runs (Part → ARKit, Scan photos → AVFoundation, Walk around → Object Capture), so people never pick an engine.
+
+**What's done today:** LiDAR depth drives measuring (two points unprojected from the depth map) and the "42 cm" readout; Object Capture's own images carry depth. **What's missing:** photos taken in Create keep no depth, nothing shows the depth on screen, only the wide lens is used, there's no tap to focus, and the hardware button does nothing.
+
+### 7.1 Depth you can see, and the object in focus (Alex: "we need this")
+- **Live depth mesh:** turn on ARKit's scene reconstruction (`sceneReconstruction = .mesh`, LiDAR devices) and draw the mesh as a faint wireframe over the camera that fills in as surfaces are seen, the way Polycam and Scaniverse show "scanned". Apple notes the mesh refines over time rather than in real time, so it reads as "coverage", not exact shape.
+- **The object in focus:** each frame, Vision's subject mask (`VNGenerateForegroundInstanceMaskRequest`, iOS 17, no LiDAR needed) finds the prominent object; LiDAR depth inside the mask gives its 3D extent. Draw an outline around it and a box with a live size: "≈ 64 × 22 × 40 mm · LiDAR ±8". Tap another object to switch. Object Capture shows the same idea (an automatic box you can adjust) during its detecting step.
+- **The box feeds the dimensions:** *Use these sizes* adds width, depth and height as LiDAR readings with their tolerance (D-45's fused dimensions), ranked below anything measured by hand.
+- **Depth saved with every photo:** in Scan's photo mode, AVFoundation's `builtInLiDARDepthCamera` with depth delivery puts the depth map inside each HEIC, as Object Capture's images have, so hand-taken photos carry real scale. In Part, each still saves the current depth map and camera intrinsics beside the photo (whether `captureHighResolutionFrame` carries depth isn't documented: a device check).
+- **Device checks:** the subject mask's speed per frame on A17 Pro / M1; mesh plus mask plus measuring together (thermal: watch `AVCaptureSystemPressureState`, which iOS 27 extends with battery stress, and say "the phone is warm, depth may be less accurate" instead of quietly giving worse numbers).
+
+### 7.2 Camera Control: what it buys
+- **Click = the shutter**, or *add a measuring point* while measuring (`onCameraCaptureEvent`; the volume buttons do the same). The app decides what the click does. Events arrive only while the app is actively using the camera; whether ARKit's session counts is a device check.
+- **Slide = a control the app defines**, in AVFoundation mode only (controls attach to an `AVCaptureSession`, which ARKit doesn't expose): in Scan's photo mode, the system zoom slider and a custom picker for *Macro · 1× · 2× · 5×*, or the goal (*Part · Scan*).
+- **Launch Create from Camera Control or the Lock Screen** needs a `LockedCameraCapture` extension: later, with its own limits (no access to the library until unlocked).
+
+### 7.3 Macro and the ultra-wide
+AVFoundation only: a virtual camera (`builtInTripleCamera`, or `builtInDualWideCamera`) switches to the ultra-wide for close focus automatically, which is how Camera's macro works; `minimumFocusDistance` says how close. ARKit always uses the wide camera for the image, so **macro means Scan's photo mode**, not measuring. Show a small *Macro* badge when it engages, like Camera does. Small parts (clips, knobs, screws) are the common case, so this comes first among the lens work.
+
+### 7.4 Tap to focus
+AVFoundation: focus and exposure points of interest, with a lock for a scan series. ARKit: through `configurableCaptureDeviceForPrimaryCamera` (iOS 16), which Apple says can trigger focus events: a device check, and Apple warns big changes hurt tracking. The rule for taps: while measuring, a tap places a point; otherwise a tap focuses and picks the object in focus (§7.1).
+
+### 7.5 The review before building ("point cloud")
+**What it is:** after a walk-around, before spending minutes building a model, show what was captured in 3D so gaps are obvious. Apple's `ObjectCapturePointCloudView` shows the captured points as a 3D cloud you can spin; Apple's own flow shows it between passes ("flip the object and do another pass?"). RealityScan colours its live point cloud by coverage, red to green; KIRI shows a point-cloud minimap of what still needs passes.
+**What it buys:** fewer failed or holey models. Today *Make a model* is the first time you find out the bottom is missing, minutes later.
+**Thingforge's version:** one **Review** screen before *Make a model*, for every scan:
+- the 3D point cloud (walk-arounds) or the cameras placed around the object (photo scans, from the existing poses pass, `PhotoCoverage`);
+- the coverage ring already built (eight sides plus the top), with the thinnest sides as prompts ("3 more from the back");
+- the object box and its LiDAR size from §7.1, so scale is checked before building;
+- three buttons: **Make a model** · **Another pass** (or *Flip it*) · **Add photos**.
+It ties the live depth (§7.1) to the end of the scan: the same box and coverage the person saw while scanning, now as a checklist.
+
+### 7.6 Also worth doing (from the gap list)
+| Item | Why | When |
+|---|---|---|
+| High-resolution ARKit stills (`recommendedVideoFormatForHighResolutionFrameCapturing`) | sharper reference photos in Part | with 7.1 |
+| `ARSession.viewRotationAngle` (iOS 27) | photos upright in every orientation (an open device check in `create.md`) | with 7.1 |
+| Low-light noise reduction (iOS 27), ARKit environment texturing (iOS 27) | dim workshops | try on device |
+| Read a caliper's display (Vision text recognition) | typed values without typing | later |
+| `SpeechAnalyzer` dictation | describe while holding the part | later |
+| ARKit object tracking with `.referenceobject` (iOS 27) | overlay the printed model on the real part to check fit | later, with *check fit* |
+| ProRAW | Object Capture and `PhotogrammetrySession` want HEIC/JPEG; RAW costs memory | no |
+
+## 8. The describe field: why it's spotty, fixed first
+Reproduced on both simulators ([Hybrid panel](../reports/2026-12-12-navigation-audit/iphone-hybrid-panel.png), [typing](../reports/2026-12-12-navigation-audit/iphone-hybrid-typing.png), [iPad typing](../reports/2026-12-12-navigation-audit/ipad-hybrid-typing.png)). Five causes:
+1. **The bar over the camera is a button, not a field, and does something different per mode.** `ModeSummaryBar` (`CreateModes.swift:207`): in Describe it opens `DescribeChat`, which focuses its field (`CreateModes.swift:530`); in Hybrid it calls `openPanel()` (`CreateView.swift:244–248`, `266`), where the real field is the *second* section and isn't focused (`CaptureDetails.swift:22–26`). In Measure, Scan and Custom there's no field at all.
+2. **The rows above the field change while you type.** The mode section sits above the description (`CreateView.swift:86–87`); `ModeSection.hybrid` (`CreateModes.swift:333`) swaps a one-line hint for *Suggest a template* and up to five prompts on the first character, and `CaptureSession.prompts` (`CaptureSession.swift:58`) recomputes them on every keystroke. The field jumps about 170 pt, the sheet grows to large, and rows reshuffle mid-sentence ("Width?" became "Hole diameter?").
+3. **On iPad the keyboard lifts the camera controls** into the middle of the camera (y ≈ 1125 → 773 pt): the overlay `VStack` (`CreateView.swift:219–227`) doesn't ignore the keyboard safe area.
+4. **On wider windows the bar disappears** whenever the panel shows (`showsSummary`, `CreateView.swift:242`).
+5. **After the panel is swiped away, the bar stops opening it.** On iPhone, dismissing the panel sheet by dragging left `showsDetails` true: tapping the bar (`openPanel()` sets it true again) did nothing, and the toolbar's Details button needed two taps (the first set it false). Taps during the sheet's dismissal animation were also lost.
+
+Not reproduced: compact height (a phone on its side).
+
+**The fix, on its own PR (step 3), before the Create rework:** one real `TextField` as the bar in every mode, focused in place; Describe's chat stays as the "questions" flow behind a button; `.ignoresSafeArea(.keyboard)` on the camera controls; the description first in the panel and prompts below it; prompts recomputed on submit or after a pause; the bar kept on regular widths; `showsDetails` reset when the sheet is dismissed (an `onDismiss`-style write-back, or a separate sheet on compact widths instead of the inspector's adaptive sheet). Snapshot tests for each mode at every layout class.
 
 ## 9. Decisions that would change
-- **forge D-33:** "Projects" → "Library"; Search's scope grows (printer files, settings) and each tab gets scoped search; *Recent projects* in Discover becomes *Continue*.
-- **forge D-12:** a default save location without asking, plus any number of added read-only folders, instead of one chosen root.
-- **forge D-45:** modes down to Measure · Hybrid · Scan; Describe becomes the typing path; Custom becomes the Type sheet; full-screen camera.
-- **forge D-36:** no change in principle; the welcome loses the folder step, which makes it truer.
-- **forge D-49:** the welcome's steps, the `tour.projects` tip and help page *Where projects live* reworded.
-- **forge `docs/ui-design.md`, forge-ios `app-structure.md`, `create.md`, `ios-app.md`:** updated with whichever options land; Android's five destinations follow the same names (`platforms.md`).
+- **forge D-33:** Projects → Library; Search's Browse page and wider scope; Discover's categories move to Search; *Recent projects* → *Continue*.
+- **forge D-12:** a default save location without asking, any number of added folders, the person choosing which one new projects go to.
+- **forge D-45:** five modes → two goals (Part · Scan) with optional inputs; a typing page; the depth overlay and object box; the review before building; AI level per capture.
+- **forge D-36:** unchanged; the welcome loses the folder step and Create stops asking for the camera before it's used.
+- **forge D-49:** the welcome's steps, `tour.projects` and help page *Where projects live* reworded.
+- **forge D-26 (device floor):** the depth overlay's cost on A17 Pro / M1, after the device check.
+- Docs: forge `docs/ui-design.md`; here `app-structure.md`, `create.md`, `ios-app.md`, `discover.md`; Android's five destinations follow the names.
 
-## 10. Open questions for Alex
-1. **Tab bar:** A (same five, Projects → Library, plate entry points) as recommended, or B (a Plate tab) or C (Create as a button)?
-2. **Name:** *Library*, or keep *Projects*?
-3. **Folders:** is "save to iCloud › Thingforge by default, add your *3d Printing* folder as a read source" right, or should new projects save *into* your folder once it's added?
-4. **Search:** both a tab and scoped search on each tab, with *Search everywhere*?
-5. **Create split:** one tab with the typing path behind the describe field (recommended), a *Camera · Type* switch at the top, or keep the five modes and only fix the field?
-6. **Modes:** Measure · Hybrid · Scan, with Describe and Custom folded in?
-7. **Camera work, first:** Camera Control, macro and lens switching, depth in photos, tap to focus, the point-cloud review. Which two first?
-8. **The describe field fix:** land it alone now, or with the Create split?
+## 10. Open questions for Alex (round 2)
+1. **Tab bar A** (same five, Library, plate entry points): agreed?
+2. **Saving:** the title menu as the main place, plus *Save to* on every save and Settings › Storage: right, or something more visible (a banner in Library)?
+3. **Search:** keep the name *Search* with a Browse page before typing, and move *Browse by category* out of Discover?
+4. **Create goals:** two (*Part · Scan*), or three (*Measure · Part · Scan*)?
+5. **Typing page first** until the camera is used, then remember: or always open to the camera?
+6. **Tint:** ember orange (the brand) or system blue?
+7. **Depth overlay:** wireframe mesh, object box, or both by default?
 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Audit, screenshots, diagnosis, this plan | forge-ios#119 | done |
-| 2 | Alex picks options (questions above); decisions updated in forge | forge-ios#119 | not started |
-| 3 | Fix the describe field (§8) | to open | not started |
-| 4 | Library: grid, filters, plate entry points; folder step out of the welcome | to open | not started |
-| 5 | Search: scoped search per tab with *Search everywhere* | to open | not started |
-| 6 | Create: typing path, modes, full-screen camera | to open | not started |
-| 7 | Camera: the chosen items from §7 | to open | not started |
+| 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md); Alex picks; decisions updated in forge | forge-ios#119 | in progress |
+| 3 | Fix the describe field (§8), its own PR | to open | not started |
+| 4 | Library: grid, filters, plate entry points, saving (§4); folder step out of the welcome | to open | not started |
+| 5 | Search: Browse page, wider results, scoped search with *Search everywhere* (§6), with the catalogue session | to open | not started |
+| 6 | Create: goals, typing page, states, full screen (§5) | to open | not started |
+| 7 | Camera: depth overlay and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review (§7); its own plan when it starts | to open | not started |
 
 ## How we'll know it's done
 - Each tab's job sentence is on its root screen's empty state and in `app-structure.md`.
 - From a fresh install, *slice an STL from Files* takes no setup step and at most three taps to the plate.
-- In every Create mode, on iPhone and iPad, tapping the describe field puts the cursor in it, and typing moves nothing above it; snapshots at every layout class (D-25).
-- First run with every welcome step skipped can still save a capture and slice it (D-36).
+- In every Create state, on iPhone and iPad, tapping the describe field puts the cursor in it and typing moves nothing above it; snapshots at every layout class (D-25).
+- First run with every welcome step skipped can save a capture and slice it, and the save says where it went (D-36).
+- With the camera on a LiDAR device, the object in front is outlined with a size, and photos saved from Scan carry depth.
 
 <!-- When it's finished: set **Status:** done (<date>), add the line below, move anything lasting into a decision or a kept-current doc, and move this file to docs/plans/done/ (git mv). Never delete a plan. -->
 <!-- **Outcome:** <what landed, what didn't, where it lives now> -->
