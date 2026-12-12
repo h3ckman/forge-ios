@@ -9,12 +9,13 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] SlicerKit 0.0.2: `GCodeGuard` before sending, `estimate()`, common settings (layer height, infill, supports), per-object placement, the settings hash in `slice.json` ([#51](https://github.com/h3ckman/forge-ios/issues/51))
 - [x] Preview mode: SlicerKit's `GCodePreview` in the Workspace with the token palette ([#33](https://github.com/h3ckman/forge-ios/issues/33)); sharing the plate canvas's camera is still open
 - [x] Printer connectors with capabilities: Moonraker, OctoPrint, Export ([#9](https://github.com/h3ckman/forge-ios/issues/9), [#10](https://github.com/h3ckman/forge-ios/issues/10), PR [#13](https://github.com/h3ckman/forge-ios/pull/13))
-- [ ] Saved printers and Bonjour discovery ([#18](https://github.com/h3ckman/forge-ios/issues/18); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24)); a tip when nothing is found ([#27](https://github.com/h3ckman/forge-ios/issues/27))
-- [ ] The preflight (D-17) from capabilities, then Upload and print ([#19](https://github.com/h3ckman/forge-ios/issues/19); first version in PR [#24](https://github.com/h3ckman/forge-ios/pull/24))
+- [x] Saved printers and Bonjour discovery ([#18](https://github.com/h3ckman/forge-ios/issues/18), PR [#24](https://github.com/h3ckman/forge-ios/pull/24)); *No printers found* explains zeroconf ([#27](https://github.com/h3ckman/forge-ios/issues/27)). Seen on Alex's printer: [`printing-on-a-real-printer.md`](printing-on-a-real-printer.md)
+- [x] The preflight (D-17) from capabilities, then Upload and print, with errors that say what to do ([#19](https://github.com/h3ckman/forge-ios/issues/19), PR [#24](https://github.com/h3ckman/forge-ios/pull/24)); first real print with Alex: [`printing-on-a-real-printer.md`](printing-on-a-real-printer.md), recorded in [#22](https://github.com/h3ckman/forge-ios/issues/22)
 - [ ] Recorded sessions from real printers, a real OctoPrint among them ([#22](https://github.com/h3ckman/forge-ios/issues/22))
 - [x] Projects with slice records: `slice.json` and `hardware.md` in `<iteration>/slices/`, schema in `spec/slice.schema.json` ([#33](https://github.com/h3ckman/forge-ios/issues/33))
 - [x] The App Store size measured on every pull request and kept in budget: 100 MB worst-case download, Apple's cellular limit 200 MB ([#53](https://github.com/h3ckman/forge-ios/issues/53), [`app-size.md`](app-size.md)); next: strip the Orca engine in SlicerKit's release and trim its bundled profiles
 - [x] The app is named Thingforge and every identifier is `app.thingforge` (forge D-58, [#87](https://github.com/h3ckman/forge-ios/issues/87))
+- [ ] TestFlight from CI: the Tester release workflow archives, signs and uploads, then makes the `ios-v` release; waits for Alex's setup in [`guides/testflight.md`](guides/testflight.md) ([#92](https://github.com/h3ckman/forge-ios/issues/92))
 - [ ] A Licenses screen with each engine package's `NOTICE.md`, now that the app links OrcaSlicer (before TestFlight)
 - [x] App Store readiness without the Apple account: demo mode (sample projects, a simulated printer), screenshot UI tests, privacy policy and label (Data Not Collected), export compliance, listing drafts in [`store/`](store/README.md) ([#93](https://github.com/h3ckman/forge-ios/issues/93)); Alex approves and enters them
 - [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
@@ -22,7 +23,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 ## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))
 - [x] Design tokens: DTCG files (in forge `design/tokens`), the Swift generator, first shared components ([#25](https://github.com/h3ckman/forge-ios/issues/25), PR [#30](https://github.com/h3ckman/forge-ios/pull/30))
 - [x] The guidance framework (forge D-49): TipKit tips from guide content, `WalkthroughSheet`, help pages, Settings › Show tips ([#31](https://github.com/h3ckman/forge-ios/issues/31))
-- [x] App guides, the first paths: the overlay, the first-launch welcome, the tour, first tips in Printer, discovery ([#27](https://github.com/h3ckman/forge-ios/issues/27)), Create, the Workspace and the printer doctor; content from forge with a CI check ([#45](https://github.com/h3ckman/forge-ios/issues/45))
+- [x] App guides, the first paths: the overlay, the first-launch welcome, the tour, first tips in Printer, Create, the Workspace and the printer doctor; content from forge with a CI check ([#45](https://github.com/h3ckman/forge-ios/issues/45))
 - [ ] The printer setup walkthrough (D-48), help pages in Spotlight and Search, Forge's own model in the welcome (#42)
 - [ ] Discover v1: the tab, Saved, import from links and the share sheet with source, author and licence kept (D-33)
 - [ ] The current-print accessory above the tab bar

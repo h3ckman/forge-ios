@@ -37,7 +37,7 @@ import ProjectFormat
     /// Every tip the app's screens show exists in the content.
     @Test func everyTipTheScreensShowExists() {
         let content = GuideContent.bundled()
-        let shown = ["tour.start", "tour.projects", "tour.printer", "printer.discovery.zeroconf",
+        let shown = ["tour.start", "tour.projects", "tour.printer",
                      "printer.health", "create.modes", "create.aiControl", "workspace.gestures", "workspace.firstSlice"]
             + CaptureMode.allCases.map { "create.mode.\($0.rawValue)" }
         for id in shown { #expect(content.entries[id]?.kind == .tip, "no tip \(id)") }

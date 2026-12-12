@@ -217,42 +217,6 @@
         }
       }
     },
-    "guides.printer.discovery.zeroconf.howTo" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on zeroconf"
-          }
-        }
-      }
-    },
-    "guides.printer.discovery.zeroconf.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klipper printers show up here once Moonraker's zeroconf is on. Or enter the address below."
-          }
-        }
-      }
-    },
-    "guides.printer.discovery.zeroconf.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not seeing your printer?"
-          }
-        }
-      }
-    },
     "guides.printer.exportOnly.learnMore" : {
       "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
       "extractionState" : "manual",
