@@ -270,7 +270,7 @@ final class WorkspaceModel {
             slice = .failed(SliceFailure.lowMemory.errorDescription ?? "", advice: SliceFailure.lowMemory.recoverySuggestion)
         case .expired:
             slice = .failed(String(localized: "The slice stopped when it ran in the background."),
-                            advice: String(localized: "Slice again with Forge open."))
+                            advice: String(localized: "Slice again with Thingforge open."))
         }
     }
 

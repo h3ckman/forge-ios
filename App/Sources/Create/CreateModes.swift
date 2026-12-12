@@ -588,6 +588,6 @@ private struct Bubble: View {
             if message.author == .forge { Spacer(minLength: 40) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(message.author == .forge ? "Forge: \(message.text)" : "You: \(message.text)"))
+        .accessibilityLabel(Text(message.author == .forge ? "Thingforge: \(message.text)" : "You: \(message.text)"))
     }
 }

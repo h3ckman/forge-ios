@@ -3,7 +3,7 @@
   "kind": "walkthrough",
   "title": {
     "key": "guides.welcome.title",
-    "default": "Welcome to Forge"
+    "default": "Welcome to Thingforge"
   },
   "finishEarly": {
     "key": "guides.welcome.justStart",
@@ -20,7 +20,7 @@
       "symbol": "lock.shield",
       "title": {
         "key": "guides.welcome.about.title",
-        "default": "Welcome to Forge"
+        "default": "Welcome to Thingforge"
       },
       "badge": {
         "key": "guides.welcome.about.badge",
@@ -32,7 +32,7 @@
       },
       "next": {
         "key": "guides.welcome.about.next",
-        "default": "Set up Forge"
+        "default": "Set up Thingforge"
       },
       "help": "privacy",
       "skippable": false
@@ -55,7 +55,7 @@
           "symbol": "cpu",
           "title": {
             "key": "guides.welcome.ai.forgeModel.title",
-            "default": "Forge's on-device model"
+            "default": "Thingforge's on-device model"
           },
           "message": {
             "key": "guides.welcome.ai.forgeModel.message",
@@ -126,7 +126,7 @@
       },
       "message": {
         "key": "guides.welcome.printer.message",
-        "default": "Forge connects to Klipper and OctoPrint printers on your network. With no printer, it saves G-code for an SD card."
+        "default": "Thingforge connects to Klipper and OctoPrint printers on your network. With no printer, it saves G-code for an SD card."
       },
       "choiceFact": "setup.printer",
       "check": "printer.configured",
@@ -173,7 +173,7 @@
       },
       "message": {
         "key": "guides.welcome.projects.message",
-        "default": "Forge reads a folder of models and G-code. It never moves or changes your files."
+        "default": "Thingforge reads a folder of models and G-code. It never moves or changes your files."
       },
       "choiceFact": "setup.projects",
       "choices": [
@@ -186,7 +186,7 @@
           },
           "message": {
             "key": "guides.welcome.projects.thisDevice.message",
-            "default": "Forge's own folder, in the Files app."
+            "default": "Thingforge's own folder, in the Files app."
           },
           "perform": "projects.useThisDevice"
         },

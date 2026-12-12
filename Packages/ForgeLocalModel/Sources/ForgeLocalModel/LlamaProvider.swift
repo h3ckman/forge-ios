@@ -20,7 +20,7 @@ public struct LlamaProvider: AIProvider {
     }
 
     public var label: AIProviderLabel {
-        AIProviderLabel(id: Self.providerID, name: String(localized: "Forge on-device model"), model: model.name, leavesDevice: false)
+        AIProviderLabel(id: Self.providerID, name: String(localized: "Thingforge on-device model"), model: model.name, leavesDevice: false)
     }
 
     public func capabilities() async -> AICapabilities {
@@ -101,10 +101,10 @@ public actor LocalModelHost {
     public func unavailableReason() async -> String? {
         if let reason = Self.platformReason { return reason }
         if budget.verdict(for: model) == .deviceTooSmall {
-            return String(localized: "This device doesn't have enough memory for Forge's on-device model.")
+            return String(localized: "This device doesn't have enough memory for Thingforge's on-device model.")
         }
-        if !pauses.isEmpty { return String(localized: "Paused while Forge is slicing.") }
-        if await locate() == nil { return String(localized: "Download Forge's on-device model in Settings › AI.") }
+        if !pauses.isEmpty { return String(localized: "Paused while Thingforge is slicing.") }
+        if await locate() == nil { return String(localized: "Download Thingforge's on-device model in Settings › AI.") }
         return nil
     }
 
@@ -112,18 +112,18 @@ public actor LocalModelHost {
     public func runtime() async throws -> any ConstrainedTextModel {
         if let loaded { return loaded }
         if let reason = Self.platformReason { throw AIError.unavailable(reason) }
-        guard pauses.isEmpty else { throw AIError.unavailable(String(localized: "Paused while Forge is slicing.")) }
+        guard pauses.isEmpty else { throw AIError.unavailable(String(localized: "Paused while Thingforge is slicing.")) }
         guard let file = await locate() else { throw AIError.unavailable(LocalModelError.notDownloaded.description) }
         switch budget.verdict(for: model) {
         case .fits: break
         case .deviceTooSmall:
-            throw AIError.unavailable(String(localized: "This device doesn't have enough memory for Forge's on-device model."))
+            throw AIError.unavailable(String(localized: "This device doesn't have enough memory for Thingforge's on-device model."))
         case .notNow(let needed, let available):
             throw AIError.unavailable(LocalModelError.notEnoughMemory(neededBytes: needed, availableBytes: available).description)
         }
         let runtime = try await load(model, file)
         // A pause may have come in while loading.
-        guard pauses.isEmpty else { throw AIError.unavailable(String(localized: "Paused while Forge is slicing.")) }
+        guard pauses.isEmpty else { throw AIError.unavailable(String(localized: "Paused while Thingforge is slicing.")) }
         loaded = runtime
         watchMemoryPressure()
         return runtime
@@ -158,9 +158,9 @@ public actor LocalModelHost {
 
     public static var platformReason: String? {
         #if !canImport(llama)
-        String(localized: "Forge's on-device model runs on iPhone, iPad and Mac, not in the Simulator.")
+        String(localized: "Thingforge's on-device model runs on iPhone, iPad and Mac, not in the Simulator.")
         #elseif targetEnvironment(simulator)
-        String(localized: "Forge's on-device model runs on iPhone, iPad and Mac, not in the Simulator.")
+        String(localized: "Thingforge's on-device model runs on iPhone, iPad and Mac, not in the Simulator.")
         #else
         nil
         #endif

@@ -50,7 +50,7 @@ struct PrintNotice: Equatable, Sendable {
         case .failed(_, let message):
             kind = .failed
             body = finding ?? message.map { String(localized: "\(file) stopped on \(printer): \($0)") }
-                ?? String(localized: "\(file) stopped on \(printer). Open Forge to see what the printer reported.")
+                ?? String(localized: "\(file) stopped on \(printer). Open Thingforge to see what the printer reported.")
         case .cancelled(_, let message):
             kind = .cancelled
             body = finding ?? message.map { String(localized: "\(file) was cancelled on \(printer): \($0)") }

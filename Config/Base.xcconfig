@@ -1,13 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Shared build settings. Signing comes from the gitignored Signing.local.xcconfig
 // (copy Signing.local.xcconfig.example and fill in your Team ID).
-PRODUCT_BUNDLE_IDENTIFIER = $(FORGE_BUNDLE_PREFIX).forge
-FORGE_APP_GROUP = group.$(FORGE_BUNDLE_PREFIX).forge
+//
+// Identifiers (forge D-58): the app is exactly FORGE_BUNDLE_PREFIX, its extensions
+// FORGE_BUNDLE_PREFIX.<name> (set per target in the project: widgets, share, preview,
+// thumbnail), and the app group and iCloud container are built from the same prefix (the
+// iCloud entitlement needs the paid account, docs/ios-app.md). Keychain items use the app's
+// default access group, which follows the bundle ID.
+// app.thingforge is registered only by the paid developer account: a free Personal Team
+// sets its own prefix in Signing.local.xcconfig, which is included last so it wins.
+PRODUCT_BUNDLE_IDENTIFIER = $(FORGE_BUNDLE_PREFIX)
+FORGE_APP_GROUP = group.$(FORGE_BUNDLE_PREFIX)
+FORGE_ICLOUD_CONTAINER = iCloud.$(FORGE_BUNDLE_PREFIX)
 // The version people see (SemVer; forge D-57) and the build number. CI passes its run number as
 // CURRENT_PROJECT_VERSION, so every CI build has a higher one; local builds stay at 1.
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
-FORGE_BUNDLE_PREFIX = io.github.h3ckman
+FORGE_BUNDLE_PREFIX = app.thingforge
 // A free (personal) team can't sign time-sensitive notifications; Signing.local.xcconfig
 // switches to App/Forge-PersonalTeam.entitlements, and those alerts arrive as normal ones.
 FORGE_APP_ENTITLEMENTS = App/Forge.entitlements
@@ -15,6 +24,7 @@ IPHONEOS_DEPLOYMENT_TARGET = 27.0
 SWIFT_VERSION = 6.0
 SWIFT_STRICT_CONCURRENCY = complete
 TARGETED_DEVICE_FAMILY = 1,2
+// Keep this include after every setting it may override.
 #include? "Signing.local.xcconfig"
 
 // App size (docs/app-size.md). Release archives drop unreferenced code and every symbol the

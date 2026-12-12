@@ -67,7 +67,7 @@ final class ShareModel {
     /// Copies or downloads what was shared into a new inbox folder.
     func collect() async {
         guard let inbox else {
-            phase = .failed(String(localized: "Forge's shared folder isn't available in this build."))
+            phase = .failed(String(localized: "Thingforge's shared folder isn't available in this build."))
             return
         }
         do {
@@ -84,7 +84,7 @@ final class ShareModel {
                 ?? files.first.map { ($0.name as NSString).deletingPathExtension }
                 ?? pageURL?.host() ?? ""
             phase = files.isEmpty && pageURL == nil
-                ? .failed(String(localized: "Forge takes STL, 3MF, OBJ, G-code and USDZ files, and links to them."))
+                ? .failed(String(localized: "Thingforge takes STL, 3MF, OBJ, G-code and USDZ files, and links to them."))
                 : .ready
         } catch {
             phase = .failed(error.localizedDescription)
@@ -194,12 +194,12 @@ struct ShareView: View {
                 case .collecting:
                     ProgressView("Getting the files…")
                 case .failed(let message):
-                    ContentUnavailableView("Can't open this in Forge", systemImage: "exclamationmark.triangle", description: Text(message))
+                    ContentUnavailableView("Can't open this in Thingforge", systemImage: "exclamationmark.triangle", description: Text(message))
                 case .saved:
                     ContentUnavailableView {
-                        Label("Added to Forge", systemImage: "checkmark.circle")
+                        Label("Added to Thingforge", systemImage: "checkmark.circle")
                     } description: {
-                        Text("It goes into \(destinationName) the next time you open Forge.")
+                        Text("It goes into \(destinationName) the next time you open Thingforge.")
                     } actions: {
                         Button("Done", action: model.done).buttonStyle(.glassProminent)
                     }
@@ -207,7 +207,7 @@ struct ShareView: View {
                     form
                 }
             }
-            .navigationTitle("Open in Forge")
+            .navigationTitle("Open in Thingforge")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -243,7 +243,7 @@ struct ShareView: View {
                 } header: {
                     Text("Link")
                 } footer: {
-                    Text("Forge saves the link with a new project. Download the model's files on the page and share them to Forge to add them.")
+                    Text("Thingforge saves the link with a new project. Download the model's files on the page and share them to Thingforge to add them.")
                 }
             }
             Section("Add to") {
@@ -259,7 +259,7 @@ struct ShareView: View {
             }
             Section {
             } footer: {
-                Text("Forge copies the files; the originals stay where they are.")
+                Text("Thingforge copies the files; the originals stay where they are.")
             }
         }
     }

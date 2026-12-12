@@ -45,7 +45,7 @@ struct ExportTests {
         await #expect(throws: PrinterError.self) { try await export.upload(Data(), filename: "a.gcode", options: UploadOptions(folder: "../up")) }
 
         try Data("mine".utf8).write(to: folder.appendingPathComponent("theirs.gcode"))
-        await #expect(throws: PrinterError.notAllowed("Forge only removes files it exported in this session.")) {
+        await #expect(throws: PrinterError.notAllowed("Thingforge only removes files it exported in this session.")) {
             try await export.deleteFile("theirs.gcode")
         }
         #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("theirs.gcode").path))

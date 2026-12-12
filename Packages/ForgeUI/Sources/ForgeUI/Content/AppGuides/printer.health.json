@@ -3,7 +3,7 @@
   "kind": "tip",
   "title": {
     "key": "guides.printer.health.title",
-    "default": "Forge spotted something"
+    "default": "Thingforge spotted something"
   },
   "message": {
     "key": "guides.printer.health.message",

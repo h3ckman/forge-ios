@@ -129,7 +129,7 @@ private struct LargeGCodeView: View {
                     .font(.system(size: 64))
                     .foregroundStyle(.secondary)
             }
-            Text("\(ByteCountFormatter.string(fromByteCount: Int64(fileBytes), countStyle: .file)) of G-code. Open it in Forge to see every layer.")
+            Text("\(ByteCountFormatter.string(fromByteCount: Int64(fileBytes), countStyle: .file)) of G-code. Open it in Thingforge to see every layer.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

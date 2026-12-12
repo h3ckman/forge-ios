@@ -26,7 +26,7 @@ Where Forge shows up outside its own screens while a print runs, from forge's [`
 - Remote pushes also need the `aps-environment` entitlement and an APNs key on the sender's side (forge D-13; a paid developer membership). Not added yet.
 
 ## App Intents (forge D-51)
-| Intent | Phrase (with "Forge") | What it does |
+| Intent | Phrase (with the app's name, "Thingforge") | What it does |
 |---|---|---|
 | `PrintTimeLeftIntent` | "How long is left on my print" | Says the time left and the end time, marked "about" when estimated from progress |
 | `PrinterStatusIntent` | "What's my printer doing" | State, progress, time left, nozzle and bed |

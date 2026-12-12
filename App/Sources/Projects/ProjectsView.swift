@@ -70,7 +70,7 @@ struct ProjectsView: View {
                 ProgressView()
                 Text("Reading \(store.locationName)…")
             } description: {
-                Text("Forge lists the folder without downloading your files.")
+                Text("Thingforge lists the folder without downloading your files.")
             }
         case .failed(let message):
             ContentUnavailableView {
@@ -86,7 +86,7 @@ struct ProjectsView: View {
             } description: {
                 Text(store.usesChosenFolder
                      ? "\(store.locationName) has no models or G-code."
-                     : "Choose the folder where your models and G-code live, for example in iCloud Drive. Forge reads it and never moves or changes your files.")
+                     : "Choose the folder where your models and G-code live, for example in iCloud Drive. Thingforge reads it and never moves or changes your files.")
             } actions: {
                 Button(store.usesChosenFolder ? "Choose Another Folder…" : "Choose Folder…") { choosingFolder = true }
                     .buttonStyle(.borderedProminent)

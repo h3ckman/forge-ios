@@ -1,5 +1,5 @@
 # Slicing
-Slicing turns the plate into G-code, the instructions your printer follows. Forge slices on this device, with no internet connection.
+Slicing turns the plate into G-code, the instructions your printer follows. Thingforge slices on this device, with no internet connection.
 
 1. Arrange the plate, check the settings, then tap **Slice**.
 2. **Preview** shows the result layer by layer.

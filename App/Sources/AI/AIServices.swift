@@ -27,7 +27,7 @@ enum AIProviderChoice: String, CaseIterable, Identifiable {
         switch self {
         case .automatic: String(localized: "Automatic")
         case .appleOnDevice: String(localized: "Apple on device")
-        case .forgeOnDevice: String(localized: "Forge on-device model")
+        case .forgeOnDevice: String(localized: "Thingforge on-device model")
         case .claude: String(localized: "Claude, with your API key")
         case .off: String(localized: "No AI")
         }
@@ -168,7 +168,7 @@ final class AIServices {
         switch choice {
         case .automatic:
             provider == nil
-                ? String(localized: "No on-device model is ready. Download Forge's model below, or turn on Apple Intelligence. Everything else works without AI.")
+                ? String(localized: "No on-device model is ready. Download Thingforge's model below, or turn on Apple Intelligence. Everything else works without AI.")
                 : nil
         case .appleOnDevice: onDevice.map { $0.isAvailable ? nil : $0.unavailableReason } ?? nil
         case .forgeOnDevice: forgeModel.map { $0.isAvailable ? nil : $0.unavailableReason } ?? nil
@@ -256,7 +256,7 @@ struct AISettingsView: View {
             } header: {
                 Text("Model")
             } footer: {
-                Text("Free and private: on-device models run on this device and nothing is sent anywhere. Automatic uses Forge's own model, the same on every device, and Apple's model while Forge's isn't downloaded or doesn't fit. AI suggests; you decide. Every value AI chooses is marked AI and names the model.")
+                Text("Free and private: on-device models run on this device and nothing is sent anywhere. Automatic uses Thingforge's own model, the same on every device, and Apple's model while Thingforge's isn't downloaded or doesn't fit. AI suggests; you decide. Every value AI chooses is marked AI and names the model.")
             }
 
             LocalModelSection(ai: ai, store: ai.localStore, confirmDelete: $confirmDelete, error: $error)
@@ -306,7 +306,7 @@ struct AISettingsView: View {
             } header: {
                 Text("Claude")
             } footer: {
-                Text("Requests leave this device: they go straight to Anthropic with your key and are billed to your Anthropic account. Forge never sees the key or what you send, and the key stays in this device's Keychain. Anthropic's terms and privacy policy apply. Create a key in the Claude Console.")
+                Text("Requests leave this device: they go straight to Anthropic with your key and are billed to your Anthropic account. Thingforge never sees the key or what you send, and the key stays in this device's Keychain. Anthropic's terms and privacy policy apply. Create a key in the Claude Console.")
             }
         }
         .navigationTitle("Advanced")
@@ -338,7 +338,7 @@ private struct LocalModelSection: View {
             switch store.state {
             case .notDownloaded:
                 if deviceTooSmall {
-                    Text("This device doesn't have enough memory for Forge's on-device model.").foregroundStyle(.secondary)
+                    Text("This device doesn't have enough memory for Thingforge's on-device model.").foregroundStyle(.secondary)
                 } else {
                     Button("Download (\(size))", systemImage: "arrow.down.circle") { store.download() }
                 }
@@ -359,14 +359,14 @@ private struct LocalModelSection: View {
             }
             Toggle("Download over cellular", isOn: $store.allowsCellular)
         } header: {
-            Text("Forge on-device model")
+            Text("Thingforge on-device model")
         } footer: {
-            Text("\(store.model.name) by \(store.model.author), \(store.model.licence). It runs on this device with nothing sent anywhere, for devices without Apple Intelligence. Downloaded from Forge's own release, checked, and kept out of backups.")
+            Text("\(store.model.name) by \(store.model.author), \(store.model.licence). It runs on this device with nothing sent anywhere, for devices without Apple Intelligence. Downloaded from Thingforge's own release, checked, and kept out of backups.")
         }
         .onChange(of: store.state) { _, state in
             if state == .ready { Task { await ai.refresh() } }
         }
-        .confirmationDialog("Delete Forge's on-device model?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog("Delete Thingforge's on-device model?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete (\(size))", role: .destructive) {
                 Task {
                     do { try await ai.deleteLocalModel() } catch { self.error = error.localizedDescription }
@@ -420,7 +420,7 @@ private struct LocalModelPrompt: ViewModifier {
             case .download:
                 Text("\(ai?.localStore.model.name ?? "") runs on this device and nothing is sent anywhere. Download it once to use AI here; everything else works without it.")
             case .downloading(let fraction):
-                Text("Forge's on-device model is downloading (\(fraction.formatted(.percent.precision(.fractionLength(0))))). AI suggestions use it once it's here.")
+                Text("Thingforge's on-device model is downloading (\(fraction.formatted(.percent.precision(.fractionLength(0))))). AI suggestions use it once it's here.")
             case .waiting(let reason):
                 Text(reason)
             }
@@ -429,8 +429,8 @@ private struct LocalModelPrompt: ViewModifier {
 
     private var title: String {
         switch offer {
-        case .download, nil: String(localized: "Download Forge's on-device model?")
-        case .downloading, .waiting: String(localized: "Forge's model isn't ready yet")
+        case .download, nil: String(localized: "Download Thingforge's on-device model?")
+        case .downloading, .waiting: String(localized: "Thingforge's model isn't ready yet")
         }
     }
 }

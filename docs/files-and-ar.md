@@ -29,7 +29,7 @@ STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Ma
 Imported, not exported: Forge doesn't own these formats, so a declaration from the system or another app wins. Binary G-code (`.bgcode`) is left out until GCodeKit reads it.
 
 ## The share extension and the projects folder (D-12)
-The extension can't reach the projects folder: its security-scoped bookmark belongs to the app. So the share is a hand-off through the app group (`group.<prefix>.forge`, `FORGE_APP_GROUP` in `Config/Base.xcconfig`):
+The extension can't reach the projects folder: its security-scoped bookmark belongs to the app. So the share is a hand-off through the app group (`group.app.thingforge`, `FORGE_APP_GROUP` in `Config/Base.xcconfig`):
 1. The extension copies the shared files, or downloads linked files straight to disk, into `Inbox/pending-<uuid>/files/`, then writes `request.json` (`ShareRequest`: files, link, title, target project) last.
 2. The person picks *New project* (named after the shared item) or one of their projects; the app keeps that list in `Inbox/projects.json` each time it scans the folder (`SharedImports.publish`).
 3. When Forge is next active it files every waiting request (`ShareInbox.file`): a new project through `ProjectWriter`, or the files added to the chosen project under free names (`hook 2.stl`), with one coordinated write each. `forge.json` gains `sources` (file, link, title, date: `ImportedSource`), so attribution travels with the project (D-33, D-42). An existing `forge.json` Forge can't read is left untouched; a project that's gone becomes a new one; paths can't leave the folder.

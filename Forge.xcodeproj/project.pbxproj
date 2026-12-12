@@ -730,7 +730,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).tests";
 				SDKROOT = iphoneos;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Forge.app/Forge";
 			};
@@ -746,7 +746,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).tests";
 				SDKROOT = iphoneos;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Forge.app/Forge";
 			};
@@ -893,7 +893,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.widgets";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).widgets";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -909,7 +909,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.widgets";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).widgets";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -926,7 +926,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.preview";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).preview";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 			};
@@ -942,7 +942,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.preview";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).preview";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 			};
@@ -958,7 +958,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.thumbnail";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).thumbnail";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 			};
@@ -974,7 +974,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.thumbnail";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).thumbnail";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 			};
@@ -991,7 +991,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.share";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).share";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 			};
@@ -1008,7 +1008,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).forge.share";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).share";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 			};

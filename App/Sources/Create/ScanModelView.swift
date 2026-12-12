@@ -64,7 +64,7 @@ struct ScanModelView: View {
                     }
                 }
                 .frame(maxWidth: 420)
-                Text("You can leave Forge; it keeps building and shows its progress.")
+                Text("You can leave Thingforge; it keeps building and shows its progress.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -235,7 +235,7 @@ private struct StartPanel: View {
             } footer: {
                 Text(onDevice
                      ? "Building takes a few minutes at the detail this device supports; your Mac can rebuild it finer later."
-                     : "This device can’t build models from photos. Save the capture and Forge’s Mac helper builds it at full detail once the project syncs.")
+                     : "This device can’t build models from photos. Save the capture and Thingforge’s Mac helper builds it at full detail once the project syncs.")
             }
         }
     }
@@ -349,7 +349,7 @@ struct ScanChoicesForm: View {
             } header: {
                 Text("Base")
             } footer: {
-                Text("Cuts away the bottom and closes it flat, so the model sits on the bed. Forge suggests the lowest flat area.")
+                Text("Cuts away the bottom and closes it flat, so the model sits on the bed. Thingforge suggests the lowest flat area.")
             }
 
             Section {
@@ -392,7 +392,7 @@ struct ScanChoicesForm: View {
             } footer: {
                 Text(session.unitsStated
                      ? "Object Capture scans come out at real size from LiDAR; match a measured dimension to be sure. Scaling keeps the proportions."
-                     : "The file didn’t say its units, so Forge read it as meters. Match a measured dimension to be sure.")
+                     : "The file didn’t say its units, so Thingforge read it as meters. Match a measured dimension to be sure.")
             }
 
             Section("Mesh") {

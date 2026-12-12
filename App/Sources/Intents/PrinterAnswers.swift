@@ -7,7 +7,7 @@ import PrinterKit
 enum PrinterAnswers {
     static func status(_ snapshot: PrinterSnapshot, printer: String, exportOnly: Bool, now: Date = .now) -> String {
         if exportOnly {
-            return String(localized: "\(printer) is set up for export only, so Forge can't see what it's doing.")
+            return String(localized: "\(printer) is set up for export only, so Thingforge can't see what it's doing.")
         }
         switch snapshot.firmware {
         case .halted(let message):
@@ -31,7 +31,7 @@ enum PrinterAnswers {
                 ?? String(localized: "\(printer) is paused at \(percent(snapshot.progress)) of \(file).")
         case .complete: return String(localized: "\(printer) finished \(file) and is ready.")
         case .cancelled: return String(localized: "\(printer) is ready. The last print, \(file), was cancelled.")
-        case .error: return String(localized: "\(printer) stopped \(file) with an error. Open Forge to see why.")
+        case .error: return String(localized: "\(printer) stopped \(file) with an error. Open Thingforge to see why.")
         case .idle, .other: return String(localized: "\(printer) is ready.")
         }
     }

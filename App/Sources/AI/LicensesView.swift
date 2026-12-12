@@ -22,7 +22,7 @@ struct LicensesView: View {
             } header: {
                 Text("On-device AI")
             } footer: {
-                Text("Forge's on-device model runs with llama.cpp. The model file is downloaded separately and keeps its own licence.")
+                Text("Thingforge's on-device model runs with llama.cpp. The model file is downloaded separately and keeps its own licence.")
             }
         }
         .navigationTitle("Licenses")

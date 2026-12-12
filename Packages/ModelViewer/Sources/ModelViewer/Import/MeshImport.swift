@@ -25,7 +25,7 @@ public enum MeshImportError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .unsupportedFormat(let ext): "Forge can't open .\(ext) files yet. Try STL, 3MF, or OBJ."
+        case .unsupportedFormat(let ext): "Thingforge can't open .\(ext) files yet. Try STL, 3MF, or OBJ."
         case .empty: "The file has no triangles."
         case .malformed(let why): "The file looks damaged: \(why)."
         }

@@ -27,7 +27,7 @@ struct PrinterEntity: AppEntity, IndexedEntity {
     var attributeSet: CSSearchableItemAttributeSet {
         let set = defaultAttributeSet
         set.displayName = name
-        set.contentDescription = String(localized: "Printer in Forge")
+        set.contentDescription = String(localized: "Printer in Thingforge")
         set.keywords = ["printer", "3D printer"]
         return set
     }
@@ -76,7 +76,7 @@ struct ProjectEntity: AppEntity, IndexedEntity {
     var attributeSet: CSSearchableItemAttributeSet {
         let set = defaultAttributeSet
         set.displayName = name
-        set.contentDescription = String(localized: "Project in Forge")
+        set.contentDescription = String(localized: "Project in Thingforge")
         return set
     }
 }

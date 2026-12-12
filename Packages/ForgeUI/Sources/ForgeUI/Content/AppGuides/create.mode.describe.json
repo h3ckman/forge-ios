@@ -7,7 +7,7 @@
   },
   "message": {
     "key": "guides.create.mode.describe.message",
-    "default": "Answer a few questions and Forge drafts the part. You check every value."
+    "default": "Answer a few questions and Thingforge drafts the part. You check every value."
   },
   "symbol": "text.bubble",
   "when": {

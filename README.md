@@ -1,8 +1,8 @@
-# Forge for iPhone and iPad
+# Thingforge for iPhone and iPad
 
-The iOS and iPadOS app of [Forge](https://github.com/h3ckman/forge): find a model, or scan or describe one; slice it on the device; print it on your printer at home or away; and keep a record of every version.
+**Thingforge** ("Thingforge: Make It Real") is the iOS and iPadOS app, built on [Forge](https://github.com/h3ckman/forge), the project's internal name for its repos, packages and targets (forge D-58): find a model, or scan or describe one; slice it on the device; print it on your printer at home or away; and keep a record of every version.
 
-> **Status (2026-12-11): early.** Slicing runs on the device through SlicerKit (OrcaSlicer 2.5.3). The Printer tab, Printer doctor, the Workspace (import STL, 3MF or OBJ, arrange, slice), Projects, Create (scan or shape templates), app guides, Files and AR, notifications and Live Activities, and Forge's on-device AI model are in. Working name. Built first for one Creality Ender 3 Pro running Klipper. The whole project in one page: [Forge in one page](https://github.com/h3ckman/forge/blob/main/docs/summary.md).
+> **Status (2026-12-11): early.** Slicing runs on the device through SlicerKit (OrcaSlicer 2.5.3). The Printer tab, Printer doctor, the Workspace (import STL, 3MF or OBJ, arrange, slice), Projects, Create (scan or shape templates), app guides, Files and AR, notifications and Live Activities, and Thingforge's on-device AI model are in. Built first for one Creality Ender 3 Pro running Klipper. The whole project in one page: [Forge in one page](https://github.com/h3ckman/forge/blob/main/docs/summary.md).
 
 ## Tabs
 
@@ -29,7 +29,7 @@ This app depends on published releases of SlicerKit through Swift Package Manage
 
 ## Build and run
 1. Clone this repo.
-2. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID. Simulator builds work without it. A free Apple account (a personal team) works too: the example file has the two extra lines it needs. Forge uses no paid-only capability (no push, no iCloud); on a personal team, time-sensitive alerts arrive as normal ones and the app needs running from Xcode again every seven days.
+2. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID. Simulator builds work without it. A free Apple account (a personal team) works too: the example file has the two extra lines it needs, including your own bundle-ID prefix. The real identifiers (`app.thingforge`, `group.app.thingforge`) belong to the paid developer account, and an ID registered by another team can never move to it, so any other team builds under its own prefix. The app uses no paid-only capability (no push, no iCloud); on a personal team, time-sensitive alerts arrive as normal ones and the app needs running from Xcode again every seven days.
 3. Open `Forge.xcodeproj` and run the **Forge** scheme. To work on Forge and SlicerKit together, clone [SlicerKit](https://github.com/h3ckman/SlicerKit) beside this repo and open `Forge-dev.xcworkspace`.
 
 ## Requirements (planned)

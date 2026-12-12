@@ -111,7 +111,7 @@ private struct ChooseProjectsFolder: View {
         ContentUnavailableView {
             Label("Choose a folder", systemImage: "folder.badge.plus")
         } description: {
-            Text("Pick the folder where your models and G-code live, for example in iCloud Drive. Forge reads it and never moves or changes your files.")
+            Text("Pick the folder where your models and G-code live, for example in iCloud Drive. Thingforge reads it and never moves or changes your files.")
         } actions: {
             Button("Choose Folder…") { choosing = true }.buttonStyle(.borderedProminent)
         }

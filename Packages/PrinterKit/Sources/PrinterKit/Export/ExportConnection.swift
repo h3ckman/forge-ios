@@ -129,7 +129,7 @@ public actor ExportConnection: PrinterConnection, FileUploading {
     /// person's, and Forge doesn't delete their files (D-12).
     public func deleteFile(_ path: String) async throws {
         guard written.contains(path) else {
-            throw PrinterError.notAllowed("Forge only removes files it exported in this session.")
+            throw PrinterError.notAllowed("Thingforge only removes files it exported in this session.")
         }
         try FileManager.default.removeItem(at: folder.appendingPathComponent(path))
         written.remove(path)

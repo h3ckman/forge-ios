@@ -52,7 +52,7 @@ struct AITests {
         #expect(neither.provider == nil)
         #expect(neither.forgeModel?.isAvailable == false)
         #expect(neither.forgeModel?.unavailableReason?.isEmpty == false)
-        #expect(neither.local.label.name == "Forge on-device model")
+        #expect(neither.local.label.name == "Thingforge on-device model")
         #expect(neither.local.label.model == LocalModel.forge.name)
         neither.choice = .forgeOnDevice
         #expect(neither.unavailableReason == neither.forgeModel?.unavailableReason)
