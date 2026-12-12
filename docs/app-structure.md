@@ -1,6 +1,14 @@
 # App structure: navigation and top-level screens
 
-_Status: proposed (D-33, D-25, D-29, D-39), 2026-12-10. Screens and flows: [`ios-app.md`](ios-app.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
+_Status: built as described below; the navigation rework is decided and planned (2026-12-12). Screens and flows: [`ios-app.md`](ios-app.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
+
+## Where it's going (navigation rework, decided 2026-12-12)
+Decided with Alex after two rounds of mockups (forge D-33 update and D-12 rev 6, forge [#98](https://github.com/h3ckman/forge/pull/98); plan [`plans/navigation-rework.md`](plans/navigation-rework.md); mockups [`mockups/navigation-rework/`](mockups/navigation-rework/README.md)). This page describes today's app below; the build follows the plan's steps.
+- **Tabs:** Discover · Create · **Library** · Printer · **Search**, five equal tabs in one bar. Search is an ordinary `Tab`, not `Tab(role: .search)` (which iOS draws as a separate circle), with its field at the top and **Browse** before typing: categories, sources, your library, the printer, help.
+- **Library** replaces Projects: a grid with *All · Models · Prints · Captures*, *Continue*, project pages led by **Slice**, and where new projects save in its title menu. Nothing about storage is asked at first launch.
+- **The plate** (today's Workspace) is opened from *New Plate*, *Slice*, and Discover's *Open on the Plate*; closing one with changes asks *Keep this plate?*.
+- **Create** has two goals (Part · Scan) and a typing page ([`create.md`](create.md)).
+- **The current-print bar** shows only while something prints, never on Create's camera page.
 
 ## Principle: use what you want (D-36)
 Every tab works without the others being set up. Discover, Create, and Projects need no printer; slicing with no printer connected uses a printer profile and ends in Save or Share instead of Print; the Printer tab needs no projects folder. First run asks "What would you like to do?" (Find a model · Scan something · Slice a file · Connect a printer · Set up everything) and goes straight there. A tab whose setup is missing shows what it does and one button to set it up, never an error.
