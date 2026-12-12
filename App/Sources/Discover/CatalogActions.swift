@@ -1,22 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CatalogKit
+import CatalogKitApple
 import Foundation
 import ModelViewer
 import ProjectFormat
 import ProjectStore
 
 /// Getting a catalogue model onto the plate or into Projects. Files come straight from the
-/// item's source to the device (never through a Thingforge server, D-24); a downloaded file
-/// in inches is scaled to millimeters on import.
+/// item's source to the device (never through a Thingforge server, D-24), are checked against
+/// the source's checksum when it gives one, and zip archives are unpacked; a downloaded file in
+/// inches is scaled to millimeters on import.
 enum CatalogActions {
     enum ActionError: LocalizedError {
         case nothingToOpen
         case download(String)
+        case checksumMismatch(String)
 
         var errorDescription: String? {
             switch self {
             case .nothingToOpen: String(localized: "This model has no file Thingforge can open. Open its page instead.")
             case .download(let reason): String(localized: "Couldn't download the file: \(reason)")
+            case .checksumMismatch(let name): String(localized: "\(name) didn't arrive as the source published it, so Thingforge didn't keep it. Try again.")
             }
         }
     }
@@ -48,7 +52,23 @@ enum CatalogActions {
         let name = original.lowercased().hasSuffix(".\(file.format)") ? original : "\(file.name).\(file.format)"
         let local = folder.appendingPathComponent(name.replacingOccurrences(of: "/", with: "-"))
         try FileManager.default.moveItem(at: temporary, to: local)
+        if let checksum = file.checksum, try !checksum.matches(fileAt: local) {
+            try? FileManager.default.removeItem(at: folder)
+            throw ActionError.checksumMismatch(file.name)
+        }
         return local
+    }
+
+    /// The files a download gives: itself, or what a zip archive holds (models first, then
+    /// STEP, G-code and guides), unpacked beside it.
+    static func contents(of local: URL, file: CatalogFile) throws -> UnpackedArchive {
+        guard file.isArchive else {
+            let readable = MeshImport.supportedExtensions.contains(local.pathExtension.lowercased())
+            return UnpackedArchive(models: readable ? [local] : [], others: readable ? [] : [local])
+        }
+        let folder = local.deletingLastPathComponent().appendingPathComponent("unpacked", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return try ArchiveImport.unpack(local, into: folder)
     }
 
     /// The file read into plate objects, in millimeters.
@@ -75,9 +95,11 @@ enum CatalogActions {
         let filesFolder = folder.appendingPathComponent(ShareInbox.filesFolder, isDirectory: true)
         try FileManager.default.createDirectory(at: filesFolder, withIntermediateDirectories: true)
         var shared: [ShareRequest.SharedFile] = []
+        var taken = Set<String>()
         for file in files {
-            try FileManager.default.copyItem(at: file.data, to: filesFolder.appendingPathComponent(file.name))
-            shared.append(.init(name: file.name, url: file.source))
+            let name = uniqueName(file.name, taken: &taken)
+            try FileManager.default.copyItem(at: file.data, to: filesFolder.appendingPathComponent(name))
+            shared.append(.init(name: name, url: file.source))
         }
         let request = ShareRequest(files: shared, pageURL: item.pageURL, title: item.title, author: item.creator?.name,
                                    license: item.license.isKnown ? item.license.id : item.license.name,
@@ -86,5 +108,17 @@ enum CatalogActions {
         let result = try await inbox.file(request, from: folder, into: SharedImports.currentLocation)
         NotificationCenter.default.post(name: SharedImports.didFile, object: nil)
         return result
+    }
+
+    /// `name`, or "name 2", "name 3"… when two files (say, from two archives) share it.
+    static func uniqueName(_ name: String, taken: inout Set<String>) -> String {
+        let stem = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
+        var candidate = name, n = 2
+        while taken.contains(candidate.lowercased()) {
+            candidate = ext.isEmpty ? "\(stem) \(n)" : "\(stem) \(n).\(ext)"
+            n += 1
+        }
+        taken.insert(candidate.lowercased())
+        return candidate
     }
 }

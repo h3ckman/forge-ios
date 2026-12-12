@@ -4,7 +4,7 @@ import ForgeUI
 import SwiftUI
 
 /// Discover's home (forge D-33, `docs/discover.md`): the first thing people see. A story card,
-/// then rows (Featured, Simple shapes, Recent projects, Saved, later each connected site), each
+/// then rows (Featured, Thingforge Originals, Recent projects, Saved, later each connected site), each
 /// with See all, then categories across sources. Works with no printer and no projects (D-36);
 /// with a printer, every card says whether it fits.
 struct DiscoverView: View {
@@ -21,9 +21,9 @@ struct DiscoverView: View {
                 case .loaded(let home):
                     if !home.stories.isEmpty { stories(home.stories) }
                     if let featured = home.sections.first(where: { $0.source == .featured }) { row(featured) }
-                    if let shapes = home.sections.first(where: { $0.source == .originals }) {
-                        row(shapes, title: String(localized: "Simple shapes"),
-                            subtitle: String(localized: "Thingforge Originals: sized on your device, no download"))
+                    if let originals = home.sections.first(where: { $0.source == .originals }) {
+                        row(originals, title: String(localized: "Thingforge Originals"),
+                            subtitle: String(localized: "Our own models, made to print well"))
                     }
                     recentRow
                     savedRow

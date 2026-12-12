@@ -45,9 +45,10 @@ public struct MyMiniFactoryProvider: SiteCatalogProvider {
         self.now = now
     }
 
-    public var source: CatalogSource {
-        CatalogSource(id: Self.id, name: "MyMiniFactory", kind: .site, homepage: URL(string: "https://www.myminifactory.com"))
-    }
+    /// The site as people see it, whether or not it's set up on this device.
+    public static let source = CatalogSource(id: id, name: "MyMiniFactory", kind: .site, homepage: URL(string: "https://www.myminifactory.com"))
+
+    public var source: CatalogSource { Self.source }
 
     public var capabilities: CatalogCapabilities { [.search, .home, .paging, .network, .download, .needsSignIn] }
 
@@ -183,6 +184,8 @@ enum MMF {
         var url: String?
         var name: String
         var description: String?
+        var printing_details: String?
+        var featured: Bool?
         var likes: Int?
         var views: Int?
         var published_at: String?
@@ -203,6 +206,7 @@ enum MMF {
             var flags: Set<CatalogItem.Flag> = []
             if let value = price?.amount, value > 0 { flags.insert(.paid) }
             if remix == true { flags.insert(.remix) }
+            if featured == true { flags.insert(.staffPick) }
             let tagNames = (tags ?? []).map(\.name)
             if SiteRequest.isPresupported(title: name, tags: tagNames) { flags.insert(.presupported) }
             let allowed = Dictionary((licenses ?? []).map { ($0.type, $0.value) }, uniquingKeysWith: { a, _ in a })
@@ -225,17 +229,27 @@ enum MMF {
             let downloads: [CatalogFile] = (files?.items ?? []).compactMap { file in
                 guard SiteRequest.printable.contains(SiteRequest.fileExtension(file.filename)) else { return nil }
                 guard let url = SiteRequest.url(file.download_url) else { return nil }
-                return CatalogFile(name: file.filename, url: url, format: SiteRequest.fileExtension(file.filename), bytes: file.size)
+                return CatalogFile(name: file.filename, url: url, format: SiteRequest.fileExtension(file.filename), bytes: file.size,
+                                   thumbnail: SiteRequest.url(file.thumbnail_url))
             }
             return CatalogItem(
                 id: .init(source: MyMiniFactoryProvider.id, key: id.value), title: name,
-                summary: description.map(Self.plain), creator: designer?.creator, license: licence,
+                summary: description.map(Self.plain),
+                instructions: printing_details.flatMap(Self.lines), creator: designer?.creator, license: licence,
                 images: pictures, files: downloads, pageURL: SiteRequest.url(url), dimensions: SiteRequest.dimensions(dimensions),
                 tags: (tags ?? []).map(\.name).filter { !$0.isEmpty },
                 categories: SiteCategories.ids(for: (categories?.items ?? []).map(\.name)),
                 published: SiteRequest.date(published_at), metrics: CatalogMetrics(likes: likes, makes: prints?.count, views: views),
                 flags: flags
             )
+        }
+
+        /// Plain text that keeps its line breaks, as step-by-step instructions need; nil when empty.
+        static func lines(_ text: String) -> String? {
+            let lines = text.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n", omittingEmptySubsequences: false)
+                .map { plain(String($0)) }
+            let joined = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            return joined.isEmpty ? nil : joined
         }
 
         /// MyMiniFactory's descriptions may be HTML; cards want text.
@@ -274,6 +288,7 @@ enum MMF {
     struct File: Decodable {
         var filename: String
         var download_url: String?
+        var thumbnail_url: String?
         var size: Int?
     }
 
