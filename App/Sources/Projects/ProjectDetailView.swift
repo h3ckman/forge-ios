@@ -178,17 +178,21 @@ private struct PrintRecordRow: View {
     let store: ProjectsStore
     let printAgain: () -> Void
     @State private var metadata: GCodeDocument.Metadata?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Tokens.Spacing.m) {
-                text
-                Spacer(minLength: 0)
-                button
-            }
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                text
-                button
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                    text
+                    button
+                }
+            } else {
+                HStack(spacing: Tokens.Spacing.m) {
+                    text
+                    Spacer(minLength: 0)
+                    button
+                }
             }
         }
         .task(id: file.url) { metadata = await store.metadata(for: file) }
@@ -206,7 +210,6 @@ private struct PrintRecordRow: View {
         Button("Print Again", systemImage: "arrow.clockwise", action: printAgain)
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .fixedSize()
     }
 
     private var headline: String {

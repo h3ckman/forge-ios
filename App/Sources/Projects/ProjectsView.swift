@@ -29,6 +29,7 @@ struct ProjectsView: View {
     var body: some View {
         content
             .navigationTitle("Library")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarTitleMenu {
                 LibraryTitleMenu(store: store) { picking = .folder }
             }
@@ -143,7 +144,7 @@ struct ProjectsView: View {
                 store: store, layout: layout, scope: $scope, folderFilter: $folderFilter,
                 searchEverywhere: { router.searchQuery = query }
             )
-            .searchable(text: $query, prompt: "Search your library")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your library")
             .refreshable { await store.refresh(force: true) }
         }
     }
