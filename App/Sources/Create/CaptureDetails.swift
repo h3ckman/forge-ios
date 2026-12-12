@@ -73,6 +73,8 @@ struct CaptureDetails<Leading: View, Trailing: View>: View {
             }
             .navigationTitle(PanelTitle.text(for: session.description))
             .navigationBarTitleDisplayMode(.inline)
+            // The camera page hides its own navigation bar; the inspector column inherits that.
+            .toolbar(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: onDone)

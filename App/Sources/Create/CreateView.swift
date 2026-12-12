@@ -177,7 +177,11 @@ struct CreateView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { switchTo(.camera) } label: {
-                    Label("Camera", systemImage: "camera").labelStyle(.titleAndIcon)
+                    // Named as well as drawn: a toolbar shows a Label as its icon alone.
+                    HStack(spacing: 6) {
+                        Image(systemName: "camera")
+                        Text("Camera")
+                    }
                 }
                 .accessibilityHint("Switches to the camera, keeping what you typed")
             }

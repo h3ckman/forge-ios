@@ -8,7 +8,7 @@ import SwiftUI
 // under the camera, like the Camera app's modes, and Off · Help · Lead per capture, capped
 // by the AI tier the device has.
 
-extension CaptureGoal: Identifiable {
+extension CaptureGoal: @retroactive Identifiable {
     public var id: String { rawValue }
 
     var title: String {
