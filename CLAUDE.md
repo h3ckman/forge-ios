@@ -1,6 +1,6 @@
 # CLAUDE.md — forge-ios
 
-Instructions for Claude Code in the iPhone and iPad app repo. The plan for every Forge repo lives in `../forge/docs/`; this file covers what's specific to the app.
+Instructions for Claude Code in the iPhone and iPad app repo. The plan for every Thingforge repo lives in `../forge/docs/`; this file covers what's specific to the app.
 
 ## Start of every session
 - Start here and add the platform repo: `claude --add-dir ../forge` (and `../SlicerKit` for slicing work), with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their `CLAUDE.md` files load.
