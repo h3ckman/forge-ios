@@ -181,12 +181,19 @@ private struct DoctorPreview: View {
 }
 
 /// `-doctor.previewKlippyMB 80` at launch shows the doctor's preview printer with a
-/// `klippy.log` that long, to try the log viewer on a real printer's log size.
+/// `klippy.log` that long, to try the log viewer on a real printer's log size. Only the
+/// launch argument counts, not a saved default: one left behind on a simulator would
+/// replace the selected printer on every launch and in every test that shows `RootView`.
 @MainActor enum DoctorPreviewLaunch {
     static func apply(to store: PrinterStore) {
-        let megabytes = UserDefaults.standard.integer(forKey: "doctor.previewKlippyMB")
+        let megabytes = megabytes(in: ProcessInfo.processInfo.arguments)
         guard megabytes > 0 else { return }
         store.attach(PreviewDoctorPrinter(klippyBytes: megabytes * 1_000_000), address: "printer.local")
+    }
+
+    static func megabytes(in arguments: [String]) -> Int {
+        guard let flag = arguments.firstIndex(of: "-doctor.previewKlippyMB"), flag + 1 < arguments.endIndex else { return 0 }
+        return Int(arguments[flag + 1]) ?? 0
     }
 }
 
