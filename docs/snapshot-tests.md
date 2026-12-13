@@ -37,4 +37,4 @@ Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simula
 | First frame ([#200](https://github.com/h3ckman/forge-ios/pull/200)) | 223 | 210 | 176 s |
 | The size policy at 2× | 236 | 148 | about 81 s |
 
-A snapshot now costs about a third of a second: a screen at its three default layouts adds about a second.
+A snapshot now costs about 0.4 s, so a screen at its three default layouts adds about a second. The plan runs serially. Parallel testing was measured and is slower: xcodebuild runs Swift Testing's suites concurrently in one simulator clone rather than spreading them across clones, and suites that share app state fail ([`plans/done/fast-snapshots.md`](plans/done/fast-snapshots.md), step 3).
