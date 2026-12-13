@@ -79,11 +79,14 @@ public struct CameraReading: Sendable, Equatable {
     /// Meters to what's in the middle of the view (engines with depth).
     public var centerDistance: Float?
     public var tracking: CaptureConditions.Tracking
+    public var pressure: CameraPressure
 
-    public init(light: LightLevel? = nil, centerDistance: Float? = nil, tracking: CaptureConditions.Tracking = .unavailable) {
+    public init(light: LightLevel? = nil, centerDistance: Float? = nil, tracking: CaptureConditions.Tracking = .unavailable,
+                pressure: CameraPressure = .nominal) {
         self.light = light
         self.centerDistance = centerDistance
         self.tracking = tracking
+        self.pressure = pressure
     }
 }
 
@@ -95,11 +98,15 @@ public struct EnginePhoto: Sendable {
     public var cameraTransform: simd_float4x4?
     /// The world point in the middle of the view, from depth, when there is depth there.
     public var centerPoint: SIMD3<Float>?
+    /// Depth to keep beside the photo (ARKit's stills). AVFoundation's photos carry theirs
+    /// inside `data` instead (`PhotoDepth.embeddedDepthSize(in:)`).
+    public var depth: PhotoDepth?
 
-    public init(data: Data, cameraTransform: simd_float4x4? = nil, centerPoint: SIMD3<Float>? = nil) {
+    public init(data: Data, cameraTransform: simd_float4x4? = nil, centerPoint: SIMD3<Float>? = nil, depth: PhotoDepth? = nil) {
         self.data = data
         self.cameraTransform = cameraTransform
         self.centerPoint = centerPoint
+        self.depth = depth
     }
 }
 
@@ -126,11 +133,25 @@ public protocol CameraEngine: AnyObject {
     func depthPoint(at viewPoint: CGPoint) -> DepthPoint?
     func addMarker(at point: DepthPoint)
     func clearMarkers()
+    /// Focuses (and, where the engine can, exposes) on what's under `viewPoint`, in the
+    /// preview view's coordinates; `lock` holds focus and exposure there for a series of photos.
+    /// Returns whether the engine did, so the page shows the focus square only then.
+    func focus(at viewPoint: CGPoint, lock: Bool) -> Bool
+    /// Lets focus and exposure follow the scene again after a lock.
+    func unlockFocus()
+    /// Lens, macro and focus-lock state, for engines with a choice of lens (AVFoundation).
+    var photoControls: PhotoControls? { get }
 
     #if os(iOS)
     /// The view that shows this engine's camera; `LiveCamera` puts it in the preview.
     func makePreviewView() -> UIView
     #endif
+}
+
+extension CameraEngine {
+    public func focus(at viewPoint: CGPoint, lock: Bool) -> Bool { false }
+    public func unlockFocus() {}
+    public var photoControls: PhotoControls? { nil }
 }
 
 public enum CameraEngineError: Error, Sendable {

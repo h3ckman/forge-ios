@@ -1,11 +1,11 @@
 # Create: two goals, typed or seen through the camera
 
-_Status: two goals, the camera page first ([forge-ios#175](https://github.com/h3ckman/forge-ios/issues/175)), and the typing page built (forge D-45 update, [forge-ios#144](https://github.com/h3ckman/forge-ios/issues/144)), 2026-12-12; first version [forge-ios#17](https://github.com/h3ckman/forge-ios/issues/17), 2026-12-10. Shared plan in `forge`: `docs/decisions/D-45-create-camera-first-fused-capture.md`, `docs/scanning.md`, `docs/design-pipeline.md`. UX review: forge `docs/research/ux-landscape.md`, "Create: camera first". Build plan: [`plans/navigation-build.md`](plans/navigation-build.md) (session C); reasons: [`plans/navigation-rework.md`](plans/navigation-rework.md) §5 and §8; mockups: [`mockups/navigation-rework/`](mockups/navigation-rework/README.md), round 3 Flows 4 and 5._
+_Status: two goals, the camera page first ([forge-ios#175](https://github.com/h3ckman/forge-ios/issues/175)), and the typing page built (forge D-45 update, [forge-ios#144](https://github.com/h3ckman/forge-ios/issues/144)), 2026-12-12; Scan's photo mode and depth with photos ([forge-ios#184](https://github.com/h3ckman/forge-ios/issues/184)), 2026-12-13; first version [forge-ios#17](https://github.com/h3ckman/forge-ios/issues/17), 2026-12-10. Shared plan in `forge`: `docs/decisions/D-45-create-camera-first-fused-capture.md`, `docs/scanning.md`, `docs/design-pipeline.md`. UX review: forge `docs/research/ux-landscape.md`, "Create: camera first". Build plan: [`plans/navigation-build.md`](plans/navigation-build.md) (session C); reasons: [`plans/navigation-rework.md`](plans/navigation-rework.md) §5 and §8; mockups: [`mockups/navigation-rework/`](mockups/navigation-rework/README.md), round 3 Flows 4 and 5._
 
 Create makes a part to fit, or a copy of an object's shape. A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or AI's suggestions, in any combination, and every dimension shows where its number came from. It has two pages that share one capture: **the typing page**, with no camera, and **the camera page**.
 
 ## Still to come
-- **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): a light mesh, an outline and 3D box with a live LiDAR size, depth kept in Scan's photos, macro and lens switching, Camera Control, tap to focus. They need device checks.
+- **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): a light mesh, an outline and 3D box with a live LiDAR size, Camera Control, tap to focus in Part. They need device checks. Depth kept with photos, Scan's lenses and macro, and the warm-phone state are built in CaptureKit (*Scan's photo mode* below); their place on the page waits for the Create rework, then device checks D1, D6 and D7.
 - **A review before building a model:** point cloud or photo positions, coverage, size, then *Make a Model*, *Another Pass* or *Add Photos* (also E).
 - **Make It for a part:** building the part from a template and its dimensions (DesignKit, D-09). Until then the typing page's Make It builds only a scanned model, and says so.
 
@@ -78,7 +78,7 @@ _Built for [forge-ios#148](https://github.com/h3ckman/forge-ios/issues/148) (E0 
 | `scan` | `PhotoCamera` | `PhotoCamera` |
 | `walkAround` | Object Capture: the live camera stops while the walk-around flow runs it | `PhotoCamera` (photos by hand) |
 
-`LiveCamera(goal:)` or `setGoal(_:)` chooses; a switch stops the running engine and waits until it lets go of the camera before the next starts (starts, stops and switches run one after another), and coverage and the photo count carry over. The preview swaps its view with the engine. `currentEngine` gives the engine itself for what only it does (ARKit's frames, later AVFoundation's lenses). The API the Create screen uses is unchanged.
+`LiveCamera(goal:)` or `setGoal(_:)` chooses; a switch stops the running engine and waits until it lets go of the camera before the next starts (starts, stops and switches run one after another), and coverage and the photo count carry over. The preview swaps its view with the engine. `currentEngine` gives the engine itself for what only it does (ARKit's frames); `photoControls` the lens choice (Scan's photo mode, below). The API the Create screen uses is unchanged.
 
 **Without a camera:** `FakeCameraEngine` plays `CameraFrame`s (image, depth with confidence, intrinsics, pose, time) and measures with the same unprojection as ARKit (`Measuring.unproject`). `SyntheticFrames.orbit()` makes them in code: an 84 × 78 × 45 mm box on a checked table, the camera circling it. Tests and previews use `LiveCamera(engine: FakeCameraEngine())`; the Simulator has no camera.
 
@@ -91,6 +91,31 @@ _Built for [forge-ios#148](https://github.com/h3ckman/forge-ios/issues/148) (E0 
 4. The recording lands in *Files › On My iPhone › Thingforge › Frame Recordings › <date and time>*. Hand it over with **Share** (AirDrop the folder), or in Files long-press the folder › *Compress* and AirDrop the zip, or copy it from Finder with the phone connected (*Files* tab › Thingforge). Note each part's caliper sizes alongside.
 
 Recordings go in the repo like the round-2 photos, metadata already stripped; until there are some, the fake engine runs on synthetic frames.
+
+## Scan's photo mode, depth with photos, and the warm phone
+_Engine and capture layers built for [forge-ios#184](https://github.com/h3ckman/forge-ios/issues/184) (session E-Photo of [`plans/create-camera.md`](plans/create-camera.md): E3, E4, E8's pressure and low light), 2026-12-12. **Not on the camera page yet:** the lens row, the Macro badge, the focus square, the hint's words, and saving the depth files wait until session create-restore's rework of Create lands (and the page calls `setGoal`, without which Scan still runs ARKit on LiDAR phones). Until then CaptureKit has the state and the files, and nothing shows them._
+
+**Lenses (`PhotoCamera`, AVFoundation, goal Scan):** the choice *Macro · 1× · 2× · 5×*, as the phone has them (`PhotoLensHardware.lenses` from `virtualDeviceSwitchOverVideoZoomFactors`: the telephoto shows its own factor, 3× or 5×; Macro only with an ultra-wide; one camera, no row). The state is `PhotoControls` (`camera.photoControls`), which Camera Control's lens picker (E5) shares. Each lens is a setup (`PhotoLensHardware.setup(for:)`):
+
+| Lens | LiDAR phone | Other phones |
+|---|---|---|
+| 1× | `builtInLiDARDepthCamera`, depth in every photo; closer than the wide lens focuses, it hands over to the virtual camera for macro and comes back once that's been on the wide lens 1.5 s (`AutoMacro`) | the virtual camera, switching by itself (macro close up) |
+| Macro, 2×, 5× | the virtual triple camera, `primaryConstituentDeviceSwitchingBehavior = .auto`, no depth | the same |
+
+`isMacroActive` (for the *Macro* badge) is set while the ultra-wide is the active lens. `LiveCamera.focus(at:lock:)` focuses and exposes on a point of the preview and returns whether the engine could (for the square); `lock` holds both for a series ("AE/AF Lock"), and `unlockFocus()` lets them follow again. `CameraPreview` reports long presses as well as taps. Part's focus is E-AR's (E6).
+
+**Depth kept with photos** ([`spec/capture.schema.json`](../spec/capture.schema.json) › `photos[].depth`):
+- **Scan:** the LiDAR camera's HEICs carry their depth map inside (auxiliary depth data, as Object Capture's images do), so `PhotogrammetrySession` gets real scale from photos by hand. The capture records `"depth": {"embedded": true}` only when the file really carries it (`PhotoDepth.embeddedDepthSize(in:)`).
+- **Part:** ARKit's still (`EnginePhoto.depth`, from `LiveCamera.takePhotoWithDepth()`; `PhotoDepth.write(forPhoto:in:)` writes the files) (`captureHighResolutionFrame`, at `recommendedVideoFormatForHighResolutionFrameCapturing`) keeps its scene depth as `depth/photo-NNN.png` (16-bit grayscale, millimeters, 0 = none, sensor orientation) and `depth/photo-NNN.json` (intrinsics for the camera image, pose, the photo's EXIF orientation, and `sameFrame`: false when the still came without depth and the latest regular frame's was kept; device check D1). Example: [`spec/examples/photo-depth-intrinsics.json`](../spec/examples/photo-depth-intrinsics.json).
+- The files sit in `depth/`, not beside the photo in `photos/` as the plan first said: `PhotogrammetrySession` reads `photos/` whole as images, and a mixed build links its files one by one.
+- `ScanReading` can use the depth later.
+
+**Pressure and low light (E8):** `PhotoCamera` watches `AVCaptureDevice.systemPressureState` (with iOS 27's battery stress); `ARCamera` reads `ProcessInfo.thermalState`. Both reach `CaptureConditions.pressure` (`CameraPressure`); from *serious* up its `hint` is `.phoneWarm` ("Phone is warm: depth may be less accurate", to go before the other hints) or `.batteryStrained` when the battery alone is the cause. E-AR turns the mesh off first on `conditions.pressure.isElevated`. Every connection that supports it gets iOS 27's low-light video noise reduction (`automaticallyEnablesLowLightVideoNoiseReduction`).
+
+**Device checks (Alex), once the page shows it all:**
+- **D1:** in Part, take a photo and open the saved capture: `depth/photo-001.json`'s `sameFrame` says whether the high-resolution still carried depth.
+- **D6:** switch Part ↔ Scan a few times. Watch how long the camera takes and whether it flashes; also switch Scan 1× ↔ 2× on a LiDAR phone, which changes device.
+- **D7:** in Scan at 1×, move from 40 cm to 8 cm from a small part. The *Macro* badge should come on (the phone hands over), go off when you move back, and the next photo at 30 cm should carry depth (`"embedded": true`). Then make a model from 20+ such photos and compare its size with the calipers.
 
 ## Measuring
 Like Apple's Measure: *Measure* in Part's capture bar shows a reticle in the middle and the shutter turns into **+**; tapping the view also places a point. Two points make a length. Each point is the LiDAR depth under it unprojected with the camera's intrinsics (`Measuring.unproject`), so the number comes from depth, not from plane estimates. Without LiDAR, Measure opens the typed entry and says why: Forge doesn't offer a number it can't stand behind.

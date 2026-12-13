@@ -1,0 +1,20 @@
+{
+  "cameraTransform" : [
+    0.9211, 0, -0.3894, 0,
+    0, 1, 0, 0,
+    0.3894, 0, 0.9211, 0,
+    0.1363, 0.05, 0.3224, 1
+  ],
+  "cx" : 958.4,
+  "cy" : 721.9,
+  "depthHeight" : 192,
+  "depthUnit" : "mm",
+  "depthWidth" : 256,
+  "format" : 1,
+  "fx" : 1342.7,
+  "fy" : 1342.7,
+  "imageHeight" : 1440,
+  "imageWidth" : 1920,
+  "photoOrientation" : 6,
+  "sameFrame" : true
+}

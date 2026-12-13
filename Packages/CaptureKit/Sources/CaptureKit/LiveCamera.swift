@@ -125,6 +125,7 @@ public final class LiveCamera {
         conditions.light = reading.light
         conditions.centerDistance = reading.centerDistance
         conditions.tracking = reading.tracking
+        conditions.pressure = reading.pressure
     }
 
     /// Runs `work` after everything queued before it.
@@ -237,11 +238,34 @@ public final class LiveCamera {
         current.clearMarkers()
     }
 
+    // MARK: Focus and lenses
+
+    /// Focuses (and exposes, where the engine can) on what's under `viewPoint`; `lock` holds
+    /// both for a series. `false` when the running engine can't.
+    @discardableResult
+    public func focus(at viewPoint: CGPoint, lock: Bool = false) -> Bool {
+        isRunning && current.focus(at: viewPoint, lock: lock)
+    }
+
+    public func unlockFocus() {
+        current.unlockFocus()
+    }
+
+    /// The running engine's lens choice, macro and focus lock (Scan's photos); `nil` for
+    /// engines without one.
+    public var photoControls: PhotoControls? { current.photoControls }
+
     // MARK: Photos
 
     /// Takes a photo and returns it as HEIC data. Where the engine tracks the camera it also
     /// records the direction it was taken from, for the coverage indicator.
     public func takePhoto() async throws -> Data {
+        try await takePhotoWithDepth().data
+    }
+
+    /// Takes a photo, with the depth to keep beside it where the engine gives one (ARKit's
+    /// stills); AVFoundation's photos carry theirs inside the HEIC.
+    public func takePhotoWithDepth() async throws -> EnginePhoto {
         guard isRunning else { throw PhotoError.notRunning }
         let photo = try await current.takePhoto()
         if let transform = photo.cameraTransform {
@@ -252,7 +276,7 @@ public final class LiveCamera {
             conditions.coverage.add(cameraPosition: SIMD3(position.x, position.y, position.z))
         }
         conditions.photoCount += 1
-        return photo.data
+        return photo
     }
 
     private static func pointAhead(of transform: simd_float4x4, meters: Float) -> SIMD3<Float> {

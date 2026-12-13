@@ -36,8 +36,16 @@
   "objectCaptureImages" : "images",
   "photos" : [
     {
+      "depth" : {
+        "file" : "depth/photo-001.png",
+        "intrinsics" : "depth/photo-001.json"
+      },
       "file" : "photos/photo-001.heic",
       "taken" : "2026-12-10T15:32:40Z"
+    },
+    {
+      "file" : "photos/photo-002.heic",
+      "taken" : "2026-12-10T15:32:52Z"
     }
   ]
 }
