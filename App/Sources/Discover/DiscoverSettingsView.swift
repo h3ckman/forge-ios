@@ -3,6 +3,7 @@ import AuthenticationServices
 import CatalogKit
 import OSLog
 import SwiftUI
+import TipKit
 
 /// Settings › Discover: other sites to sign in to, and what the person hid (forge D-59,
 /// `docs/content-policy.md`).
@@ -33,6 +34,8 @@ struct DiscoverSourcesView: View {
     @State private var signedIn: Set<CatalogSourceID> = []
     @State private var working: CatalogSourceID?
     @State private var problem: String?
+    @State private var cardClosed = false
+    private let signInTip = SiteSignInTip()
 
     var body: some View {
         Form {
@@ -64,6 +67,15 @@ struct DiscoverSourcesView: View {
                     Text("You sign in on the site's own page; Thingforge never sees your password. Searches and downloads go straight from this device to the site, and your sign-in stays on this device.")
                 }
             }
+            if cardClosed && sites.on.isEmpty && !sites.sites.isEmpty {
+                Section {
+                    Button("Show the Sign-In Card Again") {
+                        Task { await signInTip.resetEligibility() }
+                    }
+                } footer: {
+                    Text("Discover and Search show it near the top until you sign in or close it.")
+                }
+            }
             Section {
                 ForEach(DiscoverSites.linkOut, id: \.name) { site in
                     Button { openURL(site.url) } label: {
@@ -79,6 +91,11 @@ struct DiscoverSourcesView: View {
         .navigationTitle("Sources")
         .navigationBarTitleDisplayMode(.inline)
         .task { await refresh() }
+        .task {
+            for await status in signInTip.statusUpdates {
+                if case .invalidated(.tipClosed) = status { cardClosed = true } else { cardClosed = false }
+            }
+        }
         .alert("Couldn't sign in", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(problem ?? "") }
