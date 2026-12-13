@@ -116,7 +116,7 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 |---|---|---|---|
 | 1 | Session C (Create) lands; E0 runs alongside | see `navigation-build.md` | in progress |
 | 2 | E0: the engine split, the fake engine, and a debug recorder Alex runs on his iPhone (built as planned; `docs/create.md` › *Camera engines and recorded frames*) | [#148](https://github.com/h3ckman/forge-ios/issues/148) | built, in review |
-| 3 | E-AR, E-Photo, E-Control, E-Review in parallel | to open | after 2 |
+| 3 | E-AR, E-Photo, E-Control, E-Review in parallel. E-Review: the review's logic (`ScanReview`) built; the screens wait for Create's restore to land, then get wired in | [#181](https://github.com/h3ckman/forge-ios/issues/181) (E-AR), [#183](https://github.com/h3ckman/forge-ios/issues/183) (E-Review) | E-Review logic in review |
 | 4 | Device checks D2, D4–D7; tune; update `create.md` and D-45 | to open | after 3 |
 
 ## How we'll know it's done
