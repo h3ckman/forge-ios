@@ -556,7 +556,7 @@ struct CreateView: View {
     private func save() {
         guard !session.isEmpty, !isSaving else { return }
         isSaving = true
-        let location = ProjectLocationBookmark().resolve().map(ProjectLocation.chosenFolder) ?? .onThisDevice
+        let location = ProjectsStore.shared.saveLocation
         Task {
             defer { isSaving = false }
             do {
