@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import ForgeUI
 import ProjectFormat
 import SwiftUI
@@ -34,9 +35,14 @@ struct CreatePreviewHost: View {
     let showsDetails: Bool?
     let fullScreen: Bool
     let measuring: Bool
+    let photoControls: PhotoControls?
+    let focusMark: FocusMark?
 
     init(session: CaptureSession = .sample(), page: CreatePage = .camera, goal: CaptureGoal? = nil,
-         showsDetails: Bool? = nil, fullScreen: Bool = false, measuring: Bool = false) {
+         showsDetails: Bool? = nil, fullScreen: Bool = false, measuring: Bool = false,
+         photoControls: PhotoControls? = nil, focusMark: FocusMark? = nil) {
+        self.photoControls = photoControls
+        self.focusMark = focusMark
         if let goal { session.goal = goal }
         self.session = session
         self.page = page
@@ -48,7 +54,7 @@ struct CreatePreviewHost: View {
     var body: some View {
         NavigationStack {
             CreateView(session: session, page: page, drawsCamera: false, showsDetails: showsDetails,
-                       fullScreen: fullScreen, measuring: measuring)
+                       fullScreen: fullScreen, measuring: measuring, photoControls: photoControls, focusMark: focusMark)
                 .navigationTitle("Create")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -79,6 +85,12 @@ struct CreatePreviewHost: View {
 
 #Preview("Camera · Scan") {
     CreatePreviewHost(goal: .scan)
+}
+
+#Preview("Camera · Scan, macro and a focus lock") {
+    CreatePreviewHost(goal: .scan,
+                      photoControls: PhotoControls(lenses: PhotoLensHardware.proWithLiDAR.lenses, isMacroActive: true),
+                      focusMark: FocusMark(point: CGPoint(x: 200, y: 330), locked: true))
 }
 
 #Preview("Camera · panel") {

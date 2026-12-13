@@ -1,6 +1,6 @@
 # Plan: Create's camera and depth ([h3ckman/forge-ios#142](https://github.com/h3ckman/forge-ios/issues/142))
 
-**Status:** In progress: E0 (the engine split) built ([#148](https://github.com/h3ckman/forge-ios/issues/148)); E-Photo (E3, E4, E8's pressure and low light) built in CaptureKit, its camera-page UI waiting for create-restore's Create rework ([#184](https://github.com/h3ckman/forge-ios/issues/184)); E-AR, E-Control and E-Review under way · **Updated:** 2026-12-12
+**Status:** In progress: E0 (the engine split) built ([#148](https://github.com/h3ckman/forge-ios/issues/148)); E-Photo (E3, E4, E8's pressure and low light, and the goal switching the engine) built ([#184](https://github.com/h3ckman/forge-ios/issues/184)); Measure in Scan waits for Alex's choice; E-AR, E-Control and E-Review under way · **Updated:** 2026-12-12
 
 **Goal:** Create's camera shows what it sees in depth and uses the iPhone's camera fully. A light mesh over what's been seen, the object in focus outlined with a 3D box and a live size, depth kept with every photo, macro and lens switching for small parts, Camera Control, tap to focus, and a review before building a model. Every number keeps its source and tolerance (D-45's fused dimensions), and nothing leaves the device (D-24).
 
@@ -117,7 +117,7 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 |---|---|---|---|
 | 1 | Session C (Create) lands; E0 runs alongside | see `navigation-build.md` | in progress |
 | 2 | E0: the engine split, the fake engine, and a debug recorder Alex runs on his iPhone (built as planned; `docs/create.md` › *Camera engines and recorded frames*) | [#148](https://github.com/h3ckman/forge-ios/issues/148) | built, in review |
-| 3 | E-AR, E-Photo, E-Control, E-Review in parallel | E-AR [#181](https://github.com/h3ckman/forge-ios/issues/181), E-Photo [#184](https://github.com/h3ckman/forge-ios/issues/184) (CaptureKit in review; page UI after the Create rework), E-Control [#182](https://github.com/h3ckman/forge-ios/issues/182), E-Review [#183](https://github.com/h3ckman/forge-ios/issues/183) | in progress |
+| 3 | E-AR, E-Photo, E-Control, E-Review in parallel | E-AR [#181](https://github.com/h3ckman/forge-ios/issues/181), E-Photo [#184](https://github.com/h3ckman/forge-ios/issues/184) (built, in review), E-Control [#182](https://github.com/h3ckman/forge-ios/issues/182), E-Review [#183](https://github.com/h3ckman/forge-ios/issues/183) | in progress |
 | 4 | Device checks D2, D4–D7; tune; update `create.md` and D-45 | to open | after 3 |
 
 ## How we'll know it's done
