@@ -76,6 +76,8 @@ struct SearchSnapshotTests {
         let view = NavigationStack {
             SearchView(model: model, router: AppRouter(), browseState: state).navigationTitle("Search")
         }
+        // On a fresh device TipKit fades the card in on its first showing; let that pass.
+        _ = try await WorkspaceSnapshotTests.render(view.environment(\.appGuides, Self.guides()), size: c.size, regular: c.regular)
         try await snapshot(view, c, "browse-bare")
     }
 
