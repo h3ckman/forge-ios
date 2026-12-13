@@ -183,11 +183,13 @@ public struct GuideEntry: Decodable, Hashable, Sendable, Identifiable {
     public var finishEarly: GuideText?
     /// A walkthrough's line above the summary at the end.
     public var outro: GuideText?
+    /// A walkthrough's line under the summary at the end, such as where new projects save.
+    public var footer: GuideText?
 
     public init(id: String, kind: Kind, title: GuideText, message: GuideText? = nil, symbol: String? = nil,
                 when: GuideRule? = nil, maxDisplayCount: Int? = nil, actions: [GuideAction] = [],
                 help: String? = nil, steps: [WalkthroughStep] = [], finishEarly: GuideText? = nil,
-                outro: GuideText? = nil) {
+                outro: GuideText? = nil, footer: GuideText? = nil) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -200,10 +202,11 @@ public struct GuideEntry: Decodable, Hashable, Sendable, Identifiable {
         self.steps = steps
         self.finishEarly = finishEarly
         self.outro = outro
+        self.footer = footer
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, title, message, symbol, when, maxDisplayCount, actions, help, steps, finishEarly, outro
+        case id, kind, title, message, symbol, when, maxDisplayCount, actions, help, steps, finishEarly, outro, footer
     }
 
     public init(from decoder: any Decoder) throws {
@@ -218,12 +221,13 @@ public struct GuideEntry: Decodable, Hashable, Sendable, Identifiable {
                   help: try c.decodeIfPresent(String.self, forKey: .help),
                   steps: try c.decodeIfPresent([WalkthroughStep].self, forKey: .steps) ?? [],
                   finishEarly: try c.decodeIfPresent(GuideText.self, forKey: .finishEarly),
-                  outro: try c.decodeIfPresent(GuideText.self, forKey: .outro))
+                  outro: try c.decodeIfPresent(GuideText.self, forKey: .outro),
+                  footer: try c.decodeIfPresent(GuideText.self, forKey: .footer))
     }
 
     /// Every piece of text it shows, for the String Catalog check.
     public var texts: [GuideText] {
-        var texts = [title] + [message, finishEarly, outro].compactMap { $0 } + actions.map(\.title)
+        var texts = [title] + [message, finishEarly, outro, footer].compactMap { $0 } + actions.map(\.title)
         for step in steps {
             texts += [step.title, step.message] + [step.badge, step.next, step.footer].compactMap { $0 }
             for choice in step.choices { texts += [choice.title] + [choice.message].compactMap { $0 } }
