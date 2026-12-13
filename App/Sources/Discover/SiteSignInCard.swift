@@ -11,8 +11,14 @@ struct SiteSignInTip: Tip {
     /// `GuideTip`'s parameter.
     static let invites = Tips.Parameter<Bool>(SiteSignInTip.self, "invites", false)
 
+    /// The sites offered, named in the message.
+    var sites: [String] = []
+
     var id: String { "discover.siteSignIn" }
-    var title: Text { Text("Sign in to other sites") }
+    var title: Text { Text("Sign in to more sites") }
+    var message: Text? { Text("Browse and search \(sites.formatted(.list(type: .and))) here too.") }
+    var image: Image? { Image(systemName: "person.crop.circle.badge.plus") }
+    var actions: [Action] { [Action(id: "signIn", title: String(localized: "Sign In"))] }
 
     var rules: [Rule] {
         [Tips.Rule(Self.invites) { invites in
@@ -27,7 +33,8 @@ struct SiteSignInTip: Tip {
     }
 }
 
-/// The sign-in card near the top of Discover and of Search's Browse page. *Sign In* opens
+/// The sign-in card near the top of Discover, drawn by TipKit's `TipView` with *Sign In* at
+/// its normal size (`InlineActionTipStyle`). *Sign In* opens
 /// Settings › Discover › Sources; ✕ closes it for good (Settings brings it back). Shows
 /// nothing when Settings › Show tips is off, or no site can be reached, or one is signed in.
 struct SiteSignInCard: View {
@@ -37,12 +44,17 @@ struct SiteSignInCard: View {
     @Environment(\.appGuides) private var guides
     @State private var shouldDisplay = false
     @State private var showingSources = false
-    private let tip = SiteSignInTip()
+
+    private var tip: SiteSignInTip { SiteSignInTip(sites: model.offeredSites) }
 
     var body: some View {
         VStack(spacing: 0) {
             if shouldDisplay, model.invitesSignIn, guides?.showsTips ?? true {
-                card.padding(.bottom, spacingBelow)
+                TipView(tip) { action in
+                    if action.id == "signIn" { showingSources = true }
+                }
+                .tipViewStyle(InlineActionTipStyle())
+                .padding(.bottom, spacingBelow)
             }
         }
         .task(id: model.invitesSignIn) {
@@ -57,46 +69,5 @@ struct SiteSignInCard: View {
                     }
             }
         }
-    }
-
-    private var card: some View {
-        HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-            Image(systemName: "person.crop.circle")
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .frame(width: 44, height: 44)
-                .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.m))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                Text("See models from \(model.offeredSites.formatted(.list(type: .and)))")
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Sign in to each site to browse and search it here. Optional.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Sign In") { showingSources = true }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .padding(.top, Tokens.Spacing.xs)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                tip.invalidate(reason: .tipClosed)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Close"))
-            .padding(.top, -Tokens.Spacing.s)
-            .padding(.trailing, -Tokens.Spacing.s)
-        }
-        .padding(Tokens.Spacing.l)
-        .background(.background.secondary, in: .rect(cornerRadius: Tokens.Radius.l))
-        .accessibilityElement(children: .contain)
     }
 }

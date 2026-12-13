@@ -350,18 +350,18 @@ private struct SendGCodeCard: View {
     }
 
     private var noPrinter: some View {
+        // One prominent action and the others as plain text buttons, so three buttons don't
+        // stack in three styles at three widths (forge-ios#179).
         ContentUnavailableView {
             Label("No printer", systemImage: "printer")
         } description: {
-            Text("Save G-code to Files or an SD card, or share it, and start it on any printer. Add a printer on your network for live status and remote prints.")
+            Text("Save G-code to print it from Files or an SD card, or add a printer to watch and start prints here.")
         } actions: {
-            Button("Choose G-code…", systemImage: "doc.badge.plus") { pick(.gcode) }
+            Button("Choose G-code…") { pick(.gcode) }
                 .buttonStyle(.borderedProminent)
             NavigationLink("Set Up a Printer") { PrinterListView() }
-                .buttonStyle(.bordered)
             if let page = guides?.helpPage("printers") {
                 NavigationLink("Learn More") { HelpView(page) }
-                    .buttonStyle(.borderless)
             }
         }
     }
