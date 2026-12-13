@@ -228,12 +228,12 @@ struct CreateView: View {
         // than the inspector's own sheet, which left `showsDetails` true when swiped away, so
         // the panel wouldn't open again (forge-ios#122).
         .inspector(isPresented: panelBinding(compact: false)) {
-            details.inspectorColumnWidth(min: 300, ideal: 360, max: 440)
+            details(inColumn: true).inspectorColumnWidth(min: 300, ideal: 360, max: 440)
         }
         .sheet(isPresented: panelBinding(compact: true)) {
             // While the panel is a sheet, the sheets it opens are presented from it: a view
             // can't present a second sheet while its first is up.
-            captureSheets(on: details.presentationDetents([.medium, .large]).modifier(SolidSheet(dark: true)), active: true, dark: true)
+            captureSheets(on: details(inColumn: false).presentationDetents([.medium, .large]).modifier(SolidSheet(dark: true)), active: true, dark: true)
         }
         .onChange(of: PanelDefault(layout: layout, sizeClass: horizontalSizeClass), initial: true) { _, wide in
             // Open by default only where the panel is a column beside the camera: a wide phone
@@ -507,8 +507,8 @@ struct CreateView: View {
         }
     }
 
-    private var details: some View {
-        CaptureDetails(session: session, onDone: closePanel) {
+    private func details(inColumn: Bool) -> some View {
+        CaptureDetails(session: session, inColumn: inColumn, onDone: closePanel) {
             GoalSection(session: session,
                         onQuestions: { showsChat = true },
                         onMakeModel: session.scanSource == nil ? nil : { makeModel() },

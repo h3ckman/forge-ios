@@ -10,6 +10,8 @@ import UIKit
 /// level (`trailing`). It closes with Done; Save is on the camera page, once.
 struct CaptureDetails<Leading: View, Trailing: View>: View {
     @Bindable var session: CaptureSession
+    /// Shown as the inspector column rather than a sheet.
+    var inColumn = false
     let onDone: () -> Void
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
@@ -18,6 +20,7 @@ struct CaptureDetails<Leading: View, Trailing: View>: View {
     var body: some View {
         NavigationStack {
             List {
+                columnHeader
                 Section("Description") {
                     TextField("What is it, and what does it fit?", text: $session.description, axis: .vertical)
                         .lineLimit(2...6)
@@ -73,13 +76,31 @@ struct CaptureDetails<Leading: View, Trailing: View>: View {
             }
             .navigationTitle(PanelTitle.text(for: session.description))
             .navigationBarTitleDisplayMode(.inline)
-            // The camera page hides its own navigation bar; the inspector column inherits that.
-            .toolbar(.visible, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onDone)
+                if !inColumn {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", action: onDone)
+                    }
                 }
             }
+        }
+    }
+
+    /// In the inspector column the title and Done are a row of the list: an inspector's
+    /// toolbar joins the page's navigation bar, which the camera page hides.
+    @ViewBuilder private var columnHeader: some View {
+        if inColumn {
+            HStack(alignment: .firstTextBaseline) {
+                Text(PanelTitle.text(for: session.description))
+                    .font(.headline)
+                    .lineLimit(2)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Button("Done", action: onDone)
+                    .buttonStyle(.glass)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 0, trailing: 4))
         }
     }
 }
