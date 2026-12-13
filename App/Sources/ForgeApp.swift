@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import CaptureKit
 import Diagnostics
 import ForgeUI
 import ModelViewer
@@ -16,6 +17,9 @@ struct ForgeApp: App {
         let setup = Signposts.begin("launch.setup", .launch)
         defer { setup.end() }
         AppGuides.configureTips()
+        // Camera Control's lens picker, drawn by the system over the camera (CaptureKit holds no words).
+        CameraControlWords.lens = String(localized: "Lens", comment: "Camera Control: the lens picker's title")
+        CameraControlWords.macro = String(localized: "Macro", comment: "Camera Control: the ultra-wide close up, in the lens picker")
         // Made here and handed to State, not read back from it: State makes an Observable
         // object lazily, so reading it before SwiftUI installs it makes a second one, and the
         // guides' actions would go to an object nobody shows.
