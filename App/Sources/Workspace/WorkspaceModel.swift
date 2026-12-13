@@ -97,6 +97,12 @@ final class WorkspaceModel {
     var inspectorPath: [InspectorPage] = [] {
         didSet { if case .object(let id)? = inspectorPath.last, editor.selection != id { editor.selection = id } }
     }
+    /// The kept plate this plate was reopened from (`KeptPlates`): keeping it again replaces it.
+    var keptID: UUID?
+    /// The profiles a reopened plate was kept with, chosen again once the engine's profiles load.
+    var restoredSelection: ProfileSelection?
+    /// The plate and settings as they were opened, kept or saved; anything else is unsaved.
+    private var clean: (revision: Int, settings: CommonSettings) = (0, CommonSettings())
     private var sliceTask: Task<Void, Never>?
     private let activity: SliceActivity
 
@@ -133,7 +139,7 @@ final class WorkspaceModel {
         do {
             let loaded = try await slicer.profiles()
             profiles = loaded
-            selection = ProfileMatching.selection(in: loaded, record: printer, keeping: selection)
+            selection = ProfileMatching.selection(in: loaded, record: printer, keeping: selection ?? restoredSelection)
             profilesState = selection == nil ? .failed(String(localized: "The slicer has no printer profiles.")) : .loaded
         } catch {
             profilesState = .failed(error.localizedDescription)
@@ -152,6 +158,19 @@ final class WorkspaceModel {
     var printerProfile: ProfileChoice? { selection.flatMap { profiles.printer($0.printer) } }
     var processChoices: [ProfileChoice] { selection.map { profiles.processes(for: $0.printer) } ?? [] }
     var filamentChoices: [ProfileChoice] { selection.map { profiles.filaments(for: $0.printer) } ?? [] }
+
+    // MARK: Unsaved changes
+
+    /// The plate as it is now counts as saved: just opened, kept, or reopened.
+    func markClean() { clean = (editor.plateRevision, settings) }
+
+    /// Closing should ask *Keep this plate?*: there's something on the plate, it changed since
+    /// it was opened or kept, and no slice of it was saved into its project.
+    var hasUnsavedChanges: Bool {
+        guard !editor.plate.objects.isEmpty else { return false }
+        if destination != nil, savedFolder != nil, !resultIsStale { return false }
+        return editor.plateRevision != clean.revision || settings != clean.settings
+    }
 
     // MARK: Models
 
