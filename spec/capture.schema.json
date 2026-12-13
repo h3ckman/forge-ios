@@ -44,6 +44,43 @@
           "taken": {
             "type": "string",
             "format": "date-time"
+          },
+          "depth": {
+            "type": "object",
+            "description": "Depth kept with the photo (create-camera plan E3), so a model built from photos gets real scale and readings can use it later. Scan's photos (AVFoundation, builtInLiDARDepthCamera) carry it inside the HEIC as auxiliary depth data; Part's photos (ARKit) keep a 16-bit PNG and an intrinsics file in the capture's depth/ folder, named as the photo (not in photos/, which reconstruction reads whole as images). Absent: the photo has no depth (no LiDAR, Macro, 2× or 5×, or an imported photo).",
+            "properties": {
+              "embedded": {
+                "type": "boolean",
+                "default": false,
+                "description": "The depth map is inside the photo file (HEIC auxiliary depth data, as Object Capture's images carry it)."
+              },
+              "file": {
+                "type": "string",
+                "description": "The depth map, relative to the capture folder, e.g. depth/photo-001.png: 16-bit grayscale PNG, millimeters, 0 where there is no depth, in the camera sensor's orientation."
+              },
+              "intrinsics": {
+                "type": "string",
+                "description": "The camera intrinsics for the depth file, relative to the capture folder, e.g. depth/photo-001.json; contents as $defs/depthIntrinsics."
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "embedded"
+                ],
+                "properties": {
+                  "embedded": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "file",
+                  "intrinsics"
+                ]
+              }
+            ]
           }
         }
       }
@@ -181,6 +218,85 @@
         "created": {
           "type": "string",
           "format": "date-time"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "depthIntrinsics": {
+      "title": "Depth intrinsics (depth/photo-NNN.json)",
+      "description": "How to place a depth PNG's pixels in the world: the depth map covers the same view as the camera image at a lower resolution, both in the sensor's orientation. A pixel (u, v) of the camera image at depth d (mm / 1000 m) is at camera-space ((u - cx) d / fx, -(v - cy) d / fy, -d), camera looking along -Z with +Y up; cameraTransform takes it to the world (Y up, meters).",
+      "type": "object",
+      "required": [
+        "format",
+        "depthUnit",
+        "depthWidth",
+        "depthHeight",
+        "imageWidth",
+        "imageHeight",
+        "fx",
+        "fy",
+        "cx",
+        "cy",
+        "photoOrientation",
+        "sameFrame"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "depthUnit": {
+          "const": "mm"
+        },
+        "depthWidth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "depthHeight": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "imageWidth": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The camera image's width in pixels, which fx, fy, cx and cy refer to."
+        },
+        "imageHeight": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fx": {
+          "type": "number",
+          "description": "Focal length in pixels of the camera image."
+        },
+        "fy": {
+          "type": "number"
+        },
+        "cx": {
+          "type": "number",
+          "description": "Principal point in pixels of the camera image."
+        },
+        "cy": {
+          "type": "number"
+        },
+        "cameraTransform": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 16,
+          "maxItems": 16,
+          "description": "Camera to world, 16 numbers column by column."
+        },
+        "photoOrientation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "EXIF orientation that turns the sensor image into the photo as stored (1: as is; 6: a quarter turn clockwise, a phone held upright)."
+        },
+        "sameFrame": {
+          "type": "boolean",
+          "description": "The depth is from the photo's own frame; false when the high-resolution still came without depth and the latest regular frame's was kept."
         }
       }
     }

@@ -1,6 +1,6 @@
 # Plan: Create's camera and depth ([h3ckman/forge-ios#142](https://github.com/h3ckman/forge-ios/issues/142))
 
-**Status:** In progress: E0 (the engine split) landed ([#148](https://github.com/h3ckman/forge-ios/issues/148)); E-Review (E7) built ([#183](https://github.com/h3ckman/forge-ios/issues/183)); E-AR, E-Photo and E-Control under way (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** In progress: E0 (the engine split) built ([#148](https://github.com/h3ckman/forge-ios/issues/148)); E-Photo (E3, E4, E8's pressure and low light, the goal switching the engine, Measure in Scan on ARKit) built ([#184](https://github.com/h3ckman/forge-ios/issues/184)); E-Review (E7) built ([#183](https://github.com/h3ckman/forge-ios/issues/183)); E-AR and E-Control under way · **Updated:** 2026-12-13
 
 **Goal:** Create's camera shows what it sees in depth and uses the iPhone's camera fully. A light mesh over what's been seen, the object in focus outlined with a 3D box and a live size, depth kept with every photo, macro and lens switching for small parts, Camera Control, tap to focus, and a review before building a model. Every number keeps its source and tolerance (D-45's fused dimensions), and nothing leaves the device (D-24).
 
@@ -40,11 +40,12 @@ Today `LiveCamera` picks the engine by device: ARKit with LiDAR, AVFoundation ot
 
 **E3 · Depth kept with photos**
 - **Scan's photos (AVFoundation):** `builtInLiDARDepthCamera` with `isDepthDataDeliveryEnabled`, set before the session runs. The depth map goes inside each HEIC, as Object Capture's images carry it, so `PhotogrammetrySession` gets real scale from hand-taken photos.
-- **Part's photos (ARKit):** a still from `captureHighResolutionFrame`, at the format from `recommendedVideoFormatForHighResolutionFrameCapturing`. Its depth map (16-bit PNG) and intrinsics (JSON) are saved beside the photo in the capture's `photos/`. Whether the high-resolution frame carries depth is a device check (D1); if it doesn't, save the latest regular frame's depth.
+- **Part's photos (ARKit):** a still from `captureHighResolutionFrame`, at the format from `recommendedVideoFormatForHighResolutionFrameCapturing`. Its depth map (16-bit PNG) and intrinsics (JSON) are saved under the photo's name in the capture's `depth/`. Built that way, not in `photos/` as first planned, because `PhotogrammetrySession` reads `photos/` whole as images. Whether the high-resolution frame carries depth is a device check (D1); if it doesn't, save the latest regular frame's depth.
 - `spec/capture.schema.json`: an optional `depth` per photo (file and intrinsics).
 - `ScanReading` can use the depth later; not in this plan.
 
 **E4 · Scan's photo mode on AVFoundation: macro, lenses, focus**
+- *As built (#184):* the LiDAR camera can't switch lenses itself, so on LiDAR phones 1× runs `builtInLiDARDepthCamera` (depth in each photo), and Macro, 2× and 5× run the virtual camera. Closer than the wide lens focuses, LiDAR's live depth hands 1× over to the virtual camera for macro, and it comes back when the wide lens is active again (`AutoMacro`). D7 checks it.
 - The virtual triple camera (`builtInTripleCamera`, or `builtInDualWideCamera`) with `primaryConstituentDeviceSwitchingBehavior = .auto`, so it moves to the ultra-wide close up, like the Camera app's macro.
 - A *Macro* badge while the ultra-wide is the active lens.
 - A lens choice, *Macro · 1× · 2× · 5×* (zoom factors per device from `virtualDeviceSwitchOverVideoZoomFactors`).
@@ -116,7 +117,7 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 |---|---|---|---|
 | 1 | Session C (Create) lands; E0 runs alongside | see `navigation-build.md` | in progress |
 | 2 | E0: the engine split, the fake engine, and a debug recorder Alex runs on his iPhone (built as planned; `docs/create.md` › *Camera engines and recorded frames*) | [#148](https://github.com/h3ckman/forge-ios/issues/148) | built, in review |
-| 3 | E-AR, E-Photo, E-Control, E-Review in parallel. E-Review: the review, built as planned except that the walk-around's caption counts photos (Object Capture gives no point count) and Scan the Bottom is offered only while the walk-around's session is open (`docs/create.md` › *The review before building*) | [#181](https://github.com/h3ckman/forge-ios/issues/181) (E-AR), [#183](https://github.com/h3ckman/forge-ios/issues/183) (E-Review) | E-Review built, in review |
+| 3 | E-AR, E-Photo, E-Control, E-Review in parallel. E-Review: the review, built as planned except that the walk-around's caption counts photos (Object Capture gives no point count) and Scan the Bottom is offered only while the walk-around's session is open (`docs/create.md` › *The review before building*) | E-AR [#181](https://github.com/h3ckman/forge-ios/issues/181), E-Photo [#184](https://github.com/h3ckman/forge-ios/issues/184) (built), E-Control [#182](https://github.com/h3ckman/forge-ios/issues/182), E-Review [#183](https://github.com/h3ckman/forge-ios/issues/183) (built) | in progress |
 | 4 | Device checks D2, D4–D7; tune; update `create.md` and D-45 | to open | after 3 |
 
 ## How we'll know it's done
@@ -131,6 +132,7 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 - **The Lock Screen camera waits:** no issue until the rest has landed.
 - **E0 starts now**, alongside the navigation build; the sessions after it start when E0 lands (E-AR, E-Photo and E-Control also need session C's camera page).
 
+- Measure in Scan switches to Part's camera (ARKit) while measuring, then back, with the same fade (decided by the hub overnight, 2026-12-13, for Alex to confirm; other options in the PR).
 - **Recording frames: yes.** A debug build records a few minutes of camera frames (images, depth, poses) of Alex's own parts on his iPhone; Alex records them (Claude runs nothing on his iPhone), and they go in the repo like the round-2 photos, metadata stripped. Until they exist, E0's fake engine runs on synthetic frames.
 
 <!-- When it's finished: set **Status:** done (<date>), add the line below, move anything lasting into a decision or a kept-current doc, and move this file to docs/plans/done/ (git mv). Never delete a plan. -->

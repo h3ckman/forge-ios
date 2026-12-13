@@ -68,6 +68,12 @@ struct CreateView: View {
     @State private var savedProject: String?
     @State private var errorMessage: String?
     @State private var previewSize: CGSize = .zero
+    /// Where a tap focused (Scan's photo mode, E4); it fades unless locked.
+    @State private var focusMark: FocusMark?
+    /// Black over the preview while the camera changes engine with the goal, hiding the swap.
+    @State private var switchingEngine = false
+    /// Lens state for previews and snapshots, which have no camera.
+    private let previewPhotoControls: PhotoControls?
     @State private var showsChat = false
     @State private var assistant = TemplateAssistant()
     @State private var showsSuggestion = false
@@ -85,8 +91,13 @@ struct CreateView: View {
     ///   - showsDetails: start with the panel open; by default it opens on wide windows.
     ///   - fullScreen, measuring: start the camera page full screen, or measuring (previews and
     ///     tests).
+    ///   - photoControls, focusMark: Scan's lens row and a focus square without a camera
+    ///     (previews and tests).
     init(session: CaptureSession = CaptureSession(), page: CreatePage? = nil, drawsCamera: Bool = true,
-         showsDetails: Bool? = nil, fullScreen: Bool = false, measuring: Bool = false) {
+         showsDetails: Bool? = nil, fullScreen: Bool = false, measuring: Bool = false,
+         photoControls: PhotoControls? = nil, focusMark: FocusMark? = nil) {
+        previewPhotoControls = photoControls
+        _focusMark = State(initialValue: focusMark)
         _session = State(initialValue: session)
         _page = State(initialValue: page ?? CreatePage.lastShown)
         remembersPage = page == nil
@@ -167,7 +178,7 @@ struct CreateView: View {
                 camera?.stop()
                 return
             }
-            if camera == nil { camera = LiveCamera() }
+            if camera == nil { camera = LiveCamera(goal: CameraGoal(session.goal)) }
             await camera?.start()
         }
         .onDisappear { camera?.stop() }
@@ -313,14 +324,20 @@ struct CreateView: View {
 
     @ViewBuilder private var cameraLayer: some View {
         if let camera, camera.backend != .unavailable, camera.access != .denied {
-            CameraPreview(camera: camera) { point in
+            CameraPreview(camera: camera, onTap: { point in
                 if isFullScreen {
                     leaveFullScreen()
                 } else if isMeasuring {
                     addPoint(at: point)
+                } else {
+                    focus(at: point, lock: false)
                 }
-            }
+            }, onLongPress: { point in
+                if !isFullScreen && !isMeasuring { focus(at: point, lock: true) }
+            })
             .overlay { if isMeasuring { Reticle().allowsHitTesting(false) } }
+            .overlay { focusSquare }
+            .overlay { Color.black.opacity(switchingEngine ? 1 : 0).allowsHitTesting(false) }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { previewSize = $0 }
             .ignoresSafeArea()
             .accessibilityLabel("Camera")
@@ -330,6 +347,37 @@ struct CreateView: View {
                 .opacity(isFullScreen ? 0.6 : 1)
                 .contentShape(.rect)
                 .onTapGesture { if isFullScreen { leaveFullScreen() } }
+                .overlay { focusSquare }
+        }
+    }
+
+    @ViewBuilder private var focusSquare: some View {
+        if let focusMark, !isMeasuring {
+            FocusSquare(mark: focusMark)
+                .ignoresSafeArea()
+                .transition(.opacity)
+        }
+    }
+
+    /// Scan's lens state, from the running engine (AVFoundation) or the preview's.
+    private var photoControls: PhotoControls? {
+        session.goal == .scan ? (camera?.photoControls ?? previewPhotoControls) : nil
+    }
+
+    /// Focuses where tapped; a long press locks focus and exposure there for a series. A tap
+    /// after a lock lets them follow the scene again.
+    private func focus(at point: CGPoint, lock: Bool) {
+        guard let camera else { return }
+        if !lock, focusMark?.locked == true {
+            camera.unlockFocus()
+        }
+        guard camera.focus(at: point, lock: lock) else { return }
+        let mark = FocusMark(point: point, locked: lock)
+        withAnimation(.easeOut(duration: 0.15)) { focusMark = mark }
+        guard !lock else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if focusMark?.id == mark.id { withAnimation { focusMark = nil } }
         }
     }
 
@@ -407,7 +455,10 @@ struct CreateView: View {
                 if describing { promptChips }
                 hint.frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
-                if !describing && !isMeasuring { scanStatus }
+                if !describing && !isMeasuring {
+                    lensRow
+                    scanStatus
+                }
             }
             if !describing {
                 captureBar(vertical: true)
@@ -468,6 +519,7 @@ struct CreateView: View {
     /// Above the capture bar: Scan's photo count with *Make a Model*, the prompts while
     /// typing, the describe field, and Part · Scan.
     @ViewBuilder private var bottomRows: some View {
+        lensRow
         scanStatus
         if describing { promptChips }
         DescribeBar(session: session, focus: $describing, onOpen: openPanel)
@@ -493,6 +545,13 @@ struct CreateView: View {
             .scrollIndicators(.hidden)
             .frame(maxWidth: 560)
             .accessibilityLabel("Dimensions to add")
+        }
+    }
+
+    /// Scan's lens choice and *Macro* badge (AVFoundation only).
+    @ViewBuilder private var lensRow: some View {
+        if let photoControls, !describing {
+            LensRow(controls: photoControls)
         }
     }
 
@@ -720,33 +779,59 @@ struct CreateView: View {
         openWorkspace.empty(title: String(localized: "New plate"), importing: true)
     }
 
-    /// Switching goal stops measuring.
+    /// Switching goal stops measuring and moves the camera to the goal's engine (on a LiDAR
+    /// device Part runs ARKit and Scan AVFoundation): a short fade to black hides the swap,
+    /// about half a second (create-camera plan, device check D6).
     private func goalChanged() {
-        stopMeasuring()
+        stopMeasuring(restoringEngine: false)
+        focusMark = nil
+        guard let camera else { return }
+        let goal = CameraGoal(session.goal)
+        switchEngine(fading: CameraEngineKind.for(goal: goal, hardware: camera.hardware) != camera.engine) {
+            await camera.setGoal(goal)
+        }
     }
 
-    private func toggleMeasuring() {
-        guard camera?.canMeasure == true, cameraIsLive else {
-            entry = .typed(nil, noLiDAR: camera?.backend != .lidar)
-            return
+    /// Runs an engine change, behind a short fade to black when the engine really changes.
+    private func switchEngine(fading: Bool, _ change: @escaping @MainActor () async -> Void) {
+        Task {
+            if fading { withAnimation(.easeIn(duration: 0.12)) { switchingEngine = true } }
+            await change()
+            if fading { withAnimation(.easeOut(duration: 0.25)) { switchingEngine = false } }
         }
+    }
+
+    /// Measuring needs ARKit's depth and tracking: in Scan on a LiDAR device the camera fades
+    /// over to Part's engine while measuring and back after (decided 2026-12-13, create-camera
+    /// plan); without LiDAR, Measure types a number.
+    private func toggleMeasuring() {
         if isMeasuring {
             stopMeasuring()
-        } else {
-            describing = false
-            isMeasuring = true
-            firstPoint = nil
-            measuringNote = nil
-            camera?.clearMarkers()
+            return
         }
+        guard let camera, cameraIsLive, camera.engine(measuring: true) == .arKit else {
+            entry = .typed(nil, noLiDAR: camera?.hardware.hasLiDAR != true)
+            return
+        }
+        describing = false
+        focusMark = nil
+        isMeasuring = true
+        firstPoint = nil
+        measuringNote = nil
+        camera.clearMarkers()
+        switchEngine(fading: camera.engine != .arKit) { await camera.setMeasuring(true) }
     }
 
-    private func stopMeasuring() {
+    /// Ends measuring; `restoringEngine` gives Scan its own camera back (a goal change brings
+    /// the next goal's instead).
+    private func stopMeasuring(restoringEngine: Bool = true) {
         isMeasuring = false
         firstPoint = nil
         measuringNote = nil
         camera?.clearMarkers()
         session.forgetLastMeasurement()
+        guard restoringEngine, let camera, camera.isMeasuring else { return }
+        switchEngine(fading: camera.engine(measuring: false) != camera.engine) { await camera.setMeasuring(false) }
     }
 
     /// Takes back the first point, else the last measurement.
@@ -781,7 +866,7 @@ struct CreateView: View {
         guard let camera else { return }
         Task {
             do {
-                try session.addPhoto(try await camera.takePhoto())
+                try session.addPhoto(try await camera.takePhotoWithDepth())
                 session.photoTakenForPrompt()
             } catch {
                 errorMessage = error.localizedDescription

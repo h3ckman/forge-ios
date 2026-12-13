@@ -161,6 +161,22 @@ final class CaptureSession {
         record.photos.append(CapturePhoto(file: file, taken: taken))
     }
 
+    /// Stores a photo taken here with its depth: Part's (ARKit) as a PNG and an intrinsics
+    /// file in `depth/` (out of `photos/`, which reconstruction reads whole); Scan's (the LiDAR camera) is inside the HEIC already, and is
+    /// recorded only when the file really carries it (`spec/capture.schema.json` › `depth`).
+    func addPhoto(_ photo: EnginePhoto, taken: Date = .now) throws {
+        let file = ProjectLayout.photoFile(index: record.photos.count + 1)
+        var depth: CapturePhotoDepth?
+        if let kept = photo.depth {
+            let files = try kept.write(forPhoto: file, in: stagedCaptureFolder)
+            depth = CapturePhotoDepth(file: files.map, intrinsics: files.intrinsics)
+        } else if PhotoDepth.embeddedDepthSize(in: photo.data) != nil {
+            depth = .embedded
+        }
+        try addPhoto(photo.data, taken: taken)
+        if let depth { record.photos[record.photos.count - 1].depth = depth }
+    }
+
     /// Photos picked but not stored yet. The count shown is the stored photos plus a note of
     /// these, and nothing builds a model while any are still arriving.
     private(set) var photosBeingAdded = 0

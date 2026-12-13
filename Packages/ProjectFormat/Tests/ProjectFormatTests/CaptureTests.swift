@@ -59,6 +59,25 @@ struct CaptureTests {
         #expect(record.dimensions.last?.best == nil)
         #expect(record.goal == .part)
         #expect(record.aiAssistance == .help)
+        #expect(record.photos.first?.depth == CapturePhotoDepth(file: "depth/photo-001.png", intrinsics: "depth/photo-001.json"))
+        #expect(record.photos.last?.depth == nil)
+    }
+
+    /// Depth inside a HEIC writes only `embedded`; depth beside it only the two files; none
+    /// writes no `depth` at all, as before.
+    @Test func photoDepthRoundTripsAndStaysOptional() throws {
+        let t0 = Date(timeIntervalSince1970: 1_796_916_720)
+        let photos = [
+            CapturePhoto(file: "photos/photo-001.heic", taken: t0, depth: .embedded),
+            CapturePhoto(file: "photos/photo-002.heic", taken: t0, depth: CapturePhotoDepth(file: "depth/photo-002.png", intrinsics: "depth/photo-002.json")),
+            CapturePhoto(file: "photos/photo-003.jpg", taken: t0),
+        ]
+        let data = try JSONEncoder.forge.encode(photos)
+        #expect(try JSONDecoder.forge.decode([CapturePhoto].self, from: data) == photos)
+        let objects = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        #expect(objects[0]["depth"] as? [String: Bool] == ["embedded": true])
+        #expect((objects[1]["depth"] as? [String: Any])?["embedded"] == nil)
+        #expect(objects[2]["depth"] == nil)
     }
 
     @Test func emptyMeansNothingWasGathered() {
