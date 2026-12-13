@@ -4,45 +4,39 @@ import ProjectFormat
 import SwiftUI
 import UIKit
 
-/// The capture's panel: the description first, then the current mode's controls (`leading`),
-/// the mode's AI level (`afterDescription`), every dimension with where its number came from
-/// and how sure it is (forge D-45), the dimensions still wanted, photos, and Save.
-struct CaptureDetails<Leading: View, AfterDescription: View>: View {
+/// The capture's panel on the camera page, titled with the description: the description
+/// first, then the goal's section (`leading`), every dimension with where its number came
+/// from and how sure it is (forge D-45), the dimensions still wanted, photos, and the AI
+/// level (`trailing`). It closes with Done; Save is on the camera page, once.
+struct CaptureDetails<Leading: View, Trailing: View>: View {
     @Bindable var session: CaptureSession
-    let isSaving: Bool
-    let onSave: () -> Void
+    /// Shown as the inspector column rather than a sheet.
+    var inColumn = false
+    let onDone: () -> Void
     @ViewBuilder var leading: Leading
-    @ViewBuilder var afterDescription: AfterDescription
+    @ViewBuilder var trailing: Trailing
     @FocusState private var describing: Bool
 
     var body: some View {
-        List {
+        NavigationStack {
+            List {
+                columnHeader
                 Section("Description") {
                     TextField("What is it, and what does it fit?", text: $session.description, axis: .vertical)
                         .lineLimit(2...6)
                         .focused($describing)
                         .accessibilityLabel("Description")
                     if session.description.isEmpty {
-                        WrappingHStack(spacing: 8) {
-                            ForEach(DescriptionStarter.allCases, id: \.self) { starter in
-                                Button(starter.title) {
-                                    session.description = starter.text
-                                    describing = true
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                            }
+                        StarterChips { starter in
+                            session.description = starter.text
+                            describing = true
                         }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Ways to start")
                     }
                 }
 
-                // The mode's controls come after the description, so the rows they add as
+                // The goal's controls come after the description, so the rows they add as
                 // the description grows never push the field away while typing (forge-ios#122).
                 leading
-
-                afterDescription
 
                 Section {
                     if session.record.dimensions.isEmpty {
@@ -71,33 +65,82 @@ struct CaptureDetails<Leading: View, AfterDescription: View>: View {
                         Text("No photos yet.").foregroundStyle(.secondary)
                     }
                     if !session.record.photos.isEmpty {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 6)], spacing: 6) {
-                            ForEach(session.photoURLs, id: \.self) { Thumbnail(url: $0) }
-                        }
-                        .padding(.vertical, 4)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text("^[\(session.record.photos.count) photo](inflect: true)"))
+                        PhotoGrid(urls: session.photoURLs)
                     }
                     if session.record.objectCaptureImages != nil {
                         Label("Object Capture images saved", systemImage: "rotate.3d")
                     }
                 }
 
-                Section {
-                    Button {
-                        onSave()
-                    } label: {
-                        if isSaving {
-                            ProgressView().frame(maxWidth: .infinity)
-                        } else {
-                            Label("Save to Projects", systemImage: "folder.badge.plus").frame(maxWidth: .infinity)
-                        }
+                trailing
+            }
+            .navigationTitle(PanelTitle.text(for: session.description))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !inColumn {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", action: onDone)
                     }
-                    .disabled(session.isEmpty || isSaving)
-                } footer: {
-                    Text("Saved as a new project in your projects folder. Nothing leaves this device.")
                 }
+            }
         }
+    }
+
+    /// In the inspector column the title and Done are a row of the list: an inspector's
+    /// toolbar joins the page's navigation bar, which the camera page hides.
+    @ViewBuilder private var columnHeader: some View {
+        if inColumn {
+            HStack(alignment: .firstTextBaseline) {
+                Text(PanelTitle.text(for: session.description))
+                    .font(.headline)
+                    .lineLimit(2)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Button("Done", action: onDone)
+                    .buttonStyle(.glass)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 0, trailing: 4))
+        }
+    }
+}
+
+/// The panel's title: the description, or "New Part" before there is one.
+enum PanelTitle {
+    static func text(for description: String) -> String {
+        let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? String(localized: "New Part") : trimmed
+    }
+}
+
+/// Ways to start a description ("Hook", "Box with a lid"), wrapping rather than cutting off.
+struct StarterChips: View {
+    let onPick: (DescriptionStarter) -> Void
+
+    var body: some View {
+        WrappingHStack(spacing: 8) {
+            ForEach(DescriptionStarter.allCases, id: \.self) { starter in
+                Button(starter.title) { onPick(starter) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Ways to start")
+    }
+}
+
+/// The capture's photos as thumbnails.
+struct PhotoGrid: View {
+    let urls: [URL]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 6)], spacing: 6) {
+            ForEach(urls, id: \.self) { Thumbnail(url: $0) }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("^[\(urls.count) photo](inflect: true)"))
     }
 }
 

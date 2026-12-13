@@ -57,6 +57,8 @@ struct CaptureTests {
         #expect(record.dimensions.first?.best?.source == .typed)
         #expect(record.dimensions.first?.best?.valueMM == 25.2)
         #expect(record.dimensions.last?.best == nil)
+        #expect(record.goal == .part)
+        #expect(record.aiAssistance == .help)
     }
 
     @Test func emptyMeansNothingWasGathered() {
@@ -114,8 +116,32 @@ struct CaptureTests {
         #expect(AITier.onDevice.clamp(.lead) == .help)
         #expect(AITier.cloud.clamp(.lead) == .lead)
         #expect(AITier.cloud.clamp(.off) == .off)
-        #expect(CaptureMode.hybrid.defaultAssistance == .help)
-        #expect(CaptureMode.measure.defaultAssistance == .off)
-        #expect(CaptureMode.describe.defaultAssistance == .lead)
+    }
+
+    /// The five modes from before the goals read as their goal: Scan stays Scan, the rest
+    /// made a part. A record is written with `goal`, never `mode`.
+    @Test(arguments: [("measure", CaptureGoal.part), ("describe", .part), ("hybrid", .part), ("custom", .part), ("scan", .scan)])
+    func oldModesReadAsTheirGoal(_ mode: String, _ goal: CaptureGoal) throws {
+        let json = """
+        {"format": 1, "id": "5E0B1A9F-2C3D-4E4F-9A50-61728394A5B6", "created": "2026-12-10T15:32:00Z",
+         "description": "A hook", "photos": [], "dimensions": [], "mode": "\(mode)", "aiAssistance": "lead"}
+        """
+        let record = try JSONDecoder.forge.decode(CaptureRecord.self, from: Data(json.utf8))
+        #expect(record.goal == goal)
+        #expect(record.aiAssistance == .lead)
+        let written = try JSONSerialization.jsonObject(with: JSONEncoder.forge.encode(record)) as? [String: Any]
+        #expect(written?["goal"] as? String == goal.rawValue)
+        #expect(written?["mode"] == nil)
+    }
+
+    @Test func theGoalRoundTrips() throws {
+        for goal in CaptureGoal.allCases {
+            let record = CaptureRecord(created: Date(timeIntervalSince1970: 1_796_916_720), description: "A hook", goal: goal, aiAssistance: .help)
+            #expect(try JSONDecoder.forge.decode(CaptureRecord.self, from: JSONEncoder.forge.encode(record)) == record)
+        }
+        #expect(CaptureGoal(legacyMode: "sculpt") == nil)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder.forge.decode(CaptureGoal.self, from: Data(#""sculpt""#.utf8))
+        }
     }
 }

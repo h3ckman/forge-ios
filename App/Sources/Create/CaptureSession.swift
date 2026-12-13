@@ -23,24 +23,32 @@ final class CaptureSession {
 
     @ObservationIgnored let staging: URL
 
-    /// The mode (forge D-45 update); Hybrid, everything fused, unless the person picks another.
-    var mode: CaptureMode = .hybrid
-    /// The AI this device can use; caps the AI control. Follows Settings › AI.
+    /// What the capture is for (forge D-45 update): a part made to fit unless the person
+    /// picks Scan.
+    var goal: CaptureGoal = .part
+    /// The AI this device can use; caps the AI level. Follows Settings › AI.
     var tier: AITier
-    /// What the person chose per mode; modes they haven't touched use their default.
-    private var assistanceChoices: [CaptureMode: AIAssistance] = [:]
+    /// The person's choice for this capture; `nil` until they make one.
+    private var assistanceChoice: AIAssistance?
 
-    /// How much AI the current mode uses: the person's choice or the mode's default, never
-    /// more than the tier allows.
+    /// How much AI this capture uses, whatever the goal: the person's choice, else Help,
+    /// never more than the tier allows.
     var aiAssistance: AIAssistance {
-        get { tier.clamp(assistanceChoices[mode] ?? mode.defaultAssistance) }
-        set { assistanceChoices[mode] = tier.clamp(newValue) }
+        get { tier.clamp(assistanceChoice ?? Self.defaultAssistance) }
+        set { assistanceChoice = tier.clamp(newValue) }
     }
+
+    /// AI suggests and the person confirms, where the device has AI at all.
+    static let defaultAssistance = AIAssistance.help
+
+    /// AI's values from the last *Suggest values*, each waiting for keep or clear.
+    private(set) var aiValuesToReview: Set<UUID> = []
 
     init(record: CaptureRecord = CaptureRecord(), staging: URL? = nil, tier: AITier = .available) {
         self.record = record
         self.tier = tier
-        if let mode = record.mode { self.mode = mode }
+        if let goal = record.goal { self.goal = goal }
+        assistanceChoice = record.aiAssistance
         self.staging = staging ?? FileManager.default.temporaryDirectory
             .appendingPathComponent("Captures", isDirectory: true)
             .appendingPathComponent(record.id.uuidString, isDirectory: true)
@@ -87,8 +95,26 @@ final class CaptureSession {
     /// Names the pending LiDAR measurement and files it.
     func commitPending(label: String, prompt: DimensionPrompt? = nil) {
         guard let pending = pendingMeasurement else { return }
-        add(DimensionReading(valueMM: pending.valueMM, source: .lidar, toleranceMM: pending.toleranceMM), label: label, prompt: prompt)
+        let reading = DimensionReading(valueMM: pending.valueMM, source: .lidar, toleranceMM: pending.toleranceMM)
+        add(reading, label: label, prompt: prompt)
+        lastMeasurement = reading.id
         pendingMeasurement = nil
+    }
+
+    /// The camera measurement added last, which *Undo* takes back while measuring.
+    private(set) var lastMeasurement: UUID?
+
+    /// Takes back the last camera measurement.
+    func undoLastMeasurement() {
+        guard let reading = lastMeasurement,
+              let dimension = record.dimensions.first(where: { $0.readings.contains { $0.id == reading } }) else { return }
+        removeReading(reading, from: dimension.id)
+        lastMeasurement = nil
+    }
+
+    /// Measuring has ended: Undo starts from nothing next time.
+    func forgetLastMeasurement() {
+        lastMeasurement = nil
     }
 
     func removeDimensions(at offsets: IndexSet) {
@@ -99,6 +125,26 @@ final class CaptureSession {
         guard let index = record.dimensions.firstIndex(where: { $0.id == dimensionID }) else { return }
         record.dimensions[index].readings.removeAll { $0.id == readingID }
         if record.dimensions[index].readings.isEmpty { record.dimensions.remove(at: index) }
+    }
+
+    /// The reading of `dimensionID` waiting for review, if any.
+    func readingToReview(in dimensionID: UUID) -> DimensionReading? {
+        record.dimensions.first { $0.id == dimensionID }?.readings.first { aiValuesToReview.contains($0.id) }
+    }
+
+    func markForReview(_ readingIDs: [UUID]) {
+        aiValuesToReview.formUnion(readingIDs)
+    }
+
+    /// Keeps AI's value: it stays, marked AI as before, and stops asking.
+    func keepAIValue(_ readingID: UUID) {
+        aiValuesToReview.remove(readingID)
+    }
+
+    /// Clears AI's value from its dimension.
+    func clearAIValue(_ readingID: UUID, from dimensionID: UUID) {
+        aiValuesToReview.remove(readingID)
+        removeReading(readingID, from: dimensionID)
     }
 
     // MARK: Photos and Object Capture
@@ -214,7 +260,7 @@ final class CaptureSession {
             ?? String(localized: "Capture \(record.created.formatted(date: .abbreviated, time: .shortened))")
                 .replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
         let fm = FileManager.default
-        record.mode = mode
+        record.goal = goal
         record.aiAssistance = aiAssistance
         try fm.createDirectory(at: stagedCaptureFolder, withIntermediateDirectories: true)
         try JSONEncoder.forge.encode(record).write(to: stagedCaptureFolder.appendingPathComponent(CaptureRecord.fileName))

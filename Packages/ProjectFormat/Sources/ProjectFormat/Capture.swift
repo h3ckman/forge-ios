@@ -14,31 +14,36 @@ public enum DimensionSource: String, Codable, Sendable, CaseIterable {
     case aiInferred
 }
 
-/// How a Create session works (forge D-45 update): each mode mostly changes what the
-/// assistant is told and asks. Measure, Scan and Custom work fully without AI.
-public enum CaptureMode: String, Codable, Sendable, CaseIterable {
-    /// Guided measurements: LiDAR tap-to-measure and typed numbers into a template.
-    case measure
-    /// Photos and LiDAR through Object Capture.
+/// What a Create session is for (forge D-45 update, 2026-12-12): a part made to fit, or a
+/// copy of an object's shape. Inputs (words, measurements, typed numbers, photos, AI) are
+/// tools either goal can use; both work fully without AI.
+public enum CaptureGoal: String, Codable, Sendable, CaseIterable {
+    /// A part made to fit: a template with its dimensions.
+    case part
+    /// A copy of an object's shape: a mesh from photos or an Object Capture walk-around.
     case scan
-    /// A conversation: guided questions about the part.
-    case describe
-    /// Everything fused, AI filling and correcting where allowed. The recommended default.
-    case hybrid
-    /// Set the parameters yourself.
-    case custom
 
-    /// How much AI each mode uses unless the person changes it.
-    public var defaultAssistance: AIAssistance {
-        switch self {
-        case .measure, .scan, .custom: .off
-        case .hybrid: .help
-        case .describe: .lead
+    /// The goal a capture saved with one of the five modes before the update had: Scan stays
+    /// Scan, and Measure, Describe, Hybrid and Custom all made a part. `nil` for anything else.
+    public init?(legacyMode: String) {
+        switch legacyMode {
+        case "scan": self = .scan
+        case "part", "measure", "describe", "hybrid", "custom": self = .part
+        default: return nil
         }
+    }
+
+    /// Reads a goal, or one of the old modes, mapped.
+    public init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let goal = CaptureGoal(legacyMode: raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown capture goal \(raw)"))
+        }
+        self = goal
     }
 }
 
-/// How much AI takes part, per mode (forge D-45): it changes the instructions and the weight
+/// How much AI takes part in a capture (forge D-45): it changes the instructions and the weight
 /// given to AI versus measured data, never a technical knob.
 public enum AIAssistance: String, Codable, Sendable, CaseIterable, Comparable {
     case off, help, lead
@@ -214,9 +219,10 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
     /// The Object Capture images folder, relative to the capture folder, if a guided capture ran.
     public var objectCaptureImages: String?
     public var dimensions: [PartDimension]
-    /// The mode the capture was saved in.
-    public var mode: CaptureMode?
-    /// How much AI the person allowed in that mode.
+    /// What the capture was for. Captures saved before the goals were introduced carry a
+    /// `mode` instead, read as its goal (`CaptureGoal(legacyMode:)`).
+    public var goal: CaptureGoal?
+    /// How much AI the person allowed in this capture.
     public var aiAssistance: AIAssistance?
     /// The model reconstructed from the images, once there is one.
     public var model: CaptureModel?
@@ -228,7 +234,7 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         photos: [CapturePhoto] = [],
         objectCaptureImages: String? = nil,
         dimensions: [PartDimension] = [],
-        mode: CaptureMode? = nil,
+        goal: CaptureGoal? = nil,
         aiAssistance: AIAssistance? = nil,
         model: CaptureModel? = nil
     ) {
@@ -239,9 +245,43 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         self.photos = photos
         self.objectCaptureImages = objectCaptureImages
         self.dimensions = dimensions
-        self.mode = mode
+        self.goal = goal
         self.aiAssistance = aiAssistance
         self.model = model
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case format, id, created, description, photos, objectCaptureImages, dimensions, goal, aiAssistance, model
+        /// Written before the goals (forge D-45 update); read, never written.
+        case mode
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        format = try c.decode(Int.self, forKey: .format)
+        id = try c.decode(UUID.self, forKey: .id)
+        created = try c.decode(Date.self, forKey: .created)
+        description = try c.decode(String.self, forKey: .description)
+        photos = try c.decode([CapturePhoto].self, forKey: .photos)
+        objectCaptureImages = try c.decodeIfPresent(String.self, forKey: .objectCaptureImages)
+        dimensions = try c.decode([PartDimension].self, forKey: .dimensions)
+        goal = try c.decodeIfPresent(CaptureGoal.self, forKey: .goal) ?? c.decodeIfPresent(CaptureGoal.self, forKey: .mode)
+        aiAssistance = try c.decodeIfPresent(AIAssistance.self, forKey: .aiAssistance)
+        model = try c.decodeIfPresent(CaptureModel.self, forKey: .model)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(format, forKey: .format)
+        try c.encode(id, forKey: .id)
+        try c.encode(created, forKey: .created)
+        try c.encode(description, forKey: .description)
+        try c.encode(photos, forKey: .photos)
+        try c.encodeIfPresent(objectCaptureImages, forKey: .objectCaptureImages)
+        try c.encode(dimensions, forKey: .dimensions)
+        try c.encodeIfPresent(goal, forKey: .goal)
+        try c.encodeIfPresent(aiAssistance, forKey: .aiAssistance)
+        try c.encodeIfPresent(model, forKey: .model)
     }
 
     public var isEmpty: Bool {
