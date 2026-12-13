@@ -14,21 +14,21 @@ import UIKit
     func objectInFocus(_ c: WorkspaceSnapshotTests.Case) async throws {
         let view = DepthOverlayPreviewHost(landscape: c.size.width > c.size.height)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular, dark: true)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "depth-overlay-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular, dark: true)
+        try Snapshot.assert(image, named: "depth-overlay-\(c.name)")
     }
 
     /// From the box's side: the hidden edges move, the size stays.
     @Test func fromTheSide() async throws {
         let view = DepthOverlayPreviewHost(angle: 1.4)
-        let image = try await WorkspaceSnapshotTests.render(view, size: CreateSnapshotTests.phone, regular: false, dark: true)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "depth-overlay-side")
+        let image = try await Snapshot.render(view, size: CreateSnapshotTests.phone, regular: false, dark: true)
+        try Snapshot.assert(image, named: "depth-overlay-side")
     }
 
     /// Full screen: the box and its size, without *Use*.
     @Test func fullScreen() async throws {
         let view = DepthOverlayPreviewHost(showsUse: false)
-        let image = try await WorkspaceSnapshotTests.render(view, size: CreateSnapshotTests.phone, regular: false, dark: true)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "depth-overlay-full-screen")
+        let image = try await Snapshot.render(view, size: CreateSnapshotTests.phone, regular: false, dark: true)
+        try Snapshot.assert(image, named: "depth-overlay-full-screen")
     }
 }

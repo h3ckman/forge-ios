@@ -88,7 +88,7 @@ import ProjectFormat
 
 /// The welcome at every layout class (forge D-25): full screen at compact width, a form sheet
 /// over a dimmed window at regular width, as `welcomeSheet` presents it. References are
-/// `Snapshots/welcome-*.png`, rendered as in `WorkspaceSnapshotTests`.
+/// `Snapshots/welcome-*.png`.
 @Suite("Welcome snapshots", .serialized) @MainActor struct WelcomeSnapshotTests {
     static func welcome(guides: AppGuides, regular: Bool, isRevisit: Bool = false) throws -> some View {
         let entry = try #require(guides.walkthrough(ForgeGuides.welcomeID))
@@ -100,15 +100,15 @@ import ProjectFormat
     func welcome(_ c: WorkspaceSnapshotTests.Case) async throws {
         let view = try Self.welcome(guides: testGuides(), regular: c.regular)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "welcome-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: "welcome-\(c.name)")
     }
 
     /// Reopened from Settings › Help: the button reads Done.
     @Test func reopened() async throws {
         let view = try Self.welcome(guides: testGuides(), regular: false, isRevisit: true)
-        let image = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 852), regular: false)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "welcome-reopened")
+        let image = try await Snapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        try Snapshot.assert(image, named: "welcome-reopened")
     }
 }
 
@@ -170,10 +170,10 @@ private struct WelcomeStage<Content: View>: View {
             .environment(\.guideReducesTransparency, v.reduceTransparency)
             .environment(\.guideReducesMotion, v.reduceMotion)
         // TipKit makes the tip eligible asynchronously after `showAllTipsForTesting()`.
-        let image = try await WorkspaceSnapshotTests.render(view, size: v.size, regular: v.regular, dark: v.dark) {
+        let image = try await Snapshot.render(view, size: v.size, regular: v.regular, dark: v.dark) {
             guides.tip("create.aiControl")?.shouldDisplay == true
         }
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "spotlight-\(v.name)")
+        try Snapshot.assert(image, named: "spotlight-\(v.name)")
     }
 
     /// The welcome's opening in dark mode, at both widths.
@@ -181,8 +181,8 @@ private struct WelcomeStage<Content: View>: View {
     func welcomeDark(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
         let guides = testGuides()
         let view = try WelcomeSnapshotTests.welcome(guides: guides, regular: regular)
-        let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular, dark: true)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "welcome-\(name)-dark")
+        let image = try await Snapshot.render(view, size: size, regular: regular, dark: true)
+        try Snapshot.assert(image, named: "welcome-\(name)-dark")
     }
 }
 
@@ -194,8 +194,8 @@ private struct WelcomeStage<Content: View>: View {
         let guides = testGuides()
         let page = try #require(guides.helpPage("getting-started"))
         let view = NavigationStack { HelpView(page) }.environment(\.appGuides, guides)
-        let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "help-page-\(name)")
+        let image = try await Snapshot.render(view, size: size, regular: regular)
+        try Snapshot.assert(image, named: "help-page-\(name)")
     }
 }
 
@@ -216,31 +216,15 @@ private struct SpotlightStage: View {
     }
 }
 
-/// Discover's home with the tour's first tip and a licence page, at both widths (forge-ios#61); Search's
-/// page before a query is in `SearchSnapshotTests`. References are `Snapshots/discover-*.png` and `licence-*.png`.
+/// A licence page (forge-ios#61). Search's page before a query is in `SearchSnapshotTests`;
+/// Discover's home without sites is `DiscoverSnapshotTests`' `home-thingforge`. References are
+/// `Snapshots/licence-*.png`.
 @Suite("Empty states and licences", .serialized) @MainActor struct EmptyStateSnapshotTests {
-    nonisolated static let widths: [(String, CGSize, Bool)] = [("compact", CGSize(width: 393, height: 852), false),
-                                                   ("expanded", CGSize(width: 1180, height: 820), true)]
-
-    @Test(arguments: widths)
-    func discover(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
-        // The spotlight suite shows every tip for testing; the reference is Discover without one.
-        Tips.hideAllTipsForTesting()
-        let model = DiscoverModel(savedFile: nil, projects: { [] })
-        model.loadsImages = false
-        await model.load()
-        let view = NavigationStack { DiscoverView(model: model).navigationTitle("Discover") }
-            .environment(\.appGuides, testGuides())
-            .measuresWorkspaceLayout()
-        let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "discover-\(name)")
-    }
-
     @Test func qwenLicence() async throws {
         let notice = try #require(ThirdPartyNotice.localModel.first { $0.licence == "Apache-2.0" })
         let view = NavigationStack { LicenceTextView(notice: notice) }
-        let image = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 852), regular: false)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "licence-qwen-compact")
+        let image = try await Snapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        try Snapshot.assert(image, named: "licence-qwen-compact")
     }
 }
 

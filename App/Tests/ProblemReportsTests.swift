@@ -128,8 +128,8 @@ struct ProblemReportsSnapshotTests {
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
             .environment(\.timeZone, TimeZone(identifier: "UTC")!)
             .environment(\.locale, Locale(identifier: "en_US"))
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "problem-reports-\(name)-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: "problem-reports-\(name)-\(c.name)")
     }
 
     private func sampleModel() async -> ProblemReports {

@@ -103,8 +103,8 @@ import PrinterKit
         let view = NavigationStack { PrinterDashboard(store: store).navigationTitle("Printer") }
             .environment(\.workspaceLayout, c.layout)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: c.name)
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: c.name)
     }
 
     @Test("The log viewer at the job's evidence", arguments: [cases[0], cases[2]])
@@ -113,7 +113,7 @@ import PrinterKit
         let evidence = store.doctor.diagnosis?.lastJob?.jobID.flatMap { store.doctor.diagnosis?.jobEvidence[$0]?.first }
         let view = NavigationStack { LogViewer(doctor: store.doctor, highlight: evidence) }
             .environment(\.workspaceLayout, c.layout)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: c.name.replacingOccurrences(of: "printer-doctor", with: "printer-log"))
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: c.name.replacingOccurrences(of: "printer-doctor", with: "printer-log"))
     }
 }

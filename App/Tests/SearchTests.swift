@@ -43,8 +43,8 @@ struct SearchSnapshotTests {
             .environment(\.appGuides, Self.guides())
             .environment(\.workspaceLayout, c.layout)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular, dark: c.dark)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "search-\(name)-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular, dark: c.dark)
+        try Snapshot.assert(image, named: "search-\(name)-\(c.name)")
     }
 
     @Test("Browse, before typing", arguments: DiscoverSnapshotTests.cases)
@@ -77,7 +77,7 @@ struct SearchSnapshotTests {
             SearchView(model: model, router: AppRouter(), browseState: state).navigationTitle("Search")
         }
         // On a fresh device TipKit fades the card in on its first showing; let that pass.
-        _ = try await WorkspaceSnapshotTests.render(view.environment(\.appGuides, Self.guides()), size: c.size, regular: c.regular)
+        _ = try await Snapshot.render(view.environment(\.appGuides, Self.guides()), size: c.size, regular: c.regular)
         try await snapshot(view, c, "browse-bare")
     }
 
@@ -85,12 +85,14 @@ struct SearchSnapshotTests {
     @Test("Results", arguments: DiscoverSnapshotTests.cases)
     func results(_ c: Case) async throws {
         let model = await model()
-        // Ask once before rendering, so the first case doesn't race the sources' first answer.
-        for await _ in model.catalog.search.stream(CatalogQuery(text: "cube", pageSize: SearchView.perSource + 1)) {}
+        var groups: [FederatedSearch.Group] = []
+        for await group in model.catalog.search.stream(CatalogQuery(text: "cube", pageSize: SearchView.perSource + 1)) {
+            groups.append(group)
+        }
         let router = AppRouter()
         router.search("cube")
         let view = NavigationStack {
-            SearchView(model: model, router: router, browseState: Self.state()).navigationTitle("Search")
+            SearchView(model: model, router: router, browseState: Self.state(), found: ("cube", groups)).navigationTitle("Search")
         }
         try await snapshot(view, c, "results")
         #expect(router.searchQuery == nil)
@@ -118,7 +120,7 @@ struct SearchTests {
         let model = DiscoverModel(savedFile: nil, projects: { [] })
         model.loadsImages = false
         let view = NavigationStack { SearchView(model: model, router: router, browseState: SearchBrowseState()) }
-        _ = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        _ = try await Snapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
         #expect(router.searchQuery == nil)
     }
 
