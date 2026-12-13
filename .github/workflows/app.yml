@@ -3,20 +3,17 @@
 # Builds Forge and runs its tests on an iOS Simulator, with SlicerKit at the published
 # version Forge.xcodeproj pins (the engine comes prebuilt in SlicerKit's release, so nothing
 # here builds C++). The iPhone 18 Pro Max is the device the snapshot references come from.
-# A pull request that touches no UI path runs the Unit test plan, which skips the snapshot
-# suites; every other run (UI pull requests, main, nightly) runs the Forge plan, all tests.
+#
+# Every pull request runs this workflow, so `App / required` can be a required check on main
+# (h3ckman/forge-ios#204). A small Linux job decides first whether the app is affected; the
+# macOS job runs only when it is, since macOS runners are scarce. A pull request that touches
+# no UI path runs the Unit test plan, which skips the snapshot suites; every other run (UI
+# pull requests, main, nightly) runs the Forge plan, all tests. The gate passes when the
+# tests passed or weren't needed, and fails when they or the decision failed or were cancelled.
 name: App
 
 on:
   pull_request:
-    paths:
-      - "App/**"
-      - "Extensions/**"
-      - "Packages/**"
-      - "Config/**"
-      - "Forge.xcodeproj/**"
-      - "*.xctestplan"
-      - ".github/workflows/app.yml"
   push:
     branches: [main]
     paths:
@@ -44,8 +41,38 @@ defaults:
     shell: bash
 
 jobs:
+  changes:
+    name: Decide what to test
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      app: ${{ github.event_name != 'pull_request' || steps.filter.outputs.app == 'true' }}
+      plan: ${{ steps.filter.outputs.ui == 'false' && 'Unit' || 'Forge' }}
+    steps:
+      # On a pull request paths-filter lists the files through the API, so no checkout.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            app:
+              - "App/**"
+              - "Extensions/**"
+              - "Packages/**"
+              - "Config/**"
+              - "Forge.xcodeproj/**"
+              - "*.xctestplan"
+              - ".github/workflows/app.yml"
+            ui:
+              - "App/Sources/**"
+              - "App/Tests/**"
+              - "Packages/ForgeUI/**"
+              - "Packages/ForgeTokens/**"
+
   test:
     name: Build and test (iOS Simulator)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
     # XCODE_VERSION repository variables override both.
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
@@ -54,17 +81,6 @@ jobs:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: changes
-        if: github.event_name == 'pull_request'
-        with:
-          filters: |
-            ui:
-              - "App/Sources/**"
-              - "App/Tests/**"
-              - "Packages/ForgeUI/**"
-              - "Packages/ForgeTokens/**"
 
       - name: Select Xcode
         run: |
@@ -83,7 +99,7 @@ jobs:
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
       - name: Build and test
         env:
-          TEST_PLAN: ${{ steps.changes.outputs.ui == 'false' && 'Unit' || 'Forge' }}
+          TEST_PLAN: ${{ needs.changes.outputs.plan }}
         run: |
           xcodebuild test -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" \
             -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
@@ -115,3 +131,19 @@ jobs:
       # runtime; no model is downloaded).
       - name: ForgeLocalModel tests
         run: swift test --package-path Packages/ForgeLocalModel
+
+  required:
+    name: App / required
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Check the results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "Decide what to test: $CHANGES; Build and test: $TEST"
+          [ "$CHANGES" = success ] || exit 1
+          [ "$TEST" = success ] || [ "$TEST" = skipped ]
