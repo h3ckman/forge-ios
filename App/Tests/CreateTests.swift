@@ -146,15 +146,15 @@ struct CreateTests {
         #expect(session.aiValuesToReview.isEmpty)
     }
 
-    /// The typing page shows until the camera has been used; then Create opens as last left.
-    @Test func createOpensToTheTypingPageUntilTheCameraIsUsed() {
+    /// Create opens on the camera; after that, as it was last left (forge-ios#175).
+    @Test func createOpensOnTheCameraThenAsLastLeft() {
         let defaults = UserDefaults.standard
         let saved = defaults.string(forKey: CreatePage.defaultsKey)
         defer { defaults.set(saved, forKey: CreatePage.defaultsKey) }
         defaults.removeObject(forKey: CreatePage.defaultsKey)
-        #expect(CreatePage.lastShown == .typing)
-        defaults.set(CreatePage.camera.rawValue, forKey: CreatePage.defaultsKey)
         #expect(CreatePage.lastShown == .camera)
+        defaults.set(CreatePage.typing.rawValue, forKey: CreatePage.defaultsKey)
+        #expect(CreatePage.lastShown == .typing)
     }
 
     @Test func thePanelIsTitledWithTheDescription() {
