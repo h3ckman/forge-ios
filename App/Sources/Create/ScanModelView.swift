@@ -17,6 +17,8 @@ struct ScanModelView: View {
     let onClose: () -> Void
     /// Closes this and starts a guided Object Capture; nil where the device can't.
     var onWalkAround: (() -> Void)?
+    /// Closes this to add photos to the capture: from the camera, Photos or Files.
+    var onAddPhotos: ((ScanReview.PhotoSource) -> Void)?
 
     @State private var layout: WorkspaceLayout = .compact
     @State private var isSaving = false
@@ -27,7 +29,7 @@ struct ScanModelView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Make a model")
+                .navigationTitle(isReviewing ? "Review" : "Make a model")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
         }
@@ -46,12 +48,12 @@ struct ScanModelView: View {
     @ViewBuilder private var content: some View {
         switch session.phase {
         case .start(let onDevice):
-            StartPanel(session: session, onDevice: onDevice, onBuild: { session.reconstruct() }, onAskMac: askMac,
-                       onWalkAround: session.source == .photos ? onWalkAround : nil,
-                       onTakeMore: { gap in
-                           session.capture.coveragePrompt = gap
-                           onClose()
-                       })
+            ReviewStart(session: session, onDevice: onDevice, onBuild: { session.reconstruct() }, onAskMac: askMac,
+                        onNext: { _ in
+                            session.capture.coveragePrompt = session.review.anotherPassPrompt
+                            onClose()
+                        },
+                        onAddPhotos: onAddPhotos)
         case .reconstructing(let fraction, let stage, let remaining):
             VStack(spacing: 16) {
                 ProgressView(value: fraction) {
@@ -128,6 +130,17 @@ struct ScanModelView: View {
                 onClose()
             }
         }
+        if isReviewing {
+            ToolbarItem(placement: .primaryAction) {
+                Menu("More", systemImage: "ellipsis") {
+                    Button(session.macRequested ? "Mac Asked for Full Detail" : "Ask My Mac for Full Detail", systemImage: "desktopcomputer", action: askMac)
+                        .disabled(session.macRequested)
+                    if session.source == .photos, let onWalkAround {
+                        Button("Walk Around Instead", systemImage: "rotate.3d", action: onWalkAround)
+                    }
+                }
+            }
+        }
         if session.phase == .ready {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Use this model", action: use)
@@ -135,6 +148,11 @@ struct ScanModelView: View {
                     .disabled(isSaving || session.result == nil)
             }
         }
+    }
+
+    private var isReviewing: Bool {
+        if case .start = session.phase { return true }
+        return false
     }
 
     private func use() {
@@ -155,107 +173,75 @@ struct ScanModelView: View {
     }
 }
 
-/// Before building: how many photos against Apple's guidance, an optional coverage check
-/// with the thin sides to fill, then build on the device, or by the Mac (D-19) when this
-/// device can't. Every prompt is a suggestion; building is never blocked.
-private struct StartPanel: View {
+/// The review before building (create-camera plan E7): the cameras placed around the object
+/// once the poses pass has run (by itself on opening, where the device can), the checklist,
+/// then build on the device, or by the Mac (D-19) when this device can't. Every prompt is a
+/// suggestion; building is never blocked.
+private struct ReviewStart: View {
     @Bindable var session: ScanModelSession
     let onDevice: Bool
     let onBuild: () -> Void
     let onAskMac: () -> Void
-    let onWalkAround: (() -> Void)?
-    let onTakeMore: (PhotoCoverage.Gap) -> Void
+    let onNext: (ScanReview.Next) -> Void
+    let onAddPhotos: ((ScanReview.PhotoSource) -> Void)?
 
     var body: some View {
-        Form {
-            Section {
-                PhotoCountRow(count: session.imageCount)
-            } header: {
-                Text("Photos")
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Apple suggests 20 to 200 close-up photos, each overlapping its neighbours by about 70 %: about one every 15° on two or three rings, then the underside.")
-                    if session.capture.importedPhotos > 0 {
-                        Text("Added photos work only if they’re all of this one object, taken all round it. Photos of different things, or a few far apart, can’t be matched into a model.")
-                    }
-                    if session.exceedsDeviceImageLimit, let limit = Reconstruction.maximumImageCount {
-                        Text("This device builds from up to \(limit) photos; the rest are left out. Your Mac uses them all.")
-                    }
-                }
-            }
+        ScanReviewLayout {
+            stage
+        } panel: {
+            ScanReviewPanel(
+                review: session.review, isCheckingCoverage: session.isCheckingCoverage, notes: notes,
+                footer: onDevice
+                    ? "Making a model takes a few minutes, on this device."
+                    : "This device can’t build models. Thingforge’s Mac helper builds it at full detail once the project syncs.",
+                primaryTitle: onDevice ? "Make a Model" : (session.macRequested ? "Mac Asked to Build It" : "Ask My Mac to Build It"),
+                primaryDisabled: !onDevice && session.macRequested,
+                onMakeModel: onDevice ? onBuild : onAskMac,
+                onNext: onNext,
+                onAddPhotos: onAddPhotos)
+        }
+        .task { await session.reviewAppeared() }
+    }
 
-            if let onWalkAround {
-                Section {
-                    Button("Walk around instead", systemImage: "rotate.3d", action: onWalkAround)
-                } footer: {
-                    Text("A guided capture with depth from this device’s LiDAR. It builds more reliably here than photos.")
-                }
+    @ViewBuilder private var stage: some View {
+        ZStack(alignment: .top) {
+            if !session.cameras.isEmpty {
+                PlacedCamerasView(cameras: session.cameras, center: session.camerasCenter)
+                    .padding(24)
+            } else if session.isCheckingCoverage {
+                ProgressView("Placing the cameras…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Image(systemName: session.source == .photos ? "photo.stack" : "rotate.3d")
+                    .font(.system(size: 56))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-
-            Section {
-                if let coverage = session.coverage {
-                    HStack(alignment: .center, spacing: 16) {
-                        CoverageRing(coverage: coverage)
-                            .frame(width: 120, height: 120)
-                        VStack(alignment: .leading, spacing: 8) {
-                            if coverage.isComplete {
-                                Label("Every side is covered", systemImage: "checkmark.circle")
-                                    .foregroundStyle(.green)
-                            }
-                            ForEach(coverage.gaps(), id: \.side) { gap in
-                                Button { onTakeMore(gap) } label: {
-                                    Label(CoverageText.prompt(gap), systemImage: "camera")
-                                }
-                            }
-                        }
-                    }
-                } else if session.isCheckingCoverage {
-                    ProgressView("Placing the cameras…")
-                } else if onDevice {
-                    Button("Check coverage", systemImage: "circle.dashed") { Task { await session.checkCoverage() } }
-                }
-                if let note = session.coverageNote {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
-                }
-            } header: {
-                Text("Coverage")
-            } footer: {
-                Text(onDevice
-                     ? "A quick pass works out where each photo was taken from and which sides are thin. Sides are named from your first photo."
-                     : "This device can’t place the cameras; the Mac checks when it builds.")
-            }
-
-            Section {
-                if onDevice {
-                    Button("Build on this device", systemImage: "hammer", action: onBuild)
-                        .bold()
-                }
-                Button(session.macRequested ? "Mac asked for full detail" : "Ask my Mac for full detail", systemImage: "desktopcomputer", action: onAskMac)
-                    .disabled(session.macRequested)
-            } footer: {
-                Text(onDevice
-                     ? "Building takes a few minutes at the detail this device supports; your Mac can rebuild it finer later."
-                     : "This device can’t build models from photos. Save the capture and Thingforge’s Mac helper builds it at full detail once the project syncs.")
-            }
+            ScanReviewCaption(
+                text: session.cameras.isEmpty
+                    ? Text("^[\(session.imageCount) photo](inflect: true)")
+                    : Text("^[\(session.cameras.count) photo](inflect: true), placed where they were taken"),
+                systemImage: "camera")
+                .padding(.top, 12)
         }
     }
-}
 
-/// The photo count against the recommendation.
-struct PhotoCountRow: View {
-    let count: Int
-
-    var body: some View {
-        LabeledContent {
-            switch PhotoRecommendation.level(for: count) {
-            case .tooFew(let missing): Text("^[\(missing) more](inflect: true) for a first try").foregroundStyle(.orange)
-            case .enough: Text("Enough to try; \(PhotoRecommendation.good)+ is better")
-            case .good: Text("Good").foregroundStyle(.green)
-            case .detailed: Text("Plenty for detail").foregroundStyle(.green)
-            }
-        } label: {
-            Text("^[\(count) photo](inflect: true)")
+    private var notes: [String] {
+        var notes: [String] = []
+        if case .tooFew(let missing) = PhotoRecommendation.level(for: session.imageCount) {
+            notes.append(String(localized: "^[\(missing) more photo](inflect: true) would help a first try: Apple suggests 20 to 200, each overlapping its neighbours."))
         }
+        if session.capture.importedPhotos > 0 {
+            notes.append(String(localized: "Added photos work only if they’re all of this one object, taken all round it."))
+        }
+        if session.exceedsDeviceImageLimit, let limit = Reconstruction.maximumImageCount {
+            notes.append(String(localized: "This device builds from up to \(limit) photos; the rest are left out. Your Mac uses them all."))
+        }
+        if let note = session.coverageNote { notes.append(note) }
+        if !onDevice, session.coverage == nil {
+            notes.append(String(localized: "This device can’t place the cameras; the Mac checks when it builds."))
+        }
+        return notes
     }
 }
 
@@ -277,9 +263,23 @@ enum CoverageText {
 }
 
 /// Eight sides around the object seen from above (the first photo at the bottom, "front"),
-/// each filled by how well it's covered, and the top in the middle.
+/// each filled by how well it's covered, and the top in the middle. Grey until anything is
+/// known.
 struct CoverageRing: View {
-    let coverage: PhotoCoverage
+    let fills: [PhotoCoverage.Side: Double]
+    var isChecked = true
+
+    init(coverage: PhotoCoverage) {
+        fills = Dictionary(uniqueKeysWithValues: PhotoCoverage.Side.allCases.map { ($0, coverage.fill($0)) })
+    }
+
+    init(review: ScanReview) {
+        fills = Dictionary(uniqueKeysWithValues: PhotoCoverage.Side.allCases.map { ($0, review.fill($0)) })
+        isChecked = review.isChecked
+    }
+
+    private func fill(_ side: PhotoCoverage.Side) -> Double { fills[side] ?? 0 }
+    private var thin: [PhotoCoverage.Side] { PhotoCoverage.Side.allCases.filter { fill($0) < 1 } }
 
     var body: some View {
         Canvas { context, size in
@@ -293,18 +293,24 @@ struct CoverageRing: View {
                 wedge.addArc(center: center, radius: outer, startAngle: mid - .degrees(21), endAngle: mid + .degrees(21), clockwise: false)
                 wedge.addArc(center: center, radius: inner, startAngle: mid + .degrees(21), endAngle: mid - .degrees(21), clockwise: true)
                 wedge.closeSubpath()
-                context.fill(wedge, with: .color(Self.color(coverage.fill(side))))
+                context.fill(wedge, with: .color(color(side)))
             }
             let dot = Path(ellipseIn: CGRect(x: center.x - inner * 0.6, y: center.y - inner * 0.6, width: inner * 1.2, height: inner * 1.2))
-            context.fill(dot, with: .color(Self.color(coverage.fill(.top))))
+            context.fill(dot, with: .color(color(.top)))
         }
         .accessibilityElement()
         .accessibilityLabel("Coverage")
-        .accessibilityValue(coverage.isComplete ? Text("Every side covered") : Text("Thin: \(coverage.gaps(limit: 9).map { String(localized: CoverageText.resource($0.side)) }.formatted(.list(type: .and)))"))
+        .accessibilityValue(!isChecked ? Text("Not checked yet")
+                            : thin.isEmpty ? Text("Every side covered")
+                            : Text("Thin: \(thin.map { String(localized: CoverageText.resource($0)) }.formatted(.list(type: .and)))"))
+    }
+
+    private func color(_ side: PhotoCoverage.Side) -> Color {
+        isChecked ? Self.color(fill(side)) : .secondary.opacity(0.3)
     }
 
     static func color(_ fill: Double) -> Color {
-        fill >= 1 ? .green : fill > 0 ? .orange.opacity(0.4 + 0.6 * fill) : .red.opacity(0.35)
+        fill >= 1 ? .green : .orange.opacity(0.3 + 0.7 * fill)
     }
 }
 

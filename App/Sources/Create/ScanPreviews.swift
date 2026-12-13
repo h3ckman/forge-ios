@@ -12,19 +12,33 @@ extension ScanModelSession {
         ScanModelSession(capture: .sample(), prepared: PrintableScan(source: sampleScan(), units: .objectCapture))
     }
 
-    /// Before building: 31 photos from the front half (the first straight in front), checked:
-    /// the back and the top are thin.
-    static func sampleStart() -> ScanModelSession {
+    /// The review of a photo scan: 31 photos from the front half (the first straight in front),
+    /// placed: the back and the top are thin. With `size`, the capture has E-AR's three LiDAR
+    /// readings.
+    static func sampleStart(size: Bool = false) -> ScanModelSession {
         var record = CaptureSession.sample().record
         record.photos = (1...31).map { CapturePhoto(file: ProjectLayout.photoFile(index: $0), taken: record.created) }
+        if size {
+            let lidar = sampleLiDARSize(taken: .now)
+            record.dimensions.removeAll { d in lidar.contains { $0.prompt == d.prompt } }
+            record.dimensions += lidar
+        }
         let capture = CaptureSession(record: record)
         let session = ScanModelSession(capture: capture, source: .photos)
         let cameras = ([0.0] + stride(from: -100.0, through: 100, by: 7)).map { d -> SIMD3<Double> in
             let a = d * .pi / 180
             return SIMD3(0.3 * cos(a), 0.08, 0.3 * sin(a))
         }
-        session.setCoverage(PhotoCoverage(cameras: cameras, center: .zero))
+        session.setCameras(cameras, center: .zero)
         return session
+    }
+
+    /// Overall width, depth and height from LiDAR, as E-AR's *Use* adds them: 160 × 70 × 95 mm.
+    nonisolated static func sampleLiDARSize(taken: Date) -> [PartDimension] {
+        [(DimensionPrompt.width, 160.0, 6.0), (.depth, 70, 5), (.height, 95, 8)].map { prompt, mm, tolerance in
+            PartDimension(label: prompt.label, prompt: prompt.id,
+                          readings: [DimensionReading(valueMM: mm, source: .lidar, toleranceMM: tolerance, taken: taken)])
+        }
     }
 
     static func sampleScan() -> Mesh {
@@ -68,6 +82,64 @@ extension ScanModelSession {
     ScanModelView(session: .sample(), onUse: { _ in }, onClose: {})
 }
 
-#Preview("Make a model · start, coverage checked") {
-    ScanModelView(session: .sampleStart(), onUse: { _ in }, onClose: {})
+#Preview("Review · photo scan") {
+    ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
+}
+
+#Preview("Review · photo scan, iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+    ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
+}
+
+#Preview("Review · walk-around") {
+    WalkAroundReviewSample(review: .sampleWalkAround)
+}
+
+#Preview("Review · walk-around, iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+    WalkAroundReviewSample(review: .sampleWalkAround)
+}
+
+extension ScanReview {
+    /// A walk-around at the end of its first pass, the bottom not yet seen, with a LiDAR size.
+    static var sampleWalkAround: ScanReview {
+        ScanReview(capture: .walkAround(WalkAround(photos: 64, passes: 1, bottomSeen: false), live: true),
+                   size: .lidar(in: ScanModelSession.sampleLiDARSize(taken: .now)))
+    }
+}
+
+/// The walk-around review as `ObjectCaptureFlow` lays it out, with a drawn point cloud in place
+/// of Object Capture's (the Simulator has no Object Capture). Previews and snapshot tests.
+struct WalkAroundReviewSample: View {
+    let review: ScanReview
+
+    var body: some View {
+        ScanReviewLayout {
+            ZStack(alignment: .bottom) {
+                SamplePointCloud()
+                ScanReviewCaption(text: Text("Drag to turn · ^[\(64) photo](inflect: true)"), systemImage: "rotate.3d")
+                    .padding(.bottom, 16)
+            }
+        } panel: {
+            ScanReviewPanel(review: review, footer: "Making a model takes a few minutes, on this device.",
+                            onMakeModel: {}, onNext: { _ in }, onAddPhotos: { _ in })
+        }
+    }
+}
+
+/// The sample scan's vertices as dots, seen a little from above.
+private struct SamplePointCloud: View {
+    var body: some View {
+        Canvas { context, size in
+            let mesh = ScanModelSession.sampleScan()
+            let scale = min(size.width, size.height) * 0.4 / 0.03
+            let center = CGPoint(x: size.width / 2, y: size.height * 0.55)
+            let (sinP, cosP) = (sin(0.35), cos(0.35))
+            for p in mesh.positions {
+                let x = center.x + p.x * scale
+                let y = center.y - (p.y * cosP - p.z * sinP) * scale
+                let shade = 0.45 + 0.55 * min(1, max(0, (p.z + 0.03) / 0.06))
+                context.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3)),
+                             with: .color(Color(red: 0.8 * shade, green: 0.6 * shade, blue: 0.45 * shade)))
+            }
+        }
+    }
 }

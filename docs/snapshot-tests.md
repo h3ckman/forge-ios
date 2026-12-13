@@ -16,7 +16,7 @@ The rules that keep a snapshot to its first frame:
 | compact, expanded, compact with accessibility text (`accessibility3`), light | Every screen. |
 | medium | The screen arranges itself differently at medium: a branch on `layout == .medium` or a split view that hides a column there (Workspace, Discover's home, Create's camera, Make a model). |
 | large | The screen branches on `.large` (Make a model). |
-| compact height | The screen branches on compact height (Workspace, Create's camera, Make a model). |
+| compact height | The screen branches on compact height (Workspace, Create's camera, Make a model and its review). |
 | dark | The screen draws its own colours rather than the system's (Create, Discover's home, the spotlight, the welcome). |
 | Each state | Once at compact, plus expanded where the state's layout changes (empty, sliced, a sheet). |
 

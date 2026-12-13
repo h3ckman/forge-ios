@@ -234,9 +234,13 @@ final class CaptureSession {
         return (images, checkpoint)
     }
 
-    func objectCaptureFinished() {
+    func objectCaptureFinished(_ walkAround: ScanReview.WalkAround = ScanReview.WalkAround()) {
         record.objectCaptureImages = ProjectLayout.objectCaptureImagesFolder
+        self.walkAround = walkAround
     }
+
+    /// What the last walk-around did (passes, the bottom), for the review.
+    private(set) var walkAround: ScanReview.WalkAround?
 
     /// Records the model reconstructed into the staged capture folder.
     func reconstructionFinished(file: String, detail: ReconstructionDetail, on: String = "device") {

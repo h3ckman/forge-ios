@@ -1,20 +1,42 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import RealityKit
 import SwiftUI
 
 /// A guided walk-around capture with Apple's Object Capture (forge D-08, `scanning.md`):
-/// Apple's view does the guidance; Forge adds the start, pass, and finish controls. Images and
-/// the checkpoint go into the capture's own folders; reconstruction happens later (on the
-/// device at `.reduced`, or on the Mac at `.raw`, D-19).
+/// Apple's view does the guidance; Forge adds the start and finish controls, and at the end of
+/// each pass the review (create-camera plan E7): the point cloud so far, the checklist, and
+/// Make a Model, Scan the Bottom (or Another Pass) and Add Photos. Images and the checkpoint go
+/// into the capture's own folders; reconstruction happens later (on the device at `.reduced`,
+/// or on the Mac at `.raw`, D-19).
 struct ObjectCaptureFlow: View {
     let images: URL
     let checkpoint: URL
-    /// `true` when images were captured, `false` when cancelled or failed.
-    let onDone: (Bool) -> Void
+    /// The object's LiDAR size, when the capture has one.
+    var size: ScanReview.Size?
+    let onDone: (Outcome) -> Void
+
+    enum Outcome: Equatable {
+        case cancelled
+        /// Images were captured; what the person chose next.
+        case captured(ScanReview.WalkAround, then: Then)
+    }
+
+    enum Then: Equatable {
+        /// Make a Model from the review: build straight away.
+        case makeModel
+        /// Finished early, before a pass was done: the review in Make a model, without building.
+        case review
+        case addPhotos(ScanReview.PhotoSource)
+    }
 
     @State private var session: ObjectCaptureSession?
     @State private var state: ObjectCaptureSession.CaptureState = .initializing
     @State private var passComplete = false
+    @State private var walkAround = ScanReview.WalkAround(passes: 0)
+    /// The pass under way began after turning the object over.
+    @State private var passIsFlipped = false
+    @State private var then: Then = .makeModel
     /// Object Capture's camera has frames to show. Until then its view is black, so the
     /// flow says what's happening instead of offering Continue.
     @State private var cameraIsUp = false
@@ -23,8 +45,12 @@ struct ObjectCaptureFlow: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let session {
-                ObjectCaptureView(session: session)
-                    .ignoresSafeArea()
+                if isReviewing {
+                    review(session)
+                } else {
+                    ObjectCaptureView(session: session)
+                        .ignoresSafeArea()
+                }
             }
             if !cameraIsUp, !isFailed {
                 ProgressView("Starting the camera…")
@@ -35,7 +61,7 @@ struct ObjectCaptureFlow: View {
                 HStack {
                     Button("Cancel", systemImage: "xmark") {
                         session?.cancel()
-                        onDone(false)
+                        onDone(.cancelled)
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
@@ -67,32 +93,11 @@ struct ObjectCaptureFlow: View {
                     .buttonStyle(.glass)
                 primary("Start capture", systemImage: "camera.aperture") { session?.startCapturing() }
             }
+        case .capturing where passComplete:
+            EmptyView()
         case .capturing:
-            if passComplete {
-                VStack(spacing: 12) {
-                    Text("Pass complete. Flip the object to capture its underside, or finish.")
-                        .font(.callout)
-                        .multilineTextAlignment(.center)
-                        .padding(12)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 16))
-                    HStack {
-                        Button("Flip it", systemImage: "arrow.triangle.2.circlepath") {
-                            passComplete = false
-                            session?.beginNewScanPassAfterFlip()
-                        }
-                        .buttonStyle(.glass)
-                        Button("Another pass", systemImage: "arrow.up.and.down") {
-                            passComplete = false
-                            session?.beginNewScanPass()
-                        }
-                        .buttonStyle(.glass)
-                        primary("Finish", systemImage: "checkmark") { session?.finish() }
-                    }
-                }
-            } else {
-                Button("Finish early", systemImage: "checkmark") { session?.finish() }
-                    .buttonStyle(.glass)
-            }
+            Button("Finish early", systemImage: "checkmark") { finish(then: .review) }
+                .buttonStyle(.glass)
         case .finishing:
             ProgressView("Saving images…")
                 .padding()
@@ -101,7 +106,7 @@ struct ObjectCaptureFlow: View {
             VStack(spacing: 12) {
                 Text("Object Capture stopped. \(ObjectCaptureFlow.message(for: error))")
                     .multilineTextAlignment(.center)
-                primary("Close", systemImage: "xmark") { onDone(false) }
+                primary("Close", systemImage: "xmark") { onDone(.cancelled) }
             }
             .padding()
             .glassEffect(.regular, in: .rect(cornerRadius: 16))
@@ -125,6 +130,48 @@ struct ObjectCaptureFlow: View {
         }
     }
 
+    private var isReviewing: Bool { state == .capturing && passComplete }
+
+    /// The review at the end of a pass: the point cloud on the stage (Apple's view turns with a
+    /// drag), the checklist beside or under it.
+    private func review(_ session: ObjectCaptureSession) -> some View {
+        ScanReviewLayout {
+            ZStack(alignment: .bottom) {
+                ObjectCapturePointCloudView(session: session)
+                    .showShotLocations()
+                ScanReviewCaption(text: Text("Drag to turn · ^[\(session.numberOfShotsTaken) photo](inflect: true)"),
+                                  systemImage: "rotate.3d")
+                    .padding(.bottom, 16)
+            }
+        } panel: {
+            ScanReviewPanel(
+                review: ScanReview(capture: .walkAround(currentWalkAround, live: true), size: size),
+                footer: Reconstruction.isSupported
+                    ? "Making a model takes a few minutes, on this device."
+                    : "This device can’t build models. Thingforge’s Mac helper builds it at full detail once the project syncs.",
+                onMakeModel: { finish(then: .makeModel) },
+                onNext: { next in
+                    passComplete = false
+                    passIsFlipped = next == .scanTheBottom
+                    if passIsFlipped { session.beginNewScanPassAfterFlip() } else { session.beginNewScanPass() }
+                },
+                onAddPhotos: { finish(then: .addPhotos($0)) })
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private var currentWalkAround: ScanReview.WalkAround {
+        var walk = walkAround
+        walk.photos = session?.numberOfShotsTaken ?? walk.photos
+        return walk
+    }
+
+    private func finish(then next: Then) {
+        then = next
+        walkAround = currentWalkAround
+        session?.finish()
+    }
+
     private func primary(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(title, systemImage: systemImage, action: action)
             .buttonStyle(.glassProminent)
@@ -139,7 +186,13 @@ struct ObjectCaptureFlow: View {
         session.start(imagesDirectory: images, configuration: configuration)
         self.session = session
         Task {
-            for await done in session.userCompletedScanPassUpdates { passComplete = done }
+            for await done in session.userCompletedScanPassUpdates {
+                if done, !passComplete {
+                    walkAround.passes += 1
+                    if passIsFlipped { walkAround.bottomSeen = true }
+                }
+                passComplete = done
+            }
         }
         Task {
             // `Tracking` isn't Sendable, so its update stream can't be read here; the property
@@ -159,7 +212,7 @@ struct ObjectCaptureFlow: View {
         for await newState in session.stateUpdates {
             state = newState
             if case .completed = newState {
-                onDone(true)
+                onDone(.captured(walkAround, then: then))
                 return
             }
         }

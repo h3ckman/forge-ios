@@ -129,12 +129,4 @@ import Testing
         let image = try await Snapshot.render(view, in: c)
         try Snapshot.assert(image, named: "scan-\(c.name)")
     }
-
-    /// Before building, after a coverage check: the ring and the sides to fill.
-    @Test(arguments: [Snapshot.Layout.compact, .expanded])
-    func start(_ c: Snapshot.Layout) async throws {
-        let view = ScanModelView(session: .sampleStart(), onUse: { _ in }, onClose: {})
-        let image = try await Snapshot.render(view, in: c)
-        try Snapshot.assert(image, named: "scan-start-\(c.name)")
-    }
 }
