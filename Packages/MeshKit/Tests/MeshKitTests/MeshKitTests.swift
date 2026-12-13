@@ -252,6 +252,24 @@ struct ExportTests {
         #expect(text.components(separatedBy: "<triangle ").count - 1 == 12)
     }
 
+    @Test("A 3MF with several objects places each with its own build item and carries a thumbnail")
+    func threeMFObjects() throws {
+        let provenance = Provenance(title: "Plate", application: "Forge 1.0", source: "A kept plate")
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        let objects = [
+            ThreeMFObject(name: "Box & lid", mesh: Fixtures.box()),
+            ThreeMFObject(name: "Moved", mesh: Fixtures.box(), transform: [1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, -3, 0.125]),
+        ]
+        let data = ThreeMFWriter.data(for: objects, provenance: provenance, thumbnail: png)
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(text.contains("<object id=\"1\" type=\"model\" name=\"Box &amp; lid\">"))
+        #expect(text.contains("<item objectid=\"1\" transform=\"1.0 0 0 0 1.0 0 0 0 1.0 0 0 0\"/>"))
+        #expect(text.contains("<item objectid=\"2\" transform=\"1.0 0 0 0 1.0 0 0 0 1.0 12.5 -3.0 0.125\"/>"))
+        #expect(text.contains("Metadata/thumbnail.png") && text.contains("relationships/metadata/thumbnail"))
+        #expect(text.contains("ContentType=\"image/png\""))
+        #expect(text.components(separatedBy: "<triangle ").count - 1 == 24)
+    }
+
     @Test("CRC-32 matches the standard check value")
     func crc() {
         #expect(CRC32.checksum(Data("123456789".utf8)) == 0xCBF4_3926)

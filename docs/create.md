@@ -83,7 +83,7 @@ Like Apple's Measure: *Measure* in Part's capture bar shows a reticle in the mid
 Shown as the value plus a badge: "measured" (green), "LiDAR ±8 mm" (blue), "AI-inferred" (purple, once AI exists); weaker readings stay listed underneath ("Also 27.0 mm, LiDAR ±9 mm"). Schema and example: [`spec/capture.schema.json`](../spec/capture.schema.json).
 
 ## Saving (D-12)
-Save (the typing page's, or the camera page's top row) makes a **new project** in the projects folder (the chosen folder, else *On My iPhone › Thingforge*), named from the description:
+Save (the typing page's, or the camera page's top row) makes a **new project** in the Library's save location (*On My iPhone › Thingforge* unless the person chose another folder, [files-and-ar.md](files-and-ar.md#where-projects-are-the-librarys-folders-d-12-rev-6)), named from the description:
 ```
 <description's first words>/
   forge.json                       # name, created, captures
