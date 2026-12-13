@@ -140,7 +140,6 @@ struct RootView: View {
                 .padding(.horizontal)
                 .padding(.vertical, 8)
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory(isEnabled: showsPrintBar) {
             PrintAccessory(store: printer) { router.tab = .printer }
         }
