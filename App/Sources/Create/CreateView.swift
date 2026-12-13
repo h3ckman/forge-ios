@@ -249,6 +249,7 @@ struct CreateView: View {
 
     private var cameraAndControls: some View {
         ZStack {
+            Color.black.ignoresSafeArea()
             cameraLayer
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 40).onEnded { drag in
@@ -356,6 +357,9 @@ struct CreateView: View {
                     topRow
                     hint
                 }
+                // On regular widths the tab bar floats at the top of the window; the page has
+                // no navigation bar to keep the row clear of it.
+                .padding(.top, horizontalSizeClass == .regular ? 56 : 0)
                 Spacer(minLength: 0)
                 if !isMeasuring {
                     bottomRows
@@ -395,6 +399,7 @@ struct CreateView: View {
             }
             if !describing {
                 captureBar(vertical: true)
+                    .frame(maxHeight: .infinity)
             }
         }
         .padding(.horizontal)

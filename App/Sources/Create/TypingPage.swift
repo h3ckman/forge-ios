@@ -43,6 +43,9 @@ struct TypingPage: View {
             }
             .padding()
             .frame(maxWidth: .infinity)
+            // The number pad has no Return key: a tap anywhere else on the page puts it away.
+            .contentShape(.rect)
+            .onTapGesture { focus = nil }
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color(uiColor: .systemGroupedBackground))
@@ -169,7 +172,7 @@ struct TypingPage: View {
                 .accessibilityHint("Keeps it in Library as a new project")
             }
             .controlSize(.large)
-            if onMakeIt == nil {
+            if onMakeIt == nil && !session.isEmpty {
                 Text(session.goal == .scan
                      ? LocalizedStringKey("Make It builds a model once there are 20 photos or a walk-around.")
                      : "Making the part from its dimensions comes with Thingforge’s part templates. Save keeps everything until then.")
