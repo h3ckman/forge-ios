@@ -4,9 +4,9 @@ import CaptureKit
 import ForgeUI
 import SwiftUI
 
-// The two goals and the AI level (forge D-45 update, 2026-12-12): *PART · SCAN* as text
-// under the camera, like the Camera app's modes, and Off · Help · Lead per capture, capped
-// by the AI tier the device has.
+// The two goals and the AI level (forge D-45 update, 2026-12-12): Part · Scan as a segmented
+// control over the camera, and Off · Help · Lead per capture, capped by the AI tier the device
+// has.
 
 extension CaptureGoal: @retroactive Identifiable {
     public var id: String { rawValue }
@@ -68,36 +68,21 @@ extension AITier {
     }
 }
 
-/// *PART · SCAN*: the goals as words under the camera, the chosen one in the accent colour,
-/// as the Camera app shows its modes. Stacked on the trailing edge of a phone on its side.
-/// Swiping across the camera also switches.
+/// Part · Scan as a segmented control in a glass capsule over the camera, as Create's modes
+/// looked before the two goals (Alex, forge-ios#175: "reminiscent of Apple's camera app and
+/// felt native"). A tap switches; swiping across the camera also does.
 struct GoalSwitcher: View {
     @Binding var goal: CaptureGoal
-    var vertical = false
 
     var body: some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 18))
-        layout {
-            ForEach(CaptureGoal.allCases) { option in
-                Button {
-                    withAnimation(.snappy) { goal = option }
-                } label: {
-                    Text(option.title.uppercased())
-                        .font(.footnote.weight(.semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(option == goal ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
-                        .padding(.horizontal, 6)
-                        .frame(minWidth: 44, minHeight: 32)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(option == goal ? .isSelected : [])
-                .accessibilityHint(option.summary)
-            }
+        Picker("Goal", selection: Binding(get: { goal }, set: { new in withAnimation(.snappy) { goal = new } })) {
+            ForEach(CaptureGoal.allCases) { Text($0.title).tag($0) }
         }
-        .shadow(color: .black.opacity(0.5), radius: 3)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Goal")
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .padding(4)
+        .glassEffect(.regular, in: .capsule)
+        .accessibilityHint(goal.summary)
     }
 }
 
