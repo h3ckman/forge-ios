@@ -3,6 +3,8 @@
 # Builds Forge and runs its tests on an iOS Simulator, with SlicerKit at the published
 # version Forge.xcodeproj pins (the engine comes prebuilt in SlicerKit's release, so nothing
 # here builds C++). The iPhone 18 Pro Max is the device the snapshot references come from.
+# A pull request that touches no UI path runs the Unit test plan, which skips the snapshot
+# suites; every other run (UI pull requests, main, nightly) runs the Forge plan, all tests.
 name: App
 
 on:
@@ -13,6 +15,7 @@ on:
       - "Packages/**"
       - "Config/**"
       - "Forge.xcodeproj/**"
+      - "*.xctestplan"
       - ".github/workflows/app.yml"
   push:
     branches: [main]
@@ -22,11 +25,15 @@ on:
       - "Packages/**"
       - "Config/**"
       - "Forge.xcodeproj/**"
+      - "*.xctestplan"
       - ".github/workflows/app.yml"
+  schedule:
+    - cron: "23 7 * * *"   # nightly: everything, on main
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read  # paths-filter lists the pull request's files
 
 concurrency:
   group: app-${{ github.ref }}
@@ -48,16 +55,38 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: changes
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            ui:
+              - "App/Sources/**"
+              - "App/Tests/**"
+              - "Packages/ForgeUI/**"
+              - "Packages/ForgeTokens/**"
+
       - name: Select Xcode
         run: |
           if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
           xcodebuild -version
 
+      - name: Cache Swift packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ${{ runner.temp }}/dd/SourcePackages
+          key: spm-${{ env.XCODE_VERSION }}-${{ hashFiles('Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
       - name: Build and test
+        env:
+          TEST_PLAN: ${{ steps.changes.outputs.ui == 'false' && 'Unit' || 'Forge' }}
         run: |
-          xcodebuild test -project Forge.xcodeproj -scheme Forge \
+          xcodebuild test -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" \
             -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
             ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
       # A snapshot that no longer matches leaves <name>.failed.png beside its reference; keep
