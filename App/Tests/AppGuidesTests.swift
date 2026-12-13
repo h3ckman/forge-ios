@@ -38,8 +38,8 @@ import ProjectFormat
     @Test func everyTipTheScreensShowExists() {
         let content = GuideContent.bundled()
         let shown = ["tour.start", "tour.projects", "tour.printer",
-                     "printer.health", "create.modes", "create.aiControl", "workspace.gestures", "workspace.firstSlice"]
-            + CaptureMode.allCases.map { "create.mode.\($0.rawValue)" }
+                     "printer.health", "workspace.gestures", "workspace.firstSlice", "discover.signIn"]
+            + CaptureGoal.allCases.map(\.guideTip)
         for id in shown { #expect(content.entries[id]?.kind == .tip, "no tip \(id)") }
         #expect(content.entries[ForgeGuides.welcomeID]?.kind == .walkthrough)
     }
@@ -162,7 +162,10 @@ import ProjectFormat
             .environment(\.appGuides, guides)
             .environment(\.guideReducesTransparency, v.reduceTransparency)
             .environment(\.guideReducesMotion, v.reduceMotion)
-        let image = try await WorkspaceSnapshotTests.render(view, size: v.size, regular: v.regular, dark: v.dark)
+        // TipKit makes the tip eligible asynchronously after `showAllTipsForTesting()`.
+        let image = try await WorkspaceSnapshotTests.render(view, size: v.size, regular: v.regular, dark: v.dark) {
+            guides.tip("create.aiControl")?.shouldDisplay == true
+        }
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "spotlight-\(v.name)")
     }
 
@@ -207,8 +210,8 @@ private struct SpotlightStage: View {
     }
 }
 
-/// Discover's home with the tour's first tip, Search's empty state and a licence page, at both widths (forge-ios#61).
-/// References are `Snapshots/discover-*.png`, `search-*.png` and `licence-*.png`.
+/// Discover's home with the tour's first tip and a licence page, at both widths (forge-ios#61); Search's
+/// page before a query is in `SearchSnapshotTests`. References are `Snapshots/discover-*.png` and `licence-*.png`.
 @Suite("Empty states and licences", .serialized) @MainActor struct EmptyStateSnapshotTests {
     nonisolated static let widths: [(String, CGSize, Bool)] = [("compact", CGSize(width: 393, height: 852), false),
                                                    ("expanded", CGSize(width: 1180, height: 820), true)]
@@ -223,14 +226,6 @@ private struct SpotlightStage: View {
             .measuresWorkspaceLayout()
         let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular)
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "discover-\(name)")
-    }
-
-    /// Before anything is typed, Search lists help topics rather than "No Results".
-    @Test(arguments: widths)
-    func searchBeforeAQuery(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
-        let view = NavigationStack { SearchView().navigationTitle("Search") }.environment(\.appGuides, testGuides())
-        let image = try await WorkspaceSnapshotTests.render(view, size: size, regular: regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "search-\(name)")
     }
 
     @Test func qwenLicence() async throws {

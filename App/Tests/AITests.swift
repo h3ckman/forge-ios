@@ -84,7 +84,7 @@ struct AITests {
         """))
         let filled = FilledTemplate(template: feature.catalog["wall-hook"]!, proposal: proposal, measurementsMM: [38])
         let label = AIProviderLabel(id: "apple.on-device", name: "Apple on device", leavesDevice: false)
-        #expect(session.apply(filled, from: label) == 1)
+        #expect(session.apply(filled, from: label).count == 1)
 
         let reach = try #require(session.record.dimensions.first { $0.label == "How far the hook sticks out from the wall" })
         #expect(reach.best?.ai == true)

@@ -12,6 +12,14 @@ import FoundationXML
 /// slicer settings and plates are ignored for now: this is geometry only.
 enum ThreeMFReader {
     static func read(_ data: Data, fallbackName: String) throws -> [ImportedObject] {
+        // The mesh keeps its placement; MeshImport centers it and records where it was.
+        try placed(data, fallbackName: fallbackName).map {
+            ImportedObject(name: $0.name, mesh: $0.mesh.transformed(by: $0.transform), placement: .zero)
+        }
+    }
+
+    /// Every build item: its mesh in its own coordinates (millimeters) and its transform.
+    static func placed(_ data: Data, fallbackName: String) throws -> [PlacedObject] {
         let zip = try ZipReader(data)
         let rootPath = try rootModelPath(zip)
         var cache: [String: ModelPart] = [:]
@@ -27,7 +35,7 @@ enum ThreeMFReader {
 
         let root = try part(rootPath)
         let unit = root.unitScale
-        var objects: [ImportedObject] = []
+        var objects: [PlacedObject] = []
 
         // Builds an object's mesh in its own coordinates, following components (depth-limited).
         func mesh(objectID: String, in partPath: String, depth: Int) throws -> TriangleMesh? {
@@ -45,11 +53,13 @@ enum ThreeMFReader {
 
         for (n, item) in root.items.enumerated() {
             guard let m = try mesh(objectID: item.objectID, in: item.path ?? rootPath, depth: 0) else { continue }
+            // In millimeters: the mesh scaled by the unit, and the transform conjugated by it so
+            // that transform · mesh is the unit-scaled placed mesh.
             let scale = simd_double4x4(diagonal: SIMD4(unit, unit, unit, 1))
-            let placed = m.transformed(by: scale * item.transform)
+            let mesh = unit == 1 ? m : m.transformed(by: scale)
+            let transform = unit == 1 ? item.transform : scale * item.transform * scale.inverse
             let name = root.objects[item.objectID]?.name ?? (root.items.count > 1 ? "\(fallbackName) \(n + 1)" : fallbackName)
-            // The mesh keeps its placement; MeshImport centers it and records where it was.
-            objects.append(ImportedObject(name: name, mesh: placed, placement: .zero))
+            objects.append(PlacedObject(name: name, mesh: mesh, transform: transform))
         }
         return objects
     }

@@ -30,54 +30,72 @@ extension CaptureSession {
 /// The Create tab as it sits in the app: inside its tab's navigation stack.
 struct CreatePreviewHost: View {
     let session: CaptureSession
+    let page: CreatePage
     let showsDetails: Bool?
+    let fullScreen: Bool
+    let measuring: Bool
 
-    init(session: CaptureSession = .sample(), showsDetails: Bool? = nil, mode: CaptureMode? = nil) {
-        if let mode { session.mode = mode }
+    init(session: CaptureSession = .sample(), page: CreatePage = .camera, goal: CaptureGoal? = nil,
+         showsDetails: Bool? = nil, fullScreen: Bool = false, measuring: Bool = false) {
+        if let goal { session.goal = goal }
         self.session = session
+        self.page = page
         self.showsDetails = showsDetails
+        self.fullScreen = fullScreen
+        self.measuring = measuring
     }
 
     var body: some View {
         NavigationStack {
-            CreateView(session: session, drawsCamera: false, showsDetails: showsDetails)
+            CreateView(session: session, page: page, drawsCamera: false, showsDetails: showsDetails,
+                       fullScreen: fullScreen, measuring: measuring)
                 .navigationTitle("Create")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Settings", systemImage: "gearshape") {}
+                    }
+                }
         }
         .measuresWorkspaceLayout()
     }
 }
 
-#Preview("Create · empty") {
-    CreatePreviewHost(session: CaptureSession())
+#Preview("Typing page · empty") {
+    CreatePreviewHost(session: CaptureSession(), page: .typing)
 }
 
-#Preview("Create · in progress") {
-    CreatePreviewHost()
+#Preview("Typing page · described") {
+    CreatePreviewHost(page: .typing)
 }
 
-#Preview("Create · details") {
-    CreatePreviewHost(showsDetails: true)
-}
-
-#Preview("Create · large text") {
-    CreatePreviewHost()
+#Preview("Typing page · large text") {
+    CreatePreviewHost(page: .typing)
         .environment(\.dynamicTypeSize, .accessibility3)
 }
 
-#Preview("Create · Measure") {
-    CreatePreviewHost(mode: .measure)
+#Preview("Camera · Part") {
+    CreatePreviewHost()
 }
 
-#Preview("Create · Scan") {
-    CreatePreviewHost(mode: .scan)
+#Preview("Camera · Scan") {
+    CreatePreviewHost(goal: .scan)
 }
 
-#Preview("Create · Describe") {
-    CreatePreviewHost(mode: .describe)
+#Preview("Camera · panel") {
+    CreatePreviewHost(showsDetails: true)
 }
 
-#Preview("Create · Custom") {
-    CreatePreviewHost(mode: .custom)
+#Preview("Camera · full screen") {
+    CreatePreviewHost(fullScreen: true)
+}
+
+#Preview("Camera · measuring") {
+    CreatePreviewHost(measuring: true)
+}
+
+#Preview("Camera · large text") {
+    CreatePreviewHost()
+        .environment(\.dynamicTypeSize, .accessibility3)
 }
 
 #Preview("Describe: guided questions") {

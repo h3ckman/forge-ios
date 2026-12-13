@@ -168,6 +168,86 @@ public enum ThreeMFWriter {
     }
 }
 
+/// One object of a 3MF with several: its mesh in its own coordinates (millimeters) and where
+/// the build places it.
+public struct ThreeMFObject: Sendable, Hashable {
+    public var name: String
+    public var mesh: Mesh
+    /// The build item's transform as 3MF writes it: twelve numbers, row-major 4×3, points as
+    /// row vectors (`[x y z 1] · M`), so the translation is the last three.
+    public var transform: [Double]
+
+    public init(name: String, mesh: Mesh, transform: [Double] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]) {
+        precondition(transform.count == 12, "a 3MF transform has twelve numbers")
+        self.name = name
+        self.mesh = mesh
+        self.transform = transform
+    }
+}
+
+extension ThreeMFWriter {
+    /// A 3MF package with several objects, each placed by its build item's transform, in
+    /// millimeters, with an optional PNG thumbnail (the package's thumbnail relationship, which
+    /// Files and other slicers show).
+    public static func data(for objects: [ThreeMFObject], provenance: Provenance, thumbnail: Data? = nil) -> Data {
+        var zip = ZipWriter()
+        zip.add("[Content_Types].xml", Data((thumbnail == nil ? contentTypes : contentTypesWithPNG).utf8))
+        zip.add("_rels/.rels", Data((thumbnail == nil ? relationships : relationshipsWithThumbnail).utf8))
+        zip.add("3D/3dmodel.model", model(objects, provenance))
+        if let thumbnail { zip.add("Metadata/thumbnail.png", thumbnail) }
+        return zip.finish()
+    }
+
+    static let contentTypesWithPNG = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+     <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+     <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+     <Default Extension="png" ContentType="image/png"/>
+    </Types>
+    """
+
+    static let relationshipsWithThumbnail = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+     <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+     <Relationship Target="/Metadata/thumbnail.png" Id="rel1" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"/>
+    </Relationships>
+    """
+
+    static func model(_ objects: [ThreeMFObject], _ provenance: Provenance) -> Data {
+        var xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+         <metadata name="Title">\(escape(provenance.title))</metadata>
+         <metadata name="Application">\(escape(provenance.application))</metadata>
+         <metadata name="CreationDate">\(Self.date(provenance.created))</metadata>
+         <metadata name="Description">\(escape(provenance.source))</metadata>
+         <resources>
+
+        """
+        for (n, object) in objects.enumerated() {
+            xml += "  <object id=\"\(n + 1)\" type=\"model\" name=\"\(escape(object.name))\">\n   <mesh>\n    <vertices>\n"
+            for p in object.mesh.positions {
+                xml += "     <vertex x=\"\(number(p.x))\" y=\"\(number(p.y))\" z=\"\(number(p.z))\"/>\n"
+            }
+            xml += "    </vertices>\n    <triangles>\n"
+            for f in object.mesh.faces {
+                xml += "     <triangle v1=\"\(f.a)\" v2=\"\(f.b)\" v3=\"\(f.c)\"/>\n"
+            }
+            xml += "    </triangles>\n   </mesh>\n  </object>\n"
+        }
+        xml += " </resources>\n <build>\n"
+        for (n, object) in objects.enumerated() {
+            // Full precision: a placement read back should be the placement written.
+            let transform = object.transform.map { $0 == 0 ? "0" : String($0) }.joined(separator: " ")
+            xml += "  <item objectid=\"\(n + 1)\" transform=\"\(transform)\"/>\n"
+        }
+        xml += " </build>\n</model>\n"
+        return Data(xml.utf8)
+    }
+}
+
 /// A zip archive with stored (uncompressed) entries: all a 3MF needs, and readable by every
 /// zip reader.
 struct ZipWriter {

@@ -3,7 +3,7 @@ import ForgeAI
 import ProjectFormat
 import SwiftUI
 
-/// Help mode's AI (forge D-45, D-51): the description and measurements go to the chosen model
+/// *Suggest values* (forge D-45, D-51): the description and measurements go to the chosen model
 /// with `create.fill-template`; it proposes a template and parameter values, the app checks
 /// them (`FilledTemplate`), and the person decides what to keep. The model never makes
 /// geometry; values it chose enter the capture marked AI, naming the model.
@@ -79,10 +79,10 @@ extension CaptureSession {
 
     /// Adds AI's lengths to the capture as AI-inferred readings naming the model. Measured
     /// dimensions are left alone; defaults aren't added (nobody chose them). Returns how many
-    /// were added.
+    /// were added, by their readings' ids.
     @discardableResult
-    func apply(_ filled: FilledTemplate, from provider: AIProviderLabel) -> Int {
-        var added = 0
+    func apply(_ filled: FilledTemplate, from provider: AIProviderLabel) -> [UUID] {
+        var added: [UUID] = []
         for value in filled.values where value.origin.isAI && value.parameter.unit == "mm" {
             guard case .number(let mm) = value.value else { continue }
             let label = value.parameter.description
@@ -90,8 +90,9 @@ extension CaptureSession {
                 $0.label.caseInsensitiveCompare(label) == .orderedSame && $0.readings.contains { !$0.ai }
             }
             guard !alreadyMeasured else { continue }
-            add(DimensionReading(valueMM: mm, source: .aiInferred, aiProvider: provider.name), label: label)
-            added += 1
+            let reading = DimensionReading(valueMM: mm, source: .aiInferred, aiProvider: provider.name)
+            add(reading, label: label)
+            added.append(reading.id)
         }
         return added
     }
