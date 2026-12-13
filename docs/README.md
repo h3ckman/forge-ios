@@ -15,6 +15,7 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`problem-reports.md`](problem-reports.md) | Problem reports: MetricKit crashes, hangs and metrics kept on the device, the Settings screen, sending, signatures, symbolicating and filing issues (forge D-60) |
 | [`ai.md`](ai.md) | AI: providers (Automatic, Apple on device, Forge's own model, your own Claude), instruction sets as data, Create's template suggestions, evals |
 | [`reports/ai/local-model-comparison.md`](reports/ai/local-model-comparison.md) | Which model Forge ships on device, and the eval runs behind it |
+| [`reports/2026-12-13-first-launch.md`](reports/2026-12-13-first-launch.md) | The one-screen welcome: before and after for each first-launch screen, at every layout class |
 | [`reports/2026-12-12-discover.md`](reports/2026-12-12-discover.md) | Discover's first version on screen: the home, a model page, Search, an Original, iPad |
 | [`reports/2026-12-12-thingforge-name.md`](reports/2026-12-12-thingforge-name.md) | The Thingforge name and `app.thingforge` identifiers at runtime on iPhone and iPad, and the free-team prefix override |
 | [`reports/2026-12-12-brand-tokens.md`](reports/2026-12-12-brand-tokens.md) | Brand colour tokens: before-and-after screenshots showing only the welcome badge changed |

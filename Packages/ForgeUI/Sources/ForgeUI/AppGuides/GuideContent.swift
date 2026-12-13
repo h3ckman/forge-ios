@@ -84,6 +84,19 @@ public struct GuideChoice: Decodable, Hashable, Sendable, Identifiable {
 
 /// One step of a walkthrough: check, explain, and offer to do it, show how, or skip; or
 /// ask a question with choices; or just say something and move on.
+/// One thing the app does, on a hero step: a symbol, a bold title and one line.
+public struct WalkthroughRow: Decodable, Hashable, Sendable {
+    public var symbol: String
+    public var title: GuideText
+    public var message: GuideText
+
+    public init(symbol: String, title: GuideText, message: GuideText) {
+        self.symbol = symbol
+        self.title = title
+        self.message = message
+    }
+}
+
 public struct WalkthroughStep: Decodable, Hashable, Sendable, Identifiable {
     /// How a step looks: a step in the flow, or the full-screen opening of a walkthrough
     /// like the welcome (large title, the walkthrough's mark, big buttons).
@@ -93,6 +106,8 @@ public struct WalkthroughStep: Decodable, Hashable, Sendable, Identifiable {
     public var style: Style
     /// A short line with the step's symbol, such as "Runs on your device" (hero steps).
     public var badge: GuideText?
+    /// What the app does, as rows under a hero step's title; its message shows under them.
+    public var rows: [WalkthroughRow]
     public var title: GuideText
     public var message: GuideText
     public var symbol: String?
@@ -114,7 +129,8 @@ public struct WalkthroughStep: Decodable, Hashable, Sendable, Identifiable {
     /// that isn't there yet stays out this way.
     public var when: GuideRule?
 
-    public init(id: String, style: Style = .standard, badge: GuideText? = nil, title: GuideText, message: GuideText,
+    public init(id: String, style: Style = .standard, badge: GuideText? = nil, rows: [WalkthroughRow] = [],
+                title: GuideText, message: GuideText,
                 symbol: String? = nil, check: String? = nil,
                 doIt: String? = nil, help: String? = nil, skippable: Bool = true, next: GuideText? = nil,
                 choices: [GuideChoice] = [], choiceFact: String? = nil, footer: GuideText? = nil,
@@ -122,6 +138,7 @@ public struct WalkthroughStep: Decodable, Hashable, Sendable, Identifiable {
         self.id = id
         self.style = style
         self.badge = badge
+        self.rows = rows
         self.title = title
         self.message = message
         self.symbol = symbol
@@ -137,7 +154,7 @@ public struct WalkthroughStep: Decodable, Hashable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, style, badge, title, message, symbol, check, doIt, help, skippable, next, choices, choiceFact, footer, when
+        case id, style, badge, rows, title, message, symbol, check, doIt, help, skippable, next, choices, choiceFact, footer, when
     }
 
     public init(from decoder: any Decoder) throws {
@@ -145,6 +162,7 @@ public struct WalkthroughStep: Decodable, Hashable, Sendable, Identifiable {
         self.init(id: try c.decode(String.self, forKey: .id),
                   style: try c.decodeIfPresent(Style.self, forKey: .style) ?? .standard,
                   badge: try c.decodeIfPresent(GuideText.self, forKey: .badge),
+                  rows: try c.decodeIfPresent([WalkthroughRow].self, forKey: .rows) ?? [],
                   title: try c.decode(GuideText.self, forKey: .title),
                   message: try c.decode(GuideText.self, forKey: .message),
                   symbol: try c.decodeIfPresent(String.self, forKey: .symbol),
@@ -230,6 +248,7 @@ public struct GuideEntry: Decodable, Hashable, Sendable, Identifiable {
         var texts = [title] + [message, finishEarly, outro, footer].compactMap { $0 } + actions.map(\.title)
         for step in steps {
             texts += [step.title, step.message] + [step.badge, step.next, step.footer].compactMap { $0 }
+            for row in step.rows { texts += [row.title, row.message] }
             for choice in step.choices { texts += [choice.title] + [choice.message].compactMap { $0 } }
         }
         return texts

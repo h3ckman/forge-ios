@@ -10,23 +10,30 @@ import SwiftUI
 public struct WalkthroughSheet: View {
     private let walkthrough: GuideEntry
     private let detents: Set<PresentationDetent>
+    private let mark: Image?
+    private let isRevisit: Bool
     @Environment(\.appGuides) private var guides
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var index: Int
     @State private var outcomes: [String: Outcome] = [:]
     @State private var working: String?
     @State private var helpPage: HelpPage?
     @State private var opened: OpenedScreen?
-    @State private var viewport: CGFloat = 0
 
     enum Outcome: Hashable { case done, skipped, failed }
 
     /// - Parameters:
     ///   - startingAt: the step to show first; previews and snapshot tests show later steps.
     ///   - detents: the sheet's heights on a phone.
-    public init(_ walkthrough: GuideEntry, startingAt: Int = 0, detents: Set<PresentationDetent> = [.medium, .large]) {
+    ///   - mark: the app's icon for a hero opening; the walkthrough's symbol where it's `nil`.
+    ///   - isRevisit: opened again (from Settings): a one-screen walkthrough's button reads Done.
+    public init(_ walkthrough: GuideEntry, startingAt: Int = 0, detents: Set<PresentationDetent> = [.medium, .large],
+                mark: Image? = nil, isRevisit: Bool = false) {
         self.walkthrough = walkthrough
         self.detents = detents
+        self.mark = mark
+        self.isRevisit = isRevisit
         _index = State(initialValue: startingAt)
     }
 
@@ -47,10 +54,12 @@ public struct WalkthroughSheet: View {
         NavigationStack {
             ScrollView {
                 if let hero {
-                    heroView(hero)
-                        .padding(Tokens.Spacing.l)
+                    heroContent(hero)
+                        .padding(.horizontal, Tokens.Spacing.xl)
+                        .padding(.top, verticalSizeClass == .compact ? Tokens.Spacing.l : Tokens.Spacing.xxl)
+                        .padding(.bottom, Tokens.Spacing.l)
                         .frame(maxWidth: 480)
-                        .frame(maxWidth: .infinity, minHeight: viewport)
+                        .frame(maxWidth: .infinity)
                         .id(hero.id)
                 } else {
                     VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
@@ -62,7 +71,17 @@ public struct WalkthroughSheet: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0 }
+            .safeAreaInset(edge: .bottom) {
+                if let hero {
+                    heroButtons(hero)
+                        .padding(.horizontal, Tokens.Spacing.xl)
+                        .padding(.vertical, Tokens.Spacing.m)
+                        .frame(maxWidth: 480)
+                        .frame(maxWidth: .infinity)
+                        .background(.bar)
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
             .background(Tokens.Color.background)
             .navigationTitle(hero == nil ? walkthrough.title.resolved() : "")
             #if os(iOS)
@@ -97,47 +116,114 @@ public struct WalkthroughSheet: View {
 
     // MARK: Hero
 
-    /// The opening of a walkthrough like the welcome: the walkthrough's mark, a large title,
-    /// the badge with the step's symbol, and a big primary button over a quiet way out.
-    private func heroView(_ step: WalkthroughStep) -> some View {
-        VStack(spacing: Tokens.Spacing.l) {
-            Spacer(minLength: Tokens.Spacing.xl)
-            HeroMark(symbol: walkthrough.symbol ?? "sparkles")
-            Text(step.title.resolved())
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-            if let badge = step.badge {
-                Label(badge.resolved(), systemImage: step.symbol ?? "lock.shield")
-                    .font(.forge(Tokens.Typography.headline))
-                    .foregroundStyle(Tokens.Color.accentText)
+    /// The opening of a walkthrough like the welcome, in Apple's welcome-screen style: the
+    /// app's icon, a large title, and what the app does as rows.
+    private func heroContent(_ step: WalkthroughStep) -> some View {
+        VStack(spacing: Tokens.Spacing.xl) {
+            VStack(spacing: Tokens.Spacing.l) {
+                heroMark
+                Text(step.title.resolved())
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                if let badge = step.badge, step.rows.isEmpty {
+                    Label(badge.resolved(), systemImage: step.symbol ?? "lock.shield")
+                        .font(.headline)
+                        .foregroundStyle(Tokens.Color.accentText)
+                }
             }
-            Text(step.message.resolved())
-                .font(.forge(Tokens.Typography.body))
-                .foregroundStyle(Tokens.Color.Text.secondary)
-                .multilineTextAlignment(.center)
-            Spacer(minLength: Tokens.Spacing.xl)
-            VStack(spacing: Tokens.Spacing.s) {
-                Button { finish(step, as: .done) } label: {
-                    Text((step.next ?? walkthrough.title).resolved()).frame(maxWidth: .infinity)
+            if step.rows.isEmpty {
+                Text(step.message.resolved())
+                    .font(.body)
+                    .foregroundStyle(Tokens.Color.Text.secondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+                    ForEach(step.rows, id: \.self) { HeroRow(row: $0) }
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                if let early = walkthrough.finishEarly {
-                    Button { dismiss() } label: { Text(early.resolved()).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderless)
-                        .controlSize(.large)
-                }
-                if let topic = step.help, let page = guides?.helpPage(topic) {
-                    Button { helpPage = page } label: {
-                        Text(String(localized: "Learn more", bundle: .module, comment: "Walkthrough: open the step's help page"))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderless)
-                    .controlSize(.large)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                privacyNote(step)
             }
         }
+    }
+
+    /// The step's message under its rows, with its symbol and a Learn more link: Apple's
+    /// privacy line on a welcome screen. It scrolls with the rows, so large text keeps room.
+    private func privacyNote(_ step: WalkthroughStep) -> some View {
+        VStack(spacing: Tokens.Spacing.xs) {
+            Image(systemName: step.symbol ?? "lock.shield")
+                .foregroundStyle(Tokens.Color.accent)
+                .accessibilityHidden(true)
+            Text(step.message.resolved())
+                .font(.footnote)
+                .foregroundStyle(Tokens.Color.Text.secondary)
+                .multilineTextAlignment(.center)
+            if let topic = step.help, let page = guides?.helpPage(topic) {
+                Button(String(localized: "Learn more", bundle: .module, comment: "Walkthrough: open the step's help page")) {
+                    helpPage = page
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var markSize: CGFloat { verticalSizeClass == .compact ? 64 : 96 }
+
+    @ViewBuilder private var heroMark: some View {
+        if let mark {
+            mark
+                .resizable()
+                .scaledToFit()
+                .frame(width: markSize, height: markSize)
+                .clipShape(RoundedRectangle(cornerRadius: markSize * 0.225, style: .continuous))
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: walkthrough.symbol ?? "sparkles")
+                .font(.system(size: 64, weight: .medium))
+                .foregroundStyle(Tokens.Color.accent)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Pinned under the content: one prominent button, and a quiet way out only if the
+    /// walkthrough has one.
+    private func heroButtons(_ step: WalkthroughStep) -> some View {
+        VStack(spacing: Tokens.Spacing.m) {
+            Button { heroContinue(step) } label: {
+                Text(heroButtonTitle(step)).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            if let early = walkthrough.finishEarly {
+                Button { dismiss() } label: { Text(early.resolved()).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderless)
+                    .controlSize(.large)
+            }
+            if step.rows.isEmpty, let topic = step.help, let page = guides?.helpPage(topic) {
+                Button { helpPage = page } label: {
+                    Text(String(localized: "Learn more", bundle: .module, comment: "Walkthrough: open the step's help page"))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.large)
+            }
+        }
+    }
+
+    /// A walkthrough that is only its hero ends on its button; otherwise the button moves on.
+    private var heroIsEverything: Bool { steps.count == 1 }
+
+    private func heroButtonTitle(_ step: WalkthroughStep) -> String {
+        if heroIsEverything, isRevisit {
+            return String(localized: "Done", bundle: .module, comment: "Walkthrough: close a welcome opened again from Settings")
+        }
+        return (step.next ?? walkthrough.title).resolved()
+    }
+
+    private func heroContinue(_ step: WalkthroughStep) {
+        if heroIsEverything { dismiss() } else { finish(step, as: .done) }
     }
 
     // MARK: Step
@@ -340,27 +426,27 @@ public struct WalkthroughSheet: View {
     }
 }
 
-/// The walkthrough's mark in an accent halo that glows up once on arrival; still with Reduce
-/// Motion.
-private struct HeroMark: View {
-    let symbol: String
-    @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
-    @Environment(\.guideReducesMotion) private var reducesMotion
-    @State private var glowing = false
+/// One thing the app does: its symbol in the accent colour, a bold title and one line.
+private struct HeroRow: View {
+    let row: WalkthroughRow
+    @ScaledMetric(relativeTo: .title) private var symbolWidth = 44
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 56, weight: .medium))
-            .foregroundStyle(Tokens.Color.accent)
-            .frame(width: 120, height: 120)
-            .background(Color(Tokens.Color.accent).opacity(0.12), in: Circle())
-            .shadow(color: Color(Tokens.Color.accent).opacity(glowing ? 0.45 : 0.2), radius: glowing ? 28 : 14)
-            .accessibilityHidden(true)
-            .onAppear {
-                guard !(reducesMotion ?? systemReducesMotion) else { return }
-                withAnimation(.easeInOut(duration: 1.2)) { glowing = true }
-                withAnimation(.easeInOut(duration: 1.2).delay(1.2)) { glowing = false }
+        HStack(alignment: .center, spacing: Tokens.Spacing.m) {
+            Image(systemName: row.symbol)
+                .font(.title)
+                .foregroundStyle(Tokens.Color.accent)
+                .frame(width: symbolWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.title.resolved()).font(.headline)
+                Text(row.message.resolved())
+                    .font(.subheadline)
+                    .foregroundStyle(Tokens.Color.Text.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -18,12 +18,12 @@ struct ForgeApp: App {
         AppGuides.configureTips()
         // Made here and handed to State, not read back from it: State makes an Observable
         // object lazily, so reading it before SwiftUI installs it makes a second one, and the
-        // welcome's actions and screens would go to an object nobody shows.
+        // guides' actions would go to an object nobody shows.
         let guides = AppGuides(content: .bundled())
         // UI tests and the store screenshots show the app as people see it after the tips.
         if DemoMode.shared.fromLaunchArgument { guides.showsTips = false }
         let ai = AIServices()
-        ForgeGuides.install(on: guides, ai: ai)
+        ForgeGuides.install(on: guides)
         _guides = State(initialValue: guides)
         _ai = State(initialValue: ai)
         PrintNotifier.shared.install()

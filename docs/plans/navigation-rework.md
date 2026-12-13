@@ -234,7 +234,7 @@ The build is planned in [`navigation-build.md`](navigation-build.md) (steps 4–
 | 5 | Search: Browse page, wider results, scoped search with *Search everywhere* (§6), with the catalogue session | to open | not started |
 | 5a | Discover's order, the sign-in card, and the model page (§6a), with the catalogue session | to open | not started |
 | 6 | Create: goals, typing page, states, full screen (§5) | to open | not started |
-| 7a | A shorter first launch: one welcome screen, choices asked where they're needed (Flow 8): [`first-launch.md`](first-launch.md) | forge-ios#196 | plan, waiting for Alex |
+| 7a | A shorter first launch: one welcome screen, choices asked where they're needed (Flow 8): [`done/first-launch.md`](done/first-launch.md) | forge-ios#196 | done |
 | 7 | Camera: depth overlay and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review (§7); its own plan when it starts | to open | not started |
 
 ## How we'll know it's done
