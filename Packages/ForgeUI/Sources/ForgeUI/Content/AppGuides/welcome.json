@@ -13,6 +13,10 @@
     "key": "guides.welcome.outro",
     "default": "That's it. Change any of this in Settings; this welcome is in Settings › Help."
   },
+  "footer": {
+    "key": "guides.welcome.footer",
+    "default": "New projects save in Thingforge's folder on this device. Change that from Library's title, any time."
+  },
   "steps": [
     {
       "id": "about",
@@ -163,52 +167,6 @@
         "default": "Change it later in Settings › Printers."
       },
       "help": "printers"
-    },
-    {
-      "id": "projects",
-      "symbol": "folder",
-      "title": {
-        "key": "guides.welcome.projects.title",
-        "default": "Where projects live"
-      },
-      "message": {
-        "key": "guides.welcome.projects.message",
-        "default": "Thingforge reads a folder of models and G-code. It never moves or changes your files."
-      },
-      "choiceFact": "setup.projects",
-      "choices": [
-        {
-          "id": "thisDevice",
-          "symbol": "iphone",
-          "title": {
-            "key": "guides.welcome.projects.thisDevice.title",
-            "default": "On this device"
-          },
-          "message": {
-            "key": "guides.welcome.projects.thisDevice.message",
-            "default": "Thingforge's own folder, in the Files app."
-          },
-          "perform": "projects.useThisDevice"
-        },
-        {
-          "id": "folder",
-          "symbol": "folder.badge.plus",
-          "title": {
-            "key": "guides.welcome.projects.folder.title",
-            "default": "Choose a folder"
-          },
-          "message": {
-            "key": "guides.welcome.projects.folder.message",
-            "default": "For example in iCloud Drive, to share with a computer."
-          },
-          "opens": "projects.chooseFolder"
-        }
-      ],
-      "footer": {
-        "key": "guides.welcome.projects.footer",
-        "default": "Change it later from the Projects tab."
-      },
-      "help": "projects-folder"
     },
     {
       "id": "tips",
