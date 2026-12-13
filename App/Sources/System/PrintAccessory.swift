@@ -52,6 +52,13 @@ struct PrintAccessory: View {
             }
         }
         .padding(.horizontal, 14)
+        // The bar has a fixed height: larger text would clip, so it stops growing at the
+        // largest non-accessibility size and a long press shows it full size instead.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityShowsLargeContentViewer {
+            Label(PrintAccessoryText.spoken(store.snapshot, progress: store.progress, timeLeft: store.timeLeft, paused: store.isPaused),
+                  systemImage: "printer")
+        }
     }
 }
 
