@@ -94,7 +94,8 @@ public final class FakeCameraEngine: CameraEngine {
         guard let image = current.image else { throw CameraEngineError.noImage }
         let data = try await Task.detached { try Self.encode(image) }.value
         return EnginePhoto(data: data, cameraTransform: current.depth == nil ? nil : current.cameraTransform,
-                           centerPoint: current.depthPoint(atNormalizedImage: [0.5, 0.5])?.world)
+                           centerPoint: current.depthPoint(atNormalizedImage: [0.5, 0.5])?.world,
+                           depth: PhotoDepth(frame: current))
     }
 
     public func addMarker(at point: DepthPoint) { markers.append(point) }

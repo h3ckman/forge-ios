@@ -465,3 +465,13 @@ private struct Bubble: View {
         .accessibilityLabel(Text(message.author == .forge ? "Thingforge: \(message.text)" : "You: \(message.text)"))
     }
 }
+
+extension CameraGoal {
+    /// The camera engine's goal for a capture's (forge D-45): Part measures, Scan photographs.
+    init(_ goal: CaptureGoal) {
+        switch goal {
+        case .part: self = .part
+        case .scan: self = .scan
+        }
+    }
+}

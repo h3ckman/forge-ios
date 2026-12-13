@@ -139,6 +139,8 @@ public struct CaptureConditions: Sendable, Equatable {
     public var tracking: Tracking = .unavailable
     public var coverage = AngleCoverage()
     public var photoCount = 0
+    /// How hard the phone is working; its hint (`pressure.hint`) goes before `hints`.
+    public var pressure = CameraPressure.nominal
 
     /// Closer than this, LiDAR depth gets unreliable.
     public static let nearestDistance: Float = 0.15

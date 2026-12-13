@@ -45,6 +45,10 @@ public final class ARCamera: CameraEngine {
             configuration.frameSemantics.insert(.smoothedSceneDepth)
         }
         configuration.environmentTexturing = .none
+        // Stills from `captureHighResolutionFrame` come at this format's resolution.
+        if let format = ARWorldTrackingConfiguration.recommendedVideoFormatForHighResolutionFrameCapturing {
+            configuration.videoFormat = format
+        }
         view.session.run(configuration)
     }
 
@@ -116,27 +120,46 @@ public final class ARCamera: CameraEngine {
     // MARK: Photos
 
     /// A still from `captureHighResolutionFrame` (the latest frame if that fails), upright for
-    /// the interface orientation, as HEIC; with where it was taken from.
+    /// the interface orientation, as HEIC; with where it was taken from and its depth to keep
+    /// beside it: the still's own scene depth, else the latest regular frame's (device check D1).
     public func takePhoto() async throws -> EnginePhoto {
         guard let arView, let current = arView.session.currentFrame else { throw CameraEngineError.noImage }
         let center = depthPoint(at: CGPoint(x: arView.bounds.midX, y: arView.bounds.midY))?.world
         let transform = current.camera.transform
 
         let orientation = arView.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
-        let image: CIImage = await withCheckedContinuation { continuation in
+        let exif = Self.exifOrientation(for: orientation)
+        let (image, depth): (CIImage, PhotoDepth?) = await withCheckedContinuation { continuation in
             arView.session.captureHighResolutionFrame { frame, _ in
-                let buffer = frame?.capturedImage
                 MainActor.assumeIsolated {
-                    let pixels = buffer ?? arView.session.currentFrame?.capturedImage
-                    continuation.resume(returning: pixels.map { CIImage(cvPixelBuffer: $0) } ?? CIImage.empty())
+                    let latest = arView.session.currentFrame
+                    let pixels = frame?.capturedImage ?? latest?.capturedImage
+                    let image = pixels.map { CIImage(cvPixelBuffer: $0) } ?? CIImage.empty()
+                    var depth = frame.flatMap { Self.photoDepth(of: $0, imageFrom: $0, orientation: exif, sameFrame: true) }
+                    if depth == nil, let latest {
+                        depth = Self.photoDepth(of: latest, imageFrom: frame ?? latest, orientation: exif, sameFrame: frame == nil)
+                    }
+                    continuation.resume(returning: (image, depth))
                 }
             }
         }
         guard !image.extent.isEmpty else { throw CameraEngineError.noImage }
         let data = try await Task.detached {
-            try Self.heic(image.oriented(Self.exifOrientation(for: orientation)))
+            try Self.heic(image.oriented(exif))
         }.value
-        return EnginePhoto(data: data, cameraTransform: transform, centerPoint: center)
+        return EnginePhoto(data: data, cameraTransform: transform, centerPoint: center, depth: depth)
+    }
+
+    /// `depthFrame`'s scene depth, with the intrinsics of `imageFrame` (the still) scaled from
+    /// the depth frame's camera when the two resolutions differ.
+    static func photoDepth(of depthFrame: ARFrame, imageFrom imageFrame: ARFrame,
+                           orientation: CGImagePropertyOrientation, sameFrame: Bool) -> PhotoDepth? {
+        guard let scene = sameFrame ? depthFrame.sceneDepth : (depthFrame.smoothedSceneDepth ?? depthFrame.sceneDepth) else { return nil }
+        let map = ARFrameRecorder.depthMap(scene)
+        let size = imageFrame.camera.imageResolution
+        return PhotoDepth(map: map, imageSize: [Int(size.width), Int(size.height)],
+                          intrinsics: imageFrame.camera.intrinsics, cameraTransform: depthFrame.camera.transform,
+                          photoOrientation: Int(orientation.rawValue), sameFrame: sameFrame)
     }
 
     nonisolated static func heic(_ image: CIImage) throws -> Data {
@@ -176,7 +199,8 @@ private final class FrameDelegate: NSObject, ARSessionDelegate {
         if let frameTap { MainActor.assumeIsolated { frameTap(frame) } }
         guard frame.timestamp - lastUpdate > 0.25 else { return }
         lastUpdate = frame.timestamp
-        var reading = CameraReading(light: frame.lightEstimate.map { LightLevel(ambientIntensity: Double($0.ambientIntensity)) })
+        var reading = CameraReading(light: frame.lightEstimate.map { LightLevel(ambientIntensity: Double($0.ambientIntensity)) },
+                                    pressure: CameraPressure(thermalState: ProcessInfo.processInfo.thermalState))
         switch frame.camera.trackingState {
         case .normal: reading.tracking = .normal
         case .limited: reading.tracking = .limited

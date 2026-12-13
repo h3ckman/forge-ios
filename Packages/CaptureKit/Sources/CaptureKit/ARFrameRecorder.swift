@@ -95,7 +95,7 @@ public final class ARFrameRecorder {
         state = .recording(frames: frames, secondsLeft: Int((seconds - elapsed).rounded(.up)))
     }
 
-    private static func depthMap(_ depth: ARDepthData) -> DepthMap {
+    static func depthMap(_ depth: ARDepthData) -> DepthMap {
         let (meters, width, height) = copy(depth.depthMap, as: Float32.self)
         let confidence = depth.confidenceMap.map { copy($0, as: UInt8.self).0 }
         return DepthMap(width: width, height: height, meters: meters, confidence: confidence)
