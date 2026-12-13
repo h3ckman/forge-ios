@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 import Testing
 import UIKit
+import UniformTypeIdentifiers
 import ForgeUI
 import ProjectStore
 @testable import Forge
@@ -134,6 +135,94 @@ struct LibraryStorageTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(!store.firstSaveNoteDue)
         #expect(f.defaults.bool(forKey: ProjectsStore.firstSaveNoteShownKey))
+    }
+
+    // MARK: Adding a folder (forge-ios#176)
+
+    @Test("The folder picker adds a folder even though SwiftUI clears isPresented before its completion")
+    func pickerKeepsItsKind() {
+        let shelf = URL(fileURLWithPath: "/tmp/Shelf", isDirectory: true)
+        var picker = LibraryPicker()
+        picker.show(.folder)
+        #expect(picker.isPresented)
+        #expect(picker.allowedContentTypes == [.folder])
+        picker.isPresented = false  // what SwiftUI does before it calls the completion
+        #expect(picker.outcome(of: .success([shelf])) == .addFolder(shelf))
+        #expect(picker.outcome(of: .failure(CocoaError(.userCancelled))) == .nothing)
+
+        picker.show(.file)
+        picker.isPresented = false
+        #expect(picker.outcome(of: .success([shelf])) == .importFiles([shelf]))
+    }
+
+    @Test("Adding a big folder settles: one new list, and the main actor stays free")
+    func addingSettles() async throws {
+        let f = try Fixture()
+        for i in 0..<400 { try f.project("Shelf/Part \(i)") }
+        let shelf = f.root.appendingPathComponent("Shelf", isDirectory: true)
+        let store = f.store()
+        await store.refresh(force: true)
+        #expect(names(store) == ["Benchy"])
+
+        let changes = Changes(store)
+        let stall = await longestStall(until: { changes.done }) {
+            Task {
+                await store.addFolder(shelf, saveHere: false)
+                changes.done = true
+            }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(stall < .milliseconds(250), "the main actor stalled for \(stall)")
+        #expect(names(store).count == 401)
+        #expect(changes.state == 1, "the list was replaced \(changes.state) times")
+        #expect(changes.folders == 1, "the folders changed \(changes.folders) times")
+
+        // Settled: nothing else changes once the read is done.
+        let settled = (changes.state, changes.folders)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(changes.state == settled.0 && changes.folders == settled.1)
+    }
+
+    @Test("Comparing folders never asks the file system: /private/var and /var are one folder")
+    func folderPaths() {
+        #expect(LibraryFolder.path(of: URL(fileURLWithPath: "/private/var/mobile/Shelf/")) == "/var/mobile/Shelf")
+        #expect(LibraryFolder.path(of: URL(fileURLWithPath: "/var/mobile/Shelf/../Shelf/Part")) == "/var/mobile/Shelf/Part")
+    }
+
+    /// Counts how often the store's list and folders change.
+    @MainActor final class Changes {
+        let store: ProjectsStore
+        var state = 0, folders = 0
+        var done = false
+
+        init(_ store: ProjectsStore) {
+            self.store = store
+            watchState()
+            watchFolders()
+        }
+
+        private func watchState() {
+            withObservationTracking { _ = store.state } onChange: { Task { @MainActor in self.state += 1; self.watchState() } }
+        }
+
+        private func watchFolders() {
+            withObservationTracking { _ = store.folders } onChange: { Task { @MainActor in self.folders += 1; self.watchFolders() } }
+        }
+    }
+
+    /// Runs `work` and measures the longest the main actor went without a turn meanwhile.
+    private func longestStall(until done: () -> Bool, _ work: () -> Void) async -> Duration {
+        let clock = ContinuousClock()
+        var last = clock.now, worst = Duration.zero
+        work()
+        let started = clock.now
+        while !done(), clock.now - started < .seconds(30) {
+            try? await Task.sleep(for: .milliseconds(2))
+            let now = clock.now
+            worst = max(worst, now - last)
+            last = now
+        }
+        return worst
     }
 
     // MARK: Snapshots

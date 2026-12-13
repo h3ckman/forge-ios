@@ -300,7 +300,10 @@ private struct SendGCodeCard: View {
     var exportOnly = false
     @Environment(\.appGuides) private var guides
     private enum Picking { case gcode, folder }
-    @State private var picking: Picking?
+    /// What the picker picks, kept apart from `isPicking`: SwiftUI sets that to false before
+    /// it calls the completion (forge-ios#176).
+    @State private var picking = Picking.gcode
+    @State private var isPicking = false
     @State private var staged: URL?
     @State private var data: Data?
     @State private var status: String?
@@ -332,14 +335,18 @@ private struct SendGCodeCard: View {
             }
         }
         .fileImporter(
-            isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
+            isPresented: $isPicking,
             allowedContentTypes: picking == .folder ? [.folder] : Self.gcodeTypes
         ) { result in
             let mode = picking
-            picking = nil
             guard case .success(let url) = result else { return }
             Task { mode == .folder ? await save(to: url) : await stage(url) }
         }
+    }
+
+    private func pick(_ kind: Picking) {
+        picking = kind
+        isPicking = true
     }
 
     private var noPrinter: some View {
@@ -348,7 +355,7 @@ private struct SendGCodeCard: View {
         } description: {
             Text("Save G-code to Files or an SD card, or share it, and start it on any printer. Add a printer on your network for live status and remote prints.")
         } actions: {
-            Button("Choose G-code…", systemImage: "doc.badge.plus") { picking = .gcode }
+            Button("Choose G-code…", systemImage: "doc.badge.plus") { pick(.gcode) }
                 .buttonStyle(.borderedProminent)
             NavigationLink("Set Up a Printer") { PrinterListView() }
                 .buttonStyle(.bordered)
@@ -374,7 +381,7 @@ private struct SendGCodeCard: View {
                      : "Share a G-code file, or save it to Files or an SD card in a USB-C reader.")
                     .font(.callout).foregroundStyle(.secondary)
             }
-            Button(staged == nil ? "Choose G-code…" : "Choose another…", systemImage: "doc.badge.plus") { picking = .gcode }
+            Button(staged == nil ? "Choose G-code…" : "Choose another…", systemImage: "doc.badge.plus") { pick(.gcode) }
                 .buttonStyle(.bordered)
             if let status {
                 Text(status).font(.callout).foregroundStyle(.secondary)
@@ -390,7 +397,7 @@ private struct SendGCodeCard: View {
             ShareLink(item: staged) { Label("Share", systemImage: "square.and.arrow.up") }
                 .buttonStyle(.bordered)
         }
-        Button("Save to Files or SD card…", systemImage: "sdcard") { picking = .folder }
+        Button("Save to Files or SD card…", systemImage: "sdcard") { pick(.folder) }
             .buttonStyle(.bordered)
         if canSendToPrinter {
             Button("Send to printer", systemImage: "printer") { Task { await sendToPrinter() } }
