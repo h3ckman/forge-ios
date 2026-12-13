@@ -53,6 +53,15 @@ import ProjectFormat
         #expect(welcome.steps.dropFirst().allSatisfy { $0.skippable })
     }
 
+    /// The welcome asks nothing about storage (forge D-12 rev 6): intro, AI, printer, tips; its
+    /// summary says where new projects save.
+    @Test func theWelcomeAsksNothingAboutStorage() throws {
+        let welcome = try #require(GuideContent.bundled().entries[ForgeGuides.welcomeID])
+        #expect(welcome.steps.map(\.id) == ["about", "ai", "printer", "tips"])
+        let footer = try #require(welcome.footer)
+        #expect(footer.defaultValue.contains("Library"))
+    }
+
     /// The AI step stays out when the device has no AI to offer; the tour waits for the welcome.
     @Test func rulesFollowTheDevice() throws {
         let welcome = try #require(GuideContent.bundled().entries[ForgeGuides.welcomeID])
@@ -105,15 +114,14 @@ import ProjectFormat
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "welcome-\(c.name)")
     }
 
-    /// AI, printer, projects, tips, and the end, with the defaults chosen as on first launch.
-    @Test(arguments: [(1, "ai"), (2, "printer"), (3, "projects"), (4, "tips"), (5, "end")])
+    /// AI, printer, tips, and the end, with the defaults chosen as on first launch.
+    @Test(arguments: [(1, "ai"), (2, "printer"), (3, "tips"), (4, "end")])
     func steps(_ step: Int, _ name: String) async throws {
         let guides = testGuides()
         guides.set("ai.forgeModel.offered", to: true)
         guides.set("ai.forgeModel.downloadSize", to: .string("One 1.3 GB download, over Wi-Fi"))
         guides.set("setup.ai", to: .string("forgeModel"))
         guides.set("setup.printer", to: .string("exportOnly"))
-        guides.set("setup.projects", to: .string("thisDevice"))
         guides.set("setup.tips", to: .string("on"))
         let image = try await WorkspaceSnapshotTests.render(try welcome(step: step, guides: guides),
                                                             size: CGSize(width: 393, height: 852), regular: false)

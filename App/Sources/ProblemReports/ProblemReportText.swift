@@ -69,7 +69,8 @@ enum ProblemReportText {
         switch tag.rawValue {
         case "discover": String(localized: "Discover")
         case "create": String(localized: "Create")
-        case "projects": String(localized: "Projects")
+        // Reports from earlier versions say "projects".
+        case "library", "projects": String(localized: "Library")
         case "printer": String(localized: "Printer")
         case "search": String(localized: "Search")
         case "prepare": String(localized: "Prepare")

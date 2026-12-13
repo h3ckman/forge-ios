@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
-import UniformTypeIdentifiers
 import ForgeUI
 
 /// What the app gives guides content (forge D-49, `design/app-guides/README.md`): the app
@@ -18,7 +17,6 @@ enum ForgeGuides {
         static let useDeviceModel = "ai.useDeviceModel"
         static let aiOff = "ai.off"
         static let exportOnly = "printer.exportOnly"
-        static let useThisDevicesFolder = "projects.useThisDevice"
         /// Settings › Discover › Sources, over the current screen (the sign-in card).
         static let openSources = "discover.openSources"
     }
@@ -28,17 +26,15 @@ enum ForgeGuides {
 
     enum Screen {
         static let addPrinter = "printer.add"
-        static let chooseProjectsFolder = "projects.chooseFolder"
     }
 
     /// Every action and screen the app knows, for the content check.
     static let actions: Set<String> = [Action.useForgeModel, Action.useDeviceModel, Action.aiOff, Action.exportOnly,
-                                       Action.useThisDevicesFolder, Action.openSources, AppGuides.showTipsAction, AppGuides.hideTipsAction]
-    static let screens: Set<String> = [Screen.addPrinter, Screen.chooseProjectsFolder]
+                                       Action.openSources, AppGuides.showTipsAction, AppGuides.hideTipsAction]
+    static let screens: Set<String> = [Screen.addPrinter]
 
     /// Connects guides to the app's services.
-    static func install(on guides: AppGuides, ai: AIServices, printers: PrinterLibrary = .shared,
-                        projects: ProjectsStore = .shared) {
+    static func install(on guides: AppGuides, ai: AIServices, printers: PrinterLibrary = .shared) {
         guides.performAction = { name in
             switch name {
             case Action.useForgeModel:
@@ -56,8 +52,6 @@ enum ForgeGuides {
                 ai.choice = .off
             case Action.exportOnly:
                 printers.select(nil)
-            case Action.useThisDevicesFolder:
-                await projects.useThisDevice()
             case Action.openSources:
                 DiscoverSourcesRequest.shared.open()
             default:
@@ -69,8 +63,6 @@ enum ForgeGuides {
             switch name {
             case Screen.addPrinter:
                 AnyView(AddPrinterView(library: printers, showsCancel: false) { done(printers.selected != nil) })
-            case Screen.chooseProjectsFolder:
-                AnyView(ChooseProjectsFolder(projects: projects, done: done))
             default:
                 nil
             }
@@ -79,12 +71,10 @@ enum ForgeGuides {
 
     /// Facts that mirror the app's settings, so rules and the welcome's choices show the
     /// current state wherever it was changed.
-    static func update(_ guides: AppGuides, ai: AIServices?, printers: PrinterLibrary = .shared,
-                       projects: ProjectsStore = .shared) {
+    static func update(_ guides: AppGuides, ai: AIServices?, printers: PrinterLibrary = .shared) {
         let printerConfigured = printers.selected != nil
         guides.set("printer.configured", to: printerConfigured)
         guides.set("setup.printer", to: .string(printerConfigured ? "find" : "exportOnly"))
-        guides.set("setup.projects", to: .string(projects.usesChosenFolder ? "folder" : "thisDevice"))
         guides.set("setup.tips", to: .string(guides.showsTips ? "on" : "off"))
         updateSites(guides)
         if let ai {
@@ -111,26 +101,6 @@ extension ForgeGuides {
     /// Mirrors the sites' sign-in state; Search and Discover call it when it changes.
     static func updateSites(_ guides: AppGuides, sites: DiscoverSites = .shared) {
         guides.set(needsSignIn, to: !sites.sites.isEmpty && sites.on.isEmpty)
-    }
-}
-
-/// The welcome's "Choose a folder" screen: one button that opens the system folder picker.
-/// The picker isn't opened on appear: the screen can appear more than once while the
-/// walkthrough pushes it, and each appearance would open it again (forge-ios#62).
-private struct ChooseProjectsFolder: View {
-    let projects: ProjectsStore
-    let done: @MainActor (Bool) -> Void
-    @State private var choosing = false
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("Choose a folder", systemImage: "folder.badge.plus")
-        } description: {
-            Text("Pick the folder where your models and G-code live, for example in iCloud Drive. Thingforge reads it and never moves or changes your files.")
-        } actions: {
-            Button("Choose Folder…") { choosing = true }.buttonStyle(.borderedProminent)
-        }
-        .projectsFolderPicker(isPresented: $choosing, store: projects) { done(projects.usesChosenFolder) }
     }
 }
 
