@@ -45,6 +45,20 @@ private func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ tol: Double = 1e-4)
         #expect(close(try #require(objects[1].placement), [160, 65, 5]))
     }
 
+    @Test func threeMFPlacedObjectsKeepTransformsApart() throws {
+        let data = try Data(contentsOf: try fixture("two-cubes.3mf"))
+        let placed = try MeshImport.placedObjects(in3MF: data, name: "two-cubes")
+        #expect(placed.count == 2)
+        // The mesh as stored, unscaled; the item's transform scales X by 2.
+        #expect(close(placed[1].mesh.bounds.size, [10, 10, 10]))
+        #expect(close(placed[1].mesh.transformed(by: placed[1].transform).bounds.size, [20, 10, 10]))
+        let baked = try MeshImport.read(data, fileExtension: "3mf", name: "two-cubes")
+        #expect(close(placed[1].mesh.transformed(by: placed[1].transform).bounds.center, try #require(baked[1].placement)))
+        // Inches: the mesh in millimeters, and a transform that keeps it there.
+        let inch = try MeshImport.placedObjects(in3MF: try Data(contentsOf: try fixture("inch-cube.3mf")), name: "inch")
+        #expect(close(inch[0].mesh.transformed(by: inch[0].transform).bounds.size, SIMD3(repeating: 25.4), 1e-3))
+    }
+
     @Test func threeMFUnits() throws {
         let objects = try MeshImport.read(contentsOf: try fixture("inch-cube.3mf"))
         #expect(close(objects[0].mesh.bounds.size, SIMD3(repeating: 25.4), 1e-3))

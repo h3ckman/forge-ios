@@ -8,7 +8,8 @@ struct WorkspaceSession: Identifiable {
     let model: WorkspaceModel
 }
 
-/// Opens the Workspace from anywhere (Create, a model in Projects). Set by `RootView`.
+/// Opens the Workspace from anywhere (Create, a model in Library, *New Plate*, a kept plate).
+/// Set by `RootView`.
 struct OpenWorkspaceAction {
     var open: @MainActor (WorkspaceSession) -> Void = { _ in }
 
@@ -17,6 +18,7 @@ struct OpenWorkspaceAction {
         let model = WorkspaceModel(title: title, printer: PrinterLibrary.shared.selected)
         if testCube { model.addTestCube() }
         model.showingImporter = importing
+        model.markClean()
         open(WorkspaceSession(model: model))
     }
 
@@ -25,7 +27,13 @@ struct OpenWorkspaceAction {
     @MainActor func with(_ objects: [ImportedObject], title: String, destination: SliceDestination? = nil) {
         let model = WorkspaceModel(title: title, printer: PrinterLibrary.shared.selected, destination: destination)
         model.editor.add(objects)
+        model.markClean()
         open(WorkspaceSession(model: model))
+    }
+
+    /// A kept plate (*Continue* in Library), reopened as it was kept.
+    @MainActor func kept(_ plate: KeptPlate, from store: KeptPlates = .shared) async throws {
+        open(WorkspaceSession(model: try await store.restore(plate)))
     }
 }
 

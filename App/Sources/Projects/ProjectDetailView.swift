@@ -52,7 +52,7 @@ struct ProjectDetailView: View {
             defer { opening = nil }
             do {
                 openWorkspace.with(try await store.models(in: file), title: project.name,
-                                  destination: SliceDestination(location: store.location, modelFile: file.url))
+                                  destination: SliceDestination(location: store.location(of: file.url), modelFile: file.url))
             } catch {
                 openError = error.localizedDescription
             }

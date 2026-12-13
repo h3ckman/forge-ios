@@ -26,3 +26,10 @@ import Testing
         #expect(router.libraryFilter == .folder(folder))
     }
 }
+
+@MainActor @Test func aSidebarRowKeepsItsSelection() {
+    let router = AppRouter()
+    router.tab = .library(.prints)
+    router.libraryFilter = .prints
+    #expect(router.tab == .library(.prints))
+}
