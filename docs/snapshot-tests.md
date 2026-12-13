@@ -27,3 +27,14 @@ Every class is still designed and previewed (D-25): each screen has Xcode previe
 2. `@Test(arguments: Snapshot.Layout.screen)`, plus the extra layouts its branches need (`+ [.medium]`), then `Snapshot.assert(try await Snapshot.render(view, in: layout), named: "<screen>-\(layout.name)")`.
 3. Run it once to record the references, look at each, and commit them.
 4. Add the suite to `Unit.xctestplan`'s `skippedTests`: pull requests that touch no UI run without the snapshot suites (`CLAUDE.md`, Commands).
+
+## What it costs
+Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simulator (Apple silicon Mac, Xcode 27.2), tests only:
+
+| | Tests | References | Test time |
+|---|---|---|---|
+| Before (settle loop, every class, 3×) | 224 | 212 | 629 s |
+| First frame ([#200](https://github.com/h3ckman/forge-ios/pull/200)) | 223 | 210 | 176 s |
+| The size policy at 2× | 236 | 148 | about 81 s |
+
+A snapshot now costs about a third of a second: a screen at its three default layouts adds about a second.
