@@ -4,10 +4,12 @@ import ForgeUI
 import ModelViewer
 import SwiftUI
 
-/// Where Discover and Search go: a model's page, a full list, a category.
+/// Where Discover and Search go: a model's page, a full list, a shelf's items, a category.
 enum CatalogRoute: Hashable {
     case item(CatalogItem)
     case list(title: String, source: CatalogSourceID, query: CatalogQuery)
+    /// A shelf drawn from several sources (Discover's Featured): its items, already fetched.
+    case shelf(title: String, items: [CatalogItem])
     case category(CatalogCategory)
 }
 
@@ -18,6 +20,7 @@ extension View {
             switch route {
             case .item(let item): CatalogItemView(item: item, model: model)
             case .list(let title, let source, let query): CatalogListView(title: title, source: source, query: query, model: model)
+            case .shelf(let title, let items): CatalogShelfView(title: title, items: items, model: model)
             case .category(let category): CatalogCategoryView(category: category, model: model)
             }
         }
