@@ -43,7 +43,7 @@ iPhone (compact)                                   iPad (medium and wider), on L
 |---|---|---|
 | **Discover** | Finding something to print: Featured, Thingforge Originals, Saved; import from a link; later search across catalogue sites | The home: stories, Featured, Simple shapes (Originals), Recent projects, Saved, categories, model pages with fit (built, [`discover.md`](discover.md)) · time estimates (after 2b) · sites through their APIs (forge D-59) |
 | **Create** | Making something, camera first (D-45, [`create.md`](create.md)): a live camera with a describe field, dimension prompts, LiDAR measuring, photos, Object Capture and import; every dimension shows its source and confidence | Camera, measuring, photos, capture saved to a project (built) · Import (1) · Reconstruction (4) · Describe → design (5) |
-| **Projects** | Your projects folder: projects → iterations → slices → print records; opens the Workspace | Browse + import (1) · Slice (2b) |
+| **Library** (was Projects) | Everything in your folders: projects, prints and captures as cards; where new projects save (title menu); opens the plate | Grid and list with Quick Look thumbnails, scopes, search, empty state, project page with Slice and Print Again (built, [`ios-app.md`](ios-app.md#library-tab)) · several folders (A1) · *Continue* (A3) |
 | **Printer** | Live status, webcam, controls, tunes, macros, files, calibration, connection; sections follow the connector's capabilities, down to "export only" (D-39) | Phase 1 (Moonraker) · Export and OctoPrint (public beta) |
 | **Search** | One search over Discover, your projects and help, grouped by source | Catalogue sources, projects and help (built) · connected sites as they join |
 
