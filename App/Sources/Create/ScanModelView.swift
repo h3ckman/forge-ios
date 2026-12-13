@@ -139,7 +139,7 @@ struct ScanModelView: View {
 
     private func use() {
         isSaving = true
-        let location = ProjectLocationBookmark().resolve().map(ProjectLocation.chosenFolder) ?? .onThisDevice
+        let location = ProjectsStore.shared.saveLocation
         Task {
             defer { isSaving = false }
             do {
