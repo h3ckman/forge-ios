@@ -48,22 +48,50 @@ import ModelViewer
 
     // MARK: Rendering and comparing
 
-    static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false) async throws -> UIImage {
+    /// Draws `view` in a window of its own and returns the picture once it has settled: after
+    /// the layout, sheets and inspector have had `minimum` to land, `ready` holds, and two
+    /// pictures half a second apart match. Content that arrives asynchronously (a log read off
+    /// the main actor, a tip TipKit makes eligible) can take seconds on a busy CI runner, so a
+    /// fixed wait alone gave flaky failures. The window sets its own appearance and size
+    /// classes, and everything it showed is torn down afterwards, so nothing carries over to
+    /// the next snapshot.
+    static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
+                       minimum: Duration = .seconds(1.5), timeout: Duration = .seconds(20),
+                       until ready: @MainActor () -> Bool = { true }) async throws -> UIImage {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
+        window.overrideUserInterfaceStyle = dark ? .dark : .light
         let host = UIHostingController(rootView: view)
         host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
         host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
         window.rootViewController = host
         window.isHidden = false
-        // Let layout, the inspector, and the sheet settle.
-        try await Task.sleep(for: .seconds(1.5))
-        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-        let image = renderer.image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        window.isHidden = true
-        return image
+        defer {
+            host.presentedViewController?.dismiss(animated: false)
+            window.rootViewController = nil
+            window.isHidden = true
+        }
+
+        func picture() -> UIImage {
+            UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+        }
+        try await Task.sleep(for: minimum)
+        let deadline = ContinuousClock.now + timeout
+        var previous: UIImage?
+        while true {
+            let image = picture()
+            let isReady = ready()
+            // Settled: a ring that pulses or a caret that blinks may still change a few pixels.
+            if isReady, let previous, difference(previous, image) <= 0.002 { return image }
+            // Past the deadline the picture is compared as it is, and its reference decides.
+            if ContinuousClock.now >= deadline { return image }
+            previous = isReady ? image : nil
+            try await Task.sleep(for: .milliseconds(500))
+        }
     }
 
     nonisolated static let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Snapshots")

@@ -15,9 +15,9 @@ final class AppRouter {
     var project: URL?
     /// What Library shows: set by the iPad sidebar, Search's *Your library* and Spotlight;
     /// Library reads it and clears it when the person picks something else. Setting it
-    /// switches to Library.
+    /// switches to Library unless Library (or one of its sidebar rows) already shows.
     var libraryFilter: LibraryFilter? {
-        didSet { if libraryFilter != nil { tab = .projects } }
+        didSet { if libraryFilter != nil, !tab.isLibrary { tab = .projects } }
     }
     /// A query for Search: another tab's *Search everywhere for "…"* sets it and Search fills
     /// its field with it, then clears it. Setting it switches to Search.

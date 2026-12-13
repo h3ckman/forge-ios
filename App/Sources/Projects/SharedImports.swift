@@ -3,15 +3,13 @@ import Foundation
 import ProjectFormat
 import ProjectStore
 
-/// Files what the share extension left in the app group's inbox into the projects folder,
+/// Files what the share extension left in the app group's inbox into the save location,
 /// and keeps the extension's list of projects current (forge-ios docs/files-and-ar.md).
 enum SharedImports {
     static let didFile = Notification.Name("SharedImports.didFile")
 
-    /// The projects folder the app is using now: the chosen folder, else this device.
-    static var currentLocation: ProjectLocation {
-        ProjectLocationBookmark().resolve().map(ProjectLocation.chosenFolder) ?? .onThisDevice
-    }
+    /// Where shared items become projects: the Library's save location (D-12 rev 6).
+    @MainActor static var currentLocation: ProjectLocation { ProjectsStore.shared.saveLocation }
 
     /// Files every waiting request; returns one line per request for the person.
     @MainActor static func fileWaiting() async -> [String] {
@@ -32,7 +30,8 @@ enum SharedImports {
         return messages
     }
 
-    /// Tells the share extension which projects it can offer.
+    /// Tells the share extension which projects it can offer: those in the save location,
+    /// which is where it files into.
     static func publish(_ library: ProjectGroup, root: URL) {
         guard let inbox = ShareInbox() else { return }
         let rootPath = root.standardizedFileURL.path
