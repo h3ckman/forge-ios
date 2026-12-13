@@ -15,7 +15,7 @@ import SwiftUI
 final class DiscoverModel {
     static let shared: DiscoverModel = {
         let sites = DiscoverSites.shared
-        let model = DiscoverModel(sites: sites.providers, filter: sites.filter)
+        let model = DiscoverModel(sites: sites.providers, filter: sites.filter, offeredSites: sites.sites.map(\.name))
         sites.onChange = { [weak model] in model?.setSites(sites.providers, filter: sites.filter) }
         return model
     }()
@@ -35,8 +35,13 @@ final class DiscoverModel {
     /// Thingforge's own content, for the Featured list's date and the categories.
     let content: CatalogContent?
     private(set) var home: HomeState = .loading
+    /// The home in the order it shows: heroes and short shelves.
+    private(set) var shelves = DiscoverHomeContent()
+    /// The other sites this build can reach (`DiscoverSites`), signed in or not.
+    let offeredSites: [String]
     private(set) var categories: [CategoryEntry] = []
     private(set) var savedItems: [CatalogItem] = []
+    /// The person's latest projects, for Continue.
     private(set) var recentProjects: [CatalogItem] = []
     /// False in snapshot tests and previews: cards show their placeholder, not a network image.
     var loadsImages = true
@@ -47,8 +52,9 @@ final class DiscoverModel {
     /// `sites` are the other sites the person turned on (`DiscoverSites`), after Thingforge's own.
     init(content: CatalogContent? = try? CatalogContent.bundled(), savedFile: URL? = DiscoverModel.defaultSavedFile,
          projects: @escaping @MainActor () -> [Project] = DiscoverModel.storeProjects,
-         sites: [any CatalogProvider] = [], filter: CatalogContentFilter = .init()) {
+         sites: [any CatalogProvider] = [], filter: CatalogContentFilter = .init(), offeredSites: [String] = []) {
         self.content = content
+        self.offeredSites = offeredSites
         saved = SavedItems(file: savedFile)
         let recent = ListProvider(source: CatalogSource(id: .recent, name: String(localized: "Your projects"), kind: .personal)) {
             await MainActor.run { projects().map(DiscoverModel.item(for:)) }
@@ -89,12 +95,13 @@ final class DiscoverModel {
         defer { interval.end() }
         let (home, _) = await catalog.home()
         self.home = .loaded(home)
+        shelves = DiscoverHomeContent(home: home, sources: catalog.sources)
         let order = content?.categories.map(\.id) ?? []
         categories = await catalog.categories()
             .map { CategoryEntry(category: $0.category, sources: $0.sources) }
             .sorted { (order.firstIndex(of: $0.id) ?? .max) < (order.firstIndex(of: $1.id) ?? .max) }
         await refreshPersonal()
-        // The Projects tab reads the folder when it first shows; the home needs it sooner.
+        // Library reads the folders when it first shows; Continue needs them sooner.
         if self === Self.shared {
             await ProjectsStore.shared.refresh()
             await refreshPersonal()
@@ -103,8 +110,14 @@ final class DiscoverModel {
 
     func refreshPersonal() async {
         savedItems = await saved.items
-        recentProjects = Array(projects().prefix(12).map(Self.item(for:)))
+        recentProjects = Array(projects().prefix(DiscoverHomeContent.shelfLength).map(Self.item(for:)))
     }
+
+    /// Whether any other site is signed in, so it joined the catalogue.
+    var hasSignedInSite: Bool { catalog.sources.contains { $0.kind == .site } }
+
+    /// Whether to invite the person to sign in to a site: some can be reached, none is signed in.
+    var invitesSignIn: Bool { !offeredSites.isEmpty && !hasSignedInSite }
 
     func isSaved(_ item: CatalogItem) -> Bool { savedItems.contains { $0.id == item.id } }
 

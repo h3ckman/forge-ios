@@ -42,7 +42,7 @@ jobs:
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
     # XCODE_VERSION repository variables override both.
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
     steps:

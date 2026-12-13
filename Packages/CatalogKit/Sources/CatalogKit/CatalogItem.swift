@@ -126,6 +126,9 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public var basedOn: [CatalogReference]
     /// For Originals: the shape and its parameters.
     public var shape: ShapeRecipe?
+    /// For Originals that are a generator preset (forge D-61): the generator and values that made
+    /// the files, so Customise can open it. The files work without it.
+    public var generator: CatalogGenerator?
     public var metrics: CatalogMetrics?
     /// What the content policy and the UI need to know about it.
     public var flags: Set<Flag>
@@ -154,8 +157,8 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         testPrinted: Bool = false, material: String? = nil, nozzle: Double? = nil,
         printMinutes: Double? = nil, filamentGrams: Double? = nil, testPrinter: String? = nil, parts: Int? = nil,
         printSettings: [String: CatalogSettingValue] = [:], created: Date? = nil, published: Date? = nil,
-        modified: Date? = nil, basedOn: [CatalogReference] = [], shape: ShapeRecipe? = nil, metrics: CatalogMetrics? = nil,
-        flags: Set<Flag> = [], extras: [String: String] = [:]
+        modified: Date? = nil, basedOn: [CatalogReference] = [], shape: ShapeRecipe? = nil, generator: CatalogGenerator? = nil,
+        metrics: CatalogMetrics? = nil, flags: Set<Flag> = [], extras: [String: String] = [:]
     ) {
         self.id = id
         self.title = title
@@ -184,6 +187,7 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         self.modified = modified
         self.basedOn = basedOn
         self.shape = shape
+        self.generator = generator
         self.metrics = metrics
         self.flags = flags
         self.extras = extras
@@ -223,6 +227,21 @@ public enum CatalogReference: Hashable, Sendable {
 }
 
 /// A recommended slicer value: a number, a choice, or a switch.
+/// Which generator made an Original, and with what values (forge `spec/catalog-item.schema.json`
+/// `generator`); values left out keep the generator's defaults.
+public struct CatalogGenerator: Hashable, Codable, Sendable {
+    public var id: String
+    /// The generator version the prebuilt files match.
+    public var version: Int?
+    public var values: [String: CatalogSettingValue]
+
+    public init(id: String, version: Int? = nil, values: [String: CatalogSettingValue] = [:]) {
+        self.id = id
+        self.version = version
+        self.values = values
+    }
+}
+
 public enum CatalogSettingValue: Hashable, Sendable {
     case number(Double)
     case text(String)
