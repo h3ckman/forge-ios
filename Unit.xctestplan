@@ -43,6 +43,9 @@
             "name" : "ScanModelSnapshotTests"
           },
           {
+            "name" : "ScanReviewSnapshotTests"
+          },
+          {
             "name" : "SearchSnapshotTests"
           },
           {
