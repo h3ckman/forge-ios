@@ -149,6 +149,44 @@ struct EngineSwitchingTests {
         #expect(!log.overlapped)
     }
 
+    /// Measuring in Scan runs ARKit, then hands back to AVFoundation (decided 2026-12-13).
+    @Test func measuringInScanRunsARKitAndComesBack() async {
+        let (camera, log) = camera(goal: .scan)
+        await camera.start()
+        #expect(camera.engine(measuring: true) == .arKit)
+        await camera.setMeasuring(true)
+        #expect(camera.engine == .arKit)
+        #expect(camera.canMeasure)
+        #expect(camera.goal == .scan)
+        await camera.setMeasuring(false)
+        #expect(camera.engine == .avFoundation)
+        #expect(log.events.filter { $0.hasPrefix("start") } == ["start avFoundation", "start arKit", "start avFoundation"])
+        #expect(!log.overlapped)
+    }
+
+    @Test func measuringInPartOrWithoutLiDARKeepsTheEngine() async {
+        let (part, partLog) = camera(goal: .part)
+        await part.start()
+        await part.setMeasuring(true)
+        #expect(partLog.events == ["start arKit"])
+
+        let (scan, scanLog) = camera(EngineChoiceTests.cameraOnly, goal: .scan)
+        await scan.start()
+        await scan.setMeasuring(true)
+        #expect(scan.engine == .avFoundation)
+        #expect(!scan.canMeasure)
+        #expect(scanLog.events == ["start avFoundation"])
+    }
+
+    @Test func aGoalChangeEndsMeasuring() async {
+        let (camera, _) = camera(goal: .scan)
+        await camera.start()
+        await camera.setMeasuring(true)
+        await camera.setGoal(.scan)
+        #expect(!camera.isMeasuring)
+        #expect(camera.engine == .avFoundation)
+    }
+
     @Test func photosCountAndCoverPerEngine() async throws {
         let (camera, _) = camera()
         await #expect(throws: CameraEngineError.self) { try await camera.takePhoto() }
