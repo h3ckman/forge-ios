@@ -19,7 +19,7 @@ Nothing is required up front. The first screen asks what you'd like to do (Find 
 3. **Authorize**, per connector: Moonraker API key (paste or scan a QR code; Moonraker ships a script to fetch it) or JWT login if Moonraker users are enabled; OctoPrint's application-key flow or an API key. Stored in the Keychain.
 4. **Confirm hardware**: Ender 3 Pro, V1.1.5 board on Klipper, 0.4 mm nozzle, all-metal hotend, Bowden + Capricorn, metal extruder, glass bed, PLA+.
 5. **Profiles**: pick the default machine/process/filament profiles (bundled from `profiles/`).
-6. **Storage**: choose the projects folder: your existing *iCloud Drive › Documents › Interests › 3d Printing* (adopted in place, nothing moved), the app's own *iCloud Drive › Thingforge*, or *On My iPhone*.
+6. **Storage**: nothing to choose: new projects save on the device (*On My iPhone › Thingforge*), iCloud Drive is offered after the first save, and folders such as *iCloud Drive › Documents › Interests › 3d Printing* are added from Library (adopted in place, nothing moved; forge D-12 rev 6).
 7. **Pair the hub** (once Phase 3 exists): scan the QR code from `forge-hub pair`.
 8. **Notifications**: alerts + Live Activities.
 9. **Optional calibration**: print a clearance-coupon fit test (like the turntable's 0.15–0.40 mm posts) and record the best fit per material. This becomes the default tolerance for designed parts.

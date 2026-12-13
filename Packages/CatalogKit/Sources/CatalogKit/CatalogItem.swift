@@ -82,6 +82,8 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public var id: ID
     public var title: String
     public var summary: String?
+    /// How to print and put it together, in the maker's words; separate from the summary.
+    public var instructions: String?
     public var creator: CatalogCreator?
     public var license: CatalogLicense
     public var images: [CatalogImage]
@@ -139,10 +141,14 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         case remix
         /// The files carry their own supports, so the slicer needn't add them.
         case presupported
+        /// The source says it was made with AI; shown as a label.
+        case aiGenerated = "ai-generated"
+        /// The source's own staff picked it.
+        case staffPick = "staff-pick"
     }
 
     public init(
-        id: ID, title: String, summary: String? = nil, creator: CatalogCreator? = nil, license: CatalogLicense,
+        id: ID, title: String, summary: String? = nil, instructions: String? = nil, creator: CatalogCreator? = nil, license: CatalogLicense,
         images: [CatalogImage] = [], files: [CatalogFile] = [], links: [CatalogLink] = [], pageURL: URL? = nil,
         dimensions: Dimensions? = nil, tags: [String] = [], categories: [String] = [], notes: [String] = [],
         testPrinted: Bool = false, material: String? = nil, nozzle: Double? = nil,
@@ -154,6 +160,7 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         self.id = id
         self.title = title
         self.summary = summary
+        self.instructions = instructions
         self.creator = creator
         self.license = license
         self.images = images
@@ -255,16 +262,83 @@ public struct CatalogFile: Hashable, Codable, Sendable, Identifiable {
     public var units: LengthUnit
     /// The model's size in millimeters, after `units`.
     public var dimensions: Dimensions?
+    /// A render of this file, when the source has one.
+    public var thumbnail: URL?
+    /// When this file was uploaded or last replaced.
+    public var modified: Date?
+    /// How often this file was downloaded, as the source counts.
+    public var downloads: Int?
+    /// The hash a download must match.
+    public var checksum: CatalogChecksum?
 
     public var id: URL { url }
 
-    public init(name: String, url: URL, format: String? = nil, bytes: Int? = nil, units: LengthUnit = .millimeters, dimensions: Dimensions? = nil) {
+    /// A zip archive: its printable files are unpacked after the download.
+    public var isArchive: Bool { format == "zip" }
+
+    public init(name: String, url: URL, format: String? = nil, bytes: Int? = nil, units: LengthUnit = .millimeters, dimensions: Dimensions? = nil,
+                thumbnail: URL? = nil, modified: Date? = nil, downloads: Int? = nil, checksum: CatalogChecksum? = nil) {
         self.name = name
         self.url = url
         self.format = (format ?? url.pathExtension).lowercased()
         self.bytes = bytes
         self.units = units
         self.dimensions = dimensions
+        self.thumbnail = thumbnail
+        self.modified = modified
+        self.downloads = downloads
+        self.checksum = checksum
+    }
+}
+
+/// A file's hash, written `algorithm:hex` so nobody has to guess the algorithm (forge
+/// `spec/catalog-item.md` › File checksums by source).
+public struct CatalogChecksum: Hashable, Sendable, Codable, CustomStringConvertible {
+    public enum Algorithm: String, Sendable, CaseIterable {
+        case md5, sha1, sha256, sha512
+        /// Hex digits in a hash of this kind.
+        public var length: Int {
+            switch self {
+            case .md5: 32
+            case .sha1: 40
+            case .sha256: 64
+            case .sha512: 128
+            }
+        }
+    }
+
+    public var algorithm: Algorithm
+    /// Lowercase hex.
+    public var hex: String
+
+    public init?(algorithm: Algorithm, hex: String) {
+        let lower = hex.lowercased()
+        guard lower.count == algorithm.length, lower.allSatisfy(\.isHexDigit) else { return nil }
+        self.algorithm = algorithm
+        self.hex = lower
+    }
+
+    /// Reads `md5:…`; nil for anything else.
+    public init?(_ text: String) {
+        let parts = text.split(separator: ":", maxSplits: 1)
+        guard parts.count == 2, let algorithm = Algorithm(rawValue: parts[0].lowercased()) else { return nil }
+        self.init(algorithm: algorithm, hex: String(parts[1]))
+    }
+
+    public var description: String { "\(algorithm.rawValue):\(hex)" }
+
+    public init(from decoder: any Decoder) throws {
+        let single = try decoder.singleValueContainer()
+        let text = try single.decode(String.self)
+        guard let value = CatalogChecksum(text) else {
+            throw DecodingError.dataCorruptedError(in: single, debugDescription: "Not a checksum: \(text)")
+        }
+        self = value
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var single = encoder.singleValueContainer()
+        try single.encode(description)
     }
 }
 
@@ -292,16 +366,19 @@ public struct CatalogMetrics: Hashable, Codable, Sendable {
     public var comments: Int?
     /// Models made from this one, as the source counts them.
     public var remixes: Int?
-    public init(likes: Int? = nil, downloads: Int? = nil, makes: Int? = nil, views: Int? = nil, comments: Int? = nil, remixes: Int? = nil) {
+    /// How many people saved it to a collection.
+    public var collects: Int?
+    public init(likes: Int? = nil, downloads: Int? = nil, makes: Int? = nil, views: Int? = nil, comments: Int? = nil, remixes: Int? = nil, collects: Int? = nil) {
         self.likes = likes
         self.downloads = downloads
         self.makes = makes
         self.views = views
         self.comments = comments
         self.remixes = remixes
+        self.collects = collects
     }
 
-    var isEmpty: Bool { [likes, downloads, makes, views, comments, remixes].allSatisfy { $0 == nil } }
+    var isEmpty: Bool { [likes, downloads, makes, views, comments, remixes, collects].allSatisfy { $0 == nil } }
 }
 
 /// A size in millimeters, Z up.

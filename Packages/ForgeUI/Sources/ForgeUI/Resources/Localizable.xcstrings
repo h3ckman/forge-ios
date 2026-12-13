@@ -344,7 +344,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Projects reads your folder as it is. Thingforge never moves, renames or deletes your files."
+            "value" : "Library shows your projects from every folder you add, as they are. Thingforge never moves, renames or deletes your files."
           }
         }
       }
@@ -356,7 +356,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your files stay where they are"
+            "value" : "Everything in one place"
           }
         }
       }
@@ -553,6 +553,18 @@
         }
       }
     },
+    "guides.welcome.footer" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New projects save in Thingforge's folder on this device. Change that from Library's title, any time."
+          }
+        }
+      }
+    },
     "guides.welcome.justStart" : {
       "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
       "extractionState" : "manual",
@@ -657,90 +669,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your printer"
-          }
-        }
-      }
-    },
-    "guides.welcome.projects.folder.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For example in iCloud Drive, to share with a computer."
-          }
-        }
-      }
-    },
-    "guides.welcome.projects.folder.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a folder"
-          }
-        }
-      }
-    },
-    "guides.welcome.projects.footer" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change it later from the Projects tab."
-          }
-        }
-      }
-    },
-    "guides.welcome.projects.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thingforge reads a folder of models and G-code. It never moves or changes your files."
-          }
-        }
-      }
-    },
-    "guides.welcome.projects.thisDevice.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thingforge's own folder, in the Files app."
-          }
-        }
-      }
-    },
-    "guides.welcome.projects.thisDevice.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On this device"
-          }
-        }
-      }
-    },
-    "guides.welcome.projects.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Where projects live"
           }
         }
       }

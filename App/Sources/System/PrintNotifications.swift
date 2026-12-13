@@ -122,6 +122,6 @@ final class PrintNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let link = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: link) else { return }
-        await MainActor.run { AppRouter.shared.open(url) }
+        await MainActor.run { _ = AppRouter.shared.open(url) }
     }
 }
