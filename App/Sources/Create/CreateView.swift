@@ -237,6 +237,13 @@ struct CreateView: View {
         .toolbar(isFullScreen ? .hidden : .visible, for: .tabBar)
         .statusBarHidden(isFullScreen)
         .hidesPrintBar()
+        .cameraClicks(camera, isMeasuring: isMeasuring, isCovered: cameraIsCovered) { action in
+            switch action {
+            case .addPoint: addPointInTheMiddle()
+            case .takePhoto: takePhoto()
+            case .ignore: break
+            }
+        }
         // The panel: a column on regular widths, a sheet on compact ones. A plain sheet rather
         // than the inspector's own sheet, which left `showsDetails` true when swiped away, so
         // the panel wouldn't open again (forge-ios#122).
@@ -705,14 +712,22 @@ struct CreateView: View {
 
     private func shutter(size: CGFloat) -> some View {
         ShutterButton(isMeasuring: isMeasuring, size: size) {
-            if isMeasuring {
-                addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2))
-            } else {
-                takePhoto()
-            }
+            if isMeasuring { addPointInTheMiddle() } else { takePhoto() }
         }
         .disabled(!cameraIsLive)
         .opacity(cameraIsLive ? 1 : 0.35)
+    }
+
+    /// The shutter's **+**: a point under the reticle. Camera Control's click does the same.
+    private func addPointInTheMiddle() {
+        addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2))
+    }
+
+    /// Something over the camera that a click mustn't reach through.
+    private var cameraIsCovered: Bool {
+        entry != nil || showsChat || showsSuggestion || objectCapture != nil || scanModel != nil
+            || localModelPrompt != nil || describing || panelIsSheet || showsPhotoPicker || showsPhotoFiles
+            || savedProject != nil || errorMessage != nil
     }
 
     /// A model file, an empty plate or the test cube: Import opens Files, and holding it

@@ -5,7 +5,7 @@ _Status: two goals, the camera page first ([forge-ios#175](https://github.com/h3
 Create makes a part to fit, or a copy of an object's shape. A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or AI's suggestions, in any combination, and every dimension shows where its number came from. It has two pages that share one capture: **the typing page**, with no camera, and **the camera page**.
 
 ## Still to come
-- **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): Camera Control. Depth kept with photos, Scan's lenses and macro, and the warm-phone hint are built (*Scan's photo mode* below) and wait for device checks D1, D6 and D7; the mesh, the object in focus and tap to focus in Part are built (*Depth over the camera* below) and wait for D2, D4 and D5.
+- **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): Camera Control's click and lens picker are built (*Camera Control* below) and wait for device check D3. Depth kept with photos, Scan's lenses and macro, and the warm-phone hint are built (*Scan's photo mode* below) and wait for device checks D1, D6 and D7; the mesh, the object in focus and tap to focus in Part are built (*Depth over the camera* below) and wait for D2, D4 and D5.
 - **A review before building a model:** point cloud or photo positions, coverage, size, then *Make a Model*, *Another Pass* or *Add Photos* (also E).
 - **Make It for a part:** building the part from a template and its dimensions (DesignKit, D-09). Until then the typing page's Make It builds only a scanned model, and says so.
 
@@ -135,6 +135,22 @@ On a LiDAR device, Part's ARKit camera (`ARCamera`) shows what it sees in depth.
 - **D2** (mesh, mask and measuring together, 5 minutes): the `DepthOverlay` log lines show 30 fps or more, overlay under 4 ms, thermal state 0–1 (nominal or fair); the mesh stays light and doesn't hide the object; the box follows the part within a moment of moving the phone.
 - **D4** (tap to focus on): after a tap, the image sharpens where tapped and the mesh and box don't jump or drift (tracking holds); if tracking drops to limited after taps, it stays off.
 - **D5** (5 parts, 20–150 mm, against calipers): each size within its shown tolerance; note the error per part and distance, to tune the tolerance and decide when *Use* is offered.
+
+## Camera Control
+_Built for [forge-ios#182](https://github.com/h3ckman/forge-ios/issues/182) (E5 of [`plans/create-camera.md`](plans/create-camera.md)), 2026-12-13; waits for device check D3._
+
+- **The click** (Camera Control's press, or a volume button) does what the on-screen shutter does: takes the photo, or adds a point in the middle of the view while measuring. It acts when the button comes back up, and does nothing while the camera isn't running or something covers it (a sheet, an alert, a picker, the keyboard, the panel as a sheet, Object Capture). The rule is `CameraClick.action` in CaptureKit, and `LiveCamera.clickAction` for the engine running. The page's hook is `cameraClicks` (`App/Sources/Create/CameraClicks.swift`): it passes each `onCameraCaptureEvent` phase to the rule, with `isEnabled: camera.listensForClicks()`, and logs each click (category `camera`) for D3.
+- **Under ARKit** (Part on a LiDAR phone), whether the system delivers clicks is device check **D3**: the interaction is made for an `AVCaptureSession` the app runs, and ARKit runs its own. `CameraClick.arKitDelivery` holds the answer. `.untested` (now): the page listens, and if nothing arrives the on-screen shutter still works. `.delivered`: the same, confirmed. `.notDelivered`: the page stops listening, so the volume buttons keep the volume and Part's shutter is on screen only. Under Object Capture and without a camera the page never listens.
+- **The slides** (AVFoundation only, so Scan's photos and phones without LiDAR): a lens picker, *Macro · 1× · 2× · 5×* as the device has them, and the system zoom slider. `PhotoCamera` adds them through its `CaptureControls` (the default `configureControls`) each time the capture device is chosen (on LiDAR phones it changes with the lens), setting the controls delegate first, and once more after the first start, when the lenses are known. Turning the picker selects through `PhotoControls.select`, the same call as the on-screen choice; `update(lensTitles:selected:)` moves the picker back. The words come from the app (`CameraControlWords`, set at launch). ARKit's session has no controls, so Part gets the click only.
+- **Not yet:** opening Create from Camera Control or the Lock Screen (a `LockedCameraCapture` extension), later and with its own issue.
+
+**Device check D3** (Alex, on a LiDAR iPhone with Camera Control, with a debug build):
+1. Open Create's camera in Part and press Camera Control fully: a photo is taken (the count goes up).
+2. Start *Measure* and press it: a point is added at the reticle.
+3. Press a volume button: the same happens, and the volume doesn't change.
+4. Switch to Scan and repeat step 1. Then rest a finger on the button: the lens picker and zoom slider appear, and turning the picker changes the lens on screen too (once E-Photo's lenses are wired).
+
+Each click logs a line like "Camera click ended with arKit: takePhoto". If steps 1–3 do nothing under ARKit and no log line appears, set `arKitDelivery` to `.notDelivered`.
 
 ## Measuring
 Like Apple's Measure: *Measure* in Part's capture bar shows a reticle in the middle and the shutter turns into **+**; tapping the view also places a point. Two points make a length. Each point is the LiDAR depth under it unprojected with the camera's intrinsics (`Measuring.unproject`), so the number comes from depth, not from plane estimates. Without LiDAR, Measure opens the typed entry and says why: Forge doesn't offer a number it can't stand behind.

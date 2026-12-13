@@ -98,7 +98,7 @@ Claude never runs anything on Alex's iPhone. Each check is a build with a debug 
 |---|---|---|
 | D1 | Does `captureHighResolutionFrame` carry `sceneDepth`? | E3's ARKit path |
 | D2 | Mesh plus subject mask plus measuring at once: frame rate and heat over 5 minutes | E1/E2's budgets and the order things turn off |
-| D3 | Do Camera Control's events arrive while ARKit holds the camera? | E5 in Part |
+| D3 | Do Camera Control's events arrive while ARKit holds the camera? (steps in `create.md` › *Camera Control*) | E5 in Part: `CameraClick.arKitDelivery` |
 | D4 | Tap to focus through ARKit's capture device: does tracking hold? | E6 ships or not |
 | D5 | The object box's size against calipers on 5 parts (20–150 mm) | E2's tolerance and when *Use* is offered |
 | D6 | Switching goal, ARKit ↔ AVFoundation: time and any flash | the cross-fade |
@@ -117,7 +117,7 @@ Device floor: full features on A17 Pro / M1 and later (D-26). Older LiDAR device
 |---|---|---|---|
 | 1 | Session C (Create) lands; E0 runs alongside | see `navigation-build.md` | in progress |
 | 2 | E0: the engine split, the fake engine, and a debug recorder Alex runs on his iPhone (built as planned; `docs/create.md` › *Camera engines and recorded frames*) | [#148](https://github.com/h3ckman/forge-ios/issues/148) | built, in review |
-| 3 | E-AR, E-Photo, E-Control, E-Review in parallel. E-AR built as planned, with points pooled over the last eight frames so the box sees round the object, the mesh off when the phone is warm, and tap to focus behind a developer switch (`docs/create.md` › *Depth over the camera*) | E-AR [#181](https://github.com/h3ckman/forge-ios/issues/181) (built), E-Photo [#184](https://github.com/h3ckman/forge-ios/issues/184) (built), E-Control [#182](https://github.com/h3ckman/forge-ios/issues/182), E-Review [#183](https://github.com/h3ckman/forge-ios/issues/183) | in progress |
+| 3 | E-AR, E-Photo, E-Control, E-Review in parallel. E-AR built as planned, with points pooled over the last eight frames so the box sees round the object, the mesh off when the phone is warm, and tap to focus behind a developer switch (`docs/create.md` › *Depth over the camera*) | E-AR [#181](https://github.com/h3ckman/forge-ios/issues/181) (built), E-Photo [#184](https://github.com/h3ckman/forge-ios/issues/184) (built), E-Control [#182](https://github.com/h3ckman/forge-ios/issues/182) (built; D3 open), E-Review [#183](https://github.com/h3ckman/forge-ios/issues/183) | in progress |
 | 4 | Device checks D2, D4–D7; tune; update `create.md` and D-45 | to open | after 3 |
 
 ## How we'll know it's done
