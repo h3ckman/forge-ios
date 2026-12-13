@@ -18,6 +18,29 @@ public struct ImportedObject: Sendable {
     }
 }
 
+/// One build item of a 3MF with its transform kept apart from its mesh.
+public struct PlacedObject: Sendable {
+    public var name: String
+    /// In the object's own coordinates, millimeters, as the file stores it (not centered).
+    public var mesh: TriangleMesh
+    /// Where the build places it (column vectors: `transform * p`), millimeters.
+    public var transform: simd_double4x4
+
+    public init(name: String, mesh: TriangleMesh, transform: simd_double4x4) {
+        self.name = name
+        self.mesh = mesh
+        self.transform = transform
+    }
+}
+
+extension MeshImport {
+    /// A 3MF's build items with their meshes as stored and their transforms apart, for
+    /// reopening a plate Forge wrote exactly as it was; `read` bakes the transforms in.
+    public static func placedObjects(in3MF data: Data, name: String) throws -> [PlacedObject] {
+        try ThreeMFReader.placed(data, fallbackName: name).filter { !$0.mesh.isEmpty }
+    }
+}
+
 public enum MeshImportError: Error, Equatable, LocalizedError {
     case unsupportedFormat(String)
     case empty

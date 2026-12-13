@@ -40,6 +40,9 @@ struct WorkspaceView: View {
     @State private var detent: PresentationDetent = .height(Self.sheetHeight)
     /// Where the canvas starts below the bar in the side-panel layout, to start the panel there.
     @State private var canvasTop: CGFloat = 0
+    /// *Keep this plate?* is showing (closing with unsaved changes; tests set it to draw it).
+    @State var askingToKeep = false
+    @State private var keepError: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appGuides) private var guides
@@ -105,6 +108,7 @@ struct WorkspaceView: View {
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                     .interactiveDismissDisabled()
                     .workspaceSheets(model)
+                    .modifier(keepPrompt)
                     .onChange(of: model.inspectorPath) { _, path in growSheet(for: path.last) }
             }
         case .sidePanel:
@@ -136,6 +140,7 @@ struct WorkspaceView: View {
                 }
             }
             .workspaceSheets(model)
+            .modifier(keepPrompt)
         case .split:
             NavigationSplitView(columnVisibility: $columns) {
                 ObjectList(model: model)
@@ -155,6 +160,7 @@ struct WorkspaceView: View {
                     .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
             }
             .workspaceSheets(model)
+            .modifier(keepPrompt)
         }
     }
 
@@ -240,8 +246,31 @@ struct WorkspaceView: View {
     // MARK: Toolbar
 
     private var closeButton: some View {
-        Button("Close", systemImage: "xmark") { dismiss() }
+        Button("Close", systemImage: "xmark") { close() }
             .keyboardShortcut("w", modifiers: .command)
+    }
+
+    // MARK: Closing
+
+    /// Closes the plate, first asking *Keep this plate?* when it has unsaved changes (a plate
+    /// unchanged, or sliced into its project, closes straight away).
+    private func close() {
+        if model.hasUnsavedChanges { askingToKeep = true } else { dismiss() }
+    }
+
+    private var keepPrompt: KeepPlatePrompt {
+        KeepPlatePrompt(isPresented: $askingToKeep, objectCount: model.editor.plate.objects.count, error: $keepError,
+                        keep: {
+                            Task {
+                                do {
+                                    try await KeptPlates.shared.keep(model)
+                                    dismiss()
+                                } catch {
+                                    keepError = error.localizedDescription
+                                }
+                            }
+                        },
+                        discard: { dismiss() })
     }
 
     @ToolbarContentBuilder
