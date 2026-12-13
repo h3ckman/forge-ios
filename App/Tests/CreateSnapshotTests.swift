@@ -39,15 +39,14 @@ import ProjectFormat
         try Snapshot.assert(image, named: "create-typing-dark")
     }
 
-    /// Scan's photo mode (E4) at every layout class: the *Macro* badge, the lens choice with
-    /// 1× chosen, and a focus square locked ("AE/AF Lock").
-    @Test(arguments: cases)
-    func cameraScanPhotoMode(_ c: WorkspaceSnapshotTests.Case) async throws {
+    /// Scan's photo mode (E4): the *Macro* badge, the lens choice with 1× chosen, and a focus
+    /// square locked ("AE/AF Lock").
+    @Test(arguments: Snapshot.Layout.screen)
+    func cameraScanPhotoMode(_ c: Snapshot.Layout) async throws {
         let controls = PhotoControls(lenses: PhotoLensHardware.proWithLiDAR.lenses, isMacroActive: true)
         let point = CGPoint(x: c.size.width * 0.35, y: c.size.height * 0.55)
         let view = CreatePreviewHost(goal: .scan, photoControls: controls, focusMark: FocusMark(point: point, locked: true))
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        let image = try await Snapshot.render(view, in: c)
         try Snapshot.assert(image, named: "create-camera-scan-lenses-\(c.name)")
     }
 
