@@ -1,0 +1,70 @@
+{
+  "configurations" : [
+    {
+      "id" : "41664FCC-5E17-47DA-AA54-68C99DEFDD33",
+      "name" : "Configuration 1",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {},
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "skippedTests" : {
+        "suites" : [
+          {
+            "name" : "CreateSnapshotTests"
+          },
+          {
+            "name" : "DiscoverSnapshotTests"
+          },
+          {
+            "name" : "EmptyStateSnapshotTests"
+          },
+          {
+            "name" : "HelpPageSnapshotTests"
+          },
+          {
+            "name" : "KeptPlateSnapshotTests"
+          },
+          {
+            "name" : "LibrarySnapshotTests"
+          },
+          {
+            "name" : "PrinterSetupSnapshotTests"
+          },
+          {
+            "name" : "PrintingFlowSnapshotTests"
+          },
+          {
+            "name" : "ProblemReportsSnapshotTests"
+          },
+          {
+            "name" : "ScanModelSnapshotTests"
+          },
+          {
+            "name" : "SearchSnapshotTests"
+          },
+          {
+            "name" : "SpotlightSnapshotTests"
+          },
+          {
+            "name" : "TabBarSnapshotTests"
+          },
+          {
+            "name" : "WelcomeSnapshotTests"
+          },
+          {
+            "name" : "WorkspaceSnapshotTests"
+          }
+        ]
+      },
+      "target" : {
+        "containerPath" : "container:Forge.xcodeproj",
+        "identifier" : "E67681C8A3FB60D1A136A1E4",
+        "name" : "ForgeTests"
+      }
+    }
+  ],
+  "version" : 1
+}
