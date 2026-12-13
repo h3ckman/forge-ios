@@ -23,14 +23,6 @@ import Testing
         return PhotoCoverage(cameras: cameras(ring) + top, center: .zero)
     }
 
-    /// Overall width, depth and height from LiDAR, as E-AR's *Use* adds them: 160 × 70 × 95 mm.
-    static func lidarSize(taken: Date) -> [PartDimension] {
-        [(DimensionPrompt.width, 160.0, 6.0), (.depth, 70, 5), (.height, 95, 8)].map { prompt, mm, tolerance in
-            PartDimension(label: prompt.label, prompt: prompt.id,
-                          readings: [DimensionReading(valueMM: mm, source: .lidar, toleranceMM: tolerance, taken: taken)])
-        }
-    }
-
     @Test("A photo scan's thinnest side is the headline, with how many more to take")
     func thinSide() {
         // The front half only, every 15°: the back is empty, the top too.
@@ -122,7 +114,7 @@ import Testing
     @Test("The LiDAR size needs all three readings; it takes the newest of each and the widest tolerance")
     func lidarSize() {
         let old = Date(timeIntervalSince1970: 0), new = Date(timeIntervalSince1970: 100)
-        var dimensions = Self.lidarSize(taken: old)
+        var dimensions = ScanModelSession.sampleLiDARSize(taken: old)
         dimensions[0].readings.append(DimensionReading(valueMM: 158, source: .lidar, toleranceMM: 4, taken: new))
         dimensions[0].readings.append(DimensionReading(valueMM: 150, source: .typed, taken: new))
         let size = ScanReview.Size.lidar(in: dimensions)
@@ -135,5 +127,47 @@ import Testing
         let english = Locale(identifier: "en_US")
         #expect(ScanReview.sizeText(ScanReview.Size(width: 160, depth: 70, height: 95, toleranceMM: 8), locale: english) == "≈ 160 × 70 × 95 mm")
         #expect(ScanReview.sizeSource(ScanReview.Size(width: 160, depth: 70, height: 95, toleranceMM: 8), locale: english) == "LiDAR ±8 mm")
+    }
+
+    @Test("The session's review: photos with their placed cameras and the capture's LiDAR size")
+    func sessionReview() {
+        let session = ScanModelSession.sampleStart(size: true)
+        let review = session.review
+        #expect(review.capture == .photos(count: 31))
+        #expect(review.coverage != nil)
+        #expect(session.cameras.count == 30)
+        #expect(review.size?.width == 160)
+        #expect(review.next == .anotherPass)
+    }
+
+    @Test("After a walk-around the review keeps what it did; it can't take another pass")
+    func sessionAfterWalkAround() {
+        let capture = CaptureSession()
+        defer { capture.discardStaging() }
+        capture.objectCaptureFinished(.init(photos: 80, passes: 2, bottomSeen: true))
+        let session = ScanModelSession(capture: capture, source: .objectCapture)
+        #expect(session.review.capture == .walkAround(.init(photos: 80, passes: 2, bottomSeen: true), live: false))
+        #expect(session.review.next == nil)
+        #expect(session.review.isComplete)
+    }
+}
+
+/// The review at every layout class and a large text size (forge D-25), on fake data;
+/// references in `Snapshots/review-*.png`.
+@Suite("Scan review snapshots", .serialized) @MainActor struct ScanReviewSnapshotTests {
+    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
+    func photoScan(_ c: WorkspaceSnapshotTests.Case) async throws {
+        let view = ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
+            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
+        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "review-photos-\(c.name)")
+    }
+
+    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
+    func walkAround(_ c: WorkspaceSnapshotTests.Case) async throws {
+        let view = WalkAroundReviewSample(review: .sampleWalkAround)
+            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
+        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
+        try WorkspaceSnapshotTests.assertSnapshot(image, named: "review-walkaround-\(c.name)")
     }
 }

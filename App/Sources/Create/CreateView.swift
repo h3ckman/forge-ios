@@ -117,11 +117,19 @@ struct CreateView: View {
             if remembersPage { UserDefaults.standard.set(page.rawValue, forKey: CreatePage.defaultsKey) }
         }
         .fullScreenCover(item: $objectCapture, onDismiss: coverDismissed) { folders in
-            ObjectCaptureFlow(images: folders.images, checkpoint: folders.checkpoint) { captured in
-                if captured {
-                    session.objectCaptureFinished()
-                    afterCover = .makeModel
-                } else {
+            ObjectCaptureFlow(images: folders.images, checkpoint: folders.checkpoint,
+                              size: .lidar(in: session.record.dimensions)) { outcome in
+                switch outcome {
+                case .captured(let walkAround, let then):
+                    session.objectCaptureFinished(walkAround)
+                    switch then {
+                    case .makeModel: afterCover = .makeModel(build: true)
+                    case .review: afterCover = .makeModel(build: false)
+                    case .addPhotos(let source):
+                        objectCaptureOnly = false
+                        afterCover = .addPhotos(source)
+                    }
+                case .cancelled:
                     objectCaptureOnly = false
                 }
                 objectCapture = nil
@@ -137,7 +145,11 @@ struct CreateView: View {
                           onWalkAround: LiveCamera.supportsObjectCapture ? {
                               afterCover = .walkAround
                               scanModel = nil
-                          } : nil)
+                          } : nil,
+                          onAddPhotos: { source in
+                              afterCover = .addPhotos(source)
+                              scanModel = nil
+                          })
         }
         .alert("Saved to Library", isPresented: Binding(get: { savedProject != nil }, set: { if !$0 { savedProject = nil } })) {
             Button("OK") {}
@@ -822,15 +834,27 @@ struct CreateView: View {
     }
 
     enum AfterCover {
-        case makeModel, walkAround
+        /// Make a model from the capture; `build` when the review's Make a Model was chosen.
+        case makeModel(build: Bool)
+        case walkAround
+        /// Back to the camera on Scan to add photos: taken, or from Photos or Files.
+        case addPhotos(ScanReview.PhotoSource)
     }
 
     private func coverDismissed() {
         let next = afterCover
         afterCover = nil
         switch next {
-        case .makeModel:
-            makeModel()
+        case .makeModel(let build):
+            makeModel(build: build)
+        case .addPhotos(let source):
+            session.goal = .scan
+            Task { await camera?.start() }
+            switch source {
+            case .camera: break
+            case .library: showsPhotoPicker = true
+            case .files: showsPhotoFiles = true
+            }
         case .walkAround:
             objectCaptureOnly = true
             startObjectCapture()
@@ -840,7 +864,9 @@ struct CreateView: View {
     }
 
     /// Opens Make a model on what the capture has: Object Capture's images or enough photos.
-    private func makeModel() {
+    /// It starts at the review, or builds straight away when the walk-around's review already
+    /// chose Make a Model.
+    private func makeModel(build: Bool = false) {
         let onlyObjectCapture = objectCaptureOnly && session.record.objectCaptureImages != nil
         objectCaptureOnly = false
         guard let source = onlyObjectCapture ? .objectCapture : session.scanSource else {
@@ -848,7 +874,9 @@ struct CreateView: View {
             return
         }
         camera?.stop()
-        scanModel = ScanModelSession(capture: session, source: source)
+        let scan = ScanModelSession(capture: session, source: source)
+        if build, Reconstruction.isSupported { scan.reconstruct() }
+        scanModel = scan
     }
 
     /// The scan was saved as a project with its model in `vN/`: start a fresh capture and put

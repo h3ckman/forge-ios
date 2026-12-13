@@ -128,12 +128,4 @@ import Testing
         let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "scan-\(c.name)")
     }
-
-    /// Before building, after a coverage check: the ring and the sides to fill.
-    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced && ["compact", "expanded"].contains($0.name) })
-    func start(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let view = ScanModelView(session: .sampleStart(), onUse: { _ in }, onClose: {})
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "scan-start-\(c.name)")
-    }
 }

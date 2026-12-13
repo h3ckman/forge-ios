@@ -133,6 +133,10 @@ final class ScanModelSession: Identifiable {
 
     /// Which sides the photos see, after a quick poses pass; `nil` until checked.
     private(set) var coverage: PhotoCoverage?
+    /// Where the poses pass placed each camera, Y up, for the review's stage.
+    private(set) var cameras: [SIMD3<Double>] = []
+    /// The object's center in the cameras' frame, when known; their middle otherwise.
+    private(set) var camerasCenter: SIMD3<Double>?
     private(set) var isCheckingCoverage = false
     private(set) var coverageNote: String?
 
@@ -148,6 +152,7 @@ final class ScanModelSession: Identifiable {
                 coverageNote = String(localized: "Too few photos matched each other to place the cameras. More photos with overlap help.")
             } else {
                 coverage = PhotoCoverage(cameras: cameras)
+                self.cameras = cameras
                 let unplaced = imageCount - cameras.count
                 if unplaced > 0 {
                     coverageNote = String(localized: "^[\(unplaced) photo](inflect: true) didn’t match the others (blurred, or too little overlap).")
@@ -162,8 +167,27 @@ final class ScanModelSession: Identifiable {
         }
     }
 
-    /// Sets coverage directly: previews and tests, where nothing can estimate poses.
-    func setCoverage(_ coverage: PhotoCoverage) { self.coverage = coverage }
+    /// Sets the cameras directly: previews and tests, where nothing can estimate poses.
+    func setCameras(_ cameras: [SIMD3<Double>], center: SIMD3<Double>? = nil) {
+        self.cameras = cameras
+        camerasCenter = center
+        coverage = PhotoCoverage(cameras: cameras, center: center)
+    }
+
+    /// The review opened: place the cameras once, where this device can.
+    func reviewAppeared() async {
+        guard coverage == nil, !isCheckingCoverage, coverageNote == nil, Reconstruction.isSupported else { return }
+        await checkCoverage()
+    }
+
+    /// What the review shows: photos, or a walk-around that's over (its session is gone, so
+    /// it can't take another pass here).
+    var review: ScanReview {
+        let kind: ScanReview.Capture = source == .photos
+            ? .photos(count: imageCount)
+            : .walkAround(capture.walkAround ?? ScanReview.WalkAround(photos: imageCount), live: false)
+        return ScanReview(capture: kind, coverage: coverage, size: .lidar(in: capture.record.dimensions))
+    }
 
     // MARK: Reconstruction
 
