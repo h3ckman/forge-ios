@@ -4,7 +4,7 @@ import ProjectFormat
 import SwiftUI
 import UIKit
 
-/// The capture's panel: the current mode's controls first (`leading`), then the description,
+/// The capture's panel: the description first, then the current mode's controls (`leading`),
 /// the mode's AI level (`afterDescription`), every dimension with where its number came from
 /// and how sure it is (forge D-45), the dimensions still wanted, photos, and Save.
 struct CaptureDetails<Leading: View, AfterDescription: View>: View {
@@ -17,8 +17,6 @@ struct CaptureDetails<Leading: View, AfterDescription: View>: View {
 
     var body: some View {
         List {
-                leading
-
                 Section("Description") {
                     TextField("What is it, and what does it fit?", text: $session.description, axis: .vertical)
                         .lineLimit(2...6)
@@ -39,6 +37,10 @@ struct CaptureDetails<Leading: View, AfterDescription: View>: View {
                         .accessibilityLabel("Ways to start")
                     }
                 }
+
+                // The mode's controls come after the description, so the rows they add as
+                // the description grows never push the field away while typing (forge-ios#122).
+                leading
 
                 afterDescription
 
