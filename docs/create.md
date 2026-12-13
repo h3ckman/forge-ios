@@ -137,18 +137,18 @@ On a LiDAR device, Part's ARKit camera (`ARCamera`) shows what it sees in depth.
 - **D5** (5 parts, 20–150 mm, against calipers): each size within its shown tolerance; note the error per part and distance, to tune the tolerance and decide when *Use* is offered.
 
 ## Camera Control
-_In progress for [forge-ios#182](https://github.com/h3ckman/forge-ios/issues/182) (E5 of [`plans/create-camera.md`](plans/create-camera.md)), 2026-12-12: the models are in CaptureKit. The camera page's hook waits for Create's restore (forge-ios#175), and the `PhotoCamera` wiring waits for E-Photo (forge-ios#184)._
+_In progress for [forge-ios#182](https://github.com/h3ckman/forge-ios/issues/182) (E5 of [`plans/create-camera.md`](plans/create-camera.md)), 2026-12-13: the click is on the camera page; the slides' `PhotoCamera` wiring waits for E-Photo (forge-ios#184)._
 
-- **The click** (Camera Control's press, or a volume button) will do what the on-screen shutter does: take the photo, or add a point in the middle of the view while measuring. It acts when the button comes back up, and does nothing while the camera isn't running or something covers it (a sheet, the keyboard, the panel as a sheet, Object Capture). The rule is `CameraClick.action` in CaptureKit, and `LiveCamera.clickAction` for the engine running. The page passes each `onCameraCaptureEvent` phase to it, with `isEnabled: camera.listensForClicks()`, and logs each click (category `camera`) for D3.
+- **The click** (Camera Control's press, or a volume button) does what the on-screen shutter does: takes the photo, or adds a point in the middle of the view while measuring. It acts when the button comes back up, and does nothing while the camera isn't running or something covers it (a sheet, an alert, a picker, the keyboard, the panel as a sheet, Object Capture). The rule is `CameraClick.action` in CaptureKit, and `LiveCamera.clickAction` for the engine running. The page's hook is `cameraClicks` (`App/Sources/Create/CameraClicks.swift`): it passes each `onCameraCaptureEvent` phase to the rule, with `isEnabled: camera.listensForClicks()`, and logs each click (category `camera`) for D3.
 - **Under ARKit** (Part on a LiDAR phone), whether the system delivers clicks is device check **D3**: the interaction is made for an `AVCaptureSession` the app runs, and ARKit runs its own. `CameraClick.arKitDelivery` holds the answer. `.untested` (now): the page listens, and if nothing arrives the on-screen shutter still works. `.delivered`: the same, confirmed. `.notDelivered`: the page stops listening, so the volume buttons keep the volume and Part's shutter is on screen only. Under Object Capture and without a camera the page never listens.
 - **The slides** (AVFoundation only, so Scan's photos and phones without LiDAR): a lens picker, *Macro · 1× · 2× · 5×* as the device has them, and the system zoom slider. `CaptureControls` adds them through `PhotoCamera.configureControls` each time the capture device is chosen (on LiDAR phones it changes with the lens), setting the controls delegate first. Turning the picker selects through `PhotoControls.select`, the same call as the on-screen choice; `update(lensTitles:selected:)` moves the picker back. The words come from the app (`CameraControlWords`, set at launch). ARKit's session has no controls, so Part gets the click only.
 - **Not yet:** opening Create from Camera Control or the Lock Screen (a `LockedCameraCapture` extension), later and with its own issue.
 
-**Device check D3** (Alex, on a LiDAR iPhone with Camera Control, with a debug build once the hook is on the page):
+**Device check D3** (Alex, on a LiDAR iPhone with Camera Control, with a debug build):
 1. Open Create's camera in Part and press Camera Control fully: a photo is taken (the count goes up).
 2. Start *Measure* and press it: a point is added at the reticle.
 3. Press a volume button: the same happens, and the volume doesn't change.
-4. Switch to Scan and repeat step 1. Then rest a finger on the button: the lens picker and zoom slider appear, and turning the picker changes the lens on screen too.
+4. Switch to Scan and repeat step 1. Then rest a finger on the button: the lens picker and zoom slider appear, and turning the picker changes the lens on screen too (once E-Photo's lenses are wired).
 
 Each click logs a line like "Camera click ended with arKit: takePhoto". If steps 1–3 do nothing under ARKit and no log line appears, set `arKitDelivery` to `.notDelivered`.
 
