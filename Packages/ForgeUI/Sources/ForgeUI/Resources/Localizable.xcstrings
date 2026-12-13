@@ -416,7 +416,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each tab works on its own: find a model, create a part, open a project or check a printer."
+            "value" : "Find models here, make your own in Create, keep them in Library. None needs the others."
           }
         }
       }
@@ -428,19 +428,55 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start anywhere"
+            "value" : "Each tab works on its own"
           }
         }
       }
     },
-    "guides.welcome.about.badge" : {
+    "guides.welcome.about.create.message" : {
       "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runs on your device"
+            "value" : "Make a part from a photo, a measurement or a few words."
+          }
+        }
+      }
+    },
+    "guides.welcome.about.create.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        }
+      }
+    },
+    "guides.welcome.about.discover.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find models to print, from Thingforge and the sites you like."
+          }
+        }
+      }
+    },
+    "guides.welcome.about.discover.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discover"
           }
         }
       }
@@ -452,7 +488,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make, slice and print parts. Nothing leaves this device unless you choose. Works offline, with no account."
+            "value" : "Nothing leaves this device unless you choose, and nothing needs an account."
           }
         }
       }
@@ -464,7 +500,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set up Thingforge"
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "guides.welcome.about.print.message" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slice on this device, then send it to your printer or save the G-code."
+          }
+        }
+      }
+    },
+    "guides.welcome.about.print.title" : {
+      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slice and print"
           }
         }
       }
@@ -477,294 +537,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welcome to Thingforge"
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.device.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple's model, built in. Nothing is sent anywhere."
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.device.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This device's model"
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.footer" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your own Claude account comes later, in Settings › AI."
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.forgeModel.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Runs on this device. Nothing is sent anywhere."
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.forgeModel.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thingforge's on-device model"
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI can suggest sizes and settings. You check every value it fills in."
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.none.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every feature works without it."
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.none.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No AI"
-          }
-        }
-      }
-    },
-    "guides.welcome.ai.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI, if you want it"
-          }
-        }
-      }
-    },
-    "guides.welcome.footer" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New projects save in Thingforge's folder on this device. Change that from Library's title, any time."
-          }
-        }
-      }
-    },
-    "guides.welcome.justStart" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Just start"
-          }
-        }
-      }
-    },
-    "guides.welcome.outro" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That's it. Change any of this in Settings; this welcome is in Settings › Help."
-          }
-        }
-      }
-    },
-    "guides.welcome.printer.exportOnly.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save G-code to Files or an SD card."
-          }
-        }
-      }
-    },
-    "guides.welcome.printer.exportOnly.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export only"
-          }
-        }
-      }
-    },
-    "guides.welcome.printer.find.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looks on this network. Your device asks first."
-          }
-        }
-      }
-    },
-    "guides.welcome.printer.find.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Find my printer"
-          }
-        }
-      }
-    },
-    "guides.welcome.printer.footer" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change it later in Settings › Printers."
-          }
-        }
-      }
-    },
-    "guides.welcome.printer.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thingforge connects to Klipper and OctoPrint printers on your network. With no printer, it saves G-code for an SD card."
-          }
-        }
-      }
-    },
-    "guides.welcome.printer.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your printer"
-          }
-        }
-      }
-    },
-    "guides.welcome.tips.footer" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change it later in Settings › Show tips."
-          }
-        }
-      }
-    },
-    "guides.welcome.tips.message" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Short hints appear once, when they help, and go away. What they react to stays on this device."
-          }
-        }
-      }
-    },
-    "guides.welcome.tips.off.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No tips"
-          }
-        }
-      }
-    },
-    "guides.welcome.tips.on.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show tips"
-          }
-        }
-      }
-    },
-    "guides.welcome.tips.title" : {
-      "comment" : "App guides content from forge design/app-guides (sync-app-guides.py)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tips"
           }
         }
       }

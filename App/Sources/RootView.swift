@@ -197,7 +197,7 @@ struct RootView: View {
         }
         .welcomeOnFirstLaunch(guides, enabled: showsWelcome)
         .task(id: settingsState) {
-            if let guides { ForgeGuides.update(guides, ai: ai) }
+            if let guides { ForgeGuides.update(guides) }
             problems.update { context in
                 for choice in AIProviderChoice.allCases { context.setSwitch(ReportContextTags.ai(choice), choice == ai?.choice) }
                 context.setSwitch(ReportContextTags.tips, guides?.showsTips ?? false)
