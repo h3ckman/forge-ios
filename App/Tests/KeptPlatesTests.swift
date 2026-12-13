@@ -188,8 +188,8 @@ import simd
         let model = await KeptPlatesTests.editedPlate()
         let view = WorkspaceView(model: model, drawsCanvas: false, askingToKeep: true)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "keep-plate-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: "keep-plate-\(c.name)")
     }
 
     @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
@@ -210,7 +210,7 @@ import simd
             .navigationTitle("Library")
         }
         .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "continue-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: "continue-\(c.name)")
     }
 }

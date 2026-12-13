@@ -9,7 +9,7 @@ import ProjectStore
 /// Library, its menus, the empty Library and a project page at every layout class and with
 /// accessibility text (forge D-25), on demo mode's sample projects written with a fixed date.
 /// Thumbnails draw as placeholders so references don't depend on Quick Look's timing.
-/// References live in `Snapshots/library-*.png`; rendering and comparing as in `WorkspaceSnapshotTests`.
+/// References live in `Snapshots/library-*.png`; drawn and compared with `Snapshot`.
 @Suite("Library snapshots", .serialized) @MainActor struct LibrarySnapshotTests {
     nonisolated static let cases = WorkspaceSnapshotTests.cases.filter { !$0.sliced }
     static let written = Date(timeIntervalSinceReferenceDate: 787_000_000)
@@ -34,8 +34,8 @@ import ProjectStore
         let view = view
             .environment(\.drawsLibraryThumbnails, false)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "\(name)-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: "\(name)-\(c.name)")
     }
 
     @Test(arguments: cases)

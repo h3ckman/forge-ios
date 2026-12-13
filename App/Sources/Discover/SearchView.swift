@@ -16,6 +16,9 @@ struct SearchView: View {
     var router: AppRouter = .shared
     /// What Browse lists; `nil` reads it from the app's stores.
     var browseState: SearchBrowseState?
+    /// Results already in hand for a query, as previews and snapshot tests give them: searching
+    /// every source for that query shows them without asking the sources again.
+    var found: (query: String, groups: [FederatedSearch.Group])?
     @Environment(\.appGuides) private var guides
     @Environment(PrinterStore.self) private var printerStore: PrinterStore?
     @State private var query = ""
@@ -219,6 +222,10 @@ struct SearchView: View {
     }
 
     private func search(_ text: String) async {
+        if let found, found.query == text, scope == .all {
+            groups = found.groups
+            return
+        }
         groups = []
         guard !text.isEmpty else { return }
         // Wait for typing to pause before asking every source.

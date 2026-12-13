@@ -60,14 +60,14 @@ struct DiscoverSnapshotTests {
         return model
     }
 
-    private func snapshot(_ view: some View, _ c: Case, _ name: String, scrolledToEnd: Bool = false) async throws {
+    private func snapshot(_ view: some View, _ c: Case, _ name: String, scrolledToEnd: Bool = false,
+                          until ready: @MainActor () -> Bool = { true }) async throws {
         let view = view
             .environment(\.workspaceLayout, c.layout)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = scrolledToEnd
-            ? try await Self.renderScrolledToEnd(view, size: c.size, regular: c.regular, dark: c.dark)
-            : try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular, dark: c.dark)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "discover-\(name)-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular, dark: c.dark,
+                                              scrolledToEnd: scrolledToEnd, until: ready)
+        try Snapshot.assert(image, named: "discover-\(name)-\(c.name)")
     }
 
     private func home(_ model: DiscoverModel) -> some View {
@@ -86,43 +86,14 @@ struct DiscoverSnapshotTests {
 
     @Test("The home, no site signed in", arguments: cases)
     func homeNotSignedIn(_ c: Case) async throws {
-        try await snapshot(home(await notSignedInModel()), c, "home-signin")
+        let model = await notSignedInModel()
+        // TipKit decides when the sign-in card is eligible.
+        try await snapshot(home(model), c, "home-signin") { SiteSignInTip(sites: model.offeredSites).shouldDisplay }
     }
 
     @Test("The home, no sites in this build", arguments: [cases[0], cases[2]])
     func homeThingforgeOnly(_ c: Case) async throws {
         try await snapshot(home(await model()), c, "home-thingforge")
-    }
-
-    /// Like `WorkspaceSnapshotTests.render`, then scrolls the page to its end before drawing.
-    static func renderScrolledToEnd(_ view: some View, size: CGSize, regular: Bool, dark: Bool) async throws -> UIImage {
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: size)
-        let host = UIHostingController(rootView: view)
-        host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
-        host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
-        host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
-        window.rootViewController = host
-        window.isHidden = false
-        try await Task.sleep(for: .seconds(1.5))
-        let page = try #require(scrollViews(in: window).filter { $0.contentSize.height > $0.bounds.height }
-            .max { $0.bounds.height < $1.bounds.height })
-        // A lazy page grows as it scrolls; keep going until the end stays put.
-        for _ in 0..<6 {
-            let end = CGPoint(x: 0, y: max(0, page.contentSize.height - page.bounds.height + page.adjustedContentInset.bottom))
-            page.setContentOffset(end, animated: false)
-            try await Task.sleep(for: .seconds(0.4))
-        }
-        try await Task.sleep(for: .seconds(0.6))
-        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-        let image = renderer.image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        window.isHidden = true
-        return image
-    }
-
-    private static func scrollViews(in view: UIView) -> [UIScrollView] {
-        (view as? UIScrollView).map { [$0] } ?? [] + view.subviews.flatMap(scrollViews)
     }
 
     @Test("An Original's page", arguments: cases)

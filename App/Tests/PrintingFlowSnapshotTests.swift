@@ -25,8 +25,8 @@ struct PrintingFlowSnapshotTests {
         let view = view
             .environment(\.workspaceLayout, c.layout)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "printing-\(name)-\(c.name)")
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: "printing-\(name)-\(c.name)")
     }
 
     @Test("Settings › Printers with two saved printers", arguments: PrinterSetupSnapshotTests.cases)
