@@ -83,7 +83,7 @@ Mockups: round 2, Flow 1 (1.1–1.3), Flow 3 (3.1–3.3, 3.5; not 3.4).
 **The tab bar**
 - Five ordinary tabs: Discover · Create · Library · Printer · Search (`Tab("Search", systemImage: "magnifyingglass", value: .search)`, without the search role); the sidebar-adaptable style stays.
 - **The current-print bar** (`tabViewBottomAccessory`, the roadmap's open "current-print accessory" item): file, progress, time left, pause; tap opens Printer. Shown only while the selected printer is printing; hidden on Create (until C narrows that to the camera page).
-- The minimised tab bar while scrolling (`tabBarMinimizeBehavior(.onScrollDown)`): the selected tab and the print bar, as round 3 redraws 1.2.
+- The minimised tab bar while scrolling: dropped, the tab bar stays visible (Alex, 2026-12-12).
 - **The iPad sidebar** (`TabSection`): under Library its sections (Continue, Models, Prints, Captures) and its folders; under Printer each saved printer with its state; Settings at the bottom. Sidebar-only entries route through `AppRouter.libraryFilter` and the printer library.
 
 **Search**
