@@ -182,22 +182,6 @@ extension ProjectGroup {
     var isEmpty: Bool { groups.isEmpty && projects.isEmpty && files.isEmpty }
 }
 
-extension View {
-    /// The system folder picker for the projects folder, opening in the current folder rather
-    /// than Recents (where a folder can't be picked).
-    func projectsFolderPicker(isPresented: Binding<Bool>, store: ProjectsStore,
-                              onPick: @escaping @MainActor () -> Void = {}) -> some View {
-        fileImporter(isPresented: isPresented, allowedContentTypes: [.folder]) { result in
-            guard case .success(let url) = result else { return }
-            Task {
-                await store.choose(url)
-                onPick()
-            }
-        }
-        .fileDialogDefaultDirectory(store.location.url)
-    }
-}
-
 /// The scope picker, the cards (grid or list), *Search everywhere*, and *Folders*.
 struct LibraryContentView: View {
     let contents: LibraryContents
