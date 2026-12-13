@@ -32,7 +32,8 @@ struct SettingsView: View {
                         Toggle("Show tips", isOn: $guides.showsTips)
                         NavigationLink("Help pages") { HelpLibraryView(Array(guides.content.helpPages.values)) }
                         if guides.walkthrough(ForgeGuides.welcomeID) != nil {
-                            Button("Welcome to Thingforge", systemImage: "hand.wave") { showingWelcome = true }
+                            // A plain row like the rest of the section, without an icon none of them has.
+                            Button("Welcome to Thingforge") { showingWelcome = true }
                         }
                     }
                     NavigationLink { ProblemReportsView() } label: {
