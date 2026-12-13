@@ -17,7 +17,12 @@ enum ForgeGuides {
         static let useDeviceModel = "ai.useDeviceModel"
         static let aiOff = "ai.off"
         static let exportOnly = "printer.exportOnly"
+        /// Settings › Discover › Sources, over the current screen (the sign-in card).
+        static let openSources = "discover.openSources"
     }
+
+    /// Sites are offered and none is signed in: the sign-in card may show.
+    static let needsSignIn = "discover.needsSignIn"
 
     enum Screen {
         static let addPrinter = "printer.add"
@@ -25,7 +30,7 @@ enum ForgeGuides {
 
     /// Every action and screen the app knows, for the content check.
     static let actions: Set<String> = [Action.useForgeModel, Action.useDeviceModel, Action.aiOff, Action.exportOnly,
-                                       AppGuides.showTipsAction, AppGuides.hideTipsAction]
+                                       Action.openSources, AppGuides.showTipsAction, AppGuides.hideTipsAction]
     static let screens: Set<String> = [Screen.addPrinter]
 
     /// Connects guides to the app's services.
@@ -47,6 +52,8 @@ enum ForgeGuides {
                 ai.choice = .off
             case Action.exportOnly:
                 printers.select(nil)
+            case Action.openSources:
+                DiscoverSourcesRequest.shared.open()
             default:
                 return false
             }
@@ -69,6 +76,7 @@ enum ForgeGuides {
         guides.set("printer.configured", to: printerConfigured)
         guides.set("setup.printer", to: .string(printerConfigured ? "find" : "exportOnly"))
         guides.set("setup.tips", to: .string(guides.showsTips ? "on" : "off"))
+        updateSites(guides)
         if let ai {
             let deviceModel = ai.onDevice?.isAvailable == true
             let forgeModel = ai.forgeModelFits
@@ -86,6 +94,13 @@ enum ForgeGuides {
             default: break
             }
         }
+    }
+}
+
+extension ForgeGuides {
+    /// Mirrors the sites' sign-in state; Search and Discover call it when it changes.
+    static func updateSites(_ guides: AppGuides, sites: DiscoverSites = .shared) {
+        guides.set(needsSignIn, to: !sites.sites.isEmpty && sites.on.isEmpty)
     }
 }
 
