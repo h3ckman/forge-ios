@@ -6,29 +6,23 @@ import UIKit
 import ProjectFormat
 @testable import Forge
 
-/// Create's two pages at every layout class (forge D-25) and with accessibility text: the
-/// typing page, and the camera page with the placeholder (there's no camera in the
-/// Simulator) in its states. References live in `Snapshots/create-*.png`, drawn and
-/// compared with `Snapshot`.
+/// Create's two pages (forge D-25; `docs/snapshot-tests.md`): the typing page, and the camera
+/// page with the placeholder (there's no camera in the Simulator) in its states. The camera
+/// page also snapshots compact height and medium, where its panel and controls move.
+/// References live in `Snapshots/create-*.png`.
 @Suite("Create snapshots", .serialized) @MainActor struct CreateSnapshotTests {
-    /// Every layout class and accessibility text; the Workspace's sliced cases don't apply.
-    nonisolated static let cases = WorkspaceSnapshotTests.cases.filter { !$0.sliced }
-    nonisolated static let phone = CGSize(width: 393, height: 852)
+    nonisolated static let phone = Snapshot.Layout.compact.size
 
-    @Test(arguments: cases)
-    func typingPage(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let view = CreatePreviewHost(page: .typing)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
-        try Snapshot.assert(image, named: "create-typing-\(c.name)")
+    @Test(arguments: Snapshot.Layout.screen)
+    func typingPage(_ layout: Snapshot.Layout) async throws {
+        let image = try await Snapshot.render(CreatePreviewHost(page: .typing), in: layout)
+        try Snapshot.assert(image, named: "create-typing-\(layout.name)")
     }
 
-    @Test(arguments: cases)
-    func cameraPage(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let view = CreatePreviewHost(page: .camera)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
-        try Snapshot.assert(image, named: "create-camera-\(c.name)")
+    @Test(arguments: Snapshot.Layout.screen + [.compactHeight, .medium])
+    func cameraPage(_ layout: Snapshot.Layout) async throws {
+        let image = try await Snapshot.render(CreatePreviewHost(page: .camera), in: layout)
+        try Snapshot.assert(image, named: "create-camera-\(layout.name)")
     }
 
     /// Before anything is typed: the question, the starter chips, the way to the camera.

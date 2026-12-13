@@ -168,5 +168,5 @@ SwiftUI · Observation · SwiftData (index) · Swift Concurrency · URLSession +
 - Swift Testing for units (G-code layer parser, unit conversion, parameter schema → controls, folder writers).
 - Every connector passes `PrinterKitConformance` on its recorded sessions (plain JSON in `Packages/PrinterKit/Tests/PrinterKitTests/Sessions/<connector>/`), plus its own tests through the mock `Transport` and `HTTPClient`; `pk-probe` against a real printer (read-only, `--connector moonraker|octoprint`); real-printer checks only for non-motion calls unless Alex is present.
 - Slicing: correctness lives in the engine packages' own tests (golden G-code vs each desktop slicer of the same version, plus SlicerKit's conformance kit); Forge uses a fake engine and keeps one smoke test with each real engine.
-- Layout: previews and snapshot tests at every layout class; UI tests on an iPhone and an iPad simulator.
+- Layout: previews at every layout class and snapshot tests at the classes each screen branches at ([`snapshot-tests.md`](snapshot-tests.md)); UI tests on an iPhone and an iPad simulator.
 - Capture: USDZ fixtures (20 mm cube, 30 mm d20) for conversion and scale.

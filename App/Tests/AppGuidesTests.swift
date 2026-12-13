@@ -86,8 +86,8 @@ import ProjectFormat
     }
 }
 
-/// The welcome at every layout class (forge D-25): full screen at compact width, a form sheet
-/// over a dimmed window at regular width, as `welcomeSheet` presents it. References are
+/// The welcome (forge D-25; `docs/snapshot-tests.md`): full screen at compact width, a form
+/// sheet over a dimmed window at regular width, as `welcomeSheet` presents it. References are
 /// `Snapshots/welcome-*.png`.
 @Suite("Welcome snapshots", .serialized) @MainActor struct WelcomeSnapshotTests {
     static func welcome(guides: AppGuides, regular: Bool, isRevisit: Bool = false) throws -> some View {
@@ -96,12 +96,11 @@ import ProjectFormat
             .environment(\.appGuides, guides)
     }
 
-    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
-    func welcome(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let view = try Self.welcome(guides: testGuides(), regular: c.regular)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
-        try Snapshot.assert(image, named: "welcome-\(c.name)")
+    @Test(arguments: Snapshot.Layout.screen)
+    func welcome(_ layout: Snapshot.Layout) async throws {
+        let view = try Self.welcome(guides: testGuides(), regular: layout.regular)
+        let image = try await Snapshot.render(view, in: layout)
+        try Snapshot.assert(image, named: "welcome-\(layout.name)")
     }
 
     /// Reopened from Settings › Help: the button reads Done.
@@ -137,7 +136,7 @@ private struct WelcomeStage<Content: View>: View {
 }
 
 /// A spotlighted tip over a stand-in screen (forge `app-guides-overlay.md`): compact and
-/// expanded, light and dark, and with Reduce Transparency and Reduce Motion. References are
+/// expanded, dark (its scrim's own colours), and with Reduce Transparency and Reduce Motion. References are
 /// `Snapshots/spotlight-*.png`.
 @Suite("Spotlight snapshots", .serialized) @MainActor struct SpotlightSnapshotTests {
     struct Variant: CustomTestStringConvertible, Sendable {
@@ -154,7 +153,6 @@ private struct WelcomeStage<Content: View>: View {
         Variant(name: "compact", size: CGSize(width: 393, height: 852), regular: false),
         Variant(name: "compact-dark", size: CGSize(width: 393, height: 852), regular: false, dark: true),
         Variant(name: "expanded", size: CGSize(width: 1180, height: 820), regular: true),
-        Variant(name: "expanded-dark", size: CGSize(width: 1180, height: 820), regular: true, dark: true),
         Variant(name: "compact-reduced", size: CGSize(width: 393, height: 852), regular: false,
                 reduceTransparency: true, reduceMotion: true),
     ]
@@ -176,13 +174,12 @@ private struct WelcomeStage<Content: View>: View {
         try Snapshot.assert(image, named: "spotlight-\(v.name)")
     }
 
-    /// The welcome's opening in dark mode, at both widths.
-    @Test(arguments: [("compact", CGSize(width: 393, height: 852), false), ("expanded", CGSize(width: 1180, height: 820), true)])
-    func welcomeDark(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
+    /// The welcome's opening in dark mode.
+    @Test func welcomeDark() async throws {
         let guides = testGuides()
-        let view = try WelcomeSnapshotTests.welcome(guides: guides, regular: regular)
-        let image = try await Snapshot.render(view, size: size, regular: regular, dark: true)
-        try Snapshot.assert(image, named: "welcome-\(name)-dark")
+        let view = try WelcomeSnapshotTests.welcome(guides: guides, regular: false)
+        let image = try await Snapshot.render(view, in: .compactDark)
+        try Snapshot.assert(image, named: "welcome-compact-dark")
     }
 }
 
