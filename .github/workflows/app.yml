@@ -80,15 +80,6 @@ jobs:
             ${{ runner.temp }}/dd/SourcePackages
           key: spm-${{ env.XCODE_VERSION }}-${{ hashFiles('Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
-      - name: Restore build products
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/dd/Build
-            ${{ runner.temp }}/dd/ModuleCache.noindex
-          key: dd-${{ env.XCODE_VERSION }}-${{ github.sha }}
-          restore-keys: dd-${{ env.XCODE_VERSION }}-
-
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
       - name: Build and test
         env:
@@ -108,15 +99,6 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm
             ${{ runner.temp }}/dd/SourcePackages
           key: ${{ steps.spm.outputs.cache-primary-key }}
-
-      - name: Save build products
-        if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/dd/Build
-            ${{ runner.temp }}/dd/ModuleCache.noindex
-          key: dd-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
       # A snapshot that no longer matches leaves <name>.failed.png beside its reference; keep
       # them so the new pictures can be checked and, when the change is intended, committed.
