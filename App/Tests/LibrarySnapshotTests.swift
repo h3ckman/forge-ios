@@ -27,7 +27,10 @@ import ProjectStore
         return store
     }
 
+    /// Puts Library back on the person's folders afterwards, so later suites (the tab bar's)
+    /// don't depend on running after this one.
     private func render(_ view: some View, _ c: WorkspaceSnapshotTests.Case, named name: String) async throws {
+        defer { ProjectsStore.shared.showSamples(false) }
         let view = view
             .environment(\.drawsLibraryThumbnails, false)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)

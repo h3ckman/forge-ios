@@ -136,6 +136,7 @@ struct ProjectsView: View {
                              findModel: { router.tab = .discover },
                              importFile: { picking = .file },
                              addFolder: { picking = .folder })
+                .safeAreaInset(edge: .top) { ContinueSection().padding(.horizontal, Tokens.Spacing.l) }
         case .loaded(let library):
             LibraryContentView(
                 contents: LibraryContents(library: library, scope: scope, query: query, sort: sort, groupsByProject: groupsByProject,
