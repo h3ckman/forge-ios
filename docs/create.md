@@ -5,7 +5,7 @@ _Status: two goals and the typing page built (forge D-45 update, [forge-ios#144]
 Create makes a part to fit, or a copy of an object's shape. A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or AI's suggestions, in any combination, and every dimension shows where its number came from. It has two pages that share one capture: **the typing page**, with no camera, and **the camera page**.
 
 ## Still to come
-- **Depth you can see** (session E, its own plan, `plans/create-camera.md` when it starts): a light mesh, an outline and 3D box with a live LiDAR size, depth kept in Scan's photos, macro and lens switching, Camera Control, tap to focus. They need device checks.
+- **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): a light mesh, an outline and 3D box with a live LiDAR size, depth kept in Scan's photos, macro and lens switching, Camera Control, tap to focus. They need device checks.
 - **A review before building a model:** point cloud or photo positions, coverage, size, then *Make a Model*, *Another Pass* or *Add Photos* (also E).
 - **Make It for a part:** building the part from a template and its dimensions (DesignKit, D-09). Until then the typing page's Make It builds only a scanned model, and says so.
 
