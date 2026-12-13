@@ -1,20 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CatalogKit
 import ForgeUI
+import PrinterKit
 import SwiftUI
 
-/// Search across Thingforge (forge D-33): every catalogue source at once (Featured, Originals,
-/// Saved, your projects, and each connected site), grouped by source so every result says
-/// where it's from, then help pages. Sources answer as they're ready; a slow or signed-out
-/// site never holds up the rest. Before a query it lists help topics as suggestions.
+/// The Search tab (forge D-33 update, `docs/discover.md` › Search). Before a query it's a Browse
+/// page (`SearchBrowseView`): categories, sources with their sign-in, your library, the printer
+/// and help. Typing searches every catalogue source at once (Featured, Originals, Saved, your
+/// projects, each signed-in site), grouped by source so every result says where it's from,
+/// then the printer's files and help pages. Sources answer as they're ready; a slow or
+/// signed-out site never holds up the rest. Another tab's *Search everywhere for "…"* arrives
+/// through `AppRouter.searchQuery` and fills the field.
 struct SearchView: View {
     var model: DiscoverModel = .shared
+    var router: AppRouter = .shared
+    /// What Browse lists; `nil` reads it from the app's stores.
+    var browseState: SearchBrowseState?
     @Environment(\.appGuides) private var guides
-    @State private var router = AppRouter.shared
+    @Environment(PrinterStore.self) private var printerStore: PrinterStore?
     @State private var query = ""
     @State private var groups: [FederatedSearch.Group] = []
     @State private var searching = false
     @State private var scope: Scope = .all
+    /// The printer's files, read once per printer when a search first needs them.
+    @State private var printerFiles: (printer: String, files: [RemoteFile])?
 
     /// Which sources a search asks: all of them, Thingforge's own, or one site.
     enum Scope: Hashable {
@@ -53,34 +62,28 @@ struct SearchView: View {
         return groups.sorted { (order.firstIndex(of: $0.id) ?? .max) < (order.firstIndex(of: $1.id) ?? .max) }
     }
 
+    private var state: SearchBrowseState { browseState ?? .live(store: printerStore) }
+
+    /// The printer's files whose names match the query, while it's connected.
+    private var printerMatches: [RemoteFile] {
+        guard scope == .all, let printerFiles, printerFiles.printer == state.printer?.name else { return [] }
+        return printerFiles.files.filter { $0.path.localizedCaseInsensitiveContains(trimmed) }
+    }
+
     private var nothingFound: Bool {
-        !trimmed.isEmpty && !searching && helpMatches.isEmpty && groups.allSatisfy { $0.items.isEmpty && $0.error == nil }
+        !trimmed.isEmpty && !searching && helpMatches.isEmpty && printerMatches.isEmpty
+            && groups.allSatisfy { $0.items.isEmpty && $0.error == nil }
     }
 
     var body: some View {
-        List {
-            if !trimmed.isEmpty {
-                ForEach(ordered) { group in
-                    if !group.items.isEmpty || group.error != nil { section(group) }
-                }
-            }
-            if !helpMatches.isEmpty && (scope == .all || trimmed.isEmpty) {
-                Section(trimmed.isEmpty ? "Help topics" : "Help") {
-                    ForEach(helpMatches) { page in
-                        NavigationLink { HelpView(page) } label: { Label(page.title, systemImage: "book") }
-                    }
-                }
+        Group {
+            if trimmed.isEmpty {
+                SearchBrowseView(model: model, state: state, helpPages: pages)
+            } else {
+                results
             }
         }
-        .overlay {
-            if nothingFound {
-                ContentUnavailableView.search(text: trimmed)
-            } else if trimmed.isEmpty && helpMatches.isEmpty {
-                ContentUnavailableView("Search Thingforge", systemImage: "magnifyingglass",
-                                       description: Text("Find models, shapes, your projects and help."))
-            }
-        }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Models, projects and help")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Models, your library, printer, help")
         .searchScopes($scope, activation: .onTextEntry) {
             if !sites.isEmpty {
                 Text("All").tag(Scope.all)
@@ -91,8 +94,66 @@ struct SearchView: View {
         .onChange(of: sites.map(\.id)) { _, ids in
             if case .site(let id) = scope, !ids.contains(id) { scope = .all }
         }
+        .onChange(of: router.searchQuery, initial: true) {
+            if let text = Self.takeQuery(from: router) { query = text }
+        }
+        .onChange(of: DiscoverSites.shared.on, initial: true) {
+            if let guides { ForgeGuides.updateSites(guides) }
+        }
         .catalogDestinations(model)
+        .discoverSourcesSheet(active: router.tab == .search || browseState != nil)
         .task(id: SearchKey(text: trimmed, scope: scope)) { await search(trimmed) }
+        .task(id: trimmed.isEmpty) { await loadPrinterFiles() }
+    }
+
+    /// The query another tab sent (`AppRouter.searchQuery`), cleared once taken.
+    static func takeQuery(from router: AppRouter) -> String? {
+        guard let text = router.searchQuery else { return nil }
+        router.searchQuery = nil
+        return text
+    }
+
+    private var results: some View {
+        List {
+            ForEach(ordered) { group in
+                if !group.items.isEmpty || group.error != nil { section(group) }
+            }
+            if !printerMatches.isEmpty, let printer = state.printer { printerSection(printer) }
+            if !helpMatches.isEmpty && scope == .all {
+                Section("Help") {
+                    ForEach(helpMatches) { page in
+                        NavigationLink { HelpView(page) } label: { Label(page.title, systemImage: "book") }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if nothingFound { ContentUnavailableView.search(text: trimmed) }
+        }
+    }
+
+    private func printerSection(_ printer: SearchBrowseState.Printer) -> some View {
+        Section {
+            ForEach(printerMatches.prefix(Self.perSource)) { PrinterFileRow(file: $0) }
+        } header: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Printer files")
+                Spacer()
+                if printerMatches.count > Self.perSource {
+                    NavigationLink("See All") { PrinterListPage.files(printer, matching: trimmed) }
+                        .font(.subheadline)
+                        .textCase(nil)
+                }
+            }
+        } footer: {
+            Text("On \(printer.name)")
+        }
+    }
+
+    private func loadPrinterFiles() async {
+        guard !trimmed.isEmpty, let printer = state.printer, let files = printer.files,
+              printerFiles?.printer != printer.name else { return }
+        if let list = try? await files() { printerFiles = (printer.name, list) }
     }
 
     private func section(_ group: FederatedSearch.Group) -> some View {
