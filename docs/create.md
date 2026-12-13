@@ -1,6 +1,6 @@
 # Create: two goals, typed or seen through the camera
 
-_Status: two goals and the typing page built (forge D-45 update, [forge-ios#144](https://github.com/h3ckman/forge-ios/issues/144)), 2026-12-12; first version [forge-ios#17](https://github.com/h3ckman/forge-ios/issues/17), 2026-12-10. Shared plan in `forge`: `docs/decisions/D-45-create-camera-first-fused-capture.md`, `docs/scanning.md`, `docs/design-pipeline.md`. UX review: forge `docs/research/ux-landscape.md`, "Create: camera first". Build plan: [`plans/navigation-build.md`](plans/navigation-build.md) (session C); reasons: [`plans/navigation-rework.md`](plans/navigation-rework.md) §5 and §8; mockups: [`mockups/navigation-rework/`](mockups/navigation-rework/README.md), round 3 Flows 4 and 5._
+_Status: two goals, the camera page first ([forge-ios#175](https://github.com/h3ckman/forge-ios/issues/175)), and the typing page built (forge D-45 update, [forge-ios#144](https://github.com/h3ckman/forge-ios/issues/144)), 2026-12-12; first version [forge-ios#17](https://github.com/h3ckman/forge-ios/issues/17), 2026-12-10. Shared plan in `forge`: `docs/decisions/D-45-create-camera-first-fused-capture.md`, `docs/scanning.md`, `docs/design-pipeline.md`. UX review: forge `docs/research/ux-landscape.md`, "Create: camera first". Build plan: [`plans/navigation-build.md`](plans/navigation-build.md) (session C); reasons: [`plans/navigation-rework.md`](plans/navigation-rework.md) §5 and §8; mockups: [`mockups/navigation-rework/`](mockups/navigation-rework/README.md), round 3 Flows 4 and 5._
 
 Create makes a part to fit, or a copy of an object's shape. A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or AI's suggestions, in any combination, and every dimension shows where its number came from. It has two pages that share one capture: **the typing page**, with no camera, and **the camera page**.
 
@@ -12,17 +12,17 @@ Create makes a part to fit, or a copy of an object's shape. A part can start fro
 ## Two goals, Part · Scan (D-45 update, 2026-12-12)
 | Goal | Ends in | Inputs, all optional | Capture bar |
 |---|---|---|---|
-| **Part** (default) | a part made to fit: a template with dimensions | the description, LiDAR measurements, typed numbers, reference photos, AI | *Measure* · shutter (a photo, **+** while measuring) · *Type a number* |
-| **Scan** | a copy of the shape: a mesh, repaired, sized | photos taken or imported, the guided walk-around, one measurement for size | *Photos* (the last photo as its face; Photos, hold for Files) · shutter · *Walk around* |
+| **Part** (default) | a part made to fit: a template with dimensions | the description, LiDAR measurements, typed numbers, reference photos, AI | *Import* · *Measure* · shutter (a photo, **+** while measuring) · *Type a number* · *Questions* |
+| **Scan** | a copy of the shape: a mesh, repaired, sized | photos taken or imported, the guided walk-around, one measurement for size | *Import* · *Measure* · shutter · *Photos* (the last photo as its face; Photos, hold for Files) · *Walk around* (with Object Capture) |
 
-The five modes before (Measure, Scan, Describe, Hybrid, Custom) map onto these: Scan stays Scan, the other four were all ways to make a part. `capture.json` records the goal (`goal`); captures saved with a mode read it as its goal and are written back with `goal` (`CaptureGoal(legacyMode:)` in `ProjectFormat`; schema [`spec/capture.schema.json`](../spec/capture.schema.json)). Describe's guided questions stay, as *Answer a few questions* in the panel.
+The five modes before (Measure, Scan, Describe, Hybrid, Custom) map onto these: Scan stays Scan, the other four were all ways to make a part. `capture.json` records the goal (`goal`); captures saved with a mode read it as its goal and are written back with `goal` (`CaptureGoal(legacyMode:)` in `ProjectFormat`; schema [`spec/capture.schema.json`](../spec/capture.schema.json)). Describe's guided questions stay, as *Questions* in Part's capture bar and *Answer a few questions* in the panel. *Import* opens Files for a model; held, it offers *New Plate* and *Test Cube*, as the typing page's ＋ does ([#175](https://github.com/h3ckman/forge-ios/issues/175) brought these back to the camera page after #162 left them off).
 
 **AI, per capture:** one *Off · Help · Lead* for the whole capture, whatever the goal (Help unless the person picks another), capped by the **tier**: no AI → Off; on-device AI (Apple's model) → up to Help; cloud AI (opt-in, later a subscription) → Lead. Steps above the tier show disabled with what they need. The tier comes from Settings › AI (`AIServices.tier`, [`ai.md`](ai.md)). The level is in the panel's *AI* section and, on the typing page, a small *AI* menu beside *Suggest values*. AI shows where it acts: the *Suggest values* button and the AI mark on values, never a chip over the camera.
 
 **AI is always labelled:** a reading AI produced or changed carries `ai: true` in `capture.json` and an **AI** mark beside its source badge ("6.0 mm, AI-inferred, Apple on device"; "41.0 mm, LiDAR ±2 mm, AI-corrected"). AI-touched readings rank below anything measured by the person or a sensor. The capture also records its goal and AI level.
 
 ## Which page opens
-Create opens to **the typing page** until the camera has been used once, so camera permission is asked only when someone chooses the camera (D-36): the camera isn't created or started on the typing page. After that Create opens the way it was last left (`CreatePage.lastShown`, `create.page` in the app's defaults). *Camera* in the typing page's toolbar switches to the camera page and *Type* on the camera page switches back, keeping everything: one `CaptureSession` lives in `CreateView` across both.
+Create opens on **the camera page** (Alex, 2026-12-12, [#175](https://github.com/h3ckman/forge-ios/issues/175): Create is camera first; the typing page first, tried in #162, felt like a regression), so the first visit asks for camera access. After that Create opens the way it was last left, so someone who only types stays on the typing page, where the camera isn't created or started (D-36) (`CreatePage.lastShown`, `create.page` in the app's defaults). *Camera* in the typing page's toolbar switches to the camera page and *Type* on the camera page switches back, keeping everything: one `CaptureSession` lives in `CreateView` across both.
 
 ## The typing page
 ```
@@ -52,20 +52,45 @@ iPhone, aiming (Part)                     Measuring                     Full scr
 │          live camera         │          │            ⊕             │  │        live camera       │
 │                              │          │                          │  │                          │
 │ [ Describe the part       ☰] │          │                          │  │                          │
-│          PART · SCAN         │          │                          │  │                          │
-│  Measure     ◯    Type a number         │            ⊕             │  │            ◯             │
+│        ( Part | Scan )       │          │                          │  │                          │
+│ Import Measure ◯ Type a number Questions│            ⊕             │  │            ◯             │
 │ Discover Create Library …    │          │ Discover Create Library …│  │                          │
 └──────────────────────────────┘          └──────────────────────────┘  └──────────────────────────┘
 ```
-Always dark, whatever the system appearance. Four rows at the bottom: **the describe field**, ***PART · SCAN*** as text like the Camera app's modes (the chosen one in the accent colour; swiping across the camera also switches), **the capture bar** (tool · shutter · tool, per goal above), and **the tab bar**. The current-print bar hides here (`.hidesPrintBar()`, from the tab bar work). At the top, drawn over the camera instead of a navigation bar: **Type**, **full screen** and **Save** (the page's one Save). In Scan, once there are photos, a line above the field counts them ("23 photos · enough to try") with *Make a Model* once there's enough.
+Always dark, whatever the system appearance. Four rows at the bottom: **the describe field**, **Part · Scan**, a segmented control in a glass capsule as the modes had before the two goals (Alex chose it over round 3's plain words, [#175](https://github.com/h3ckman/forge-ios/issues/175); swiping across the camera also switches), **the capture bar** (two tools each side of the shutter, per goal above; on a phone on its side a column of icons), and **the tab bar**. The current-print bar hides here (`.hidesPrintBar()`, from the tab bar work). At the top, drawn over the camera instead of a navigation bar: **Type**, **full screen** and **Save** (the page's one Save). In Scan, once there are photos, a line above the field counts them ("23 photos · enough to try") with *Make a Model* once there's enough.
 
-- **Camera** (`CaptureKit.LiveCamera`): ARKit with scene depth on LiDAR devices; AVFoundation preview and full-resolution photos otherwise; a placeholder in the Simulator, without a camera, or with camera access off. Describing, typing measurements and importing work in every case (D-36). It runs only while the camera page shows.
+- **Camera** (`CaptureKit.LiveCamera`): ARKit with scene depth on LiDAR devices; AVFoundation preview and full-resolution photos otherwise; a placeholder in the Simulator, without a camera, or with camera access off. Describing, typing measurements and importing work in every case (D-36). It runs only while the camera page shows. Underneath, one engine at a time (see *Camera engines* below).
 - **One hint at a time**, under the top row: what to do while measuring, else the most important of more light, move closer or back, hold steady, more sides. The LiDAR distance shows only inside a hint about distance ("Move closer · 62 cm").
 - **The describe field** is a real text field (forge-ios#122, [#126](https://github.com/h3ckman/forge-ios/pull/126)): a tap types in place; the camera dims, the goals and capture bar step aside until the keyboard goes, the dimensions that matter show as chips above the field (a tap adds that one), and Return means done. The button at its end opens the panel.
 - **Full screen** hides everything but the camera and the shutter: the top row, the field, the goals, the tools, the tab bar, the status bar and the panel. The small button, or a tap on the camera, restores.
 - **Measuring** (*Measure*): only the reticle, the instruction, **+** and *Done*; *Undo* takes back the first point, else the last measurement. *Done* stops measuring.
 - **A phone on its side** (compact height, round 3's 5.9): the describe field moves to the top beside *Type*, so nothing collides with the keyboard or the tab bar; the tools stand on the trailing edge, *Type a number* above, the goals stacked beside the shutter, *Measure* below. The tab bar stays; only full screen hides it.
 - **The panel** (`CaptureDetails`), titled with the description ("New Part" before there is one) and closing with *Done*: the description with starter chips, the goal's section (*Answer a few questions* for Part, the Scan tips and *Add photos* for Scan), dimensions with their badges, *Still wanted* rows to type values straight in, photos, and *AI*. `.inspector`: a column on expanded and large windows (open by default there); a plain sheet on narrow ones, which presents the sheets it opens itself (the inspector's own sheet stopped reopening after a swipe, #122). The keyboard of the column's fields doesn't move the camera's controls. Every sheet over the camera has an opaque dark background; over the typing page they follow the system.
+
+## Camera engines and recorded frames
+_Built for [forge-ios#148](https://github.com/h3ckman/forge-ios/issues/148) (E0 of [`plans/create-camera.md`](plans/create-camera.md)), 2026-12-12._
+
+`LiveCamera` is a front over one `CameraEngine` at a time, picked by the **goal and the device** (`CameraEngineKind.for(goal:hardware:)`):
+
+| Goal | With LiDAR | Without LiDAR |
+|---|---|---|
+| `part` (the default, today's behaviour) | `ARCamera` (ARKit, backend `.lidar`) | `PhotoCamera` (AVFoundation, `.camera`) |
+| `scan` | `PhotoCamera` | `PhotoCamera` |
+| `walkAround` | Object Capture: the live camera stops while the walk-around flow runs it | `PhotoCamera` (photos by hand) |
+
+`LiveCamera(goal:)` or `setGoal(_:)` chooses; a switch stops the running engine and waits until it lets go of the camera before the next starts (starts, stops and switches run one after another), and coverage and the photo count carry over. The preview swaps its view with the engine. `currentEngine` gives the engine itself for what only it does (ARKit's frames, later AVFoundation's lenses). The API the Create screen uses is unchanged.
+
+**Without a camera:** `FakeCameraEngine` plays `CameraFrame`s (image, depth with confidence, intrinsics, pose, time) and measures with the same unprojection as ARKit (`Measuring.unproject`). `SyntheticFrames.orbit()` makes them in code: an 84 × 78 × 45 mm box on a checked table, the camera circling it. Tests and previews use `LiveCamera(engine: FakeCameraEngine())`; the Simulator has no camera.
+
+**Recorded frames** (format [`spec/camera-frames.schema.json`](../spec/camera-frames.schema.json)): a folder with `recording.json` (per frame: time, image size, intrinsics, pose, file names) and `frames/`: the image as HEIC (sensor orientation, no metadata), depth as a 16-bit PNG in tenths of a millimeter, confidence as an 8-bit PNG. `FrameRecording(contentsOf:)` reads one for the fake engine; `FrameRecordingWriter` writes one.
+
+**Recording your own parts (debug builds, a LiDAR iPhone or iPad):**
+1. Build and run the Debug configuration from Xcode on the device.
+2. Settings (the toolbar button) › Developer › **Record Camera Frames**. Allow the camera.
+3. Pick 10, 30 or 60 seconds, point at the part on a table, tap **Record**, and move slowly round it at 20–40 cm. Ten frames a second; *Stop* ends early and keeps what's recorded.
+4. The recording lands in *Files › On My iPhone › Thingforge › Frame Recordings › <date and time>*. Hand it over with **Share** (AirDrop the folder), or in Files long-press the folder › *Compress* and AirDrop the zip, or copy it from Finder with the phone connected (*Files* tab › Thingforge). Note each part's caliper sizes alongside.
+
+Recordings go in the repo like the round-2 photos, metadata already stripped; until there are some, the fake engine runs on synthetic frames.
 
 ## Measuring
 Like Apple's Measure: *Measure* in Part's capture bar shows a reticle in the middle and the shutter turns into **+**; tapping the view also places a point. Two points make a length. Each point is the LiDAR depth under it unprojected with the camera's intrinsics (`Measuring.unproject`), so the number comes from depth, not from plane estimates. Without LiDAR, Measure opens the typed entry and says why: Forge doesn't offer a number it can't stand behind.

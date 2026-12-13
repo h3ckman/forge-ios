@@ -88,7 +88,12 @@ struct SideButtonLabel: View {
     let title: LocalizedStringKey
     let systemImage: String
     var isOn = false
+    /// Off in the narrow column of a phone on its side; the button keeps its name for
+    /// VoiceOver.
+    var showsTitle = true
     var thumbnail: URL?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 4) {
@@ -97,21 +102,32 @@ struct SideButtonLabel: View {
                     LastPhoto(url: thumbnail)
                 } else {
                     Image(systemName: systemImage)
-                        .font(.title3)
+                        // A fixed size, as the Camera app's controls: the circle doesn't grow.
+                        .font(.system(size: 20))
                         .frame(width: 44, height: 44)
                         .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .circle)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
             }
-            Text(title)
-                .font(.caption2.weight(.medium))
-                .lineLimit(1)
-                .fixedSize()
-                .shadow(color: .black.opacity(0.5), radius: 2)
+            // Five names don't fit across a phone at the larger text sizes: the icons stay, and a
+            // long press shows the name in the large content viewer.
+            if showsTitle && !dynamicTypeSize.isAccessibilitySize {
+                Text(title)
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
+                    // Four tools and the shutter share a 375-point phone.
+                    .minimumScaleFactor(0.8)
+                    .shadow(color: .black.opacity(0.5), radius: 2)
+            }
         }
         .foregroundStyle(.white)
-        .frame(minWidth: 76, minHeight: 44)
+        .frame(minWidth: 44, minHeight: 44)
         .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityShowsLargeContentViewer {
+            Label(title, systemImage: systemImage)
+        }
     }
 }
 

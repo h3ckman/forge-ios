@@ -44,6 +44,13 @@ struct ContentTests {
         }
     }
 
+    @Test func presetOriginalsNameTheirGenerator() throws {
+        let originals = try CatalogContent.bundled().originals
+        let bins = try #require(originals.first { $0.id.key == "gridfinity-bins" })
+        #expect(bins.generator?.id == "gridfinity-bin")
+        #expect(!bins.files.isEmpty)  // the prebuilt files work without the generator
+    }
+
     @Test func designedOriginalsDownloadFromForge() async throws {
         let content = try CatalogContent.bundled()
         let designed = content.originals.filter { !$0.files.isEmpty }

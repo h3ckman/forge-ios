@@ -1,0 +1,25 @@
+{
+  "configurations" : [
+    {
+      "id" : "D3774C5F-52FF-44DC-AD3C-6F93E2EB98E8",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:Forge.xcodeproj",
+        "identifier" : "E67681C8A3FB60D1A136A1E4",
+        "name" : "ForgeTests"
+      }
+    }
+  ],
+  "version" : 1
+}
