@@ -156,11 +156,13 @@ import UIKit
         let png = try #require(image.pngData())
         let reference = directory.appendingPathComponent("\(name).png")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        guard let old = UIImage(contentsOfFile: reference.path) else {
+        guard let recorded = try? Data(contentsOf: reference), let old = UIImage(data: recorded) else {
             try png.write(to: reference)
             print("Recorded snapshot \(reference.path)")
             return
         }
+        // The same picture encodes to the same bytes: most runs end here, without decoding either.
+        if recorded == png { return }
         let difference = Self.difference(old, image)
         if difference > tolerance {
             let failed = directory.appendingPathComponent("\(name).failed.png")
