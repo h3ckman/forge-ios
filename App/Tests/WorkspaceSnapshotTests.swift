@@ -82,16 +82,22 @@ import ModelViewer
         }
         try await Task.sleep(for: minimum)
         let deadline = ContinuousClock.now + timeout
-        var previous: [UInt8]?
+        var previous: (small: [UInt8], full: [UInt8]?)?
         while true {
             let image = picture()
             let isReady = ready()
             let small = thumbnail(image)
-            // Settled. A spinner, a pulsing ring or a blinking caret may still change a little.
-            if isReady, let previous, share(differing: previous, small) <= 0.01 { return image }
+            var full: [UInt8]?
+            // The thumbnail is the quick check; a sheet easing its last point into place barely
+            // shows at an eighth of the size, so the full picture confirms. A spinner, a pulsing
+            // ring or a blinking caret may still change a little.
+            if isReady, let previous, share(differing: previous.small, small) <= 0.01 {
+                full = fullPixels(image)
+                if let before = previous.full, let full, share(differing: before, full) <= 0.003 { return image }
+            }
             // Past the deadline the picture is compared as it is, and its reference decides.
             if ContinuousClock.now >= deadline { return image }
-            previous = isReady ? small : nil
+            previous = isReady ? (small, full) : nil
             try await Task.sleep(for: .milliseconds(150))
         }
     }
@@ -100,6 +106,12 @@ import ModelViewer
     static func thumbnail(_ image: UIImage) -> [UInt8] {
         guard let c = image.cgImage else { return [] }
         return pixels(c, width: max(1, c.width / 8), height: max(1, c.height / 8))
+    }
+
+    /// The picture's pixels at full size.
+    static func fullPixels(_ image: UIImage) -> [UInt8] {
+        guard let c = image.cgImage else { return [] }
+        return pixels(c, width: c.width, height: c.height)
     }
 
     /// RGBA bytes of `c` drawn at the given size.
