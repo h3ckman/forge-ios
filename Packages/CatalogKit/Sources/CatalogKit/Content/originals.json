@@ -533,6 +533,483 @@
     {
       "id": {
         "source": "originals",
+        "key": "fit-test"
+      },
+      "name": "Fit test",
+      "description": "Five pegs printed in place in holes from 0.1 to 0.5 mm looser: find the clearance your printer needs for parts that move.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "calibration",
+        "tolerance",
+        "clearance",
+        "print in place",
+        "test"
+      ],
+      "categories": [
+        "calibration"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 6,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "Print it at the settings you'll use for moving parts: the answer depends on them.",
+          "Push each peg from below. The smallest gap whose peg comes free is your print-in-place clearance; Thingforge's own moving parts allow 0.35 to 0.5 mm."
+        ],
+        "time": 63,
+        "weight": 10.4
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/fit-test.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Fit test",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/fit-test.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 77067,
+          "checksum": "sha256:ce712deb961c88a5ef01022a449af5c7a80f8d414834b1c9a1d2a5473ce776bf",
+          "size": {
+            "x": 86.0,
+            "y": 30.0,
+            "z": 8.6
+          }
+        }
+      ],
+      "size": {
+        "x": 86.0,
+        "y": 30.0,
+        "z": 8.6
+      },
+      "generator": {
+        "id": "fit-test",
+        "values": {}
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "gridfinity-bins"
+      },
+      "name": "Gridfinity-compatible bins",
+      "description": "A 1×1 and a 2×1 bin, three units tall, with a scoop at the front: they drop into any Gridfinity baseplate.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "gridfinity",
+        "bins",
+        "organiser",
+        "storage",
+        "desk"
+      ],
+      "categories": [
+        "household",
+        "tools"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 2,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "Made to the open Gridfinity standard (42 mm grid, 7 mm height units) with Thingforge's own geometry; no stacking lip.",
+          "Prints as it stands, no supports."
+        ],
+        "time": 130,
+        "weight": 29.3
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/gridfinity-bins.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Gridfinity-compatible bins",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/gridfinity-bins.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 44087,
+          "checksum": "sha256:f65ab0d309df243def4a18acb6fc86e0900e713b0b5bec4492eb0072db56ef0b",
+          "size": {
+            "x": 131.0,
+            "y": 41.5,
+            "z": 21.0
+          }
+        }
+      ],
+      "size": {
+        "x": 131.0,
+        "y": 41.5,
+        "z": 21.0
+      },
+      "generator": {
+        "id": "gridfinity-bin",
+        "values": {}
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "gridfinity-baseplate"
+      },
+      "name": "Gridfinity-compatible baseplate",
+      "description": "A 3 × 3 baseplate, 126 mm square, for Gridfinity bins: a light frame that fits the Ender's bed.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "gridfinity",
+        "baseplate",
+        "organiser",
+        "storage",
+        "desk"
+      ],
+      "categories": [
+        "household",
+        "tools"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 1,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "Open-frame design: no magnets, no screws. Put a drop of glue or a strip of double-sided tape under it to keep it in a drawer.",
+          "Prints as it stands, no supports."
+        ],
+        "time": 62,
+        "weight": 9.7
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/gridfinity-baseplate.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Gridfinity-compatible baseplate",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/gridfinity-baseplate.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 91471,
+          "checksum": "sha256:b840888a4da9be6dc3ef308f24c7dbfc03024a8452fd79c662b6990586be30fa",
+          "size": {
+            "x": 126.0,
+            "y": 126.0,
+            "z": 4.7
+          }
+        }
+      ],
+      "size": {
+        "x": 126.0,
+        "y": 126.0,
+        "z": 4.7
+      },
+      "generator": {
+        "id": "gridfinity-baseplate",
+        "values": {}
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "dice-tower"
+      },
+      "name": "Dice tower",
+      "description": "A 16 cm tower with three baffles and a tray: drop a die in the top, it tumbles out at the front.",
+      "instructions": "Glue the two halves together, pegs into sockets, and hold them for a minute. Dice up to about 24 mm fit through.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "dice tower",
+        "d&d",
+        "tabletop",
+        "dice"
+      ],
+      "categories": [
+        "toys-and-games",
+        "hobby"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 2,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "Prints as two halves lying on their sides, so the baffles grow straight up and nothing needs supports. Both halves fit the Ender's bed together.",
+          "Square pegs on one half fit sockets in the other: glue the halves together along the cut."
+        ],
+        "time": 443,
+        "weight": 89.2
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/dice-tower.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Dice tower",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/dice-tower.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 3683,
+          "checksum": "sha256:a4f2c04b6851b359a330a7aac4cc4e8c7cfcb4e31afcc2ccf81eb878c86f6355",
+          "size": {
+            "x": 160.0,
+            "y": 228.0,
+            "z": 38.0
+          }
+        }
+      ],
+      "size": {
+        "x": 160.0,
+        "y": 228.0,
+        "z": 38.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "condition-rings"
+      },
+      "name": "Condition rings",
+      "description": "Six rings that sit round a 25 mm base, each with a word in big bold letters: prone, stunned, poisoned, blinded, charmed, frightened.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "d&d",
+        "tabletop",
+        "condition",
+        "markers",
+        "miniatures"
+      ],
+      "categories": [
+        "toys-and-games",
+        "hobby"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 6,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "The letters stand 0.8 mm proud, four layers at 0.2 mm, large enough for a 0.4 mm nozzle.",
+          "A filament change at the first raised layer gives coloured letters."
+        ],
+        "time": 93,
+        "weight": 14.2
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/condition-rings.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Condition rings",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/condition-rings.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 215550,
+          "checksum": "sha256:2c5192832304abdb9c8b3b528566f52cfa08b600b459f0c02e210527e26eb743",
+          "size": {
+            "x": 128.0,
+            "y": 84.0,
+            "z": 3.2
+          }
+        }
+      ],
+      "size": {
+        "x": 128.0,
+        "y": 84.0,
+        "z": 3.2
+      },
+      "generator": {
+        "id": "condition-ring",
+        "values": {}
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "initiative-tracker"
+      },
+      "name": "Initiative tracker",
+      "description": "A bar with a groove and eight numbered tabs that stand in turn order. Write names on the tabs with a dry-wipe pen.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "initiative",
+        "d&d",
+        "tabletop",
+        "dm",
+        "tracker"
+      ],
+      "categories": [
+        "toys-and-games",
+        "hobby"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 9,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "The bar is 200 mm long; the tabs print flat beside it, numbers up.",
+          "Tabs slide in and out of the groove with a little play, so the order is quick to change."
+        ],
+        "time": 355,
+        "weight": 70.4
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/initiative-tracker.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Initiative tracker",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/initiative-tracker.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 62725,
+          "checksum": "sha256:d39976eac6d7c3d61d185398019327632c18c97146038a956253eef5f30d9a3b",
+          "size": {
+            "x": 204.0,
+            "y": 80.0,
+            "z": 18.0
+          }
+        }
+      ],
+      "size": {
+        "x": 204.0,
+        "y": 80.0,
+        "z": 18.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
+        "key": "planetary-fidget"
+      },
+      "name": "Planetary gear fidget",
+      "description": "A sun, three planets and a ring with herringbone teeth, printed in place: twist the ring and the gears turn.",
+      "creator": {
+        "name": "Thingforge"
+      },
+      "license": {
+        "id": "CC-BY-NC-SA-4.0",
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      "keywords": [
+        "fidget",
+        "gears",
+        "print in place",
+        "planetary",
+        "showcase"
+      ],
+      "categories": [
+        "gadgets",
+        "toys-and-games"
+      ],
+      "dateCreated": "2026-12-12",
+      "printing": {
+        "material": "PLA",
+        "nozzle": 0.4,
+        "parts": 5,
+        "settings": {
+          "layer_height": 0.2
+        },
+        "notes": [
+          "Every tooth clears its neighbour by at least 0.35 mm, so it comes off the bed moving. If it's stiff, twist the ring firmly a few times to free it.",
+          "A squashed first layer can fuse the gears: check the fit test first if you're unsure."
+        ],
+        "time": 182,
+        "weight": 21.2
+      },
+      "image": [
+        {
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/planetary-fidget.png"
+        }
+      ],
+      "encoding": [
+        {
+          "name": "Planetary gear fidget",
+          "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/planetary-fidget.3mf",
+          "encodingFormat": "3mf",
+          "contentSize": 1573533,
+          "checksum": "sha256:19ac9922da7a50078f3edcae4231fda36bb99798224d12fdac0d6c4bf8464866",
+          "size": {
+            "x": 71.4,
+            "y": 70.4,
+            "z": 12.0
+          }
+        }
+      ],
+      "size": {
+        "x": 71.4,
+        "y": 70.4,
+        "z": 12.0
+      }
+    },
+    {
+      "id": {
+        "source": "originals",
         "key": "calibration-cube"
       },
       "name": "Calibration cube",
