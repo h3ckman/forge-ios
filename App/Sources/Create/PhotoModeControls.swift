@@ -19,16 +19,24 @@ struct LensRow: View {
     let controls: PhotoControls
 
     var body: some View {
-        HStack(spacing: 8) {
-            if controls.isMacroActive {
-                MacroBadge()
-                    .transition(.scale.combined(with: .opacity))
-            }
-            if controls.lenses.count > 1 {
-                LensChoice(controls: controls)
-            }
+        // Side by side where they fit, the badge above the picker where they don't (large text).
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { content }
+            VStack(spacing: 8) { content }
         }
+        // Camera chrome: it grows with the text size, but not past what fits over the camera.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .animation(.snappy, value: controls.isMacroActive)
+    }
+
+    @ViewBuilder private var content: some View {
+        if controls.isMacroActive {
+            MacroBadge()
+                .transition(.scale.combined(with: .opacity))
+        }
+        if controls.lenses.count > 1 {
+            LensChoice(controls: controls)
+        }
     }
 }
 
@@ -38,6 +46,8 @@ struct MacroBadge: View {
         Label("Macro", systemImage: "camera.macro")
             .font(.caption.weight(.semibold))
             .foregroundStyle(.yellow)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .glassEffect(.regular, in: .capsule)
@@ -96,6 +106,7 @@ struct FocusSquare: View {
                     .padding(.vertical, 2)
                     .background(.yellow, in: .rect(cornerRadius: 3))
                     .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .offset(y: -24)
             }
         }

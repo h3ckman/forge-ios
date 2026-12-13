@@ -50,7 +50,7 @@ import ProjectFormat
     @Test(arguments: cases)
     func cameraScanPhotoMode(_ c: WorkspaceSnapshotTests.Case) async throws {
         let controls = PhotoControls(lenses: PhotoLensHardware.proWithLiDAR.lenses, isMacroActive: true)
-        let point = CGPoint(x: c.size.width * 0.5, y: c.size.height * 0.4)
+        let point = CGPoint(x: c.size.width * 0.35, y: c.size.height * 0.55)
         let view = CreatePreviewHost(goal: .scan, photoControls: controls, focusMark: FocusMark(point: point, locked: true))
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
         let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
@@ -71,7 +71,7 @@ import ProjectFormat
         var conditions = CaptureConditions()
         conditions.pressure = CameraPressure(level: .serious, factors: .systemTemperature)
         let view = ZStack {
-            Color(white: 0.2)
+            Color(white: 0.2).ignoresSafeArea()
             HintPill(conditions: conditions, backend: .lidar, measuring: nil)
         }
         let image = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 120), regular: false)
