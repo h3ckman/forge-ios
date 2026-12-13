@@ -6,12 +6,11 @@ import ProjectFormat
 import ProjectStore
 @testable import Forge
 
-/// Library, its menus, the empty Library and a project page at every layout class and with
-/// accessibility text (forge D-25), on demo mode's sample projects written with a fixed date.
+/// Library, its menus, the empty Library and a project page (forge D-25;
+/// `docs/snapshot-tests.md`), on demo mode's sample projects written with a fixed date.
 /// Thumbnails draw as placeholders so references don't depend on Quick Look's timing.
 /// References live in `Snapshots/library-*.png`; drawn and compared with `Snapshot`.
 @Suite("Library snapshots", .serialized) @MainActor struct LibrarySnapshotTests {
-    nonisolated static let cases = WorkspaceSnapshotTests.cases.filter { !$0.sliced }
     static let written = Date(timeIntervalSinceReferenceDate: 787_000_000)
 
     /// Library showing the samples, with the view settings at their defaults.
@@ -29,17 +28,14 @@ import ProjectStore
 
     /// Puts Library back on the person's folders afterwards, so later suites (the tab bar's)
     /// don't depend on running after this one.
-    private func render(_ view: some View, _ c: WorkspaceSnapshotTests.Case, named name: String) async throws {
+    private func render(_ view: some View, _ layout: Snapshot.Layout, named name: String) async throws {
         defer { ProjectsStore.shared.showSamples(false) }
-        let view = view
-            .environment(\.drawsLibraryThumbnails, false)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
-        try Snapshot.assert(image, named: "\(name)-\(c.name)")
+        let image = try await Snapshot.render(view.environment(\.drawsLibraryThumbnails, false), in: layout)
+        try Snapshot.assert(image, named: "\(name)-\(layout.name)")
     }
 
-    @Test(arguments: cases)
-    func library(_ c: WorkspaceSnapshotTests.Case) async throws {
+    @Test(arguments: Snapshot.Layout.screen)
+    func library(_ c: Snapshot.Layout) async throws {
         _ = try await Self.samples()
         try await render(NavigationStack { ProjectsView() }, c, named: "library")
     }
@@ -48,19 +44,19 @@ import ProjectStore
         _ = try await Self.samples()
         UserDefaults.standard.set(LibraryLayout.list.rawValue, forKey: "library.layout")
         defer { UserDefaults.standard.removeObject(forKey: "library.layout") }
-        try await render(NavigationStack { ProjectsView() }, Self.cases[0], named: "library-list")
+        try await render(NavigationStack { ProjectsView() }, .compact, named: "library-list")
     }
 
-    @Test(arguments: cases)
-    func projectPage(_ c: WorkspaceSnapshotTests.Case) async throws {
+    @Test(arguments: Snapshot.Layout.screen)
+    func projectPage(_ c: Snapshot.Layout) async throws {
         let store = try await Self.samples()
         guard case .loaded(let library) = store.state,
               let vase = library.allProjects.first(where: { $0.name == "Twisted Vase" }) else { throw CancellationError() }
         try await render(NavigationStack { ProjectDetailView(project: vase, store: store) }, c, named: "library-project")
     }
 
-    @Test(arguments: cases)
-    func empty(_ c: WorkspaceSnapshotTests.Case) async throws {
+    @Test(arguments: Snapshot.Layout.screen)
+    func empty(_ c: Snapshot.Layout) async throws {
         let folder = LibraryFolder(id: LibraryFolder.appFolderID, url: URL.documentsDirectory, name: "Thingforge", isAppFolder: true, isSaveLocation: true)
         let view = NavigationStack {
             EmptyLibraryView(saveFolder: folder, findModel: {}, importFile: {}, addFolder: {})
@@ -81,6 +77,6 @@ import ProjectStore
             }
             .navigationTitle("Library menus")
         }
-        try await render(view, Self.cases[0], named: "library-menus")
+        try await render(view, .compact, named: "library-menus")
     }
 }

@@ -1,0 +1,40 @@
+# Snapshot tests
+
+How the app's snapshot tests draw a screen, which sizes each screen snapshots, and what they cost. The layout classes and the rule that iPhone and iPad are designed together are forge D-25 and forge `docs/ui-design.md`, "Testing all sizes". Work and measurements: [forge-ios#199](https://github.com/h3ckman/forge-ios/issues/199).
+
+## How a snapshot is drawn
+`App/Tests/Snapshot.swift` is the one helper. `Snapshot.render(view, in: layout)` hosts the view in a window of its own on the app's scene, so lists, split views, inspectors, toolbars, alerts and sheets render. Size classes and appearance come from trait overrides on the hosting controller; the layout class (`\.workspaceLayout`) and Dynamic Type come from the environment. SwiftUI's animations are off (a `Transaction` with none). UIKit's stay on: with `UIView.setAnimationsEnabled(false)`, Create's camera page sometimes kept the navigation bar it hides. The picture is taken three frames after appearing (layout, then what the view presents and its `onAppear`), once any alert or sheet has finished its transition. It is drawn at 2×, under half the pixels of the simulator's 3×. `Snapshot.assert` compares it with `Snapshots/<name>.png`. More than 2 % of pixels differing noticeably fails and writes `<name>.failed.png` beside the reference. A missing reference is recorded on the first run; commit it. References are recorded on the iPhone 18 Pro Max simulator.
+
+The rules that keep a snapshot to its first frame:
+- **Give the view its data before drawing it.** Await the model's load in the test (`await model.load()`), or pass the data in the way previews do (`SearchView(found:)`, `CreatePreviewHost`). No network: catalogue images stay placeholders (`loadsImages = false`).
+- **Don't sleep.** If a view fills itself in from a `.task`, give it the data instead. The one exception is TipKit, which makes a tip eligible on its own schedule: pass `until: { tip.shouldDisplay }`, a bounded wait counted in frames.
+- **The plate canvas is a placeholder** (`drawsCanvas: false`). RealityKit and Metal don't draw into a snapshot.
+
+## Which sizes a screen snapshots
+| Snapshot | When |
+|---|---|
+| compact, expanded, compact with accessibility text (`accessibility3`), light | Every screen. |
+| medium | The screen arranges itself differently at medium: a branch on `layout == .medium` or a split view that hides a column there (Workspace, Discover's home, Create's camera, Make a model). |
+| large | The screen branches on `.large` (Make a model). |
+| compact height | The screen branches on compact height (Workspace, Create's camera, Make a model). |
+| dark | The screen draws its own colours rather than the system's (Create, Discover's home, the spotlight, the welcome). |
+| Each state | Once at compact, plus expanded where the state's layout changes (empty, sliced, a sheet). |
+
+Every class is still designed and previewed (D-25): each screen has Xcode previews at all of them. A reference image is kept only where it can catch something the others can't. Shared `ForgeUI` components get every class once, in their own suite, so screens built from them needn't repeat it. When a screen gains a branch on a class, it gains that snapshot in the same change.
+
+## Adding a screen
+1. Build its data in the test (a fixture, a preview store, or an awaited `load()`).
+2. `@Test(arguments: Snapshot.Layout.screen)`, plus the extra layouts its branches need (`+ [.medium]`), then `Snapshot.assert(try await Snapshot.render(view, in: layout), named: "<screen>-\(layout.name)")`.
+3. Run it once to record the references, look at each, and commit them.
+4. Add the suite to `Unit.xctestplan`'s `skippedTests`: pull requests that touch no UI run without the snapshot suites (`CLAUDE.md`, Commands).
+
+## What it costs
+Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simulator (Apple silicon Mac, Xcode 27.2), tests only:
+
+| | Tests | References | Test time |
+|---|---|---|---|
+| Before (settle loop, every class, 3×) | 224 | 212 | 629 s |
+| First frame ([#200](https://github.com/h3ckman/forge-ios/pull/200)) | 223 | 210 | 176 s |
+| The size policy at 2× | 236 | 148 | about 81 s |
+
+A snapshot now costs about 0.4 s, so a screen at its three default layouts adds about a second. The plan runs serially. Parallel testing was measured and is slower: xcodebuild runs Swift Testing's suites concurrently in one simulator clone rather than spreading them across clones, and suites that share app state fail ([`plans/done/fast-snapshots.md`](plans/done/fast-snapshots.md), step 3).

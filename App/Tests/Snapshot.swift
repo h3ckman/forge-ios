@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
 import SwiftUI
 import Testing
 import UIKit
@@ -10,6 +11,46 @@ import UIKit
 /// and nothing waits on the clock. References live in `Snapshots/` next to this file; a missing one is recorded
 /// on the first run (commit it), a changed one fails and leaves `<name>.failed.png` beside it.
 @MainActor enum Snapshot {
+    /// A window to draw a screen in: its size, size classes, layout class, text size and
+    /// appearance. Which ones a screen snapshots is `docs/snapshot-tests.md`, "Which sizes".
+    struct Layout: CustomTestStringConvertible, Sendable {
+        let name: String
+        let size: CGSize
+        /// The horizontal size class is regular.
+        let regular: Bool
+        /// What views read from `\.workspaceLayout`.
+        let layout: WorkspaceLayout
+        var accessibilityText = false
+        var dark = false
+        var testDescription: String { name }
+
+        static let compact = Layout(name: "compact", size: CGSize(width: 393, height: 852), regular: false, layout: .compact)
+        static let compactHeight = Layout(name: "compact-height", size: CGSize(width: 852, height: 393), regular: false, layout: .compact)
+        static let medium = Layout(name: "medium", size: CGSize(width: 744, height: 1133), regular: true, layout: .medium)
+        static let expanded = Layout(name: "expanded", size: CGSize(width: 1180, height: 820), regular: true, layout: .expanded)
+        static let large = Layout(name: "large", size: CGSize(width: 1366, height: 1024), regular: true, layout: .large)
+        static let compactAX = Layout(name: "compact-ax", size: compact.size, regular: false, layout: .compact, accessibilityText: true)
+        static let compactDark = Layout(name: "compact-dark", size: compact.size, regular: false, layout: .compact, dark: true)
+        static let expandedDark = Layout(name: "expanded-dark", size: expanded.size, regular: true, layout: .expanded, dark: true)
+
+        /// What every screen snapshots.
+        static let screen: [Layout] = [.compact, .expanded, .compactAX]
+        /// Every class, for shared components and for screens that branch at each of them.
+        static let every: [Layout] = [.compact, .compactHeight, .medium, .expanded, .large, .compactAX]
+    }
+
+    /// Draws `view` in `layout`: its size, size classes and appearance, with its layout class
+    /// and text size in the environment. The options are `render(_:size:regular:)`'s.
+    static func render(_ view: some View, in layout: Layout, scrolledToEnd: Bool = false,
+                       until ready: @MainActor () -> Bool = { true },
+                       then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
+        let view = view
+            .environment(\.workspaceLayout, layout.layout)
+            .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
+        return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
+                                scrolledToEnd: scrolledToEnd, until: ready, then: step)
+    }
+
     /// Draws `view` at `size` with the given size classes and appearance.
     ///
     /// - `ready`: for content a framework makes eligible on its own schedule (TipKit's tips),
@@ -54,7 +95,11 @@ import UIKit
         }
         if scrolledToEnd { try await scrollToEnd(in: window) }
         if let step { try await step(window); try await frames(2) }
-        return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+        // 2× rather than the simulator's 3×: under half the pixels to encode, store and compare,
+        // and still sharp enough to catch a moved hairline.
+        let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
+        format.scale = 2
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
     }

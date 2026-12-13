@@ -7,30 +7,13 @@ import UIKit
 import ForgeUI
 @testable import Forge
 
-/// Discover at every layout class (forge D-25, D-33): the home (its top, scrolled to the end,
+/// Discover (forge D-25, D-33; `docs/snapshot-tests.md`): the home (its top, scrolled to the end,
 /// with no site signed in, and with two sites signed in), an Original's page with its sizes, a
 /// Featured model's page with a printer to fit against, and Saved when empty. Pictures stay
 /// placeholders so nothing depends on the network. References are `Snapshots/discover-*.png`.
 @Suite("Discover snapshots", .serialized) @MainActor
 struct DiscoverSnapshotTests {
-    struct Case: CustomTestStringConvertible, Sendable {
-        let name: String
-        let size: CGSize
-        let regular: Bool
-        var layout: WorkspaceLayout
-        var accessibilityText = false
-        var dark = false
-        var testDescription: String { name }
-    }
-
-    nonisolated static let cases: [Case] = [
-        Case(name: "compact", size: CGSize(width: 393, height: 852), regular: false, layout: .compact),
-        Case(name: "medium", size: CGSize(width: 744, height: 1133), regular: true, layout: .medium),
-        Case(name: "expanded", size: CGSize(width: 1180, height: 820), regular: true, layout: .expanded),
-        Case(name: "large", size: CGSize(width: 1366, height: 1024), regular: true, layout: .large),
-        Case(name: "compact-ax", size: CGSize(width: 393, height: 852), regular: false, layout: .compact, accessibilityText: true),
-        Case(name: "compact-dark", size: CGSize(width: 393, height: 852), regular: false, layout: .compact, dark: true),
-    ]
+    typealias Case = Snapshot.Layout
 
     private func model(printer: Bool = false) async -> DiscoverModel {
         let model = DiscoverModel(savedFile: nil, projects: { [] })
@@ -62,11 +45,7 @@ struct DiscoverSnapshotTests {
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String, scrolledToEnd: Bool = false,
                           until ready: @MainActor () -> Bool = { true }) async throws {
-        let view = view
-            .environment(\.workspaceLayout, c.layout)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular, dark: c.dark,
-                                              scrolledToEnd: scrolledToEnd, until: ready)
+        let image = try await Snapshot.render(view, in: c, scrolledToEnd: scrolledToEnd, until: ready)
         try Snapshot.assert(image, named: "discover-\(name)-\(c.name)")
     }
 
@@ -74,43 +53,44 @@ struct DiscoverSnapshotTests {
         NavigationStack { DiscoverView(model: model).navigationTitle("Discover") }
     }
 
-    @Test("The home, two sites signed in", arguments: cases)
+    /// The home branches at medium (two heroes across, shelves of four) and draws its own cards.
+    @Test("The home, two sites signed in", arguments: Snapshot.Layout.screen + [.medium, .compactDark])
     func home(_ c: Case) async throws {
         try await snapshot(home(await signedInModel()), c, "home")
     }
 
-    @Test("The home, scrolled to the end", arguments: cases)
+    @Test("The home, scrolled to the end", arguments: Snapshot.Layout.screen)
     func homeScrolled(_ c: Case) async throws {
         try await snapshot(home(await signedInModel()), c, "home-scrolled", scrolledToEnd: true)
     }
 
-    @Test("The home, no site signed in", arguments: cases)
+    @Test("The home, no site signed in", arguments: Snapshot.Layout.screen)
     func homeNotSignedIn(_ c: Case) async throws {
         let model = await notSignedInModel()
         // TipKit decides when the sign-in card is eligible.
         try await snapshot(home(model), c, "home-signin") { SiteSignInTip(sites: model.offeredSites).shouldDisplay }
     }
 
-    @Test("The home, no sites in this build", arguments: [cases[0], cases[2]])
+    @Test("The home, no sites in this build", arguments: [Snapshot.Layout.compact, .expanded])
     func homeThingforgeOnly(_ c: Case) async throws {
         try await snapshot(home(await model()), c, "home-thingforge")
     }
 
-    @Test("An Original's page", arguments: cases)
+    @Test("An Original's page", arguments: Snapshot.Layout.screen)
     func original(_ c: Case) async throws {
         let model = await model()
         let spacer = try #require(model.content?.originals.first { $0.id.key == "round-spacer" })
         try await snapshot(NavigationStack { CatalogItemView(item: spacer, model: model) }, c, "original")
     }
 
-    @Test("A Featured model's page with a printer", arguments: cases)
+    @Test("A Featured model's page with a printer", arguments: Snapshot.Layout.screen)
     func featured(_ c: Case) async throws {
         let model = await model(printer: true)
         let jwst = try #require(model.content?.featured.items.first { $0.id.key == "nasa-jwst" })
         try await snapshot(NavigationStack { CatalogItemView(item: jwst, model: model) }, c, "featured")
     }
 
-    @Test("Saved, empty", arguments: [cases[0], cases[2]])
+    @Test("Saved, empty", arguments: [Snapshot.Layout.compact, .expanded])
     func savedEmpty(_ c: Case) async throws {
         let model = await model()
         try await snapshot(NavigationStack { CatalogListView(title: "Saved", source: .saved, query: CatalogQuery(), model: model) }, c, "saved-empty")

@@ -5,51 +5,38 @@ import UIKit
 import ModelViewer
 @testable import Forge
 
-/// The Workspace at every layout class (forge docs/ui-design.md, "Testing all sizes"), drawn
-/// with `Snapshot`. The 3D canvas is a placeholder (RealityKit doesn't draw offscreen).
+/// The Workspace (forge docs/ui-design.md, "Testing all sizes"; `docs/snapshot-tests.md`): the
+/// plate at each class it arranges differently (compact height puts panels beside the canvas,
+/// medium hides the navigator), sliced, and empty. The 3D canvas is a placeholder (RealityKit
+/// doesn't draw offscreen). References are `Snapshots/workspace-*.png`.
 @Suite("Workspace snapshots", .serialized) @MainActor struct WorkspaceSnapshotTests {
-    struct Case: CustomTestStringConvertible, Sendable {
-        let name: String
-        let size: CGSize
-        let regular: Bool
-        var accessibilityText = false
-        var sliced = false
-        var empty = false
-        var testDescription: String { name }
-    }
-
-    nonisolated static let cases: [Case] = [
-        Case(name: "compact", size: CGSize(width: 393, height: 852), regular: false),
-        Case(name: "compact-height", size: CGSize(width: 852, height: 393), regular: false),
-        Case(name: "medium", size: CGSize(width: 744, height: 1133), regular: true),
-        Case(name: "expanded", size: CGSize(width: 1180, height: 820), regular: true),
-        Case(name: "large", size: CGSize(width: 1366, height: 1024), regular: true),
-        Case(name: "compact-ax-text", size: CGSize(width: 393, height: 852), regular: false, accessibilityText: true),
-        Case(name: "compact-sliced", size: CGSize(width: 393, height: 852), regular: false, sliced: true),
-        Case(name: "expanded-sliced", size: CGSize(width: 1180, height: 820), regular: true, sliced: true),
-    ]
-
-    /// The empty plate, phone and iPad: kept apart from `cases`, which other suites reuse.
-    nonisolated static let emptyCases: [Case] = [
-        Case(name: "compact-empty", size: CGSize(width: 393, height: 852), regular: false, empty: true),
-        Case(name: "expanded-empty", size: CGSize(width: 1180, height: 820), regular: true, empty: true),
-    ]
-
-    @Test(arguments: cases + emptyCases)
-    func workspace(_ c: Case) async throws {
+    private func snapshot(_ name: String, _ layout: Snapshot.Layout, sliced: Bool = false, empty: Bool = false) async throws {
         let model = WorkspaceModel.test()
         await model.loadProfiles()
-        if !c.empty {
+        if !empty {
             model.addTestCube()
             model.editor.add([ImportedObject(name: "Bracket", mesh: .box(size: [60, 20, 35]))])
         }
-        if c.sliced {
+        if sliced {
             model.startSlice()
             await model.waitForSlice()
         }
-        let view = WorkspaceView(model: model, drawsCanvas: false)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
-        try Snapshot.assert(image, named: c.name)
+        let image = try await Snapshot.render(WorkspaceView(model: model, drawsCanvas: false), in: layout)
+        try Snapshot.assert(image, named: "\(name)-\(layout.name)")
+    }
+
+    @Test(arguments: Snapshot.Layout.screen + [.compactHeight, .medium])
+    func plate(_ layout: Snapshot.Layout) async throws {
+        try await snapshot("workspace", layout)
+    }
+
+    @Test(arguments: [Snapshot.Layout.compact, .expanded])
+    func sliced(_ layout: Snapshot.Layout) async throws {
+        try await snapshot("workspace-sliced", layout, sliced: true)
+    }
+
+    @Test(arguments: [Snapshot.Layout.compact, .expanded])
+    func empty(_ layout: Snapshot.Layout) async throws {
+        try await snapshot("workspace-empty", layout, empty: true)
     }
 }

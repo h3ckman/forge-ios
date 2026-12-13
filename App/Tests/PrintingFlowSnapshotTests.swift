@@ -6,14 +6,14 @@ import ForgeUI
 import PrinterKit
 @testable import Forge
 
-/// The beta's printing flow at every layout class (forge D-25): Settings › Printers with
+/// The beta's printing flow (forge D-25; `docs/snapshot-tests.md`): Settings › Printers with
 /// several printers, Add a printer with printers found and with none found (zeroconf,
 /// forge-ios#27), and the preflight before a remote start, ready and blocked (forge D-17).
 /// Fake printers and a fake network only; nothing starts. References are
 /// `Snapshots/printing-*.png`.
 @Suite("Printing flow snapshots", .serialized) @MainActor
 struct PrintingFlowSnapshotTests {
-    typealias Case = PrinterSetupSnapshotTests.Case
+    typealias Case = Snapshot.Layout
 
     /// Nothing announces itself.
     private struct EmptyNetwork: PrinterDiscovery {
@@ -22,38 +22,35 @@ struct PrintingFlowSnapshotTests {
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        let view = view
-            .environment(\.workspaceLayout, c.layout)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        let image = try await Snapshot.render(view, in: c)
         try Snapshot.assert(image, named: "printing-\(name)-\(c.name)")
     }
 
-    @Test("Settings › Printers with two saved printers", arguments: PrinterSetupSnapshotTests.cases)
+    @Test("Settings › Printers with two saved printers", arguments: Snapshot.Layout.screen)
     func list(_ c: Case) async throws {
         let library = PrinterLibrary(records: [.previewEnder, .previewOcto], selectedID: PrinterRecord.previewEnder.id)
         try await snapshot(NavigationStack { PrinterListView(library: library, discovery: EmptyNetwork()) }, c, "list")
     }
 
-    @Test("Add a printer with printers on the network", arguments: PrinterSetupSnapshotTests.cases)
+    @Test("Add a printer with printers on the network", arguments: Snapshot.Layout.screen)
     func found(_ c: Case) async throws {
         let view = NavigationStack { AddPrinterView(library: PrinterLibrary(records: []), discovery: PreviewDiscovery()) {} }
         try await snapshot(view, c, "found")
     }
 
-    @Test("Add a printer when none is found: the zeroconf explanation and manual entry", arguments: PrinterSetupSnapshotTests.cases)
+    @Test("Add a printer when none is found: the zeroconf explanation and manual entry", arguments: Snapshot.Layout.screen)
     func noneFound(_ c: Case) async throws {
         let view = NavigationStack { AddPrinterView(library: PrinterLibrary(records: []), discovery: EmptyNetwork(), patience: .zero) {} }
         try await snapshot(view, c, "none-found")
     }
 
-    @Test("The preflight on a ready printer: only the person's checks left", arguments: PrinterSetupSnapshotTests.cases)
+    @Test("The preflight on a ready printer: only the person's checks left", arguments: Snapshot.Layout.screen)
     func preflightReady(_ c: Case) async throws {
         let store = try await connected(TestPrinter(snapshot: .idleCold))
         try await snapshot(preflight(store, requirements: PrintRequirements(nozzleDiameter: 0.4, material: "PLA", bedWidth: 200, bedDepth: 200)), c, "preflight-ready")
     }
 
-    @Test("The preflight on a busy printer with the wrong nozzle: blocked", arguments: PrinterSetupSnapshotTests.cases)
+    @Test("The preflight on a busy printer with the wrong nozzle: blocked", arguments: Snapshot.Layout.screen)
     func preflightBlocked(_ c: Case) async throws {
         let store = try await connected(TestPrinter(snapshot: .printingWarm))
         try await snapshot(preflight(store, requirements: PrintRequirements(nozzleDiameter: 0.6, material: "PETG", bedWidth: 200, bedDepth: 200)), c, "preflight-blocked")

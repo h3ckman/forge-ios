@@ -227,8 +227,8 @@ struct LibraryStorageTests {
 
     // MARK: Snapshots
 
-    @Test("The first-save note and Save to, at every layout class", arguments: PrinterSetupSnapshotTests.cases)
-    func snapshots(_ c: PrinterSetupSnapshotTests.Case) async throws {
+    @Test("The first-save note and Save to", arguments: Snapshot.Layout.screen)
+    func snapshots(_ layout: Snapshot.Layout) async throws {
         let f = try Fixture()
         let shelf = try f.project("Shelf/Bracket").deletingLastPathComponent()
         let store = f.store()
@@ -240,9 +240,7 @@ struct LibraryStorageTests {
             }
             .navigationTitle("Save")
         }
-        .environment(\.workspaceLayout, c.layout)
-        .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
-        try Snapshot.assert(image, named: "library-save-\(c.name)")
+        let image = try await Snapshot.render(view, in: layout)
+        try Snapshot.assert(image, named: "library-save-\(layout.name)")
     }
 }

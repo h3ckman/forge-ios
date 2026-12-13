@@ -63,11 +63,11 @@ import PrinterKit
 /// nothing leaves the device. References are `Snapshots/tab-bar-*.png`.
 @Suite("Tab bar snapshots", .serialized) @MainActor
 struct TabBarSnapshotTests {
-    typealias Case = PrinterSetupSnapshotTests.Case
+    typealias Case = Snapshot.Layout
     /// The iPhone classes only: the test host is an iPhone, whose regular-width bar is still a
     /// bottom bar, so the iPad's top bar and sidebar can't be drawn here (checked by hand on
     /// an iPad simulator).
-    nonisolated static let cases = PrinterSetupSnapshotTests.cases.filter { !$0.regular }
+    nonisolated static let cases: [Case] = [.compact, .compactAX]
 
     private func root(on tab: RootView.Section, _ c: Case) async throws -> some View {
         let library = PrinterLibrary(records: [DemoMode.printerRecord], selectedID: DemoMode.printerID)
@@ -77,12 +77,10 @@ struct TabBarSnapshotTests {
         AppRouter.shared.tab = tab
         return RootView(library: library, folders: [SidebarFolder(id: SidebarFolder.appFolderID, name: "Thingforge", isSaveLocation: true)], showsWelcome: false)
             .environment(store)
-            .environment(\.workspaceLayout, c.layout)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        let image = try await Snapshot.render(view, in: c)
         try Snapshot.assert(image, named: "tab-bar-\(name)-\(c.name)")
     }
 
@@ -101,7 +99,7 @@ struct TabBarSnapshotTests {
     func fiveTabs(_ c: Case) async throws {
         let view = try await root(on: .discover, c)
         var titles: [String] = []
-        _ = try await Snapshot.render(view, size: c.size, regular: false, then: { window in
+        _ = try await Snapshot.render(view, in: c, then: { window in
             let controller = try #require(Self.tabBarController(in: window.rootViewController))
             titles = controller.tabs.filter { !$0.isHidden }.map(\.title)
         })
