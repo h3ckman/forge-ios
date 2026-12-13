@@ -22,6 +22,14 @@ import PrinterKit
         #expect(store.doctor.levels["klippy.log"]?.count == store.doctor.logs.first { $0.name == "klippy.log" }?.lines.count)
     }
 
+    @Test("The preview printer comes only from the launch argument")
+    func previewLaunchArgument() {
+        #expect(DoctorPreviewLaunch.megabytes(in: ["Forge", "-doctor.previewKlippyMB", "80"]) == 80)
+        #expect(DoctorPreviewLaunch.megabytes(in: ["Forge"]) == 0)
+        #expect(DoctorPreviewLaunch.megabytes(in: ["Forge", "-doctor.previewKlippyMB"]) == 0)
+        #expect(DoctorPreviewLaunch.megabytes(in: ["Forge", "-doctor.previewKlippyMB", "lots"]) == 0)
+    }
+
     @Test("The job summary shows for the stopped job; the preflight warns before the next")
     func summaryAndPreflight() async throws {
         let store = await PrinterStore.doctorPreview()
