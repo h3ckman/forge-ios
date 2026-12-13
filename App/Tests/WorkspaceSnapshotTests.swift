@@ -16,6 +16,7 @@ import ModelViewer
         let regular: Bool
         var accessibilityText = false
         var sliced = false
+        var empty = false
         var testDescription: String { name }
     }
 
@@ -30,12 +31,20 @@ import ModelViewer
         Case(name: "expanded-sliced", size: CGSize(width: 1180, height: 820), regular: true, sliced: true),
     ]
 
-    @Test(arguments: cases)
+    /// The empty plate, phone and iPad: kept apart from `cases`, which other suites reuse.
+    nonisolated static let emptyCases: [Case] = [
+        Case(name: "compact-empty", size: CGSize(width: 393, height: 852), regular: false, empty: true),
+        Case(name: "expanded-empty", size: CGSize(width: 1180, height: 820), regular: true, empty: true),
+    ]
+
+    @Test(arguments: cases + emptyCases)
     func workspace(_ c: Case) async throws {
         let model = WorkspaceModel.test()
         await model.loadProfiles()
-        model.addTestCube()
-        model.editor.add([ImportedObject(name: "Bracket", mesh: .box(size: [60, 20, 35]))])
+        if !c.empty {
+            model.addTestCube()
+            model.editor.add([ImportedObject(name: "Bracket", mesh: .box(size: [60, 20, 35]))])
+        }
         if c.sliced {
             model.startSlice()
             await model.waitForSlice()

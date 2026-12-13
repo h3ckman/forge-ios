@@ -47,8 +47,9 @@ struct WorkspaceView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appGuides) private var guides
 
-    /// The inspector sheet's smallest detent on a phone: the Slice button and a line of status.
-    static let sheetHeight: CGFloat = 150
+    /// The inspector sheet's smallest detent on a phone: the Slice button, then the Print
+    /// settings header and its first row, so nothing is cut through.
+    static let sheetHeight: CGFloat = 232
 
     private var arrangement: WorkspaceArrangement { WorkspaceArrangement(size: size) }
 
@@ -240,6 +241,11 @@ struct WorkspaceView: View {
                 .buttonStyle(.borderedProminent)
             Button("Add a Test Cube") { model.addTestCube() }
         }
+        // On a panel, so the bed's lines don't run through the text.
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 360)
+        .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .padding(Tokens.Spacing.l)
         .padding(.bottom, arrangement == .sheet ? Self.sheetHeight : 0)
     }
 
@@ -280,14 +286,18 @@ struct WorkspaceView: View {
             ToolbarItem(placement: .topBarLeading) { closeButton }
         }
         ToolbarItem(placement: .principal) {
-            Picker("Mode", selection: $model.mode) {
-                Text("Prepare").tag(WorkspaceModel.Mode.prepare)
-                Text("Preview").tag(WorkspaceModel.Mode.preview)
+            // Until there's G-code there's nothing to preview, so the bar shows the plate's
+            // name rather than a switch with one usable side.
+            if model.hasGCode {
+                Picker("Mode", selection: $model.mode) {
+                    Text("Prepare").tag(WorkspaceModel.Mode.prepare)
+                    Text("Preview").tag(WorkspaceModel.Mode.preview)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+            } else {
+                Text(model.title).font(.headline).lineLimit(1)
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .disabled(!model.hasGCode)
-            .accessibilityHint(model.hasGCode ? "" : "Slice the plate to preview it.")
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Undo", systemImage: "arrow.uturn.backward") { model.editor.undo() }

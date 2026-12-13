@@ -32,6 +32,9 @@ public struct PlateCanvasControls: View {
         }
         .animation(.snappy, value: editor.isPickingFace)
         .animation(.snappy, value: editor.selection)
+        // A bar of fixed 44-point targets across the canvas: glyphs stop growing at large text
+        // sizes, and a long press shows the large content viewer instead (as a tab bar does).
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private var toolBar: some View {
@@ -43,6 +46,7 @@ public struct PlateCanvasControls: View {
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityShowsLargeContentViewer()
                     .foregroundStyle(editor.mode == mode ? Color.accentColor : .primary)
                     .accessibilityLabel(mode.label)
                     .accessibilityAddTraits(editor.mode == mode ? .isSelected : [])
@@ -53,6 +57,7 @@ public struct PlateCanvasControls: View {
                     Image(systemName: "square.on.square.squareshape.controlhandles").frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
+                .accessibilityShowsLargeContentViewer()
                 .accessibilityLabel(Text("Lay on face", bundle: .module))
                 .help(Text("Lay on face (F)", bundle: .module))
                 Button { editor.snapping.isEnabled.toggle() } label: {
@@ -60,6 +65,7 @@ public struct PlateCanvasControls: View {
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
+                .accessibilityShowsLargeContentViewer()
                 .foregroundStyle(editor.snapping.isEnabled ? Color.accentColor : .secondary)
                 .accessibilityLabel(Text("Snapping", bundle: .module))
                 .accessibilityValue(editor.snapping.isEnabled ? Text("On", bundle: .module) : Text("Off", bundle: .module))
@@ -87,6 +93,7 @@ public struct PlateCanvasControls: View {
                 Image(systemName: "xmark").frame(width: 32, height: 32)
             }
             .buttonStyle(.plain)
+            .accessibilityShowsLargeContentViewer()
             .accessibilityLabel(Text("Cancel", bundle: .module))
         }
         .padding(6)
@@ -102,7 +109,9 @@ public struct ResetViewButton: View {
             Image(systemName: "scope").frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
+        .accessibilityShowsLargeContentViewer()
         .glassEffect(.regular.interactive(), in: .circle)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityLabel(Text("Reset view", bundle: .module))
         .help(Text("Reset view (⌘0)", bundle: .module))
     }

@@ -12,6 +12,7 @@ struct SliceSection: View {
     private var nextStepsLead: Bool { model.hasGCode && !model.resultIsStale }
 
     var body: some View {
+        // The next step on its own, on the sheet's background rather than in a card.
         Section {
             switch model.slice {
             case .slicing(let progress, let stage):
@@ -24,34 +25,46 @@ struct SliceSection: View {
                     Button("Cancel", role: .cancel) { model.cancelSlice() }
                 }
             default:
-                if nextStepsLead { nextSteps } else { sliceButton }
+                Group {
+                    if nextStepsLead { nextSteps } else { sliceButton(blockerBelow: false) }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
-            if let result = model.result {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                    SliceSummary(.init(printTime: .seconds(result.duration), filamentGrams: result.filamentGrams,
-                                       filamentMeters: result.filamentMeters, layers: result.layers, slicer: result.slicer,
-                                       slicerVersion: result.slicerVersion, warnings: result.warnings))
-                    if model.resultIsStale {
-                        Label("The plate or its settings changed since this slice.", systemImage: "arrow.triangle.2.circlepath")
-                            .font(.footnote).foregroundStyle(.secondary)
+        } footer: {
+            if !nextStepsLead, !model.isSlicing, let blocker = model.sliceBlocker {
+                Text(blocker)
+            }
+        }
+        if model.result != nil || model.slice.failure != nil {
+            Section {
+                if let result = model.result {
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                        SliceSummary(.init(printTime: .seconds(result.duration), filamentGrams: result.filamentGrams,
+                                           filamentMeters: result.filamentMeters, layers: result.layers, slicer: result.slicer,
+                                           slicerVersion: result.slicerVersion, warnings: result.warnings))
+                        if model.resultIsStale {
+                            Label("The plate or its settings changed since this slice.", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    if model.hasGCode {
+                        if nextStepsLead { sliceButton(blockerBelow: true) } else { nextSteps }
+                        savedNote
+                        // Under the buttons it explains, so they stay where the slice put them.
+                        GuideTipView("workspace.firstSlice")
                     }
                 }
-                .accessibilityElement(children: .combine)
-                if model.hasGCode {
-                    if nextStepsLead { sliceButton } else { nextSteps }
-                    savedNote
-                    // Under the buttons it explains, so they stay where the slice put them.
-                    GuideTipView("workspace.firstSlice")
-                }
-            }
-            if case .failed(let message, let advice) = model.slice {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                    Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.critical)
-                    if let advice {
-                        Text(advice).font(.footnote).foregroundStyle(.secondary)
+                if let failure = model.slice.failure {
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                        Label(failure.message, systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.critical)
+                        if let advice = failure.advice {
+                            Text(advice).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         if model.result != nil, model.hasGCode {
@@ -59,8 +72,13 @@ struct SliceSection: View {
         }
     }
 
-    @ViewBuilder private var sliceButton: some View {
+    /// - Parameter blockerBelow: Whether the reason it can't slice goes under the button
+    ///   (in a card) rather than in the section's footer.
+    @ViewBuilder private func sliceButton(blockerBelow: Bool) -> some View {
+        // Title and icon as one centred pair: a form otherwise lays a label out as a row,
+        // hiding the icon but keeping its space.
         let label = Label(model.result == nil ? "Slice" : "Slice Again", systemImage: "square.stack.3d.up")
+            .labelStyle(.titleAndIcon)
             .frame(maxWidth: .infinity)
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             if nextStepsLead {
@@ -72,7 +90,7 @@ struct SliceSection: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(!model.canSlice)
             }
-            if let blocker = model.sliceBlocker {
+            if blockerBelow, let blocker = model.sliceBlocker {
                 Text(blocker).font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -289,5 +307,12 @@ struct CommonSettingsRows: View {
         return stride(from: 0.04, through: 1.2, by: 0.04)
             .map { ($0 * 100).rounded() / 100 }
             .filter { $0 >= d * 0.2 - 1e-9 && $0 <= d * 0.8 + 1e-9 }
+    }
+}
+
+private extension WorkspaceModel.SliceState {
+    /// The message and advice of a failed slice.
+    var failure: (message: String, advice: String?)? {
+        if case .failed(let message, let advice) = self { (message, advice) } else { nil }
     }
 }
