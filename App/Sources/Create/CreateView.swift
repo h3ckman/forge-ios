@@ -12,22 +12,22 @@ import SwiftUI
 enum CreatePage: String {
     case typing, camera
 
-    /// Where the last page shown is kept: Create opens to the typing page until the camera
-    /// has been used, then the way it was last left.
+    /// Where the last page shown is kept: Create opens on the camera, then the way it was last
+    /// left, so someone who only types stays on the typing page (forge D-45, forge-ios#175).
     static let defaultsKey = "create.page"
 
     static var lastShown: CreatePage {
-        UserDefaults.standard.string(forKey: defaultsKey).flatMap(CreatePage.init(rawValue:)) ?? .typing
+        UserDefaults.standard.string(forKey: defaultsKey).flatMap(CreatePage.init(rawValue:)) ?? .camera
     }
 }
 
 /// The Create tab (forge D-45 update, `docs/create.md`): two goals, Part and Scan, on two
-/// pages that share one capture. The typing page (`TypingPage`) comes first, with no camera
-/// and no camera permission; *Camera* switches to the camera page and *Type* back, keeping
-/// everything. The camera page keeps four rows at the bottom (the describe field, *PART ·
-/// SCAN*, the capture bar, the tab bar) and *Type*, full screen and *Save* at the top; the
-/// rest is in a panel titled with the description: an inspector column on wide windows, a
-/// sheet on narrow ones. Nothing here needs a printer or a projects folder (D-36).
+/// pages that share one capture. The camera page comes first; *Type* switches to the typing
+/// page (`TypingPage`, no camera) and *Camera* back, keeping everything. The camera page keeps
+/// four rows at the bottom (the describe field, Part · Scan, the capture bar with the
+/// goal's tools, the tab bar) and *Type*, full screen and *Save* at the top; the rest is in a
+/// panel titled with the description: an inspector column on wide windows, a sheet on
+/// narrow ones. Nothing here needs a printer or a projects folder (D-36).
 struct CreateView: View {
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.workspaceLayout) private var layout
@@ -454,7 +454,7 @@ struct CreateView: View {
     }
 
     /// Above the capture bar: Scan's photo count with *Make a Model*, the prompts while
-    /// typing, the describe field, and *PART · SCAN*.
+    /// typing, the describe field, and Part · Scan.
     @ViewBuilder private var bottomRows: some View {
         scanStatus
         if describing { promptChips }
@@ -584,30 +584,35 @@ struct CreateView: View {
 
     private var canMeasure: Bool { camera?.canMeasure == true && cameraIsLive }
 
-    /// Part: *Measure* · shutter · *Type a number*. Scan: *Photos* · shutter · *Walk around*.
-    /// While measuring, only the shutter (**+**).
+    /// Two tools each side of the shutter, as the camera page had before the two goals
+    /// (forge-ios#175). Part: *Import* · *Measure* · shutter · *Type a number* · *Questions*.
+    /// Scan: *Import* · *Measure* · shutter · *Photos* · *Walk around*. While measuring, only
+    /// the shutter (**+**). On a phone on its side the tools drop their names.
     private func captureBar(vertical: Bool) -> some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 0))
+        let layout = vertical ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6)) : AnyLayout(HStackLayout(spacing: 0))
         return layout {
             if isMeasuring {
                 if vertical { Spacer(minLength: 0) }
                 shutter(size: vertical ? 64 : 72)
                 if vertical { Spacer(minLength: 0) }
+            } else if vertical {
+                // On its side the bar reads top to bottom, the goal's tools above the shutter,
+                // each centred over it.
+                Spacer(minLength: 0)
+                GoalSwitcher(goal: $session.goal)
+                goalTools(named: false).frame(width: 64)
+                shutter(size: 64)
+                measureTool(named: false).frame(width: 64)
+                importTool(named: false).frame(width: 64)
+                Spacer(minLength: 0)
             } else {
-                // On its side the bar reads top to bottom: the second tool above the shutter.
-                if vertical { secondTool } else { firstTool.frame(maxWidth: .infinity) }
-                if vertical {
-                    HStack(spacing: 10) {
-                        GoalSwitcher(goal: $session.goal, vertical: true)
-                        shutter(size: 64)
-                    }
-                } else {
-                    shutter(size: 72)
-                }
-                if vertical { firstTool } else { secondTool.frame(maxWidth: .infinity) }
+                importTool(named: true).frame(maxWidth: .infinity)
+                measureTool(named: true).frame(maxWidth: .infinity)
+                shutter(size: 72).padding(.horizontal, 4)
+                goalTools(named: true)
             }
         }
-        .frame(maxWidth: vertical ? nil : 420)
+        .frame(maxWidth: vertical ? nil : 520)
     }
 
     private func shutter(size: CGFloat) -> some View {
@@ -622,46 +627,78 @@ struct CreateView: View {
         .opacity(cameraIsLive ? 1 : 0.35)
     }
 
-    @ViewBuilder private var firstTool: some View {
+    /// A model file, an empty plate or the test cube: Import opens Files, and holding it
+    /// offers the rest, as the typing page's ＋ does.
+    private func importTool(named: Bool) -> some View {
+        Menu {
+            Button("Import a File", systemImage: "square.and.arrow.down") { importFile() }
+            Button("New Plate", systemImage: "square.dashed") {
+                openWorkspace.empty(title: String(localized: "New plate"))
+            }
+            Button("Test Cube", systemImage: "cube") {
+                openWorkspace.empty(title: String(localized: "New plate"), testCube: true)
+            }
+        } label: {
+            SideButtonLabel(title: "Import", systemImage: "square.and.arrow.down", showsTitle: named)
+        } primaryAction: {
+            importFile()
+        }
+        .accessibilityLabel("Import a model")
+        .accessibilityHint("STL, 3MF or OBJ from Files. Hold for a new plate or the test cube.")
+    }
+
+    /// Measuring with LiDAR, for both goals: a part's sizes, or a scan's real size.
+    private func measureTool(named: Bool) -> some View {
+        Button { toggleMeasuring() } label: {
+            SideButtonLabel(title: "Measure", systemImage: "ruler", showsTitle: named)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(camera?.canMeasure == true ? "Place two points on the camera view" : "Type a measurement")
+    }
+
+    /// The goal's own two tools, after the shutter.
+    @ViewBuilder private func goalTools(named: Bool) -> some View {
+        let width: CGFloat? = named ? .infinity : nil
         switch session.goal {
         case .part:
-            Button { toggleMeasuring() } label: {
-                SideButtonLabel(title: "Measure", systemImage: "ruler")
+            Button { entry = .typed(nil) } label: {
+                SideButtonLabel(title: "Type a number", systemImage: "number", showsTitle: named)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(camera?.canMeasure == true ? "Place two points on the camera view" : "Type a measurement")
+            .accessibilityLabel("Type a number")
+            .frame(maxWidth: width)
+            Button { showsChat = true } label: {
+                SideButtonLabel(title: "Questions", systemImage: "bubble.left.and.text.bubble.right", showsTitle: named)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Answer a few questions")
+            .frame(maxWidth: width)
         case .scan:
             Menu {
                 Button("From Photos", systemImage: "photo.on.rectangle") { showsPhotoPicker = true }
                 Button("From Files", systemImage: "folder") { showsPhotoFiles = true }
             } label: {
-                SideButtonLabel(title: "Photos", systemImage: "photo.on.rectangle", thumbnail: session.photoURLs.last)
+                SideButtonLabel(title: "Photos", systemImage: "photo.on.rectangle", showsTitle: named,
+                                thumbnail: session.photoURLs.last)
             } primaryAction: {
                 showsPhotoPicker = true
             }
             .accessibilityLabel("Add photos")
             .accessibilityHint("From Photos. Hold for Files.")
-        }
-    }
-
-    @ViewBuilder private var secondTool: some View {
-        switch session.goal {
-        case .part:
-            Button { entry = .typed(nil) } label: {
-                SideButtonLabel(title: "Type a number", systemImage: "number")
-            }
-            .buttonStyle(.plain)
-        case .scan:
-            if LiveCamera.supportsObjectCapture {
-                Button { startObjectCapture() } label: {
-                    SideButtonLabel(title: "Walk around", systemImage: "rotate.3d")
+            .frame(maxWidth: width)
+            Group {
+                if LiveCamera.supportsObjectCapture {
+                    Button { startObjectCapture() } label: {
+                        SideButtonLabel(title: "Walk around", systemImage: "rotate.3d", showsTitle: named)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Walk around it with Object Capture")
+                    .disabled(session.record.objectCaptureImages != nil)
+                } else {
+                    Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Walk around it with Object Capture")
-                .disabled(session.record.objectCaptureImages != nil)
-            } else {
-                Color.clear.frame(width: 76, height: 44).accessibilityHidden(true)
             }
+            .frame(maxWidth: width)
         }
     }
 

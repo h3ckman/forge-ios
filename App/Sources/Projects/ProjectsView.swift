@@ -18,40 +18,38 @@ struct ProjectsView: View {
     @State private var scope = LibraryScope.all
     @State private var folderFilter: LibraryFolder.ID?
     @State private var query = ""
-    @State private var picking: Picking?
+    @State private var picker = LibraryPicker()
     @State private var addedFolder: URL?
     @State private var importError: String?
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.scenePhase) private var scenePhase
-
-    enum Picking { case folder, file }
 
     var body: some View {
         content
             .navigationTitle("Library")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarTitleMenu {
-                LibraryTitleMenu(store: store) { picking = .folder }
+                LibraryTitleMenu(store: store) { picker.show(.folder) }
             }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if showsLibrary {
                         LibrarySortMenu(sort: $sort, layout: $layout, groupsByProject: $groupsByProject)
                     }
-                    LibraryAddMenu(newPlate: newPlate, importFile: { picking = .file }, addFolder: { picking = .folder })
+                    LibraryAddMenu(newPlate: newPlate, importFile: { picker.show(.file) }, addFolder: { picker.show(.folder) })
                 }
             }
             .fileImporter(
-                isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
-                allowedContentTypes: picking == .folder ? [.folder] : Self.importTypes,
-                allowsMultipleSelection: picking == .file
+                isPresented: $picker.isPresented,
+                allowedContentTypes: picker.allowedContentTypes,
+                allowsMultipleSelection: picker.allowsMultipleSelection
             ) { result in
-                let mode = picking
-                picking = nil
-                guard case .success(let urls) = result, !urls.isEmpty else { return }
-                if mode == .folder { addedFolder = urls[0] } else { Task { await importFiles(urls) } }
+                switch picker.outcome(of: result) {
+                case .addFolder(let url): addedFolder = url
+                case .importFiles(let urls): Task { await importFiles(urls) }
+                case .nothing: break
+                }
             }
-            .fileDialogDefaultDirectory(store.saveLocation.url)
             .addFolderQuestion(folder: $addedFolder, store: store)
             .alert("Couldn't import the file", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
                 Button("OK") { importError = nil }
@@ -65,9 +63,7 @@ struct ProjectsView: View {
             .task(id: allProjects.map(\.id)) {
                 await details.load(allProjects, location: store.location(of:))
             }
-            .navigationDestination(item: Binding(get: { router.project.flatMap(project(at:)) }, set: { if $0 == nil { router.project = nil } })) {
-                ProjectDetailView(project: $0, store: store)
-            }
+            .navigationDestination(item: $router.project) { RequestedProjectPage(url: $0, store: store) }
             .navigationDestination(for: LibraryItem.self) { ProjectDetailView(item: $0, store: store) }
             .onReceive(NotificationCenter.default.publisher(for: SharedImports.didFile)) { _ in
                 Task { await store.refresh(force: true) }
@@ -82,17 +78,9 @@ struct ProjectsView: View {
             }
     }
 
-    static let importTypes: [UTType] = ["stl", "3mf", "obj", "step", "stp", "gcode", "bgcode", "gco"]
-        .compactMap { UTType(filenameExtension: $0) }
-
     private var allProjects: [Project] {
         guard case .loaded(let root) = store.state else { return [] }
         return root.allProjects
-    }
-
-    /// A project Spotlight or Shortcuts asked for, by its folder.
-    private func project(at url: URL) -> Project? {
-        allProjects.first { $0.url.standardizedFileURL.path(percentEncoded: false) == url.standardizedFileURL.path(percentEncoded: false) }
     }
 
     /// The cards are on screen (not the reading, failed or empty state).
@@ -134,8 +122,8 @@ struct ProjectsView: View {
         case .loaded(let library) where library.isEmpty && !store.isRefreshing:
             EmptyLibraryView(saveFolder: store.saveFolder,
                              findModel: { router.tab = .discover },
-                             importFile: { picking = .file },
-                             addFolder: { picking = .folder })
+                             importFile: { picker.show(.file) },
+                             addFolder: { picker.show(.folder) })
                 .safeAreaInset(edge: .top) { ContinueSection().padding(.horizontal, Tokens.Spacing.l) }
         case .loaded(let library):
             LibraryContentView(
@@ -161,20 +149,73 @@ struct ProjectsView: View {
         let staged = FileManager.default.temporaryDirectory.appendingPathComponent("Import-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: staged) }
         do {
-            try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: true)
-            for url in urls {
-                let scoped = url.startAccessingSecurityScopedResource()
-                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                try FileManager.default.copyItem(at: url, to: staged.appendingPathComponent(url.lastPathComponent))
-            }
-            let sources = urls.map { ImportedSource(file: $0.lastPathComponent) }
-            try JSONEncoder.forge.encode(ForgeProjectFile(name: name, sources: sources))
-                .write(to: staged.appendingPathComponent(ProjectLayout.forgeFileName))
+            // A file in iCloud downloads while it's copied: off the main thread.
+            try await Task.detached {
+                try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: true)
+                for url in urls {
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    try FileManager.default.copyItem(at: url, to: staged.appendingPathComponent(url.lastPathComponent))
+                }
+                let sources = urls.map { ImportedSource(file: $0.lastPathComponent) }
+                try JSONEncoder.forge.encode(ForgeProjectFile(name: name, sources: sources))
+                    .write(to: staged.appendingPathComponent(ProjectLayout.forgeFileName))
+            }.value
             let project = try await ProjectWriter.createProject(named: name, from: staged, in: store.saveLocation)
             await store.refresh(force: true)
             router.project = project
         } catch {
             importError = error.localizedDescription
+        }
+    }
+}
+
+/// Library's one file picker, for a folder to add or files to import. What it picks is kept
+/// apart from whether it shows: SwiftUI sets `isPresented` to false before it calls the
+/// completion, so the completion can't tell the two kinds apart by that (forge-ios#176).
+struct LibraryPicker {
+    enum Kind { case folder, file }
+    enum Outcome: Equatable {
+        case addFolder(URL)
+        case importFiles([URL])
+        case nothing
+    }
+
+    static let importTypes: [UTType] = ["stl", "3mf", "obj", "step", "stp", "gcode", "bgcode", "gco"]
+        .compactMap { UTType(filenameExtension: $0) }
+
+    private(set) var kind = Kind.file
+    var isPresented = false
+
+    mutating func show(_ kind: Kind) {
+        self.kind = kind
+        isPresented = true
+    }
+
+    var allowedContentTypes: [UTType] { kind == .folder ? [.folder] : Self.importTypes }
+    var allowsMultipleSelection: Bool { kind == .file }
+
+    /// What to do with what was picked.
+    func outcome(of result: Result<[URL], any Error>) -> Outcome {
+        guard case .success(let urls) = result, let first = urls.first else { return .nothing }
+        return kind == .folder ? .addFolder(first) : .importFiles(urls)
+    }
+}
+
+/// A project another screen asked for (Spotlight, Search, an import), by its folder: its page
+/// once Library has read it.
+private struct RequestedProjectPage: View {
+    let url: URL
+    let store: ProjectsStore
+
+    var body: some View {
+        if let project = store.project(at: url) {
+            ProjectDetailView(project: project, store: store)
+        } else if store.isRefreshing || store.state == .loading {
+            ProgressView()
+        } else {
+            ContentUnavailableView("This project isn't in Library", systemImage: "questionmark.folder",
+                                   description: Text("It may have been moved or deleted."))
         }
     }
 }

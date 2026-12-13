@@ -58,7 +58,9 @@ final class ProjectsStore {
         self.list = list
         self.defaults = defaults
         showsSamples = samples
-        reloadFolders()
+        // Resolved here, once, so `saveLocation` is right from the start; every later read
+        // resolves them again off the main thread.
+        folders = samples ? [Self.samplesFolder] : list.folders()
         saveObserver = NotificationCenter.default.addObserver(forName: ProjectWriter.didCreateProject, object: nil, queue: .main) { [weak self] note in
             let root = note.userInfo?[ProjectWriter.locationKey] as? URL
             MainActor.assumeIsolated { self?.didSave(into: root) }
@@ -78,23 +80,31 @@ final class ProjectsStore {
     /// Adds a folder picked in the folder picker and starts reading it; `saveHere` also makes
     /// it the save location. A folder already in the list is only marked (if `saveHere`).
     func addFolder(_ url: URL, saveHere: Bool) async {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let name = await Task.detached { FolderAccess.displayName(of: .chosenFolder(url)) }.value
-        do {
-            try list.add(url, name: name, saveHere: saveHere)
-        } catch {
-            notice = String(localized: "Couldn't remember “\(name)”: \(error.localizedDescription)")
+        let list = list
+        // Naming the folder and making its bookmark ask the file system, which for a folder in
+        // iCloud can wait on the network: never on the main thread.
+        let (name, failure) = await Task.detached { () -> (String, String?) in
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let name = FolderAccess.displayName(of: .chosenFolder(url))
+            do {
+                try list.add(url, name: name, saveHere: saveHere)
+                return (name, nil)
+            } catch {
+                return (name, error.localizedDescription)
+            }
+        }.value
+        if let failure {
+            notice = String(localized: "Couldn't remember “\(name)”: \(failure)")
             return
         }
-        reloadFolders()
         await refresh(force: true)
     }
 
     /// Makes `id` the folder new projects save to. Existing projects stay where they are (D-12).
     func setSaveLocation(_ id: LibraryFolder.ID) {
         try? list.setSaveLocation(id)
-        reloadFolders()
+        relabelSaveLocation()
         if let library = libraries[id] { SharedImports.publish(library, root: saveLocation.url) }
     }
 
@@ -102,7 +112,8 @@ final class ProjectsStore {
     /// If it was the save location, the app's own folder takes over.
     func removeFolder(_ id: LibraryFolder.ID) {
         guard (try? list.remove(id)) != nil else { return }
-        reloadFolders()
+        folders.removeAll { $0.id == id }
+        relabelSaveLocation()
         libraries[id] = nil
         partial[id] = nil
         failures[id] = nil
@@ -120,6 +131,13 @@ final class ProjectsStore {
 
     func folder(of project: Project) -> LibraryFolder? { folder(of: project.url) }
 
+    /// The project in the folder at `url`, once Library has read it.
+    func project(at url: URL) -> Project? {
+        guard case .loaded(let root) = state else { return nil }
+        let path = LibraryFolder.path(of: url)
+        return root.allProjects.first { LibraryFolder.path(of: $0.url) == path }
+    }
+
     /// How to reach a file or project: through its folder's security scope.
     func location(of url: URL) -> ProjectLocation {
         folder(of: url)?.location ?? saveLocation
@@ -135,13 +153,26 @@ final class ProjectsStore {
     func showSamples(_ on: Bool) {
         guard on != showsSamples else { return }
         showsSamples = on
-        reloadFolders()
+        folders = on ? [Self.samplesFolder] : list.folders()
         resetContents()
         Task { await refresh(force: true) }
     }
 
-    private func reloadFolders() {
-        let new = showsSamples ? [Self.samplesFolder] : list.folders()
+    /// Resolves the folders' bookmarks and checks each one, off the main thread (a bookmark to
+    /// a folder in iCloud can take a while to resolve).
+    private func resolveFolders() async {
+        let list = list
+        let new = showsSamples ? [Self.samplesFolder] : await Task.detached { list.folders() }.value
+        if new != folders { folders = new }
+    }
+
+    /// Moves the save-location mark to the folder the list names now, without asking the
+    /// file system: the app's own folder when that one can't be reached.
+    private func relabelSaveLocation() {
+        guard !showsSamples else { return }
+        let stored = list.storedSaveID
+        let saveID = folders.contains { $0.id == stored && $0.isReachable } ? stored : LibraryFolder.appFolderID
+        let new = folders.map { $0.with(name: $0.name, isSaveLocation: $0.id == saveID) }
         if new != folders { folders = new }
     }
 
@@ -185,11 +216,13 @@ final class ProjectsStore {
             return
         }
         reading?.cancel()
-        reloadFolders()
         generation += 1
         let generation = generation
-        let folders = folders
-        let task = Task { await read(folders, generation: generation) }
+        let task = Task {
+            await resolveFolders()
+            guard isCurrent(generation) else { return }
+            await read(folders, generation: generation)
+        }
         reading = task
         await task.value
         if self.generation == generation { reading = nil }
@@ -301,12 +334,21 @@ final class ProjectsStore {
         guard !showsSamples else { return }
         let added = folders.filter { !$0.isAppFolder }
         guard !added.isEmpty else { return }
+        let list = list
         Task {
-            for folder in added {
-                let name = await Task.detached { FolderAccess.displayName(of: folder.location) }.value
-                if name != folder.name { list.rename(folder.id, to: name) }
-            }
-            reloadFolders()
+            let names = await Task.detached { () -> [LibraryFolder.ID: String] in
+                var names: [LibraryFolder.ID: String] = [:]
+                for folder in added {
+                    let name = FolderAccess.displayName(of: folder.location)
+                    if name != folder.name {
+                        list.rename(folder.id, to: name)
+                        names[folder.id] = name
+                    }
+                }
+                return names
+            }.value
+            guard !names.isEmpty else { return }
+            self.folders = self.folders.map { $0.with(name: names[$0.id] ?? $0.name, isSaveLocation: $0.isSaveLocation) }
         }
     }
 
@@ -406,7 +448,15 @@ extension LibraryFolder {
         #endif
     }
 
+    /// The path to compare folders by. String work only, never the file system: Library asks
+    /// it for every card it draws. `/private/var/…` and `/var/…` are the same folder.
     nonisolated static func path(of url: URL) -> String {
-        url.standardizedFileURL.resolvingSymlinksInPath().path
+        let path = url.standardizedFileURL.path
+        return path.hasPrefix("/private/") ? String(path.dropFirst("/private".count)) : path
+    }
+
+    /// The same folder with another name or save-location mark.
+    func with(name: String, isSaveLocation: Bool) -> LibraryFolder {
+        LibraryFolder(id: id, url: url, name: name, isAppFolder: isAppFolder, isSaveLocation: isSaveLocation, isReachable: isReachable)
     }
 }
