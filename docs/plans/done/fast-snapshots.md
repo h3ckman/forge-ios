@@ -16,7 +16,7 @@
 | 3 | **Parallel again.** Measured with `-parallel-testing-enabled YES -parallel-testing-worker-count 3`: xcodebuild booted one clone and ran Swift Testing's suites concurrently in it, not spread across clones. That took 114 s against about 84 s serially, and five suites that share app state (`ProjectsStore.shared`, UserDefaults, the log store) failed. A snapshot is main-actor work, so in-process concurrency can only overlap the three-frame waits, about 50 ms of 400. | [#201](https://github.com/h3ckman/forge-ios/pull/201) | not taken: serial stays faster |
 | 4 | **Report.** Suite time and image count before and after, in [`snapshot-tests.md`](../../snapshot-tests.md) (What it costs) and forge's log. | [#201](https://github.com/h3ckman/forge-ios/pull/201) | done |
 
-**Not taken:** Point-Free's `swift-snapshot-testing` (MIT, which D-23 allows in tests). Its SwiftUI strategies draw a view controller, so for sheets, inspectors and tab bars we'd still host in a key window ourselves. Tried afterwards in [#202](https://github.com/h3ckman/forge-ios/issues/202): [`snapshot-tests.md`](../../snapshot-tests.md), "Why not swift-snapshot-testing".
+**Not taken:** Point-Free's `swift-snapshot-testing` (MIT, which D-23 allows in tests). Its SwiftUI strategies draw a view controller, so for sheets, inspectors and tab bars we'd still host in a key window ourselves. Tried afterwards in [#202](https://github.com/h3ckman/forge-ios/issues/202): [`snapshot-tests.md`](../../snapshot-tests.md), "swift-snapshot-testing, as tried".
 
 ## How we'll know it's done
 - `xcodebuild test … -testPlan Forge` on the iPhone 18 Pro Max simulator finishes well under 5 minutes, build included, with every snapshot passing, three runs in a row.
