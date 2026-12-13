@@ -3,37 +3,62 @@
     {
       "id" : "41664FCC-5E17-47DA-AA54-68C99DEFDD33",
       "name" : "Configuration 1",
-      "options" : {
-
-      }
+      "options" : {}
     }
   ],
-  "defaultOptions" : {
-
-  },
+  "defaultOptions" : {},
   "testTargets" : [
     {
       "parallelizable" : false,
-      "skippedTests" : [
-        "CreateSnapshotTests",
-        "DiscoverSnapshotTests",
-        "EmptyStateSnapshotTests",
-        "HelpPageSnapshotTests",
-        "KeptPlateSnapshotTests",
-        "LibrarySnapshotTests",
-        "LibraryStorageTests\/snapshots(_:)",
-        "PrinterDoctorAppTests\/dashboard(_:)",
-        "PrinterDoctorAppTests\/logViewer(_:)",
-        "PrinterSetupSnapshotTests",
-        "PrintingFlowSnapshotTests",
-        "ProblemReportsSnapshotTests",
-        "ScanModelSnapshotTests",
-        "SearchSnapshotTests",
-        "SpotlightSnapshotTests",
-        "TabBarSnapshotTests",
-        "WelcomeSnapshotTests",
-        "WorkspaceSnapshotTests"
-      ],
+      "skippedTests" : {
+        "suites" : [
+          {
+            "name" : "CreateSnapshotTests"
+          },
+          {
+            "name" : "DiscoverSnapshotTests"
+          },
+          {
+            "name" : "EmptyStateSnapshotTests"
+          },
+          {
+            "name" : "HelpPageSnapshotTests"
+          },
+          {
+            "name" : "KeptPlateSnapshotTests"
+          },
+          {
+            "name" : "LibrarySnapshotTests"
+          },
+          {
+            "name" : "PrinterSetupSnapshotTests"
+          },
+          {
+            "name" : "PrintingFlowSnapshotTests"
+          },
+          {
+            "name" : "ProblemReportsSnapshotTests"
+          },
+          {
+            "name" : "ScanModelSnapshotTests"
+          },
+          {
+            "name" : "SearchSnapshotTests"
+          },
+          {
+            "name" : "SpotlightSnapshotTests"
+          },
+          {
+            "name" : "TabBarSnapshotTests"
+          },
+          {
+            "name" : "WelcomeSnapshotTests"
+          },
+          {
+            "name" : "WorkspaceSnapshotTests"
+          }
+        ]
+      },
       "target" : {
         "containerPath" : "container:Forge.xcodeproj",
         "identifier" : "E67681C8A3FB60D1A136A1E4",
