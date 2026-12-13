@@ -71,8 +71,9 @@ jobs:
           if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
           xcodebuild -version
 
-      - name: Cache Swift packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Swift packages
+        id: spm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Library/Caches/org.swift.swiftpm
@@ -88,6 +89,16 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      # Saved even when a test fails: the packages resolved all the same.
+      - name: Save Swift packages
+        if: always() && steps.spm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ${{ runner.temp }}/dd/SourcePackages
+          key: ${{ steps.spm.outputs.cache-primary-key }}
 
       # A snapshot that no longer matches leaves <name>.failed.png beside its reference; keep
       # them so the new pictures can be checked and, when the change is intended, committed.
