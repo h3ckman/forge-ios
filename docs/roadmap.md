@@ -28,7 +28,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] App guides, the first paths: the overlay, the first-launch welcome, the tour, first tips in Printer, Create, the Workspace and the printer doctor; content from forge with a CI check ([#45](https://github.com/h3ckman/forge-ios/issues/45))
 - [ ] The printer setup walkthrough (D-48), help pages in Spotlight and Search, Forge's own model in the welcome (#42)
 - [x] Discover v1: the home over CatalogKit (Featured NASA models, Simple shapes, Recent projects, Saved, categories, model pages with fit), Add to Projects with source, author and licence kept, Search across catalogue sources and projects (D-33, [#106](https://github.com/h3ckman/forge-ios/issues/106), [#107](https://github.com/h3ckman/forge-ios/issues/107), [#108](https://github.com/h3ckman/forge-ios/issues/108), [`discover.md`](discover.md)); next: on-device estimates, Print from the model page, sites through their APIs (forge D-59)
-- [ ] The current-print accessory above the tab bar
+- [x] The current-print bar above the tab bar ([#137](https://github.com/h3ckman/forge-ios/issues/137), [`app-structure.md`](app-structure.md))
 
 ## After the beta bar
 - [ ] Tabs and navigation reworked: Library, scoped Search, Create's typing path and full-screen camera, the describe field fix (draft plan [`plans/navigation-rework.md`](plans/navigation-rework.md), [#119](https://github.com/h3ckman/forge-ios/issues/119))
