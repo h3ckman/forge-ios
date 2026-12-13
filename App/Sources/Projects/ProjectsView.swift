@@ -197,6 +197,8 @@ struct LibraryContentView: View {
         let items = contents.items
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+                ContinueSection()
+
                 Picker("Show", selection: $scope) {
                     ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
                 }
