@@ -7,15 +7,12 @@ import ForgeUI
 /// guides README so every app implements the same ones.
 @MainActor
 enum ForgeGuides {
-    /// The welcome walkthrough, shown at first launch and from Settings › Help.
+    /// The one-screen welcome, shown at first launch and from Settings › Help.
     static let welcomeID = "welcome"
     /// Set once the welcome has been closed, however it was closed; the tour's tips wait for it.
     static let welcomeSeen = "welcome.seen"
 
     enum Action {
-        static let useForgeModel = "ai.useForgeModel"
-        static let useDeviceModel = "ai.useDeviceModel"
-        static let aiOff = "ai.off"
         static let exportOnly = "printer.exportOnly"
         /// Settings › Discover › Sources, over the current screen (the sign-in card).
         static let openSources = "discover.openSources"
@@ -24,32 +21,15 @@ enum ForgeGuides {
     /// Sites are offered and none is signed in: the sign-in card may show.
     static let needsSignIn = "discover.needsSignIn"
 
-    enum Screen {
-        static let addPrinter = "printer.add"
-    }
-
     /// Every action and screen the app knows, for the content check.
-    static let actions: Set<String> = [Action.useForgeModel, Action.useDeviceModel, Action.aiOff, Action.exportOnly,
-                                       Action.openSources, AppGuides.showTipsAction, AppGuides.hideTipsAction]
-    static let screens: Set<String> = [Screen.addPrinter]
+    static let actions: Set<String> = [Action.exportOnly, Action.openSources, AppGuides.showTipsAction, AppGuides.hideTipsAction]
+    static let screens: Set<String> = []
 
-    /// Connects guides to the app's services.
-    static func install(on guides: AppGuides, ai: AIServices, printers: PrinterLibrary = .shared) {
+    /// Connects guides to the app's services. AI, the printer and tips are asked where
+    /// they're first needed, not in the welcome (forge D-49, 2026-12-13).
+    static func install(on guides: AppGuides, printers: PrinterLibrary = .shared) {
         guides.performAction = { name in
             switch name {
-            case Action.useForgeModel:
-                // Automatic prefers Forge's model and uses the device's while it downloads (D-51).
-                guard ai.forgeModelFits else { return false }
-                ai.choice = .automatic
-                switch ai.localStore.state {
-                case .notDownloaded, .failed: ai.localStore.download()
-                default: break
-                }
-            case Action.useDeviceModel:
-                guard ai.onDevice?.isAvailable == true else { return false }
-                ai.choice = .appleOnDevice
-            case Action.aiOff:
-                ai.choice = .off
             case Action.exportOnly:
                 printers.select(nil)
             case Action.openSources:
@@ -59,41 +39,13 @@ enum ForgeGuides {
             }
             return true
         }
-        guides.destination = { name, done in
-            switch name {
-            case Screen.addPrinter:
-                AnyView(AddPrinterView(library: printers, showsCancel: false) { done(printers.selected != nil) })
-            default:
-                nil
-            }
-        }
     }
 
-    /// Facts that mirror the app's settings, so rules and the welcome's choices show the
-    /// current state wherever it was changed.
-    static func update(_ guides: AppGuides, ai: AIServices?, printers: PrinterLibrary = .shared) {
-        let printerConfigured = printers.selected != nil
-        guides.set("printer.configured", to: printerConfigured)
-        guides.set("setup.printer", to: .string(printerConfigured ? "find" : "exportOnly"))
-        guides.set("setup.tips", to: .string(guides.showsTips ? "on" : "off"))
+    /// Facts that mirror the app's settings, so rules see the current state wherever it was
+    /// changed.
+    static func update(_ guides: AppGuides, printers: PrinterLibrary = .shared) {
+        guides.set("printer.configured", to: printers.selected != nil)
         updateSites(guides)
-        if let ai {
-            let deviceModel = ai.onDevice?.isAvailable == true
-            let forgeModel = ai.forgeModelFits
-            guides.set("ai.deviceModel.available", to: deviceModel)
-            guides.set("ai.forgeModel.offered", to: forgeModel)
-            guides.set("ai.forgeModel.downloadSize", to: .string(ai.localStore.state == .ready
-                ? String(localized: "Downloaded")
-                : ai.localStore.allowsCellular
-                    ? String(localized: "One \(ai.forgeModelDownloadSize) download")
-                    : String(localized: "One \(ai.forgeModelDownloadSize) download, over Wi-Fi")))
-            switch ai.choice {
-            case .automatic where forgeModel, .forgeOnDevice: guides.set("setup.ai", to: .string("forgeModel"))
-            case .automatic where deviceModel, .appleOnDevice where deviceModel: guides.set("setup.ai", to: .string("device"))
-            case .off: guides.set("setup.ai", to: .string("none"))
-            default: break
-            }
-        }
     }
 }
 
@@ -105,10 +57,16 @@ extension ForgeGuides {
 }
 
 extension View {
-    /// The first-launch welcome (forge D-49): opens once, until it's been closed. Closing it
-    /// any way, "Just start" included, counts.
+    /// The first-launch welcome (forge D-49): opens once, until it's been closed.
     func welcomeOnFirstLaunch(_ guides: AppGuides?, enabled: Bool = true) -> some View {
         modifier(WelcomeOnFirstLaunch(guides: guides, enabled: enabled))
+    }
+
+    /// The welcome as the window's width wants it (forge D-25): a full-screen sheet at
+    /// compact width, a form sheet at regular width. Only its button closes it.
+    func welcomeSheet(isPresented: Binding<Bool>, guides: AppGuides?, isRevisit: Bool = false,
+                      onDismiss: (() -> Void)? = nil) -> some View {
+        modifier(WelcomeSheet(isPresented: isPresented, guides: guides, isRevisit: isRevisit, onDismiss: onDismiss))
     }
 }
 
@@ -119,15 +77,58 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(isPresented: $showing, onDismiss: { guides?.set(ForgeGuides.welcomeSeen, to: true) }) {
-                if let welcome = guides?.walkthrough(ForgeGuides.welcomeID) {
-                    WalkthroughSheet(welcome, detents: [.large])
-                }
-            }
+            .welcomeSheet(isPresented: $showing, guides: guides) { guides?.set(ForgeGuides.welcomeSeen, to: true) }
             .task {
                 guard enabled, let guides, guides.walkthrough(ForgeGuides.welcomeID) != nil,
                       guides.fact(ForgeGuides.welcomeSeen) != .bool(true) else { return }
                 showing = true
             }
+    }
+}
+
+private struct WelcomeSheet: ViewModifier {
+    @Binding var isPresented: Bool
+    let guides: AppGuides?
+    let isRevisit: Bool
+    let onDismiss: (() -> Void)?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private var compact: Binding<Bool> {
+        Binding(get: { isPresented && sizeClass != .regular }, set: { if !$0 { isPresented = false } })
+    }
+
+    private var regular: Binding<Bool> {
+        Binding(get: { isPresented && sizeClass == .regular }, set: { if !$0 { isPresented = false } })
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: compact, onDismiss: dismissed) { welcome }
+            .sheet(isPresented: regular, onDismiss: dismissed) {
+                welcome
+                    .presentationSizing(.form)
+                    .interactiveDismissDisabled()
+            }
+    }
+
+    @ViewBuilder private var welcome: some View {
+        if let entry = guides?.walkthrough(ForgeGuides.welcomeID) {
+            WelcomeView(entry: entry, isRevisit: isRevisit)
+        }
+    }
+
+    /// A size-class change swaps one presentation for the other; only a real close counts.
+    private func dismissed() {
+        if !isPresented { onDismiss?() }
+    }
+}
+
+/// The welcome's content: the walkthrough sheet with the app's icon as its mark.
+struct WelcomeView: View {
+    let entry: GuideEntry
+    var isRevisit = false
+
+    var body: some View {
+        WalkthroughSheet(entry, detents: [.large], mark: Image("AppMark"), isRevisit: isRevisit)
     }
 }

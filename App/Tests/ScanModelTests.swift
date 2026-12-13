@@ -117,15 +117,16 @@ import Testing
     }
 }
 
-/// Make a model at every layout class (forge D-25); references in `Snapshots/scan-*.png`.
+/// Make a model (forge D-25): at every class, since it branches at each (side by side from
+/// expanded and in compact height, a wider column at large, a taller viewer at medium).
+/// References in `Snapshots/scan-*.png`.
 @Suite("Make a model snapshots", .serialized) @MainActor struct ScanModelSnapshotTests {
-    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
-    func ready(_ c: WorkspaceSnapshotTests.Case) async throws {
+    @Test(arguments: Snapshot.Layout.every)
+    func ready(_ c: Snapshot.Layout) async throws {
         let session = ScanModelSession.sample()
         await session.settled()
         let view = ScanModelView(session: session, onUse: { _ in }, onClose: {})
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "scan-\(c.name)")
+        let image = try await Snapshot.render(view, in: c)
+        try Snapshot.assert(image, named: "scan-\(c.name)")
     }
 }

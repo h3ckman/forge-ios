@@ -118,18 +118,16 @@ struct ProblemReportsTests {
     }
 }
 
-/// Problem reports at every layout class (forge D-25): the list, the empty list and a crash's
+/// Problem reports (forge D-25; `docs/snapshot-tests.md`): the list, the empty list and a crash's
 /// detail. References are `Snapshots/problem-reports-*.png`.
 @Suite("Problem reports snapshots", .serialized) @MainActor
 struct ProblemReportsSnapshotTests {
-    private func snapshot(_ view: some View, _ c: PrinterSetupSnapshotTests.Case, _ name: String) async throws {
+    private func snapshot(_ view: some View, _ c: Snapshot.Layout, _ name: String) async throws {
         let view = view
-            .environment(\.workspaceLayout, c.layout)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
             .environment(\.timeZone, TimeZone(identifier: "UTC")!)
             .environment(\.locale, Locale(identifier: "en_US"))
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "problem-reports-\(name)-\(c.name)")
+        let image = try await Snapshot.render(view, in: c)
+        try Snapshot.assert(image, named: "problem-reports-\(name)-\(c.name)")
     }
 
     private func sampleModel() async -> ProblemReports {
@@ -148,21 +146,21 @@ struct ProblemReportsSnapshotTests {
      "signpostMetrics":[{"signpostName":"slice.run","signpostCategory":"slicing","totalSignpostCount":6,"signpostIntervalData":{"histogrammedSignpostDurations":{"histogramValue":{"0":{"bucketCount":6,"bucketStart":"4,000 ms","bucketEnd":"5,000 ms"}}}}}]}
     """#
 
-    @Test("The list", arguments: PrinterSetupSnapshotTests.cases)
-    func list(_ c: PrinterSetupSnapshotTests.Case) async throws {
+    @Test("The list", arguments: Snapshot.Layout.screen)
+    func list(_ c: Snapshot.Layout) async throws {
         let model = await sampleModel()
         try await snapshot(NavigationStack { ProblemReportsView(model: model) }, c, "list")
     }
 
-    @Test("No reports", arguments: PrinterSetupSnapshotTests.cases)
-    func empty(_ c: PrinterSetupSnapshotTests.Case) async throws {
+    @Test("No reports", arguments: Snapshot.Layout.screen)
+    func empty(_ c: Snapshot.Layout) async throws {
         let model = freshModel()
         await model.reload()
         try await snapshot(NavigationStack { ProblemReportsView(model: model) }, c, "empty")
     }
 
-    @Test("A crash's detail", arguments: PrinterSetupSnapshotTests.cases)
-    func detail(_ c: PrinterSetupSnapshotTests.Case) async throws {
+    @Test("A crash's detail", arguments: Snapshot.Layout.screen)
+    func detail(_ c: Snapshot.Layout) async throws {
         let model = await sampleModel()
         let crash = try #require(model.reports.first { $0.diagnostic.kind == .crash })
         try await snapshot(NavigationStack { ProblemReportDetailView(model: model, reports: [crash]) }, c, "detail")

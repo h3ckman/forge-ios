@@ -152,22 +152,21 @@ import Testing
     }
 }
 
-/// The review at every layout class and a large text size (forge D-25), on fake data;
-/// references in `Snapshots/review-*.png`.
+/// The review on fake data, at every screen's sizes plus compact height, where the panel moves
+/// beside the picture (`docs/snapshot-tests.md`); references in `Snapshots/review-*.png`.
 @Suite("Scan review snapshots", .serialized) @MainActor struct ScanReviewSnapshotTests {
-    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
-    func photoScan(_ c: WorkspaceSnapshotTests.Case) async throws {
+    static let layouts = Snapshot.Layout.screen + [.compactHeight]
+
+    @Test(arguments: layouts)
+    func photoScan(_ c: Snapshot.Layout) async throws {
         let view = ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "review-photos-\(c.name)")
+        let image = try await Snapshot.render(view, in: c)
+        try Snapshot.assert(image, named: "review-photos-\(c.name)")
     }
 
-    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
-    func walkAround(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let view = WalkAroundReviewSample(review: .sampleWalkAround)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "review-walkaround-\(c.name)")
+    @Test(arguments: layouts)
+    func walkAround(_ c: Snapshot.Layout) async throws {
+        let image = try await Snapshot.render(WalkAroundReviewSample(review: .sampleWalkAround), in: c)
+        try Snapshot.assert(image, named: "review-walkaround-\(c.name)")
     }
 }

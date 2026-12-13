@@ -63,11 +63,11 @@ import PrinterKit
 /// nothing leaves the device. References are `Snapshots/tab-bar-*.png`.
 @Suite("Tab bar snapshots", .serialized) @MainActor
 struct TabBarSnapshotTests {
-    typealias Case = PrinterSetupSnapshotTests.Case
+    typealias Case = Snapshot.Layout
     /// The iPhone classes only: the test host is an iPhone, whose regular-width bar is still a
     /// bottom bar, so the iPad's top bar and sidebar can't be drawn here (checked by hand on
     /// an iPad simulator).
-    nonisolated static let cases = PrinterSetupSnapshotTests.cases.filter { !$0.regular }
+    nonisolated static let cases: [Case] = [.compact, .compactAX]
 
     private func root(on tab: RootView.Section, _ c: Case) async throws -> some View {
         let library = PrinterLibrary(records: [DemoMode.printerRecord], selectedID: DemoMode.printerID)
@@ -77,13 +77,11 @@ struct TabBarSnapshotTests {
         AppRouter.shared.tab = tab
         return RootView(library: library, folders: [SidebarFolder(id: SidebarFolder.appFolderID, name: "Thingforge", isSaveLocation: true)], showsWelcome: false)
             .environment(store)
-            .environment(\.workspaceLayout, c.layout)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "tab-bar-\(name)-\(c.name)")
+        let image = try await Snapshot.render(view, in: c)
+        try Snapshot.assert(image, named: "tab-bar-\(name)-\(c.name)")
     }
 
     @Test("The tab bar on Printer", arguments: Self.cases)
@@ -101,10 +99,10 @@ struct TabBarSnapshotTests {
     func fiveTabs(_ c: Case) async throws {
         let view = try await root(on: .discover, c)
         var titles: [String] = []
-        _ = try await Self.render(view, size: c.size, regular: false) { window in
+        _ = try await Snapshot.render(view, in: c, then: { window in
             let controller = try #require(Self.tabBarController(in: window.rootViewController))
             titles = controller.tabs.filter { !$0.isHidden }.map(\.title)
-        }
+        })
         #expect(titles == ["Discover", "Create", "Library", "Printer", "Search"])
     }
 
@@ -115,25 +113,5 @@ struct TabBarSnapshotTests {
             if let found = tabBarController(in: child) { return found }
         }
         return nil
-    }
-
-    /// `WorkspaceSnapshotTests.render` with a step between settling and drawing.
-    private static func render(_ view: some View, size: CGSize, regular: Bool, then step: (UIWindow) async throws -> Void) async throws -> UIImage {
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: size)
-        let host = UIHostingController(rootView: view)
-        host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
-        host.traitOverrides.verticalSizeClass = .regular
-        host.traitOverrides.userInterfaceStyle = .light
-        window.rootViewController = host
-        window.isHidden = false
-        try await Task.sleep(for: .seconds(1.5))
-        try await step(window)
-        try await Task.sleep(for: .seconds(1.5))
-        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-        let image = renderer.image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        window.isHidden = true
-        return image
     }
 }

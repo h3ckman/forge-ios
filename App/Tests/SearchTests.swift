@@ -8,12 +8,12 @@ import Testing
 import TipKit
 @testable import Forge
 
-/// Search's Browse page and results (forge D-33 update; round 3, Flow 3) at every layout class,
-/// with accessibility text and in dark mode. Pictures stay placeholders and the printer is a
+/// Search's Browse page and results (forge D-33 update; round 3, Flow 3), at the layouts of
+/// `docs/snapshot-tests.md`. Pictures stay placeholders and the printer is a
 /// stand-in, so nothing depends on the network. References are `Snapshots/search-*.png`.
 @Suite("Search snapshots", .serialized) @MainActor
 struct SearchSnapshotTests {
-    typealias Case = DiscoverSnapshotTests.Case
+    typealias Case = Snapshot.Layout
 
     static let printer = SearchBrowseState.Printer(
         name: "Ender 3", capabilities: [.fileUploading, .macroRunning, .jobHistory],
@@ -39,15 +39,11 @@ struct SearchSnapshotTests {
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        let view = view
-            .environment(\.appGuides, Self.guides())
-            .environment(\.workspaceLayout, c.layout)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular, dark: c.dark)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "search-\(name)-\(c.name)")
+        let image = try await Snapshot.render(view.environment(\.appGuides, Self.guides()), in: c)
+        try Snapshot.assert(image, named: "search-\(name)-\(c.name)")
     }
 
-    @Test("Browse, before typing", arguments: DiscoverSnapshotTests.cases)
+    @Test("Browse, before typing", arguments: Snapshot.Layout.screen)
     func browse(_ c: Case) async throws {
         let model = await model()
         let view = NavigationStack {
@@ -56,7 +52,7 @@ struct SearchSnapshotTests {
         try await snapshot(view, c, "browse")
     }
 
-    @Test("Browse, scrolled to the end", arguments: [DiscoverSnapshotTests.cases[0], DiscoverSnapshotTests.cases[4]])
+    @Test("Browse, scrolled to the end", arguments: [Snapshot.Layout.compact, .compactAX])
     func browseScrolled(_ c: Case) async throws {
         let model = await model()
         let view = NavigationStack {
@@ -66,7 +62,7 @@ struct SearchSnapshotTests {
         try await snapshot(view, c, "browse-scrolled")
     }
 
-    @Test("Browse with the sign-in card and no printer", arguments: [DiscoverSnapshotTests.cases[0], DiscoverSnapshotTests.cases[2]])
+    @Test("Browse with the sign-in card and no printer", arguments: [Snapshot.Layout.compact, .expanded])
     func browseBare(_ c: Case) async throws {
         // The sign-in card shows: every tip whose rule holds is shown, as in other tip snapshots.
         Tips.showAllTipsForTesting()
@@ -77,20 +73,22 @@ struct SearchSnapshotTests {
             SearchView(model: model, router: AppRouter(), browseState: state).navigationTitle("Search")
         }
         // On a fresh device TipKit fades the card in on its first showing; let that pass.
-        _ = try await WorkspaceSnapshotTests.render(view.environment(\.appGuides, Self.guides()), size: c.size, regular: c.regular)
+        _ = try await Snapshot.render(view.environment(\.appGuides, Self.guides()), in: c)
         try await snapshot(view, c, "browse-bare")
     }
 
     /// Results for a query another tab sent: catalogue sources, then the printer's files and help.
-    @Test("Results", arguments: DiscoverSnapshotTests.cases)
+    @Test("Results", arguments: Snapshot.Layout.screen)
     func results(_ c: Case) async throws {
         let model = await model()
-        // Ask once before rendering, so the first case doesn't race the sources' first answer.
-        for await _ in model.catalog.search.stream(CatalogQuery(text: "cube", pageSize: SearchView.perSource + 1)) {}
+        var groups: [FederatedSearch.Group] = []
+        for await group in model.catalog.search.stream(CatalogQuery(text: "cube", pageSize: SearchView.perSource + 1)) {
+            groups.append(group)
+        }
         let router = AppRouter()
         router.search("cube")
         let view = NavigationStack {
-            SearchView(model: model, router: router, browseState: Self.state()).navigationTitle("Search")
+            SearchView(model: model, router: router, browseState: Self.state(), found: ("cube", groups)).navigationTitle("Search")
         }
         try await snapshot(view, c, "results")
         #expect(router.searchQuery == nil)
@@ -118,7 +116,7 @@ struct SearchTests {
         let model = DiscoverModel(savedFile: nil, projects: { [] })
         model.loadsImages = false
         let view = NavigationStack { SearchView(model: model, router: router, browseState: SearchBrowseState()) }
-        _ = try await WorkspaceSnapshotTests.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        _ = try await Snapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
         #expect(router.searchQuery == nil)
     }
 

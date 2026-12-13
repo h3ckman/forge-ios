@@ -181,19 +181,17 @@ import simd
     }
 }
 
-/// *Keep this plate?* over the Workspace, and *Continue*, at every layout class.
+/// *Keep this plate?* over the Workspace, and *Continue* (`docs/snapshot-tests.md`).
 @Suite("Kept plate snapshots", .serialized) @MainActor struct KeptPlateSnapshotTests {
-    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
-    func keepPrompt(_ c: WorkspaceSnapshotTests.Case) async throws {
+    @Test(arguments: Snapshot.Layout.screen)
+    func keepPrompt(_ layout: Snapshot.Layout) async throws {
         let model = await KeptPlatesTests.editedPlate()
-        let view = WorkspaceView(model: model, drawsCanvas: false, askingToKeep: true)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "keep-plate-\(c.name)")
+        let image = try await Snapshot.render(WorkspaceView(model: model, drawsCanvas: false, askingToKeep: true), in: layout)
+        try Snapshot.assert(image, named: "keep-plate-\(layout.name)")
     }
 
-    @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
-    func continueSection(_ c: WorkspaceSnapshotTests.Case) async throws {
+    @Test(arguments: Snapshot.Layout.screen)
+    func continueSection(_ layout: Snapshot.Layout) async throws {
         let store = KeptPlatesTests.store()
         defer { try? FileManager.default.removeItem(at: store.folder) }
         for (title, minutes) in [("Bracket test", 26 * 60.0), ("Plate", 5.0)] {
@@ -209,8 +207,7 @@ import simd
             }
             .navigationTitle("Library")
         }
-        .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: "continue-\(c.name)")
+        let image = try await Snapshot.render(view, in: layout)
+        try Snapshot.assert(image, named: "continue-\(layout.name)")
     }
 }

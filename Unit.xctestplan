@@ -16,6 +16,9 @@
             "name" : "CreateSnapshotTests"
           },
           {
+            "name" : "DepthOverlaySnapshotTests"
+          },
+          {
             "name" : "DiscoverSnapshotTests"
           },
           {

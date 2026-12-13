@@ -80,40 +80,20 @@ import PrinterKit
 
     // MARK: Snapshots
 
-    struct Case: CustomTestStringConvertible, Sendable {
-        let name: String
-        let size: CGSize
-        let regular: Bool
-        var layout: WorkspaceLayout
-        var accessibilityText = false
-        var testDescription: String { name }
-    }
-
-    nonisolated static let cases: [Case] = [
-        Case(name: "printer-doctor-compact", size: CGSize(width: 393, height: 852), regular: false, layout: .compact),
-        Case(name: "printer-doctor-medium", size: CGSize(width: 744, height: 1133), regular: true, layout: .medium),
-        Case(name: "printer-doctor-expanded", size: CGSize(width: 1180, height: 820), regular: true, layout: .expanded),
-        Case(name: "printer-doctor-large", size: CGSize(width: 1366, height: 1024), regular: true, layout: .large),
-        Case(name: "printer-doctor-compact-ax-text", size: CGSize(width: 393, height: 852), regular: false, layout: .compact, accessibilityText: true),
-    ]
-
-    @Test("The Printer tab with the doctor's cards", arguments: cases)
-    func dashboard(_ c: Case) async throws {
+    @Test("The Printer tab with the doctor's cards", arguments: Snapshot.Layout.screen)
+    func dashboard(_ layout: Snapshot.Layout) async throws {
         let store = await PrinterStore.doctorPreview()
         let view = NavigationStack { PrinterDashboard(store: store).navigationTitle("Printer") }
-            .environment(\.workspaceLayout, c.layout)
-            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: c.name)
+        let image = try await Snapshot.render(view, in: layout)
+        try Snapshot.assert(image, named: "printer-doctor-\(layout.name)")
     }
 
-    @Test("The log viewer at the job's evidence", arguments: [cases[0], cases[2]])
-    func logViewer(_ c: Case) async throws {
+    @Test("The log viewer at the job's evidence", arguments: [Snapshot.Layout.compact, .expanded])
+    func logViewer(_ layout: Snapshot.Layout) async throws {
         let store = await PrinterStore.doctorPreview()
         let evidence = store.doctor.diagnosis?.lastJob?.jobID.flatMap { store.doctor.diagnosis?.jobEvidence[$0]?.first }
         let view = NavigationStack { LogViewer(doctor: store.doctor, highlight: evidence) }
-            .environment(\.workspaceLayout, c.layout)
-        let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular)
-        try WorkspaceSnapshotTests.assertSnapshot(image, named: c.name.replacingOccurrences(of: "printer-doctor", with: "printer-log"))
+        let image = try await Snapshot.render(view, in: layout)
+        try Snapshot.assert(image, named: "printer-log-\(layout.name)")
     }
 }

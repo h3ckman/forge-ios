@@ -23,13 +23,13 @@ struct CreateAppearanceTests {
         window.isHidden = false
         defer { window.isHidden = true }
 
-        try await Task.sleep(for: .seconds(0.5))
+        try await Snapshot.frames(3)
         #expect(probe.scheme == .light, "Discover isn't light before Create")
 
         tabs.selection = .create
-        try await Task.sleep(for: .seconds(1))
+        try await Snapshot.frames(3)
         tabs.selection = .discover
-        try await Task.sleep(for: .seconds(1))
+        try await Snapshot.frames(3)
 
         #expect(probe.scheme == .light, "Discover stayed dark after Create")
         #expect(window.traitCollection.userInterfaceStyle == .light)

@@ -51,6 +51,7 @@ struct CreateView: View {
     @State private var isMeasuring = false
     @State private var firstPoint: DepthPoint?
     @State private var measuringNote: LocalizedStringKey?
+    /// Where a tap focused the camera, shown briefly.
     @State private var entry: DimensionEntry?
     @State private var localModelPrompt: LocalModelOffer?
     @State private var objectCapture: ObjectCaptureFolders?
@@ -124,6 +125,7 @@ struct CreateView: View {
             guides?.donate("create.modeChanged")
         }
         .onAppear { guides?.donate("create.opened") }
+        .onChange(of: [session.goal == .part, isMeasuring, isFullScreen, arCamera != nil], initial: true) { updateDepthOverlay() }
         .onChange(of: page) { _, page in
             if remembersPage { UserDefaults.standard.set(page.rawValue, forKey: CreatePage.defaultsKey) }
         }
@@ -247,6 +249,13 @@ struct CreateView: View {
         .toolbar(isFullScreen ? .hidden : .visible, for: .tabBar)
         .statusBarHidden(isFullScreen)
         .hidesPrintBar()
+        .cameraClicks(camera, isMeasuring: isMeasuring, isCovered: cameraIsCovered) { action in
+            switch action {
+            case .addPoint: addPointInTheMiddle()
+            case .takePhoto: takePhoto()
+            case .ignore: break
+            }
+        }
         // The panel: a column on regular widths, a sheet on compact ones. A plain sheet rather
         // than the inspector's own sheet, which left `showsDetails` true when swiped away, so
         // the panel wouldn't open again (forge-ios#122).
@@ -330,12 +339,13 @@ struct CreateView: View {
                 } else if isMeasuring {
                     addPoint(at: point)
                 } else {
-                    focus(at: point, lock: false)
+                    tappedCamera(at: point)
                 }
             }, onLongPress: { point in
                 if !isFullScreen && !isMeasuring { focus(at: point, lock: true) }
             })
             .overlay { if isMeasuring { Reticle().allowsHitTesting(false) } }
+            .overlay { depthOverlay }
             .overlay { focusSquare }
             .overlay { Color.black.opacity(switchingEngine ? 1 : 0).allowsHitTesting(false) }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { previewSize = $0 }
@@ -379,6 +389,32 @@ struct CreateView: View {
             try? await Task.sleep(for: .seconds(1.5))
             if focusMark?.id == mark.id { withAnimation { focusMark = nil } }
         }
+    }
+
+    // MARK: Depth over the camera (docs/plans/create-camera.md, E1, E2, E6)
+
+    /// Part's ARKit camera, which draws the mesh and finds the object in focus.
+    private var arCamera: ARCamera? { camera?.currentEngine as? ARCamera }
+
+    @ViewBuilder private var depthOverlay: some View {
+        if let arCamera, session.goal == .part, !isMeasuring {
+            ObjectInFocusLayer(tracker: arCamera.objectInFocus, showsUse: !isFullScreen) { size in
+                session.use(size)
+            }
+        }
+    }
+
+    /// Off while measuring and in Scan; the mesh also goes in full screen when frames drop.
+    private func updateDepthOverlay() {
+        arCamera?.showsDepthOverlay = session.goal == .part && !isMeasuring
+        arCamera?.isFullScreen = isFullScreen
+    }
+
+    /// A tap, not measuring: in Part the object there comes into focus; the lens focuses
+    /// there wherever the engine can (ARKit's only with tap to focus on).
+    private func tappedCamera(at point: CGPoint) {
+        if let arCamera, session.goal == .part { arCamera.focusObject(at: point) }
+        focus(at: point, lock: false)
     }
 
     private var placeholderReason: CameraPlaceholder.Reason {
@@ -688,14 +724,22 @@ struct CreateView: View {
 
     private func shutter(size: CGFloat) -> some View {
         ShutterButton(isMeasuring: isMeasuring, size: size) {
-            if isMeasuring {
-                addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2))
-            } else {
-                takePhoto()
-            }
+            if isMeasuring { addPointInTheMiddle() } else { takePhoto() }
         }
         .disabled(!cameraIsLive)
         .opacity(cameraIsLive ? 1 : 0.35)
+    }
+
+    /// The shutter's **+**: a point under the reticle. Camera Control's click does the same.
+    private func addPointInTheMiddle() {
+        addPoint(at: CGPoint(x: previewSize.width / 2, y: previewSize.height / 2))
+    }
+
+    /// Something over the camera that a click mustn't reach through.
+    private var cameraIsCovered: Bool {
+        entry != nil || showsChat || showsSuggestion || objectCapture != nil || scanModel != nil
+            || localModelPrompt != nil || describing || panelIsSheet || showsPhotoPicker || showsPhotoFiles
+            || savedProject != nil || errorMessage != nil
     }
 
     /// A model file, an empty plate or the test cube: Import opens Files, and holding it

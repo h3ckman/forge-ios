@@ -15,10 +15,12 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`problem-reports.md`](problem-reports.md) | Problem reports: MetricKit crashes, hangs and metrics kept on the device, the Settings screen, sending, signatures, symbolicating and filing issues (forge D-60) |
 | [`ai.md`](ai.md) | AI: providers (Automatic, Apple on device, Forge's own model, your own Claude), instruction sets as data, Create's template suggestions, evals |
 | [`reports/ai/local-model-comparison.md`](reports/ai/local-model-comparison.md) | Which model Forge ships on device, and the eval runs behind it |
+| [`reports/2026-12-13-first-launch.md`](reports/2026-12-13-first-launch.md) | The one-screen welcome: before and after for each first-launch screen, at every layout class |
 | [`reports/2026-12-12-discover.md`](reports/2026-12-12-discover.md) | Discover's first version on screen: the home, a model page, Search, an Original, iPad |
 | [`reports/2026-12-12-thingforge-name.md`](reports/2026-12-12-thingforge-name.md) | The Thingforge name and `app.thingforge` identifiers at runtime on iPhone and iPad, and the free-team prefix override |
 | [`reports/2026-12-12-brand-tokens.md`](reports/2026-12-12-brand-tokens.md) | Brand colour tokens: before-and-after screenshots showing only the welcome badge changed |
 | [`reports/2026-12-11-first-device-test.md`](reports/2026-12-11-first-device-test.md) | The first run on an iPhone: Alex's notes and a frame-by-frame review of two screen recordings, by area |
+| [`snapshot-tests.md`](snapshot-tests.md) | Snapshot tests: how a screen is drawn (first frame, no sleeps), which sizes each screen snapshots, adding a screen, what the suite costs |
 | [`app-size.md`](app-size.md) | The App Store download size: the budget, how CI measures it on main and on labelled pull requests, what keeps it small |
 | [`guides/testflight.md`](guides/testflight.md) | TestFlight: Alex's one-time setup (App IDs, app record, API key, secrets) and running the Tester release workflow |
 | [`app-store-compliance.md`](app-store-compliance.md) | App Store and TestFlight rules for an AGPL app (D-38, D-43) |

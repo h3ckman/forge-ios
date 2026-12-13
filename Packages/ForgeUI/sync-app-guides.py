@@ -43,6 +43,8 @@ def texts(entry: dict) -> list[dict]:
     found += [a["title"] for a in entry.get("actions", [])]
     for step in entry.get("steps", []):
         found += [step["title"], step["message"]] + [step[k] for k in ("badge", "next", "footer") if k in step]
+        for row in step.get("rows", []):
+            found += [row["title"], row["message"]]
         for choice in step.get("choices", []):
             found += [choice["title"]] + ([choice["message"]] if "message" in choice else [])
     return found

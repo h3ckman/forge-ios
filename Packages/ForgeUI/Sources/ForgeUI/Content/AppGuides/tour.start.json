@@ -3,11 +3,11 @@
   "kind": "tip",
   "title": {
     "key": "guides.tour.start.title",
-    "default": "Start anywhere"
+    "default": "Each tab works on its own"
   },
   "message": {
     "key": "guides.tour.start.message",
-    "default": "Each tab works on its own: find a model, create a part, open a project or check a printer."
+    "default": "Find models here, make your own in Create, keep them in Library. None needs the others."
   },
   "symbol": "square.grid.2x2",
   "when": {
