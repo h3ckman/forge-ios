@@ -97,7 +97,7 @@ Sketch, iPhone:
 Today's modes map onto these: Measure, Describe, Custom and Hybrid → **Part** (Hybrid's "everything at once" becomes how Part simply works); Scan → **Scan**. The AI level moves from per mode to per capture (one *AI Off · Help · Lead* in the panel). Decided: two goals (a third, *Measure*, was weighed and dropped; see *Decided so far*).
 
 **The camera or not (for people who only type).**
-- Create opens to **the typing page** until the camera is first used, so camera permission is asked only when someone chooses the camera (D-36). After that it opens the way it was last left.
+- Create opens to **the typing page** until the camera is first used, so camera permission is asked only when someone chooses the camera (D-36). After that it opens the way it was last left. *Changed after building (Alex, 2026-12-12, [#175](https://github.com/h3ckman/forge-ios/issues/175)):* Create opens on the camera; the capture bar keeps *Import*, *Measure* in both goals and *Questions* in Part, two tools each side of the shutter; Part · Scan is the glass segmented capsule the modes had, not plain text.
 - **The typing page** is a normal page (system background, no camera): a large *What do you want to make?* field with starter chips; once there's a description, the dimensions that matter appear below as rows to fill (*Hole diameter · mm*), with *Suggest values* (AI) and the photos and measurements already taken; at the bottom *Make it* and *Save*. A **camera button** in the toolbar switches to the camera, keeping everything.
 - **The camera page** has a **keyboard button** that switches back. Typing into the describe field on the camera page doesn't switch pages; the field just works in place.
 

@@ -41,7 +41,9 @@ public struct LibraryFolder: Identifiable, Hashable, Sendable {
 /// `UserDefaults` (bookmarks are small). Reads and writes it whole; the app's `ProjectsStore`
 /// is the one place that changes it. An older single bookmark (`projects.folderBookmark`)
 /// becomes an added folder that is the save location, once (D-12 rev 6's migration rule).
-public struct LibraryFolderList {
+/// Sendable so its file system work can run off the main thread; its only reference is
+/// `UserDefaults`, which Apple documents as thread-safe.
+public struct LibraryFolderList: @unchecked Sendable {
     public static let foldersKey = "library.folders"
     public static let saveLocationKey = "library.saveLocation"
     public static let legacyBookmarkKey = "projects.folderBookmark"
@@ -97,6 +99,7 @@ public struct LibraryFolderList {
 
     /// The app's own folder first, then the added folders in the order they were added.
     /// Refreshes stale bookmarks; a folder that can't be reached stays listed as unreachable.
+    /// Resolves every bookmark and checks each folder: file system work, so call it off the main thread.
     public func folders() -> [LibraryFolder] {
         migrate()
         let entries = load()
@@ -190,7 +193,8 @@ public struct LibraryFolderList {
 
     // MARK: Storage
 
-    private var storedSaveID: UUID? {
+    /// The folder stored as the save location, reachable or not (`nil`: the app's own folder).
+    public var storedSaveID: UUID? {
         defaults.string(forKey: Self.saveLocationKey).flatMap(UUID.init(uuidString:))
     }
 
