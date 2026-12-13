@@ -226,6 +226,8 @@ public struct CameraProjection: Sendable, Equatable {
     public enum Display: Sendable, Equatable {
         /// Turned upright and filling the view, as the fake engine shows frames.
         case portraitFill
+        /// As the sensor sees it, filling the view: a phone on its side.
+        case landscapeFill
         /// Normalized image to normalized view (ARKit's `displayTransform`).
         case transform(CGAffineTransform)
     }
@@ -271,6 +273,11 @@ public struct CameraProjection: Sendable, Equatable {
         switch display {
         case .portraitFill:
             return FrameDisplay.viewPoint(forNormalizedImage: point, viewSize: viewSize, imageSize: imageSize)
+        case .landscapeFill:
+            let (iw, ih) = (Double(imageSize.x), Double(imageSize.y))
+            let scale = max(Double(viewSize.width) / iw, Double(viewSize.height) / ih)
+            return CGPoint(x: point.x * iw * scale + (Double(viewSize.width) - iw * scale) / 2,
+                           y: point.y * ih * scale + (Double(viewSize.height) - ih * scale) / 2)
         case .transform(let t):
             let n = CGPoint(x: point.x, y: point.y).applying(t)
             return CGPoint(x: n.x * viewSize.width, y: n.y * viewSize.height)

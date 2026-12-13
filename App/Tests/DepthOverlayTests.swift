@@ -9,11 +9,11 @@ import Testing
 /// *Use* on the object in focus and its size line (docs/plans/create-camera.md, E2).
 @Suite("Create: the object in focus") @MainActor
 struct DepthOverlayAppTests {
-    static let size = ObjectSize(widthMM: 84.2, depthMM: 44.6, heightMM: 77.9, toleranceMM: 9)
+    static let size = ObjectSize(widthMM: 84.2, depthMM: 44.6, heightMM: 77.9, toleranceMM: 8)
 
     @Test func theSizeLine() {
         let locale = Locale(identifier: "en_US")
-        #expect(ObjectSizeText.line(Self.size, locale: locale) == "≈ 84 × 45 × 78 mm · LiDAR ±9")
+        #expect(ObjectSizeText.line(Self.size, locale: locale) == "≈ 84 × 45 × 78 mm · LiDAR ±8")
     }
 
     @Test func useAddsThreeLiDARReadingsToTheirPrompts() throws {
@@ -24,9 +24,9 @@ struct DepthOverlayAppTests {
         #expect(dimensions.map(\.label) == [DimensionPrompt.width.label, DimensionPrompt.depth.label, DimensionPrompt.height.label])
         for (dimension, value) in zip(dimensions, [84.2, 44.6, 77.9]) {
             let reading = try #require(dimension.readings.first)
-            #expect(reading.source == .lidar && reading.toleranceMM == 9 && reading.valueMM == value && !reading.ai)
+            #expect(reading.source == .lidar && reading.toleranceMM == 8 && reading.valueMM == value && !reading.ai)
         }
-        // The overall size is answered: no more width, depth or height prompts.
+        // The overall size is answered (8 mm is within a fifth of each): no more width, depth or height prompts.
         #expect(!session.prompts.contains { ["width", "depth", "height"].contains($0.id) })
     }
 

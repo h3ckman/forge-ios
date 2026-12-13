@@ -30,10 +30,13 @@ struct ObjectInFocusLayer: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// Just below the box, kept inside the view.
+    /// Just below the box, kept inside the view and clear of the controls at the bottom
+    /// (the describe field, goals and capture bar; on a phone on its side they stand at the
+    /// trailing edge, so less is kept).
     static func labelPosition(_ anchor: CGPoint, in size: CGSize) -> CGPoint {
-        CGPoint(x: min(max(anchor.x, 140), max(140, size.width - 140)),
-                y: min(max(anchor.y + 30, 60), max(60, size.height - 200)))
+        let bottom: CGFloat = size.height < 500 ? 60 : 200
+        return CGPoint(x: min(max(anchor.x, 140), max(140, size.width - 140)),
+                       y: min(max(anchor.y + 30, 60), max(60, size.height - bottom)))
     }
 }
 

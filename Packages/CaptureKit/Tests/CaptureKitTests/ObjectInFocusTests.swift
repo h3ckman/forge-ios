@@ -234,3 +234,28 @@ import Testing
         #expect(tracker.object == nil)
     }
 }
+
+@Suite("Synthetic frames held upright") struct PortraitFrameTests {
+    /// Shown turned upright, the world's up is at the top of the view: the box's top is
+    /// above its bottom on screen.
+    @Test func upIsUpInAPortraitView() throws {
+        let frame = SyntheticFrames.portraitFrame(at: 0.3, withImage: false)
+        let projection = CameraProjection(frame: frame)
+        let view = CGSize(width: 393, height: 852)
+        let bottom = try #require(projection.viewPoint([0, 0, 0], viewSize: view))
+        let top = try #require(projection.viewPoint([0, 0.078, 0], viewSize: view))
+        #expect(top.y < bottom.y - 50 && abs(top.x - bottom.x) < 20)
+        // The box is still found and sized the same.
+        let found = try #require(ObjectInFocus.locate(in: frame, mask: SyntheticFrames.subjectMask(for: frame)))
+        #expect(abs(found.size.heightMM - 78) <= 4)
+    }
+
+    @Test func aPhoneOnItsSideSeesUpAtTheTopUnturned() throws {
+        let frame = SyntheticFrames.frame(at: 0.3, withImage: false)
+        let projection = CameraProjection(frame: frame, display: .landscapeFill)
+        let view = CGSize(width: 852, height: 393)
+        let bottom = try #require(projection.viewPoint([0, 0, 0], viewSize: view))
+        let top = try #require(projection.viewPoint([0, 0.078, 0], viewSize: view))
+        #expect(top.y < bottom.y - 30 && abs(top.x - bottom.x) < 20)
+    }
+}

@@ -112,6 +112,18 @@ public final class ObjectInFocusTracker {
 }
 
 extension SyntheticFrames {
+    /// A frame from `angle` as a phone held upright takes it: the camera rolled a quarter turn,
+    /// so the sensor's landscape image, turned upright as the preview shows it, has the
+    /// world's up at the top. `frame(at:)` is a phone held on its side.
+    public static func portraitFrame(at angle: Float, timestamp: TimeInterval = 0, withImage: Bool = true) -> CameraFrame {
+        let eye = SIMD3<Float>(orbitRadius * sin(angle), orbitHeight, orbitRadius * cos(angle))
+        let level = lookAt(eye: eye, target: [0, boxSize.y / 2, 0])
+        // The sensor's x runs down the world, its y along the old right.
+        let transform = simd_float4x4(columns: (-level.columns.1, level.columns.0, level.columns.2, level.columns.3))
+        return CameraFrame(timestamp: timestamp, imageSize: imageSize, intrinsics: intrinsics, cameraTransform: transform,
+                           depth: renderDepth(transform: transform), image: withImage ? renderImage(transform: transform) : nil)
+    }
+
     /// The subject mask Vision would give for a synthetic frame: the box is object 1, at
     /// half the image's resolution.
     public static func subjectMask(for frame: CameraFrame) -> SubjectMask {

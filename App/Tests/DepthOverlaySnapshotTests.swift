@@ -12,7 +12,7 @@ import UIKit
 
     @Test(arguments: cases)
     func objectInFocus(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let view = DepthOverlayPreviewHost()
+        let view = DepthOverlayPreviewHost(landscape: c.size.width > c.size.height)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
         let image = try await WorkspaceSnapshotTests.render(view, size: c.size, regular: c.regular, dark: true)
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "depth-overlay-\(c.name)")
