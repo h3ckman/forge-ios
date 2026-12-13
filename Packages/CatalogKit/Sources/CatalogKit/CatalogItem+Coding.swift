@@ -12,7 +12,7 @@ import Foundation
 extension CatalogItem {
     private enum Keys: String, CodingKey {
         case id, name, description, instructions, url, creator, license, image, encoding, links, keywords, categories
-        case dateCreated, datePublished, dateModified, isBasedOn, size, printing, shape, metrics, flags, extras
+        case dateCreated, datePublished, dateModified, isBasedOn, size, printing, shape, generator, metrics, flags, extras
     }
 
     private enum PrintingKeys: String, CodingKey { case tested, notes, material, nozzle, time, weight, printer, parts, settings }
@@ -57,6 +57,7 @@ extension CatalogItem {
             modified: try CatalogDate.decode(c, .dateModified),
             basedOn: try c.decodeIfPresent([CatalogReference].self, forKey: .isBasedOn) ?? [],
             shape: try c.decodeIfPresent(ShapeRecipe.self, forKey: .shape),
+            generator: try c.decodeIfPresent(CatalogGenerator.self, forKey: .generator),
             metrics: try c.decodeIfPresent(CatalogMetrics.self, forKey: .metrics),
             flags: Set((try c.decodeIfPresent([String].self, forKey: .flags) ?? []).compactMap(Flag.init(rawValue:))),
             extras: try c.decodeIfPresent([String: String].self, forKey: .extras) ?? [:]
@@ -122,6 +123,7 @@ extension CatalogItem {
             if !printSettings.isEmpty { try p.encode(printSettings, forKey: .settings) }
         }
         try c.encodeIfPresent(shape, forKey: .shape)
+        try c.encodeIfPresent(generator, forKey: .generator)
         if let metrics, !metrics.isEmpty {
             try c.encode(metrics, forKey: .metrics)
         }

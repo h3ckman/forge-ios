@@ -1,0 +1,15 @@
+{
+  "id": { "source": "originals", "key": "name-keychain" },
+  "name": "Name keychain",
+  "description": "A name on a plate that follows the letters, with a ring hole, in two colours. Customise it with your own name.",
+  "creator": { "name": "Thingforge" },
+  "license": { "id": "CC-BY-NC-SA-4.0", "name": "CC BY-NC-SA 4.0", "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
+  "image": [ { "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/name-keychain.png" } ],
+  "encoding": [
+    { "name": "Name keychain", "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/models/name-keychain.stl", "encodingFormat": "stl" }
+  ],
+  "keywords": ["keychain", "name", "text", "gift"],
+  "categories": ["hobby"],
+  "printing": { "material": "PLA", "nozzle": 0.4, "parts": 1, "settings": { "layer_height": 0.2 }, "notes": ["Swap filament at 2.4 mm for two-colour letters."] },
+  "generator": { "id": "text-keychain", "version": 1, "values": { "name": "Thingforge", "font": "fredoka-bold", "letter_height": 14 } }
+}
