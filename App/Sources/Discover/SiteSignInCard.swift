@@ -33,7 +33,8 @@ struct SiteSignInTip: Tip {
     }
 }
 
-/// The sign-in card near the top of Discover, drawn by TipKit's `TipView`. *Sign In* opens
+/// The sign-in card near the top of Discover, drawn by TipKit's `TipView` with *Sign In* at
+/// its normal size (`InlineActionTipStyle`). *Sign In* opens
 /// Settings › Discover › Sources; ✕ closes it for good (Settings brings it back). Shows
 /// nothing when Settings › Show tips is off, or no site can be reached, or one is signed in.
 struct SiteSignInCard: View {
@@ -52,6 +53,7 @@ struct SiteSignInCard: View {
                 TipView(tip) { action in
                     if action.id == "signIn" { showingSources = true }
                 }
+                .tipViewStyle(InlineActionTipStyle())
                 .padding(.bottom, spacingBelow)
             }
         }
