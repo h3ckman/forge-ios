@@ -65,7 +65,7 @@ Mockups: round 2, Flow 2 (2.1–2.7), Flow 7 (7.1, 7.2, 7.5–7.7), Flow 8 (8.1�
 **Saving, said once**
 - Every save shows where it goes (*Save to: Thingforge ▾*, choosable), and the first save ever shows the one-time note with the iCloud offer above. The mockups' copy ("Saved to iCloud Drive › Thingforge") predates this decision; the words here win.
 
-**The welcome** (forge `design/app-guides/`, then the app's synced copy)
+**The welcome** (forge `design/app-guides/`, then the app's synced copy) — since replaced by the one-screen welcome ([`done/first-launch.md`](done/first-launch.md), [#196](https://github.com/h3ckman/forge-ios/issues/196))
 - Drop the *Where projects live* step from `welcome.json`; the summary's storage line becomes "New projects save to … Change that from Library's title, any time."
 - Reword `tour.projects` and `help/projects-folder.md` for Library and added folders.
 
