@@ -162,7 +162,10 @@ import ProjectFormat
             .environment(\.appGuides, guides)
             .environment(\.guideReducesTransparency, v.reduceTransparency)
             .environment(\.guideReducesMotion, v.reduceMotion)
-        let image = try await WorkspaceSnapshotTests.render(view, size: v.size, regular: v.regular, dark: v.dark)
+        // TipKit makes the tip eligible asynchronously after `showAllTipsForTesting()`.
+        let image = try await WorkspaceSnapshotTests.render(view, size: v.size, regular: v.regular, dark: v.dark) {
+            guides.tip("create.aiControl")?.shouldDisplay == true
+        }
         try WorkspaceSnapshotTests.assertSnapshot(image, named: "spotlight-\(v.name)")
     }
 
