@@ -5,7 +5,7 @@ _Status: two goals, the camera page first ([forge-ios#175](https://github.com/h3
 Create makes a part to fit, or a copy of an object's shape. A part can start from words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or AI's suggestions, in any combination, and every dimension shows where its number came from. It has two pages that share one capture: **the typing page**, with no camera, and **the camera page**.
 
 ## Still to come
-- **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): a light mesh, an outline and 3D box with a live LiDAR size, Camera Control, tap to focus in Part. They need device checks. Depth kept with photos, Scan's lenses and macro, and the warm-phone hint are built (*Scan's photo mode* below) and wait for device checks D1, D6 and D7; Measure in Scan waits for Alex's choice.
+- **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): a light mesh, an outline and 3D box with a live LiDAR size, Camera Control, tap to focus in Part. They need device checks. Depth kept with photos, Scan's lenses and macro, and the warm-phone hint are built (*Scan's photo mode* below) and wait for device checks D1, D6 and D7.
 - **A review before building a model:** point cloud or photo positions, coverage, size, then *Make a Model*, *Another Pass* or *Add Photos* (also E).
 - **Make It for a part:** building the part from a template and its dimensions (DesignKit, D-09). Until then the typing page's Make It builds only a scanned model, and says so.
 
@@ -95,7 +95,7 @@ Recordings go in the repo like the round-2 photos, metadata already stripped; un
 ## Scan's photo mode, depth with photos, and the warm phone
 _Built for [forge-ios#184](https://github.com/h3ckman/forge-ios/issues/184) (session E-Photo of [`plans/create-camera.md`](plans/create-camera.md): E3, E4, E8's pressure and low light), 2026-12-13._
 
-**The goal picks the engine:** changing Part · Scan calls `LiveCamera.setGoal`, so on a LiDAR phone Scan runs AVFoundation and Part ARKit; the preview fades to black over the swap (about half a second; D6). **Measure in Scan** opens typed entry for now: AVFoundation has no world tracking, so two LiDAR points taken while the phone moves would be wrong. The choices are with Alex (switch to ARKit while measuring, freeze-frame measuring, or a note that offers Part).
+**The goal picks the engine:** changing Part · Scan calls `LiveCamera.setGoal`, so on a LiDAR phone Scan runs AVFoundation and Part ARKit; the preview fades to black over the swap (about half a second; D6). **Measure in Scan** fades over to Part's camera (ARKit) while measuring and back after *Done* (`LiveCamera.setMeasuring`), because AVFoundation has no world tracking: two LiDAR points taken while the phone moves would be wrong. Decided overnight 2026-12-13, for Alex to confirm (the other options are in #184's description). Without LiDAR, Measure types a number.
 
 **Lenses (`PhotoCamera`, AVFoundation, goal Scan):** a segmented picker above Scan's photo line, *Macro · 1× · 2× · 5×*, as the phone has them (`PhotoLensHardware.lenses` from `virtualDeviceSwitchOverVideoZoomFactors`: the telephoto shows its own factor, 3× or 5×; Macro only with an ultra-wide; one camera, no row). The state is `PhotoControls` (`camera.photoControls`), which Camera Control's lens picker (E5) shares. Each lens is a setup (`PhotoLensHardware.setup(for:)`):
 
@@ -116,7 +116,7 @@ A **Macro** badge shows beside it while the ultra-wide is the active lens (`isMa
 
 **Device checks (Alex):**
 - **D1:** in Part, take a photo and open the saved capture: `depth/photo-001.json`'s `sameFrame` says whether the high-resolution still carried depth.
-- **D6:** switch Part ↔ Scan a few times. Watch how long the camera takes and whether it flashes; also switch Scan 1× ↔ 2× on a LiDAR phone, which changes device.
+- **D6:** switch Part ↔ Scan a few times, and in Scan tap Measure then *Done*. Each should fade to black and back in about half a second, with no flash of the old camera; switch Scan 1× ↔ 2× too, which changes device without a fade (time it).
 - **D7:** in Scan at 1×, move from 40 cm to 8 cm from a small part. The *Macro* badge should come on (the phone hands over), go off when you move back, and the next photo at 30 cm should carry depth (`"embedded": true`). Then make a model from 20+ such photos and compare its size with the calipers.
 
 ## Measuring

@@ -771,44 +771,55 @@ struct CreateView: View {
     /// device Part runs ARKit and Scan AVFoundation): a short fade to black hides the swap,
     /// about half a second (create-camera plan, device check D6).
     private func goalChanged() {
-        stopMeasuring()
+        stopMeasuring(restoringEngine: false)
         focusMark = nil
         guard let camera else { return }
         let goal = CameraGoal(session.goal)
-        guard CameraEngineKind.for(goal: goal, hardware: camera.hardware) != camera.engine else {
-            Task { await camera.setGoal(goal) }
-            return
-        }
-        Task {
-            withAnimation(.easeIn(duration: 0.12)) { switchingEngine = true }
+        switchEngine(fading: CameraEngineKind.for(goal: goal, hardware: camera.hardware) != camera.engine) {
             await camera.setGoal(goal)
-            withAnimation(.easeOut(duration: 0.25)) { switchingEngine = false }
         }
     }
 
+    /// Runs an engine change, behind a short fade to black when the engine really changes.
+    private func switchEngine(fading: Bool, _ change: @escaping @MainActor () async -> Void) {
+        Task {
+            if fading { withAnimation(.easeIn(duration: 0.12)) { switchingEngine = true } }
+            await change()
+            if fading { withAnimation(.easeOut(duration: 0.25)) { switchingEngine = false } }
+        }
+    }
+
+    /// Measuring needs ARKit's depth and tracking: in Scan on a LiDAR device the camera fades
+    /// over to Part's engine while measuring and back after (decided 2026-12-13, create-camera
+    /// plan); without LiDAR, Measure types a number.
     private func toggleMeasuring() {
-        guard camera?.canMeasure == true, cameraIsLive else {
-            // The device's LiDAR, not the running engine's: Scan runs AVFoundation on a LiDAR phone.
+        if isMeasuring {
+            stopMeasuring()
+            return
+        }
+        guard let camera, cameraIsLive, camera.engine(measuring: true) == .arKit else {
             entry = .typed(nil, noLiDAR: camera?.hardware.hasLiDAR != true)
             return
         }
-        if isMeasuring {
-            stopMeasuring()
-        } else {
-            describing = false
-            isMeasuring = true
-            firstPoint = nil
-            measuringNote = nil
-            camera?.clearMarkers()
-        }
+        describing = false
+        focusMark = nil
+        isMeasuring = true
+        firstPoint = nil
+        measuringNote = nil
+        camera.clearMarkers()
+        switchEngine(fading: camera.engine != .arKit) { await camera.setMeasuring(true) }
     }
 
-    private func stopMeasuring() {
+    /// Ends measuring; `restoringEngine` gives Scan its own camera back (a goal change brings
+    /// the next goal's instead).
+    private func stopMeasuring(restoringEngine: Bool = true) {
         isMeasuring = false
         firstPoint = nil
         measuringNote = nil
         camera?.clearMarkers()
         session.forgetLastMeasurement()
+        guard restoringEngine, let camera, camera.isMeasuring else { return }
+        switchEngine(fading: camera.engine(measuring: false) != camera.engine) { await camera.setMeasuring(false) }
     }
 
     /// Takes back the first point, else the last measurement.

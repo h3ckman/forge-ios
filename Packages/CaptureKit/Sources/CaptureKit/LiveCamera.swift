@@ -37,6 +37,8 @@ public final class LiveCamera {
     public private(set) var access: Access = .unknown
     public private(set) var conditions = CaptureConditions()
     public private(set) var isRunning = false
+    /// Measuring, which runs ARKit whatever the goal where there's LiDAR (`setMeasuring`).
+    public private(set) var isMeasuring = false
 
     public var backend: Backend { current.backend }
     /// Tap-to-measure needs real depth.
@@ -189,8 +191,25 @@ public final class LiveCamera {
     /// (and lets go of the camera) before the next starts. Coverage and the photo count stay.
     public func setGoal(_ goal: Goal) async {
         self.goal = goal
+        isMeasuring = false
         guard !fixedEngine else { return }
         let next = Engine.for(goal: goal, hardware: hardware)
+        await enqueue { [weak self] in await self?.switchNow(to: next) }.value
+    }
+
+    /// The engine `setMeasuring(_:)` runs: measuring takes the points in one tracked world,
+    /// which only ARKit gives, so it runs Part's engine whatever the goal.
+    public func engine(measuring: Bool) -> Engine {
+        Engine.for(goal: measuring ? .part : goal, hardware: hardware)
+    }
+
+    /// Starts or ends measuring. In Scan on a LiDAR device this swaps AVFoundation for ARKit
+    /// and back, as a goal change does (decided 2026-12-13, create-camera plan); elsewhere the
+    /// engine stays. Lens choice and focus come back with AVFoundation.
+    public func setMeasuring(_ measuring: Bool) async {
+        isMeasuring = measuring
+        guard !fixedEngine else { return }
+        let next = engine(measuring: measuring)
         await enqueue { [weak self] in await self?.switchNow(to: next) }.value
     }
 
