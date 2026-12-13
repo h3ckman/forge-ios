@@ -127,6 +127,23 @@ private func fixtures() throws -> GuideContent {
     #expect(GuideContent(entries: [entry]).problems().isEmpty)
 }
 
+@Test func heroStepsDecodeRows() throws {
+    let entry = try JSONDecoder().decode(GuideEntry.self, from: Data("""
+        {"id": "w", "kind": "walkthrough", "title": {"key": "t", "default": "Welcome"},
+         "steps": [
+           {"id": "about", "style": "hero", "title": {"key": "a", "default": "Welcome"},
+            "message": {"key": "m", "default": "Private."}, "next": {"key": "n", "default": "Continue"},
+            "rows": [{"symbol": "sparkles", "title": {"key": "r1", "default": "Discover"},
+                      "message": {"key": "r1m", "default": "Find models."}}]}]}
+        """.utf8))
+    let step = try #require(entry.steps.first)
+    #expect(step.style == .hero)
+    #expect(step.rows == [WalkthroughRow(symbol: "sparkles", title: .init(key: "r1", default: "Discover"),
+                                         message: .init(key: "r1m", default: "Find models."))])
+    #expect(entry.texts.map(\.defaultValue).contains("Find models."))
+    #expect(GuideContent(entries: [entry]).problems().isEmpty)
+}
+
 @Test func problemsFindChoicesWithoutAFact() {
     let step = WalkthroughStep(id: "s", title: .init(key: "k", default: "S"), message: .init(key: "k", default: "M"),
                                choices: [GuideChoice(id: "c", title: .init(key: "k", default: "C"), perform: "a", opens: "b")])

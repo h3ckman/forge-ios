@@ -5,18 +5,6 @@
     "key": "guides.welcome.title",
     "default": "Welcome to Thingforge"
   },
-  "finishEarly": {
-    "key": "guides.welcome.justStart",
-    "default": "Just start"
-  },
-  "outro": {
-    "key": "guides.welcome.outro",
-    "default": "That's it. Change any of this in Settings; this welcome is in Settings › Help."
-  },
-  "footer": {
-    "key": "guides.welcome.footer",
-    "default": "New projects save in Thingforge's folder on this device. Change that from Library's title, any time."
-  },
   "steps": [
     {
       "id": "about",
@@ -26,184 +14,51 @@
         "key": "guides.welcome.about.title",
         "default": "Welcome to Thingforge"
       },
-      "badge": {
-        "key": "guides.welcome.about.badge",
-        "default": "Runs on your device"
-      },
+      "rows": [
+        {
+          "symbol": "sparkles",
+          "title": {
+            "key": "guides.welcome.about.discover.title",
+            "default": "Discover"
+          },
+          "message": {
+            "key": "guides.welcome.about.discover.message",
+            "default": "Find models to print, from Thingforge and the sites you like."
+          }
+        },
+        {
+          "symbol": "plus.square.on.square",
+          "title": {
+            "key": "guides.welcome.about.create.title",
+            "default": "Create"
+          },
+          "message": {
+            "key": "guides.welcome.about.create.message",
+            "default": "Make a part from a photo, a measurement or a few words."
+          }
+        },
+        {
+          "symbol": "printer",
+          "title": {
+            "key": "guides.welcome.about.print.title",
+            "default": "Slice and print"
+          },
+          "message": {
+            "key": "guides.welcome.about.print.message",
+            "default": "Slice on this device, then send it to your printer or save the G-code."
+          }
+        }
+      ],
       "message": {
         "key": "guides.welcome.about.message",
-        "default": "Make, slice and print parts. Nothing leaves this device unless you choose. Works offline, with no account."
+        "default": "Nothing leaves this device unless you choose, and nothing needs an account."
       },
       "next": {
         "key": "guides.welcome.about.next",
-        "default": "Set up Thingforge"
+        "default": "Continue"
       },
       "help": "privacy",
       "skippable": false
-    },
-    {
-      "id": "ai",
-      "symbol": "sparkles",
-      "title": {
-        "key": "guides.welcome.ai.title",
-        "default": "AI, if you want it"
-      },
-      "message": {
-        "key": "guides.welcome.ai.message",
-        "default": "AI can suggest sizes and settings. You check every value it fills in."
-      },
-      "choiceFact": "setup.ai",
-      "choices": [
-        {
-          "id": "forgeModel",
-          "symbol": "cpu",
-          "title": {
-            "key": "guides.welcome.ai.forgeModel.title",
-            "default": "Thingforge's on-device model"
-          },
-          "message": {
-            "key": "guides.welcome.ai.forgeModel.message",
-            "default": "Runs on this device. Nothing is sent anywhere."
-          },
-          "detail": "ai.forgeModel.downloadSize",
-          "perform": "ai.useForgeModel",
-          "when": {
-            "fact": "ai.forgeModel.offered",
-            "is": true
-          }
-        },
-        {
-          "id": "device",
-          "symbol": "apple.intelligence",
-          "title": {
-            "key": "guides.welcome.ai.device.title",
-            "default": "This device's model"
-          },
-          "message": {
-            "key": "guides.welcome.ai.device.message",
-            "default": "Apple's model, built in. Nothing is sent anywhere."
-          },
-          "perform": "ai.useDeviceModel",
-          "when": {
-            "fact": "ai.deviceModel.available",
-            "is": true
-          }
-        },
-        {
-          "id": "none",
-          "symbol": "circle.slash",
-          "title": {
-            "key": "guides.welcome.ai.none.title",
-            "default": "No AI"
-          },
-          "message": {
-            "key": "guides.welcome.ai.none.message",
-            "default": "Every feature works without it."
-          },
-          "perform": "ai.off"
-        }
-      ],
-      "footer": {
-        "key": "guides.welcome.ai.footer",
-        "default": "Your own Claude account comes later, in Settings › AI."
-      },
-      "help": "ai",
-      "when": {
-        "any": [
-          {
-            "fact": "ai.forgeModel.offered",
-            "is": true
-          },
-          {
-            "fact": "ai.deviceModel.available",
-            "is": true
-          }
-        ]
-      }
-    },
-    {
-      "id": "printer",
-      "symbol": "printer",
-      "title": {
-        "key": "guides.welcome.printer.title",
-        "default": "Your printer"
-      },
-      "message": {
-        "key": "guides.welcome.printer.message",
-        "default": "Thingforge connects to Klipper and OctoPrint printers on your network. With no printer, it saves G-code for an SD card."
-      },
-      "choiceFact": "setup.printer",
-      "check": "printer.configured",
-      "choices": [
-        {
-          "id": "find",
-          "symbol": "wifi",
-          "title": {
-            "key": "guides.welcome.printer.find.title",
-            "default": "Find my printer"
-          },
-          "message": {
-            "key": "guides.welcome.printer.find.message",
-            "default": "Looks on this network. Your device asks first."
-          },
-          "opens": "printer.add"
-        },
-        {
-          "id": "exportOnly",
-          "symbol": "square.and.arrow.up",
-          "title": {
-            "key": "guides.welcome.printer.exportOnly.title",
-            "default": "Export only"
-          },
-          "message": {
-            "key": "guides.welcome.printer.exportOnly.message",
-            "default": "Save G-code to Files or an SD card."
-          },
-          "perform": "printer.exportOnly"
-        }
-      ],
-      "footer": {
-        "key": "guides.welcome.printer.footer",
-        "default": "Change it later in Settings › Printers."
-      },
-      "help": "printers"
-    },
-    {
-      "id": "tips",
-      "symbol": "lightbulb",
-      "title": {
-        "key": "guides.welcome.tips.title",
-        "default": "Tips"
-      },
-      "message": {
-        "key": "guides.welcome.tips.message",
-        "default": "Short hints appear once, when they help, and go away. What they react to stays on this device."
-      },
-      "choiceFact": "setup.tips",
-      "choices": [
-        {
-          "id": "on",
-          "symbol": "lightbulb",
-          "title": {
-            "key": "guides.welcome.tips.on.title",
-            "default": "Show tips"
-          },
-          "perform": "guides.showTips"
-        },
-        {
-          "id": "off",
-          "symbol": "lightbulb.slash",
-          "title": {
-            "key": "guides.welcome.tips.off.title",
-            "default": "No tips"
-          },
-          "perform": "guides.hideTips"
-        }
-      ],
-      "footer": {
-        "key": "guides.welcome.tips.footer",
-        "default": "Change it later in Settings › Show tips."
-      }
     }
   ],
   "symbol": "flame"

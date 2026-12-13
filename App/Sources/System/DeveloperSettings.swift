@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import ModelViewer
 import SwiftUI
 
@@ -7,6 +8,7 @@ import SwiftUI
 struct DeveloperSettingsSection: View {
     @AppStorage(PlateRenderer.defaultsKey) private var renderer = PlateRenderer.realityKit
     @AppStorage(PlateRenderer.frameTimesKey) private var showsFrameTimes = false
+    @AppStorage(ARCamera.tapToFocusKey) private var tapToFocus = false
 
     var body: some View {
         Section {
@@ -17,6 +19,8 @@ struct DeveloperSettingsSection: View {
             if renderer == .wgpu {
                 Toggle("Show frame times", isOn: $showsFrameTimes)
             }
+            // Device check D4 (docs/plans/create-camera.md): does tracking hold while it refocuses?
+            Toggle("Tap to Focus in Part", isOn: $tapToFocus)
             #if DEBUG
             NavigationLink("Record Camera Frames") { FrameRecorderView() }
             #endif

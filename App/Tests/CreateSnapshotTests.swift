@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import SwiftUI
 import Testing
 import UIKit
@@ -42,6 +43,39 @@ import ProjectFormat
         let view = CreatePreviewHost(page: .typing)
         let image = try await Snapshot.render(view, size: Self.phone, regular: false, dark: true)
         try Snapshot.assert(image, named: "create-typing-dark")
+    }
+
+    /// Scan's photo mode (E4) at every layout class: the *Macro* badge, the lens choice with
+    /// 1× chosen, and a focus square locked ("AE/AF Lock").
+    @Test(arguments: cases)
+    func cameraScanPhotoMode(_ c: WorkspaceSnapshotTests.Case) async throws {
+        let controls = PhotoControls(lenses: PhotoLensHardware.proWithLiDAR.lenses, isMacroActive: true)
+        let point = CGPoint(x: c.size.width * 0.35, y: c.size.height * 0.55)
+        let view = CreatePreviewHost(goal: .scan, photoControls: controls, focusMark: FocusMark(point: point, locked: true))
+            .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
+        let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
+        try Snapshot.assert(image, named: "create-camera-scan-lenses-\(c.name)")
+    }
+
+    /// The lens choice with 5× chosen and no macro, and a focus square that isn't locked.
+    @Test func cameraScanFiveTimes() async throws {
+        let controls = PhotoControls(lenses: PhotoLensHardware.proWithLiDAR.lenses, selected: .zoom(5))
+        let view = CreatePreviewHost(goal: .scan, photoControls: controls,
+                                     focusMark: FocusMark(point: CGPoint(x: 120, y: 420), locked: false))
+        let image = try await Snapshot.render(view, size: Self.phone, regular: false)
+        try Snapshot.assert(image, named: "create-camera-scan-five-times")
+    }
+
+    /// The warm-phone hint (E8) over Part's camera.
+    @Test func phoneWarmHint() async throws {
+        var conditions = CaptureConditions()
+        conditions.pressure = CameraPressure(level: .serious, factors: .systemTemperature)
+        let view = ZStack {
+            Color(white: 0.2).ignoresSafeArea()
+            HintPill(conditions: conditions, backend: .lidar, measuring: nil)
+        }
+        let image = try await Snapshot.render(view, size: CGSize(width: 393, height: 120), regular: false)
+        try Snapshot.assert(image, named: "create-camera-hint-phone-warm")
     }
 
     /// Scan: Photos, the shutter and Walk around.

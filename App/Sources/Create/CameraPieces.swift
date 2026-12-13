@@ -163,9 +163,26 @@ struct HintPill: View {
     var body: some View {
         if let measuring {
             Pill(text: Text(measuring), systemImage: "ruler")
+        } else if let pressure = conditions.pressure.hint {
+            Pill(text: Self.text(for: pressure), systemImage: Self.symbol(for: pressure))
         } else if let hint = conditions.hints.first {
             Pill(text: Self.text(for: hint, distance: backend == .lidar ? conditions.centerDistance : nil),
                  systemImage: Self.symbol(for: hint))
+        }
+    }
+
+    /// The phone slowing the camera down comes before every other hint (create-camera plan, E8).
+    static func text(for hint: CameraPressure.Hint) -> Text {
+        switch hint {
+        case .phoneWarm: Text("Phone is warm: depth may be less accurate")
+        case .batteryStrained: Text("Battery is low: the camera may slow down")
+        }
+    }
+
+    static func symbol(for hint: CameraPressure.Hint) -> String {
+        switch hint {
+        case .phoneWarm: "thermometer.sun"
+        case .batteryStrained: "battery.25percent"
         }
     }
 

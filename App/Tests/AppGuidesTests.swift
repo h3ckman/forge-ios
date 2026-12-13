@@ -10,11 +10,9 @@ import ProjectFormat
 
 /// A guides store over the shipped content, with its own defaults so tests never see
 /// what the simulator's app recorded.
-@MainActor private func testGuides(deviceModel: Bool = true) -> AppGuides {
+@MainActor private func testGuides() -> AppGuides {
     let suite = "forge.appGuides.app-tests.\(UUID().uuidString)"
-    let guides = AppGuides(content: .bundled(), defaults: UserDefaults(suiteName: suite)!)
-    guides.set("ai.deviceModel.available", to: deviceModel)
-    return guides
+    return AppGuides(content: .bundled(), defaults: UserDefaults(suiteName: suite)!)
 }
 
 @Suite("App guides paths") @MainActor struct AppGuidesPathsTests {
@@ -44,47 +42,39 @@ import ProjectFormat
         #expect(content.entries[ForgeGuides.welcomeID]?.kind == .walkthrough)
     }
 
-    /// The welcome asks no permission and needs nothing: every step but the first can be
-    /// skipped, and "Just start" ends it on the first.
-    @Test func theWelcomeIsSkippable() throws {
+    /// The welcome is one screen that asks nothing (forge D-49, 2026-12-13): what Thingforge
+    /// does as three rows and Continue. AI, the printer and tips are asked where they're
+    /// needed, and nothing about storage (D-12 rev 6).
+    @Test func theWelcomeIsOneScreenThatAsksNothing() throws {
         let welcome = try #require(GuideContent.bundled().entries[ForgeGuides.welcomeID])
-        #expect(welcome.finishEarly != nil)
-        #expect(welcome.steps.first?.next != nil)
-        #expect(welcome.steps.dropFirst().allSatisfy { $0.skippable })
+        #expect(welcome.steps.map(\.id) == ["about"])
+        let about = try #require(welcome.steps.first)
+        #expect(about.style == .hero)
+        #expect(about.rows.map(\.title.defaultValue) == ["Discover", "Create", "Slice and print"])
+        #expect(about.choices.isEmpty)
+        #expect(about.next?.defaultValue == "Continue")
+        #expect(about.help == "privacy")
+        #expect(welcome.finishEarly == nil && welcome.outro == nil && welcome.footer == nil)
     }
 
-    /// The welcome asks nothing about storage (forge D-12 rev 6): intro, AI, printer, tips; its
-    /// summary says where new projects save.
-    @Test func theWelcomeAsksNothingAboutStorage() throws {
-        let welcome = try #require(GuideContent.bundled().entries[ForgeGuides.welcomeID])
-        #expect(welcome.steps.map(\.id) == ["about", "ai", "printer", "tips"])
-        let footer = try #require(welcome.footer)
-        #expect(footer.defaultValue.contains("Library"))
-    }
-
-    /// The AI step stays out when the device has no AI to offer; the tour waits for the welcome.
-    @Test func rulesFollowTheDevice() throws {
-        let welcome = try #require(GuideContent.bundled().entries[ForgeGuides.welcomeID])
-        let ai = try #require(welcome.steps.first { $0.id == "ai" })
-        #expect(testGuides(deviceModel: true).holds(ai.when))
-        #expect(!testGuides(deviceModel: false).holds(ai.when))
-
+    /// The tour's first tip waits for the welcome to close.
+    @Test func theTourWaitsForTheWelcome() {
         let guides = testGuides()
         #expect(!guides.eligibleTips.contains("tour.start"))
         guides.set(ForgeGuides.welcomeSeen, to: true)
         #expect(guides.eligibleTips.contains("tour.start"))
+        #expect(guides.content.entries["tour.start"]?.title.defaultValue == "Each tab works on its own")
     }
 
-    /// The welcome's screens and actions reach the app once it's installed: "Find my printer"
-    /// opens Add a printer, and "Export only" works with no printer saved.
-    @Test func installedGuidesOpenTheWelcomesScreens() async {
+    /// "Export only" works with no printer saved, and the facts follow the printers.
+    @Test func installedGuidesReachTheApp() async {
         let guides = testGuides()
-        let ai = AIServices(defaults: UserDefaults(suiteName: "forge.ai.tests.\(UUID().uuidString)")!)
         let printers = PrinterLibrary(records: [])
-        ForgeGuides.install(on: guides, ai: ai, printers: printers)
-        #expect(guides.destination(ForgeGuides.Screen.addPrinter) { _ in } != nil)
+        ForgeGuides.install(on: guides, printers: printers)
         #expect(await guides.perform(ForgeGuides.Action.exportOnly))
         #expect(printers.selected == nil)
+        ForgeGuides.update(guides, printers: printers)
+        #expect(guides.fact("printer.configured") == .bool(false))
     }
 
     @Test func noAIIsAChoice() {
@@ -96,36 +86,53 @@ import ProjectFormat
     }
 }
 
-/// The welcome's screens at every layout class (forge D-25), the first one at each, the
-/// rest on a phone. References are `Snapshots/welcome-*.png`, rendered with
-/// `Snapshot`.
+/// The welcome at every layout class (forge D-25): full screen at compact width, a form sheet
+/// over a dimmed window at regular width, as `welcomeSheet` presents it. References are
+/// `Snapshots/welcome-*.png`.
 @Suite("Welcome snapshots", .serialized) @MainActor struct WelcomeSnapshotTests {
-    private func welcome(step: Int, guides: AppGuides) throws -> some View {
+    static func welcome(guides: AppGuides, regular: Bool, isRevisit: Bool = false) throws -> some View {
         let entry = try #require(guides.walkthrough(ForgeGuides.welcomeID))
-        return WalkthroughSheet(entry, startingAt: step, detents: [.large])
+        return WelcomeStage(regular: regular) { WelcomeView(entry: entry, isRevisit: isRevisit) }
             .environment(\.appGuides, guides)
     }
 
     @Test(arguments: WorkspaceSnapshotTests.cases.filter { !$0.sliced })
-    func firstScreen(_ c: WorkspaceSnapshotTests.Case) async throws {
-        let view = try welcome(step: 0, guides: testGuides())
+    func welcome(_ c: WorkspaceSnapshotTests.Case) async throws {
+        let view = try Self.welcome(guides: testGuides(), regular: c.regular)
             .environment(\.dynamicTypeSize, c.accessibilityText ? .accessibility3 : .large)
         let image = try await Snapshot.render(view, size: c.size, regular: c.regular)
         try Snapshot.assert(image, named: "welcome-\(c.name)")
     }
 
-    /// AI, printer, tips, and the end, with the defaults chosen as on first launch.
-    @Test(arguments: [(1, "ai"), (2, "printer"), (3, "tips"), (4, "end")])
-    func steps(_ step: Int, _ name: String) async throws {
-        let guides = testGuides()
-        guides.set("ai.forgeModel.offered", to: true)
-        guides.set("ai.forgeModel.downloadSize", to: .string("One 1.3 GB download, over Wi-Fi"))
-        guides.set("setup.ai", to: .string("forgeModel"))
-        guides.set("setup.printer", to: .string("exportOnly"))
-        guides.set("setup.tips", to: .string("on"))
-        let image = try await Snapshot.render(try welcome(step: step, guides: guides),
-                                                            size: CGSize(width: 393, height: 852), regular: false)
-        try Snapshot.assert(image, named: "welcome-\(name)")
+    /// Reopened from Settings › Help: the button reads Done.
+    @Test func reopened() async throws {
+        let view = try Self.welcome(guides: testGuides(), regular: false, isRevisit: true)
+        let image = try await Snapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        try Snapshot.assert(image, named: "welcome-reopened")
+    }
+}
+
+/// The welcome as presented: the window itself at compact width; at regular width a form
+/// sheet (about 580 pt wide) over the dimmed window.
+private struct WelcomeStage<Content: View>: View {
+    let regular: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if regular {
+            GeometryReader { proxy in
+                ZStack {
+                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    Color.black.opacity(0.2).ignoresSafeArea()
+                    content
+                        .frame(width: min(580, proxy.size.width - 80), height: min(760, proxy.size.height - 80))
+                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .shadow(color: .black.opacity(0.15), radius: 30)
+                }
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -173,8 +180,7 @@ import ProjectFormat
     @Test(arguments: [("compact", CGSize(width: 393, height: 852), false), ("expanded", CGSize(width: 1180, height: 820), true)])
     func welcomeDark(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
         let guides = testGuides()
-        let entry = try #require(guides.walkthrough(ForgeGuides.welcomeID))
-        let view = WalkthroughSheet(entry, detents: [.large]).environment(\.appGuides, guides)
+        let view = try WelcomeSnapshotTests.welcome(guides: guides, regular: regular)
         let image = try await Snapshot.render(view, size: size, regular: regular, dark: true)
         try Snapshot.assert(image, named: "welcome-\(name)-dark")
     }

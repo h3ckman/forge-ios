@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import Foundation
 import Testing
 import ProjectFormat
@@ -83,6 +84,28 @@ struct CreateTests {
 
         let library = try ProjectScanner.scan(root: root)
         #expect(library.projects.map(\.name) == [project.lastPathComponent])
+    }
+
+    /// Part's photos keep their depth in `depth/` (out of `photos/`, which reconstruction
+    /// reads whole), and the record says where; it survives the save (E3).
+    @Test func photosKeepTheirDepth() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("create-\(UUID().uuidString)")
+        let session = CaptureSession.sample()
+        let frame = SyntheticFrames.frame(at: 0.3, withImage: false)
+        try session.addPhoto(EnginePhoto(data: Data([0xFF, 0xD8, 0xFF]), depth: PhotoDepth(frame: frame)))
+        try session.addPhoto(EnginePhoto(data: Data([0xFF, 0xD8, 0xFF])))
+
+        #expect(session.record.photos[0].depth == CapturePhotoDepth(file: "depth/photo-001.png", intrinsics: "depth/photo-001.json"))
+        #expect(session.record.photos[1].depth == nil)
+        let photos = try FileManager.default.contentsOfDirectory(atPath: session.stagedCaptureFolder.appendingPathComponent("photos").path)
+        #expect(photos.sorted() == ["photo-001.heic", "photo-002.heic"])
+
+        let project = try await session.save(to: .onThisDevice(root))
+        let capture = project.appendingPathComponent("captures/2026-12-10T1532")
+        let depth = try PhotoDepth.read(png: Data(contentsOf: capture.appendingPathComponent("depth/photo-001.png")),
+                                        intrinsics: Data(contentsOf: capture.appendingPathComponent("depth/photo-001.json")))
+        #expect(depth.map.width == frame.depth?.width)
+        #expect(depth.imageSize == frame.imageSize)
     }
 
     /// One AI level per capture, whatever the goal, capped by the tier.

@@ -179,10 +179,55 @@ public struct CapturePhoto: Codable, Sendable, Hashable {
     /// Path relative to the capture folder, e.g. `photos/photo-001.heic`.
     public var file: String
     public var taken: Date
+    /// The depth kept with it, if any.
+    public var depth: CapturePhotoDepth?
 
-    public init(file: String, taken: Date) {
+    public init(file: String, taken: Date, depth: CapturePhotoDepth? = nil) {
         self.file = file
         self.taken = taken
+        self.depth = depth
+    }
+}
+
+/// Where a photo's depth is (`spec/capture.schema.json` › `depth`): inside the photo (Scan's
+/// HEICs from the LiDAR camera), or a 16-bit PNG of millimeters and an intrinsics JSON in the
+/// capture's `depth/` (Part's ARKit stills; not in `photos/`, which reconstruction reads whole).
+public struct CapturePhotoDepth: Codable, Sendable, Hashable {
+    /// The depth map is inside the photo file, as HEIC auxiliary depth data.
+    public var embedded: Bool
+    /// The depth PNG, relative to the capture folder, e.g. `depth/photo-001.png`.
+    public var file: String?
+    /// Its intrinsics JSON, relative to the capture folder, e.g. `depth/photo-001.json`.
+    public var intrinsics: String?
+
+    /// Depth inside the photo.
+    public static let embedded = CapturePhotoDepth(embedded: true)
+
+    /// Depth in files in the capture's `depth/`.
+    public init(file: String, intrinsics: String) {
+        self.init(embedded: false, file: file, intrinsics: intrinsics)
+    }
+
+    init(embedded: Bool, file: String? = nil, intrinsics: String? = nil) {
+        self.embedded = embedded
+        self.file = file
+        self.intrinsics = intrinsics
+    }
+
+    enum CodingKeys: String, CodingKey { case embedded, file, intrinsics }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        embedded = try c.decodeIfPresent(Bool.self, forKey: .embedded) ?? false
+        file = try c.decodeIfPresent(String.self, forKey: .file)
+        intrinsics = try c.decodeIfPresent(String.self, forKey: .intrinsics)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        if embedded { try c.encode(true, forKey: .embedded) }
+        try c.encodeIfPresent(file, forKey: .file)
+        try c.encodeIfPresent(intrinsics, forKey: .intrinsics)
     }
 }
 

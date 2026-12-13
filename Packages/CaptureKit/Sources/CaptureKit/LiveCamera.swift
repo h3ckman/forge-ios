@@ -37,6 +37,8 @@ public final class LiveCamera {
     public private(set) var access: Access = .unknown
     public private(set) var conditions = CaptureConditions()
     public private(set) var isRunning = false
+    /// Measuring, which runs ARKit whatever the goal where there's LiDAR (`setMeasuring`).
+    public private(set) var isMeasuring = false
 
     public var backend: Backend { current.backend }
     /// Tap-to-measure needs real depth.
@@ -125,6 +127,7 @@ public final class LiveCamera {
         conditions.light = reading.light
         conditions.centerDistance = reading.centerDistance
         conditions.tracking = reading.tracking
+        conditions.pressure = reading.pressure
     }
 
     /// Runs `work` after everything queued before it.
@@ -188,8 +191,25 @@ public final class LiveCamera {
     /// (and lets go of the camera) before the next starts. Coverage and the photo count stay.
     public func setGoal(_ goal: Goal) async {
         self.goal = goal
+        isMeasuring = false
         guard !fixedEngine else { return }
         let next = Engine.for(goal: goal, hardware: hardware)
+        await enqueue { [weak self] in await self?.switchNow(to: next) }.value
+    }
+
+    /// The engine `setMeasuring(_:)` runs: measuring takes the points in one tracked world,
+    /// which only ARKit gives, so it runs Part's engine whatever the goal.
+    public func engine(measuring: Bool) -> Engine {
+        Engine.for(goal: measuring ? .part : goal, hardware: hardware)
+    }
+
+    /// Starts or ends measuring. In Scan on a LiDAR device this swaps AVFoundation for ARKit
+    /// and back, as a goal change does (decided 2026-12-13, create-camera plan); elsewhere the
+    /// engine stays. Lens choice and focus come back with AVFoundation.
+    public func setMeasuring(_ measuring: Bool) async {
+        isMeasuring = measuring
+        guard !fixedEngine else { return }
+        let next = engine(measuring: measuring)
         await enqueue { [weak self] in await self?.switchNow(to: next) }.value
     }
 
@@ -237,11 +257,34 @@ public final class LiveCamera {
         current.clearMarkers()
     }
 
+    // MARK: Focus and lenses
+
+    /// Focuses (and exposes, where the engine can) on what's under `viewPoint`; `lock` holds
+    /// both for a series. `false` when the running engine can't.
+    @discardableResult
+    public func focus(at viewPoint: CGPoint, lock: Bool = false) -> Bool {
+        isRunning && current.focus(at: viewPoint, lock: lock)
+    }
+
+    public func unlockFocus() {
+        current.unlockFocus()
+    }
+
+    /// The running engine's lens choice, macro and focus lock (Scan's photos); `nil` for
+    /// engines without one.
+    public var photoControls: PhotoControls? { current.photoControls }
+
     // MARK: Photos
 
     /// Takes a photo and returns it as HEIC data. Where the engine tracks the camera it also
     /// records the direction it was taken from, for the coverage indicator.
     public func takePhoto() async throws -> Data {
+        try await takePhotoWithDepth().data
+    }
+
+    /// Takes a photo, with the depth to keep beside it where the engine gives one (ARKit's
+    /// stills); AVFoundation's photos carry theirs inside the HEIC.
+    public func takePhotoWithDepth() async throws -> EnginePhoto {
         guard isRunning else { throw PhotoError.notRunning }
         let photo = try await current.takePhoto()
         if let transform = photo.cameraTransform {
@@ -252,7 +295,7 @@ public final class LiveCamera {
             conditions.coverage.add(cameraPosition: SIMD3(position.x, position.y, position.z))
         }
         conditions.photoCount += 1
-        return photo.data
+        return photo
     }
 
     private static func pointAhead(of transform: simd_float4x4, meters: Float) -> SIMD3<Float> {

@@ -65,11 +65,7 @@ struct SettingsView: View {
             // Section headers stop at the bar instead of showing through it as they scroll.
             .scrollEdgeEffectStyle(.hard, for: .top)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .fullScreenCover(isPresented: $showingWelcome) {
-                if let welcome = guides?.walkthrough(ForgeGuides.welcomeID) {
-                    WalkthroughSheet(welcome, detents: [.large])
-                }
-            }
+            .welcomeSheet(isPresented: $showingWelcome, guides: guides, isRevisit: true)
         }
     }
 }
