@@ -59,13 +59,38 @@ iPhone, aiming (Part)                     Measuring                     Full scr
 ```
 Always dark, whatever the system appearance. Four rows at the bottom: **the describe field**, ***PART · SCAN*** as text like the Camera app's modes (the chosen one in the accent colour; swiping across the camera also switches), **the capture bar** (tool · shutter · tool, per goal above), and **the tab bar**. The current-print bar hides here (`.hidesPrintBar()`, from the tab bar work). At the top, drawn over the camera instead of a navigation bar: **Type**, **full screen** and **Save** (the page's one Save). In Scan, once there are photos, a line above the field counts them ("23 photos · enough to try") with *Make a Model* once there's enough.
 
-- **Camera** (`CaptureKit.LiveCamera`): ARKit with scene depth on LiDAR devices; AVFoundation preview and full-resolution photos otherwise; a placeholder in the Simulator, without a camera, or with camera access off. Describing, typing measurements and importing work in every case (D-36). It runs only while the camera page shows.
+- **Camera** (`CaptureKit.LiveCamera`): ARKit with scene depth on LiDAR devices; AVFoundation preview and full-resolution photos otherwise; a placeholder in the Simulator, without a camera, or with camera access off. Describing, typing measurements and importing work in every case (D-36). It runs only while the camera page shows. Underneath, one engine at a time (see *Camera engines* below).
 - **One hint at a time**, under the top row: what to do while measuring, else the most important of more light, move closer or back, hold steady, more sides. The LiDAR distance shows only inside a hint about distance ("Move closer · 62 cm").
 - **The describe field** is a real text field (forge-ios#122, [#126](https://github.com/h3ckman/forge-ios/pull/126)): a tap types in place; the camera dims, the goals and capture bar step aside until the keyboard goes, the dimensions that matter show as chips above the field (a tap adds that one), and Return means done. The button at its end opens the panel.
 - **Full screen** hides everything but the camera and the shutter: the top row, the field, the goals, the tools, the tab bar, the status bar and the panel. The small button, or a tap on the camera, restores.
 - **Measuring** (*Measure*): only the reticle, the instruction, **+** and *Done*; *Undo* takes back the first point, else the last measurement. *Done* stops measuring.
 - **A phone on its side** (compact height, round 3's 5.9): the describe field moves to the top beside *Type*, so nothing collides with the keyboard or the tab bar; the tools stand on the trailing edge, *Type a number* above, the goals stacked beside the shutter, *Measure* below. The tab bar stays; only full screen hides it.
 - **The panel** (`CaptureDetails`), titled with the description ("New Part" before there is one) and closing with *Done*: the description with starter chips, the goal's section (*Answer a few questions* for Part, the Scan tips and *Add photos* for Scan), dimensions with their badges, *Still wanted* rows to type values straight in, photos, and *AI*. `.inspector`: a column on expanded and large windows (open by default there); a plain sheet on narrow ones, which presents the sheets it opens itself (the inspector's own sheet stopped reopening after a swipe, #122). The keyboard of the column's fields doesn't move the camera's controls. Every sheet over the camera has an opaque dark background; over the typing page they follow the system.
+
+## Camera engines and recorded frames
+_Built for [forge-ios#148](https://github.com/h3ckman/forge-ios/issues/148) (E0 of [`plans/create-camera.md`](plans/create-camera.md)), 2026-12-12._
+
+`LiveCamera` is a front over one `CameraEngine` at a time, picked by the **goal and the device** (`CameraEngineKind.for(goal:hardware:)`):
+
+| Goal | With LiDAR | Without LiDAR |
+|---|---|---|
+| `part` (the default, today's behaviour) | `ARCamera` (ARKit, backend `.lidar`) | `PhotoCamera` (AVFoundation, `.camera`) |
+| `scan` | `PhotoCamera` | `PhotoCamera` |
+| `walkAround` | Object Capture: the live camera stops while the walk-around flow runs it | `PhotoCamera` (photos by hand) |
+
+`LiveCamera(goal:)` or `setGoal(_:)` chooses; a switch stops the running engine and waits until it lets go of the camera before the next starts (starts, stops and switches run one after another), and coverage and the photo count carry over. The preview swaps its view with the engine. `currentEngine` gives the engine itself for what only it does (ARKit's frames, later AVFoundation's lenses). The API the Create screen uses is unchanged.
+
+**Without a camera:** `FakeCameraEngine` plays `CameraFrame`s (image, depth with confidence, intrinsics, pose, time) and measures with the same unprojection as ARKit (`Measuring.unproject`). `SyntheticFrames.orbit()` makes them in code: an 84 × 78 × 45 mm box on a checked table, the camera circling it. Tests and previews use `LiveCamera(engine: FakeCameraEngine())`; the Simulator has no camera.
+
+**Recorded frames** (format [`spec/camera-frames.schema.json`](../spec/camera-frames.schema.json)): a folder with `recording.json` (per frame: time, image size, intrinsics, pose, file names) and `frames/`: the image as HEIC (sensor orientation, no metadata), depth as a 16-bit PNG in tenths of a millimeter, confidence as an 8-bit PNG. `FrameRecording(contentsOf:)` reads one for the fake engine; `FrameRecordingWriter` writes one.
+
+**Recording your own parts (debug builds, a LiDAR iPhone or iPad):**
+1. Build and run the Debug configuration from Xcode on the device.
+2. Settings (the toolbar button) › Developer › **Record Camera Frames**. Allow the camera.
+3. Pick 10, 30 or 60 seconds, point at the part on a table, tap **Record**, and move slowly round it at 20–40 cm. Ten frames a second; *Stop* ends early and keeps what's recorded.
+4. The recording lands in *Files › On My iPhone › Thingforge › Frame Recordings › <date and time>*. Hand it over with **Share** (AirDrop the folder), or in Files long-press the folder › *Compress* and AirDrop the zip, or copy it from Finder with the phone connected (*Files* tab › Thingforge). Note each part's caliper sizes alongside.
+
+Recordings go in the repo like the round-2 photos, metadata already stripped; until there are some, the fake engine runs on synthetic frames.
 
 ## Measuring
 Like Apple's Measure: *Measure* in Part's capture bar shows a reticle in the middle and the shutter turns into **+**; tapping the view also places a point. Two points make a length. Each point is the LiDAR depth under it unprojected with the camera's intrinsics (`Measuring.unproject`), so the number comes from depth, not from plane estimates. Without LiDAR, Measure opens the typed entry and says why: Forge doesn't offer a number it can't stand behind.

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 import PackageDescription
 
-// The Create camera (forge D-45, D-08): ARKit with LiDAR depth where the device has it,
-// AVFoundation otherwise, nothing in the Simulator. Apple-only, MPL-2.0 (D-23): written from
+// The Create camera (forge D-45, D-08): one engine at a time, by goal and device: ARKit with LiDAR
+// depth for Part, AVFoundation for Scan and without LiDAR, a fake engine on frames from code or a
+// recording for tests and previews, nothing in the Simulator. Apple-only, MPL-2.0 (D-23): written from
 // scratch, no AGPL-derived code. Everything it decides (unprojecting depth, tolerances,
 // angle coverage, capture hints) is plain Swift + simd, tested with `swift test` on the Mac.
 // Scans: Object Capture's images become a model with `PhotogrammetrySession`, read back from

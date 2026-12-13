@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge-ios/spec/camera-frames.schema.json",
+  "title": "Forge camera frame recording (recording.json)",
+  "description": "Camera frames recorded on a device (Settings › Developer › Record Camera Frames, debug builds) or made by code, for CaptureKit's fake camera engine to replay in tests and previews (docs/plans/create-camera.md, E0). The folder holds recording.json and frames/: per frame an image (HEIC, the sensor's landscape orientation, no metadata), a depth map (16-bit greyscale PNG, depth in steps of depthUnit meters, 0 where there is none) and a confidence map (8-bit greyscale PNG: 0 low, 1 medium, 2 high), all at the depth map's resolution except the image. Licensed CC BY 4.0 (forge D-42).",
+  "type": "object",
+  "required": ["format", "source", "depthUnit", "frames"],
+  "properties": {
+    "format": { "const": 1 },
+    "source": { "enum": ["arkit", "synthetic"], "description": "Where the frames came from." },
+    "depthUnit": { "type": "number", "exclusiveMinimum": 0, "description": "Meters per step in the depth PNGs (0.0001: a tenth of a millimeter, up to 6.5 m)." },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "imageSize", "intrinsics", "cameraTransform"],
+        "properties": {
+          "timestamp": { "type": "number", "minimum": 0, "description": "Seconds since the first frame." },
+          "image": { "type": "string", "description": "Path of the image inside the recording; absent when not kept." },
+          "imageSize": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2, "description": "The camera image's width and height in pixels, which intrinsics refer to." },
+          "intrinsics": { "type": "array", "items": { "type": "number" }, "minItems": 9, "maxItems": 9, "description": "The 3 × 3 camera intrinsics, column-major: fx, 0, 0, 0, fy, 0, cx, cy, 1 (ARKit's ARCamera.intrinsics)." },
+          "cameraTransform": { "type": "array", "items": { "type": "number" }, "minItems": 16, "maxItems": 16, "description": "Camera to world, 4 × 4 column-major (ARKit's ARCamera.transform). The camera looks along its −Z with +Y up; the world is Y up, in meters." },
+          "depth": { "type": "string", "description": "Path of the depth PNG." },
+          "confidence": { "type": "string", "description": "Path of the confidence PNG." }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
