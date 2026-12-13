@@ -28,12 +28,15 @@ public final class PhotoCamera: CameraEngine {
 
     /// Adds Camera Control's controls (E5) to the session. Called on the session's queue inside
     /// its configuration each time the capture device is chosen, after the previous controls
-    /// are removed, so it only adds.
+    /// are removed, so it only adds. By default the lens picker and the system zoom slider
+    /// (`CaptureControls`); a new value replaces them.
     public var configureControls: (@Sendable (AVCaptureSession, AVCaptureDevice) -> Void)? {
         didSet { pipeline.configureControls = configureControls }
     }
 
     private let pipeline = VideoPipeline()
+    /// Camera Control's lens picker and zoom slider; the picker selects through `controls`.
+    private let cameraControls: CaptureControls
     private var lightTimer: Timer?
     private var reading = CameraReading()
     private var autoMacro = AutoMacro()
@@ -42,8 +45,15 @@ public final class PhotoCamera: CameraEngine {
     private weak var preview: PreviewView?
 
     public init() {
-        controls = PhotoControls(lenses: [.wide])
+        let controls = PhotoControls(lenses: [.wide])
+        self.controls = controls
+        let cameraControls = CaptureControls(onIndex: { [weak controls] index in
+            guard let controls, controls.lenses.indices.contains(index) else { return }
+            controls.select(controls.lenses[index])
+        })
+        self.cameraControls = cameraControls
         controls.onSelect = { [weak self] lens in self?.lensChosen(lens) }
+        pipeline.configureControls = { session, device in cameraControls.install(on: session, device: device) }
         pipeline.events = PipelineEvents(
             macroActive: { [weak self] isUltraWide, time in self?.activeLensChanged(isUltraWide: isUltraWide, at: time) },
             pressure: { [weak self] pressure in self?.pressureChanged(pressure) },
@@ -69,6 +79,9 @@ public final class PhotoCamera: CameraEngine {
         let lens = controls.selected
         let hardware = await Task.detached { pipeline.start(lens: lens) }.value
         controls.update(lenses: hardware.lenses)
+        updateCameraControl()
+        // The session's first device was set up before the lenses were known here.
+        Task.detached { pipeline.reinstallControls() }
         reading = CameraReading()
         onReading?(reading)
         lightTimer?.invalidate()
@@ -127,6 +140,14 @@ public final class PhotoCamera: CameraEngine {
         autoMacro.reset()
         controls.focusLocked = false
         apply(lens: lens, autoMacro: false)
+        updateCameraControl()
+    }
+
+    /// Camera Control's lens picker shows the lenses on offer and the one chosen.
+    private func updateCameraControl() {
+        cameraControls.update(
+            lensTitles: controls.lenses.map { CameraControlLens.title(isMacro: $0.kind == .macro, factor: $0.factor) },
+            selected: controls.lenses.firstIndex(of: controls.selected) ?? 0)
     }
 
     private func apply(lens: PhotoLens, autoMacro: Bool) {
@@ -197,6 +218,17 @@ private final class VideoPipeline: NSObject, @unchecked Sendable, AVCapturePhoto
 
     func stop() {
         queue.sync { if session.isRunning { session.stopRunning() } }
+    }
+
+    /// Adds Camera Control's controls again for the device in use, as `configure` does.
+    func reinstallControls() {
+        queue.sync {
+            guard session.supportsControls, let configureControls, let device else { return }
+            session.beginConfiguration()
+            defer { session.commitConfiguration() }
+            session.controls.forEach { session.removeControl($0) }
+            configureControls(session, device)
+        }
     }
 
     func apply(lens: PhotoLens, autoMacro: Bool) {
