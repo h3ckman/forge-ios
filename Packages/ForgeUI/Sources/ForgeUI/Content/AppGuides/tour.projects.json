@@ -3,11 +3,11 @@
   "kind": "tip",
   "title": {
     "key": "guides.tour.projects.title",
-    "default": "Your files stay where they are"
+    "default": "Everything in one place"
   },
   "message": {
     "key": "guides.tour.projects.message",
-    "default": "Projects reads your folder as it is. Thingforge never moves, renames or deletes your files."
+    "default": "Library shows your projects from every folder you add, as they are. Thingforge never moves, renames or deletes your files."
   },
   "symbol": "folder",
   "when": {

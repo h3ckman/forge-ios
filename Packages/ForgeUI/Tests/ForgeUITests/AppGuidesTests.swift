@@ -101,6 +101,7 @@ private func fixtures() throws -> GuideContent {
     let entry = try JSONDecoder().decode(GuideEntry.self, from: Data("""
         {"id": "w", "kind": "walkthrough", "title": {"key": "t", "default": "Welcome"},
          "finishEarly": {"key": "e", "default": "Just start"}, "outro": {"key": "o", "default": "Done."},
+         "footer": {"key": "wf", "default": "New projects save on this device."},
          "steps": [
            {"id": "about", "title": {"key": "a", "default": "A"}, "message": {"key": "m", "default": "M"},
             "next": {"key": "n", "default": "Set up"}, "skippable": false},
@@ -115,6 +116,8 @@ private func fixtures() throws -> GuideContent {
         """.utf8))
     #expect(entry.kind == .walkthrough)
     #expect(entry.finishEarly?.defaultValue == "Just start")
+    #expect(entry.footer?.defaultValue == "New projects save on this device.")
+    #expect(entry.texts.map(\.defaultValue).contains("New projects save on this device."))
     #expect(entry.steps[0].next?.defaultValue == "Set up" && entry.steps[0].skippable == false)
     #expect(entry.steps[1].choices.map(\.id) == ["forge", "printer"])
     #expect(entry.steps[1].choices[0].detail == "ai.forgeModel.downloadSize")

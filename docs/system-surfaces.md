@@ -39,7 +39,7 @@ Inside the app the print shows in the bar above the tab bar (`App/Sources/System
 | `OpenPrinterIntent`, `OpenProjectIntent` | (Spotlight, Shortcuts) | Show a printer or a project |
 
 - No intent starts a print or moves the printer on its own (D-17). Each printer intent takes an optional printer; the selected one otherwise. When the app is launched in the background for an intent, it connects and waits up to 10 s for the first snapshot.
-- Entities: `PrinterEntity` (saved printers) and `ProjectEntity` (project folders, id = folder path), both `IndexedEntity`, handed to Spotlight at launch and when the Projects tab reads the folder.
+- Entities: `PrinterEntity` (saved printers) and `ProjectEntity` (project folders, id = folder path), both `IndexedEntity`, handed to Spotlight at launch and when Library reads its folders. Spotlight describes a project as "In your Thingforge library".
 
 ## Not yet
 Remote pushes (the hub's sender and the opt-in, D-13); Home Screen, Lock Screen and StandBy widgets; a Control Center control (never one that starts a print; stop needs hold-to-confirm, D-17); notification actions (View, Pause with confirmation); macro-triggered alerts (`forge_notify`); a check on a real iPhone of the Dynamic Island and the time-sensitive delivery.

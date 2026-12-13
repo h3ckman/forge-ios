@@ -7,7 +7,7 @@ import SwiftUI
 // The Create modes and the AI control (forge D-45 update): a mode picker under the camera,
 // and Off · Help · Lead per mode, capped by the AI tier the device has.
 
-extension CaptureMode: Identifiable {
+extension CaptureMode: @retroactive Identifiable {
     public var id: String { rawValue }
 
     var title: String {

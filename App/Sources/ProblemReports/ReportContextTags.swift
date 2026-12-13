@@ -9,7 +9,7 @@ enum ReportContextTags {
         switch tab {
         case .discover: ContextTag("discover")
         case .create: ContextTag("create")
-        case .projects, .library: ContextTag("projects")
+        case .projects, .library: ContextTag("library")
         case .printer, .savedPrinter: ContextTag("printer")
         case .search: ContextTag("search")
         }
@@ -43,7 +43,6 @@ enum ReportContextTags {
         case .forgeOnDevice?: ContextTag("ai.forge")
         case .claude?: ContextTag("ai.claude")
         case .off?: ContextTag("ai.off")
-        default: ContextTag("ai.other")
         }
     }
 
