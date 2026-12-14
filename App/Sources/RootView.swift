@@ -202,7 +202,7 @@ struct RootView: View {
             problems.update { context in
                 for choice in AIProviderChoice.allCases { context.setSwitch(ReportContextTags.ai(choice), choice == ai?.choice) }
                 context.setSwitch(ReportContextTags.tips, guides?.showsTips ?? false)
-                context.setSwitch(ReportContextTags.wgpuPlate, UserDefaults.standard.string(forKey: PlateRenderer.defaultsKey) == PlateRenderer.wgpu.rawValue)
+                context.setSwitch(ReportContextTags.wgpuPlate, PlateRenderer.current() == .wgpu)
                 context.demoMode = DemoMode.shared.isOn
             }
         }
@@ -227,7 +227,7 @@ struct RootView: View {
         [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true) \($0.localStore.state == .ready)" } ?? "",
          PrinterLibrary.shared.selected?.id.uuidString ?? "", ProjectsStore.shared.usesChosenFolder.description,
          guides?.showsTips.description ?? "", DemoMode.shared.isOn.description,
-         UserDefaults.standard.string(forKey: PlateRenderer.defaultsKey) ?? ""]
+         PlateRenderer.current().rawValue]
     }
 }
 

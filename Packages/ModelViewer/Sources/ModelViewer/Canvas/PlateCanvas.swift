@@ -11,7 +11,7 @@ public struct PlateCanvas: View {
     @Bindable var editor: PlateEditor
     @State private var scene = CanvasScene()
     @State private var isLoading = false
-    @AppStorage(PlateRenderer.defaultsKey) private var renderer = PlateRenderer.realityKit
+    @AppStorage(PlateRenderer.usesRealityKitKey) private var usesRealityKit = false
     @AppStorage(PlateRenderer.frameTimesKey) private var showsFrameTimes = false
     @Environment(\.wgpuPlateView) private var wgpuPlateView
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -52,9 +52,9 @@ public struct PlateCanvas: View {
         .accessibilityActions { accessibilityActions }
     }
 
-    /// The 3D view under the input layer: RealityKit, or wgpu when Settings › Developer picks it.
+    /// The 3D view under the input layer: wgpu, or RealityKit when Settings › Developer asks for it.
     @ViewBuilder private var view3D: some View {
-        if renderer == .wgpu, let wgpuPlateView {
+        if !usesRealityKit, let wgpuPlateView {
             wgpuPlateView(editor, showsFrameTimes)
         } else {
             realityView

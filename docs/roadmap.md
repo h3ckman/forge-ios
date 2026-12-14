@@ -20,7 +20,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] A Licenses screen with each engine package's `NOTICE.md`, now that the app links OrcaSlicer (before TestFlight)
 - [x] App Store readiness without the Apple account: demo mode (sample projects, a simulated printer), screenshot UI tests, privacy policy and label (Data Not Collected), export compliance, listing drafts in [`store/`](store/README.md) ([#93](https://github.com/h3ckman/forge-ios/issues/93)); Alex approves and enters them
 - [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
-- [ ] The plate on ViewportKit's wgpu renderer (forge D-56 step 5): behind Settings › Developer, waiting for Alex's device check ([#94](https://github.com/h3ckman/forge-ios/issues/94), [`plate-wgpu-device-gate.md`](plate-wgpu-device-gate.md)); then the default, and `CanvasScene` goes
+- [x] The plate on ViewportKit's wgpu renderer (forge D-56 step 5), the default since 2026-12-13 on Alex's call, RealityKit behind Settings › Developer › Use RealityKit Plate ([#94](https://github.com/h3ckman/forge-ios/issues/94), [#218](https://github.com/h3ckman/forge-ios/issues/218)); next: remove `CanvasScene` and the switch ([#219](https://github.com/h3ckman/forge-ios/issues/219)), and the Quick Look preview on wgpu ([#220](https://github.com/h3ckman/forge-ios/issues/220))
 
 ## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))
 - [x] Design tokens: DTCG files (in forge `design/tokens`), the Swift generator, first shared components ([#25](https://github.com/h3ckman/forge-ios/issues/25), PR [#30](https://github.com/h3ckman/forge-ios/pull/30))
