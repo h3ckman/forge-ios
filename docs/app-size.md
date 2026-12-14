@@ -34,14 +34,14 @@ Release archive of `main` plus this page's trims, 2026-12-11 (SlicerKit 0.0.2 wi
 RealityKit, ARKit and the other system frameworks cost nothing: they're part of iOS. The variants come out the same because the app has no asset catalogs yet; they'll differ once icons and artwork arrive. ViewportKit and the wgpu renderer get their own rows when they land. Each pull request's comment has the current numbers.
 
 ## How it's measured
-The **App size** workflow ([`.github/workflows/app-size.yml`](../.github/workflows/app-size.yml)) runs on every push to `main` that touches the app, on demand, and on a pull request with the **`size`** label (macOS runners are scarce, so pull requests don't run it by default):
+The **App size** workflow ([`.github/workflows/app-size.yml`](../.github/workflows/app-size.yml)) runs nightly on `main`, on demand, and on a pull request with the **`size`** label (macOS runners are scarce, so pull requests don't run it by default):
 1. Archives Forge, Release, for `generic/platform=iOS`, unsigned, with a linker map (`LD_GENERATE_MAP_FILE=YES`).
 2. [`tools/app-size/size_report.py`](../tools/app-size/size_report.py) does what App Thinning does, because Apple's own thinning report (`xcodebuild -exportArchive`) needs a signing team that CI doesn't have:
    - **Architectures:** iOS devices are arm64 only, so nothing to cut. Any other slice is an error: a fat binary, an iOS Simulator or Mac slice, or debug info (`__DWARF`, a dSYM) in the bundle fails the job. So does model weights (`.gguf`, `.safetensors`): Forge's on-device model is a Background Assets download, never in the bundle ([`ai.md`](ai.md)).
    - **Assets:** every compiled asset catalog (`.car`) is thinned per variant with `assetutil` (idiom, scale, display gamut, GPU class, memory), as the App Store does. Variants: the iPhone 18 Pro, the iPhone SE (2nd generation, the smallest iPhone iOS 27 runs on), an iPad at 2×.
    - **Three sizes per variant:** *install* (the thinned bundle's bytes); *download* (the bundle zipped, which is what Apple's thinning report calls "compressed"); *download, worst case* (the same with every executable's `__TEXT` uncompressed, because the App Store encrypts code with FairPlay and encrypted bytes don't compress). App Store Connect's figure is the last word; this is the upper bound to check against.
    - **By component:** files by path (the Orca engine, llama.cpp, extensions, assets and resources, wgpu and ViewportKit when they arrive), and the main binary split by package with the linker map (the Swift packages, SlicerKit's Swift code included, link into it statically).
-3. Compares with the last report from `main` (kept 90 days as the `app-size-report` artifact) and posts the table as the job summary and one pull request comment, updated on every push.
+3. Compares with the last report from `main` (the latest nightly or on-demand run, kept 90 days as the `app-size-report` artifact) and posts the table as the job summary and one pull request comment, updated on every push.
 
 Locally, after an archive (add the sandbox flags from `CLAUDE.md` inside Claude's sandbox):
 ```sh

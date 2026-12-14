@@ -7,23 +7,17 @@
 # Every pull request runs this workflow, so `App / required` can be a required check on main
 # (h3ckman/forge-ios#204). A small Linux job decides first whether the app is affected; the
 # macOS job runs only when it is, since macOS runners are scarce. A pull request that touches
-# no UI path runs the Unit test plan, which skips the snapshot suites; every other run (UI
-# pull requests, main, nightly) runs the Forge plan, all tests. The gate passes when the
-# tests passed or weren't needed, and fails when they or the decision failed or were cancelled.
+# no UI path runs the Unit test plan, which skips the snapshot suites, and ForgeLocalModel's
+# tests run only when that package changed; the nightly and on-demand runs do everything.
+# Merges to main don't run it: a pull request already tested its merge commit
+# (h3ckman/forge-ios#213). A draft pull request waits: its gate fails until it's marked ready
+# for review, which runs the tests. The gate passes when the tests passed or weren't needed,
+# and fails when they or the decision failed or were cancelled.
 name: App
 
 on:
   pull_request:
-  push:
-    branches: [main]
-    paths:
-      - "App/**"
-      - "Extensions/**"
-      - "Packages/**"
-      - "Config/**"
-      - "Forge.xcodeproj/**"
-      - "*.xctestplan"
-      - ".github/workflows/app.yml"
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: "23 7 * * *"   # nightly: everything, on main
   workflow_dispatch:
@@ -47,7 +41,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       app: ${{ github.event_name != 'pull_request' || steps.filter.outputs.app == 'true' }}
-      plan: ${{ steps.filter.outputs.ui == 'false' && 'Unit' || 'Forge' }}
+      draft: ${{ github.event.pull_request.draft == true }}
+      plan: ${{ steps.ui.outputs.ui == 'false' && 'Unit' || 'Forge' }}
+      local-model: ${{ github.event_name != 'pull_request' || steps.filter.outputs.local-model == 'true' }}
     steps:
       # On a pull request paths-filter lists the files through the API, so no checkout.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -63,16 +59,36 @@ jobs:
               - "Forge.xcodeproj/**"
               - "*.xctestplan"
               - ".github/workflows/app.yml"
+            local-model:
+              - "Packages/ForgeLocalModel/**"
+
+      # What the snapshot suites draw: views, their strings and sample data, ForgeUI, the
+      # tokens, the references and the test plans. A file counts when it matches the first
+      # line and none of the others (`every`), so the app's logic (slicing, intents, stores,
+      # printer connections, background services) runs the Unit plan. When in doubt a file
+      # stays in; the nightly runs every snapshot anyway.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: ui
+        if: github.event_name == 'pull_request'
+        with:
+          predicate-quantifier: every
+          filters: |
             ui:
-              - "App/Sources/**"
-              - "App/Tests/**"
-              - "Packages/ForgeUI/**"
-              - "Packages/ForgeTokens/**"
+              - "{App/Sources/**,App/Tests/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
+              - "!App/Sources/Slicing/**"
+              - "!App/Sources/Intents/**"
+              - "!App/Sources/**/*Store.swift"
+              - "!App/Sources/Printer/{PrinterConnectors,PrinterLibrary,BonjourPrinterDiscovery,PrintRequirements+GCode}.swift"
+              - "!App/Sources/Printer/Doctor/LogBrowser.swift"
+              - "!App/Sources/Projects/SharedImports.swift"
+              - "!App/Sources/Workspace/{ARContent,PlateSlicing}.swift"
+              - "!App/Sources/Create/CaptureSession.swift"
+              - "!App/Sources/System/{AppServices,PrintMonitor,PrintActivityController,PrintNotifications}.swift"
 
   test:
     name: Build and test (iOS Simulator)
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
     # XCODE_VERSION repository variables override both.
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
@@ -96,14 +112,46 @@ jobs:
             ${{ runner.temp }}/dd/SourcePackages
           key: spm-${{ env.XCODE_VERSION }}-${{ hashFiles('Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
+      # The simulator boots while the app builds. A fresh simulator keeps the runner's three
+      # cores busy for minutes after it boots, wherever that lands; started after the package
+      # restore (which it slows from seconds to minutes) it costs the least (h3ckman/forge-ios#213).
+      # The newest iOS runtime's iPhone 18 Pro Max, the device the snapshot references come
+      # from (what `-destination name=` would pick).
+      - name: Boot the simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | python3 -Ic '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          def version(runtime):  # iOS-27-2 (before a device-specific iOS-27-2-iPhone19-4)
+              name = runtime.split(".iOS-")[1]
+              number = re.match(r"\d+(-\d+)*", name).group()
+              return [int(n) for n in number.split("-")], name == number
+          runtimes = sorted((r for r in devices if ".iOS-" in r), key=version)
+          print(next(d["udid"] for r in reversed(runtimes) for d in devices[r] if d["name"] == "iPhone 18 Pro Max"))')
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+          # A self-hosted Mac may have it running already; `bootstatus -b` boots it either way.
+          xcrun simctl boot "$udid" || true
+
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
-      - name: Build and test
+      - name: Build for testing
         env:
           TEST_PLAN: ${{ needs.changes.outputs.plan }}
         run: |
-          xcodebuild test -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
+          xcodebuild build-for-testing -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      - name: Wait for the simulator
+        run: time xcrun simctl bootstatus "$SIMULATOR" -b
+
+      - name: Test
+        env:
+          TEST_PLAN: ${{ needs.changes.outputs.plan }}
+        run: |
+          xcodebuild test-without-building -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/Forge.xcresult" \
             ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
       # Saved even when a test fails: the packages resolved all the same.
@@ -127,9 +175,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # Each test's timing, for finding what makes CI slower than a Mac on a desk:
+      # `xcrun xcresulttool get test-results tests --path Forge.xcresult`.
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/Forge.xcresult
+          if-no-files-found: ignore
+          retention-days: 5
+
       # The on-device model's package on macOS, where llama.cpp links (tests use a stub
       # runtime; no model is downloaded).
       - name: ForgeLocalModel tests
+        if: needs.changes.outputs.local-model == 'true'
         run: swift test --package-path Packages/ForgeLocalModel
 
   required:
@@ -143,7 +203,13 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           TEST: ${{ needs.test.result }}
+          APP: ${{ needs.changes.outputs.app }}
+          DRAFT: ${{ needs.changes.outputs.draft }}
         run: |
           echo "Decide what to test: $CHANGES; Build and test: $TEST"
           [ "$CHANGES" = success ] || exit 1
+          if [ "$APP" = true ] && [ "$DRAFT" = true ]; then
+            echo "::error::A draft pull request isn't tested. Mark it ready for review (gh pr ready) to run the app's tests."
+            exit 1
+          fi
           [ "$TEST" = success ] || [ "$TEST" = skipped ]
