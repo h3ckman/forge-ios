@@ -16,11 +16,11 @@ struct DiscoverView: View {
     @State private var router = AppRouter.shared
     @Environment(\.openHelp) private var openHelp
     private let signInTip = DiscoverSignInTip()
-    /// Whether the sign-in card is drawn: TipKit decides, and a hidden `TipView` has no
-    /// height. The space under the card follows it, outside the card, so a closed card leaves
-    /// no gap.
-    @State private var showsSignIn = false
     private let tourTip = TourStartTip()
+    /// Whether each tip is drawn: TipKit decides, and a hidden `TipView` has no height. The
+    /// space under a tip follows it, outside its card, so a closed tip leaves no gap.
+    @State private var showsTour = false
+    @State private var showsSignIn = false
 
     var body: some View {
         ScrollView {
@@ -30,7 +30,15 @@ struct DiscoverView: View {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 240)
                 case .loaded:
                     let home = model.shelves
+                    // The tips scroll with the page, inline at its top.
                     VStack(alignment: .leading, spacing: 0) {
+                        TipView(tourTip) { _ in
+                            tourTip.invalidate(reason: .actionPerformed)
+                            openHelp(.gettingStarted)
+                        }
+                        .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { showsTour = $0 }
+                        .padding(.horizontal, margin)
+                        .padding(.bottom, showsTour ? Tokens.Spacing.xl : 0)
                         if model.invitesSignIn {
                             TipView(signInTip) { _ in
                                 signInTip.invalidate(reason: .actionPerformed)
@@ -54,13 +62,6 @@ struct DiscoverView: View {
                 }
             }
             .padding(.vertical, Tokens.Spacing.l)
-        }
-        .safeAreaInset(edge: .top) {
-            TipView(tourTip) { _ in
-                tourTip.invalidate(reason: .actionPerformed)
-                openHelp(.gettingStarted)
-            }
-            .padding(.horizontal, Tokens.Spacing.l)
         }
         .catalogDestinations(model)
         .discoverSourcesSheet(active: router.tab == .discover)
