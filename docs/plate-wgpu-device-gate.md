@@ -1,12 +1,12 @@
 # The wgpu plate: device gate
 
-_Status: ready for Alex's device check, 2026-12-11 ([#94](https://github.com/h3ckman/forge-ios/issues/94)). forge [D-56](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-56-one-wgpu-viewport-renderer.md) step 5; plan: forge [`docs/plans/wgpu-viewport.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/wgpu-viewport.md). RealityKit stays the default until this passes._
+_Status: gate waived, 2026-12-13. Alex made wgpu the plate's default on his own judgement of performance ([#218](https://github.com/h3ckman/forge-ios/issues/218), forge [D-56](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-56-one-wgpu-viewport-renderer.md)); RealityKit is a developer fallback. This page stays as the checklist for comparing the two on a device. Plan: forge [`docs/plans/wgpu-viewport.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/wgpu-viewport.md)._
 
-The Prepare plate can draw with ViewportKit's wgpu renderer (`ViewportKitRender`, [VK-13](https://github.com/h3ckman/ViewportKit/blob/main/docs/decisions.md)) instead of RealityKit. Only the drawing changes: the camera, gestures, picking, the gizmo's hit areas, snapping, the controls, VoiceOver and the keyboard are the same code for both (`PlateEditor`, `CanvasInput`, `PlateCanvas`). This page is what to try on an iPhone and an iPad, and what "pass" means. The G-code preview passed its own gate the same way (SlicerKit SK-32).
+The Prepare plate draws with ViewportKit's wgpu renderer (`ViewportKitRender`, [VK-13](https://github.com/h3ckman/ViewportKit/blob/main/docs/decisions.md)), or with RealityKit when the developer switch asks. Only the drawing changes: the camera, gestures, picking, the gizmo's hit areas, snapping, the controls, VoiceOver and the keyboard are the same code for both (`PlateEditor`, `CanvasInput`, `PlateCanvas`). This page is what to try on an iPhone and an iPad to compare them, and what "pass" meant before the gate was waived. The G-code preview passed its own gate the same way (SlicerKit SK-32).
 
 ## What's in the switch
-- **Settings › Developer › Plate renderer:** RealityKit (default) or wgpu. It takes effect the next time a Workspace opens.
-- **Show frame times** (with wgpu): a label over the plate with frames drawn in the last second, and the median and worst time of the draw call on the CPU.
+- **Settings › Developer › Use RealityKit Plate:** off (wgpu) by default. It takes effect the next time a Workspace opens. The old Plate renderer picker's choice isn't carried over: every install draws with wgpu until the switch is turned on.
+- **Show Frame Times** (with wgpu): a label over the plate with frames drawn in the last second, and the median and worst time of the draw call on the CPU.
 - What wgpu draws, from `WGPUCanvasScene`: the bed (plate, 10 mm grid with 50 mm major lines, the build volume's edges, red when something is outside), the objects (flat shaded from their own triangles, the accent when selected, red when outside the volume, with diagonal stripes on the part that's outside), the gizmo (move arrows, turn rings, scale arms and knob, yellow while dragged), the footprint while dragging, and the lay-flat faces.
 - Known differences, by design: handles draw in front of the object (RealityKit hides the part of a ring behind it); grid lines are one pixel wide rather than 0.25 mm bars; the lighting is ViewportKit's (a key light from behind the viewer, sky and ground ambient), not RealityKit's.
 
@@ -16,10 +16,10 @@ The Prepare plate can draw with ViewportKit's wgpu renderer (`ViewportKitRender`
    - a small one (a 20 k triangle part, such as a calibration cube or a Benchy);
    - a big one, around 1 M triangles (a high-resolution scan or sculpt);
    - if you have it, a very big one, 3–5 M triangles.
-3. Turn on Settings › Developer › Show frame times once you've picked wgpu.
+3. Turn on Settings › Developer › Show Frame Times (shown while Use RealityKit Plate is off).
 
 ## What to try (iPhone 18 Pro, then an M-series iPad)
-Do each step with RealityKit first, then with wgpu, on the same model, and note what differs.
+Do each step with Use RealityKit Plate on first, then off (wgpu), on the same model, and note what differs.
 
 1. **Open.** Open the big model from Projects. Note how long until the plate shows it, and that the first frame appears without touching anything.
 2. **Orbit, pan, zoom.** One finger to orbit for ten seconds without stopping, two fingers to pan, pinch to zoom. With wgpu, the label should read close to **120 fps** while your finger moves, with a draw time of a couple of milliseconds. Does it feel as smooth as RealityKit, or smoother? Any stutter, tearing or flashing?
@@ -42,10 +42,10 @@ wgpu replaces RealityKit on the plate when, on both devices:
 - memory with the big model is no higher than RealityKit's, and two minutes of orbit don't heat the device more;
 - nothing crashes or goes blank.
 
-If any of these fails, RealityKit stays the default and the failure becomes an issue under forge#51.
+If any of these fails now, the failure becomes an issue under forge#51, and Use RealityKit Plate is the way around it meanwhile.
 
 ## Report
-Comment on [#94](https://github.com/h3ckman/forge-ios/issues/94) with, for each device and renderer: open time, the fps and draw times from the label while orbiting the big model, memory, and anything that looked or felt different (screenshots welcome). Then Claude flips the default (or fixes what failed), and once wgpu is the only plate renderer, `CanvasScene` and the switch go.
+Comment on [#94](https://github.com/h3ckman/forge-ios/issues/94) with, for each device and renderer: open time, the fps and draw times from the label while orbiting the big model, memory, and anything that looked or felt different (screenshots welcome). Once wgpu is the only plate renderer, `CanvasScene` and the switch go.
 
 ## Simulator numbers (iPhone 18 Pro simulator, Debug app, Release renderer, Apple M-series Mac)
 These say the drawing is cheap; they can't say how a device feels (the simulator caps at 60 Hz and draws with the Mac's GPU).

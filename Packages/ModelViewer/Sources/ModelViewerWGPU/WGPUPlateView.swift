@@ -43,7 +43,7 @@ struct WGPUPlateView: View {
             ContentUnavailableView {
                 Label { Text("The wgpu renderer has no GPU", bundle: .module) } icon: { Image(systemName: "cube.transparent") }
             } description: {
-                Text("Choose RealityKit in Settings › Developer › Plate renderer.", bundle: .module)
+                Text("Turn on Use RealityKit Plate in Settings › Developer.", bundle: .module)
             }
         }
     }
