@@ -6,16 +6,53 @@ import ProjectFormat
 import ProjectStore
 @testable import Forge
 
-/// Library, its menus, the empty Library and a project page (forge D-25;
-/// `docs/snapshot-tests.md`), on demo mode's sample projects written with a fixed date.
+/// Library, a folder (browsed, everything inside, columns), its menus, Get Info, the empty
+/// Library and a project page (forge D-25; `docs/snapshot-tests.md`), on demo mode's sample
+/// projects written with a fixed date and on a folder tree made up in memory.
 /// Thumbnails draw as placeholders so references don't depend on Quick Look's timing.
 /// References live in `Snapshots/library-*.png`; drawn and compared with `Snapshot`.
 @Suite("Library snapshots", .serialized) @MainActor struct LibrarySnapshotTests {
-    static let written = Date(timeIntervalSinceReferenceDate: 787_000_000)
+    nonisolated static let written = Date(timeIntervalSinceReferenceDate: 787_000_000)
+    static let settings = ["library.sort", "library.layout", "library.groupByProject", "library.foldersFirst", "library.showEverything"]
+
+    /// A folder like Alex's: category folders of projects, a loose model and a print.
+    nonisolated static let tree: ProjectGroup = {
+        let root = URL(fileURLWithPath: "/Library Snapshot/3d Printing", isDirectory: true)
+        func file(_ path: String, _ kind: ProjectFile.Kind, folder: String = "", size: Int64 = 480_000) -> ProjectFile {
+            ProjectFile(url: root.appendingPathComponent(path), kind: kind, folder: folder, size: size, modified: written)
+        }
+        func project(_ path: String, _ files: [ProjectFile]) -> Project {
+            Project(url: root.appendingPathComponent(path), name: (path as NSString).lastPathComponent, files: files, isForgeProject: false)
+        }
+        let minis = ProjectGroup(url: root.appendingPathComponent("Minis"), name: "Minis", groups: [], projects: [
+            project("Minis/Dragon", [file("Minis/Dragon/dragon.stl", .model), file("Minis/Dragon/v1/dragon.gcode", .gcode, folder: "v1")]),
+            project("Minis/Knight", [file("Minis/Knight/knight.stl", .model)]),
+        ], files: [])
+        let household = ProjectGroup(url: root.appendingPathComponent("Household"), name: "Household", groups: [], projects: [
+            project("Household/Shelf Bracket", [file("Household/Shelf Bracket/bracket.3mf", .model)]),
+        ], files: [file("Household/hook.stl", .model, folder: "")])
+        return ProjectGroup(url: root, name: "3d Printing", groups: [household, minis], projects: [
+            project("Phone Stand", [file("Phone Stand/stand.stl", .model), file("Phone Stand/stand.gcode", .gcode)]),
+        ], files: [file("benchy.gcode", .gcode, size: 2_400_000), file("mug.usdz", .model, size: 9_000_000)])
+    }()
+
+    private func clearSettings() {
+        for key in Self.settings { UserDefaults.standard.removeObject(forKey: key) }
+    }
+
+    private func folder(_ layout: LibraryLayout = .grid, everything: Bool = false) -> some View {
+        UserDefaults.standard.set(layout.rawValue, forKey: "library.layout")
+        UserDefaults.standard.set(everything ? LibraryFolder.path(of: Self.tree.url) : "", forKey: "library.showEverything")
+        return NavigationStack {
+            LibraryBrowser(library: Self.tree, key: LibraryFolder.path(of: Self.tree.url), store: .shared, path: .constant([]))
+                .navigationTitle("3d Printing")
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
 
     /// Library showing the samples, with the view settings at their defaults.
     static func samples() async throws -> ProjectsStore {
-        for key in ["library.sort", "library.layout", "library.groupByProject"] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in Self.settings { UserDefaults.standard.removeObject(forKey: key) }
         try DemoContent.write(now: written, fresh: true)
         let store = ProjectsStore.shared
         store.showSamples(true)
@@ -37,14 +74,43 @@ import ProjectStore
     @Test(arguments: Snapshot.Layout.screen)
     func library(_ c: Snapshot.Layout) async throws {
         _ = try await Self.samples()
-        try await render(NavigationStack { ProjectsView() }, c, named: "library")
+        try await render(LibraryStack(), c, named: "library")
+    }
+
+    @Test(arguments: Snapshot.Layout.screen)
+    func folderBrowsed(_ c: Snapshot.Layout) async throws {
+        defer { clearSettings() }
+        try await render(folder(), c, named: "library-folder")
+    }
+
+    @Test func folderAsList() async throws {
+        defer { clearSettings() }
+        try await render(folder(.list), .compact, named: "library-folder-list")
+    }
+
+    @Test func folderEverythingInside() async throws {
+        defer { clearSettings() }
+        try await render(folder(everything: true), .compact, named: "library-folder-everything")
+    }
+
+    /// Columns exist only at regular width.
+    @Test func folderInColumns() async throws {
+        defer { clearSettings() }
+        try await render(folder(.columns), .expanded, named: "library-folder-columns")
+    }
+
+    @Test(arguments: [Snapshot.Layout.compact, .compactAX])
+    func getInfo(_ c: Snapshot.Layout) async throws {
+        let print = LibraryItem.file(Self.tree.files[0], in: nil)
+        let view = NavigationStack { LibraryInfoView(item: print, store: .shared, opener: LibraryOpener()) {} }
+        try await render(view, c, named: "library-info")
     }
 
     @Test func libraryAsList() async throws {
         _ = try await Self.samples()
         UserDefaults.standard.set(LibraryLayout.list.rawValue, forKey: "library.layout")
         defer { UserDefaults.standard.removeObject(forKey: "library.layout") }
-        try await render(NavigationStack { ProjectsView() }, .compact, named: "library-list")
+        try await render(LibraryStack(), .compact, named: "library-list")
     }
 
     @Test(arguments: Snapshot.Layout.screen)
@@ -72,7 +138,8 @@ import ProjectStore
         let view = NavigationStack {
             List {
                 Section("Title menu") { LibraryTitleMenu(store: store) {} }
-                LibrarySortMenuItems(sort: .constant(.lastTouched), layout: .constant(.grid), groupsByProject: .constant(true))
+                LibraryViewMenuItems(layout: .constant(.grid), sort: .constant(.name), foldersFirst: .constant(true),
+                                     groupsByProject: .constant(true), showsEverything: .constant(false), isFlat: false, offersColumns: true)
                 Section("＋") { LibraryAddMenuItems(newPlate: {}, importFile: {}, addFolder: {}) }
             }
             .navigationTitle("Library menus")

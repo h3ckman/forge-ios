@@ -6,7 +6,8 @@ public struct ProjectFile: Hashable, Sendable, Identifiable {
     public enum Kind: String, Hashable, Sendable {
         /// Sliced, ready to print (`.gcode`, `.gco`, `.bgcode`).
         case gcode
-        /// A model to slice (`.stl`, `.3mf`, `.obj`, `.step`, `.scad`, …).
+        /// A model (`.stl`, `.3mf`, `.obj`, `.step`, `.scad`, `.usdz`, …): most slice; a `.usdz`
+        /// capture is for looking at.
         case model
     }
 
@@ -43,7 +44,7 @@ public struct ProjectFile: Hashable, Sendable, Identifiable {
     }
 
     static let gcodeExtensions: Set<String> = ["gcode", "gco", "bgcode"]
-    static let modelExtensions: Set<String> = ["stl", "3mf", "obj", "step", "stp", "scad", "amf", "ply"]
+    static let modelExtensions: Set<String> = ["stl", "3mf", "obj", "step", "stp", "scad", "amf", "ply", "usdz"]
 }
 
 /// A project: one thing being printed, with its models, slices, and iterations.

@@ -6,17 +6,18 @@ import ProjectFormat
 import ProjectStore
 import ModelViewer
 
-/// A project page (round 3, 2.4 and 7.2): the model big, **Slice**, its prints in words with
-/// **Print Again**, its captures, and *Show in Files*. Folder names show only in Files.
+/// A project page (round 3, 2.4 and 7.2; forge-ios#211): the model big, **Slice**, its prints
+/// in words with **Print Again**, its captures, then its files, each opening in its 3D view,
+/// and *Show in Files*. Get Info from ⓘ.
 struct ProjectDetailView: View {
     let item: LibraryItem
     let store: ProjectsStore
     @State private var details = LibraryDetails.shared
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
-    @State private var opening: URL?
-    @State private var openError: String?
+    @State private var opener = LibraryOpener()
     @State private var printing: ProjectFile?
+    @State private var info: LibraryItem?
 
     init(item: LibraryItem, store: ProjectsStore) {
         self.item = item
@@ -31,7 +32,7 @@ struct ProjectDetailView: View {
 
     /// Models the plate can open, captures' models first.
     private var sliceable: [ProjectFile] {
-        item.files.filter { $0.kind == .model && MeshImport.supportedExtensions.contains($0.url.pathExtension.lowercased()) }
+        item.files.filter(\.opensOnPlate)
     }
 
     /// G-code, newest first.
@@ -72,6 +73,20 @@ struct ProjectDetailView: View {
                 }
             }
 
+            Section("Files") {
+                ForEach(files) { file in
+                    let fileItem = LibraryItem.file(file, in: item.project)
+                    LibraryRow(item: fileItem, store: store, details: nil, name: file.name, detail: fileLine(file),
+                               isOpening: opener.opening == file.url, open: { open(file) }, getInfo: { info = fileItem })
+                        .contextMenu {
+                            LibraryItemMenu(item: fileItem, open: { open(file) }, getInfo: { info = fileItem }, printAgain: { printing = $0 })
+                        }
+                        .swipeActions(edge: .trailing) {
+                            Button("Get Info", systemImage: "info.circle") { info = fileItem }.tint(.accentColor)
+                        }
+                }
+            }
+
             if let url = FilesApp.url(showing: folderURL) {
                 Section {
                     Button("Show in Files", systemImage: "folder") { openURL(url) }
@@ -88,10 +103,42 @@ struct ProjectDetailView: View {
         .sheet(item: $printing) { file in
             NavigationStack { PrintAgainView(file: file, location: store.location(of: file.url)) }
         }
-        .alert("Couldn't open the model", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
-            Button("OK") { openError = nil }
-        } message: {
-            Text(openError ?? "")
+        .libraryOpening(opener)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Get Info", systemImage: "info.circle") { info = item }
+            }
+        }
+        .inspector(isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
+            if let info {
+                NavigationStack {
+                    LibraryInfoView(item: info, store: store, opener: opener) { self.info = nil }
+                }
+                .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
+                .presentationDetents([.medium, .large])
+            }
+        }
+    }
+
+    /// Every file, by folder then name, as the scanner ordered them.
+    private var files: [ProjectFile] { item.files }
+
+    /// "v2 · G-code · 1.2 MB": where in the project, the kind and the size.
+    private func fileLine(_ file: ProjectFile) -> String {
+        var parts: [String] = []
+        if !file.folder.isEmpty { parts.append(file.folder.replacingOccurrences(of: "/", with: " › ")) }
+        parts.append(file.kindName)
+        if let size = file.size { parts.append(size.formatted(.byteCount(style: .file))) }
+        if file.isInCloudOnly { parts.append(String(localized: "In iCloud")) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// A tap on a file: its 3D view, or Get Info when it has none.
+    private func open(_ file: ProjectFile) {
+        if file.opensIn3D {
+            opener.open(file, title: item.name, store: store, workspace: openWorkspace)
+        } else {
+            info = .file(file, in: item.project)
         }
     }
 
@@ -102,6 +149,7 @@ struct ProjectDetailView: View {
 
     private var folderURL: URL {
         switch item {
+        case .folder(let group): group.url
         case .project(let project): project.url
         case .file(let file, _): file.url.deletingLastPathComponent()
         }
@@ -136,14 +184,14 @@ struct ProjectDetailView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .disabled(opening != nil)
+        .disabled(opener.opening != nil)
         .listRowInsets(EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.l, bottom: Tokens.Spacing.s, trailing: Tokens.Spacing.l))
         .accessibilityHint("Opens it on a plate")
     }
 
     private var sliceLabel: some View {
         Group {
-            if let opening {
+            if let opening = opener.opening {
                 Label {
                     Text(sliceable.first { $0.url == opening }?.isInCloudOnly == true ? "Downloading from iCloud…" : "Opening…")
                 } icon: {
@@ -156,23 +204,10 @@ struct ProjectDetailView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func open(_ file: ProjectFile) {
-        guard opening == nil else { return }
-        opening = file.url
-        Task {
-            defer { opening = nil }
-            do {
-                openWorkspace.with(try await store.models(in: file), title: item.name,
-                                  destination: SliceDestination(location: store.location(of: file.url), modelFile: file.url))
-            } catch {
-                openError = error.localizedDescription
-            }
-        }
-    }
 }
 
 /// One print in words: "3 h 12 m · 12 g · 0.20 mm", "Workshop · sliced 10 Dec", and Print Again.
-private struct PrintRecordRow: View {
+struct PrintRecordRow: View {
     let file: ProjectFile
     let record: ProjectDetails.Print?
     let store: ProjectsStore
@@ -237,7 +272,7 @@ private struct PrintRecordRow: View {
     }
 }
 
-private struct CaptureRow: View {
+struct CaptureRow: View {
     let capture: ProjectDetails.Capture
 
     var body: some View {

@@ -4,6 +4,7 @@ import SwiftUI
 import ForgeUI
 import ModelViewer
 import PrinterKit
+import ProjectStore
 
 /// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Library · Printer
 /// · Search, five ordinary tabs. A floating tab bar on iPhone; on iPad the top tab bar, and the
@@ -37,8 +38,8 @@ struct RootView: View {
     @State private var router = AppRouter.shared
     @Environment(PrinterStore.self) private var printer
     var library: PrinterLibrary = .shared
-    /// Library's folders for the sidebar.
-    var folders: [SidebarFolder] = SidebarFolder.current
+    /// Library's folders for the sidebar; `nil` for every folder Library reads.
+    var folders: [SidebarFolder]?
     @State private var showingSettings = false
     @State private var workspace: WorkspaceSession?
     @State private var printBar = PrintBarRequests()
@@ -72,7 +73,7 @@ struct RootView: View {
             .customizationID("create")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             Tab("Library", systemImage: "books.vertical", value: .projects) {
-                TabRoot(title: "Library", showingSettings: $showingSettings) { ProjectsView() }
+                LibraryStack(showingSettings: $showingSettings)
             }
             .customizationID("library")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -80,7 +81,7 @@ struct RootView: View {
                 TabSection("Library") {
                     ForEach(SidebarLibraryRow.allCases) { row in
                         Tab(row.title, systemImage: row.systemImage, value: Section.library(row.filter)) {
-                            TabRoot(title: "Library", showingSettings: $showingSettings) { ProjectsView() }
+                            LibraryStack(filter: row.filter, showingSettings: $showingSettings)
                         }
                         .customizationID("library.\(row)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -89,10 +90,10 @@ struct RootView: View {
                 .customizationID("library.sections")
                 .defaultVisibility(.hidden, for: .tabBar)
                 .customizationBehavior(.disabled, for: .sidebar, .tabBar)
-                TabSection("Folders") {
-                    ForEach(folders) { folder in
+                TabSection("Locations") {
+                    ForEach(sidebarFolders) { folder in
                         Tab(value: Section.library(.folder(folder.id))) {
-                            TabRoot(title: "Library", showingSettings: $showingSettings) { ProjectsView() }
+                            LibraryStack(filter: .folder(folder.id), showingSettings: $showingSettings)
                         } label: {
                             SidebarFolderLabel(folder: folder)
                         }
@@ -207,14 +208,15 @@ struct RootView: View {
         }
     }
 
+    private var sidebarFolders: [SidebarFolder] { folders ?? SidebarFolder.current }
+
     private var showsPrintBar: Bool {
         PrintBarVisibility.isShown(hasJob: printer.hasJob, tab: router.tab, hiddenByScreen: printBar.isHidden)
     }
 
-    /// A sidebar row asks Library for its section or folder, or selects a saved printer.
+    /// A saved printer's sidebar row selects it. (Library's rows each show their own kind or folder.)
     private func follow(_ tab: Section) {
         switch tab {
-        case .library(let filter): router.libraryFilter = filter
         case .savedPrinter(let id): if library.selected?.id != id { library.select(id) }
         default: break
         }
@@ -248,7 +250,7 @@ private struct TabRoot<Content: View>: View {
     }
 }
 
-/// Library's sections in the iPad sidebar (mockups round 3, 2.7).
+/// Library's kinds in the iPad sidebar (mockups round 3, 2.7), each everything of that kind.
 enum SidebarLibraryRow: CaseIterable, Identifiable {
     case models, prints, captures
 
@@ -286,13 +288,13 @@ struct SidebarFolder: Identifiable, Hashable {
     /// New projects save here.
     let isSaveLocation: Bool
 
-    /// The folders Library reads today: the one location `ProjectsStore` has.
+    /// Every folder Library reads, the save location marked.
     @MainActor static var current: [SidebarFolder] {
-        [SidebarFolder(id: appFolderID, name: ProjectsStore.shared.locationName, isSaveLocation: true)]
+        ProjectsStore.shared.folders.map { SidebarFolder(id: $0.id, name: $0.name, isSaveLocation: $0.isSaveLocation) }
     }
 
-    /// The identity of today's single location.
-    static let appFolderID = LibraryFolderID(uuidString: "5F0D7E52-3A1B-4C8E-9C1D-6B2A4E7F9A10")!
+    /// The app's own folder's identity.
+    static let appFolderID = LibraryFolder.appFolderID
 }
 
 private struct SidebarFolderLabel: View {

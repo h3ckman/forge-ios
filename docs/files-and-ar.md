@@ -24,7 +24,7 @@ STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Ma
 | OBJ | `public.geometry-definition-format` | Apple's own; imported |
 | 3MF | `com.microsoft.3mf` | Imported (the system has no 3MF type; `.3mf` resolves to a dynamic type without it) |
 | G-code (`.gcode`, `.gco`, `.g`) | `org.reprap.gcode` | Imported (no system type); conforms to `public.plain-text` |
-| USDZ | `com.pixar.universal-scene-description-mobile` | The system's; the share extension takes it, Files doesn't offer Forge for it (Create reads scans, the Workspace doesn't yet) |
+| USDZ | `com.pixar.universal-scene-description-mobile` | The system's; the share extension takes it, Files doesn't offer Forge for it. Library lists `.usdz` files (as models, so a folder of captures is a project) and opens them in Quick Look; the plate doesn't read them yet |
 
 Imported, not exported: Forge doesn't own these formats, so a declaration from the system or another app wins. Binary G-code (`.bgcode`) is left out until GCodeKit reads it.
 
