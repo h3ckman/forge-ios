@@ -29,12 +29,12 @@ So Printer's empty state (no size set) drew 28 pt and Library's (`.large`) 50 pt
 **Tips:** one style for guides tips (`ForgeUI/AppGuides/CompactTipViewStyle.swift`: small text links, a plain ✕), and one other: Discover's sign-in card, its own `SiteSignInTip` drawn by `Discover/InlineActionTipStyle.swift` with a bordered Sign In and a filled ✕ circle. Search showed the same invitation as the guides tip `discover.signIn` (`Search/SearchBrowseView.swift:25`), worded differently and closed separately.
 
 ## What changed
-- `actionButton(_:)` in ForgeUI (`Components/ActionButton.swift`): `.primary` and `.secondary` at the regular size, `.inline` at small. Every bordered button in `App/Sources` and ForgeUI's guides overlay now uses it; walkthrough sheets, Liquid Glass camera controls and toolbars keep the system styles, as `buttons.md` lists.
-- Empty states: one primary button, others plain, so the system draws them as text. Library and Printer now match.
-- Page actions that were large (Open in Workspace, Slice, Make It, the scan review) are regular.
-- Kept plates' Open and Search's site Sign In are inline (bordered, small), like Print Again.
+- **The size:** Alex compared the pictures and chose Printer's (2026-12-13): "I like the Printers default more, use that." That is `ContentUnavailableView`'s default, `.controlSize(.small)`, 28 pt, now set on every bordered button so pages match empty states. The first proposal, regular (34 pt) for all, is in the first pictures below.
+- `actionButton(_:)` in ForgeUI (`Components/ActionButton.swift`): `.primary` (`.borderedProminent`) and `.secondary` (`.bordered`), both small. Every bordered button in `App/Sources` and ForgeUI's guides overlay now uses it; walkthrough sheets, Liquid Glass camera controls and toolbars keep the system styles, as `buttons.md` lists.
+- Empty states: one primary button, others plain, so the system draws them as text. Library now looks like Printer.
+- Every page action is the same size: those that were large (Open in Workspace, Slice, Make It, the scan review) and those that were regular (the Printer tab's cards, the slice inspector, the printer doctor) are small, like Print Again. Kept plates' Open and Search's site Sign In are bordered rather than filled.
 - The sign-in card is the guides tip `discover.signIn` on both Discover and Search, in the one tip style; it shows on three visits (was: once on Search, until closed on Discover). `SiteSignInTip` and `InlineActionTipStyle` are gone.
 
-Before and after: [`empty-states-before-after.png`](2026-12-13-buttons-and-tips/empty-states-before-after.png) (Library before, after; Printer before, after), [`sign-in-before-after.png`](2026-12-13-buttons-and-tips/sign-in-before-after.png) (Discover before, after; Search after, which already used this style in the app).
+Before and after: [`empty-states-before-after.png`](2026-12-13-buttons-and-tips/empty-states-before-after.png) (Library before, the 34 pt proposal; Printer before, the 34 pt proposal), [`small-before-after.png`](2026-12-13-buttons-and-tips/small-before-after.png) (as merged: Library before, after; a project page before, after), [`sign-in-before-after.png`](2026-12-13-buttons-and-tips/sign-in-before-after.png) (Discover before, after; Search after, which already used this style in the app).
 
 **Left as found:** in light mode the tip card's surface colour is close to Discover's white background, for every tip there (not only sign-in).

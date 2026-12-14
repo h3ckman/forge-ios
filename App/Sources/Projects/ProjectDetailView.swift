@@ -242,7 +242,7 @@ struct PrintRecordRow: View {
 
     private var button: some View {
         Button("Print Again", systemImage: "arrow.clockwise", action: printAgain)
-            .actionButton(.inline)
+            .actionButton(.secondary)
     }
 
     private var headline: String {

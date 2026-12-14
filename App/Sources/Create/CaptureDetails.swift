@@ -122,7 +122,7 @@ struct StarterChips: View {
         WrappingHStack(spacing: 8) {
             ForEach(DescriptionStarter.allCases, id: \.self) { starter in
                 Button(starter.title) { onPick(starter) }
-                    .actionButton(.inline)
+                    .actionButton(.secondary)
             }
         }
         .accessibilityElement(children: .contain)
@@ -367,7 +367,7 @@ struct DimensionEntrySheet: View {
                                     prompt = choice
                                     label = choice.label
                                 }
-                                .actionButton(.inline)
+                                .actionButton(.secondary)
                             }
                         }
                     }
