@@ -213,13 +213,13 @@ public struct ShapeMesh: Hashable, Sendable {
         return data
     }
 
-    func scaled(x sx: Double, y sy: Double) -> ShapeMesh {
+    public func scaled(x sx: Double, y sy: Double) -> ShapeMesh {
         ShapeMesh(positions: positions.map { SIMD3($0.x * sx, $0.y * sy, $0.z) }, faces: faces)
     }
 
     /// A regular prism, frustum or (with `topRadius` 0) pyramid with `sides` sides.
     /// `topRadius` nil means the same as the bottom.
-    static func prism(sides n: Int, bottomRadius rb: Double, topRadius: Double?, height h: Double, rotation: Double = 0) -> ShapeMesh {
+    public static func prism(sides n: Int, bottomRadius rb: Double, topRadius: Double?, height h: Double, rotation: Double = 0) -> ShapeMesh {
         let rt = topRadius ?? rb
         func ring(_ r: Double, _ z: Double) -> [SIMD3<Double>] {
             (0..<n).map { i in
@@ -251,7 +251,7 @@ public struct ShapeMesh: Hashable, Sendable {
         return ShapeMesh(positions: positions, faces: faces)
     }
 
-    static func tube(sides n: Int, outerRadius ro: Double, innerRadius ri: Double, height h: Double) -> ShapeMesh {
+    public static func tube(sides n: Int, outerRadius ro: Double, innerRadius ri: Double, height h: Double) -> ShapeMesh {
         func ring(_ r: Double, _ z: Double) -> [SIMD3<Double>] {
             (0..<n).map { i in
                 let a = 2 * .pi * Double(i) / Double(n)
@@ -270,5 +270,64 @@ public struct ShapeMesh: Hashable, Sendable {
             faces.append(SIMD3(ob + i, ib + j, ob + j)); faces.append(SIMD3(ob + i, ib + i, ib + j))   // bottom ring
         }
         return ShapeMesh(positions: positions, faces: faces)
+    }
+}
+
+public extension ShapeMesh {
+    /// The mesh moved by `offset` millimeters.
+    func translated(_ offset: SIMD3<Double>) -> ShapeMesh {
+        ShapeMesh(positions: positions.map { $0 + offset }, faces: faces)
+    }
+
+    /// Several meshes as one, for bodies that don't touch (a box and its lid side by side).
+    static func merged(_ meshes: [ShapeMesh]) -> ShapeMesh {
+        var result = ShapeMesh(positions: [], faces: [])
+        for mesh in meshes {
+            let base = result.positions.count
+            result.positions += mesh.positions
+            result.faces += mesh.faces.map { $0 &+ SIMD3(repeating: base) }
+        }
+        return result
+    }
+
+    /// One closed shell through `rings`, each with the same number of points, joined in order
+    /// and capped by fans to `start` and `end`: a profile turned or swept round an axis, such
+    /// as a cup (outside up, inside down) or a lid with a lip. Each ring runs counterclockwise
+    /// seen from above, and the first ring is the bottom, so the faces point outwards.
+    static func loft(start: SIMD3<Double>, rings: [[SIMD3<Double>]], end: SIMD3<Double>) -> ShapeMesh {
+        guard let n = rings.first?.count, n >= 3, rings.allSatisfy({ $0.count == n }) else {
+            return ShapeMesh(positions: [], faces: [])
+        }
+        var positions = [start]
+        var faces: [SIMD3<Int>] = []
+        for ring in rings { positions += ring }
+        let endIndex = positions.count
+        positions.append(end)
+        func index(_ ring: Int, _ i: Int) -> Int { 1 + ring * n + i % n }
+        for i in 0..<n { faces.append(SIMD3(0, index(0, i + 1), index(0, i))) }
+        for k in 0..<(rings.count - 1) {
+            for i in 0..<n {
+                let (a, b, c, d) = (index(k, i), index(k, i + 1), index(k + 1, i + 1), index(k + 1, i))
+                faces.append(SIMD3(a, b, c))
+                faces.append(SIMD3(a, c, d))
+            }
+        }
+        let last = rings.count - 1
+        for i in 0..<n { faces.append(SIMD3(endIndex, index(last, i), index(last, i + 1))) }
+        return ShapeMesh(positions: positions, faces: faces)
+    }
+
+    /// A circle of `sides` points at height `z`, counterclockwise seen from above.
+    static func circle(radius r: Double, z: Double, sides n: Int) -> [SIMD3<Double>] {
+        (0..<n).map { i in
+            let a = 2 * .pi * Double(i) / Double(n)
+            return SIMD3(r * cos(a), r * sin(a), z)
+        }
+    }
+
+    /// A rectangle `width` along X by `depth` along Y, centred, at height `z`, counterclockwise
+    /// seen from above.
+    static func rectangle(width w: Double, depth d: Double, z: Double) -> [SIMD3<Double>] {
+        [SIMD3(-w / 2, -d / 2, z), SIMD3(w / 2, -d / 2, z), SIMD3(w / 2, d / 2, z), SIMD3(-w / 2, d / 2, z)]
     }
 }

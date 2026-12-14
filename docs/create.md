@@ -6,7 +6,7 @@ Create makes a part to fit, or a copy of an object's shape. A part can start fro
 
 ## Still to come
 - **Depth you can see** (session E, [`plans/create-camera.md`](plans/create-camera.md)): Camera Control's click and lens picker are built (*Camera Control* below) and wait for device check D3. Depth kept with photos, Scan's lenses and macro, and the warm-phone hint are built (*Scan's photo mode* below) and wait for device checks D1, D6 and D7; the mesh, the object in focus and tap to focus in Part are built (*Depth over the camera* below) and wait for D2, D4 and D5.
-- **Make It for a part:** building the part from a template and its dimensions (DesignKit, D-09). Until then the typing page's Make It builds only a scanned model, and says so.
+- **More parts:** Make It builds four shapes on the device today (*Making a part* below). Hooks, brackets, cable clips and knobs need holes and curves, so they wait for the generator core on Manifold (forge D-61). AI choosing the shape and filling it in (D-51) comes after that.
 
 ## Two goals, Part · Scan (D-45 update, 2026-12-12)
 | Goal | Ends in | Inputs, all optional | Capture bar |
@@ -37,7 +37,7 @@ iPhone                                    iPad (two columns)
 │ [ Make It ]  [ Save ]        │          └──────────────────────────┴─────────────────────────┘
 └──────────────────────────────┘
 ```
-A normal page that follows the system appearance (`TypingPage`): a large *What do you want to make?* field with starter chips while it's empty ("Hook", "Box with a lid"; they wrap, never cut off), and a link to the camera. Once there's a description, **Dimensions that matter**: the capture's dimensions, then the ones still wanted for this kind of part (hole diameter, size of what it holds, screw spacing, thickness it mounts on, inside width, then overall width, depth and height, picked from the description's words; the on-device model takes over this choice later, D-09). Each is **typed in place** in millimeters with its source badge under it; a typed number becomes the person's own reading, which outranks every other source, and leaving a field unchanged adds nothing. **Suggest values** (with the AI mark) shows when AI is on and ready; the values it brings in land in their rows marked AI-inferred with the model's name, each with **keep** (✓) and **clear** (✕) until decided. Photos already taken show below. At the bottom **Make It** (the primary action; for now it builds a model once a scan has enough, and says why it can't otherwise) and **Save**. On regular widths from medium up the page is two columns: the description left, dimensions and actions right.
+A normal page that follows the system appearance (`TypingPage`): a large *What do you want to make?* field with starter chips while it's empty (one per shape Make It builds: "Spacer", "Holder", "Box with a lid", "Replacement part"; they wrap, never cut off), and a link to the camera. Once there's a description, **Dimensions that matter**: the capture's dimensions, then the ones still wanted for this kind of part (hole diameter, size of what it holds, screw spacing, thickness it mounts on, inside width, then overall width, depth and height, picked from the description's words; the on-device model takes over this choice later, D-09). Each is **typed in place** in millimeters with its source badge under it; a typed number becomes the person's own reading, which outranks every other source, and leaving a field unchanged adds nothing. **Suggest values** (with the AI mark) shows when AI is on and ready; the values it brings in land in their rows marked AI-inferred with the model's name, each with **keep** (✓) and **clear** (✕) until decided. Photos already taken show below. At the bottom **Make It** (the primary action; for now it builds a model once a scan has enough, and says why it can't otherwise) and **Save**. On regular widths from medium up the page is two columns: the description left, dimensions and actions right.
 
 The toolbar: *Camera* (labelled), **＋** (*New Plate*, *Import a File*, *Test Cube*, each opening the Workspace) and Settings.
 
@@ -166,8 +166,16 @@ Like Apple's Measure: *Measure* in Part's capture bar shows a reticle in the mid
 
 Shown as the value plus a badge: "measured" (green), "LiDAR ±8 mm" (blue), "AI-inferred" (purple, once AI exists); weaker readings stay listed underneath ("Also 27.0 mm, LiDAR ±9 mm"). Schema and example: [`spec/capture.schema.json`](../spec/capture.schema.json).
 
+## Making a part ([forge-ios#227](https://github.com/h3ckman/forge-ios/issues/227))
+**Make It** is the way forward for both goals. For Part it leads the typing page (full width) and the camera page's top row.
+- **The shape:** *Make it as* on the typing page is a menu of **Spacer**, **Round holder**, **Box with a lid** and **Block**. The description's words pick one until the person chooses (`PartShape.matching`: "spacer", "washer", "box", "holder", "replacement"…), and each starter chip names one of them.
+- **The sizes:** the dimensions that matter are the shape's own (a spacer's outside diameter, hole diameter and height; a box's inside width, depth and height). The camera's *Use* (width, depth, height) stands in for any of them, less the walls where the shape needs an inside size.
+- **What's missing:** when the part can't be made yet, a line under Make It says why ("Add the hole diameter to make the spacer."). On the camera page, Make It then opens the typing page.
+- **Building it:** `PartMaker` builds each body as one closed shell (`ShapeMesh.loft` in CatalogKit), with 2 mm walls and floors and 0.3 mm clearance where parts fit together. A box and its lid sit side by side, with the lid upside down. The model goes into the capture's next iteration as `vN/<name>.stl`, beside `<name>.part.json` (the shape and its sizes, so it can be made again; forge D-61). The project is saved, Create starts a fresh capture, and the model opens on the plate.
+- **Save for Later** (a text button under Make It) keeps a capture with no model.
+
 ## Saving (D-12)
-Save (the typing page's, or the camera page's top row) makes a **new project** in the Library's save location (*On My iPhone › Thingforge* unless the person chose another folder, [files-and-ar.md](files-and-ar.md#where-projects-are-the-librarys-folders-d-12-rev-6)), named from the description:
+Save for Later (the typing page's, or Scan's top-row Save on the camera page) makes a **new project** in the Library's save location (*On My iPhone › Thingforge* unless the person chose another folder, [files-and-ar.md](files-and-ar.md#where-projects-are-the-librarys-folders-d-12-rev-6)), named from the description:
 ```
 <description's first words>/
   forge.json                       # name, created, captures

@@ -65,7 +65,24 @@ final class CaptureSession {
     /// to use is still wanted.
     var prompts: [DimensionPrompt] {
         let answered = record.dimensions.filter { $0.readings.contains { !ReadingText.isTooUncertain($0) } }
-        return DimensionPrompt.suggested(for: record.description, answered: Set(answered.compactMap(\.prompt)))
+        return DimensionPrompt.suggested(for: record.description, shape: partShape ?? PartShape.matching(record.description),
+                                         answered: Set(answered.compactMap(\.prompt)))
+    }
+
+    /// The part *Make It* builds, when the person chose one; otherwise the description's words
+    /// pick it (`PartShape.matching`).
+    var partShape: PartShape?
+
+    /// What *Make It* would do now.
+    var partPlan: PartPlan { PartMaker.plan(for: self) }
+
+    /// The prompts still wanted that have no row of their own yet. A dimension whose only
+    /// reading is too uncertain is still wanted, but it already shows, with its warning, as a
+    /// dimension: listing its prompt too showed it twice (forge-ios#227).
+    var promptsWithoutRows: [DimensionPrompt] {
+        prompts.filter { prompt in
+            !record.dimensions.contains { $0.prompt == prompt.id || $0.label.caseInsensitiveCompare(prompt.label) == .orderedSame }
+        }
     }
 
     /// The capture's folder inside the project, e.g. `captures/2026-12-10T1532`.

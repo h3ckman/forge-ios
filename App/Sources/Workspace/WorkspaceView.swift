@@ -49,9 +49,9 @@ struct WorkspaceView: View {
     @Environment(\.openHelp) private var openHelp
     private let gesturesTip = WorkspaceGesturesTip()
 
-    /// The inspector sheet's smallest detent on a phone: the Slice button, then the Print
-    /// settings header and its first row, so nothing is cut through.
-    static let sheetHeight: CGFloat = 232
+    /// The inspector sheet's smallest detent on a phone: the Slice button (full width, so the
+    /// large size), then the Print settings header and its first row, so nothing is cut through.
+    static let sheetHeight: CGFloat = 254
 
     private var arrangement: WorkspaceArrangement { WorkspaceArrangement(size: size) }
 

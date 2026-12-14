@@ -149,7 +149,7 @@ struct DescribeBar: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 10) {
             TextField("Description", text: $session.description,
-                      prompt: Text("Describe the part").foregroundStyle(.white.opacity(0.6)),
+                      prompt: Text(session.goal == .scan ? "What are you scanning?" : "What do you want to make?").foregroundStyle(.white.opacity(0.6)),
                       axis: .vertical)
                 // A fixed limit: changing it with focus rebuilds the field and drops the focus.
                 .lineLimit(1...3)

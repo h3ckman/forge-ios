@@ -86,9 +86,9 @@ struct ScanReviewPanel: View {
                 }
             }
             Button(action: onMakeModel) {
-                Text(primaryTitle).frame(maxWidth: .infinity)
+                Text(primaryTitle)
             }
-            .actionButton(.primary)
+            .actionButton(.primary, fillsWidth: true)
             .disabled(primaryDisabled)
             ViewThatFits(in: .horizontal) {
                 // Both buttons as tall as the taller one when a title wraps.

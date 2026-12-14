@@ -182,7 +182,7 @@ struct ProjectDetailView: View {
                 }
             }
         }
-        .actionButton(.primary)
+        .actionButton(.primary, fillsWidth: true)
         .disabled(opener.opening != nil)
         .listRowInsets(EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.l, bottom: Tokens.Spacing.s, trailing: Tokens.Spacing.l))
         .accessibilityHint("Opens it on a plate")
@@ -197,7 +197,7 @@ struct ProjectDetailView: View {
                     ProgressView()
                 }
             } else {
-                Label("Slice", systemImage: "square.3.layers.3d")
+                Label("Slice", systemImage: "square.stack.3d.up")
             }
         }
         .frame(maxWidth: .infinity)

@@ -1,5 +1,5 @@
 # Moving around the plate
-In the Workspace, your fingers move the view and the parts.
+On the plate, your fingers move the view and the parts.
 
 - **Drag** on empty space to turn the plate.
 - **Pinch** to zoom, and drag with **two fingers** to pan.

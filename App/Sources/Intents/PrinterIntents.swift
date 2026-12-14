@@ -122,7 +122,7 @@ struct ResumePrintIntent: AppIntent {
 /// with the person.
 struct SliceFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Slice a File"
-    static let description = IntentDescription("Opens a model in Thingforge's Workspace, ready to slice.")
+    static let description = IntentDescription("Opens a model on Thingforge's plate, ready to slice.")
     static let supportedModes: IntentModes = .foreground
 
     @Parameter(title: "Model", supportedContentTypes: SliceFileIntent.modelTypes)

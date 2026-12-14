@@ -116,7 +116,10 @@ struct LibraryThumbnail: View {
     var body: some View {
         ZStack {
             Rectangle().fill(.quaternary)
-            if let image {
+            if let image, isPhoto {
+                // A capture's photo fills the frame, as Photos crops its thumbnails.
+                Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
+            } else if let image {
                 Image(uiImage: image).resizable().scaledToFit().padding(side > 100 ? Tokens.Spacing.s : 2)
             } else {
                 Image(systemName: symbol)
@@ -129,6 +132,11 @@ struct LibraryThumbnail: View {
             guard draws, let file else { return }
             image = await LibraryThumbnails.shared.image(for: file, side: side, scale: scale, in: location)
         }
+    }
+
+    private var isPhoto: Bool {
+        guard let file else { return false }
+        return ["heic", "heif", "jpg", "jpeg", "png"].contains(file.url.pathExtension.lowercased())
     }
 
     private var symbol: String {

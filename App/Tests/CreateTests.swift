@@ -58,6 +58,20 @@ struct CreateTests {
         #expect(!ReadingText.isTooUncertain(DimensionReading(valueMM: 120, source: .lidar, toleranceMM: 10)))
     }
 
+    /// *Use* with depth and height too uncertain: each shows once, as a dimension with its
+    /// warning, not again as an empty row for its prompt (forge-ios#227).
+    @Test func aDimensionTooUncertainIsListedOnce() {
+        let session = CaptureSession()
+        session.description = "Tape measure"
+        session.use(ObjectSize(widthMM: 117.3, depthMM: 79.6, heightMM: 25.9, toleranceMM: 17))
+        #expect(session.prompts.contains(.height))
+        #expect(!session.promptsWithoutRows.contains(.depth))
+        #expect(!session.promptsWithoutRows.contains(.height))
+        #expect(!session.promptsWithoutRows.contains(.width))
+        let labels = session.record.dimensions.map(\.label) + session.promptsWithoutRows.map(\.label)
+        #expect(Set(labels).count == labels.count)
+    }
+
     @Test func millimeterFieldsTakeEitherDecimalSeparator() {
         #expect(MillimeterField.parse("25.4") == 25.4)
         #expect(MillimeterField.parse(" 25,4 ") == 25.4)
@@ -205,5 +219,67 @@ struct CreateTests {
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
         #expect(json?["goal"] as? String == "scan")
         #expect(json?["mode"] == nil)
+    }
+}
+
+/// *Make It* for parts (forge-ios#227): a shape from the description or the person's choice,
+/// sized from the capture, built as one closed shell per body.
+@Suite("Create: making a part") @MainActor
+struct PartMakerTests {
+    @Test func theDescriptionPicksTheShape() {
+        #expect(PartShape.matching("A spacer between the shelf and the wall") == .spacer)
+        #expect(PartShape.matching("a box with a lid for SD cards") == .box)
+        #expect(PartShape.matching("A holder for pens") == .holder)
+        #expect(PartShape.matching("A replacement for the foot") == .block)
+        #expect(PartShape.matching("Tape measure") == nil)
+    }
+
+    @Test func itSaysWhatsMissingThenIsReady() {
+        let session = CaptureSession()
+        session.description = "A spacer"
+        #expect(session.partPlan.missing == [.outerDiameter, .holeDiameter, .height])
+        #expect(session.prompts == [.outerDiameter, .holeDiameter, .height])
+        session.addTyped(12, label: "", prompt: .outerDiameter)
+        session.addTyped(5.5, label: "", prompt: .holeDiameter)
+        #expect(session.partPlan.blocker?.contains("overall height") == true)
+        session.addTyped(10, label: "", prompt: .height)
+        #expect(session.partPlan.isReady)
+        session.addTyped(12, label: "", prompt: .holeDiameter)
+        #expect(session.partPlan.problem != nil)
+    }
+
+    /// *Use* on the camera gives width, depth and height; a box takes its inside from them.
+    @Test func theCamerasSizeStandsInForTheShapesOwn() {
+        let session = CaptureSession()
+        session.use(ObjectSize(widthMM: 84, depthMM: 45, heightMM: 30, toleranceMM: 4))
+        #expect(session.partPlan.shape == nil)
+        session.partShape = .box
+        let plan = session.partPlan
+        #expect(plan.isReady)
+        #expect(plan.values[DimensionPrompt.insideSize.id] == 80)
+        #expect(plan.values[DimensionPrompt.insideHeight.id] == 28)
+    }
+
+    @Test(arguments: PartShape.allCases)
+    func everyShapeIsClosed(_ shape: PartShape) {
+        let values = Dictionary(uniqueKeysWithValues: shape.prompts.map { ($0.id, $0 == .holeDiameter ? 5.0 : 30.0) })
+        let mesh = PartMaker.mesh(shape, values: values)
+        #expect(mesh.isWatertight)
+        #expect(mesh.volume > 0)
+        #expect(mesh.positions.map(\.z).min() == 0)
+    }
+
+    @Test func makingSavesTheModelBesideTheCapture() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("parts-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = CaptureSession()
+        session.description = "A spacer"
+        for (prompt, value) in [(DimensionPrompt.outerDiameter, 12.0), (.holeDiameter, 5.5), (.height, 10)] {
+            session.addTyped(value, label: "", prompt: prompt)
+        }
+        let saved = try await PartMaker.make(session.partPlan, from: session, to: .onThisDevice(root))
+        #expect(FileManager.default.fileExists(atPath: saved.model.path))
+        #expect(FileManager.default.fileExists(atPath: saved.model.deletingPathExtension().appendingPathExtension("part.json").path))
     }
 }

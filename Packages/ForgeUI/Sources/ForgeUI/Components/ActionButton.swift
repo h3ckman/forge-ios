@@ -12,23 +12,35 @@ public enum ActionButton: Sendable {
     /// a button in a row (Print Again, Sign In). `.bordered`.
     case secondary
 
-    /// One size for every bordered button: the size `ContentUnavailableView` gives its
-    /// actions, so buttons in empty states and on pages match (Alex, 2026-12-13).
+    /// One size for every bordered button at its own width: the size `ContentUnavailableView`
+    /// gives its actions, so buttons in empty states and on pages match (Alex, 2026-12-13).
     static let size: ControlSize = .small
+    /// A button that fills its column's width is large, as Apple's full-width buttons are
+    /// (welcome sheets, a page's lead action); a thin bar across the screen reads as cramped
+    /// (forge-ios#227).
+    static let fullWidthSize: ControlSize = .large
 }
 
 public extension View {
     /// Gives the buttons, menus and links in this view the system style for `kind`, at the
-    /// app's one button size.
+    /// app's one button size; with `fillsWidth`, they stretch across their column at the
+    /// full-width size.
     ///
     /// The size is set here rather than inherited, because containers change it:
     /// `ContentUnavailableView` draws its actions small and pages draw them regular, which
     /// made empty states and pages differ. Other actions that sit with a primary one in an
     /// empty state take no style at all: the system draws them as text.
-    @ViewBuilder func actionButton(_ kind: ActionButton) -> some View {
+    @ViewBuilder func actionButton(_ kind: ActionButton, fillsWidth: Bool = false) -> some View {
+        let size = fillsWidth ? ActionButton.fullWidthSize : ActionButton.size
+        let sizing: ButtonSizing = fillsWidth ? .flexible : .automatic
+        // A stretched button draws a label as its title alone unless told otherwise; the icon
+        // says what the action is (Slice's layers, Open's cube), so it stays.
+        let styled = Group {
+            if fillsWidth { labelStyle(.titleAndIcon) } else { self }
+        }
         switch kind {
-        case .primary: buttonStyle(.borderedProminent).controlSize(ActionButton.size)
-        case .secondary: buttonStyle(.bordered).controlSize(ActionButton.size)
+        case .primary: styled.buttonStyle(.borderedProminent).controlSize(size).buttonSizing(sizing)
+        case .secondary: styled.buttonStyle(.bordered).controlSize(size).buttonSizing(sizing)
         }
     }
 }
@@ -47,6 +59,11 @@ public extension View {
             Button("Preview", systemImage: "eye") {}.actionButton(.secondary)
             Button("Print…", systemImage: "printer") {}.actionButton(.primary)
         }
+        VStack {
+            Button("Open on the Plate", systemImage: "cube") {}.actionButton(.primary, fillsWidth: true)
+            Button("Add to Library", systemImage: "folder.badge.plus") {}.actionButton(.secondary, fillsWidth: true)
+        }
+        .padding(.horizontal)
         HStack {
             Text("3 h 12 m · 12 g")
             Spacer()

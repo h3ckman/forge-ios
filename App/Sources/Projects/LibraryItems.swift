@@ -69,6 +69,14 @@ enum LibraryItem: Identifiable, Hashable {
         return files.filter { $0.kind == .gcode }.max { ($0.modified ?? .distantPast) < ($1.modified ?? .distantPast) }
     }
 
+    /// The one file a project is, when it has just one that opens in 3D and no captures: a
+    /// tap opens it straight away, as it opens a loose file (forge-ios#227).
+    func soleFile(details: ProjectDetails?) -> ProjectFile? {
+        guard case .project(let project) = self, details?.captures.isEmpty ?? true,
+              project.files.count == 1, let file = project.files.first, file.opensIn3D else { return nil }
+        return file
+    }
+
     /// For *Sort by Kind*: folders, projects, models, then prints.
     var kindRank: Int {
         switch self {
@@ -255,6 +263,8 @@ struct ProjectDetails: Equatable, Sendable {
         let photos: Int
         let dimensions: Int
         let created: Date
+        /// The first photo, which pictures a capture that has no model yet.
+        var cover: URL?
     }
 
     /// From `slice.json` beside a G-code file.
@@ -306,7 +316,8 @@ final class LibraryDetails {
             let file = folder.appendingPathComponent(CaptureRecord.fileName)
             guard let data = smallFile(file), let record = try? JSONDecoder.forge.decode(CaptureRecord.self, from: data) else { continue }
             result.captures.append(.init(id: folder, description: record.description, photos: record.photos.count,
-                                         dimensions: record.dimensions.count { $0.best != nil }, created: record.created))
+                                         dimensions: record.dimensions.count { $0.best != nil }, created: record.created,
+                                         cover: record.photos.first.map { folder.appendingPathComponent($0.file) }))
         }
         result.captures.sort { $0.created > $1.created }
 

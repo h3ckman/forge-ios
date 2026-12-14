@@ -56,7 +56,7 @@ struct LibraryAddMenuItems: View {
     let addFolder: () -> Void
 
     var body: some View {
-        Button("New Plate", systemImage: "square.3.layers.3d", action: newPlate)
+        Button("New Plate", systemImage: "square.dashed", action: newPlate)
         Button("Import a File", systemImage: "square.and.arrow.down", action: importFile)
         Button("Add a Folder…", systemImage: "folder.badge.plus", action: addFolder)
     }

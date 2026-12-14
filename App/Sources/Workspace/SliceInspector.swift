@@ -85,17 +85,10 @@ struct SliceSection: View {
         // hiding the icon but keeping its space.
         let label = Label(model.result == nil ? "Slice" : "Slice Again", systemImage: "square.stack.3d.up")
             .labelStyle(.titleAndIcon)
-            .frame(maxWidth: .infinity)
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            if nextStepsLead {
-                Button { model.startSlice() } label: { label }
-                    .actionButton(.secondary)
-                    .disabled(!model.canSlice)
-            } else {
-                Button { model.startSlice() } label: { label }
-                    .actionButton(.primary)
-                    .disabled(!model.canSlice)
-            }
+            Button { model.startSlice() } label: { label }
+                .actionButton(nextStepsLead ? .secondary : .primary, fillsWidth: true)
+                .disabled(!model.canSlice)
             if blockerBelow, let blocker = model.sliceBlocker {
                 Text(blocker).font(.footnote).foregroundStyle(.secondary)
             }
@@ -127,16 +120,15 @@ struct SliceSection: View {
         Button {
             model.mode = previewing ? .prepare : .preview
         } label: {
-            Label(previewing ? "Plate" : "Preview", systemImage: previewing ? "cube" : "eye").frame(maxWidth: .infinity)
+            Label(previewing ? "Plate" : "Preview", systemImage: previewing ? "cube" : "eye")
         }
-        .actionButton(.secondary)
+        .actionButton(.secondary, fillsWidth: true)
         Button {
             model.showHandOff()
         } label: {
             Label(model.printer == nil ? "Export…" : "Print…", systemImage: model.printer == nil ? "square.and.arrow.up" : "printer")
-                .frame(maxWidth: .infinity)
         }
-        .actionButton(.primary)
+        .actionButton(.primary, fillsWidth: true)
     }
 }
 
