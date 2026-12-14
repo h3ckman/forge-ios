@@ -55,3 +55,24 @@ struct CompactTipViewStyle: TipViewStyle {
         func body(content: Content) -> some View { content.padding(.bottom, spacing) }
     }
 }
+
+extension EnvironmentValues {
+    @Entry var tipSpacingBelow: CGFloat = 0
+}
+
+public extension View {
+    /// Forge's look for TipKit's tips: compact rows on the surface color, the card radius,
+    /// accent symbols and buttons. Apply once at the root.
+    func forgeTipStyle() -> some View {
+        tipViewStyle(CompactTipViewStyle())
+            .tipBackground(Tokens.Color.surface)
+            .tipCornerRadius(Tokens.Radius.l)
+            .tipImageStyle(Tokens.Color.accent)
+    }
+
+    /// Space under the tips inside this view while they show, for a tip at the top of a stack
+    /// with no spacing of its own, so a closed tip leaves no gap.
+    func tipSpacingBelow(_ spacing: CGFloat) -> some View {
+        environment(\.tipSpacingBelow, spacing)
+    }
+}

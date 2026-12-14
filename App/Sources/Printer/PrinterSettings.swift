@@ -168,7 +168,6 @@ struct AddPrinterView: View {
 /// entering the address, the section below, always works.
 struct NoPrinterFoundSection: View {
     static let moonrakerZeroconfDocs = URL(string: "https://moonraker.readthedocs.io/en/latest/configuration/#zeroconf")!
-    @Environment(\.appGuides) private var guides
 
     var body: some View {
         Section {
@@ -184,7 +183,7 @@ struct NoPrinterFoundSection: View {
             Link(destination: Self.moonrakerZeroconfDocs) {
                 Label("Moonraker's zeroconf documentation", systemImage: "arrow.up.forward.square")
             }
-            if let page = guides?.helpPage("zeroconf") {
+            if let page = HelpPage(.zeroconf) {
                 NavigationLink { HelpView(page) } label: {
                     Label("Why a printer doesn't show up", systemImage: "book")
                 }

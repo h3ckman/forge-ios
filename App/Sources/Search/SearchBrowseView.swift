@@ -2,6 +2,7 @@
 import CatalogKit
 import ForgeUI
 import SwiftUI
+import TipKit
 
 /// Search before anything is typed (forge D-33 update; round 3, 3.1 and 3.5): the sign-in card
 /// when no site is signed in, categories as tiles, then Sources, Your library, Printer and Help.
@@ -15,6 +16,7 @@ struct SearchBrowseView: View {
     @Environment(\.workspaceLayout) private var layout
     @State private var router = AppRouter.shared
     var sourcesRequest: DiscoverSourcesRequest = .shared
+    private let signInTip = DiscoverSignInTip()
 
     private var compact: Bool { layout == .compact }
     private var margin: CGFloat { compact ? Tokens.Spacing.l : Tokens.Spacing.xl }
@@ -22,7 +24,12 @@ struct SearchBrowseView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
-                if state.needsSignIn { GuideTipView("discover.signIn") }
+                if state.needsSignIn {
+                    TipView(signInTip) { _ in
+                        signInTip.invalidate(reason: .actionPerformed)
+                        sourcesRequest.open()
+                    }
+                }
                 categories
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.xl, alignment: .top), count: compact ? 1 : 2),
                           alignment: .leading, spacing: Tokens.Spacing.xl) {

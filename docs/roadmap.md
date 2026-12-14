@@ -27,7 +27,8 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] The guidance framework (forge D-49): TipKit tips from guide content, `WalkthroughSheet`, help pages, Settings › Show tips ([#31](https://github.com/h3ckman/forge-ios/issues/31))
 - [x] App guides, the first paths: the overlay, the first-launch welcome, the tour, first tips in Printer, Create, the Workspace and the printer doctor; content from forge with a CI check ([#45](https://github.com/h3ckman/forge-ios/issues/45))
 - [x] A shorter first launch: one welcome screen, a form sheet on iPad, setup asked where it's needed (forge D-49; [#196](https://github.com/h3ckman/forge-ios/issues/196))
-- [ ] The printer setup walkthrough (D-48), help pages in Spotlight and Search
+- [x] Tips, help pages and the welcome as native code beside their screens; no shared guide content ([#223](https://github.com/h3ckman/forge-ios/issues/223))
+- [ ] The printer setup walkthrough (D-48), help pages in Spotlight
 - [x] Discover v1: the home over CatalogKit (Featured NASA models, Simple shapes, Recent projects, Saved, categories, model pages with fit), Add to Projects with source, author and licence kept, Search across catalogue sources and projects (D-33, [#106](https://github.com/h3ckman/forge-ios/issues/106), [#107](https://github.com/h3ckman/forge-ios/issues/107), [#108](https://github.com/h3ckman/forge-ios/issues/108), [`discover.md`](discover.md)); next: on-device estimates, Print from the model page, sites through their APIs (forge D-59)
 - [x] The current-print bar above the tab bar ([#137](https://github.com/h3ckman/forge-ios/issues/137), [`app-structure.md`](app-structure.md))
 
@@ -45,7 +46,7 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [x] Forge's own on-device model: Qwen3.5 2B in llama.cpp, picked on the evals, downloaded on demand, Automatic selection (D-51, [#42](https://github.com/h3ckman/forge-ios/issues/42)); still to do: measurements on a 4 GB iPhone, the Apple-hosted asset pack
 - [ ] Create with AI, the rest: building parts from templates (`DesignKit`), an AI conversation behind *Answer a few questions*, Lead's own flow, photo facts (D-45, D-09)
 - [x] Printer doctor, the checks (forge D-50, [#36](https://github.com/h3ckman/forge-ios/issues/36)): job end cause, heater glitches and swings, MCU timing from the history and logs; health card, job summary, preflight warning, log viewer
-- [ ] Printer doctor next: early warnings from live data while printing, more checks (host load, under-voltage, restarts, unknown commands), fixes through app-guides walkthroughs (D-49), AI explanations through D-51's providers
+- [ ] Printer doctor next: early warnings from live data while printing, more checks (host load, under-voltage, restarts, unknown commands), fixes through walkthroughs (D-49), AI explanations through D-51's providers
 - [ ] More connectors: PrusaLink, then Elegoo SDCP and Bambu LAN ([#23](https://github.com/h3ckman/forge-ios/issues/23))
 - [x] System surfaces, first version: print notifications, the Live Activity and Dynamic Island, App Intents with App Shortcuts, printer and project entities in Spotlight ([#46](https://github.com/h3ckman/forge-ios/issues/46), [`system-surfaces.md`](system-surfaces.md))
 - [ ] System surfaces next: remote pushes through the hub (forge D-13, opt-in), widgets and a Control Center control, notification actions, a check on a real iPhone

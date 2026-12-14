@@ -3,6 +3,7 @@ import ProjectFormat
 import CaptureKit
 import ForgeUI
 import SwiftUI
+import TipKit
 
 // The two goals and the AI level (forge D-45 update, 2026-12-12): Part · Scan as a segmented
 // control over the camera, and Off · Help · Lead per capture, capped by the AI tier the device
@@ -23,14 +24,6 @@ extension CaptureGoal: @retroactive Identifiable {
         switch self {
         case .part: String(localized: "A part made to fit: describe it, measure it, type its sizes, in any order.")
         case .scan: String(localized: "A copy of an object’s shape, from photos all round or a guided walk-around.")
-        }
-    }
-
-    /// The tip the panel shows for the goal (forge `design/app-guides/`).
-    var guideTip: String {
-        switch self {
-        case .part: "create.mode.hybrid"
-        case .scan: "create.mode.scan"
         }
     }
 
@@ -208,7 +201,10 @@ struct GoalSection: View {
 
     var body: some View {
         Section {
-            GuideTipView(session.goal.guideTip)
+            switch session.goal {
+            case .part: TipView(PartGoalTip())
+            case .scan: TipView(ScanGoalTip())
+            }
             switch session.goal {
             case .part:
                 Button(action: onQuestions) {
@@ -474,4 +470,33 @@ extension CameraGoal {
         case .scan: self = .scan
         }
     }
+}
+
+extension CaptureGoal {
+    /// The person switched between Part and Scan; the goals' tips wait for it.
+    static let changed = Tips.Event(id: "create.modeChanged")
+}
+
+/// Part's tip in the panel, once the person has switched goals.
+struct PartGoalTip: Tip {
+    var id: String { "create.mode.hybrid" }
+    var title: Text { Text("Use everything at once") }
+    var message: Text? { Text("Describe, measure, photograph and scan in one go. Each source is shown next to its value.") }
+    var image: Image? { Image(systemName: "square.stack.3d.forward.dottedline") }
+    var rules: [Rule] {
+        [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(CaptureGoal.changed) { $0.donations.count >= 1 }]
+    }
+    var options: [any TipOption] { [MaxDisplayCount(1)] }
+}
+
+/// Scan's tip in the panel, once the person has switched goals.
+struct ScanGoalTip: Tip {
+    var id: String { "create.mode.scan" }
+    var title: Text { Text("Walk around it") }
+    var message: Text? { Text("Take photos from every side, or let Object Capture guide you around the part.") }
+    var image: Image? { Image(systemName: "cube.transparent") }
+    var rules: [Rule] {
+        [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(CaptureGoal.changed) { $0.donations.count >= 1 }]
+    }
+    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }

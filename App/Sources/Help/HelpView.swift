@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
 import SwiftUI
 
 /// A help page: headings, paragraphs, and lists from its Markdown, with inline styling and
 /// links. `forge-help://topic` links open another page. Push it inside a navigation stack.
-public struct HelpView: View {
+struct HelpView: View {
     private let page: HelpPage
-    @Environment(\.appGuides) private var guides
     @State private var linked: HelpPage?
 
-    public init(_ page: HelpPage) { self.page = page }
+    init(_ page: HelpPage) { self.page = page }
 
-    public var body: some View {
+    var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                 // The title as the page's first heading, so a long one wraps instead of being
@@ -27,12 +27,10 @@ public struct HelpView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(page.title)
-        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
         .environment(\.openURL, OpenURLAction { url in
             guard url.scheme == "forge-help" else { return .systemAction }
-            if let topic = url.host(), let page = guides?.helpPage(topic) { linked = page }
+            if let topic = url.host() { linked = HelpPage(HelpTopic(rawValue: topic)) }
             return .handled
         })
         .navigationDestination(item: $linked) { HelpView($0) }
@@ -103,32 +101,32 @@ public struct HelpView: View {
     }
 }
 
-/// Every help page, searchable. Settings › Help, and later the Search tab and Spotlight.
+/// Every help page, searchable: Settings › Help › Help pages.
 ///
 /// Rows push their page with a view link rather than a value link: the library is itself
 /// pushed by a view link from a `Form`, and a `navigationDestination(for:)` declared in a
 /// view pushed that way isn't registered with the stack, so value rows would push nothing.
-public struct HelpLibraryView: View {
+struct HelpLibraryView: View {
     private let pages: [HelpPage]
     @State private var query = ""
 
-    public init(_ pages: [HelpPage]) { self.pages = pages.sorted { $0.title < $1.title } }
+    init(_ pages: [HelpPage] = HelpPage.all) { self.pages = pages }
 
     private var shown: [HelpPage] {
         guard !query.isEmpty else { return pages }
         return pages.filter { $0.title.localizedCaseInsensitiveContains(query) || $0.markdown.localizedCaseInsensitiveContains(query) }
     }
 
-    public var body: some View {
+    var body: some View {
         List(shown) { page in
             NavigationLink(page.title) { HelpView(page) }
         }
-        .navigationTitle(String(localized: "Help", bundle: .module, comment: "Help pages: title"))
+        .navigationTitle(String(localized: "Help", comment: "Help pages: title"))
         .searchable(text: $query)
         .overlay {
             if shown.isEmpty {
                 if query.isEmpty {
-                    ContentUnavailableView(String(localized: "No help pages yet", bundle: .module, comment: "Help pages: empty"),
+                    ContentUnavailableView(String(localized: "No help pages yet", comment: "Help pages: empty"),
                                            systemImage: "book")
                 } else {
                     ContentUnavailableView.search(text: query)

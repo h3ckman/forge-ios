@@ -3,6 +3,7 @@ import Diagnostics
 import SwiftUI
 import ForgeUI
 import ModelViewer
+import TipKit
 
 /// How the Workspace's three regions sit in a window of a given size (forge docs/ui-design.md,
 /// "Layout classes"). Decided from the window's size, never the device.
@@ -45,7 +46,8 @@ struct WorkspaceView: View {
     @State private var keepError: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.appGuides) private var guides
+    @Environment(\.openHelp) private var openHelp
+    private let gesturesTip = WorkspaceGesturesTip()
 
     /// The inspector sheet's smallest detent on a phone: the Slice button, then the Print
     /// settings header and its first row, so nothing is cut through.
@@ -59,23 +61,24 @@ struct WorkspaceView: View {
             // flashes up in an iPad window.
             if size == .zero { Color(white: 0.12).ignoresSafeArea() } else { content }
         }
-            .onAppear { guides?.donate("workspace.opened") }
+            .helpSheet()
+            .onAppear { WorkspaceGesturesTip.opened.sendDonation() }
             .onChange(of: model.mode, initial: true) { _, mode in ProblemReports.shared.showing(ReportContextTags.screen(mode)) }
             .onChange(of: model.slicedRevision) { _, revision in
-                if revision != nil { guides?.donate("slice.finished") }
+                if revision != nil { FirstSliceTip.sliced.sendDonation() }
             }
             // A tip ends once the person has done what it explains.
             .onChange(of: model.editor.cameraIsHome) { _, home in
-                if !home { guides?.acted(on: "workspace.gestures") }
+                if !home { gesturesTip.invalidate(reason: .actionPerformed) }
             }
             .onChange(of: model.editor.selection) { _, selection in
-                if selection != nil { guides?.acted(on: "workspace.gestures") }
+                if selection != nil { gesturesTip.invalidate(reason: .actionPerformed) }
             }
             .onChange(of: model.mode) { _, mode in
-                if mode == .preview { guides?.acted(on: "workspace.firstSlice") }
+                if mode == .preview { FirstSliceTip().invalidate(reason: .actionPerformed) }
             }
             .onChange(of: model.inspectorPath) { _, path in
-                if path.contains(.handOff) { guides?.acted(on: "workspace.firstSlice") }
+                if path.contains(.handOff) { FirstSliceTip().invalidate(reason: .actionPerformed) }
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
                 // Decide the columns in the same update that first builds the split view, so it
@@ -204,7 +207,10 @@ struct WorkspaceView: View {
         }
         .overlay(alignment: .top) {
             if !model.editor.plate.objects.isEmpty {
-                GuideTipView("workspace.gestures")
+                TipView(gesturesTip) { _ in
+                    gesturesTip.invalidate(reason: .actionPerformed)
+                    openHelp(.workspace)
+                }
                     .frame(maxWidth: 420)
                     .padding(.horizontal, Tokens.Spacing.l)
                     .padding(.top, Tokens.Spacing.s)
@@ -410,4 +416,20 @@ struct WorkspaceCommands: Commands {
                 .keyboardShortcut("-", modifiers: .command)
         }
     }
+}
+
+/// How to move around the plate, over the canvas once a part is on it. Turning, zooming or
+/// selecting ends it.
+struct WorkspaceGesturesTip: Tip {
+    static let opened = Tips.Event(id: "workspace.opened")
+
+    var id: String { "workspace.gestures" }
+    var title: Text { Text("Move around the plate") }
+    var message: Text? { Text("Drag to turn, pinch to zoom, two fingers to pan. Tap a part, then drag to move it.") }
+    var image: Image? { Image(systemName: "hand.draw") }
+    var actions: [Action] { [Action(id: "learnMore", title: String(localized: "Learn more"))] }
+    var rules: [Rule] {
+        [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Self.opened) { $0.donations.count >= 1 }]
+    }
+    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }
