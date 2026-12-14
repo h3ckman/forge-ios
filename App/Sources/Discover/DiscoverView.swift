@@ -301,7 +301,6 @@ struct TourStartTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Welcome.$seen) { $0 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }
 
 /// The invitation to sign in to other sites, near the top of Discover and Search while sites
@@ -318,7 +317,6 @@ struct DiscoverSignInTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Self.$needsSignIn) { $0 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(3)] }
 
     /// Follows the sites: sites are offered and none is signed in.
     @MainActor static func update(sites: DiscoverSites = .shared) {

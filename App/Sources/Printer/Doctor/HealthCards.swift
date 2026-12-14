@@ -128,5 +128,4 @@ struct PrinterHealthTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Self.$needsLook) { $0 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }

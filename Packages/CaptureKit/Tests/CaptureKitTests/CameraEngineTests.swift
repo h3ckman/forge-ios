@@ -78,9 +78,45 @@ final class LoggingEngine: CameraEngine {
 @Suite("Switching engines")
 @MainActor
 struct EngineSwitchingTests {
-    func camera(_ hardware: CameraHardware = EngineChoiceTests.lidar, goal: CameraGoal = .part) -> (LiveCamera, EngineLog) {
+    func camera(_ hardware: CameraHardware = EngineChoiceTests.lidar, goal: CameraGoal = .part,
+                beforeFirstStart: (@MainActor () async -> Void)? = nil) -> (LiveCamera, EngineLog) {
         let log = EngineLog()
-        return (LiveCamera(hardware: hardware, goal: goal, makeEngine: { LoggingEngine($0, log: log) }), log)
+        return (LiveCamera(hardware: hardware, goal: goal, beforeFirstStart: beforeFirstStart,
+                           makeEngine: { LoggingEngine($0, log: log) }), log)
+    }
+
+    /// The first start's wait, counted; `leaves` stops the camera during it, as leaving the tab does.
+    @MainActor final class Wait {
+        var count = 0
+        var leaves = false
+        weak var camera: LiveCamera?
+        func run() {
+            count += 1
+            if leaves { camera?.stop() }
+        }
+    }
+
+    @Test func leavingDuringTheFirstStartsWaitStartsNothing() async {
+        let wait = Wait()
+        wait.leaves = true
+        let (camera, log) = camera(beforeFirstStart: { wait.run() })
+        wait.camera = camera
+        await camera.start()
+        #expect(wait.count == 1)
+        #expect(log.events.isEmpty)
+        #expect(!camera.isRunning)
+        // Access is settled before the wait, so the page can show the preview's place.
+        #expect(camera.access == .granted)
+    }
+
+    @Test func onlyTheFirstStartWaits() async {
+        let wait = Wait()
+        let (camera, log) = camera(beforeFirstStart: { wait.run() })
+        await camera.start()
+        camera.stop()
+        await camera.start()
+        #expect(wait.count == 1)
+        #expect(log.events == ["start arKit", "stop arKit", "start arKit"])
     }
 
     @Test func theDefaultGoalKeepsTodaysChoice() {
