@@ -2,8 +2,9 @@
 #
 # The App Store size of every change (docs/app-size.md): archives Forge for a generic iOS
 # device, works out each variant's download and install size by component with
-# tools/app-size/size_report.py, and compares with the last report from main. Runs on every
-# push to main; on a pull request only with the `size` label, since macOS runners are scarce.
+# tools/app-size/size_report.py, and compares with the last report from main. Runs nightly on
+# main and on demand; on a pull request only with the `size` label, since macOS runners are
+# scarce (h3ckman/forge-ios#213).
 # On a pull request the report is the job summary and one comment, updated in place. Warns past the
 # budget or on big growth; fails past Apple's cellular download limit, or when a Simulator
 # or Mac slice or debug info reaches the bundle.
@@ -20,16 +21,8 @@ on:
       - "Forge.xcodeproj/**"
       - "tools/app-size/**"
       - ".github/workflows/app-size.yml"
-  push:
-    branches: [main]
-    paths:
-      - "App/**"
-      - "Extensions/**"
-      - "Packages/**"
-      - "Config/**"
-      - "Forge.xcodeproj/**"
-      - "tools/app-size/**"
-      - ".github/workflows/app-size.yml"
+  schedule:
+    - cron: "47 7 * * *"   # nightly, on main
   workflow_dispatch:
 
 permissions:
@@ -76,7 +69,8 @@ jobs:
         continue-on-error: true
         run: |
           run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-size.yml --branch main \
-            --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            --status success --limit 10 --json databaseId,event \
+            --jq '[.[] | select(.event != "pull_request")][0].databaseId // empty')
           if [ -n "$run_id" ]; then
             gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name app-size-report --dir "$RUNNER_TEMP/baseline"
           else
