@@ -112,12 +112,12 @@ jobs:
             ${{ runner.temp }}/dd/SourcePackages
           key: spm-${{ env.XCODE_VERSION }}-${{ hashFiles('Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
-      # The simulator boots while the app builds. A fresh simulator keeps the runner's three
-      # cores busy for minutes after it boots, wherever that lands; started after the package
-      # restore (which it slows from seconds to minutes) it costs the least (h3ckman/forge-ios#213).
+      # The simulator boots after the build, not during it: a fresh simulator keeps the
+      # runner's three cores busy for minutes, and overlapped with the build it made the build
+      # 2-5x slower, more than the boot it hid (h3ckman/forge-ios#213).
       # The newest iOS runtime's iPhone 18 Pro Max, the device the snapshot references come
       # from (what `-destination name=` would pick).
-      - name: Boot the simulator
+      - name: Find the simulator
         run: |
           udid=$(xcrun simctl list devices available --json | python3 -Ic '
           import json, re, sys
@@ -129,8 +129,6 @@ jobs:
           runtimes = sorted((r for r in devices if ".iOS-" in r), key=version)
           print(next(d["udid"] for r in reversed(runtimes) for d in devices[r] if d["name"] == "iPhone 18 Pro Max"))')
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
-          # A self-hosted Mac may have it running already; `bootstatus -b` boots it either way.
-          xcrun simctl boot "$udid" || true
 
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
       - name: Build for testing
@@ -142,7 +140,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
-      - name: Wait for the simulator
+      - name: Boot the simulator
         run: time xcrun simctl bootstatus "$SIMULATOR" -b
 
       - name: Test
