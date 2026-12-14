@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CaptureKit
+import ForgeUI
 import ProjectFormat
 import SwiftUI
 import UIKit
@@ -121,8 +122,7 @@ struct StarterChips: View {
         WrappingHStack(spacing: 8) {
             ForEach(DescriptionStarter.allCases, id: \.self) { starter in
                 Button(starter.title) { onPick(starter) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .actionButton(.inline)
             }
         }
         .accessibilityElement(children: .contain)
@@ -367,8 +367,7 @@ struct DimensionEntrySheet: View {
                                     prompt = choice
                                     label = choice.label
                                 }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
+                                .actionButton(.inline)
                             }
                         }
                     }

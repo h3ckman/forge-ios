@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeAI
+import ForgeUI
 import ProjectFormat
 import SwiftUI
 
@@ -148,6 +149,7 @@ struct TemplateSuggestionSheet: View {
                 Text(message)
             } actions: {
                 Button("Try again", action: onRetry)
+                    .actionButton(.primary)
             }
         case .done(let suggestion):
             SuggestionList(suggestion: suggestion)

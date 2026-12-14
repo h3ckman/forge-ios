@@ -44,10 +44,10 @@ struct PrinterHealthCard: View {
 
     @ViewBuilder private func links(_ doctor: PrinterDoctorStore) -> some View {
         NavigationLink { PrinterHealthView(store: store) } label: { Label("Details", systemImage: "stethoscope") }
-            .buttonStyle(.bordered)
+            .actionButton(.secondary)
             .disabled(doctor.diagnosis == nil)
         NavigationLink { LogViewer(doctor: doctor) } label: { Label("Logs", systemImage: "doc.text.magnifyingglass") }
-            .buttonStyle(.bordered)
+            .actionButton(.secondary)
             .disabled(doctor.logs.isEmpty)
     }
 }
@@ -83,7 +83,7 @@ struct JobSummaryCard: View {
                     NavigationLink { LogViewer(doctor: store.doctor, highlight: evidence) } label: {
                         Label("Show in the log", systemImage: "text.magnifyingglass")
                     }
-                    .buttonStyle(.bordered)
+                    .actionButton(.secondary)
                 }
             }
         }

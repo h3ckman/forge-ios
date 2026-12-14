@@ -14,7 +14,7 @@
     "fact": "discover.needsSignIn",
     "is": true
   },
-  "maxDisplayCount": 1,
+  "maxDisplayCount": 3,
   "actions": [
     {
       "id": "signIn",

@@ -39,7 +39,8 @@ struct SearchSnapshotTests {
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        let image = try await Snapshot.render(view.environment(\.appGuides, Self.guides()), in: c)
+        // The app's tip style, set once at its root.
+        let image = try await Snapshot.render(view.environment(\.appGuides, Self.guides()).forgeTipStyle(), in: c)
         try Snapshot.assert(image, named: "search-\(name)-\(c.name)")
     }
 

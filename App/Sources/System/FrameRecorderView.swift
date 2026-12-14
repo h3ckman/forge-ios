@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #if DEBUG
 import CaptureKit
+import ForgeUI
 import SwiftUI
 
 /// Settings › Developer › Record Camera Frames (debug builds): records a few seconds of the
@@ -50,7 +51,7 @@ struct FrameRecorderView: View {
                 }
                 .pickerStyle(.segmented)
                 Button("Record", systemImage: "record.circle", action: record)
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                     .disabled(!camera.isRunning || camera.engine != .arKit)
                 Text("Move slowly round the part, ten frames a second. Images keep no location or device details.")
                     .font(.footnote)
@@ -59,7 +60,7 @@ struct FrameRecorderView: View {
                 Text("Recording: \(frames) frames, \(secondsLeft) s left")
                     .monospacedDigit()
                 Button("Stop", systemImage: "stop.circle", action: recorder.finish)
-                    .buttonStyle(.bordered)
+                    .actionButton(.secondary)
             case .saving:
                 ProgressView("Saving…")
             case .finished(let url, let frames):
@@ -69,7 +70,7 @@ struct FrameRecorderView: View {
                     ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
                     Button("Record Again", systemImage: "record.circle", action: record)
                 }
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
             }
         }
         .frame(maxWidth: 480)

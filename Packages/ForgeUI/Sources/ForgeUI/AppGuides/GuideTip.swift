@@ -38,12 +38,16 @@ public struct GuideTip: Tip {
 public struct GuideTipView: View {
     private let id: String
     private let arrowEdge: Edge?
+    private let spacingBelow: CGFloat
     @Environment(\.appGuides) private var guides
     @State private var presented: GuidePresentation?
 
-    public init(_ id: String, arrowEdge: Edge? = nil) {
+    /// - `spacingBelow`: space under the tip while it shows, for a tip at the top of a stack
+    ///   with no spacing of its own, so a closed tip leaves no gap.
+    public init(_ id: String, arrowEdge: Edge? = nil, spacingBelow: CGFloat = 0) {
         self.id = id
         self.arrowEdge = arrowEdge
+        self.spacingBelow = spacingBelow
     }
 
     public var body: some View {
@@ -51,9 +55,15 @@ public struct GuideTipView: View {
             TipView(tip, arrowEdge: arrowEdge) { action in
                 presented = GuidePresentation.for(action.id, in: tip, guides: guides)
             }
+            .environment(\.tipSpacingBelow, spacingBelow)
             .guidePresentation($presented)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Space the tip style leaves under a tip while it shows (`GuideTipView`'s `spacingBelow`).
+    @Entry var tipSpacingBelow: CGFloat = 0
 }
 
 public extension View {

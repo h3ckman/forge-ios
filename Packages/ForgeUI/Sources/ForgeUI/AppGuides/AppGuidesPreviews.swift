@@ -129,7 +129,7 @@ private struct SpotlightPreview: View {
             Text("Printer").font(.largeTitle.bold()).frame(maxWidth: .infinity, alignment: .leading)
             Spacer()
             Button("Emergency stop", systemImage: "exclamationmark.octagon.fill") {}
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .tint(Color(Tokens.Color.Status.critical))
                 .guideSpotlight("sample.holdToStop")
             Spacer()

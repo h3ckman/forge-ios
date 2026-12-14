@@ -270,7 +270,7 @@ struct GuideSpotlightOverlay: View {
                 HStack(spacing: Tokens.Spacing.s) {
                     ForEach(tip.entry.actions.prefix(2)) { action in
                         Button(action.title.resolved()) { onAction(action.id) }
-                            .buttonStyle(.bordered)
+                            .actionButton(.secondary)
                     }
                 }
             }

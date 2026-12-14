@@ -279,11 +279,11 @@ struct ScanTipsCard: View {
             } label: {
                 Label("Add photos", systemImage: "plus.rectangle.on.rectangle")
             }
-            .buttonStyle(.bordered)
+            .actionButton(.secondary)
         }
         if let onMakeModel {
             Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
         }
     }
 }

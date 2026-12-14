@@ -83,11 +83,11 @@ struct SliceSection: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             if nextStepsLead {
                 Button { model.startSlice() } label: { label }
-                    .buttonStyle(.bordered)
+                    .actionButton(.secondary)
                     .disabled(!model.canSlice)
             } else {
                 Button { model.startSlice() } label: { label }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                     .disabled(!model.canSlice)
             }
             if blockerBelow, let blocker = model.sliceBlocker {
@@ -123,14 +123,14 @@ struct SliceSection: View {
         } label: {
             Label(previewing ? "Plate" : "Preview", systemImage: previewing ? "cube" : "eye").frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .actionButton(.secondary)
         Button {
             model.showHandOff()
         } label: {
             Label(model.printer == nil ? "Export…" : "Print…", systemImage: model.printer == nil ? "square.and.arrow.up" : "printer")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .actionButton(.primary)
     }
 }
 

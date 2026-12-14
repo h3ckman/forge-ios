@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AuthenticationServices
 import CatalogKit
+import ForgeUI
 import OSLog
 import SwiftUI
 import TipKit
@@ -34,8 +35,10 @@ struct DiscoverSourcesView: View {
     @State private var signedIn: Set<CatalogSourceID> = []
     @State private var working: CatalogSourceID?
     @State private var problem: String?
+    @Environment(\.appGuides) private var guides
     @State private var cardClosed = false
-    private let signInTip = SiteSignInTip()
+    /// The sign-in card on Discover and Search: the guides tip `discover.signIn`.
+    private var signInTip: GuideTip? { guides?.tip("discover.signIn") }
 
     var body: some View {
         Form {
@@ -70,10 +73,10 @@ struct DiscoverSourcesView: View {
             if cardClosed && sites.on.isEmpty && !sites.sites.isEmpty {
                 Section {
                     Button("Show the Sign-In Card Again") {
-                        Task { await signInTip.resetEligibility() }
+                        Task { await signInTip?.resetEligibility() }
                     }
                 } footer: {
-                    Text("Discover and Search show it near the top until you sign in or close it.")
+                    Text("Discover and Search show it near the top on your next few visits, until you sign in or close it.")
                 }
             }
             Section {
@@ -92,6 +95,7 @@ struct DiscoverSourcesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await refresh() }
         .task {
+            guard let signInTip else { return }
             for await status in signInTip.statusUpdates {
                 if case .invalidated(.tipClosed) = status { cardClosed = true } else { cardClosed = false }
             }

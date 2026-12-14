@@ -238,7 +238,7 @@ struct WorkspaceView: View {
             Text("Add an STL, 3MF, or OBJ from Files, or drop one here.")
         } actions: {
             Button("Add Model…") { model.showingImporter = true }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
             Button("Add a Test Cube") { model.addTestCube() }
         }
         // On a panel, so the bed's lines don't run through the text.
@@ -311,7 +311,7 @@ struct WorkspaceView: View {
             if !compact {
                 Button("Slice", systemImage: "square.stack.3d.up") { model.startSlice() }
                     .disabled(!model.canSlice)
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                 if !inspectorShown {
                     Button("Show Inspector", systemImage: "sidebar.trailing") { inspectorShown = true }
                 }
