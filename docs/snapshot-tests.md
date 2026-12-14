@@ -7,7 +7,7 @@ How the app's snapshot tests draw a screen, which sizes each screen snapshots, a
 
 The rules that keep a snapshot to its first frame:
 - **Give the view its data before drawing it.** Await the model's load in the test (`await model.load()`), or pass the data in the way previews do (`SearchView(found:)`, `CreatePreviewHost`). No network: catalogue images stay placeholders (`loadsImages = false`).
-- **Don't sleep.** If a view fills itself in from a `.task`, give it the data instead. The one exception is TipKit, which makes a tip eligible on its own schedule: pass `until: { tip.shouldDisplay }`, a bounded wait counted in frames.
+- **Don't sleep.** If a view fills itself in from a `.task`, give it the data instead. The one exception is TipKit, which makes a tip eligible on its own schedule: pass `until: { tip.shouldDisplay }`, a bounded wait counted in frames. The test host starts TipKit with an empty store and Show tips off, so no tip appears unless its test asks with `Tips.showTipsForTesting([SomeTip.self])` (and hides it again after); never `showAllTipsForTesting()`, which outlives the test and puts tips into every later snapshot.
 - **The plate canvas is a placeholder** (`drawsCanvas: false`). RealityKit and Metal don't draw into a snapshot.
 
 ## Which sizes a screen snapshots
@@ -17,7 +17,7 @@ The rules that keep a snapshot to its first frame:
 | medium | The screen arranges itself differently at medium: a branch on `layout == .medium` or a split view that hides a column there (Workspace, Discover's home, Create's camera, Make a model). |
 | large | The screen branches on `.large` (Make a model). |
 | compact height | The screen branches on compact height (Workspace, Create's camera, Make a model and its review). |
-| dark | The screen draws its own colours rather than the system's (Create, Discover's home, the spotlight, the welcome). |
+| dark | The screen draws its own colours rather than the system's (Create, Discover's home, the welcome). |
 | Each state | Once at compact, plus expanded where the state's layout changes (empty, sliced, a sheet). |
 
 Every class is still designed and previewed (D-25): each screen has Xcode previews at all of them. A reference image is kept only where it can catch something the others can't. Shared `ForgeUI` components get every class once, in their own suite, so screens built from them needn't repeat it. When a screen gains a branch on a class, it gains that snapshot in the same change.

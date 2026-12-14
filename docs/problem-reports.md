@@ -23,7 +23,7 @@ When Thingforge quits unexpectedly, stops responding, keeps the processor busy, 
 6. **On our side:** `symbolicate.py` names our frames with the build's dSYMs; `report_issue.py` files or updates the issue for its signature.
 
 ## The screen
-Settings › Help › **Problem reports** (always there, with or without guides, printers or projects; D-36):
+Settings › Help › **Problem reports** (always there, with or without tips, printers or projects; D-36):
 - **The list:** one row per problem (reports with the same signature and kind are grouped, "3 times"), newest first, new ones in semibold; swipe to delete, **Delete All** in the toolbar with a confirmation. Empty, it explains what will appear and that nothing is sent.
 - **Offer to Send After a Crash**, off by default. On, a new real crash (never a simulated one) opens its report as a sheet at the next launch, with Send and **Not Now**.
 - **Performance**, when iOS has sent daily metrics: typical and slow open times, resume time, pauses, peak memory, closes by iOS, and our own intervals (slicing, profiles, printer connection, Discover, launch setup) with their typical durations.
