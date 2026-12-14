@@ -1080,3 +1080,4 @@ struct ObjectCaptureFolders: Identifiable {
     var id: URL { images }
 }
 
+
