@@ -27,10 +27,6 @@ struct SearchSnapshotTests {
             printer: printer)
     }
 
-    static func guides() -> AppGuides {
-        AppGuides(content: .bundled(), defaults: UserDefaults(suiteName: "forge.search-tests.\(UUID().uuidString)")!)
-    }
-
     private func model() async -> DiscoverModel {
         let model = DiscoverModel(savedFile: nil, projects: { [] })
         model.loadsImages = false
@@ -40,7 +36,7 @@ struct SearchSnapshotTests {
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
         // The app's tip style, set once at its root.
-        let image = try await Snapshot.render(view.environment(\.appGuides, Self.guides()).forgeTipStyle(), in: c)
+        let image = try await Snapshot.render(view.forgeTipStyle(), in: c)
         try Snapshot.assert(image, named: "search-\(name)-\(c.name)")
     }
 
@@ -65,8 +61,9 @@ struct SearchSnapshotTests {
 
     @Test("Browse with the sign-in card and no printer", arguments: [Snapshot.Layout.compact, .expanded])
     func browseBare(_ c: Case) async throws {
-        // The sign-in card shows: every tip whose rule holds is shown, as in other tip snapshots.
-        Tips.showAllTipsForTesting()
+        // The sign-in card shows, and no other tip.
+        Tips.showTipsForTesting([DiscoverSignInTip.self])
+        defer { Tips.hideTipsForTesting([DiscoverSignInTip.self]) }
         let model = await model()
         var state = Self.state(signedIn: false)
         state.printer = nil
@@ -74,7 +71,7 @@ struct SearchSnapshotTests {
             SearchView(model: model, router: AppRouter(), browseState: state).navigationTitle("Search")
         }
         // On a fresh device TipKit fades the card in on its first showing; let that pass.
-        _ = try await Snapshot.render(view.environment(\.appGuides, Self.guides()), in: c)
+        _ = try await Snapshot.render(view, in: c)
         try await snapshot(view, c, "browse-bare")
     }
 

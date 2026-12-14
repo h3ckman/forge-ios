@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import TipKit
 import UniformTypeIdentifiers
 import ForgeUI
 import GCodeKit
@@ -40,7 +41,8 @@ struct PrinterDashboard: View {
     let store: PrinterStore
     var record: PrinterRecord? = nil
     @Environment(\.workspaceLayout) private var layout
-    @Environment(\.appGuides) private var guides
+    @Environment(\.openHelp) private var openHelp
+    private let tourTip = TourPrinterTip()
     @State private var editing: Heater?
     @State private var confirmingCancel = false
 
@@ -48,7 +50,6 @@ struct PrinterDashboard: View {
         if store.isExportOnly {
             SendGCodeCard(store: store, record: record, exportOnly: true)
                 .background(Tokens.Color.background)
-                .onAppear { guides?.donate("printer.opened") }
         } else {
             dashboard
         }
@@ -57,7 +58,10 @@ struct PrinterDashboard: View {
     private var dashboard: some View {
         ScrollView {
             VStack(spacing: Tokens.Spacing.m) {
-                GuideTipView("tour.printer")
+                TipView(tourTip) { _ in
+                    tourTip.invalidate(reason: .actionPerformed)
+                    openHelp(.printers)
+                }
                 if layout == .compact {
                     VStack(spacing: Tokens.Spacing.m) { status; job; jobSummary; health; temperatures; controls; send }
                 } else {
@@ -70,7 +74,6 @@ struct PrinterDashboard: View {
             .padding(Tokens.Spacing.l)
         }
         .background(Tokens.Color.background)
-        .onAppear { guides?.donate("printer.opened") }
         .toolbar {
             // Only where the stop is immediate (EmergencyStopping); never a queued M112.
             if store.can(.emergencyStopping) {
@@ -298,7 +301,6 @@ private struct SendGCodeCard: View {
     let store: PrinterStore
     let record: PrinterRecord?
     var exportOnly = false
-    @Environment(\.appGuides) private var guides
     private enum Picking { case gcode, folder }
     /// What the picker picks, kept apart from `isPicking`: SwiftUI sets that to false before
     /// it calls the completion (forge-ios#176).
@@ -360,7 +362,7 @@ private struct SendGCodeCard: View {
             Button("Choose G-code…") { pick(.gcode) }
                 .actionButton(.primary)
             NavigationLink("Set Up a Printer") { PrinterListView() }
-            if let page = guides?.helpPage("printers") {
+            if let page = HelpPage(.printers) {
                 NavigationLink("Learn More") { HelpView(page) }
             }
         }
@@ -532,5 +534,26 @@ struct Card<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Tokens.Spacing.l)
             .background(Tokens.Color.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
+    }
+}
+
+/// The tour's tip on the Printer tab, once the welcome has closed and a printer is set up.
+struct TourPrinterTip: Tip {
+    @Parameter(.transient) static var printerConfigured: Bool = false
+
+    var id: String { "tour.printer" }
+    var title: Text { Text("Your printer at a glance") }
+    var message: Text? { Text("What matters now comes first. Starting a print always goes through a quick check.") }
+    var image: Image? { Image(systemName: "printer") }
+    var actions: [Action] { [Action(id: "learnMore", title: String(localized: "Learn more"))] }
+    var rules: [Rule] {
+        [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Welcome.$seen) { $0 }, #Rule(Self.$printerConfigured) { $0 }]
+    }
+    var options: [any TipOption] { [MaxDisplayCount(1)] }
+
+    /// Follows the printers: one is set up.
+    @MainActor static func update(printers: PrinterLibrary = .shared) {
+        let configured = printers.selected != nil
+        if printerConfigured != configured { printerConfigured = configured }
     }
 }

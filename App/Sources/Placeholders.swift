@@ -4,7 +4,8 @@ import ForgeUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.appGuides) private var guides
+    @AppStorage(TipsSetting.key) private var showsTips = true
+    @State private var tipsReset = false
     @Environment(\.aiServices) private var ai
     @State private var showingWelcome = false
     @State private var demo = DemoMode.shared
@@ -27,15 +28,18 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    if let guides {
-                        @Bindable var guides = guides
-                        Toggle("Show tips", isOn: $guides.showsTips)
-                        NavigationLink("Help pages") { HelpLibraryView(Array(guides.content.helpPages.values)) }
-                        if guides.walkthrough(ForgeGuides.welcomeID) != nil {
-                            // A plain row like the rest of the section, without an icon none of them has.
-                            Button("Welcome to Thingforge") { showingWelcome = true }
+                    Toggle("Show tips", isOn: $showsTips)
+                        .onChange(of: showsTips) { _, on in TipsSetting.isOn = on }
+                    Button("Reset tips") {
+                        Task {
+                            await TipsSetting.resetAll()
+                            tipsReset = true
                         }
                     }
+                    .disabled(!showsTips)
+                    NavigationLink("Help pages") { HelpLibraryView() }
+                    // A plain row like the rest of the section, without an icon none of them has.
+                    Button("Welcome to Thingforge") { showingWelcome = true }
                     NavigationLink { ProblemReportsView() } label: {
                         LabeledContent("Problem reports") {
                             if problems.unseenCount > 0 { Text(problems.unseenCount.formatted()) }
@@ -44,9 +48,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Help")
                 } footer: {
-                    if guides != nil {
-                        Text("Tips appear once, when they're useful. What they react to stays on this device.")
-                    }
+                    Text("Tips appear once, when they're useful. What they react to stays on this device.")
                 }
                 Section {
                     Toggle("Demo mode", isOn: $demo.isOn)
@@ -65,7 +67,12 @@ struct SettingsView: View {
             // Section headers stop at the bar instead of showing through it as they scroll.
             .scrollEdgeEffectStyle(.hard, for: .top)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .welcomeSheet(isPresented: $showingWelcome, guides: guides, isRevisit: true)
+            .welcomeSheet(isPresented: $showingWelcome, isRevisit: true)
+            .alert("Tips reset", isPresented: $tipsReset) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Tips appear again when they're useful.")
+            }
         }
     }
 }

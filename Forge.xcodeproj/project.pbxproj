@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		7F0A1C000000000000000002 /* Thingforge.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7F0A1C000000000000000001 /* Thingforge.icon */; };
+		4E1B0C000000000000000002 /* Help in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000001 /* Help */; };
 		01D12049F608E1283BD1597F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = 550C53202E459A93B71B0AAF /* ModelViewer */; };
 		7A6E0C5D1B2C3D4E5F600001 /* ModelViewerWGPU in Frameworks */ = {isa = PBXBuildFile; productRef = 7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */; };
 		C4A7E1000000000000000001 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = C4A7E1000000000000000003 /* CaptureKit */; };
@@ -107,6 +108,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		4E1B0C000000000000000001 /* Help */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Help; path = Resources/Help; sourceTree = "<group>"; };
 		7F0A1C000000000000000001 /* Thingforge.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Thingforge.icon; path = Resources/Thingforge.icon; sourceTree = "<group>"; };
 		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C0EE5000000000000000002 /* ForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -323,6 +325,7 @@
 				5C0EE5000000000000000001 /* UITests */,
 				5F0A1E000000000000000016 /* Forge.entitlements */,
 				7F0A1C000000000000000001 /* Thingforge.icon */,
+				4E1B0C000000000000000001 /* Help */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -635,6 +638,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7F0A1C000000000000000002 /* Thingforge.icon in Resources */,
+				4E1B0C000000000000000002 /* Help in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

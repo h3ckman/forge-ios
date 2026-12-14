@@ -19,7 +19,6 @@ struct SearchView: View {
     /// Results already in hand for a query, as previews and snapshot tests give them: searching
     /// every source for that query shows them without asking the sources again.
     var found: (query: String, groups: [FederatedSearch.Group])?
-    @Environment(\.appGuides) private var guides
     @Environment(PrinterStore.self) private var printerStore: PrinterStore?
     @State private var query = ""
     @State private var groups: [FederatedSearch.Group] = []
@@ -50,9 +49,7 @@ struct SearchView: View {
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespaces) }
 
-    private var pages: [HelpPage] {
-        (guides.map { Array($0.content.helpPages.values) } ?? []).sorted { $0.title < $1.title }
-    }
+    private var pages: [HelpPage] { HelpPage.all }
 
     private var helpMatches: [HelpPage] {
         guard !trimmed.isEmpty else { return pages }
@@ -100,9 +97,7 @@ struct SearchView: View {
         .onChange(of: router.searchQuery, initial: true) {
             if let text = Self.takeQuery(from: router) { query = text }
         }
-        .onChange(of: DiscoverSites.shared.on, initial: true) {
-            if let guides { ForgeGuides.updateSites(guides) }
-        }
+        .onChange(of: DiscoverSites.shared.on, initial: true) { DiscoverSignInTip.update() }
         .catalogDestinations(model)
         .discoverSourcesSheet(active: router.tab == .search || browseState != nil)
         .task(id: SearchKey(text: trimmed, scope: scope)) { await search(trimmed) }

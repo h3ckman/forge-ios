@@ -68,13 +68,12 @@ struct DiscoverSnapshotTests {
     @Test("The home, no site signed in", arguments: Snapshot.Layout.screen)
     func homeNotSignedIn(_ c: Case) async throws {
         let model = await notSignedInModel()
-        // The sign-in card is the guides tip `discover.signIn`, as on Search; TipKit decides
-        // when it's eligible.
-        Tips.showAllTipsForTesting()
-        let guides = AppGuides(content: .bundled(), defaults: UserDefaults(suiteName: "forge.discover-tests.\(UUID().uuidString)")!)
-        guides.set("discover.needsSignIn", to: true)
-        try await snapshot(home(model).environment(\.appGuides, guides).forgeTipStyle(), c, "home-signin") {
-            guides.tip("discover.signIn")?.shouldDisplay ?? false
+        // The sign-in card is `DiscoverSignInTip`, as on Search; TipKit decides when it's eligible.
+        Tips.showTipsForTesting([DiscoverSignInTip.self])
+        defer { Tips.hideTipsForTesting([DiscoverSignInTip.self]) }
+        DiscoverSignInTip.needsSignIn = true
+        try await snapshot(home(model).forgeTipStyle(), c, "home-signin") {
+            DiscoverSignInTip().shouldDisplay
         }
     }
 

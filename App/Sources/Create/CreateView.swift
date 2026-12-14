@@ -35,7 +35,6 @@ struct CreateView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.aiServices) private var ai
-    @Environment(\.appGuides) private var guides
 
     @State private var session: CaptureSession
     @State private var page: CreatePage
@@ -122,9 +121,8 @@ struct CreateView: View {
         }
         .onChange(of: session.goal) { _, _ in
             goalChanged()
-            guides?.donate("create.modeChanged")
+            CaptureGoal.changed.sendDonation()
         }
-        .onAppear { guides?.donate("create.opened") }
         .onChange(of: [session.goal == .part, isMeasuring, isFullScreen, arCamera != nil], initial: true) { updateDepthOverlay() }
         .onChange(of: page) { _, page in
             if remembersPage { UserDefaults.standard.set(page.rawValue, forKey: CreatePage.defaultsKey) }
@@ -197,7 +195,6 @@ struct CreateView: View {
                                      onMakeIt: session.scanSource == nil ? nil : { makeModel() },
                                      onSave: save, onCamera: { switchTo(.camera) }),
                       active: true, dark: false)
-        .guideSpotlightHost(paused: entry != nil || showsChat || showsSuggestion)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -242,8 +239,6 @@ struct CreateView: View {
 
     private var cameraPage: some View {
         captureSheets(on: cameraAndControls, active: !panelIsSheet, dark: true)
-        .guideSpotlightHost(paused: isMeasuring || entry != nil || showsChat || showsSuggestion || objectCapture != nil
-                            || describing || panelIsSheet || isFullScreen)
         // The page draws its own top row over the camera, as the Camera app does.
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(isFullScreen ? .hidden : .visible, for: .tabBar)

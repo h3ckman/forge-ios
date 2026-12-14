@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 import ForgeUI
+import TipKit
 import PrinterDoctor
 import PrinterKit
 
@@ -9,7 +10,8 @@ import PrinterKit
 /// connection can read them.
 struct PrinterHealthCard: View {
     let store: PrinterStore
-    @Environment(\.appGuides) private var guides
+    @Environment(\.openHelp) private var openHelp
+    private let tip = PrinterHealthTip()
 
     var body: some View {
         let doctor = store.doctor
@@ -22,7 +24,10 @@ struct PrinterHealthCard: View {
                     if doctor.phase == .checking { ProgressView().controlSize(.small) }
                 }
                 if let diagnosis = doctor.diagnosis {
-                    GuideTipView("printer.health")
+                    TipView(tip) { _ in
+                        tip.invalidate(reason: .actionPerformed)
+                        openHelp(.printerDoctor)
+                    }
                     Text(DoctorText.health(diagnosis.health)).font(.subheadline.weight(.semibold)).foregroundStyle(DoctorStyle.color(diagnosis.health))
                     Text(DoctorText.summary(diagnosis)).font(.callout).foregroundStyle(.secondary)
                 } else if case .failed(let why) = doctor.phase {
@@ -37,7 +42,7 @@ struct PrinterHealthCard: View {
             }
             .accessibilityElement(children: .contain)
             .onChange(of: doctor.diagnosis?.health, initial: true) { _, health in
-                if let health, health > .ok { guides?.set("printer.health.needsLook", to: true) }
+                if let health, health > .ok, !PrinterHealthTip.needsLook { PrinterHealthTip.needsLook = true }
             }
         }
     }
@@ -108,4 +113,20 @@ enum DoctorStyle {
         case nil: "stethoscope"
         }
     }
+}
+
+/// The printer doctor's first finding worth a look.
+struct PrinterHealthTip: Tip {
+    /// Set the first time the doctor finds something worth a look.
+    @Parameter static var needsLook: Bool = false
+
+    var id: String { "printer.health" }
+    var title: Text { Text("Thingforge spotted something") }
+    var message: Text? { Text("It read the printer's logs and found something worth a look. Details shows what and the lines behind it.") }
+    var image: Image? { Image(systemName: "stethoscope") }
+    var actions: [Action] { [Action(id: "learnMore", title: String(localized: "Learn more"))] }
+    var rules: [Rule] {
+        [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Self.$needsLook) { $0 }]
+    }
+    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }

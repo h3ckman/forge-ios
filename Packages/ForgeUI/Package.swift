@@ -9,8 +9,7 @@ let package = Package(
     products: [.library(name: "ForgeUI", targets: ["ForgeUI"])],
     dependencies: [.package(path: "../ForgeTokens")],
     targets: [
-        .target(name: "ForgeUI", dependencies: ["ForgeTokens"], exclude: ["Content/SOURCE"],
-                resources: [.process("Resources"), .copy("Content/AppGuides")]),
-        .testTarget(name: "ForgeUITests", dependencies: ["ForgeUI"], resources: [.copy("Fixtures")]),
+        .target(name: "ForgeUI", dependencies: ["ForgeTokens"], resources: [.process("Resources")]),
+        .testTarget(name: "ForgeUITests", dependencies: ["ForgeUI"]),
     ]
 )

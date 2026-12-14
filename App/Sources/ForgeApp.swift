@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import TipKit
 import CaptureKit
 import Diagnostics
 import ForgeUI
@@ -8,7 +9,6 @@ import ModelViewerWGPU
 
 @main
 struct ForgeApp: App {
-    @State private var guides: AppGuides
     @State private var ai: AIServices
 
     init() {
@@ -16,19 +16,19 @@ struct ForgeApp: App {
         ProblemReports.shared.start()
         let setup = Signposts.begin("launch.setup", .launch)
         defer { setup.end() }
-        AppGuides.configureTips()
+        // In the test host, tips start from nothing and stay off, so a snapshot shows a tip only
+        // when its test asks for it (`Tips.showTipsForTesting`).
+        let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        if testing { try? Tips.resetDatastore() }
+        TipsSetting.configure()
+        if testing { TipsSetting.showsTips = false }
+        // UI tests and the store screenshots show the app as people see it after the tips.
+        if DemoMode.shared.fromLaunchArgument { TipsSetting.isOn = false }
+        Welcome.seen = Welcome.hasBeenSeen
         // Camera Control's lens picker, drawn by the system over the camera (CaptureKit holds no words).
         CameraControlWords.lens = String(localized: "Lens", comment: "Camera Control: the lens picker's title")
         CameraControlWords.macro = String(localized: "Macro", comment: "Camera Control: the ultra-wide close up, in the lens picker")
-        // Made here and handed to State, not read back from it: State makes an Observable
-        // object lazily, so reading it before SwiftUI installs it makes a second one, and the
-        // guides' actions would go to an object nobody shows.
-        let guides = AppGuides(content: .bundled())
-        // UI tests and the store screenshots show the app as people see it after the tips.
-        if DemoMode.shared.fromLaunchArgument { guides.showsTips = false }
         let ai = AIServices()
-        ForgeGuides.install(on: guides)
-        _guides = State(initialValue: guides)
         _ai = State(initialValue: ai)
         PrintNotifier.shared.install()
         DemoMode.shared.apply()
@@ -42,7 +42,6 @@ struct ForgeApp: App {
             RootView(showsWelcome: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
                      && !DemoMode.shared.fromLaunchArgument)
                 .measuresWorkspaceLayout()
-                .environment(\.appGuides, guides)
                 .environment(\.aiServices, ai)
                 .environment(\.wgpuPlateView, WGPUPlate.view)
                 .environment(AppServices.shared.printer)

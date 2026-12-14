@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 import ForgeUI
+import TipKit
 
 /// Slice, its progress, and its result: the summary, the G-code check, and the way on to
 /// Preview and Print. First in the inspector, so the phone's smallest sheet detent shows it;
 /// once a slice is current, Preview and Print lead and Slice Again steps back.
 struct SliceSection: View {
     @Bindable var model: WorkspaceModel
+    @Environment(\.openHelp) private var openHelp
+    private let firstSliceTip = FirstSliceTip()
 
     /// A current slice with G-code: the next step is Preview or Print, not slicing again.
     private var nextStepsLead: Bool { model.hasGCode && !model.resultIsStale }
@@ -53,7 +56,10 @@ struct SliceSection: View {
                         if nextStepsLead { sliceButton(blockerBelow: true) } else { nextSteps }
                         savedNote
                         // Under the buttons it explains, so they stay where the slice put them.
-                        GuideTipView("workspace.firstSlice")
+                        TipView(firstSliceTip) { _ in
+                            firstSliceTip.invalidate(reason: .actionPerformed)
+                            openHelp(.slicing)
+                        }
                     }
                 }
                 if let failure = model.slice.failure {
@@ -315,4 +321,19 @@ private extension WorkspaceModel.SliceState {
     var failure: (message: String, advice: String?)? {
         if case .failed(let message, let advice) = self { (message, advice) } else { nil }
     }
+}
+
+/// What comes after the first slice, under Preview and Export. Opening either ends it.
+struct FirstSliceTip: Tip {
+    static let sliced = Tips.Event(id: "slice.finished")
+
+    var id: String { "workspace.firstSlice" }
+    var title: Text { Text("Your first slice") }
+    var message: Text? { Text("Preview shows it layer by layer. Print checks the printer first; Export saves the G-code.") }
+    var image: Image? { Image(systemName: "square.stack.3d.up") }
+    var actions: [Action] { [Action(id: "learnMore", title: String(localized: "Learn more"))] }
+    var rules: [Rule] {
+        [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Self.sliced) { $0.donations.count >= 1 }]
+    }
+    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }

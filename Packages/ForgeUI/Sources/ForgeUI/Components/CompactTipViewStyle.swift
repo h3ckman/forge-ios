@@ -46,12 +46,16 @@ struct CompactTipViewStyle: TipViewStyle {
         .padding(.vertical, Tokens.Spacing.s)
         // A custom style draws its own card: TipKit's `tipBackground` isn't applied to it.
         .background(Tokens.Color.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
-        .modifier(SpacingBelow())
     }
+}
 
-    /// Drawn only while the tip shows, so a closed tip leaves no space.
-    private struct SpacingBelow: ViewModifier {
-        @Environment(\.tipSpacingBelow) private var spacing
-        func body(content: Content) -> some View { content.padding(.bottom, spacing) }
+public extension View {
+    /// Forge's look for TipKit's tips: compact rows on the surface color, the card radius,
+    /// accent symbols and buttons. Apply once at the root.
+    func forgeTipStyle() -> some View {
+        tipViewStyle(CompactTipViewStyle())
+            .tipBackground(Tokens.Color.surface)
+            .tipCornerRadius(Tokens.Radius.l)
+            .tipImageStyle(Tokens.Color.accent)
     }
 }

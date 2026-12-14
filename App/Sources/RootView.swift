@@ -46,8 +46,8 @@ struct RootView: View {
     /// What keeps the sidebar's rows out of the top tab bar (`defaultVisibility` needs it);
     /// nothing is customisable.
     @State private var customization = TabViewCustomization()
-    @Environment(\.appGuides) private var guides
     @Environment(\.aiServices) private var ai
+    @AppStorage(TipsSetting.key) private var showsTips = true
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
@@ -196,12 +196,14 @@ struct RootView: View {
             workspace = WorkspaceSession(model: model)
             Task { await model.importFiles([file]) }
         }
-        .welcomeOnFirstLaunch(guides, enabled: showsWelcome)
+        .welcomeOnFirstLaunch(enabled: showsWelcome)
+        .helpSheet()
         .task(id: settingsState) {
-            if let guides { ForgeGuides.update(guides) }
+            TourPrinterTip.update(printers: library)
+            DiscoverSignInTip.update()
             problems.update { context in
                 for choice in AIProviderChoice.allCases { context.setSwitch(ReportContextTags.ai(choice), choice == ai?.choice) }
-                context.setSwitch(ReportContextTags.tips, guides?.showsTips ?? false)
+                context.setSwitch(ReportContextTags.tips, showsTips)
                 context.setSwitch(ReportContextTags.wgpuPlate, PlateRenderer.current() == .wgpu)
                 context.demoMode = DemoMode.shared.isOn
             }
@@ -222,11 +224,11 @@ struct RootView: View {
         }
     }
 
-    /// What the guides' facts mirror; any change updates them.
+    /// What the tips' rules and problem reports mirror; any change updates them.
     private var settingsState: [String] {
         [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true) \($0.localStore.state == .ready)" } ?? "",
          PrinterLibrary.shared.selected?.id.uuidString ?? "", ProjectsStore.shared.usesChosenFolder.description,
-         guides?.showsTips.description ?? "", DemoMode.shared.isOn.description,
+         showsTips.description, DemoMode.shared.isOn.description,
          PlateRenderer.current().rawValue]
     }
 }
