@@ -11,9 +11,10 @@ import SwiftUI
 struct TypingPage: View {
     @Bindable var session: CaptureSession
     let isSaving: Bool
+    var isMaking = false
     /// Asks AI for values; `nil` when AI is off or not ready.
     let onSuggest: (() -> Void)?
-    /// Builds what the capture can build now; `nil` when it can't yet.
+    /// Builds the part (and saves it) or Scan's model; `nil` when there's nothing to build from.
     let onMakeIt: (() -> Void)?
     let onSave: () -> Void
     let onCamera: () -> Void
@@ -62,7 +63,7 @@ struct TypingPage: View {
     private var describe: some View {
         VStack(alignment: .leading, spacing: 14) {
             TextField("Description", text: $session.description,
-                      prompt: Text("What do you want to make?"), axis: .vertical)
+                      prompt: Text(session.goal == .scan ? "What are you scanning?" : "What do you want to make?"), axis: .vertical)
                 .lineLimit(3...8)
                 .font(.title3.weight(.semibold))
                 .focused($focus, equals: .description)
@@ -89,6 +90,7 @@ struct TypingPage: View {
 
     @ViewBuilder private var dimensionsAndActions: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if session.goal == .part, showsDimensions { shapePicker }
             if showsDimensions {
                 Text("Dimensions that matter")
                     .font(.headline)
@@ -115,11 +117,38 @@ struct TypingPage: View {
     /// The dimensions appear once there's something to fit them to.
     private var showsDimensions: Bool {
         !session.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !session.record.dimensions.isEmpty
+            || session.partShape != nil
+    }
+
+    // MARK: What it's made as
+
+    /// The part Make It builds: picked from the description's words until the person chooses.
+    private var shapePicker: some View {
+        let chosen = Binding<PartShape?>(get: { session.partShape ?? PartShape.matching(session.description) },
+                                         set: { session.partShape = $0 })
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Make it as").font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Picker("Make it as", selection: chosen) {
+                    if chosen.wrappedValue == nil { Text("Choose…").tag(PartShape?.none) }
+                    ForEach(PartShape.allCases) { shape in
+                        Label(shape.title, systemImage: shape.symbol).tag(PartShape?.some(shape))
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
+            Text(chosen.wrappedValue?.summary
+                 ?? String(localized: "Thingforge can make these on this device so far; hooks, brackets, clips and knobs come later."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 
     /// The capture's dimensions, then those still wanted.
     private var rows: [TypedDimensionRow.Row] {
-        session.record.dimensions.map { .dimension($0) } + session.prompts.map { .wanted($0) }
+        session.record.dimensions.map { .dimension($0) } + session.promptsWithoutRows.map { .wanted($0) }
     }
 
     @ViewBuilder private var suggestions: some View {
@@ -147,37 +176,50 @@ struct TypingPage: View {
         }
     }
 
-    // MARK: Make It, Save
+    // MARK: Make It, Save for Later
 
+    /// Make It leads: it builds the part, saves it in Library and opens it on the plate. *Save
+    /// for Later* keeps a capture with no model yet (forge-ios#227).
     private var actions: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                Button {
-                    onMakeIt?()
-                } label: {
-                    Text("Make It").frame(maxWidth: .infinity)
+        VStack(spacing: 8) {
+            Button {
+                onMakeIt?()
+            } label: {
+                if isMaking {
+                    HStack(spacing: 8) { ProgressView().tint(.white); Text("Making…") }
+                } else {
+                    Label("Make It", systemImage: "hammer")
                 }
-                .actionButton(.primary)
-                .disabled(onMakeIt == nil)
-                Button {
-                    onSave()
-                } label: {
-                    Group {
-                        if isSaving { ProgressView() } else { Text("Save") }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .actionButton(.secondary)
-                .disabled(session.isEmpty || isSaving)
-                .accessibilityHint("Keeps it in Library as a new project")
             }
-            if onMakeIt == nil && !session.isEmpty {
-                Text(session.goal == .scan
-                     ? LocalizedStringKey("Make It builds a model once there are 20 photos or a walk-around.")
-                     : "Making the part from its dimensions comes with Thingforge’s part templates. Save keeps everything until then.")
+            .actionButton(.primary, fillsWidth: true)
+            .disabled(!canMake || isMaking || isSaving)
+            .accessibilityHint("Builds it, saves it in Library and opens it on the plate")
+            if let blocker, !session.isEmpty || !session.description.isEmpty {
+                Text(blocker)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            Button {
+                onSave()
+            } label: {
+                if isSaving { ProgressView() } else { Text("Save for Later") }
+            }
+            .disabled(session.isEmpty || isSaving || isMaking)
+            .accessibilityHint("Keeps what you have in Library as a new project, without a model")
+        }
+    }
+
+    private var canMake: Bool {
+        guard onMakeIt != nil else { return false }
+        return session.goal == .scan || session.partPlan.isReady
+    }
+
+    /// Why Make It can't go yet.
+    private var blocker: String? {
+        switch session.goal {
+        case .scan: onMakeIt == nil ? String(localized: "Make It builds a model once there are 20 photos or a walk-around.") : nil
+        case .part: session.partPlan.blocker
         }
     }
 }

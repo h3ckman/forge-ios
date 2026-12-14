@@ -3,61 +3,64 @@ import ForgeUI
 import SwiftUI
 import TipKit
 
-/// The first-launch welcome (forge D-49): one screen in Apple's welcome style, the app's
-/// icon, what Thingforge does as three rows, the privacy line with Learn more, and Continue.
-/// Shown once at first launch and from Settings › Help, where its button reads Done.
+/// The first-launch welcome (forge D-49): one screen in the style of Apple's welcome and
+/// What's New sheets. The app's icon and a two-line title, three feature rows with symbols in
+/// the app's one tint (the same blue as Continue), then the privacy line and Continue pinned
+/// at the bottom. Shown once at first launch, and from Settings › Help, where its button
+/// reads Done.
 struct WelcomeView: View {
     var isRevisit = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var helpPage: HelpPage?
+
+    /// Where the privacy line goes: pinned above the button, unless the screen is short or the
+    /// text large, when it scrolls with the rows so the pinned part stays small.
+    private var pinsPrivacy: Bool { !isShort && !typeSize.isAccessibilitySize }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 content
-                    .padding(.horizontal, Tokens.Spacing.xl)
-                    .padding(.top, verticalSizeClass == .compact ? Tokens.Spacing.l : Tokens.Spacing.xxl)
-                    .padding(.bottom, Tokens.Spacing.l)
+                    .padding(.horizontal, Tokens.Spacing.xxl)
+                    .padding(.top, isShort ? Tokens.Spacing.l : 56)
+                    .padding(.bottom, Tokens.Spacing.xl)
                     .frame(maxWidth: 480)
                     .frame(maxWidth: .infinity)
             }
-            .safeAreaInset(edge: .bottom) {
-                Button { dismiss() } label: {
-                    Text(isRevisit ? "Done" : "Continue").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.horizontal, Tokens.Spacing.xl)
-                .padding(.vertical, Tokens.Spacing.m)
-                .frame(maxWidth: 480)
-                .frame(maxWidth: .infinity)
-                .background(.bar)
-            }
+            .safeAreaInset(edge: .bottom) { footer }
             .scrollBounceBehavior(.basedOnSize)
             .background(Tokens.Color.background)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(item: $helpPage) { HelpView($0) }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $helpPage) { page in
+                HelpView(page).toolbar(.visible, for: .navigationBar)
+            }
         }
         .presentationDetents([.large])
     }
 
+    private var isShort: Bool { verticalSizeClass == .compact }
+
     private var content: some View {
-        VStack(spacing: Tokens.Spacing.xl) {
-            VStack(spacing: Tokens.Spacing.l) {
+        VStack(spacing: isShort ? Tokens.Spacing.xl : 44) {
+            VStack(spacing: Tokens.Spacing.xl) {
                 Image("AppMark")
                     .resizable()
                     .scaledToFit()
                     .frame(width: markSize, height: markSize)
                     .clipShape(RoundedRectangle(cornerRadius: markSize * 0.225, style: .continuous))
+                    .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
                     .accessibilityHidden(true)
-                Text("Welcome to Thingforge")
-                    .font(.largeTitle.bold())
+                Text("Welcome to\nThingforge")
+                    .font(.largeTitle.weight(.bold))
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
             }
-            VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
                 Row(symbol: "sparkles", title: Text("Discover"),
                     message: Text("Find models to print, from Thingforge and the sites you like."))
                 Row(symbol: "plus.square.on.square", title: Text("Create"),
@@ -66,30 +69,48 @@ struct WelcomeView: View {
                     message: Text("Slice on this device, then send it to your printer or save the G-code."))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            privacyNote
+            if !pinsPrivacy { privacyNote }
         }
     }
 
-    /// Apple's privacy line on a welcome screen. It scrolls with the rows, so large text keeps room.
+    private var footer: some View {
+        VStack(spacing: Tokens.Spacing.l) {
+            if pinsPrivacy { privacyNote }
+            Button { dismiss() } label: {
+                Text(isRevisit ? "Done" : "Continue")
+            }
+            .actionButton(.primary, fillsWidth: true)
+        }
+        .padding(.horizontal, Tokens.Spacing.xxl)
+        .padding(.top, Tokens.Spacing.m)
+        .padding(.bottom, Tokens.Spacing.l)
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity)
+        .background(Tokens.Color.background)
+    }
+
+    /// Apple's privacy line: small and centred above the button, with its link.
     private var privacyNote: some View {
         VStack(spacing: Tokens.Spacing.xs) {
-            Image(systemName: "lock.shield")
-                .foregroundStyle(Tokens.Color.accent)
+            Image(systemName: "hand.raised.fill")
+                .font(.body)
+                .foregroundStyle(.tint)
                 .accessibilityHidden(true)
             Text("Nothing leaves this device unless you choose, and nothing needs an account.")
                 .font(.footnote)
                 .foregroundStyle(Tokens.Color.Text.secondary)
                 .multilineTextAlignment(.center)
-            Button("Learn more") { helpPage = HelpPage(.privacy) }
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Learn More") { helpPage = HelpPage(.privacy) }
                 .font(.footnote)
                 .buttonStyle(.borderless)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private var markSize: CGFloat { verticalSizeClass == .compact ? 64 : 96 }
+    private var markSize: CGFloat { isShort ? 64 : 100 }
 
-    /// One thing Thingforge does: a symbol, a bold title and one line.
+    /// One thing Thingforge does: a symbol in the app's tint, a bold title and a line or two.
     private struct Row: View {
         let symbol: String
         let title: Text
@@ -97,17 +118,18 @@ struct WelcomeView: View {
         @ScaledMetric(relativeTo: .title) private var symbolWidth = 44
 
         var body: some View {
-            HStack(alignment: .center, spacing: Tokens.Spacing.m) {
+            HStack(alignment: .center, spacing: Tokens.Spacing.l) {
                 Image(systemName: symbol)
-                    .font(.title)
-                    .foregroundStyle(Tokens.Color.accent)
+                    .font(.title.weight(.regular))
+                    .foregroundStyle(.tint)
                     .frame(width: symbolWidth)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     title.font(.headline)
                     message
                         .font(.subheadline)
                         .foregroundStyle(Tokens.Color.Text.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

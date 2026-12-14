@@ -5,8 +5,8 @@ import ModelViewer
 import SwiftUI
 
 /// A model's page (forge D-33): pictures, who made it and where it's from, the licence in plain
-/// words, whether it fits the printer, printing notes, files; Open in Workspace, Add to
-/// Projects, Save. Originals can be resized here before they're built.
+/// words, whether it fits the printer, printing notes, files; Open on the Plate, Add to
+/// Library, Save. Originals can be resized here before they're built.
 struct CatalogItemView: View {
     let model: DiscoverModel
     /// The listing as search or a shelf had it; another site's model is then read in full
@@ -88,8 +88,8 @@ struct CatalogItemView: View {
         .alert("Couldn't open the model", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(problem ?? "") }
-        .alert("Added to Projects", isPresented: Binding(get: { added != nil }, set: { if !$0 { added = nil } })) {
-            Button("Show in Projects") {
+        .alert("Added to Library", isPresented: Binding(get: { added != nil }, set: { if !$0 { added = nil } })) {
+            Button("Show in Library") {
                 AppRouter.shared.project = addedProject
                 AppRouter.shared.tab = .projects
             }
@@ -146,17 +146,20 @@ struct CatalogItemView: View {
         }
     }
 
+    /// Open and Add one above the other, each across the column: on a phone, or at large text.
+    private var stacksActions: Bool { layout == .compact || typeSize.isAccessibilitySize }
+
     @ViewBuilder private var actions: some View {
         switch item.access {
         case .build, .download:
-            let stack = layout == .compact || typeSize.isAccessibilitySize
+            let stack = stacksActions
                 ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.m)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
             stack { openButton; addButton }
             .disabled(working != nil || !shapeProblems.isEmpty)
         case .link:
             if let page = item.pageURL {
                 Button("Open \(source?.name ?? String(localized: "the Page"))", systemImage: "safari") { openURL(page) }
-                    .actionButton(.primary)
+                    .actionButton(.primary, fillsWidth: stacksActions)
             }
         }
     }
@@ -169,12 +172,11 @@ struct CatalogItemView: View {
                 if case .opening = working {
                     HStack(spacing: Tokens.Spacing.s) { ProgressView().tint(.white); Text("Downloading…") }
                 } else {
-                    Label("Open in Workspace", systemImage: "cube").foregroundStyle(.white)
+                    Label("Open on the Plate", systemImage: "cube")
                 }
             }
-            .frame(maxWidth: layout == .compact ? .infinity : nil)
         }
-        .actionButton(.primary)
+        .actionButton(.primary, fillsWidth: stacksActions)
     }
 
     private var addButton: some View {
@@ -185,12 +187,11 @@ struct CatalogItemView: View {
                 if working == .adding {
                     HStack(spacing: Tokens.Spacing.s) { ProgressView(); Text("Adding…") }
                 } else {
-                    Label("Add to Projects", systemImage: "folder.badge.plus")
+                    Label("Add to Library", systemImage: "folder.badge.plus")
                 }
             }
-            .frame(maxWidth: layout == .compact ? .infinity : nil)
         }
-        .actionButton(.secondary)
+        .actionButton(.secondary, fillsWidth: stacksActions)
     }
 
     // MARK: Sections
@@ -220,7 +221,7 @@ struct CatalogItemView: View {
                 switch model.fit(size) {
                 case .fits?: Label("Fits \(bed.name) (\(bed.volume.formatted))", systemImage: "checkmark.circle").foregroundStyle(.green)
                 case .fitsTurned?: Label("Fits \(bed.name) turned 90° on the bed", systemImage: "rotate.right")
-                case .tooBig?: Label("Bigger than \(bed.name) (\(bed.volume.formatted)): scale it down in the Workspace", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                case .tooBig?: Label("Bigger than \(bed.name) (\(bed.volume.formatted)): scale it down on the plate", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 case nil: EmptyView()
                 }
             }
@@ -228,7 +229,7 @@ struct CatalogItemView: View {
             Text("Fit")
         } footer: {
             if model.bed == nil { Text("Add a printer with its build volume to see whether models fit.") }
-            else if size == nil { Text("The source doesn't give a size; the Workspace shows it once the model is on the plate.") }
+            else if size == nil { Text("The source doesn't give a size; the plate shows it once the model is on it.") }
         }
     }
 
@@ -300,7 +301,7 @@ struct CatalogItemView: View {
             Text("Files")
         } footer: {
             if item.files.contains(where: \.isArchive) {
-                Text("Zip archives are unpacked: Open puts their models on the plate, and Add to Projects keeps their models and guides.")
+                Text("Zip archives are unpacked: Open puts their models on the plate, and Add to Library keeps their models and guides.")
             }
         }
     }

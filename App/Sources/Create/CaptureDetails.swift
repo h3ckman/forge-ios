@@ -55,7 +55,7 @@ struct CaptureDetails<Leading: View, Trailing: View>: View {
                 }
 
                 Section("Still wanted") {
-                    ForEach(session.prompts) { prompt in
+                    ForEach(session.promptsWithoutRows) { prompt in
                         WantedRow(label: prompt.label) { session.addTyped($0, label: prompt.label, prompt: prompt) }
                     }
                     OtherMeasurementRow { label, value in session.addTyped(value, label: label) }

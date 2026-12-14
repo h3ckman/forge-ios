@@ -378,3 +378,37 @@ struct StorageTests {
         #expect(counter.count == 4)
     }
 }
+
+@Suite("Lofted shapes") struct LoftTests {
+    /// A cup: outside up, inside down. One closed shell with the cup's own volume.
+    @Test func aCupIsOneClosedShell() {
+        let (ro, ri, h, base) = (22.0, 20.0, 40.0, 2.0)
+        let n = 128
+        let cup = ShapeMesh.loft(start: [0, 0, 0], rings: [
+            ShapeMesh.circle(radius: ro, z: 0, sides: n), ShapeMesh.circle(radius: ro, z: h, sides: n),
+            ShapeMesh.circle(radius: ri, z: h, sides: n), ShapeMesh.circle(radius: ri, z: base, sides: n),
+        ], end: [0, 0, base])
+        #expect(cup.isWatertight)
+        let expected = Double.pi * (ro * ro * h - ri * ri * (h - base))
+        #expect(abs(cup.volume - expected) / expected < 0.01)
+    }
+
+    /// A lid with a lip on top: the plate, then a step in and up.
+    @Test func aRectangularLidIsOneClosedShell() {
+        let lid = ShapeMesh.loft(start: [0, 0, 0], rings: [
+            ShapeMesh.rectangle(width: 60, depth: 40, z: 0), ShapeMesh.rectangle(width: 60, depth: 40, z: 2),
+            ShapeMesh.rectangle(width: 55, depth: 35, z: 2), ShapeMesh.rectangle(width: 55, depth: 35, z: 6),
+            ShapeMesh.rectangle(width: 52, depth: 32, z: 6), ShapeMesh.rectangle(width: 52, depth: 32, z: 2),
+        ], end: [0, 0, 2])
+        #expect(lid.isWatertight)
+        let expected = 60.0 * 40 * 2 + (55.0 * 35 - 52.0 * 32) * 4
+        #expect(abs(lid.volume - expected) < 1e-6)
+    }
+
+    @Test func mergedBodiesKeepTheirVolumes() {
+        let a = ShapeMesh.prism(sides: 4, bottomRadius: 10, topRadius: nil, height: 5)
+        let both = ShapeMesh.merged([a, a.translated([50, 0, 0])])
+        #expect(both.isWatertight)
+        #expect(abs(both.volume - 2 * a.volume) < 1e-6)
+    }
+}

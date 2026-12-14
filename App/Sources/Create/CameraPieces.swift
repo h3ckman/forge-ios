@@ -153,12 +153,13 @@ private struct LastPhoto: View {
 }
 
 /// One thing to say at a time, under the top row: what to do while measuring, else the most
-/// important hint. The LiDAR distance shows only inside a hint about distance ("Move closer ·
-/// 62 cm").
+/// important hint, else the next step (`coaching`). The LiDAR distance shows only inside a hint
+/// about distance ("Move closer · 62 cm").
 struct HintPill: View {
     let conditions: CaptureConditions
     let backend: LiveCamera.Backend?
     let measuring: LocalizedStringKey?
+    var coaching: LocalizedStringKey?
 
     var body: some View {
         if let measuring {
@@ -168,6 +169,8 @@ struct HintPill: View {
         } else if let hint = conditions.hints.first {
             Pill(text: Self.text(for: hint, distance: backend == .lidar ? conditions.centerDistance : nil),
                  systemImage: Self.symbol(for: hint))
+        } else if let coaching {
+            Pill(text: Text(coaching), systemImage: "lightbulb", tint: nil)
         }
     }
 
@@ -214,6 +217,8 @@ struct HintPill: View {
 struct Pill: View {
     let text: Text
     let systemImage: String
+    /// Yellow for what the camera needs, green for what just happened, none for the next step.
+    var tint: Color? = .yellow
 
     var body: some View {
         Label { text } icon: { Image(systemName: systemImage) }
@@ -222,7 +227,7 @@ struct Pill: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .foregroundStyle(.white)
-            .glassEffect(.regular.tint(.yellow.opacity(0.35)), in: .capsule)
+            .glassEffect(tint.map { .regular.tint($0.opacity(0.35)) } ?? .regular, in: .capsule)
     }
 }
 

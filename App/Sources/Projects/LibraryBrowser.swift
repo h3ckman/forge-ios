@@ -54,7 +54,7 @@ struct LibraryBrowser: View {
                         prompt: fixedScope == nil ? "Search this folder" : "Search")
             .modifier(KindScopes(scope: $scope, shows: fixedScope == nil))
             .onChange(of: searching) { _, now in
-                if !now { scope = .all; searchesWholeLibrary = false }
+                if !now { searchesWholeLibrary = false }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -121,6 +121,7 @@ struct LibraryBrowser: View {
                 if showsContinue, trimmedQuery.isEmpty {
                     ContinueSection().listRowSeparator(.hidden)
                 }
+                if showsKindPicker { kindPicker.listRowSeparator(.hidden) }
                 if items.isEmpty {
                     nothingHere(contents).listRowSeparator(.hidden)
                 }
@@ -140,6 +141,7 @@ struct LibraryBrowser: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Spacing.l) {
                     if showsContinue, trimmedQuery.isEmpty { ContinueSection() }
+                    if showsKindPicker { kindPicker }
                     if items.isEmpty {
                         nothingHere(contents)
                     } else {
@@ -161,6 +163,17 @@ struct LibraryBrowser: View {
                 .padding(.bottom, Tokens.Spacing.xl)
             }
         }
+    }
+
+    /// All · Models · Prints · Captures, always in view as before #212 (forge-ios#227); while
+    /// searching the same choice shows as the search's scopes instead.
+    private var showsKindPicker: Bool { fixedScope == nil && !searching }
+
+    private var kindPicker: some View {
+        Picker("Show", selection: $scope) {
+            ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
     }
 
     /// A folder's own items, arranged by the View menu, for the columns.
@@ -221,12 +234,18 @@ struct LibraryBrowser: View {
 
     // MARK: Actions
 
-    /// A tap: folders and projects open their page; files open in 3D, or Get Info when there's
-    /// no 3D view for them.
+    /// A tap: folders open their page; a project that is one file opens it, as a file does
+    /// (forge-ios#227), and other projects open their page; files open in 3D, or Get Info when
+    /// there's no 3D view for them.
     private func activate(_ item: LibraryItem) {
         switch item {
         case .folder(let group): path.append(.folder(group.url))
-        case .project(let project): path.append(.project(project.url))
+        case .project(let project):
+            if let file = item.soleFile(details: projectDetails(item)) {
+                opener.open(file, title: project.name, store: store, workspace: openWorkspace)
+            } else {
+                path.append(.project(project.url))
+            }
         case .file(let file, let project):
             if file.opensIn3D {
                 opener.open(file, title: project?.name, store: store, workspace: openWorkspace)
@@ -238,7 +257,10 @@ struct LibraryBrowser: View {
 
     @ViewBuilder private func menu(for item: LibraryItem) -> some View {
         LibraryItemMenu(item: item, open: { activate(item) }, getInfo: { info = item },
-                        printAgain: { printing = $0 })
+                        printAgain: { printing = $0 },
+                        showProject: item.soleFile(details: projectDetails(item)) == nil ? nil : {
+                            if case .project(let project) = item { path.append(.project(project.url)) }
+                        })
     }
 }
 
@@ -249,12 +271,17 @@ struct LibraryItemMenu: View {
     let open: () -> Void
     let getInfo: () -> Void
     let printAgain: (ProjectFile) -> Void
+    /// The project's page, for a project that opens as its one file.
+    var showProject: (() -> Void)?
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         switch item {
-        case .folder, .project:
+        case .folder:
             Button("Open", systemImage: "folder", action: open)
+        case .project:
+            Button("Open", systemImage: "folder", action: open)
+            if let showProject { Button("Show Project", systemImage: "folder", action: showProject) }
         case .file(let file, _):
             if file.opensIn3D { Button("Open", systemImage: file.kind == .gcode ? "square.stack.3d.up" : "cube", action: open) }
             if file.kind == .gcode { Button("Print Again", systemImage: "arrow.clockwise") { printAgain(file) } }

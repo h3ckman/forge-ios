@@ -40,9 +40,8 @@ struct LibraryInfoView: View {
                         opener.open(file, title: item.project?.name, store: store, workspace: openWorkspace)
                     } label: {
                         Label(opener.opening == file.url ? "Opening…" : "Open", systemImage: file.kind == .gcode ? "square.stack.3d.up" : "cube")
-                            .frame(maxWidth: .infinity)
                     }
-                    .actionButton(.primary)
+                    .actionButton(.primary, fillsWidth: true)
                     .disabled(opener.opening != nil)
                 }
             }

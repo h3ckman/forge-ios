@@ -21,8 +21,12 @@ struct DimensionPrompt: Hashable, Identifiable, Sendable {
     static let screwSpacing = DimensionPrompt(id: "screwSpacing", label: String(localized: "Screw spacing"), question: String(localized: "Distance between screws?"))
     static let mountThickness = DimensionPrompt(id: "mountThickness", label: String(localized: "Thickness of what it mounts on"), question: String(localized: "Thickness it mounts on?"))
     static let insideSize = DimensionPrompt(id: "insideSize", label: String(localized: "Inside width"), question: String(localized: "Inside width?"))
+    static let insideDepth = DimensionPrompt(id: "insideDepth", label: String(localized: "Inside depth"), question: String(localized: "Inside depth?"))
+    static let insideHeight = DimensionPrompt(id: "insideHeight", label: String(localized: "Inside height"), question: String(localized: "Inside height?"))
+    static let outerDiameter = DimensionPrompt(id: "outerDiameter", label: String(localized: "Outside diameter"), question: String(localized: "Outside diameter?"))
 
-    static let all: [DimensionPrompt] = [.holeDiameter, .holdsWidth, .screwSpacing, .mountThickness, .insideSize, .width, .depth, .height]
+    static let all: [DimensionPrompt] = [.holeDiameter, .holdsWidth, .screwSpacing, .mountThickness, .insideSize, .insideDepth,
+                                         .insideHeight, .outerDiameter, .width, .depth, .height]
 
     static func with(id: String) -> DimensionPrompt? { all.first { $0.id == id } }
 
@@ -38,6 +42,12 @@ struct DimensionPrompt: Hashable, Identifiable, Sendable {
     /// Up to `limit` prompts that aren't answered yet: those the description points to, then
     /// the overall size.
     static func suggested(for description: String, answered: Set<String>, limit: Int = 4) -> [DimensionPrompt] {
+        suggested(for: description, shape: PartShape.matching(description), answered: answered, limit: limit)
+    }
+
+    /// The prompts for `shape` when there is one, the part Make It will build; otherwise as above.
+    static func suggested(for description: String, shape: PartShape?, answered: Set<String>, limit: Int = 4) -> [DimensionPrompt] {
+        if let shape { return shape.prompts.filter { !answered.contains($0.id) } }
         let words = Set(description.lowercased().split { !$0.isLetter }.map(String.init))
         var prompts: [DimensionPrompt] = []
         for (trigger, prompt) in triggers where !trigger.isDisjoint(with: words) && !prompts.contains(prompt) {
@@ -48,14 +58,13 @@ struct DimensionPrompt: Hashable, Identifiable, Sendable {
     }
 }
 
-/// Ways to start a description, shown as chips while it's empty.
+/// Ways to start a description, shown as chips while it's empty: one for each part *Make It*
+/// can build (`PartShape`), so a chip never leads somewhere that can't make anything.
 enum DescriptionStarter: CaseIterable {
-    case hook, bracket, box, replacement, holder, spacer
+    case spacer, holder, box, replacement
 
     var text: String {
         switch self {
-        case .hook: String(localized: "A hook for ")
-        case .bracket: String(localized: "A bracket to mount ")
         case .box: String(localized: "A box with a lid for ")
         case .replacement: String(localized: "A replacement for ")
         case .holder: String(localized: "A holder for ")
@@ -66,8 +75,6 @@ enum DescriptionStarter: CaseIterable {
     /// The chip: a word or two, so it never needs truncating.
     var title: String {
         switch self {
-        case .hook: String(localized: "Hook")
-        case .bracket: String(localized: "Bracket")
         case .box: String(localized: "Box with a lid")
         case .replacement: String(localized: "Replacement part")
         case .holder: String(localized: "Holder")

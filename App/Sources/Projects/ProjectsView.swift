@@ -386,11 +386,18 @@ struct LibraryItemImage: View {
                             .foregroundStyle(.tint)
                     }
             } else {
-                LibraryThumbnail(file: item.coverFile, location: store.location(of: item.id), side: side)
+                LibraryThumbnail(file: item.coverFile ?? capturePhoto, location: store.location(of: item.id), side: side)
                     .clipShape(.rect(cornerRadius: cornerRadius))
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// A capture with no model yet is pictured by its newest capture's first photo.
+    private var capturePhoto: ProjectFile? {
+        guard let project = item.project,
+              let photo = LibraryDetails.shared.details[project.url]?.captures.first(where: { $0.cover != nil })?.cover else { return nil }
+        return ProjectFile(url: photo, kind: .model, folder: ProjectLayout.capturesFolder, size: nil, modified: nil)
     }
 }
 
@@ -423,7 +430,7 @@ struct LibraryCard: View {
         if item.isCapture(details) {
             ItemBadge(title: "Capture", systemImage: "camera.viewfinder")
         } else if case .project = item {
-            ItemBadge(title: "Project", systemImage: "square.stack.3d.up")
+            ItemBadge(title: "Project", systemImage: "folder")
         }
     }
 }

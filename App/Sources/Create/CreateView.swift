@@ -65,6 +65,11 @@ struct CreateView: View {
     @State private var pickedPhotos: [PhotosPickerItem] = []
     @State private var showsPhotoFiles = false
     @State private var isSaving = false
+    @State private var isMaking = false
+    /// What just happened, said once over the camera: a photo kept, sizes added.
+    @State private var notice: CameraNotice?
+    /// A white flash over the camera as a photo is taken, as the Camera app does.
+    @State private var flash = false
     @State private var savedProject: String?
     @State private var errorMessage: String?
     @State private var previewSize: CGSize = .zero
@@ -191,8 +196,8 @@ struct CreateView: View {
     // MARK: The typing page
 
     private var typingPage: some View {
-        captureSheets(on: TypingPage(session: session, isSaving: isSaving, onSuggest: suggestAction,
-                                     onMakeIt: session.scanSource == nil ? nil : { makeModel() },
+        captureSheets(on: TypingPage(session: session, isSaving: isSaving, isMaking: isMaking, onSuggest: suggestAction,
+                                     onMakeIt: session.goal == .part || session.scanSource != nil ? { makeIt() } : nil,
                                      onSave: save, onCamera: { switchTo(.camera) }),
                       active: true, dark: false)
         .navigationBarTitleDisplayMode(.large)
@@ -244,6 +249,7 @@ struct CreateView: View {
         .toolbar(isFullScreen ? .hidden : .visible, for: .tabBar)
         .statusBarHidden(isFullScreen)
         .hidesPrintBar()
+        .sensoryFeedback(.success, trigger: notice?.id) { _, new in new != nil }
         .cameraClicks(camera, isMeasuring: isMeasuring, isCovered: cameraIsCovered) { action in
             switch action {
             case .addPoint: addPointInTheMiddle()
@@ -343,6 +349,7 @@ struct CreateView: View {
             .overlay { depthOverlay }
             .overlay { focusSquare }
             .overlay { Color.black.opacity(switchingEngine ? 1 : 0).allowsHitTesting(false) }
+            .overlay { Color.white.opacity(flash ? 0.7 : 0).allowsHitTesting(false) }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { previewSize = $0 }
             .ignoresSafeArea()
             .accessibilityLabel("Camera")
@@ -394,7 +401,7 @@ struct CreateView: View {
     @ViewBuilder private var depthOverlay: some View {
         if let arCamera, session.goal == .part, !isMeasuring {
             ObjectInFocusLayer(tracker: arCamera.objectInFocus, showsUse: !isFullScreen) { size in
-                session.use(size)
+                used(size)
             }
         }
     }
@@ -536,15 +543,55 @@ struct CreateView: View {
             .buttonBorderShape(.circle)
             .accessibilityLabel("Full screen")
             .accessibilityHint("Hides everything but the camera and the shutter")
-            CameraTopButton(title: "Save") { save() }
-                .disabled(session.isEmpty || isSaving)
+            if session.goal == .part {
+                // Make It leads on the camera too: it builds the part when it has what it needs,
+                // and otherwise opens the typing page, which says what's missing.
+                CameraTopButton(title: "Make It", prominent: session.partPlan.isReady) { makeIt() }
+                    .disabled((session.isEmpty && session.partShape == nil) || isMaking)
+            } else {
+                CameraTopButton(title: "Save") { save() }
+                    .disabled(session.isEmpty || isSaving)
+            }
         }
     }
 
-    private var hint: some View {
-        HintPill(conditions: camera?.conditions ?? CaptureConditions(photoCount: session.record.photos.count),
-                 backend: cameraIsLive ? camera?.backend : nil,
-                 measuring: isMeasuring ? (measuringNote ?? (firstPoint == nil ? "Aim at one end and tap +" : "Now the other end")) : nil)
+    /// One line under the top row: what just happened, else what the camera needs, else what
+    /// to do next (the coaching a first capture needs).
+    @ViewBuilder private var hint: some View {
+        if let notice, !isMeasuring {
+            Pill(text: notice.text, systemImage: notice.systemImage, tint: .green)
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                .id(notice.id)
+        } else {
+            HintPill(conditions: camera?.conditions ?? CaptureConditions(photoCount: session.record.photos.count),
+                     backend: cameraIsLive ? camera?.backend : nil,
+                     measuring: isMeasuring ? (measuringNote ?? (firstPoint == nil ? "Aim at one end and tap +" : "Now the other end")) : nil,
+                     coaching: cameraIsLive ? coaching : nil)
+        }
+    }
+
+    /// The next step for this goal, from what the capture has so far.
+    private var coaching: LocalizedStringKey? {
+        switch session.goal {
+        case .part:
+            if session.record.dimensions.isEmpty {
+                return arCamera != nil ? "Make a part that fits: point at the object, then tap Use" : "Make a part that fits: tap Measure or Type a number"
+            }
+            return session.partPlan.isReady ? "Ready: tap Make It" : "Next: tap Make It to choose what to make"
+        case .scan:
+            let count = session.record.photos.count
+            if count == 0 { return "Copy an object in 3D: take photos all the way round" }
+            return nil
+        }
+    }
+
+    private func show(_ text: Text, systemImage: String) {
+        let next = CameraNotice(text: text, systemImage: systemImage)
+        withAnimation(.snappy) { notice = next }
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            if notice?.id == next.id { withAnimation { notice = nil } }
+        }
     }
 
     /// Above the capture bar: Scan's photo count with *Make a Model*, the prompts while
@@ -901,12 +948,34 @@ struct CreateView: View {
         entry = .naming
     }
 
+    /// *Use*: the three sizes join the capture, and the line under the top row says so, with
+    /// which ones were too rough to count (forge-ios#227).
+    private func used(_ size: ObjectSize) {
+        session.use(size)
+        let rough = [size.widthMM, size.depthMM, size.heightMM].count {
+            Measuring.isTooUncertain(valueMM: $0, toleranceMM: size.toleranceMM)
+        }
+        if rough == 0 {
+            show(Text("Added width, depth and height"), systemImage: "checkmark.circle.fill")
+        } else {
+            show(Text("Added 3 sizes · ^[\(rough) too rough](inflect: true): measure by hand"), systemImage: "checkmark.circle.fill")
+        }
+    }
+
     private func takePhoto() {
         guard let camera else { return }
+        withAnimation(.easeOut(duration: 0.08)) { flash = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            withAnimation(.easeIn(duration: 0.25)) { flash = false }
+        }
         Task {
             do {
                 try session.addPhoto(try await camera.takePhotoWithDepth())
                 session.photoTakenForPrompt()
+                let count = session.record.photos.count
+                show(session.goal == .scan ? Text("^[\(count) photo](inflect: true) of 20") : Text("Photo \(count) kept with this part"),
+                     systemImage: "photo.fill")
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -1003,11 +1072,42 @@ struct CreateView: View {
         scanModel = scan
     }
 
+    /// *Make It*: Scan's model from its photos, or the part built from its shape and sizes,
+    /// saved and opened on the plate. A part that isn't ready yet opens the typing page, which
+    /// says what it still needs.
+    private func makeIt() {
+        guard session.goal == .part else {
+            makeModel()
+            return
+        }
+        let plan = session.partPlan
+        guard plan.isReady else {
+            if page == .camera { switchTo(.typing) }
+            return
+        }
+        isMaking = true
+        let location = ProjectsStore.shared.saveLocation
+        Task {
+            defer { isMaking = false }
+            do {
+                open(try await PartMaker.make(plan, from: session, to: location))
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     /// The scan was saved as a project with its model in `vN/`: start a fresh capture and put
     /// the model on the plate, slicing into that folder.
     private func useScannedModel(_ saved: ScanModelSession.Saved) {
         scanModel = nil
         savedProject = saved.project.lastPathComponent
+        open(saved)
+    }
+
+    /// A made model is saved: a fresh capture starts and the model opens on the plate, which
+    /// slices into its project.
+    private func open(_ saved: ScanModelSession.Saved) {
         session = CaptureSession()
         camera?.resetCapture()
         stopMeasuring()
@@ -1075,3 +1175,12 @@ struct ObjectCaptureFolders: Identifiable {
     var id: URL { images }
 }
 
+
+/// Something that just happened over the camera, said once.
+struct CameraNotice: Equatable {
+    let id = UUID()
+    let text: Text
+    let systemImage: String
+
+    static func == (a: CameraNotice, b: CameraNotice) -> Bool { a.id == b.id }
+}
