@@ -19,7 +19,7 @@ _Status: Prepare built (forge-ios#12), 2026-12-10; on-device slicing, Preview an
 
 | Window | Arrangement |
 |---|---|
-| Compact width | Canvas full screen; the inspector in a bottom sheet with detents 232 pt / medium / large (the smallest shows Slice, the *Print settings* header and its first row whole); the canvas stays usable up to the medium detent. Pushing a page grows the sheet: medium for an object, large for a list or Print |
+| Compact width | Canvas full screen; the inspector in a bottom sheet with detents 254 pt / medium / large (the smallest shows the full-width Slice, the *Print settings* header and its first row whole); the canvas stays usable up to the medium detent. Pushing a page grows the sheet: medium for an object, large for a list or Print |
 | Compact height (phone landscape) | Canvas, with the inspector as a 320 pt side panel over the canvas's navigation stack, which the toolbar shows and hides |
 | Medium | `NavigationSplitView` (object list, collapsed at first) + canvas + `.inspector` |
 | Expanded, large | The same with the object list shown |
