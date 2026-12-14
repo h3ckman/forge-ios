@@ -431,5 +431,4 @@ struct WorkspaceGesturesTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Self.opened) { $0.donations.count >= 1 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }

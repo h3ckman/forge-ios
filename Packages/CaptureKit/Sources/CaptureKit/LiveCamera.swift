@@ -46,14 +46,15 @@ public final class LiveCamera {
     /// The engine itself, for what only it can do (ARKit's frames, AVFoundation's lenses).
     public var currentEngine: any CameraEngine { current }
 
-    /// Whether this device can run a guided Object Capture session.
-    public static var supportsObjectCapture: Bool {
+    /// Whether this device can run a guided Object Capture session. Asked once: the first
+    /// answer loads Object Capture, and screens read this while they draw.
+    public static let supportsObjectCapture: Bool = {
         #if os(iOS) && !targetEnvironment(simulator)
         ObjectCaptureSession.isSupported
         #else
         false
         #endif
-    }
+    }()
 
     private var current: any CameraEngine
     @ObservationIgnored private let makeEngine: @MainActor (Engine) -> any CameraEngine
@@ -63,6 +64,15 @@ public final class LiveCamera {
     @ObservationIgnored private var queue: Task<Void, Never>?
     /// What the app last asked for: kept across a switch, so the next engine starts if wanted.
     @ObservationIgnored private var wantsToRun = false
+    /// What the first start waits for once access is granted. An engine builds its view on
+    /// the main thread when it first starts (RealityKit's `ARView` takes about a second the
+    /// first time), so the screen that opened the camera finishes its transition first and
+    /// the camera fades in after it (forge-ios#230). Nothing for fakes.
+    @ObservationIgnored private let beforeFirstStart: (@MainActor () async -> Void)?
+    @ObservationIgnored private var hasStarted = false
+
+    /// Long enough for a tab switch or a push to finish.
+    static let settle: @MainActor () async -> Void = { try? await Task.sleep(for: .milliseconds(400)) }
     #if os(iOS)
     @ObservationIgnored private weak var container: PreviewContainer?
     #endif
@@ -83,13 +93,16 @@ public final class LiveCamera {
         current = engine
         makeEngine = { _ in engine }
         fixedEngine = true
+        beforeFirstStart = nil
         connect(engine)
     }
 
-    init(hardware: CameraHardware, goal: Goal, makeEngine: @escaping @MainActor (Engine) -> any CameraEngine) {
+    init(hardware: CameraHardware, goal: Goal, beforeFirstStart: (@MainActor () async -> Void)? = LiveCamera.settle,
+         makeEngine: @escaping @MainActor (Engine) -> any CameraEngine) {
         self.hardware = hardware
         self.goal = goal
         self.makeEngine = makeEngine
+        self.beforeFirstStart = beforeFirstStart
         fixedEngine = false
         let kind = Engine.for(goal: goal, hardware: hardware)
         engine = kind
@@ -143,7 +156,8 @@ public final class LiveCamera {
 
     // MARK: Running
 
-    /// Asks for camera access if needed, then starts the preview.
+    /// Asks for camera access if needed, then starts the camera and shows it in the preview.
+    /// The preview stays empty (showing what's behind it) until the camera has started.
     public func start() async {
         wantsToRun = true
         await enqueue { [weak self] in await self?.startNow() }.value
@@ -157,8 +171,18 @@ public final class LiveCamera {
         } else {
             access = .granted
         }
+        if !hasStarted, let beforeFirstStart {
+            await beforeFirstStart()
+            guard wantsToRun, !isRunning else { return }
+        }
+        hasStarted = true
         await current.start()
         isRunning = true
+        #if os(iOS)
+        if let container, container.engine != engine {
+            container.show(current.makePreviewView(), of: engine)
+        }
+        #endif
     }
 
     private static func requestAccess() async -> Access {
@@ -227,9 +251,6 @@ public final class LiveCamera {
         current = engine
         self.engine = next
         update(with: CameraReading())
-        #if os(iOS)
-        container?.show(engine.makePreviewView())
-        #endif
         await startNow()
     }
 
@@ -307,9 +328,10 @@ public final class LiveCamera {
 
     #if os(iOS)
     /// The view that shows the camera; it changes what it shows when the engine changes.
+    /// It's empty and clear until the camera has started, so building it costs nothing.
     func makePreviewView() -> UIView {
         let view = PreviewContainer()
-        view.show(current.makePreviewView())
+        if isRunning { view.show(current.makePreviewView(), of: engine, fadingIn: false) }
         container = view
         return view
     }
@@ -317,13 +339,21 @@ public final class LiveCamera {
 }
 
 #if os(iOS)
-/// Holds the running engine's view, filling it, and swaps it when the engine changes.
+/// Holds the running engine's view, filling it, and swaps it when the engine changes. A
+/// new view fades in over whatever is behind the container.
 private final class PreviewContainer: UIView {
-    func show(_ view: UIView) {
+    /// The engine whose view it shows.
+    private(set) var engine: CameraEngineKind?
+
+    func show(_ view: UIView, of engine: CameraEngineKind, fadingIn: Bool = true) {
+        self.engine = engine
         subviews.forEach { $0.removeFromSuperview() }
         view.frame = bounds
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(view)
+        guard fadingIn else { return }
+        view.alpha = 0
+        UIView.animate(withDuration: 0.25) { view.alpha = 1 }
     }
 }
 #endif

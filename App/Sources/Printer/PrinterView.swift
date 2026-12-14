@@ -549,7 +549,6 @@ struct TourPrinterTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Welcome.$seen) { $0 }, #Rule(Self.$printerConfigured) { $0 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(1)] }
 
     /// Follows the printers: one is set up.
     @MainActor static func update(printers: PrinterLibrary = .shared) {

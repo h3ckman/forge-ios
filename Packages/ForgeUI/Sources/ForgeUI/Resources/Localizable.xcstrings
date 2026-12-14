@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Close tip" : {
+      "comment" : "Tips: close button"
+    },
     "Decrease" : {
       "comment" : "Number entry: step down",
       "extractionState" : "manual"

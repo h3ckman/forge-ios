@@ -327,5 +327,4 @@ struct FirstSliceTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(Self.sliced) { $0.donations.count >= 1 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }

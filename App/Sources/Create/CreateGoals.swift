@@ -486,7 +486,6 @@ struct PartGoalTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(CaptureGoal.changed) { $0.donations.count >= 1 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }
 
 /// Scan's tip in the panel, once the person has switched goals.
@@ -498,5 +497,4 @@ struct ScanGoalTip: Tip {
     var rules: [Rule] {
         [#Rule(TipsSetting.$showsTips) { $0 }, #Rule(CaptureGoal.changed) { $0.donations.count >= 1 }]
     }
-    var options: [any TipOption] { [MaxDisplayCount(1)] }
 }

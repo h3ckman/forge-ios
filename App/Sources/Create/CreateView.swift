@@ -332,8 +332,12 @@ struct CreateView: View {
 
     // MARK: Camera
 
+    /// The live preview once camera access is granted; until then a placeholder, so the page
+    /// and its controls draw at once and the permission alert comes over a finished page.
+    /// The preview is clear until the camera has started, and the camera fades in over the
+    /// same placeholder (forge-ios#230).
     @ViewBuilder private var cameraLayer: some View {
-        if let camera, camera.backend != .unavailable, camera.access != .denied {
+        if let camera, camera.backend != .unavailable, camera.access == .granted {
             CameraPreview(camera: camera, onTap: { point in
                 if isFullScreen {
                     leaveFullScreen()
@@ -345,6 +349,7 @@ struct CreateView: View {
             }, onLongPress: { point in
                 if !isFullScreen && !isMeasuring { focus(at: point, lock: true) }
             })
+            .background { CameraPlaceholder(reason: .starting, isCompactHeight: isCompactHeight) }
             .overlay { if isMeasuring { Reticle().allowsHitTesting(false) } }
             .overlay { depthOverlay }
             .overlay { focusSquare }
@@ -420,8 +425,11 @@ struct CreateView: View {
     }
 
     private var placeholderReason: CameraPlaceholder.Reason {
-        if let camera, camera.access == .denied { return .denied }
-        return .noCamera
+        guard drawsCamera else { return .noCamera }
+        guard let camera else { return .starting }
+        if camera.backend == .unavailable { return .noCamera }
+        if camera.access == .denied { return .denied }
+        return .starting
     }
 
     private var cameraIsLive: Bool { camera?.isRunning == true }
