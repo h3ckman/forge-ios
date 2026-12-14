@@ -16,6 +16,10 @@ struct DiscoverView: View {
     @State private var router = AppRouter.shared
     @Environment(\.openHelp) private var openHelp
     private let signInTip = DiscoverSignInTip()
+    /// Whether the sign-in card is drawn: TipKit decides, and a hidden `TipView` has no
+    /// height. The space under the card follows it, outside the card, so a closed card leaves
+    /// no gap.
+    @State private var showsSignIn = false
     private let tourTip = TourStartTip()
 
     var body: some View {
@@ -32,8 +36,9 @@ struct DiscoverView: View {
                                 signInTip.invalidate(reason: .actionPerformed)
                                 DiscoverSourcesRequest.shared.open()
                             }
-                            .tipSpacingBelow(Tokens.Spacing.xl)
+                            .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { showsSignIn = $0 }
                             .padding(.horizontal, margin)
+                            .padding(.bottom, showsSignIn ? Tokens.Spacing.xl : 0)
                         }
                         if !home.heroes.isEmpty { heroes(home.heroes) }
                     }

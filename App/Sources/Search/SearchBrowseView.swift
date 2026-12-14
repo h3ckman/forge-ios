@@ -17,6 +17,9 @@ struct SearchBrowseView: View {
     @State private var router = AppRouter.shared
     var sourcesRequest: DiscoverSourcesRequest = .shared
     private let signInTip = DiscoverSignInTip()
+    /// Whether the sign-in card is drawn (TipKit decides; a hidden `TipView` has no height).
+    /// The space under it follows, so a closed card leaves no gap.
+    @State private var showsSignIn = false
 
     private var compact: Bool { layout == .compact }
     private var margin: CGFloat { compact ? Tokens.Spacing.l : Tokens.Spacing.xl }
@@ -24,13 +27,17 @@ struct SearchBrowseView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
-                if state.needsSignIn {
-                    TipView(signInTip) { _ in
-                        signInTip.invalidate(reason: .actionPerformed)
-                        sourcesRequest.open()
+                VStack(alignment: .leading, spacing: 0) {
+                    if state.needsSignIn {
+                        TipView(signInTip) { _ in
+                            signInTip.invalidate(reason: .actionPerformed)
+                            sourcesRequest.open()
+                        }
+                        .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { showsSignIn = $0 }
+                        .padding(.bottom, showsSignIn ? Tokens.Spacing.xl : 0)
                     }
+                    categories
                 }
-                categories
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.xl, alignment: .top), count: compact ? 1 : 2),
                           alignment: .leading, spacing: Tokens.Spacing.xl) {
                     sources
