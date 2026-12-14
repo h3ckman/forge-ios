@@ -158,7 +158,7 @@ struct KeptPlateRow: View {
             .accessibilityElement(children: .combine)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             Button("Open", action: open)
-                .buttonStyle(.borderedProminent)
+                .actionButton(.secondary)
                 .accessibilityLabel("Open \(plate.title)")
                 .accessibilityHint("Opens the plate as you left it.")
         }

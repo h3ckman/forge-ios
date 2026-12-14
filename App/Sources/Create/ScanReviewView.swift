@@ -88,8 +88,7 @@ struct ScanReviewPanel: View {
             Button(action: onMakeModel) {
                 Text(primaryTitle).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .actionButton(.primary)
             .disabled(primaryDisabled)
             ViewThatFits(in: .horizontal) {
                 // Both buttons as tall as the taller one when a title wraps.
@@ -149,8 +148,7 @@ struct ScanReviewPanel: View {
             Button { onNext(next) } label: {
                 Text(next == .scanTheBottom ? "Scan the Bottom" : "Another Pass").frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .actionButton(.secondary)
         }
         if let onAddPhotos {
             Menu {
@@ -162,8 +160,7 @@ struct ScanReviewPanel: View {
             } primaryAction: {
                 onAddPhotos(.camera)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .actionButton(.secondary)
             .accessibilityHint("Takes more photos. Hold for Photos or Files.")
         }
     }

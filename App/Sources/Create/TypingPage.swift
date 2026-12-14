@@ -138,7 +138,7 @@ struct TypingPage: View {
                             AIMark()
                         }
                     }
-                    .buttonStyle(.bordered)
+                    .actionButton(.secondary)
                     .accessibilityHint("AI proposes values; you keep or clear each one")
                 }
                 Spacer(minLength: 0)
@@ -157,7 +157,7 @@ struct TypingPage: View {
                 } label: {
                     Text("Make It").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .disabled(onMakeIt == nil)
                 Button {
                     onSave()
@@ -167,11 +167,10 @@ struct TypingPage: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
                 .disabled(session.isEmpty || isSaving)
                 .accessibilityHint("Keeps it in Library as a new project")
             }
-            .controlSize(.large)
             if onMakeIt == nil && !session.isEmpty {
                 Text(session.goal == .scan
                      ? LocalizedStringKey("Make It builds a model once there are 20 photos or a walk-around.")
@@ -277,12 +276,12 @@ struct TypedDimensionRow: View {
         if let review, case .dimension(let dimension) = row {
             Button("Keep", systemImage: "checkmark") { session.keepAIValue(review.id) }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
                 .buttonBorderShape(.circle)
                 .accessibilityLabel(Text("Keep \(label)"))
             Button("Clear", systemImage: "xmark") { session.clearAIValue(review.id, from: dimension.id) }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
                 .buttonBorderShape(.circle)
                 .accessibilityLabel(Text("Clear \(label)"))
         }

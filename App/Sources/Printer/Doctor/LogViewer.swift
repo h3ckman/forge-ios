@@ -173,7 +173,7 @@ private struct WorkBar: View {
                 ProgressView { Text("Reading earlier lines from the printer…") }
             }
             Button("Stop", role: .cancel) { browser.cancel() }
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
         }
         .font(.callout)
         .padding(Tokens.Spacing.m)

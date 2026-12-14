@@ -10,6 +10,10 @@ The specs (purpose, parts, behaviour, states, accessibility) live in forge `desi
 | Slice summary | `slice-summary.md` | `SliceSummary(.init(printTime:filamentGrams:layers:slicer:slicerVersion:warnings:))` | Workspace inspector |
 | Number entry | `number-entry.md` | `NumberEntry(Text("Nozzle"), value: $t, in: 0...300, step: 5, unit: "°C")` | Not yet: temperatures, inspector numbers (follow-ups) |
 | Hold-to-confirm button | `hold-to-confirm-button.md` | `HoldToConfirmButton(Text("…"), systemImage: "…", style: .ring, role: .destructive) { … }` | Printer tab emergency stop |
+| Buttons by role | `buttons.md` | `.actionButton(.primary)` or `.secondary` on any `Button`, `Menu`, `NavigationLink` or `ShareLink`; other actions take no style | Every bordered button in the app |
+| Empty state | `empty-state.md` | `ContentUnavailableView` with one `.actionButton(.primary)` and plain buttons | Every empty screen and pane |
+
+**Buttons:** never `.buttonStyle(.bordered)`, `.borderedProminent` or `.controlSize` on a button in the app's screens: use `actionButton(_:)`, which sets both: every bordered button is `.small`, the size `ContentUnavailableView` gives its actions, set on the button because pages would otherwise draw it regular. The exceptions in `buttons.md` (walkthrough sheets, Liquid Glass over the camera, toolbars) keep the system styles directly. Tips: every tip is a guides tip (`GuideTipView`, `guidePopoverTip`) drawn by `CompactTipViewStyle`; no screen sets its own `tipViewStyle`.
 
 ## Tokens in SwiftUI
 `import ForgeUI` re-exports `ForgeTokens`.

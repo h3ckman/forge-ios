@@ -110,14 +110,14 @@ struct PrinterDashboard: View {
             }
             if case .failed = store.link {
                 Button("Try again", systemImage: "arrow.clockwise") { store.retry() }
-                    .buttonStyle(.bordered)
+                    .actionButton(.secondary)
             }
             if let message = firmwareMessage {
                 Text(message).font(.callout).foregroundStyle(.secondary)
             }
             if let action = store.recoveryAction {
                 Button(recoveryTitle(action)) { Task { await store.recover(action) } }
-                    .buttonStyle(.bordered)
+                    .actionButton(.secondary)
             }
             if let error = store.lastError {
                 Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Tokens.Color.Status.warning)
@@ -177,14 +177,14 @@ struct PrinterDashboard: View {
                 HStack {
                     if store.isPaused {
                         Button("Resume", systemImage: "play.fill") { Task { await store.resume() } }
-                            .buttonStyle(.borderedProminent)
+                            .actionButton(.primary)
                     } else {
                         Button("Pause", systemImage: "pause.fill") { Task { await store.pause() } }
-                            .buttonStyle(.bordered)
+                            .actionButton(.secondary)
                     }
                     Spacer()
                     Button("Cancel", systemImage: "xmark", role: .destructive) { confirmingCancel = true }
-                        .buttonStyle(.bordered)
+                        .actionButton(.secondary)
                 }
             }
         }
@@ -358,7 +358,7 @@ private struct SendGCodeCard: View {
             Text("Save G-code to print it from Files or an SD card, or add a printer to watch and start prints here.")
         } actions: {
             Button("Choose G-code…") { pick(.gcode) }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
             NavigationLink("Set Up a Printer") { PrinterListView() }
             if let page = guides?.helpPage("printers") {
                 NavigationLink("Learn More") { HelpView(page) }
@@ -382,7 +382,7 @@ private struct SendGCodeCard: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             Button(staged == nil ? "Choose G-code…" : "Choose another…", systemImage: "doc.badge.plus") { pick(.gcode) }
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
             if let status {
                 Text(status).font(.callout).foregroundStyle(.secondary)
             }
@@ -395,18 +395,18 @@ private struct SendGCodeCard: View {
     @ViewBuilder private var actions: some View {
         if let staged {
             ShareLink(item: staged) { Label("Share", systemImage: "square.and.arrow.up") }
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
         }
         Button("Save to Files or SD card…", systemImage: "sdcard") { pick(.folder) }
-            .buttonStyle(.bordered)
+            .actionButton(.secondary)
         if canSendToPrinter {
             Button("Send to printer", systemImage: "printer") { Task { await sendToPrinter() } }
-                .buttonStyle(.bordered)
+                .actionButton(.secondary)
                 .disabled(store.link != .connected)
         }
         if canSendToPrinter, store.canUploadAndPrint {
             Button("Upload and print…", systemImage: "play.fill") { preflighting = true }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .disabled(store.link != .connected)
         }
     }
@@ -501,7 +501,7 @@ private struct TemperatureSheet: View {
                     HStack {
                         ForEach(presets, id: \.0) { name, value in
                             Button("\(name)\(value > 0 ? " \(Int(value))°" : "")") { set(value) }
-                                .buttonStyle(.bordered)
+                                .actionButton(.secondary)
                         }
                     }
                 }

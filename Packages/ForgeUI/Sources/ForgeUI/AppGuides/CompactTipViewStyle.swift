@@ -46,5 +46,12 @@ struct CompactTipViewStyle: TipViewStyle {
         .padding(.vertical, Tokens.Spacing.s)
         // A custom style draws its own card: TipKit's `tipBackground` isn't applied to it.
         .background(Tokens.Color.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
+        .modifier(SpacingBelow())
+    }
+
+    /// Drawn only while the tip shows, so a closed tip leaves no space.
+    private struct SpacingBelow: ViewModifier {
+        @Environment(\.tipSpacingBelow) private var spacing
+        func body(content: Content) -> some View { content.padding(.bottom, spacing) }
     }
 }

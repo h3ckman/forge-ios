@@ -71,7 +71,7 @@ struct ScanModelView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("Stop", systemImage: "xmark", role: .cancel) { session.cancel() }
-                    .buttonStyle(.bordered)
+                    .actionButton(.secondary)
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,9 +86,10 @@ struct ScanModelView: View {
             } actions: {
                 if session.lastFailure == .processingFailed, session.source != .objectCapture, let onWalkAround {
                     Button("Walk around instead", systemImage: "rotate.3d", action: onWalkAround)
-                        .buttonStyle(.borderedProminent)
+                        .actionButton(.primary)
                 } else {
                     Button("Try again") { session.reconstruct() }
+                        .actionButton(.primary)
                 }
                 Button(session.macRequested ? "Mac asked to build it" : "Ask my Mac instead", action: askMac)
                     .disabled(session.macRequested)

@@ -23,8 +23,10 @@ struct DiscoverView: View {
                 case .loaded:
                     let home = model.shelves
                     VStack(alignment: .leading, spacing: 0) {
-                        SiteSignInCard(model: model, spacingBelow: Tokens.Spacing.xl)
-                            .padding(.horizontal, margin)
+                        if model.invitesSignIn {
+                            GuideTipView("discover.signIn", spacingBelow: Tokens.Spacing.xl)
+                                .padding(.horizontal, margin)
+                        }
                         if !home.heroes.isEmpty { heroes(home.heroes) }
                     }
                     if let featured = home.featured { shelf(featured) }
@@ -44,6 +46,7 @@ struct DiscoverView: View {
             GuideTipView("tour.start").padding(.horizontal, Tokens.Spacing.l)
         }
         .catalogDestinations(model)
+        .discoverSourcesSheet(active: router.tab == .discover)
         .task { await model.load() }
         .refreshable { await model.load() }
         .onReceive(NotificationCenter.default.publisher(for: SharedImports.didFile)) { _ in

@@ -42,7 +42,7 @@ struct LibraryInfoView: View {
                         Label(opener.opening == file.url ? "Opening…" : "Open", systemImage: file.kind == .gcode ? "square.stack.3d.up" : "cube")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                     .disabled(opener.opening != nil)
                 }
             }

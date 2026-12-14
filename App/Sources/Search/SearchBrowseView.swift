@@ -73,8 +73,7 @@ struct SearchBrowseView: View {
                 } else {
                     BrowseRow(Text(verbatim: site.name), symbol: "link", chevron: false) {
                         Button("Sign In") { sourcesRequest.open() }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
+                            .actionButton(.secondary)
                             .accessibilityLabel(Text("Sign in to \(site.name)"))
                     }
                 }

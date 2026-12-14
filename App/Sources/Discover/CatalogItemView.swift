@@ -156,7 +156,7 @@ struct CatalogItemView: View {
         case .link:
             if let page = item.pageURL {
                 Button("Open \(source?.name ?? String(localized: "the Page"))", systemImage: "safari") { openURL(page) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
             }
         }
     }
@@ -174,8 +174,7 @@ struct CatalogItemView: View {
             }
             .frame(maxWidth: layout == .compact ? .infinity : nil)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .actionButton(.primary)
     }
 
     private var addButton: some View {
@@ -191,8 +190,7 @@ struct CatalogItemView: View {
             }
             .frame(maxWidth: layout == .compact ? .infinity : nil)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .actionButton(.secondary)
     }
 
     // MARK: Sections

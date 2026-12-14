@@ -138,7 +138,7 @@ struct ProjectsView: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Read Again") { Task { await store.refresh(force: true) } }.buttonStyle(.borderedProminent)
+                Button("Read Again") { Task { await store.refresh(force: true) } }.actionButton(.primary)
             }
         case .loaded(let library) where library.isEmpty && !store.isRefreshing && filter == nil:
             EmptyLibraryView(saveFolder: store.saveFolder,
@@ -520,16 +520,10 @@ struct EmptyLibraryView: View {
         } description: {
             Text("Models you find or make, their prints and captures. Each one is a tap from the plate.")
         } actions: {
-            VStack(spacing: Tokens.Spacing.m) {
-                Button("Find a Model", action: findModel)
-                    .buttonStyle(.borderedProminent)
-                Button("Import a File", action: importFile)
-                    .buttonStyle(.bordered)
-                Button("Use a folder you already have", action: addFolder)
-                    .buttonStyle(.borderless)
-                    .padding(.top, Tokens.Spacing.s)
-            }
-            .controlSize(.large)
+            Button("Find a Model", action: findModel)
+                .actionButton(.primary)
+            Button("Import a File", action: importFile)
+            Button("Use a Folder You Already Have", action: addFolder)
         }
         .safeAreaInset(edge: .bottom) {
             if let saveFolder {

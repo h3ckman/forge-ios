@@ -182,8 +182,7 @@ struct ProjectDetailView: View {
                 }
             }
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .actionButton(.primary)
         .disabled(opener.opening != nil)
         .listRowInsets(EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.l, bottom: Tokens.Spacing.s, trailing: Tokens.Spacing.l))
         .accessibilityHint("Opens it on a plate")
@@ -243,8 +242,7 @@ struct PrintRecordRow: View {
 
     private var button: some View {
         Button("Print Again", systemImage: "arrow.clockwise", action: printAgain)
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .actionButton(.secondary)
     }
 
     private var headline: String {
