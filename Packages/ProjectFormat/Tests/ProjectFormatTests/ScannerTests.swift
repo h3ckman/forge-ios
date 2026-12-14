@@ -109,6 +109,17 @@ struct ScannerTests {
         #expect(library.projects[0].modelCount == 3)
     }
 
+    @Test("USDZ captures are listed as models, so a folder of them is a project")
+    func usdzCaptures() throws {
+        let root = try tree(["Scans/Mug/mug.usdz", "Scans/Mug/photos/1.heic"])
+        defer { cleanUp(root) }
+        let library = try ProjectScanner.scan(root: root)
+        #expect(library.groups.map(\.name) == ["Scans"])
+        #expect(library.groups.first?.projects.map(\.name) == ["Mug"])
+        #expect(library.allProjects.flatMap(\.files).map(\.name) == ["mug.usdz"])
+        #expect(ProjectFile.kind(forName: "Scan.USDZ") == .model)
+    }
+
     @Test("forge.json makes a project, whatever is inside")
     func forgeProject() throws {
         let root = try tree([

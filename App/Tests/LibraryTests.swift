@@ -4,7 +4,8 @@ import Testing
 import ProjectFormat
 @testable import Forge
 
-/// What Library shows: scopes, search, sort, *Group by Project* and the folder filter.
+/// What Library shows: browsing a folder, *Show Everything Inside*, scopes, search, sort,
+/// *Group by Project* and the folder filter.
 @Suite("Library contents") struct LibraryTests {
     static let root = URL(fileURLWithPath: "/Library Test", isDirectory: true)
 
@@ -79,5 +80,47 @@ import ProjectFormat
         let scan = LibraryItem.project(Self.scan)
         #expect(scan.isCapture(Self.details[Self.scan.url]))
         #expect(scan.summary(Self.details[Self.scan.url]) == "Capture · 3 photos · 4 sizes")
+    }
+
+    @Test func browsingShowsAFoldersOwnItemsFoldersFirst() {
+        let contents = LibraryContents(library: Self.library, sort: .name, flattens: false)
+        #expect(!contents.isFlat)
+        #expect(names(contents) == ["Shelves", "Bracket", "Mug Scan", "Vase"])
+        #expect(contents.items.first.map { if case .folder = $0 { true } else { false } } == true)
+    }
+
+    @Test func foldersSortWithTheRestWhenNotFirst() {
+        let contents = LibraryContents(library: Self.library, sort: .name, flattens: false, foldersFirst: false)
+        #expect(names(contents) == ["Bracket", "Mug Scan", "Shelves", "Vase"])
+    }
+
+    @Test func aSearchOrAKindLooksInsideFolders() {
+        var contents = LibraryContents(library: Self.library, query: "clip", flattens: false)
+        #expect(contents.isFlat)
+        #expect(names(contents) == ["Clip"])
+        contents.query = ""
+        contents.scope = .models
+        #expect(names(contents) == ["Clip", "Vase"])
+    }
+
+    @Test func sortByKindAndSize() {
+        #expect(names(LibraryContents(library: Self.library, sort: .kind, flattens: false)) == ["Shelves", "Mug Scan", "Vase", "Bracket"])
+        #expect(names(LibraryContents(library: Self.library, sort: .size)) == ["Vase", "Bracket", "Clip", "Mug Scan"])
+    }
+
+    @Test func folderSummaryCountsItsItems() {
+        let shelves = Self.library.groups[0]
+        #expect(LibraryItem.folder(shelves).summary(nil) == "1 item")
+        #expect(LibraryItem.folder(Self.library).modified == Date(timeIntervalSinceReferenceDate: 20 * 86_400))
+    }
+
+    @Test func whatOpensIn3D() {
+        let stl = Self.file("a.stl", .model, days: 0)
+        let step = Self.file("a.step", .model, days: 0)
+        let usdz = Self.file("a.usdz", .model, days: 0)
+        #expect(stl.opensOnPlate && stl.opensIn3D)
+        #expect(!step.opensIn3D)
+        #expect(usdz.isUSDZ && usdz.opensIn3D && !usdz.opensOnPlate)
+        #expect(Self.loose.opensIn3D)
     }
 }

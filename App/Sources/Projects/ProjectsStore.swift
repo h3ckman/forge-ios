@@ -138,6 +138,43 @@ final class ProjectsStore {
         return root.allProjects.first { LibraryFolder.path(of: $0.url) == path }
     }
 
+    /// Each folder Library reads, with what it holds once read: Library's locations.
+    var locations: [(folder: LibraryFolder, library: ProjectGroup?)] {
+        folders.map { ($0, libraries[$0.id]) }
+    }
+
+    /// The folder (a location, or a folder of projects inside one) at `url`, once read.
+    func group(at url: URL) -> ProjectGroup? {
+        let path = LibraryFolder.path(of: url)
+        for library in libraries.values {
+            if let found = Self.group(in: library, path: path) { return found }
+        }
+        return nil
+    }
+
+    private static func group(in group: ProjectGroup, path: String) -> ProjectGroup? {
+        let own = LibraryFolder.path(of: group.url)
+        if own == path { return group }
+        guard path.hasPrefix(own + "/") else { return nil }
+        for child in group.groups {
+            if let found = Self.group(in: child, path: path) { return found }
+        }
+        return nil
+    }
+
+    /// The folders above `url` up to its location, the location first: a page's path.
+    func parents(of url: URL) -> [ProjectGroup] {
+        guard let folder = folder(of: url), let library = libraries[folder.id] else { return [] }
+        let path = LibraryFolder.path(of: url)
+        var chain: [ProjectGroup] = []
+        var current: ProjectGroup? = library
+        while let group = current, LibraryFolder.path(of: group.url) != path {
+            chain.append(group)
+            current = group.groups.first { path == LibraryFolder.path(of: $0.url) || path.hasPrefix(LibraryFolder.path(of: $0.url) + "/") }
+        }
+        return chain
+    }
+
     /// How to reach a file or project: through its folder's security scope.
     func location(of url: URL) -> ProjectLocation {
         folder(of: url)?.location ?? saveLocation
@@ -277,6 +314,7 @@ final class ProjectsStore {
         let groups = folders.compactMap { partial[$0.id]?.library }
         guard !groups.isEmpty else { return }
         state = .loaded(Self.merge(groups))
+        libraries = partial.mapValues(\.library)
         unreadFolders = folders.flatMap { partial[$0.id]?.unread ?? [] }
     }
 

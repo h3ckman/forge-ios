@@ -37,39 +37,6 @@ struct LibraryTitleMenu: View {
     }
 }
 
-/// Sort and view (round 3, 2.1): sort, grid or list, and whether a project's files show as one card.
-struct LibrarySortMenu: View {
-    @Binding var sort: LibrarySort
-    @Binding var layout: LibraryLayout
-    @Binding var groupsByProject: Bool
-
-    var body: some View {
-        Menu("Sort and View", systemImage: "line.3.horizontal.decrease") {
-            LibrarySortMenuItems(sort: $sort, layout: $layout, groupsByProject: $groupsByProject)
-        }
-    }
-}
-
-struct LibrarySortMenuItems: View {
-    @Binding var sort: LibrarySort
-    @Binding var layout: LibraryLayout
-    @Binding var groupsByProject: Bool
-
-    var body: some View {
-        Picker("Sort By", selection: $sort) {
-            ForEach(LibrarySort.allCases) { Text($0.title).tag($0) }
-        }
-        .pickerStyle(.inline)
-        Picker("View", selection: $layout) {
-            ForEach(LibraryLayout.allCases) { option in Label { Text(option.title) } icon: { Image(systemName: option.systemImage) }.tag(option) }
-        }
-        .pickerStyle(.inline)
-        Section {
-            Toggle("Group by Project", isOn: $groupsByProject)
-        }
-    }
-}
-
 /// ＋ (round 3, 2.1 and 7.1): a new empty plate, a file from Files, or a folder.
 struct LibraryAddMenu: View {
     let newPlate: () -> Void
@@ -109,7 +76,7 @@ extension View {
             Button("Only Show Its Projects") { Task { await store.addFolder(url, saveHere: false) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("Its projects appear in Library either way. You can change this later from Library's title.")
+            Text("It appears in Library either way. You can change this later from Library's title.")
         }
     }
 }

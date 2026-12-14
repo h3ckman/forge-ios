@@ -5,19 +5,39 @@ import ProjectFormat
 import ProjectStore
 import ForgeUI
 
-/// Library (forge D-33 update, D-12 rev 6; round 3 Flow 2): everything in the person's
-/// folders as cards, inferred without moving anything (forge D-12). The title menu chooses
-/// where new projects save; ＋ starts a plate, imports a file or adds a folder.
+/// Library's tab: a navigation stack of folders and project pages (forge-ios#211). The main
+/// Library tab starts at the root; an iPad sidebar row starts at its kind or folder.
+struct LibraryStack: View {
+    var filter: LibraryFilter?
+    /// The Settings button, on a tab (`nil` in tests).
+    var showingSettings: Binding<Bool>?
+    @State private var path: [LibraryPage] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ProjectsView(filter: filter, path: $path)
+                .toolbar {
+                    if let showingSettings {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Settings", systemImage: "gearshape") { showingSettings.wrappedValue = true }
+                        }
+                    }
+                }
+                .navigationDestination(for: LibraryPage.self) { LibraryPageView(page: $0, path: $path) }
+        }
+    }
+}
+
+/// Library (forge D-33, D-12; forge-ios#211): the person's folders as the Files app shows them,
+/// inferred without moving anything (forge D-12). With several folders the root lists them as
+/// locations; with one, it shows that folder's contents. The title menu chooses where new
+/// projects save; ＋ starts a plate, imports a file or adds a folder.
 struct ProjectsView: View {
+    /// A sidebar row's kind or folder; `nil` for Library's root.
+    var filter: LibraryFilter?
+    @Binding var path: [LibraryPage]
     @State private var store = ProjectsStore.shared
     @State private var router = AppRouter.shared
-    @State private var details = LibraryDetails.shared
-    @AppStorage("library.sort") private var sort = LibrarySort.lastTouched
-    @AppStorage("library.layout") private var layout = LibraryLayout.grid
-    @AppStorage("library.groupByProject") private var groupsByProject = true
-    @State private var scope = LibraryScope.all
-    @State private var folderFilter: LibraryFolder.ID?
-    @State private var query = ""
     @State private var picker = LibraryPicker()
     @State private var addedFolder: URL?
     @State private var importError: String?
@@ -26,16 +46,13 @@ struct ProjectsView: View {
 
     var body: some View {
         content
-            .navigationTitle("Library")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarTitleMenu {
                 LibraryTitleMenu(store: store) { picker.show(.folder) }
             }
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    if showsLibrary {
-                        LibrarySortMenu(sort: $sort, layout: $layout, groupsByProject: $groupsByProject)
-                    }
+                ToolbarItem(placement: .topBarTrailing) {
                     LibraryAddMenu(newPlate: newPlate, importFile: { picker.show(.file) }, addFolder: { picker.show(.folder) })
                 }
             }
@@ -60,21 +77,21 @@ struct ProjectsView: View {
                 await store.refresh()
                 ProjectIndex.updateSpotlight(projects: allProjects)
             }
-            .task(id: allProjects.map(\.id)) {
-                await details.load(allProjects, location: store.location(of:))
-            }
-            .navigationDestination(item: $router.project) { RequestedProjectPage(url: $0, store: store) }
-            .navigationDestination(for: LibraryItem.self) { ProjectDetailView(item: $0, store: store) }
             .onReceive(NotificationCenter.default.publisher(for: SharedImports.didFile)) { _ in
                 Task { await store.refresh(force: true) }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await store.refresh() } }
             }
-            .onChange(of: router.libraryFilter, initial: true) { _, filter in
-                guard let filter else { return }
-                apply(filter)
+            .onChange(of: router.libraryFilter, initial: true) { _, request in
+                guard filter == nil, let request else { return }
                 router.libraryFilter = nil
+                show(request)
+            }
+            .onChange(of: router.project, initial: true) { _, url in
+                guard filter == nil, let url else { return }
+                router.project = nil
+                path = [.project(url)]
             }
     }
 
@@ -83,22 +100,26 @@ struct ProjectsView: View {
         return root.allProjects
     }
 
-    /// The cards are on screen (not the reading, failed or empty state).
-    private var showsLibrary: Bool {
-        guard case .loaded(let library) = store.state else { return false }
-        return !library.isEmpty || store.isRefreshing
+    private var title: String {
+        switch filter {
+        case .models: String(localized: "Models")
+        case .prints: String(localized: "Prints")
+        case .captures: String(localized: "Captures")
+        case .folder(let id): store.folders.first { $0.id == id }?.name ?? String(localized: "Library")
+        case .all, nil: String(localized: "Library")
+        }
     }
 
-    private func apply(_ filter: LibraryFilter) {
-        folderFilter = nil
-        switch filter {
-        case .all: scope = .all
-        case .models: scope = .models
-        case .prints: scope = .prints
-        case .captures: scope = .captures
+    /// Another screen asked Library for a kind or a folder: its page on top of the root.
+    private func show(_ request: LibraryFilter) {
+        switch request {
+        case .all: path = []
+        case .models: path = [.kind(.models)]
+        case .prints: path = [.kind(.prints)]
+        case .captures: path = [.kind(.captures)]
         case .folder(let id):
-            scope = .all
-            folderFilter = id
+            guard let folder = store.folders.first(where: { $0.id == id }) else { return }
+            path = store.folders.count > 1 ? [.folder(folder.url)] : []
         }
     }
 
@@ -119,23 +140,52 @@ struct ProjectsView: View {
             } actions: {
                 Button("Read Again") { Task { await store.refresh(force: true) } }.buttonStyle(.borderedProminent)
             }
-        case .loaded(let library) where library.isEmpty && !store.isRefreshing:
+        case .loaded(let library) where library.isEmpty && !store.isRefreshing && filter == nil:
             EmptyLibraryView(saveFolder: store.saveFolder,
                              findModel: { router.tab = .discover },
                              importFile: { picker.show(.file) },
                              addFolder: { picker.show(.folder) })
                 .safeAreaInset(edge: .top) { ContinueSection().padding(.horizontal, Tokens.Spacing.l) }
         case .loaded(let library):
-            LibraryContentView(
-                contents: LibraryContents(library: library, scope: scope, query: query, sort: sort, groupsByProject: groupsByProject,
-                                          folder: folderFilter.flatMap { id in store.folders.first { $0.id == id }?.url },
-                                          details: details.details),
-                store: store, layout: layout, scope: $scope, folderFilter: $folderFilter,
-                searchEverywhere: { router.searchQuery = query }
-            )
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your library")
-            .refreshable { await store.refresh(force: true) }
+            browser(library)
         }
+    }
+
+    @ViewBuilder private func browser(_ merged: ProjectGroup) -> some View {
+        switch filter {
+        case .models, .prints, .captures:
+            LibraryBrowser(library: merged, key: "", fixedScope: filter.flatMap(LibraryScope.init), store: store, path: $path)
+        case .folder(let id):
+            if let folder = store.folders.first(where: { $0.id == id }), let library = store.libraries[id] {
+                LibraryBrowser(library: library, key: LibraryFolder.path(of: folder.url), wholeLibrary: merged, store: store, path: $path)
+            } else {
+                ReadingFolder(store: store)
+            }
+        case .all, nil:
+            if store.folders.count > 1 {
+                LibraryBrowser(library: locationsRoot(merged), key: "library", labels: locationLabels, showsContinue: true,
+                               store: store, path: $path)
+            } else {
+                LibraryBrowser(library: merged, key: LibraryFolder.path(of: merged.url), showsContinue: true, store: store, path: $path)
+            }
+        }
+    }
+
+    /// Library's root with several folders: each one a folder (still empty while it's read).
+    private func locationsRoot(_ merged: ProjectGroup) -> ProjectGroup {
+        let groups = store.locations.map { location in
+            location.library ?? ProjectGroup(url: location.folder.url, name: location.folder.name, groups: [], projects: [], files: [])
+        }
+        return ProjectGroup(url: merged.url, name: String(localized: "Library"), groups: groups, projects: [], files: [])
+    }
+
+    private var locationLabels: LibraryLabels {
+        var labels = LibraryLabels()
+        for folder in store.folders {
+            labels.names[folder.url] = folder.name
+            labels.details[folder.url] = folder.isSaveLocation ? String(localized: "\(folder.place) · saving here") : folder.place
+        }
+        return labels
     }
 
     private func newPlate() {
@@ -163,9 +213,21 @@ struct ProjectsView: View {
             }.value
             let project = try await ProjectWriter.createProject(named: name, from: staged, in: store.saveLocation)
             await store.refresh(force: true)
-            router.project = project
+            path = [.project(project)]
         } catch {
             importError = error.localizedDescription
+        }
+    }
+}
+
+extension LibraryScope {
+    /// A sidebar kind as a scope.
+    init?(_ filter: LibraryFilter) {
+        switch filter {
+        case .models: self = .models
+        case .prints: self = .prints
+        case .captures: self = .captures
+        case .all, .folder: return nil
         }
     }
 }
@@ -202,19 +264,101 @@ struct LibraryPicker {
     }
 }
 
-/// A project another screen asked for (Spotlight, Search, an import), by its folder: its page
-/// once Library has read it.
-private struct RequestedProjectPage: View {
-    let url: URL
-    let store: ProjectsStore
+/// A page pushed on Library's stack: a folder, a project, or a kind across Library, read
+/// from the store (so a re-read updates it). The title menu lists the folders above it.
+struct LibraryPageView: View {
+    let page: LibraryPage
+    @Binding var path: [LibraryPage]
+    @State private var store = ProjectsStore.shared
 
     var body: some View {
-        if let project = store.project(at: url) {
-            ProjectDetailView(project: project, store: store)
-        } else if store.isRefreshing || store.state == .loading {
+        Group {
+            switch page {
+            case .folder(let url):
+                if let group = store.group(at: url) {
+                    LibraryBrowser(library: group, key: LibraryFolder.path(of: url), wholeLibrary: merged, store: store, path: $path)
+                } else {
+                    ReadingFolder(store: store)
+                }
+            case .project(let url):
+                if let project = store.project(at: url) {
+                    ProjectDetailView(project: project, store: store)
+                } else {
+                    ReadingFolder(store: store, missing: "This project isn't in Library")
+                }
+            case .kind(let scope):
+                if let merged {
+                    LibraryBrowser(library: merged, key: "", fixedScope: scope, store: store, path: $path)
+                } else {
+                    ReadingFolder(store: store)
+                }
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarTitleMenu { pathMenu }
+    }
+
+    private var merged: ProjectGroup? {
+        if case .loaded(let library) = store.state { library } else { nil }
+    }
+
+    private var url: URL? {
+        switch page {
+        case .folder(let url), .project(let url): url
+        case .kind: nil
+        }
+    }
+
+    private var title: String {
+        switch page {
+        case .folder(let url):
+            if let folder = store.folders.first(where: { LibraryFolder.path(of: $0.url) == LibraryFolder.path(of: url) }) { return folder.name }
+            return url.lastPathComponent
+        case .project(let url): return url.lastPathComponent
+        case .kind(let scope): return String(localized: scope.title)
+        }
+    }
+
+    /// Files' path menu: the folders above this page, nearest first, then Library.
+    @ViewBuilder private var pathMenu: some View {
+        if let url {
+            let parents = store.parents(of: url)
+            ForEach(parents.reversed()) { parent in
+                Button(name(of: parent), systemImage: "folder") { jump(to: parent.url) }
+            }
+        }
+        Button("Library", systemImage: "books.vertical") { path = [] }
+    }
+
+    private func name(of group: ProjectGroup) -> String {
+        store.folders.first { LibraryFolder.path(of: $0.url) == LibraryFolder.path(of: group.url) }?.name ?? group.name
+    }
+
+    /// Back to a folder above: the page already on the stack, Library's root when it's the only
+    /// location, or that folder's page.
+    private func jump(to url: URL) {
+        let target = LibraryPage.folder(url)
+        if let index = path.firstIndex(of: target) {
+            path.removeLast(path.count - index - 1)
+        } else if store.folders.count <= 1, store.folders.first.map({ LibraryFolder.path(of: $0.url) == LibraryFolder.path(of: url) }) == true {
+            path = []
+        } else {
+            path = [target]
+        }
+    }
+}
+
+/// A page whose folder isn't read yet (or is gone).
+struct ReadingFolder: View {
+    let store: ProjectsStore
+    var missing: LocalizedStringKey = "This folder isn't in Library"
+
+    var body: some View {
+        if store.isRefreshing || store.state == .loading {
             ProgressView()
         } else {
-            ContentUnavailableView("This project isn't in Library", systemImage: "questionmark.folder",
+            ContentUnavailableView(missing, systemImage: "questionmark.folder",
                                    description: Text("It may have been moved or deleted."))
         }
     }
@@ -224,203 +368,123 @@ extension ProjectGroup {
     var isEmpty: Bool { groups.isEmpty && projects.isEmpty && files.isEmpty }
 }
 
-/// The scope picker, the cards (grid or list), *Search everywhere*, and *Folders*.
-struct LibraryContentView: View {
-    let contents: LibraryContents
+/// The picture for an item: a folder, or the thumbnail of its cover file with a project mark.
+struct LibraryItemImage: View {
+    let item: LibraryItem
     let store: ProjectsStore
-    let layout: LibraryLayout
-    @Binding var scope: LibraryScope
-    @Binding var folderFilter: LibraryFolder.ID?
-    let searchEverywhere: () -> Void
-    @State private var width: CGFloat = 0
-    @Environment(\.dynamicTypeSize) private var typeSize
+    var side: CGFloat
+    var cornerRadius: CGFloat
 
     var body: some View {
-        let items = contents.items
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-                ContinueSection()
-
-                Picker("Show", selection: $scope) {
-                    ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-
-                if let folder = filteredFolder {
-                    HStack {
-                        Label(folder.name, systemImage: "folder").font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Button("Show All") { folderFilter = nil }
+        Group {
+            if case .folder = item {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(.fill.tertiary)
+                    .overlay {
+                        Image(systemName: "folder.fill")
+                            .font(.system(size: side * 0.4))
+                            .foregroundStyle(.tint)
                     }
-                }
-
-                if items.isEmpty {
-                    nothingHere
-                } else if layout == .grid {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.m, alignment: .top), count: columns),
-                              spacing: Tokens.Spacing.l) {
-                        ForEach(items) { item in
-                            NavigationLink(value: item) { LibraryCard(item: item, store: store, details: details(item)) }
-                                .buttonStyle(.plain)
-                        }
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(items) { item in
-                            NavigationLink(value: item) { LibraryRow(item: item, store: store, details: details(item)) }
-                                .buttonStyle(.plain)
-                            if item.id != items.last?.id { Divider().padding(.leading, Tokens.Size.thumbnail + Tokens.Spacing.m) }
-                        }
-                    }
-                }
-
-                if !query.isEmpty {
-                    Button(action: searchEverywhere) {
-                        Label("Search everywhere for “\(query)”", systemImage: "magnifyingglass")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, Tokens.Spacing.s)
-                    }
-                }
-
-                if store.folders.count > 1, query.isEmpty {
-                    FoldersSection(store: store, folderFilter: $folderFilter)
-                }
-
-                ReadingStatus(store: store)
+            } else {
+                LibraryThumbnail(file: item.coverFile, location: store.location(of: item.id), side: side)
+                    .clipShape(.rect(cornerRadius: cornerRadius))
             }
-            .padding(.horizontal, Tokens.Spacing.l)
-            .padding(.bottom, Tokens.Spacing.xl)
         }
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-    }
-
-    private var query: String { contents.query.trimmingCharacters(in: .whitespaces) }
-
-    private var filteredFolder: LibraryFolder? {
-        folderFilter.flatMap { id in store.folders.first { $0.id == id } }
-    }
-
-    private func details(_ item: LibraryItem) -> ProjectDetails? {
-        item.project.flatMap { contents.details[$0.url] }
-    }
-
-    /// Two columns on a phone (one at the largest text sizes), three or more on an iPad.
-    private var columns: Int {
-        if width < WorkspaceLayout.mediumMinWidth { return typeSize.isAccessibilitySize ? 1 : 2 }
-        let minimum: CGFloat = typeSize.isAccessibilitySize ? 300 : 210
-        return max(3, Int((width - 2 * Tokens.Spacing.l) / minimum))
-    }
-
-    @ViewBuilder private var nothingHere: some View {
-        if query.isEmpty {
-            ContentUnavailableView {
-                Label(emptyScopeTitle, systemImage: "square.on.square")
-            } description: {
-                Text("Nothing here yet.")
-            }
-        } else {
-            ContentUnavailableView.search(text: query)
-        }
-    }
-
-    private var emptyScopeTitle: LocalizedStringKey {
-        switch scope {
-        case .all: "No projects"
-        case .models: "No models"
-        case .prints: "No prints"
-        case .captures: "No captures"
-        }
+        .accessibilityHidden(true)
     }
 }
 
-/// A card: the thumbnail, the name and one line in words.
+/// A card: the picture, the name and one line in words. Projects carry a project mark.
 struct LibraryCard: View {
     let item: LibraryItem
     let store: ProjectsStore
     let details: ProjectDetails?
+    var name: String?
+    var detail: String?
+    var isOpening = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-            LibraryThumbnail(file: item.coverFile, location: store.location(of: item.id), side: 240)
+            LibraryItemImage(item: item, store: store, side: 240, cornerRadius: Tokens.Radius.l)
                 .aspectRatio(1, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-                .overlay(alignment: .topLeading) {
-                    if item.isCapture(details) {
-                        Label("Capture", systemImage: "camera.viewfinder")
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, Tokens.Spacing.s).padding(.vertical, Tokens.Spacing.xxs)
-                            .background(.thinMaterial, in: .capsule)
-                            .padding(Tokens.Spacing.s)
-                    }
+                .overlay(alignment: .topLeading) { badge }
+                .overlay {
+                    if isOpening { ProgressView().controlSize(.large).padding().background(.thinMaterial, in: .circle) }
                 }
-            Text(item.name).font(.subheadline.weight(.semibold)).lineLimit(2).truncationMode(.middle)
-            Text(item.summary(details)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            Text(name ?? item.name).font(.subheadline.weight(.semibold)).lineLimit(2).truncationMode(.middle)
+            Text(detail ?? item.summary(details)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder private var badge: some View {
+        if item.isCapture(details) {
+            ItemBadge(title: "Capture", systemImage: "camera.viewfinder")
+        } else if case .project = item {
+            ItemBadge(title: "Project", systemImage: "square.stack.3d.up")
+        }
     }
 }
 
-/// A row of the list view.
+private struct ItemBadge: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        Label(title, systemImage: systemImage)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, Tokens.Spacing.s).padding(.vertical, Tokens.Spacing.xxs)
+            .background(.thinMaterial, in: .capsule)
+            .padding(Tokens.Spacing.s)
+    }
+}
+
+/// A row of the list view: the picture, the name, one line in words, and ⓘ (or a chevron for
+/// a folder).
 struct LibraryRow: View {
     let item: LibraryItem
     let store: ProjectsStore
     let details: ProjectDetails?
+    var name: String?
+    var detail: String?
+    var isOpening = false
+    let open: () -> Void
+    let getInfo: () -> Void
 
     var body: some View {
         HStack(spacing: Tokens.Spacing.m) {
-            LibraryThumbnail(file: item.coverFile, location: store.location(of: item.id), side: Tokens.Size.thumbnail)
-                .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
-                .clipShape(.rect(cornerRadius: Tokens.Radius.m))
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                Text(item.name).lineLimit(2).truncationMode(.middle)
-                Text(item.summary(details)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-        }
-        .padding(.vertical, Tokens.Spacing.s)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Every folder Library reads, the save location marked; one tap shows only its projects.
-private struct FoldersSection: View {
-    let store: ProjectsStore
-    @Binding var folderFilter: LibraryFolder.ID?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            Text("Folders").font(.title3.weight(.semibold))
-            ForEach(store.folders) { folder in
-                Button { folderFilter = folder.id } label: {
-                    HStack {
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text(folder.name)
-                                Text(folder.place).font(.caption).foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "folder")
-                        }
-                        Spacer()
-                        if folder.isSaveLocation {
-                            Text("Saving here").font(.caption).foregroundStyle(.secondary)
-                        }
+            Button(action: open) {
+                HStack(spacing: Tokens.Spacing.m) {
+                    LibraryItemImage(item: item, store: store, side: Tokens.Size.thumbnail, cornerRadius: Tokens.Radius.m)
+                        .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                        Text(name ?? item.name).lineLimit(2).truncationMode(.middle)
+                        Text(detail ?? item.summary(details)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
-                    .padding(.vertical, Tokens.Spacing.xs)
-                    .contentShape(.rect)
+                    Spacer(minLength: 0)
+                    if isOpening { ProgressView() }
                 }
-                .buttonStyle(.plain)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            if case .folder = item {
+                Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            } else {
+                Button("Get Info", systemImage: "info.circle", action: getInfo)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
             }
         }
-        .padding(.top, Tokens.Spacing.m)
+        .padding(.vertical, Tokens.Spacing.xxs)
     }
 }
 
 /// Under the cards: the folders still being read, or why the last read stopped short.
-private struct ReadingStatus: View {
+struct ReadingStatus: View {
     let store: ProjectsStore
 
     var body: some View {
@@ -478,10 +542,17 @@ struct EmptyLibraryView: View {
 }
 
 extension LibraryItem {
+    /// The name in lists and columns: a file's with its extension.
+    var displayName: String {
+        if case .file(let file, _) = self { return file.name }
+        return name
+    }
+
     /// A capture with nothing else: its card says Capture.
     func isCapture(_ details: ProjectDetails?) -> Bool {
         switch self {
-        case .file(let file, _): file.folder.hasPrefix(ProjectLayout.capturesFolder)
+        case .folder: false
+        case .file(let file, _): file.folder.hasPrefix(ProjectLayout.capturesFolder) || file.isUSDZ
         case .project(let project):
             !(details?.captures.isEmpty ?? true)
                 && !project.files.contains { $0.kind == .model && !$0.folder.hasPrefix(ProjectLayout.capturesFolder) }
@@ -497,6 +568,9 @@ extension LibraryItem {
             return parts.joined(separator: " · ")
         }
         switch self {
+        case .folder(let group):
+            let count = group.groups.count + group.projects.count + group.files.count
+            return count == 1 ? String(localized: "1 item") : String(localized: "\(count) items")
         case .file(let file, _):
             var parts = [file.kind == .gcode ? String(localized: "G-code") : file.url.pathExtension.uppercased()]
             if let size = file.size { parts.append(size.formatted(.byteCount(style: .file))) }

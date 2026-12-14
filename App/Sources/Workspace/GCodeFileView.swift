@@ -2,11 +2,15 @@
 import SwiftUI
 import GCodeKit
 import GCodeKitUI
+import ProjectStore
 
-/// A G-code file opened from Files ("Open in Forge"): the toolpath with its layer and move
-/// sliders, and what the slicer wrote about time and filament.
+/// A G-code file opened from Files ("Open in Forge") or from Library: the toolpath with its
+/// layer and move sliders, and what the slicer wrote about time and filament.
 struct OpenedGCode: Identifiable, Equatable {
     let url: URL
+    /// The Library folder it's in, whose security scope reaches it; `nil` for a file another
+    /// app handed over (its own URL carries the scope).
+    var location: ProjectLocation?
     var id: URL { url }
 }
 
@@ -66,6 +70,11 @@ struct GCodeFileView: View {
     private func load() async {
         let url = file.url
         do {
+            if let location = file.location {
+                let data = try await FolderAccess.read(url, in: location) { try Data(contentsOf: $0) }
+                state = .loaded(await Task.detached(priority: .userInitiated) { GCodeDocument(data: data) }.value)
+                return
+            }
             let document = try await Task.detached(priority: .userInitiated) {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
