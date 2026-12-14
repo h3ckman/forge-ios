@@ -118,7 +118,8 @@ jobs:
           runtimes = sorted((r for r in devices if ".iOS-" in r), key=version)
           print(next(d["udid"] for r in reversed(runtimes) for d in devices[r] if d["name"] == "iPhone 18 Pro Max"))')
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid"
+          # A self-hosted Mac may have it running already; `bootstatus -b` boots it either way.
+          xcrun simctl boot "$udid" || true
 
       - name: Restore Swift packages
         id: spm
