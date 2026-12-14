@@ -103,7 +103,18 @@ jobs:
           if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
           xcodebuild -version
 
-      # The simulator boots while the app builds, so the tests start as soon as it's built.
+      - name: Restore Swift packages
+        id: spm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ${{ runner.temp }}/dd/SourcePackages
+          key: spm-${{ env.XCODE_VERSION }}-${{ hashFiles('Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # The simulator boots while the app builds. A fresh simulator keeps the runner's three
+      # cores busy for minutes after it boots, wherever that lands; started after the package
+      # restore (which it slows from seconds to minutes) it costs the least (h3ckman/forge-ios#213).
       # The newest iOS runtime's iPhone 18 Pro Max, the device the snapshot references come
       # from (what `-destination name=` would pick).
       - name: Boot the simulator
@@ -120,15 +131,6 @@ jobs:
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
           # A self-hosted Mac may have it running already; `bootstatus -b` boots it either way.
           xcrun simctl boot "$udid" || true
-
-      - name: Restore Swift packages
-        id: spm
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/Library/Caches/org.swift.swiftpm
-            ${{ runner.temp }}/dd/SourcePackages
-          key: spm-${{ env.XCODE_VERSION }}-${{ hashFiles('Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
       - name: Build for testing
