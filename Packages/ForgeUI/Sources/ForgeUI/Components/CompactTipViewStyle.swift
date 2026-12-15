@@ -31,7 +31,7 @@ struct CompactTipViewStyle: TipViewStyle {
             }
         }
         // A custom style draws its own card: TipKit's `tipBackground` isn't applied to it.
-        .background(Tokens.Color.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
+        .background(Backdrop.groupedSurface, in: RoundedRectangle(cornerRadius: Tokens.Radius.l))
     }
 
     private func content(_ configuration: Configuration) -> some View {
@@ -45,7 +45,7 @@ struct CompactTipViewStyle: TipViewStyle {
                     .font(.subheadline.weight(.semibold))
                 configuration.message?
                     .font(.footnote)
-                    .foregroundStyle(Tokens.Color.Text.secondary)
+                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button {
@@ -53,7 +53,7 @@ struct CompactTipViewStyle: TipViewStyle {
             } label: {
                 Image(systemName: "xmark")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Tokens.Color.Text.secondary)
+                    .foregroundStyle(.secondary)
                     // A 44-point target (rule 43) that doesn't make the tip taller.
                     .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                     .contentShape(Rectangle())
@@ -69,12 +69,13 @@ struct CompactTipViewStyle: TipViewStyle {
 }
 
 public extension View {
-    /// Forge's look for TipKit's tips: compact rows on the surface color, the card radius,
-    /// accent symbols and buttons. Apply once at the root.
+    /// Forge's compact look for TipKit's tips: rows on iOS's grouped surface, the card radius,
+    /// and symbols and buttons in the app's accent. Apply once at the root. TipKit's own look is
+    /// the native default; this one keeps a tip small enough to leave its control in view.
     func forgeTipStyle() -> some View {
         tipViewStyle(CompactTipViewStyle())
-            .tipBackground(Tokens.Color.surface)
+            .tipBackground(Backdrop.groupedSurface)
             .tipCornerRadius(Tokens.Radius.l)
-            .tipImageStyle(Tokens.Color.accent)
+            .tipImageStyle(.tint)
     }
 }

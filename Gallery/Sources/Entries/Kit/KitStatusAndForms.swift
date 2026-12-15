@@ -14,12 +14,14 @@ extension KitEntries {
                    Variant("single", "One State")],
         states: [.full],
         controls: [.textLength, .choice("state", "State", PrinterStateBadge.State.allCases.map(\.rawValue), initial: "printing")],
-        rules: [32, 39, 42, 35],
-        builtFrom: ["PrinterStateBadge", "Tokens.Color.Printer", ".symbolEffect(.pulse)", "Capsule"],
+        rules: [32, 35, 38, 39, 42],
+        builtFrom: ["PrinterStateBadge", "PrinterStateSymbol", "Tokens.Color.Printer", ".symbolEffect(.breathe)", ".symbolEffect(.wiggle)",
+                    ".contentTransition(.symbolEffect(.replace))", ".transition(.symbolEffect(.drawOn))", ".contentTransition(.numericText(value:))",
+                    "Capsule"],
         usedIn: ["Printer tab", "Printers list", "Live Activity", "Widgets"],
         whenToUse: "Wherever a printer's state shows: its row, its page, the accessory, widgets.",
         whenNotToUse: "General status or results (a slice finished, a sync failed): use a label in the status colors. Never as a button.",
-        motion: "Heating pulses its flame; other states are still. With Reduce Motion nothing moves.",
+        motion: "The symbol language (see State Changes): heating's flame fills from the base up, printing breathes, paused replaces the printer, done draws its check on, an error wiggles once; ready and not connected are still. A detail that's a number rolls in place. The badge plays no haptic. With Reduce Motion the symbol cross-fades and nothing repeats.",
         snippet: "PrinterStateBadge(.printing, detail: Text(\"42%\"))"
     ) { context in
         PrinterStateBadgeStage(context: context)
@@ -144,8 +146,8 @@ private struct PrinterStateBadgeStage: View {
             switch context.variant {
             case "detail":
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                    PrinterStateBadge(.printing, detail: Text(progress, format: .percent.precision(.fractionLength(0))))
-                    PrinterStateBadge(.heating, detail: Text(verbatim: "\(nozzle) / 215 °C"))
+                    PrinterStateBadge(.printing, detail: Text(progress, format: .percent.precision(.fractionLength(0))), rolling: progress)
+                    PrinterStateBadge(.heating, detail: Text(verbatim: "\(nozzle) / 215 °C"), rolling: Double(nozzle))
                     PrinterStateBadge(.paused, detail: Text(verbatim: "77%"))
                     PrinterStateBadge(.done, detail: Text(verbatim: "1 h 52 m"))
                 }
@@ -164,6 +166,7 @@ private struct PrinterStateBadgeStage: View {
                     PrinterStateBadge(.idle, label: Text(context.text("Ready to print", long: "Ready to print the next plate")))
                 }
             case "single":
+                // Change the State control to see the badge arrive in each state.
                 PrinterStateBadge(PrinterStateBadge.State(rawValue: context.choice("state")) ?? .printing)
             default:
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {

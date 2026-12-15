@@ -2,14 +2,20 @@
 import SwiftUI
 
 /// A printer state's symbol, moving the way the symbol language says (forge
-/// `docs/plans/polish/00-phase-0.md`, "Symbols"): idle and offline are still, heating breathes,
-/// printing lights its layers one after another, paused replaces the symbol, done draws its
-/// check on, and an error wiggles once. Each change can carry its haptic
-/// (`printerStateFeedback(_:)`).
+/// `docs/plans/polish/00-phase-0.md`, "Symbols"):
+/// - idle and not connected: still;
+/// - heating: `flame`, its color rising from the base to the tip, again and again;
+/// - printing: `printer`, breathing;
+/// - paused: the printer replaced by `pause`;
+/// - finished: a check drawn on;
+/// - error: `exclamationmark.triangle`, wiggling once when it arrives.
 ///
-/// It's colored by the state's printer color token (rule 32), and every state has its own symbol, so
-/// color is never the only cue (rule 42). With motion reduced the symbol changes with a fade
-/// and nothing moves on its own (rule 39).
+/// Each state has its own symbol and the state's printer color (rule 32), so color is never the
+/// only cue (rule 42). Arriving in a state can play its haptic (`printerStateFeedback(_:)`). With
+/// motion reduced, or our motion speed at 0, the symbol changes with a fade and nothing moves on
+/// its own (rule 39); the haptics still play.
+///
+/// It's decorative: put the state's words beside it, as `PrinterStateBadge` does.
 public struct PrinterStateSymbol: View {
     private let state: PrinterStateBadge.State
     private let haptics: Bool
@@ -26,16 +32,17 @@ public struct PrinterStateSymbol: View {
     public var body: some View {
         let moves = !motion.reduced && motion.speed > 0
         ZStack {
-            if state == .done {
+            switch state {
+            case .heating:
+                RisingSymbol(systemImage: Self.systemImage(.heating), color: color, moves: moves)
+                    .transition(moves ? AnyTransition(SymbolEffectTransition.symbolEffect(.appear.up.byLayer)) : .opacity)
+            case .done:
                 symbol(.done)
                     .transition(moves ? AnyTransition(SymbolEffectTransition.symbolEffect(.drawOn.byLayer)) : .opacity)
-            } else {
+            default:
                 symbol(state)
                     .contentTransition(moves ? .symbolEffect(.replace.magic(fallback: .downUp.byLayer)) : .opacity)
-                    .symbolEffect(.breathe.pulse.byLayer, options: .repeat(.continuous),
-                                  isActive: moves && state == .heating)
-                    .symbolEffect(.variableColor.iterative.dimInactiveLayers.nonReversing, options: .repeat(.continuous),
-                                  isActive: moves && state == .printing)
+                    .symbolEffect(.breathe.plain.byLayer, options: .repeat(.continuous), isActive: moves && state == .printing)
                     .symbolEffect(.wiggle.byLayer, options: .nonRepeating, value: moves ? errorArrivals : 0)
                     .transition(.opacity)
             }
@@ -48,10 +55,67 @@ public struct PrinterStateSymbol: View {
         .accessibilityHidden(true)
     }
 
+    private var color: Color { Color(state.color) }
+
     private func symbol(_ state: PrinterStateBadge.State) -> some View {
-        Image(systemName: state.systemImage)
+        Image(systemName: Self.systemImage(state))
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(Color(state.color))
+    }
+
+    private static func systemImage(_ state: PrinterStateBadge.State) -> String { state.systemImage }
+}
+
+/// A symbol whose color rises from its base to its tip in three steps, holds, and starts again:
+/// heating's motion. The symbol is drawn twice, a faint copy under a full-color one revealed
+/// from the bottom, since `flame` has no variable-color layers for `.variableColor` to light.
+/// Still and full color when it doesn't move.
+private struct RisingSymbol: View {
+    let systemImage: String
+    let color: Color
+    let moves: Bool
+    @Environment(\.forgeMotion) private var motion
+
+    private enum Level: CaseIterable {
+        case base, middle, tip
+
+        var height: Double {
+            switch self {
+            case .base: 0.3
+            case .middle: 0.62
+            case .tip: 1
+            }
+        }
+
+        /// The step into this level; back to the base after holding at the tip.
+        var animation: Animation {
+            switch self {
+            case .base: .forge(duration: Tokens.Motion.Duration.standard, easing: Tokens.Motion.Easing.accelerate)
+                .delay(Tokens.Motion.Duration.slow)
+            case .middle, .tip: .forge(duration: Tokens.Motion.Duration.slow, easing: Tokens.Motion.Easing.decelerate)
+            }
+        }
+    }
+
+    var body: some View {
+        let image = Image(systemName: systemImage).symbolRenderingMode(.hierarchical)
+        if moves {
+            image
+                .foregroundStyle(color.opacity(0.3))
+                .overlay {
+                    image
+                        .foregroundStyle(color)
+                        .phaseAnimator(Level.allCases) { content, level in
+                            content.mask(alignment: .bottom) {
+                                Rectangle().scaleEffect(x: 1, y: level.height, anchor: .bottom)
+                            }
+                        } animation: { level in
+                            motion.resolve(level.animation)
+                        }
+                }
+        } else {
+            image.foregroundStyle(color)
+        }
     }
 }
 
@@ -97,6 +161,10 @@ private struct SymbolTour: View {
             ForEach(PrinterStateBadge.State.allCases, id: \.self) { PrinterStateSymbol($0).font(.title) }
         }
         SymbolTour()
+        HStack(spacing: Tokens.Spacing.l) {
+            ForEach(PrinterStateBadge.State.allCases, id: \.self) { PrinterStateSymbol($0).font(.title) }
+        }
+        .motionPolicy(reduced: true)
     }
 }
 #endif

@@ -193,12 +193,19 @@ struct PrintMove: Sendable, Equatable {
     let bottom: Double
 }
 
-/// Where the print is at a fraction of its length: the nozzle covers the beads at a constant
-/// speed, as a printer does, and jumps between them.
+/// Where the print is at a fraction of its time: the nozzle lays the beads at one constant
+/// speed, as a printer does, and travels between them in straight lines at `travelSpeed` times
+/// that speed, so it never jumps.
 struct PrintWalk: Sendable, Equatable {
+    /// Travel moves run this many times faster than printing ones, as a printer's do.
+    static let travelSpeed = 4.0
+
     let moves: [PrintMove]
-    /// Where each move starts, as a distance along the beads.
+    /// Where each move's travel starts, in the walk's time units (printing distance).
+    private let travels: [Double]
+    /// Where each move's bead starts, in the same units.
     private let starts: [Double]
+    /// The whole walk: the beads' length plus the travel between them, scaled by `travelSpeed`.
     let length: Double
 
     init(_ toolpath: PrintToolpath, order: PrintKnobs.Order) {
@@ -213,36 +220,57 @@ struct PrintWalk: Sendable, Equatable {
             // Stable: within a part, the layers keep their order and their serpentine.
             moves = moves.enumerated().sorted { ($0.element.part, $0.offset) < ($1.element.part, $1.offset) }.map(\.element)
         }
-        var starts: [Double] = []
-        var distance = 0.0
-        for move in moves {
-            starts.append(distance)
-            distance += move.segment.length
+        var travels: [Double] = [], starts: [Double] = []
+        var time = 0.0
+        for (index, move) in moves.enumerated() {
+            travels.append(time)
+            if index > 0 { time += Self.distance(from: moves[index - 1].end, to: move.start) / Self.travelSpeed }
+            starts.append(time)
+            time += move.segment.length
         }
         self.moves = moves
+        self.travels = travels
         self.starts = starts
-        length = distance
+        length = time
     }
 
-    /// The print at `fraction` (0 to 1) of its length.
+    private static func distance(from a: CGPoint, to b: CGPoint) -> Double {
+        ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot()
+    }
+
+    /// The print at `fraction` (0 to 1) of its time.
     func state(at fraction: Double) -> PrintState {
         guard !moves.isEmpty else { return PrintState(complete: 0, partial: nil, nozzle: .zero, current: nil) }
-        let distance = min(max(fraction, 0), 1) * length
-        if distance >= length {
+        let time = min(max(fraction, 0), 1) * length
+        if time >= length {
             let last = moves[moves.count - 1]
-            return PrintState(complete: moves.count, partial: nil, nozzle: CGPoint(x: last.segment.to, y: last.top), current: last)
+            return PrintState(complete: moves.count, partial: nil, nozzle: last.end, current: last)
         }
-        // The last move that starts at or before the distance.
+        // The last move whose travel starts at or before the time.
         var low = 0, high = moves.count - 1
         while low < high {
             let middle = (low + high + 1) / 2
-            if starts[middle] <= distance { low = middle } else { high = middle - 1 }
+            if travels[middle] <= time { low = middle } else { high = middle - 1 }
         }
         let move = moves[low]
-        let along = distance - starts[low]
+        if time < starts[low], low > 0 {
+            // Travelling to the move, nothing laid.
+            let from = moves[low - 1].end, to = move.start
+            let share = (time - travels[low]) / (starts[low] - travels[low])
+            return PrintState(complete: low, partial: nil,
+                              nozzle: CGPoint(x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share),
+                              current: move)
+        }
+        let along = max(0, time - starts[low])
         let x = move.segment.from + (move.segment.to > move.segment.from ? along : -along)
         return PrintState(complete: low, partial: x, nozzle: CGPoint(x: x, y: move.top), current: move)
     }
+}
+
+extension PrintMove {
+    /// Where the nozzle starts and ends the bead: on its top edge, where the plastic leaves it.
+    var start: CGPoint { CGPoint(x: segment.from, y: top) }
+    var end: CGPoint { CGPoint(x: segment.to, y: top) }
 }
 
 struct PrintState: Sendable, Equatable {

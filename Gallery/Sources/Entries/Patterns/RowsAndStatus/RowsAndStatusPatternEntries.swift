@@ -8,5 +8,9 @@ enum RowsAndStatusPatternEntries {
         richRows,
         statusHero,
         metricChips,
+        settingsForm,
+        contentStates,
+        liveValues,
+        stateChanges,
     ]
 }

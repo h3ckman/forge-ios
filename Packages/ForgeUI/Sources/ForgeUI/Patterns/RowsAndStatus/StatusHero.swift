@@ -39,6 +39,7 @@ public struct StatusHero<Metrics: View, Actions: View>: View {
     private let actions: Actions
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.forgeMotion) private var motion
     @ScaledMetric(relativeTo: .title) private var ringSide = Tokens.Size.thumbnail * 2.5
     @ScaledMetric(relativeTo: .body) private var compactRingSide = Tokens.Size.thumbnail
 
@@ -179,7 +180,8 @@ public struct StatusHero<Metrics: View, Actions: View>: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .contentTransition(motion.reduced ? .opacity : .numericText(countsDown: true))
+                .paced(.forge(duration: Tokens.Motion.Duration.standard), value: timeLeft)
                 .lineLimit(1)
         }
     }
@@ -190,16 +192,23 @@ public struct StatusHero<Metrics: View, Actions: View>: View {
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
                 subtitle.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
+                    .contentTransition(motion.reduced ? .opacity : .numericText())
+                    .paced(.forge(duration: Tokens.Motion.Duration.standard), value: subtitle)
             }
         }
     }
 
+    /// The line that needs reading, set apart in a well under the titles. The state's symbol is
+    /// already in the badge and the ring, so the message carries none of its own.
     private func messageLine(_ message: Text) -> some View {
-        Label { message.textRole(.body) } icon: { PrinterStateSymbol(state) }
+        message.textRole(.body)
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Tokens.Spacing.m)
+            .background(stateColor.opacity(0.1), in: .rect(cornerRadius: Tokens.Radius.m))
+            .transition(.opacity)
     }
 
     @ViewBuilder private var metricsAndActions: some View {
@@ -247,7 +256,8 @@ public struct StatusHero<Metrics: View, Actions: View>: View {
                 if let timeLeft { Text("\(stateWord) · \(timeLeft)") } else { stateWord }
             }
             .textRole(.caption).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            .contentTransition(.numericText())
+            .contentTransition(motion.reduced ? .opacity : .numericText(countsDown: true))
+            .paced(.forge(duration: Tokens.Motion.Duration.standard), value: timeLeft)
         }
     }
 

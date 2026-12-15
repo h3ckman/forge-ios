@@ -25,6 +25,8 @@ struct PrintTimeline: Sendable, Equatable {
     static let settle = Tokens.Motion.Duration.quick
     /// The hot end rising out of the way.
     static let lift = Tokens.Motion.Duration.standard
+    /// The hot end dropping into place as the first bead starts.
+    static let approach = Tokens.Motion.Duration.quick
     /// The background tile arriving behind the mark.
     static let tileFade = Tokens.Motion.Duration.slow
 
@@ -42,7 +44,7 @@ struct PrintTimeline: Sendable, Equatable {
         return PrintMoment(
             progress: easing(time / duration),
             printing: time < duration,
-            lift: standard((time - duration) / Self.lift),
+            lift: time < duration ? 1 - decelerate(time / Self.approach) : standard((time - duration) / Self.lift),
             strike: finale ? strike : 0,
             rebound: finale ? rebound : 0,
             sparkScale: time < duration + Self.strike ? 0.2 + 0.95 * strike : 1.15 - 0.15 * rebound,
@@ -58,7 +60,8 @@ struct PrintMoment: Sendable, Equatable {
     /// The print's eased fraction, 0 to 1.
     var progress: Double
     var printing: Bool
-    /// The hot end rising away after the last bead, 0 to 1.
+    /// The hot end away from the print, 0 to 1: dropping in as the first bead starts, rising
+    /// away after the last.
     var lift: Double
     /// The finale's strike, 0 to 1; stays 0 without a finale.
     var strike: Double
@@ -72,9 +75,45 @@ struct PrintMoment: Sendable, Equatable {
     var tile: Double
     var done: Bool
 
+    /// The hot end lifting away once the print is over; 0 while it prints.
+    var lifted: Double { printing ? 0 : lift }
+
     /// The heat left in the newest layers once the print is over: it cools with the strike or
     /// as the lines settle.
     var afterglow: Double { printing ? 1 : 1 - max(strike, settle) }
+}
+
+/// Where a printed reveal is: what `progress` shows, and what a call site can wait for.
+public enum PrintedRevealPhase: String, Sendable, CaseIterable {
+    /// Beads going down behind the hot end.
+    case printing
+    /// The spark striking, the layer lines closing and the hot end lifting away.
+    case finishing
+    /// At rest: the subject itself.
+    case done
+}
+
+public extension PrintKnobs {
+    /// Seconds from the first bead to rest at 1×, the finale included: the motion policy's
+    /// `duration(_:)` gives the time it takes. `tile` is `PrintedMark` ending as a tile.
+    func totalDuration(endsAsTile tile: Bool = false) -> Double {
+        PrintTimeline(self, tile: tile).total
+    }
+
+    /// The phase at `progress` (0 to 1 of `totalDuration`), as `progress:` would show it.
+    func phase(at progress: Double, endsAsTile tile: Bool = false) -> PrintedRevealPhase {
+        let timeline = PrintTimeline(self, tile: tile)
+        let time = min(max(progress, 0), 1) * timeline.total
+        if time >= timeline.total { return .done }
+        return time < timeline.duration ? .printing : .finishing
+    }
+
+    /// How far the print itself has got at `progress`, 0 to 1, after easing: the share of the
+    /// toolpath laid.
+    func printed(at progress: Double, endsAsTile tile: Bool = false) -> Double {
+        let timeline = PrintTimeline(self, tile: tile)
+        return timeline.moment(at: min(max(progress, 0), 1) * timeline.total).progress
+    }
 }
 
 /// A laid bead, in toolpath coordinates.

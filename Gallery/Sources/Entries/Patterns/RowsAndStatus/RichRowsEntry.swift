@@ -250,7 +250,7 @@ private struct RichRowsStage: View {
             iconRow("Notifications", value: context.text("On"), "bell.badge.fill", .red)
             iconRow("Units", value: "\(context.conditions.length == .millimeters ? "mm" : "in"), \(RowsAndStatusFormat.degrees(0, context).unit)",
                     "ruler.fill", .indigo)
-            iconRow("Apple Intelligence", value: context.text("On device"), "sparkles", .purple)
+            iconRow("AI", value: context.text("On this iPhone"), "sparkles", .purple)
         }
         Section {
             iconRow("Privacy", value: nil, "hand.raised.fill", .blue)

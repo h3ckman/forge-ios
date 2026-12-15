@@ -68,8 +68,14 @@ public struct GlassToolPalette: View {
         .paced(.forge(), value: selection)
         .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: Text("Move to Other Side", bundle: .module, comment: "Tool palette: VoiceOver action that docks it on the canvas's other side")) {
-            dock?.wrappedValue = dock?.wrappedValue == .leading ? .trailing : .leading
+        .accessibilityActions {
+            if let dock {
+                Button {
+                    dock.wrappedValue = dock.wrappedValue == .leading ? .trailing : .leading
+                } label: {
+                    Text("Move to Other Side", bundle: .module, comment: "Tool palette: VoiceOver action that docks it on the canvas's other side")
+                }
+            }
         }
     }
 

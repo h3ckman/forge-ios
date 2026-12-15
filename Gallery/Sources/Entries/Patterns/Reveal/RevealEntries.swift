@@ -4,5 +4,7 @@ import SwiftUI
 
 /// The printed reveal and the printed mark (Phase 0b).
 enum RevealEntries {
-    static let all: [GalleryEntry] = []
+    static let all: [GalleryEntry] = [
+        printedReveal,
+    ]
 }

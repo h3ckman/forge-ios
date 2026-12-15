@@ -1,0 +1,830 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import SwiftUI
+
+extension GlassMediaPatternEntries {
+    static let floatingGlassControls = GalleryEntry(
+        id: "kit.floating-glass-controls", name: "Floating Glass Controls",
+        summary: "Glass tools floating over full-bleed content: a palette, grouped buttons, a tool strip, controls that appear.",
+        group: .glassAndOverlays, layer: .pattern, status: .needsReview,
+        variants: [Variant("palette", "Tool Palette", note: "Drag the grabber across the canvas to dock the palette on the other side."),
+                   Variant("groups", "Grouped Buttons"),
+                   Variant("strip", "Bottom Tool Strip", note: "Each tool brings its own options, which grow out of the strip."),
+                   Variant("appear", "Controls That Appear", note: "Tap the part, or Select, and its actions grow out of the button.")],
+        states: [.full, .loading, .disabled],
+        controls: [.choice("content", "Over", CanvasContent.names),
+                   .choice("dock", "Palette side", ["Leading", "Trailing"]),
+                   .toggle("selected", "A part selected", true)],
+        rules: [1, 7, 33, 38, 39, 43, 45],
+        builtFrom: ["GlassEffectContainer", ".glassEffect(.regular.interactive(), in:)", ".glassEffectID(_:in:)",
+                    ".buttonStyle(.glassProminent)", "GlassToolPalette", "GlassButtonGroup", ".sensoryFeedback(.selection, trigger:)",
+                    ".matchedGeometryEffect"],
+        usedIn: ["The plate", "The model viewer", "Capture"],
+        whenToUse: "Over a canvas, a camera or a photo that fills the screen: the tools float in glass at the edges and the content runs under them. A palette for picking one tool, groups for related actions (undo and redo, zoom, the view), a strip at the bottom when the tools have options, and controls that appear only when there's something for them to act on.",
+        whenNotToUse: "On a page of solid content (lists, forms, cards): use the toolbar. Never glass on the content itself, and never more than one palette; actions that need words go in a menu or a sheet.",
+        motion: "Glass shapes in one container melt together and apart: the selected tool's disc slides between tools, options grow out of the strip, and a selection's actions grow out of Select (glassEffectID). The palette slides to its new side. With Reduce Motion they appear and move at once.",
+        snippet: """
+        canvas
+            .overlay(alignment: .leading) {
+                GlassToolPalette(tools: tools, selection: $tool, dock: $dock)
+                    .padding()
+            }
+            .overlay(alignment: .topTrailing) {
+                GlassButtonGroup {
+                    Button("Undo", systemImage: "arrow.uturn.backward") { undo() }
+                    Button("Redo", systemImage: "arrow.uturn.forward") { redo() }
+                }
+            }
+        """,
+        stage: .inline(minHeight: 480), backdrop: .grouped,
+        added: "2026-12-15", changed: "2026-12-15"
+    ) { context in
+        FloatingGlassControlsStage(context: context)
+    }
+
+    static let floatingModeSwitch = GalleryEntry(
+        id: "kit.floating-mode-switch", name: "Floating Mode Switch",
+        summary: "A segmented control floating in glass over a canvas: Arrange, Paint, Preview, with a swipe to switch.",
+        group: .glassAndOverlays, layer: .pattern, status: .needsReview,
+        variants: [Variant("plate", "Plate Modes"), Variant("symbols", "Symbols Only"), Variant("viewer", "Model Viewer")],
+        states: [.full, .disabled],
+        controls: [.textLength, .toggle("swipe", "Swipe to switch", true), .choice("position", "Position", ["Top", "Bottom"])],
+        rules: [1, 7, 33, 38, 39, 42, 43],
+        builtFrom: ["Picker", ".pickerStyle(.segmented)", ".glassEffect(.regular, in: .capsule)", "FloatingModeSwitch",
+                    ".swipesBetweenModes(_:selection:)", ".sensoryFeedback(.selection, trigger:)", ".transition(.opacity)"],
+        usedIn: ["The plate (Arrange, Paint, Preview)", "The model viewer"],
+        whenToUse: "Two to four modes of one canvas, where switching changes what the canvas shows and which tools float over it. A horizontal swipe on the canvas does the same, as Camera's mode strip does.",
+        whenNotToUse: "Switching pages (use tabs or the horizontal menu), or more than four modes. Words and symbols where there's room; symbols alone only in a compact width, and never for a mode people meet for the first time.",
+        motion: "The segment's highlight slides as iOS draws it, and the canvas cross-fades to the new mode with a selection haptic. A first-run hint shows the swipe until it's used. With Reduce Motion the canvas changes at once.",
+        snippet: """
+        canvas
+            .swipesBetweenModes(modes.map(\\.value), selection: $mode)
+            .overlay(alignment: .top) {
+                FloatingModeSwitch(Text("Mode"), modes: modes, selection: $mode)
+                    .padding()
+            }
+        """,
+        stage: .inline(minHeight: 460), backdrop: .grouped,
+        added: "2026-12-15", changed: "2026-12-15"
+    ) { context in
+        FloatingModeSwitchStage(context: context)
+    }
+
+    static let layerScrubber = GalleryEntry(
+        id: "kit.layer-scrubber", name: "Layer Scrubber",
+        summary: "A slider with ticks over the G-code preview, with a value bubble, step buttons and Play.",
+        group: .glassAndOverlays, layer: .pattern, status: .needsReview,
+        variants: [Variant("play", "With Play"),
+                   Variant("changes", "Filament Changes", note: "Ticks and a haptic at each filament change; the legend names each section."),
+                   Variant("steps", "Steps Only")],
+        states: [.full, .loading, .disabled],
+        controls: [.count("layers", "Layers", 20...800, initial: 300), .toggle("playing", "Playing"),
+                   .choice("marks", "Marks", ["None", "Pause", "Filament changes"])],
+        rules: [1, 33, 35, 39, 40, 42, 43, 44],
+        builtFrom: ["Slider(value:in:step:label:tick:onEditingChanged:)", "SliderTick", ".glassEffect(.regular, in:)",
+                    ".contentTransition(.numericText(value:))", ".sensoryFeedback(.selection, trigger:)",
+                    ".accessibilityValue(_:)", "LayerScrubber", "LayerPreview"],
+        usedIn: ["The G-code preview", "A print's page (layers so far)"],
+        whenToUse: "Moving through a G-code preview a layer at a time: drag for speed, the step buttons for one layer, Play to watch it build. Ticks mark round numbers and the layers where something happens (a pause, a filament change).",
+        whenNotToUse: "Any setting (use a slider in a form, or Number Entry), or time in a video (use the thumbnail scrubber).",
+        motion: "The bubble grows out of the thumb while you drag or play and its number rolls; a light tick at each mark and each round number. With Reduce Motion the bubble appears without growing, and Play still steps through the layers.",
+        snippet: """
+        LayerScrubber(layer: $layer, layers: 300, marks: [100, 200], isPlaying: $playing) { layer in
+            Text("Layer \\(layer) · \\(height(layer))")
+        }
+        """,
+        stage: .inline(minHeight: 500), backdrop: .grouped,
+        added: "2026-12-15", changed: "2026-12-15"
+    ) { context in
+        LayerScrubberStage(context: context)
+    }
+
+    static let transformHandles = GalleryEntry(
+        id: "kit.transform-handles", name: "Transform Handles",
+        summary: "Move, turn and scale a part on the plate by its handles, snapping to the grid, 15° and 5%.",
+        group: .glassAndOverlays, layer: .pattern, status: .needsReview,
+        variants: [Variant("all", "Move, Turn and Scale"), Variant("palette", "With the Tool Palette"),
+                   Variant("buttons", "With Nudge Buttons", note: "The same moves as buttons: what VoiceOver's actions do, and a way without dragging.")],
+        states: [.full, .disabled],
+        controls: [.toggle("snapping", "Snapping", true), .choice("grid", "Grid", ["5 mm", "10 mm", "20 mm"], initial: "10 mm"),
+                   .toggle("second", "Second part", true)],
+        rules: [33, 38, 39, 42, 43, 45],
+        builtFrom: ["TransformHandles", "BuildPlate", "PlateProjection", "DragGesture", ".glassEffect(.regular.interactive(), in: .circle)",
+                    ".sensoryFeedback(.selection, trigger:)", ".accessibilityAction(named:)", "GlassButtonGroup"],
+        usedIn: ["The plate (Arrange)"],
+        whenToUse: "Placing a selected part by hand: drag its middle to move it, the knob on its ring to turn it, the corner to scale it. Snapping is on by default, with a tick at each step; the readout says where it is while you drag.",
+        whenNotToUse: "Exact numbers (use the inspector's Number Entry), or several parts at once (later). Never without the actions: VoiceOver and the nudge buttons do every move.",
+        motion: "The handle you hold grows and fills with the tint; the ring shows its 15° ticks while you turn; the readout fades in and out. A selection tick at each snapped step. With Reduce Motion nothing grows, and the ticks and readout still show.",
+        snippet: """
+        ZStack {
+            BuildPlate(parts: parts, selection: part.id)
+            TransformHandles(part: $part) { part, tool in
+                Text("X \\(part.center.x, format: .number) · Y \\(part.center.y, format: .number) mm")
+            }
+        }
+        """,
+        stage: .inline(minHeight: 500), backdrop: .grouped,
+        added: "2026-12-15", changed: "2026-12-15"
+    ) { context in
+        TransformHandlesStage(context: context)
+    }
+
+    static let canvasEditor = GalleryEntry(
+        id: "kit.canvas-editor", name: "Canvas Editor",
+        summary: "An editor that takes the bottom from the tab bar: the plate full screen, glass controls, a sheet or an inspector.",
+        group: .glassAndOverlays, layer: .pattern, status: .needsReview,
+        variants: [Variant("takeover", "Editor Takes the Bottom"),
+                   Variant("sheet", "Detent Sheet", note: "The objects sheet stays up at its smallest detent; the plate stays touchable behind it up to medium."),
+                   Variant("inspector", "Inspector", note: "A column on the trailing side in a regular width, a sheet in a compact one.")],
+        states: [.full, .empty, .loading],
+        controls: [.textLength, .toggle("slice", "Slice button", true)],
+        rules: [1, 7, 15, 22, 23, 33, 38, 43],
+        builtFrom: ["TabView", "NavigationStack", ".toolbar(.hidden, for: .tabBar)", "ToolbarItem(placement: .bottomBar)",
+                    "ToolbarSpacer", "Picker(.segmented)", ".sheet", ".presentationDetents", ".presentationBackgroundInteraction",
+                    ".interactiveDismissDisabled()", ".inspector(isPresented:)", "ContentUnavailableView", "GlassButtonGroup"],
+        usedIn: ["The plate", "Measure", "The generators"],
+        whenToUse: "An editor over a canvas: open it by pushing from its tab, and it takes the bottom from the tab bar (rule 7). Its mode switch and main action sit in the bottom bar; view controls float in glass at the edge; the objects live in a detent sheet on iPhone or the inspector on iPad.",
+        whenNotToUse: "A page you read rather than edit (a model's page floats its controls with no bar), or setup (a sheet with its own navigation, rule 8). Never a second sheet over the objects sheet (rule 15).",
+        motion: "The editor pushes in and the tab bar slides away as the bottom bar comes in, all iOS's own; the sheet rises to its smallest detent; the inspector slides in. Reduce Motion is the system's.",
+        snippet: """
+        PlateEditor()
+            .toolbar(.hidden, for: .tabBar)
+            .toolbar {
+                ToolbarItem(placement: .bottomBar) {
+                    Picker("Mode", selection: $mode) { … }.pickerStyle(.segmented)
+                }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Slice", systemImage: "square.stack.3d.down.right") { slice() }
+                        .buttonStyle(.glassProminent)
+                }
+            }
+            .sheet(isPresented: .constant(true)) {
+                ObjectsList()
+                    .presentationDetents([.height(120), .medium, .large])
+                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                    .interactiveDismissDisabled()
+            }
+        """,
+        stage: .screen,
+        added: "2026-12-15", changed: "2026-12-15"
+    ) { context in
+        CanvasEditorStage(context: context)
+    }
+}
+
+// MARK: - Sample tools and modes
+
+extension EntryContext {
+    /// The plate's tools, in the order the palette shows them.
+    var glassMediaPlateTools: [CanvasTool] {
+        [CanvasTool(id: "select", title: Text(text("Select")), systemImage: "cursorarrow"),
+         CanvasTool(id: "move", title: Text(text("Move")), systemImage: TransformTool.move.systemImage),
+         CanvasTool(id: "rotate", title: Text(text("Rotate")), systemImage: TransformTool.rotate.systemImage),
+         CanvasTool(id: "scale", title: Text(text("Scale")), systemImage: TransformTool.scale.systemImage),
+         CanvasTool(id: "cut", title: Text(text("Cut")), systemImage: "scissors")]
+    }
+
+    /// The options a tool brings to the tool strip.
+    func glassMediaToolOptions(_ tool: String) -> [(id: String, title: String, systemImage: String)] {
+        switch tool {
+        case "move": [("center", text("Center"), "align.horizontal.center"), ("drop", text("Drop to Plate"), "arrow.down.to.line")]
+        case "rotate": [("flat", text("Lay Flat"), "square.bottomhalf.filled"), ("quarter", text("Turn 90°"), "rotate.right")]
+        case "scale": [("fit", text("Fit to Plate"), "arrow.up.left.and.arrow.down.right"), ("reset", text("Reset"), "arrow.counterclockwise")]
+        case "cut": [("cut", text("Cut Here"), "scissors")]
+        default: [("all", text("Select All"), "checklist")]
+        }
+    }
+}
+
+// MARK: - Floating glass controls
+
+/// A circle of glass holding one action, for controls that morph in a container.
+private struct GlassIconButton: View {
+    let title: Text
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label { title } icon: { Image(systemName: systemImage) }
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.medium))
+                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+    }
+}
+
+private struct FloatingGlassControlsStage: View {
+    let context: EntryContext
+    @State private var tool = "move"
+    @State private var dock: HorizontalEdge
+    @State private var selected: Bool
+    @State private var flat = false
+    @State private var zoom = 1.0
+    @State private var undoCount = 2
+    @Namespace private var glass
+
+    init(context: EntryContext) {
+        self.context = context
+        _dock = State(initialValue: context.choice("dock") == "Trailing" ? .trailing : .leading)
+        _selected = State(initialValue: context.flag("selected"))
+    }
+
+    private var content: CanvasContent { CanvasContent(rawValue: context.choice("content")) ?? .plate }
+
+    var body: some View {
+        canvas
+            .overlay { if context.state == .loading { loading } }
+            .overlay { if context.state != .loading { controls } }
+            .canvasWindow(height: 440)
+            .disabled(context.state == .disabled)
+            .paced(.forge(), value: selected)
+            .paced(.forge(), value: tool)
+            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: dock)
+            .onChange(of: context.flag("selected")) { _, on in selected = on }
+            .onChange(of: context.choice("dock")) { _, side in dock = side == "Trailing" ? .trailing : .leading }
+            .accessibilityIdentifier(context.id("canvas"))
+    }
+
+    private var canvas: some View {
+        Group {
+            switch content {
+            case .plate: BuildPlate(selection: selected ? "cube" : nil)
+            default: content.view
+            }
+        }
+        .scaleEffect(zoom)
+        .rotation3DEffect(.degrees(flat ? 38 : 0), axis: (x: 1, y: 0, z: 0), anchor: .bottom)
+        .paced(.forge(), value: zoom)
+        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: flat)
+        .contentShape(.rect)
+        .onTapGesture { selected.toggle() }
+        .accessibilityAction(named: selected ? Text("Deselect the Cube") : Text("Select the Cube")) { selected.toggle() }
+    }
+
+    private var loading: some View {
+        Label { Text(context.text("Loading the plate…")) } icon: { ProgressView() }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, Tokens.Spacing.l)
+            .padding(.vertical, Tokens.Spacing.s)
+            .glassEffect(.regular, in: .capsule)
+    }
+
+    @ViewBuilder private var controls: some View {
+        switch context.variant {
+        case "groups": groups
+        case "strip": strip
+        case "appear": appearing
+        default: palette
+        }
+    }
+
+    // A vertical palette with a grabber; undo and redo in their own group.
+    private var palette: some View {
+        ZStack {
+            GlassToolPalette(tools: context.glassMediaPlateTools, selection: $tool, dock: $dock)
+                .padding(Tokens.Spacing.m)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: dock == .leading ? .leading : .trailing)
+            undoRedo
+                .padding(Tokens.Spacing.m)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: dock == .leading ? .topTrailing : .topLeading)
+            (context.glassMediaPlateTools.first { $0.id == tool }?.title ?? Text(verbatim: ""))
+                .textRole(.caption)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, Tokens.Spacing.m)
+                .padding(.vertical, Tokens.Spacing.xs)
+                .glassEffect(.regular, in: .capsule)
+                .contentTransition(.opacity)
+                .padding(Tokens.Spacing.m)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var undoRedo: some View {
+        GlassButtonGroup {
+            Button { undoCount -= 1 } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                .disabled(undoCount <= 0)
+            Button { undoCount += 1 } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
+                .disabled(undoCount >= 2)
+        }
+    }
+
+    // As Maps and Find My float theirs: a vertical capsule for the view, one for zoom, and the
+    // one prominent action alone.
+    private var groups: some View {
+        ZStack {
+            VStack(spacing: Tokens.Spacing.s) {
+                GlassButtonGroup(axis: .vertical) {
+                    Button { flat.toggle() } label: {
+                        Label(flat ? "Show in 3D" : "Show from Above", systemImage: flat ? "view.3d" : "view.2d")
+                    }
+                    Button { zoom = 1; flat = false } label: { Label("Fit the Plate", systemImage: "viewfinder") }
+                    Button {} label: { Label("Layers", systemImage: "square.3.layers.3d") }
+                }
+                GlassButtonGroup(axis: .vertical) {
+                    Button { zoom = min(2, zoom + 0.25) } label: { Label("Zoom In", systemImage: "plus.magnifyingglass") }
+                        .disabled(zoom >= 2)
+                    Button { zoom = max(0.75, zoom - 0.25) } label: { Label("Zoom Out", systemImage: "minus.magnifyingglass") }
+                        .disabled(zoom <= 0.75)
+                }
+            }
+            .padding(Tokens.Spacing.m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            undoRedo
+                .padding(Tokens.Spacing.m)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            Button {} label: { Label("Add Model", systemImage: "plus") }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .padding(Tokens.Spacing.m)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        }
+    }
+
+    // A horizontal palette at the bottom, with the tool's options growing out of it.
+    private var strip: some View {
+        GlassEffectContainer(spacing: Tokens.Spacing.s) {
+            VStack(spacing: Tokens.Spacing.s) {
+                HStack(spacing: Tokens.Spacing.s) {
+                    ForEach(context.glassMediaToolOptions(tool), id: \.id) { option in
+                        Button {} label: {
+                            Label(option.title, systemImage: option.systemImage)
+                                .textRole(.button)
+                                .font(.subheadline.weight(.medium))
+                                .padding(.horizontal, Tokens.Spacing.m)
+                                .frame(minHeight: Tokens.Size.hitTarget)
+                                .contentShape(.capsule)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .glassEffectID("\(tool).\(option.id)", in: glass)
+                    }
+                }
+                GlassToolPalette(tools: context.glassMediaPlateTools, selection: $tool, axis: .horizontal)
+                    .glassEffectID("palette", in: glass)
+            }
+        }
+        .padding(Tokens.Spacing.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    }
+
+    // Select alone until something is selected; then its actions grow out of it.
+    private var appearing: some View {
+        GlassEffectContainer(spacing: Tokens.Spacing.s) {
+            HStack(spacing: Tokens.Spacing.s) {
+                if selected {
+                    GlassIconButton(title: Text(context.text("Duplicate")), systemImage: "plus.square.on.square") {}
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        .glassEffectID("duplicate", in: glass)
+                    GlassIconButton(title: Text(context.text("Lay Flat")), systemImage: "square.bottomhalf.filled") {}
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        .glassEffectID("flat", in: glass)
+                    GlassIconButton(title: Text(context.text("Delete")), systemImage: "trash") { selected = false }
+                        .foregroundStyle(.red)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        .glassEffectID("delete", in: glass)
+                }
+                GlassIconButton(title: selected ? Text("Done") : Text("Select"), systemImage: selected ? "checkmark" : "cursorarrow") {
+                    selected.toggle()
+                }
+                .contentTransition(.symbolEffect(.replace))
+                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffectID("select", in: glass)
+            }
+        }
+        .padding(Tokens.Spacing.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+}
+
+// MARK: - Floating mode switch
+
+private struct FloatingModeSwitchStage: View {
+    let context: EntryContext
+    @State private var mode: String
+    @State private var swiped = false
+
+    init(context: EntryContext) {
+        self.context = context
+        _mode = State(initialValue: context.variant == "viewer" ? "solid" : "arrange")
+    }
+
+    private var modes: [CanvasMode<String>] {
+        if context.variant == "viewer" {
+            return [CanvasMode("solid", title: Text(context.text("Solid")), systemImage: "cube.fill"),
+                    CanvasMode("layers", title: Text(context.text("Layers")), systemImage: "square.stack.3d.up"),
+                    CanvasMode("xray", title: Text(context.text("X-Ray")), systemImage: "cube.transparent")]
+        }
+        return [CanvasMode("arrange", title: Text(context.text("Arrange")), systemImage: "square.on.square.dashed"),
+                CanvasMode("paint", title: Text(context.text("Paint")), systemImage: "paintbrush.pointed"),
+                CanvasMode("preview", title: Text(context.text("Preview")), systemImage: "square.3.layers.3d.down.right")]
+    }
+
+    private var atBottom: Bool { context.choice("position") == "Bottom" }
+
+    var body: some View {
+        ZStack { canvas.id(mode).transition(.opacity) }
+            .paced(.forge(), value: mode)
+            .swipesBetweenModes(context.flag("swipe") ? modes.map(\.value) : [], selection: $mode)
+            .overlay(alignment: atBottom ? .bottom : .top) {
+                FloatingModeSwitch(Text("Mode"), modes: modes, selection: $mode, showsTitles: context.variant != "symbols")
+                    .padding(Tokens.Spacing.m)
+                    .accessibilityIdentifier(context.id("switch"))
+            }
+            .overlay(alignment: atBottom ? .top : .bottom) {
+                if context.flag("swipe"), !swiped {
+                    InstructionCapsule(Text(context.text("Swipe across the plate to switch modes")), systemImage: "hand.draw")
+                        .padding(Tokens.Spacing.m)
+                        .transition(.opacity)
+                }
+            }
+            .canvasWindow(height: 420)
+            .disabled(context.state == .disabled)
+            .onChange(of: mode) { withAnimation(.forge()) { swiped = true } }
+            .onChange(of: context.variant) { mode = modes[0].value }
+    }
+
+    @ViewBuilder private var canvas: some View {
+        switch mode {
+        case "paint":
+            BuildPlate(parts: PlatePart.samples.enumerated().map { index, part in
+                var painted = part
+                painted.color = Color(Tokens.GCode.Tool.all[(index + 3) % Tokens.GCode.Tool.all.count])
+                return painted
+            })
+        case "preview": LayerPreview(layer: 210, layers: 300)
+        case "solid": BuildPlate(parts: [PlatePart.samples[1]], selection: nil)
+        case "layers": LayerPreview(layer: 240, layers: 300, marks: [100, 200], style: .filaments)
+        case "xray": LayerPreview(layer: 300, layers: 300, style: .cutaway)
+        default: BuildPlate()
+        }
+    }
+}
+
+// MARK: - Layer scrubber
+
+private struct LayerScrubberStage: View {
+    let context: EntryContext
+    @State private var layer: Int
+    @State private var playing: Bool
+    @Environment(\.forgeMotion) private var motion
+
+    init(context: EntryContext) {
+        self.context = context
+        _layer = State(initialValue: max(1, Int(Double(context.count("layers")) * 0.42)))
+        _playing = State(initialValue: context.flag("playing"))
+    }
+
+    private var layers: Int { context.count("layers") }
+
+    private var marks: [Int] {
+        if context.variant == "changes" { return [layers / 3, layers * 2 / 3] }
+        switch context.choice("marks") {
+        case "Pause": return [layers * 3 / 5]
+        case "Filament changes": return [layers / 3, layers * 2 / 3]
+        default: return []
+        }
+    }
+
+    var body: some View {
+        LayerPreview(layer: layer, layers: layers, marks: marks,
+                     style: context.variant == "changes" || context.choice("marks") == "Filament changes" ? .filaments : .features)
+            .redacted(reason: context.state == .loading ? .placeholder : [])
+            .overlay(alignment: .topLeading) {
+                if context.variant == "changes" { legend.padding(Tokens.Spacing.m) }
+            }
+            .overlay {
+                if context.state == .loading {
+                    Label { Text(context.text("Preparing the preview…")) } icon: { ProgressView() }
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, Tokens.Spacing.l)
+                        .padding(.vertical, Tokens.Spacing.s)
+                        .glassEffect(.regular, in: .capsule)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                LayerScrubber(layer: $layer, layers: layers, marks: marks,
+                              isPlaying: context.variant == "steps" ? nil : $playing) { layer in
+                    context.glassMediaLayer(layer)
+                }
+                .padding(Tokens.Spacing.m)
+                .disabled(context.state != .full)
+                .accessibilityIdentifier(context.id("scrubber"))
+            }
+            .canvasWindow(height: 460)
+            .onChange(of: layers) { layer = min(layer, layers) }
+            .onChange(of: context.flag("playing")) { _, on in playing = on }
+            .task(id: playing) {
+                while playing, !Task.isCancelled, motion.speed > 0 {
+                    try? await Task.sleep(for: .seconds(motion.duration(Tokens.Motion.Duration.quick / 3)))
+                    layer = layer >= layers ? 1 : layer + 1
+                }
+            }
+    }
+
+    /// The filament each section prints with, as Weather's legend card shows a scale.
+    private var legend: some View {
+        let bounds = [1] + marks.map { $0 + 1 }
+        let names = [context.text("Orange PLA"), context.text("Blue PLA"), context.text("Green PETG")]
+        return VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+            ForEach(bounds.indices, id: \.self) { index in
+                let to = index + 1 < bounds.count ? bounds[index + 1] - 1 : layers
+                Label {
+                    Text("\(names[index % names.count]) · \(context.number(Double(bounds[index])))–\(context.number(Double(to)))")
+                        .textRole(.caption)
+                        .monospacedDigit()
+                } icon: {
+                    Image(systemName: layer >= bounds[index] ? "circle.fill" : "circle")
+                        .foregroundStyle(Color(Tokens.GCode.Tool.all[index % Tokens.GCode.Tool.all.count]))
+                }
+                .font(.caption)
+            }
+        }
+        .padding(Tokens.Spacing.m)
+        .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.l))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Transform handles
+
+private struct TransformHandlesStage: View {
+    let context: EntryContext
+    @State private var part = PlatePart.samples[0]
+    @State private var tool = "move"
+
+    private var grid: Double { Double(context.choice("grid").split(separator: " ").first ?? "10") ?? 10 }
+
+    private var tools: Set<TransformTool> {
+        guard context.variant == "palette" else { return Set(TransformTool.allCases) }
+        return [TransformTool(rawValue: tool) ?? .move]
+    }
+
+    private var paletteTools: [CanvasTool] {
+        context.glassMediaPlateTools.filter { TransformTool(rawValue: $0.id) != nil }
+    }
+
+    var body: some View {
+        ZStack {
+            BuildPlate(parts: [part] + (context.flag("second") ? [PlatePart.samples[1]] : []), selection: part.id)
+            TransformHandles(part: $part, tools: tools, snapping: context.flag("snapping"), grid: grid) { part, tool in
+                readout(part, tool)
+            }
+            .accessibilityIdentifier(context.id("handles"))
+        }
+        .overlay(alignment: .leading) {
+            if context.variant == "palette" {
+                GlassToolPalette(tools: paletteTools, selection: $tool).padding(Tokens.Spacing.m)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            GlassButtonGroup {
+                Button { withAnimation(.forge()) { part = PlatePart.samples[0] } } label: {
+                    Label("Reset", systemImage: "arrow.counterclockwise")
+                }
+                .disabled(part == PlatePart.samples[0])
+            }
+            .padding(Tokens.Spacing.m)
+        }
+        .overlay(alignment: .bottom) {
+            if context.variant == "buttons" { nudges.padding(Tokens.Spacing.m) }
+        }
+        .canvasWindow(height: 460)
+        .disabled(context.state == .disabled)
+    }
+
+    private func readout(_ part: PlatePart, _ tool: TransformTool) -> Text {
+        switch tool {
+        case .move:
+            Text("X \(context.length(part.center.x, fractionDigits: 0)) · Y \(context.length(part.center.y, fractionDigits: 0))")
+        case .rotate:
+            Text(Measurement(value: part.rotation.truncatingRemainder(dividingBy: 360), unit: UnitAngle.degrees),
+                 format: .measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0))))
+        case .scale:
+            Text(part.scale, format: .percent.precision(.fractionLength(0)))
+        }
+    }
+
+    // Every drag has buttons that do the same.
+    private var nudges: some View {
+        let step = context.flag("snapping") ? grid : 1
+        return GlassEffectContainer(spacing: Tokens.Spacing.s) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Tokens.Spacing.s) { moveGroup(step); turnGroup; scaleGroup }
+                VStack(spacing: Tokens.Spacing.s) {
+                    moveGroup(step)
+                    HStack(spacing: Tokens.Spacing.s) { turnGroup; scaleGroup }
+                }
+            }
+        }
+    }
+
+    private func move(_ dx: Double, _ dy: Double) {
+        part.center = CGPoint(x: min(max(part.center.x + dx, 0), 220), y: min(max(part.center.y + dy, 0), 220))
+    }
+
+    private func moveGroup(_ step: Double) -> some View {
+        GlassButtonGroup {
+            Button { move(-step, 0) } label: { Label("Move Left", systemImage: "arrow.left") }
+            Button { move(step, 0) } label: { Label("Move Right", systemImage: "arrow.right") }
+            Button { move(0, -step) } label: { Label("Move Back", systemImage: "arrow.up") }
+            Button { move(0, step) } label: { Label("Move Forward", systemImage: "arrow.down") }
+        }
+    }
+
+    private var turnGroup: some View {
+        GlassButtonGroup {
+            Button { part.rotation -= 15 } label: { Label("Turn Left 15°", systemImage: "rotate.left") }
+            Button { part.rotation += 15 } label: { Label("Turn Right 15°", systemImage: "rotate.right") }
+        }
+    }
+
+    private var scaleGroup: some View {
+        GlassButtonGroup {
+            Button { part.scale = max(0.25, part.scale - 0.05) } label: { Label("Smaller", systemImage: "minus") }
+            Button { part.scale = min(3, part.scale + 0.05) } label: { Label("Larger", systemImage: "plus") }
+        }
+    }
+}
+
+// MARK: - Canvas editor
+
+private struct CanvasEditorStage: View {
+    let context: EntryContext
+    @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @State private var tab = 1
+    @State private var path: [String] = ["plate"]
+    @State private var showsObjects = false
+    @State private var showsInspector = false
+    @State private var mode = "arrange"
+    @State private var selection: String? = "cube"
+
+    var body: some View {
+        TabView(selection: $tab) {
+            Tab(value: 0) { simplePage(context.text("Library"), systemImage: "books.vertical") } label: {
+                Label(context.text("Library"), systemImage: "books.vertical")
+            }
+            Tab(value: 1) {
+                NavigationStack(path: $path) {
+                    createPage
+                        .navigationDestination(for: String.self) { _ in editor }
+                }
+            } label: {
+                Label(context.text("Create"), systemImage: "plus.square.on.square")
+            }
+            Tab(value: 2) { simplePage(context.text("Printer"), systemImage: "printer") } label: {
+                Label(context.text("Printer"), systemImage: "printer")
+            }
+        }
+        .onAppear {
+            guard presentsOnAppear else { return }
+            showsObjects = context.variant == "sheet"
+            showsInspector = context.variant == "inspector"
+        }
+    }
+
+    private func simplePage(_ title: String, systemImage: String) -> some View {
+        NavigationStack {
+            ContentUnavailableView(title, systemImage: systemImage)
+                .navigationTitle(title)
+        }
+    }
+
+    private var createPage: some View {
+        List {
+            Section(context.text("Plates")) {
+                NavigationLink(value: "plate") {
+                    Label { Text(context.text("Plate 1")) } icon: { Image(systemName: "square.on.square.dashed") }
+                }
+            }
+        }
+        .navigationTitle(context.text("Create"))
+    }
+
+    private var parts: [PlatePart] { context.state == .empty ? [] : PlatePart.samples }
+
+    private var editor: some View {
+        Group {
+            if mode == "preview" {
+                LayerPreview(layer: 210, layers: 300)
+            } else {
+                BuildPlate(parts: parts, selection: selection)
+            }
+        }
+        .ignoresSafeArea()
+        .overlay {
+            if context.state == .empty {
+                ContentUnavailableView {
+                    Label(context.text("Empty Plate"), systemImage: "square.dashed")
+                } description: {
+                    Text(context.text("Add a model from your library or Discover."))
+                } actions: {
+                    Button(context.text("Add Model")) {}.buttonStyle(.bordered)
+                }
+            } else if context.state == .loading {
+                Label { Text(context.text("Loading the plate…")) } icon: { ProgressView() }
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, Tokens.Spacing.l)
+                    .padding(.vertical, Tokens.Spacing.s)
+                    .glassEffect(.regular, in: .capsule)
+            }
+        }
+        .overlay(alignment: .trailing) {
+            GlassButtonGroup(axis: .vertical) {
+                Button {} label: { Label("Fit the Plate", systemImage: "viewfinder") }
+                Button {} label: { Label("Show from Above", systemImage: "view.2d") }
+                Button {} label: { Label("Layers", systemImage: "square.3.layers.3d") }
+            }
+            .padding(Tokens.Spacing.m)
+        }
+        .navigationTitle(context.text("Plate 1"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        .toolbar { editorToolbar }
+        .sheet(isPresented: $showsObjects) { objectsSheet }
+        .inspector(isPresented: $showsInspector) { inspector }
+    }
+
+    @ToolbarContentBuilder private var editorToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button {} label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+            Button {} label: { Label("Redo", systemImage: "arrow.uturn.forward") }.disabled(true)
+        }
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItem(placement: .topBarTrailing) {
+            if context.variant == "inspector" {
+                Button { showsInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.trailing") }
+            } else {
+                Button { showsObjects.toggle() } label: { Label("Objects", systemImage: "list.bullet") }
+            }
+        }
+        ToolbarItem(placement: .bottomBar) {
+            Picker("Mode", selection: $mode) {
+                Label(context.text("Arrange"), systemImage: "square.on.square.dashed").tag("arrange")
+                Label(context.text("Paint"), systemImage: "paintbrush.pointed").tag("paint")
+                Label(context.text("Preview"), systemImage: "square.3.layers.3d.down.right").tag("preview")
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+        }
+        if context.flag("slice") {
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                Button {} label: { Label(context.text("Slice"), systemImage: "square.stack.3d.down.right") }
+                    .buttonStyle(.glassProminent)
+                    .disabled(context.state != .full)
+            }
+        }
+    }
+
+    private var objectsSheet: some View {
+        NavigationStack {
+            List(selection: $selection) {
+                Section(context.text("On the plate")) {
+                    ForEach(parts) { part in
+                        Label {
+                            Text(context.text(part.id == "cube" ? "Calibration cube" : "Temperature tower"))
+                        } icon: {
+                            Image(systemName: part.id == "cube" ? "cube.fill" : "cylinder.fill").foregroundStyle(part.color)
+                        }
+                        .tag(part.id)
+                    }
+                }
+                Section {
+                    Button {} label: { Label(context.text("Add Model"), systemImage: "plus") }
+                }
+            }
+            .navigationTitle(context.text("Objects"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.height(Tokens.Size.hitTarget * 3), .medium, .large])
+        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        .interactiveDismissDisabled()
+    }
+
+    private var inspector: some View {
+        Form {
+            Section(context.text("Calibration cube")) {
+                LabeledContent("X", value: context.length(72, fractionDigits: 0))
+                LabeledContent("Y", value: context.length(128, fractionDigits: 0))
+                LabeledContent(context.text("Rotation"), value: "18°")
+                LabeledContent(context.text("Scale"), value: 1, format: .percent)
+            }
+            Section {
+                Button(context.text("Lay Flat"), systemImage: "square.bottomhalf.filled") {}
+                Button(context.text("Center on Plate"), systemImage: "align.horizontal.center") {}
+            }
+        }
+        .inspectorColumnWidth(ideal: Tokens.Size.inspectorWidth)
+        .presentationDetents([.medium, .large])
+        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+    }
+}
