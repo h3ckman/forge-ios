@@ -18,7 +18,8 @@ enum GalleryPerformance {
     static let log = Logger(subsystem: subsystem, category: "Performance")
 
     /// `-GalleryMeasureScroll`: once the first cards are drawn, Browse scrolls itself to its end
-    /// a screen at a time, so the scroll numbers are the same from run to run.
+    /// at a steady flick's speed (a fifth of a screen every 50 ms), so the scroll numbers are the
+    /// same from run to run.
     static let measuresScroll = ProcessInfo.processInfo.arguments.contains("-GalleryMeasureScroll")
 
     /// When the kernel started the process, so launch includes the time before `main`.
@@ -93,8 +94,8 @@ enum GalleryPerformance {
 }
 
 extension View {
-    /// Marks Browse's first frame and, under `-GalleryMeasureScroll`, scrolls it to its end a
-    /// screen at a time and logs how long until the last card's picture is drawn. Apply it to
+    /// Marks Browse's first frame and, under `-GalleryMeasureScroll`, scrolls it to its end and
+    /// logs how long until the last card's picture is drawn. Apply it to
     /// Browse's `ScrollView`.
     func measuresBrowse() -> some View { modifier(MeasuresBrowse()) }
 }
@@ -110,30 +111,31 @@ private struct MeasuresBrowse: ViewModifier {
             .onAppear { DispatchQueue.main.async { GalleryPerformance.firstBrowseFrame() } }
             .task {
                 guard GalleryPerformance.measuresScroll else { return }
-                await ScreenRenderer.shared.waitUntilIdle()
-                GalleryPerformance.log.notice("perf browse.firstCardsDrawn \(GalleryPerformance.sinceLaunch, privacy: .public) ms")
+                let firstCards = await ScreenRenderer.shared.waitUntilIdle()
+                GalleryPerformance.log.notice("perf browse.firstCardsDrawn \(firstCards, privacy: .public) ms")
                 let frames = FrameMonitor()
                 let signpost = GalleryPerformance.signposter.beginInterval("Scroll")
                 let clock = ContinuousClock()
                 let start = clock.now
+                let startedAt = GalleryPerformance.sinceLaunch
                 var steps = 0
-                var stalled = 0
-                // The end is where a step no longer moves it: the content's height grows as the
-                // lazy stack lays out more cards, and the bars' insets move where it stops.
-                while let geometry, stalled < 3, steps < 500 {
-                    let offset = geometry.contentOffset.y
-                    position.scrollTo(y: offset + geometry.containerSize.height * 0.9)
+                var target = geometry?.contentOffset.y ?? 0
+                // The end moves as the lazy stack lays out more cards, so it's read at each step.
+                while let geometry, steps < 2000 {
+                    let end = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
+                    if target >= end { break }
+                    target = min(end, target + geometry.containerSize.height * 0.2)
+                    position.scrollTo(y: target)
                     steps += 1
-                    try? await Task.sleep(for: .milliseconds(120))
-                    stalled = abs((self.geometry?.contentOffset.y ?? offset) - offset) < 1 ? stalled + 1 : 0
+                    try? await Task.sleep(for: .milliseconds(50))
                 }
                 let reachedEnd = clock.now - start
-                await ScreenRenderer.shared.waitUntilIdle()
+                let lastCard = await ScreenRenderer.shared.waitUntilIdle()
                 GalleryPerformance.signposter.endInterval("Scroll", signpost)
                 let (frameCount, hitches, longest) = frames.stop()
                 GalleryPerformance.log.notice("""
                     perf browse.scroll \(steps, privacy: .public) steps, end reached \(RenderStats.ms(reachedEnd), privacy: .public) ms, \
-                    last card drawn \(RenderStats.ms(clock.now - start), privacy: .public) ms; \(frameCount, privacy: .public) frames, \
+                    last card drawn \(max(lastCard - startedAt, RenderStats.ms(reachedEnd)), privacy: .public) ms; \(frameCount, privacy: .public) frames, \
                     \(hitches, privacy: .public) longer than 50 ms, longest \(longest, privacy: .public) ms
                     """)
             }
