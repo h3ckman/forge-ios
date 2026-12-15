@@ -315,13 +315,18 @@ extension FoundationsView {
             Block(Text("Variable values"),
                   note: Text("A value from 0 to 1 lights a symbol's layers in turn (Color), or draws along its paths (Draw). Each symbol supports one or both: the thermometer fills only in Draw, and ours light by color: the bed's heat waves and the layers, bottom up.")) {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-                    HStack(spacing: Tokens.Spacing.xl) {
-                        ForEach(["thermometer.medium", "wifi", "speaker.wave.3.fill", "cellularbars", "chart.bar.fill"], id: \.self) { name in
-                            Image(systemName: name, variableValue: level)
+                    // Apple's, then ours, wrapping onto a second line where seven don't fit.
+                    FlowLayout(spacing: Tokens.Spacing.xl, lineSpacing: Tokens.Spacing.m) {
+                        HStack(spacing: Tokens.Spacing.xl) {
+                            ForEach(["thermometer.medium", "wifi", "speaker.wave.3.fill", "cellularbars", "chart.bar.fill"], id: \.self) { name in
+                                Image(systemName: name, variableValue: level)
+                            }
                         }
-                        Divider().frame(maxHeight: Tokens.Size.hitTarget)
-                        Image(ForgeSymbol.bed, variableValue: level)
-                        Image(ForgeSymbol.layers, variableValue: level)
+                        HStack(spacing: Tokens.Spacing.xl) {
+                            Divider().frame(maxHeight: Tokens.Size.hitTarget)
+                            Image(ForgeSymbol.bed, variableValue: level)
+                            Image(ForgeSymbol.layers, variableValue: level)
+                        }
                     }
                     .font(.largeTitle)
                     .foregroundStyle(.tint)

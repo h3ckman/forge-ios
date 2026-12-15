@@ -1,6 +1,8 @@
 # Plan: 0b cleanup, one way to extend native controls ([h3ckman/forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234))
 
-**Status:** In progress (2026-12-15) · **Updated:** 2026-12-15 · **Part of:** forge's polish pass, [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md) 0b; before the scenes, so they're built on the final kit
+**Status:** done (2026-12-15) · **Updated:** 2026-12-15 · **Part of:** forge's polish pass, [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md) 0b; before the scenes, so they're built on the final kit
+
+**Outcome:** landed in h3ckman/forge-ios#239. Every style in ForgeUI is a native control's style in `Kit/Styles/` with a short form and an entry, or private to its component; rule 49 and `components.md` describe the pattern; the Gallery's cards are `GroupBox`es in the surface style. The names in the table and the HUD toggle wait for Alex at checkpoint 0b. Tests run with the checkpoint, on #239.
 
 **Goal:** one clear, Apple-shaped way to restyle iOS's own controls, used everywhere in the kit, so the Gallery shows a single pattern and the scenes build on it.
 
@@ -15,7 +17,7 @@
   - Plus 76 hand-drawn card surfaces in the Gallery, about 90 opacity literals in ForgeUI, and spacing tokens used as line widths.
 
 ## The pattern
-This becomes rule 49 in [`ui-rules.md`](../ui-rules.md) and a section in [`components.md`](../components.md).
+This becomes rule 49 in [`ui-rules.md`](../../ui-rules.md) and a section in [`components.md`](../../components.md).
 
 1. **Extend first.** When a control needs another look or behavior, write a style for iOS's own control (`ButtonStyle`, `PrimitiveButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or use its modifiers. Build a control from scratch only when neither can do it, and say why in its doc comment. `CompactTipViewStyle` is the model.
 2. **Name it like Apple:** `<What><Kind>Style`, such as `ShutterButtonStyle`, `ChipToggleStyle` or `RingGaugeStyle`. Give it a short form in an `extension <Kind>Style where Self == …`: `.buttonStyle(.shutter)`, `.toggleStyle(.chip)`, `.gaugeStyle(.ring)`.
@@ -108,5 +110,11 @@ The ten scenes (next, on the cleaned-up kit), the snapshot matrix, and the check
 - The Gallery builds with no warnings; the tests pass; rule 49 and `components.md` describe the pattern.
 - The Simulator checks above are done, and what they showed is written down.
 
-<!-- When it's finished: set **Status:** done (<date>), add the line below, move anything lasting into a decision or a kept-current doc, and move this file to docs/plans/done/ (git mv). Never delete a plan. -->
-<!-- **Outcome:** <what landed, what didn't, where it lives now> -->
+## What the Simulator showed (2026-12-15, iPhone, iOS 27)
+- **HUD toggle against iOS's glass toggle** (`kit.hud-toggle`, Side by Side): over the camera picture both read clearly, on and off; iOS's `.toggleStyle(.button)` with `.buttonStyle(.glass)` looks all but the same as `HUDToggleStyle`. That supports the recommended answer to decision 2.
+- **VoiceOver on the custom toggles:** not run (the Simulator has no VoiceOver). In code, the chip (as a filter), the choice card (as a toggle) and the HUD toggle all use `toggleTraits(isOn:)`, so VoiceOver hears a toggle and its state; a device check is still to do.
+- **Glass morphing:** `.buttonStyle(.glass)` and `.glassProminent` buttons with `glassEffectID` do morph (`native.glass-morphing`, One action becomes three): Continue stretches into Start Capturing, which splits into Review, Flip and Finish joined by liquid bridges.
+- **Symbols:** pulse, variable color, scale, replace, and draw on and off play on Foundations › Symbols beside their Reduce Motion versions. Breathe, wiggle and rotate were on screen but not caught mid-move. The page itself was wider than a 390-point iPhone (the variable-value row was seven large symbols in one `HStack`); the row now wraps.
+- **Palette row on a compact iPhone:** inline, iOS draws `.pickerStyle(.palette)` as a segmented row of truncated names, and without the colors even as icons. `IdentityColorPalette` is now for menus only, where iOS draws tinted swatches; `kit.identity-pickers`' Color Palette shows it in a menu, and form rows use the grid.
+- **App Icon:** Settings › App Icon switches to Dark and back to Default, with iOS's alert showing the new icon.
+

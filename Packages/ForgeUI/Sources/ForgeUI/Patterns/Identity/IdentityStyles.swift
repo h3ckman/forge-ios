@@ -5,8 +5,9 @@ import SwiftUI
 // `Button`s in `SwatchButtonStyle` and `GlyphButtonStyle` (`Kit/Styles/ButtonStyles.swift`).
 
 /// The curated colors as iOS's own palette picker: one row of tinted circles that the system
-/// draws, selects and speaks. For compact places: a context menu's Color submenu, a toolbar
-/// menu, a single form row. The editor's grid is `IdentityColorPicker`.
+/// draws, selects and speaks. For menus: a context menu's Color submenu, a toolbar menu. Inline,
+/// iOS draws a palette as a segmented row that drops the colors, so a form row and the editor
+/// use the grid, `IdentityColorPicker`.
 public struct IdentityColorPalette: View {
     @Binding private var selection: IdentityColor
     private let label: Text

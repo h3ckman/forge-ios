@@ -55,7 +55,7 @@ extension IdentityPatternEntries {
         summary: "The editor's parts on their own: swatches with a ring, a glyph grid, presets, and the hero's art, photo or color.",
         group: .menusAndPickers, layer: .component, status: .needsReview,
         variants: [Variant("colors", "Colors"),
-                   Variant("palette", "Color Palette", note: "iOS's own palette picker, for one compact row or a menu: the system draws, selects and speaks it."),
+                   Variant("palette", "Color Palette", note: "iOS's own palette picker in a menu: the system draws, selects and speaks it. Inline, iOS draws it as a segmented row without the colors, so a form row uses the grid."),
                    Variant("symbols", "Symbols"), Variant("presets", "Presets"), Variant("hero", "Hero Art")],
         states: [.full, .disabled],
         controls: [.choice("color", "Start color", IdentityColor.allCases.map(\.rawValue), initial: "teal")],
@@ -283,7 +283,18 @@ private struct IdentityPickersStage: View {
                         .listRowInsets(EdgeInsets(top: Tokens.Spacing.m, leading: 0, bottom: Tokens.Spacing.m, trailing: 0))
                         .contentMargins(.horizontal, Tokens.Spacing.l, for: .scrollContent)
                 case "hero": IdentityHeroPicker(touch: $touch, photo: $photo)
-                case "palette": IdentityColorPalette(Text(context.text("Color")), selection: $touch.identityColor)
+                case "palette":
+                    // In a menu, where iOS draws the palette as tinted swatches. Inline it draws
+                    // one segmented row that drops the colors, so a form row uses the grid.
+                    Menu {
+                        IdentityColorPalette(Text(context.text("Color")), selection: $touch.identityColor)
+                    } label: {
+                        LabeledContent(context.text("Color")) {
+                            Label { Text(touch.identityColor.name) } icon: { Image(systemName: "circle.fill") }
+                                .foregroundStyle(touch.color.color)
+                        }
+                    }
+                    .accessibilityIdentifier(context.id("palette-menu"))
                 default: IdentityColorPicker(selection: $touch.identityColor)
                 }
             } header: {
