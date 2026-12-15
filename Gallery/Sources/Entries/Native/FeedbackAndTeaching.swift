@@ -355,6 +355,7 @@ private struct ContentUnavailableStage: View {
                             .accessibilityIdentifier(context.id("add"))
                         }
                     }
+                    .cardFocus()
                 }
             }
             .navigationTitle(context.text("Printer"))
@@ -382,6 +383,7 @@ private struct ContentUnavailableStage: View {
                                 .accessibilityIdentifier(context.id("action"))
                         }
                     }
+                    .cardFocus()
                 }
             }
             .navigationTitle(context.text(context.variant == "error" ? "Library" : "Printer"))
