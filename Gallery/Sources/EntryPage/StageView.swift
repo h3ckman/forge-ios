@@ -51,6 +51,7 @@ struct StageView: View {
             Backdrop(backdrop)
             entry.view(context)
                 .padding(entry.stage.isScreen ? 0 : Tokens.Spacing.xl)
+                .environment(\.presentsOnAppear, true)
                 .id(replay)
                 .transition(.opacity.combined(with: .scale(scale: 0.97)))
         }

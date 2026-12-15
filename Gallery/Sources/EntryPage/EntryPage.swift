@@ -145,9 +145,10 @@ private struct FullScreenStage: View {
 
     var body: some View {
         entry.view(context)
+            .environment(\.presentsOnAppear, true)
             .overlay(alignment: .topTrailing) {
                 Button(action: close) {
-                    Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+                    Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
