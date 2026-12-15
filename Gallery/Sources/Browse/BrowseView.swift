@@ -7,6 +7,7 @@ import SwiftUI
 struct BrowseView: View {
     @Environment(GalleryLibrary.self) private var library
     @Environment(GalleryRouter.self) private var router
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var library = library
@@ -62,6 +63,10 @@ struct BrowseView: View {
                 }, selection: $library.shelf)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings", systemImage: "gearshape") { openSettings() }
+                        .accessibilityIdentifier("browse.settings")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     ViewMenu { router.whatsNewRequests += 1 }
                 }

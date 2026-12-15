@@ -19,7 +19,7 @@ struct ScreenPicture: View {
     @Environment(\.colorScheme) private var currentScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.motionPace) private var pace
+    @Environment(\.forgeMotion) private var motion
     @State private var image: UIImage?
 
     var body: some View {
@@ -42,7 +42,7 @@ struct ScreenPicture: View {
                     .environment(\.presentsOnAppear, presents)
                     .environment(\.dynamicTypeSize, typeSize)
                     .environment(\.layoutDirection, direction)
-                    .environment(\.motionPace, pace)
+                    .environment(\.forgeMotion, motion)
                     .environment(\.isGalleryThumbnail, !presents)
                     .tint(tint))
             }
@@ -53,7 +53,7 @@ struct ScreenPicture: View {
 
     private var key: String {
         [entry.id, context.variant, context.state.rawValue, "\(context.values)", context.sample.rawValue, "\(presents)",
-         "\(colorScheme ?? currentScheme)", "\(typeSize)", "\(direction)", tint.map { "\($0)" } ?? "system",
+         "\(colorScheme ?? currentScheme)", "\(typeSize)", "\(motion.reduced)", "\(direction)", tint.map { "\($0)" } ?? "system",
          "\(Int(size.width))x\(Int(size.height))"].joined(separator: "|")
     }
 }

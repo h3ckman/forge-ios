@@ -4,10 +4,9 @@ import SwiftUI
 
 extension FoundationsView {
     /// Each motion token, played on a track, beside its Reduce Motion version; and the
-    /// system's springs, which we use first (rule 38). Everything plays at the Gallery's pace.
+    /// system's springs, which we use first (rule 38). Everything plays at the Gallery's motion speed.
     struct MotionPage: View {
-        @Environment(\.motionPace) private var pace
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.forgeMotion) private var motion
         @State private var showsReduced = false
         @State private var playAll = 0
 
@@ -29,7 +28,7 @@ extension FoundationsView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
                     VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                         Label {
-                            Text("Pace: \(Text(pace.name))\(reduceMotion ? Text(" · Reduce Motion is on") : Text(verbatim: ""))")
+                            Text("Motion: \(Text(motion.name))")
                         } icon: {
                             Image(systemName: "gauge.with.dots.needle.50percent")
                         }

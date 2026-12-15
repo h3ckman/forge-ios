@@ -17,7 +17,7 @@ private struct ApplyEnvironment: ViewModifier {
         content
             .preferredColorScheme(settings.appearance.colorScheme)
             .tint(settings.theme.tint)
-            .environment(\.motionPace, settings.motion)
+            .motionPolicy(speed: settings.motionSpeed, reduced: settings.motionReduced)
             .environment(\.sampleLanguage, settings.language)
             .environment(\.stageWidth, settings.stageWidth)
             .modifier(OptionalEnvironment(textSize: settings.textSize, direction: settings.layoutDirection))

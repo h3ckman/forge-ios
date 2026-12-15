@@ -43,8 +43,23 @@ struct EntryCollection: View {
 /// An entry's card: a live, scaled-down render of its default variant on its stage.
 struct EntryCard: View {
     let entry: GalleryEntry
+    @Environment(DeveloperOptions.self) private var developer: DeveloperOptions?
 
     var body: some View {
+        card.overlay(alignment: .topLeading) {
+            if developer?.showsRegistryIDs == true {
+                Text(verbatim: entry.id)
+                    .font(.caption2.monospaced())
+                    .padding(.horizontal, Tokens.Spacing.xs)
+                    .background(.yellow.opacity(0.85), in: .capsule)
+                    .foregroundStyle(.black)
+                    .padding(Tokens.Spacing.s)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var card: some View {
         PreviewCard(title: Text(entry.name), summary: Text(entry.summary), marks: entry.marks,
                     canvas: entry.stage.isScreen ? CGSize(width: 390, height: 520) : CGSize(width: 390, height: 292)) {
             EntryThumbnail(entry: entry)

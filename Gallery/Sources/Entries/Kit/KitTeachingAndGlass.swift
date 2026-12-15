@@ -4,7 +4,7 @@ import SwiftUI
 import TipKit
 
 // The kit's teaching, feedback and backdrop pieces: What's New, the filtered empty state,
-// the compact tip style, the motion pace and the backdrops.
+// the compact tip style, the motion policy and the backdrops.
 
 extension KitEntries {
     static let whatsNewSheet = GalleryEntry(
@@ -77,20 +77,20 @@ extension KitEntries {
         CompactTipStage(context: context)
     }
 
-    static let motionPace = GalleryEntry(
-        id: "kit.motion-pace", name: "Motion Pace",
-        summary: "Plays the kit's own motion at Normal, Slow or Reduced, and never with Reduce Motion.",
+    static let motionPolicy = GalleryEntry(
+        id: "kit.motion-policy", name: "Motion Policy",
+        summary: "Plays the kit's own motion at any speed, or its Reduce Motion version.",
         group: .feedbackAndTeaching, layer: .component,
-        variants: [Variant("compare", "Side by Side"), Variant("follows", "Follows the Motion Switch")],
+        variants: [Variant("compare", "Speeds Side by Side"), Variant("follows", "Follows the Environment")],
         states: [.full],
         controls: [.choice("animation", "Animation", ["Standard", "Decelerate", "Accelerate"])],
         rules: [38, 39, 40],
-        builtFrom: ["MotionPace", ".paced(_:value:)", "@Environment(\\.motionPace)", "Animation.forge(duration:easing:)",
-                    "@Environment(\\.accessibilityReduceMotion)"],
-        usedIn: ["Gallery: Motion switch", "Every kit animation (HorizontalMenu, What's New, the stage's Replay)"],
-        whenToUse: "Every animation of the kit's own: `.paced(.forge(), value:)` instead of `.animation`, so Slow and Reduced reach it.",
+        builtFrom: ["MotionPolicy", ".motionPolicy(speed:reduced:)", ".paced(_:value:)", "@Environment(\\.forgeMotion)",
+                    "Animation.forge(duration:easing:)"],
+        usedIn: ["Gallery: the Environment sheet's Motion speed", "Every kit animation (HorizontalMenu, What's New, the stage's Replay)"],
+        whenToUse: "Every animation of the kit's own: `.paced(.forge(), value:)` instead of `.animation`, and `motion.duration(_:)` for our own timers, so the speed and Reduce Motion reach them. Read `\\.forgeMotion`, never `accessibilityReduceMotion`.",
         whenNotToUse: "System transitions (sheets, navigation, menus): those follow the system on their own.",
-        motion: "Normal plays the token's timing; Slow plays it five times slower; Reduced and the system's Reduce Motion make the change at once.",
+        motion: "At 1× it plays the token's timing; Slow is 0.2×, five times slower; 0 finishes at once (`-ForgeMotionSpeed 0` in UI tests). Reduced, or the device's Reduce Motion, makes the change at once, whatever the speed.",
         snippet: """
         chip
             .offset(x: selected ? 0 : 40)
@@ -98,7 +98,7 @@ extension KitEntries {
         """,
         stage: .inline(minHeight: 300)
     ) { context in
-        MotionPaceStage(context: context)
+        MotionPolicyStage(context: context)
     }
 
     static let backdrop = GalleryEntry(
@@ -276,12 +276,13 @@ private struct CompactTipStage: View {
     }
 }
 
-// MARK: - Motion pace
+// MARK: - Motion policy
 
-private struct MotionPaceStage: View {
+private struct MotionPolicyStage: View {
+    static let speeds: [Double] = [2, 1, 0.5, MotionPolicy.slowSpeed]
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
-    @Environment(\.motionPace) private var pace
+    @Environment(\.forgeMotion) private var motion
     @State private var moved = false
 
     private var easing: CubicBezier {
@@ -295,11 +296,13 @@ private struct MotionPaceStage: View {
     var body: some View {
         VStack(spacing: Tokens.Spacing.l) {
             if context.variant == "follows" {
-                track(label: Text("Motion switch: \(Text(pace.name))"))
+                track(label: Text("Environment: \(Text(motion.name))"))
             } else {
-                ForEach(MotionPace.allCases) { pace in
-                    track(label: Text(pace.name)).environment(\.motionPace, pace)
+                ForEach(Self.speeds, id: \.self) { speed in
+                    track(label: Text(MotionPolicy(speed: speed).name))
+                        .environment(\.forgeMotion, MotionPolicy(speed: speed, reduced: motion.reduced))
                 }
+                track(label: Text("Reduced")).environment(\.forgeMotion, MotionPolicy(speed: 1, reduced: true))
             }
             Button(moved ? LocalizedStringKey("Play Back") : LocalizedStringKey("Play"), systemImage: "play.fill") { moved.toggle() }
                 .actionButton(.secondary)
@@ -323,7 +326,7 @@ private struct MotionPaceStage: View {
     }
 }
 
-/// A print head crossing the bed: the kit's slow motion token, at the environment's pace.
+/// A print head crossing the bed: the kit's slow motion token, at the environment's speed.
 private struct PacedTrack: View {
     let moved: Bool
     let easing: CubicBezier

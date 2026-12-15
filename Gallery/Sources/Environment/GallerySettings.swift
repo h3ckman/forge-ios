@@ -88,7 +88,11 @@ import SwiftUI
     var direction: Direction { didSet { save() } }
     var language: SampleLanguage { didSet { save() } }
     var stageWidth: StageWidth { didSet { save() } }
-    var motion: MotionPace { didSet { save() } }
+    /// Our own animations' speed: 1 as designed, from Slow (0.2) to twice; native motion follows
+    /// the device.
+    var motionSpeed: Double { didSet { save() } }
+    /// Play our animations' Reduce Motion versions. The device's Reduce Motion always wins too.
+    var motionReduced: Bool { didSet { save() } }
 
     private let defaults: UserDefaults
 
@@ -102,13 +106,14 @@ import SwiftUI
         direction = Direction(rawValue: read("direction")) ?? .device
         language = SampleLanguage(rawValue: read("language")) ?? .english
         stageWidth = StageWidth(rawValue: read("stageWidth")) ?? .full
-        motion = MotionPace(rawValue: read("motion")) ?? .normal
+        motionSpeed = Double(read("motionSpeed")) ?? 1
+        motionReduced = read("motionReduced") == "true"
     }
 
     /// Everything as the device has it.
     var isDevice: Bool {
         appearance == .device && theme == .thingforge && textSize == nil && contrast == .device && direction == .device
-            && language == .english && stageWidth == .full && motion == .normal
+            && language == .english && stageWidth == .full && motionSpeed == 1 && !motionReduced
     }
 
     func resetToDevice() {
@@ -119,7 +124,8 @@ import SwiftUI
         direction = .device
         language = .english
         stageWidth = .full
-        motion = .normal
+        motionSpeed = 1
+        motionReduced = false
     }
 
     /// The layout direction the switches ask for, or nil to follow the device. Arabic sample
@@ -141,7 +147,9 @@ import SwiftUI
         if contrast == .increased { parts.append(String(localized: "Contrast")) }
         if layoutDirection == .rightToLeft { parts.append(String(localized: "RTL")) }
         if language != .english { parts.append(String(localized: language.shortName)) }
-        if motion != .normal { parts.append(String(localized: motion.name)) }
+        if motionSpeed != 1 || motionReduced {
+            parts.append(String(localized: MotionPolicy(speed: motionSpeed, reduced: motionReduced).name))
+        }
         if stageWidth != .full { parts.append(String(localized: stageWidth.name)) }
         return parts.joined(separator: " · ")
     }
@@ -150,19 +158,20 @@ import SwiftUI
         let values: [String: String] = [
             "appearance": appearance.rawValue, "theme": theme.rawValue, "textSize": textSize.map { "\($0)" } ?? "",
             "contrast": contrast.rawValue, "direction": direction.rawValue, "language": language.rawValue,
-            "stageWidth": stageWidth.rawValue, "motion": motion.rawValue,
+            "stageWidth": stageWidth.rawValue, "motionSpeed": String(motionSpeed), "motionReduced": String(motionReduced),
         ]
         for (key, value) in values { defaults.set(value, forKey: "environment.\(key)") }
     }
 }
 
-extension MotionPace {
+extension MotionPolicy {
+    /// "Reduced", "Slow", "Normal", or the speed: "0.5×".
     var name: LocalizedStringResource {
-        switch self {
-        case .normal: "Normal"
-        case .slow: "Slow"
-        case .reduced: "Reduced"
-        }
+        if reduced { return "Reduced" }
+        if speed == 0 { return "Instant" }
+        if speed == 1 { return "Normal" }
+        if speed == MotionPolicy.slowSpeed { return "Slow" }
+        return "\(speed.formatted(.number.precision(.fractionLength(0...2))))×"
     }
 }
 

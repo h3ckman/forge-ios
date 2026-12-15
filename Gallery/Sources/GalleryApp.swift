@@ -8,6 +8,8 @@ import TipKit
 @main struct GalleryApp: App {
     @State private var settings = GallerySettings()
     @State private var library = GalleryLibrary()
+    @State private var developer = DeveloperOptions()
+    @State private var typeLab = TypeLab()
 
     /// Under the test runner the app shows nothing of its own, so snapshots draw only what
     /// their test asks for, with no sheets or tips from a first launch.
@@ -25,6 +27,9 @@ import TipKit
                 GalleryRoot()
                     .environment(settings)
                     .environment(library)
+                    .environment(developer)
+                    .environment(typeLab)
+                    .typeLab(typeLab)
                     .galleryEnvironment(settings)
             }
         }

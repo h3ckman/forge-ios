@@ -78,16 +78,16 @@ struct EnvironmentSheet: View {
                         }
                         .accessibilityIdentifier("environment.width")
                     }
-                    Picker(selection: $settings.motion) {
-                        ForEach(MotionPace.allCases) { Text($0.name).tag($0) }
-                    } label: {
-                        Label("Motion", systemImage: "figure.walk.motion")
-                    }
-                    .accessibilityIdentifier("environment.motion")
                 } footer: {
-                    Text(sizeClass == .regular
-                         ? "Width narrows the stage to test layouts. Motion applies to our patterns: Slow plays them five times slower; Reduced plays their Reduce Motion version."
-                         : "Motion applies to our patterns: Slow plays them five times slower; Reduced plays their Reduce Motion version.")
+                    if sizeClass == .regular { Text("Width narrows the stage to test layouts.") }
+                }
+
+                Section {
+                    MotionSpeedControl(speed: $settings.motionSpeed, reduced: $settings.motionReduced)
+                } header: {
+                    Text("Motion")
+                } footer: {
+                    Text("The speed of our own animations, from Slow (five times slower) to twice; iOS's own motion follows the device. Reduced plays their Reduce Motion version, and the device's Reduce Motion always wins.")
                 }
 
                 Section {
@@ -172,5 +172,46 @@ private struct ComplexionPlaceholder: View {
         }
         .accessibilityElement()
         .accessibilityLabel(Text("Complexions arrive in Phase 0b"))
+    }
+}
+
+/// Our animations' speed, from Slow to twice, with presets, and Reduced. Shared by the
+/// Environment sheet and Settings › Developer.
+struct MotionSpeedControl: View {
+    @Binding var speed: Double
+    @Binding var reduced: Bool
+
+    private static let presets: [(LocalizedStringResource, Double)] = [("Slow", MotionPolicy.slowSpeed), ("½×", 0.5), ("Normal", 1), ("2×", 2)]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            HStack {
+                Label("Speed", systemImage: "gauge.with.dots.needle.50percent")
+                Spacer()
+                Text(MotionPolicy(speed: speed).name).monospacedDigit().foregroundStyle(.secondary)
+            }
+            Slider(value: $speed, in: MotionPolicy.slowSpeed...2, step: 0.05) {
+                Text("Speed")
+            } minimumValueLabel: {
+                Image(systemName: "tortoise")
+            } maximumValueLabel: {
+                Image(systemName: "hare")
+            }
+            .disabled(reduced)
+            .accessibilityValue(Text(MotionPolicy(speed: speed).name))
+            .accessibilityIdentifier("environment.motionSpeed")
+            HStack(spacing: Tokens.Spacing.s) {
+                ForEach(Self.presets, id: \.1) { name, value in
+                    Button { speed = value } label: { Text(name).frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(reduced || speed == value)
+                }
+            }
+        }
+        Toggle(isOn: $reduced) {
+            Label("Reduced", systemImage: "figure.stand")
+        }
+        .accessibilityIdentifier("environment.motionReduced")
     }
 }

@@ -17,6 +17,7 @@ struct GalleryRoot: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection = Destination.browse
     @State private var showsEnvironment = false
+    @State private var showsSettings = false
     @State private var whatsNew: [GalleryEntry] = []
     @State private var router = GalleryRouter()
     @State private var search = SearchState()
@@ -57,6 +58,10 @@ struct GalleryRoot: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .tabViewSidebarBottomBar {
+            Button("Settings", systemImage: "gearshape") { showsSettings = true }
+                .accessibilityIdentifier("sidebar.settings")
+        }
         .searchable(text: $search.text, tokens: $search.tokens, prompt: Text("Entries, rules, group:, rule:7")) { token in
             Label { Text(verbatim: token.text) } icon: { Image(systemName: token.kind.systemImage) }
         }
@@ -79,6 +84,10 @@ struct GalleryRoot: View {
         .sheet(isPresented: $showsEnvironment) {
             EnvironmentSheet()
         }
+        .sheet(isPresented: $showsSettings) {
+            SettingsView()
+        }
+        .developerOverlays()
         .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {
             WhatsNewInGallery(entries: whatsNew) { entry in
                 whatsNew = []
@@ -89,6 +98,7 @@ struct GalleryRoot: View {
             .interactiveDismissDisabled()
         }
         .environment(router)
+        .environment(\.openSettings, OpenSettingsAction { showsSettings = true })
         .environment(search)
         .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
         .onAppear {
@@ -114,6 +124,19 @@ struct GalleryRoot: View {
         selection = .browse
         browsePath.append(EntryRoute(id: entry.id))
     }
+}
+
+extension EnvironmentValues {
+    /// Opens the Gallery's Settings (the gear in Browse's toolbar).
+    @Entry var openSettings: OpenSettingsAction = OpenSettingsAction {}
+}
+
+/// Opens Settings; equatable so the environment doesn't redraw for a new closure.
+struct OpenSettingsAction: Equatable {
+    let action: @MainActor () -> Void
+    init(_ action: @escaping @MainActor () -> Void) { self.action = action }
+    @MainActor func callAsFunction() { action() }
+    static func == (a: Self, b: Self) -> Bool { true }
 }
 
 /// A navigation value for an entry's page.

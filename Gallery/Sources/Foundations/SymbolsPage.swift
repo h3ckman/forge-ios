@@ -5,10 +5,9 @@ import SwiftUI
 extension FoundationsView {
     /// The symbol language (each meaning, its symbol and its effect, playing), the rendering
     /// modes, variable values, and the full-colour icon tiles. Effects play at the Gallery's
-    /// motion pace and stop with Reduce Motion.
+    /// motion speed and stop when motion is reduced.
     struct SymbolsPage: View {
-        @Environment(\.motionPace) private var pace
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.forgeMotion) private var motion
         @State private var beat = 0
         @State private var drawn = true
         @State private var heat = 0.3
@@ -16,8 +15,8 @@ extension FoundationsView {
         @State private var level = 0.65
         @State private var drawsValue = false
 
-        private var plays: Bool { pace != .reduced && !reduceMotion }
-        private var options: SymbolEffectOptions { pace == .slow ? .speed(1 / MotionPace.slowFactor) : .default }
+        private var plays: Bool { !motion.reduced && motion.speed > 0 }
+        private var options: SymbolEffectOptions { motion.speed == 1 ? .default : .speed(max(motion.speed, 0.01)) }
 
         var body: some View {
             ScrollView {
@@ -43,7 +42,7 @@ extension FoundationsView {
             .task(id: plays) {
                 guard plays else { return }
                 while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(pace == .slow ? 8 : 2.4))
+                    try? await Task.sleep(for: .seconds(motion.duration(2.4)))
                     play()
                 }
             }
@@ -54,7 +53,7 @@ extension FoundationsView {
             heat = heat >= 0.95 ? 0.2 : min(1, heat + 0.2)
             drawn = false
             Task {
-                try? await Task.sleep(for: .milliseconds(pace == .slow ? 900 : 250))
+                try? await Task.sleep(for: .seconds(motion.duration(0.25)))
                 withAnimation { drawn = true }
             }
         }
@@ -63,7 +62,7 @@ extension FoundationsView {
 
         private var language: some View {
             Block(Text("The symbol language"),
-                  note: Text("Each meaning gets one symbol and one behaviour, used everywhere. \(plays ? Text("Playing at \(Text(pace.name)) pace.") : Text("Motion is reduced, so each shows still, and the state is in its word."))")) {
+                  note: Text("Each meaning gets one symbol and one behaviour, used everywhere. \(plays ? Text("Playing at \(Text(motion.name)).") : Text("Motion is reduced, so each shows still, and the state is in its word."))")) {
                 VStack(spacing: 0) {
                     meaning("Idle", "printer", "Still") {
                         Image(systemName: "printer").foregroundStyle(Tokens.Color.Printer.idle)

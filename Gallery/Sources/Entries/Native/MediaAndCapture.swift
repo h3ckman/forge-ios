@@ -210,8 +210,7 @@ private struct AsyncPhotoSample: View {
     let context: EntryContext
     @State private var url: URL?
     @State private var attempt = 0
-    @Environment(\.motionPace) private var pace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.forgeMotion) private var motion
     @Environment(\.isGallerySnapshot) private var isSnapshot
 
     var body: some View {
@@ -241,7 +240,7 @@ private struct AsyncPhotoSample: View {
     }
 
     private var asyncImage: some View {
-        AsyncImage(url: url, transaction: Transaction(animation: pace.resolve(.forge(), reduceMotion: reduceMotion))) { phase in
+        AsyncImage(url: url, transaction: Transaction(animation: motion.resolve(.forge()))) { phase in
             switch phase {
             case .success(let image):
                 if context.mediaFills {

@@ -144,10 +144,9 @@ private struct TopicCard: View {
 /// A small, live taste of each page.
 private struct TopicMiniature: View {
     let topic: FoundationsView.Topic
-    @Environment(\.motionPace) private var pace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.forgeMotion) private var motion
 
-    private var plays: Bool { pace != .reduced && !reduceMotion }
+    private var plays: Bool { !motion.reduced && motion.speed > 0 }
 
     var body: some View {
         switch topic {
