@@ -36,6 +36,10 @@
       "comment" : "Slice summary: layer count",
       "extractionState" : "manual"
     },
+    "Loading" : {
+      "comment" : "Printing placeholder: what VoiceOver reads while content loads",
+      "extractionState" : "manual"
+    },
     "Not connected" : {
       "comment" : "Printer state",
       "extractionState" : "manual"
