@@ -23,7 +23,7 @@ extension PresentationsEntries {
                 .presentationDetents([.height(contentHeight)])
         }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         TipSheetsStage(context: context)
     }

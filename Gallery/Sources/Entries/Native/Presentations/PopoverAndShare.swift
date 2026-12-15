@@ -24,7 +24,7 @@ extension PresentationsEntries {
                     .presentationCompactAdaptation(.popover)
             }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         PopoverStage(context: context)
     }

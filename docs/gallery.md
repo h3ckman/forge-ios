@@ -136,9 +136,9 @@ Browse, Search, the entry pages, the snapshot matrix and the accessibility ident
 |---|---|---|
 | iPhone, Light, System theme | `iphone-light-system` | The default variant and state, then every other variant and every other state |
 | iPhone, Dark, Thingforge | `iphone-dark` | The default variant and state |
-| iPad, Light, Thingforge | `ipad-light` | The default variant and state |
-| iPhone, `accessibility3` text | `iphone-ax3` | The default variant and state |
-| iPhone, Dark, Increased Contrast | `iphone-dark-contrast` | The default variant and state |
+| iPad, Light, Thingforge | `ipad-light` | The default variant and state of entries whose layout branches at the regular width; every picture of iPad-only entries and variants |
+
+Each picture is kept only where it can catch something the others can't (Alex, 2026-12-15). An entry goes on iPad when its layout branches at the regular width, marked `branchesAtRegularWidth: true` in the registry: a size-class or `workspaceLayout` branch, a split view, sidebar or inspector, or a presentation that adapts (a sheet that's a form sheet on iPad, a popover that's a sheet on iPhone). Everything else draws the same at both widths, so its iPhone pictures cover it. `accessibility3` text and Increased Contrast aren't committed: Phase 0c draws them on demand. `GallerySnapshotReferenceTests` fails on any reference the matrix doesn't draw, so a removed entry, variant or state takes its pictures with it; it runs in the `Unit` plan too.
 
 iPad-only entries take the iPad environment for their variants and states, and a variant for one platform takes that platform's (Split view's column variants are iPad-only, its On iPhone variant iPhone-only). A variant whose first frame UIKit animates on its own is left out with `snapshotted: false` and a comment saying why: Tab bar's Minimized, which opens on Library while the tab bar's selection slides there from the first tab, and the inline and compact Photos pickers, which iOS's Photos process fills in on its own schedule. For the same reason the Files importer isn't presented under the tests: its snapshots show the page. Before drawing, the helper waits until what an entry presents has arrived and nothing in the window is still animating (an alert's dimming and the page's dimmed tint finish after its transition), and a little longer while nothing is presented yet, since a slow runner can start a presentation late. A whole-screen entry draws at the device's window size; any other entry at its stage's size (`onStage(_:)`: an inline entry padded, a filling one with its scroll background hidden), as tall as it wants to be. The matrix draws at 1× (the app's references are 2×), to keep its hundreds of pictures small. Entries that would focus a field on appearing don't under the tests (`\.isGallerySnapshot`), since a keyboard can't be drawn into a snapshot. References are `Gallery/Tests/Snapshots/<entry>--<variant>--<state>--<environment>.png`, recorded on the iPhone 18 Pro Max simulator like the app's. The full text-size and complexion sweeps are drawn on demand and not committed (Phase 0c).
 
@@ -148,7 +148,7 @@ xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=
 ```
 To draw only some entries, in matrix order, name them (`TEST_RUNNER_` passes the variable to the tests):
 ```bash
-TEST_RUNNER_GALLERY_SNAPSHOTS=native.popover,native.alerts xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+TEST_RUNNER_GALLERY_SNAPSHOT_ONLY=native.popover,native.alerts xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
 ```
 The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites.
 

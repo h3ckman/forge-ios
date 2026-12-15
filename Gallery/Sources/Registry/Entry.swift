@@ -35,6 +35,11 @@ struct GalleryEntry: Identifiable, Sendable {
     var snippet: String
     var stage: StageKind
     var backdrop: BackdropKind
+    /// Whether its layout changes at the regular width: a size-class or `workspaceLayout` branch,
+    /// a split view, sidebar or inspector, or a presentation that adapts (a sheet that's a form
+    /// sheet on iPad, a popover that's a sheet on iPhone). Only then does the snapshot matrix draw
+    /// its default look on iPad as well (`docs/gallery.md`, "The matrix").
+    var branchesAtRegularWidth: Bool
     /// ISO dates (yyyy-mm-dd).
     var added: String
     var changed: String
@@ -51,7 +56,7 @@ struct GalleryEntry: Identifiable, Sendable {
          usedIn: [LocalizedStringResource] = [],
          whenToUse: LocalizedStringResource, whenNotToUse: LocalizedStringResource,
          motion: LocalizedStringResource, snippet: String,
-         stage: StageKind = .inline(), backdrop: BackdropKind = .grouped,
+         stage: StageKind = .inline(), backdrop: BackdropKind = .grouped, branchesAtRegularWidth: Bool = false,
          added: String = "2026-12-14", changed: String = "2026-12-14", openIssues: [Int] = [],
          @ViewBuilder view: @escaping @MainActor @Sendable (EntryContext) -> some View) {
         self.id = id
@@ -73,6 +78,7 @@ struct GalleryEntry: Identifiable, Sendable {
         self.snippet = snippet
         self.stage = stage
         self.backdrop = backdrop
+        self.branchesAtRegularWidth = branchesAtRegularWidth
         self.added = added
         self.changed = changed
         self.openIssues = openIssues

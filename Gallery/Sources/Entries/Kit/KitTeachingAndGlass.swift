@@ -27,7 +27,7 @@ extension KitEntries {
                           openTitle: Text("Open"), continueTitle: Text("Continue")) { showsWhatsNew = false }
         }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         WhatsNewStage(context: context)
     }

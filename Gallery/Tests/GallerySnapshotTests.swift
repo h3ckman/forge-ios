@@ -6,10 +6,10 @@ import UIKit
 @testable import Gallery
 
 /// The snapshot matrix, generated from the registry (`docs/gallery.md`, "The matrix"): every
-/// native and kit entry's default variant in the five environments of the lean matrix, and
-/// each of its other variants and states on iPhone in Light with the System theme (on iPad for
-/// an iPad-only variant). References
-/// are `Snapshots/<entry>--<variant>--<state>--<environment>.png`.
+/// native and kit entry's default variant on iPhone in Light with the System theme and in Dark,
+/// and on iPad where its layout branches at the regular width; then each of its other variants
+/// and states once, on iPhone in Light with the System theme (on iPad for an iPad-only variant).
+/// References are `Snapshots/<entry>--<variant>--<state>--<environment>.png`.
 @Suite("Gallery snapshots", .serialized) @MainActor struct GallerySnapshotTests {
     @Test(arguments: SnapshotCase.all)
     func entry(_ snapshot: SnapshotCase) async throws {
@@ -56,7 +56,20 @@ import UIKit
     }
 }
 
-/// One of the matrix's five environments.
+/// Every reference is a picture the matrix draws: a reference left behind by a removed entry,
+/// variant or state, or by a trim of the matrix, fails here instead of sitting in the repo. A
+/// suite of its own, so the `Unit` plan, which skips the matrix, still runs it.
+@Suite("Gallery snapshot references") @MainActor struct GallerySnapshotReferenceTests {
+    @Test func everyReferenceIsDrawn() throws {
+        let drawn = Set(SnapshotCase.matrix().map { "\($0.name).png" })
+        let references = try FileManager.default.contentsOfDirectory(atPath: Snapshot.directory(for: #filePath).path)
+            .filter { $0.hasSuffix(".png") }
+        let orphans = references.filter { !drawn.contains($0) }.sorted()
+        #expect(orphans.isEmpty, "references no case draws: \(orphans.joined(separator: ", "))")
+    }
+}
+
+/// One of the matrix's environments.
 struct SnapshotEnvironment: Sendable {
     let name: String
     var ipad = false
@@ -68,10 +81,11 @@ struct SnapshotEnvironment: Sendable {
     static let iPhoneLightSystem = SnapshotEnvironment(name: "iphone-light-system", thingforge: false)
     static let iPhoneDark = SnapshotEnvironment(name: "iphone-dark", dark: true)
     static let iPadLight = SnapshotEnvironment(name: "ipad-light", ipad: true)
-    static let iPhoneAX3 = SnapshotEnvironment(name: "iphone-ax3", textSize: .accessibility3)
-    static let iPhoneDarkContrast = SnapshotEnvironment(name: "iphone-dark-contrast", dark: true, increasedContrast: true)
 
-    static let lean: [SnapshotEnvironment] = [.iPhoneLightSystem, .iPhoneDark, .iPadLight, .iPhoneAX3, .iPhoneDarkContrast]
+    /// The committed matrix's environments, in matrix order.
+    static let committed: [SnapshotEnvironment] = [.iPhoneLightSystem, .iPhoneDark, .iPadLight]
+
+    var platform: Platform { ipad ? .iPad : .iPhone }
 }
 
 /// One picture in the matrix.
@@ -84,20 +98,28 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
     var name: String { "\(entry)--\(variant)--\(state.rawValue)--\(environment.name)" }
     var testDescription: String { name }
 
-    /// Every case, from the registry: the default variant and state in each environment, then
-    /// every other variant and state once. `GALLERY_SNAPSHOTS` (entry ids, comma-separated; set
-    /// it for a run as `TEST_RUNNER_GALLERY_SNAPSHOTS`) keeps only those entries, in matrix order.
+    /// The cases a run draws: the whole matrix, or with `GALLERY_SNAPSHOT_ONLY` (entry ids,
+    /// comma-separated; set it for a run as `TEST_RUNNER_GALLERY_SNAPSHOT_ONLY`) only those
+    /// entries' cases, in matrix order.
     static var all: [SnapshotCase] {
-        let only = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOTS"].map { Set($0.split(separator: ",").map(String.init)) }
-        return Registry.snapshotted.filter { only?.contains($0.id) ?? true }.flatMap { entry -> [SnapshotCase] in
+        let only = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        return matrix().filter { only?.contains($0.entry) ?? true }
+    }
+
+    /// Every case, from the registry: the default variant and state on iPhone in Light with the
+    /// System theme and in Dark, and on iPad when the entry branches at the regular width or isn't
+    /// on iPhone; then every other variant and state once, in the first of those environments
+    /// the variant runs in.
+    static func matrix() -> [SnapshotCase] {
+        Registry.snapshotted.flatMap { entry -> [SnapshotCase] in
             let runs = { (variant: Variant) in
-                SnapshotEnvironment.lean.filter {
-                    let platform: Platform = $0.ipad ? .iPad : .iPhone
-                    return entry.platforms.contains(platform) && variant.platforms.contains(platform)
+                SnapshotEnvironment.committed.filter {
+                    entry.platforms.contains($0.platform) && variant.platforms.contains($0.platform)
                 }
             }
             let platforms = runs(entry.defaultVariant)
-            let main = platforms.map {
+            let onIPhone = platforms.contains { $0.platform == .iPhone }
+            let main = platforms.filter { !$0.ipad || entry.branchesAtRegularWidth || !onIPhone }.map {
                 SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: entry.defaultState, environment: $0)
             }
             let first = platforms.first ?? .iPadLight

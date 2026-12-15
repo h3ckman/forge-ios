@@ -28,7 +28,7 @@ extension PresentationsEntries {
                 .navigationTransition(.zoom(sourceID: "add", in: namespace))
         }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         SheetsStage(context: context)
     }

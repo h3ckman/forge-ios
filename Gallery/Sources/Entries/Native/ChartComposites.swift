@@ -33,7 +33,7 @@ enum ChartCompositeEntries {
             MetricGrid(metrics)
         }
         """,
-        stage: .inline(minHeight: 460), backdrop: .grouped
+        stage: .inline(minHeight: 460), backdrop: .grouped, branchesAtRegularWidth: true
     ) { context in
         ChartCompositeStage(context: context)
     }
