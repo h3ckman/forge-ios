@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
+/// Code in a solid well, scrolling sideways rather than wrapping, with a Copy button.
+public struct CodeBlock: View {
+    private let code: String
+    private let copyTitle: Text
+    private let copiedTitle: Text
+    @State private var copied = 0
+
+    public init(_ code: String, copyTitle: Text, copiedTitle: Text) {
+        self.code = code
+        self.copyTitle = copyTitle
+        self.copiedTitle = copiedTitle
+    }
+
+    public var body: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            ScrollView(.horizontal) {
+                Text(verbatim: code)
+                    .font(.callout.monospaced())
+                    .textSelection(.enabled)
+                    .fixedSize()
+                    .padding(Tokens.Spacing.m)
+            }
+            .scrollIndicators(.hidden)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                #if canImport(UIKit)
+                UIPasteboard.general.string = code
+                #elseif canImport(AppKit)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(code, forType: .string)
+                #endif
+                copied += 1
+            } label: {
+                Label { copied > 0 ? copiedTitle : copyTitle } icon: {
+                    Image(systemName: copied > 0 ? "checkmark" : "doc.on.doc")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .font(.subheadline)
+            }
+            .buttonStyle(.borderless)
+            .padding([.horizontal, .bottom], Tokens.Spacing.m)
+        }
+        .background(Backdrop.groupedBackground, in: .rect(cornerRadius: Tokens.Radius.l))
+        .sensoryFeedback(.success, trigger: copied)
+    }
+}

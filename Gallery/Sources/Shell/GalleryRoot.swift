@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import SwiftUI
+import TipKit
+
+/// The Gallery's shell, the same shape as Thingforge's: Browse, Scenes, Foundations and Rules,
+/// with Search in its own circle; a sidebar on iPad that lists Browse's groups; a bar that
+/// minimizes as you scroll; and the environment bar in the tab bar's bottom accessory.
+struct GalleryRoot: View {
+    enum Destination: Hashable {
+        case browse, scenes, foundations, rules, search
+        case group(EntryGroup)
+    }
+
+    @Environment(GallerySettings.self) private var settings
+    @Environment(GalleryLibrary.self) private var library
+    @State private var selection = Destination.browse
+    @State private var showsEnvironment = false
+    @State private var whatsNew: [GalleryEntry] = []
+    @State private var router = GalleryRouter()
+    private let environmentTip = EnvironmentTip()
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Tab("Browse", systemImage: "square.grid.2x2", value: Destination.browse) {
+                BrowseView()
+            }
+            TabSection("Groups") {
+                ForEach(EntryGroup.allCases) { group in
+                    Tab(value: Destination.group(group)) {
+                        NavigationStack {
+                            GroupPage(group: group)
+                                .galleryDestinations()
+                        }
+                    } label: {
+                        Label { Text(group.name) } icon: { Image(systemName: group.systemImage) }
+                    }
+                    .tabPlacement(.sidebarOnly)
+                }
+            }
+            Tab("Scenes", systemImage: "theatermasks", value: Destination.scenes) {
+                ScenesView()
+            }
+            Tab("Foundations", systemImage: "paintpalette", value: Destination.foundations) {
+                FoundationsView()
+            }
+            Tab("Rules", systemImage: "list.number", value: Destination.rules) {
+                RulesView()
+            }
+            Tab(value: Destination.search, role: .search) {
+                SearchView()
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .minimizesTabBarOnScroll()
+        .statusAccessory {
+            Button {
+                environmentTip.invalidate(reason: .actionPerformed)
+                showsEnvironment = true
+            } label: {
+                AccessoryStatus(systemImage: "slider.horizontal.3", title: Text("Environment"),
+                                detail: Text(verbatim: settings.summary),
+                                inlineDetail: Text(verbatim: settings.textSize?.shortName ?? String(localized: settings.appearance.name)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(GalleryID.environmentBar)
+            .accessibilityLabel(Text("Environment: \(settings.summary)"))
+            .popoverTip(environmentTip, arrowEdge: .bottom)
+        }
+        .sheet(isPresented: $showsEnvironment) {
+            EnvironmentSheet()
+        }
+        .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {
+            WhatsNewInGallery(entries: whatsNew) { entry in
+                whatsNew = []
+                router.open(entry, in: &selection)
+            } done: {
+                whatsNew = []
+            }
+            .interactiveDismissDisabled()
+        }
+        .environment(router)
+        .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
+        .onAppear {
+            whatsNew = WhatsNewInGallery.entries(since: library.lastOpened)
+            library.markOpened()
+        }
+        .onChange(of: whatsNew.isEmpty) { _, closed in
+            if closed { EnvironmentTip.whatsNewClosed = true }
+        }
+    }
+}
+
+/// Opens entries from anywhere: What's New, Search and the rules' entry lists.
+@Observable @MainActor final class GalleryRouter {
+    var browsePath = NavigationPath()
+    var searchPath = NavigationPath()
+    /// Counts requests to show What's New again (Browse's View menu).
+    var whatsNewRequests = 0
+
+    /// Shows `entry`'s page on the Browse tab.
+    func open(_ entry: GalleryEntry, in selection: inout GalleryRoot.Destination) {
+        selection = .browse
+        browsePath.append(EntryRoute(id: entry.id))
+    }
+}
+
+/// A navigation value for an entry's page.
+struct EntryRoute: Hashable {
+    let id: String
+}
+
+/// A navigation value for a group's See All page.
+struct GroupRoute: Hashable {
+    let group: EntryGroup
+}
+
+extension View {
+    /// The pages every Gallery stack can push: entries and groups.
+    func galleryDestinations() -> some View {
+        navigationDestination(for: EntryRoute.self) { route in
+            if let entry = Registry.entry(route.id) { EntryPage(entry: entry) }
+        }
+        .navigationDestination(for: GroupRoute.self) { route in
+            GroupPage(group: route.group)
+        }
+    }
+}
+
+/// The first tip: it points at the environment bar once What's New has closed.
+struct EnvironmentTip: Tip {
+    @Parameter static var whatsNewClosed: Bool = false
+
+    var title: Text { Text("Try the switches") }
+    var message: Text? { Text("Change appearance, theme and text size here.") }
+    var image: Image? { Image(systemName: "slider.horizontal.3") }
+    var rules: [Rule] { #Rule(Self.$whatsNewClosed) { $0 } }
+}

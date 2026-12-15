@@ -8,8 +8,9 @@ import UIKit
 /// (`docs/snapshot-tests.md`). The view is hosted in a window of its own on the app's scene, so
 /// lists, split views, inspectors, toolbars and sheets render; its data is in place before it's
 /// drawn and SwiftUI's animations are off, so the picture is the first frame after appearing
-/// and nothing waits on the clock. References live in `Snapshots/` next to this file; a missing one is recorded
-/// on the first run (commit it), a changed one fails and leaves `<name>.failed.png` beside it.
+/// and nothing waits on the clock. References live in `Snapshots/` beside the test file that asserts them; a
+/// missing one is recorded on the first run (commit it), a changed one fails and leaves `<name>.failed.png`
+/// beside it. The app's tests and the Gallery's share this file (`TestSupport/`).
 @MainActor enum Snapshot {
     /// A window to draw a screen in: its size, size classes, layout class, text size and
     /// appearance. Which ones a screen snapshots is `docs/snapshot-tests.md`, "Which sizes".
@@ -22,6 +23,7 @@ import UIKit
         let layout: WorkspaceLayout
         var accessibilityText = false
         var dark = false
+        var increasedContrast = false
         var testDescription: String { name }
 
         static let compact = Layout(name: "compact", size: CGSize(width: 393, height: 852), regular: false, layout: .compact)
@@ -48,6 +50,7 @@ import UIKit
             .environment(\.workspaceLayout, layout.layout)
             .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
         return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
+                                increasedContrast: layout.increasedContrast,
                                 scrolledToEnd: scrolledToEnd, until: ready, then: step)
     }
 
@@ -59,7 +62,7 @@ import UIKit
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                       scrolledToEnd: Bool = false, timeout: Duration = .seconds(5),
+                       increasedContrast: Bool = false, scrolledToEnd: Bool = false, timeout: Duration = .seconds(5),
                        until ready: @MainActor () -> Bool = { true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -76,6 +79,7 @@ import UIKit
         host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
         host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
+        host.traitOverrides.accessibilityContrast = increasedContrast ? .high : .normal
         window.rootViewController = host
         window.isHidden = false
         defer {
@@ -148,14 +152,18 @@ import UIKit
 
     // MARK: Comparing
 
-    nonisolated static let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Snapshots")
+    /// `Snapshots/` beside the test file `file`.
+    nonisolated static func directory(for file: StaticString) -> URL {
+        URL(fileURLWithPath: "\(file)").deletingLastPathComponent().appendingPathComponent("Snapshots")
+    }
 
-    /// Compares `image` with `Snapshots/<name>.png`; more than `tolerance` of the pixels
-    /// differing noticeably fails.
-    static func assert(_ image: UIImage, named name: String, tolerance: Double = 0.02) throws {
+    /// Compares `image` with `Snapshots/<name>.png` beside the calling test file; more than
+    /// `tolerance` of the pixels differing noticeably fails.
+    static func assert(_ image: UIImage, named name: String, tolerance: Double = 0.02, file: StaticString = #filePath) throws {
         let png = try #require(image.pngData())
-        let reference = directory.appendingPathComponent("\(name).png")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let folder = directory(for: file)
+        let reference = folder.appendingPathComponent("\(name).png")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         guard let recorded = try? Data(contentsOf: reference), let old = UIImage(data: recorded) else {
             try png.write(to: reference)
             print("Recorded snapshot \(reference.path)")
@@ -165,7 +173,7 @@ import UIKit
         if recorded == png { return }
         let difference = Self.difference(old, image)
         if difference > tolerance {
-            let failed = directory.appendingPathComponent("\(name).failed.png")
+            let failed = folder.appendingPathComponent("\(name).failed.png")
             try png.write(to: failed)
             Issue.record("\(name) differs from its reference by \(Int(difference * 100)) % of pixels; see \(failed.lastPathComponent)")
         }

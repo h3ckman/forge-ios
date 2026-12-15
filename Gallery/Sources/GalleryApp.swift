@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import SwiftUI
+import TipKit
+
+/// Thingforge's Gallery: iOS's own controls and our kit, live, with the switches to judge them
+/// (forge D-63, `docs/gallery.md`). It needs no printer, account, network or app data.
+@main struct GalleryApp: App {
+    @State private var settings = GallerySettings()
+    @State private var library = GalleryLibrary()
+
+    /// Under the test runner the app shows nothing of its own, so snapshots draw only what
+    /// their test asks for, with no sheets or tips from a first launch.
+    private let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
+    init() {
+        if !testing { try? Tips.configure([.displayFrequency(.immediate)]) }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            if testing {
+                Color.clear
+            } else {
+                GalleryRoot()
+                    .environment(settings)
+                    .environment(library)
+                    .galleryEnvironment(settings)
+            }
+        }
+    }
+}

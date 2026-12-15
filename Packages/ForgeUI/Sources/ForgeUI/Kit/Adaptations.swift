@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+
+// One wrapper of ours around each SwiftUI API that's new or likely to change (forge D-63,
+// `docs/ui-rules.md` rule 13). Screens call these, so when iOS renames or replaces one, the
+// change is here, with any `#available` branch inside.
+
+public extension View {
+    /// Shrinks the tab bar to its current tab as the page scrolls down (iPhone).
+    @ViewBuilder func minimizesTabBarOnScroll() -> some View {
+        #if os(iOS)
+        tabBarMinimizeBehavior(.onScrollDown)
+        #else
+        self
+        #endif
+    }
+
+    /// Live status in the tab bar's bottom accessory: above the bar, or inline beside it once
+    /// the bar minimizes. Hidden but kept in place while `isEnabled` is false, so pages don't jump.
+    @ViewBuilder func statusAccessory<Content: View>(isEnabled: Bool = true,
+                                                      @ViewBuilder _ content: () -> Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: isEnabled, content: content)
+        } else {
+            tabViewBottomAccessory { if isEnabled { content() } }
+        }
+        #else
+        self
+        #endif
+    }
+
+    /// A bar that sticks to the top (or bottom) of a scrolling page, under the navigation bar,
+    /// with the scroll edge effect behind it.
+    func stickyBar<Content: View>(_ edge: VerticalEdge = .top, @ViewBuilder _ content: () -> Content) -> some View {
+        safeAreaBar(edge: edge, content: content)
+    }
+
+    /// A panel of controls: an inspector on the trailing side in a regular-width window, and a
+    /// sheet at a medium detent in a compact one, which leaves the page behind it touchable.
+    func adaptivePanel<Content: View>(isPresented: Binding<Bool>, @ViewBuilder _ content: @escaping () -> Content) -> some View {
+        inspector(isPresented: isPresented) {
+            content()
+                .inspectorColumnWidth(min: Tokens.Size.inspectorWidth * 0.85, ideal: Tokens.Size.inspectorWidth,
+                                      max: Tokens.Size.inspectorWidth * 1.4)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+    }
+
+    /// Marks a view as the source a zoom transition grows from.
+    func zoomSource(id: some Hashable, in namespace: Namespace.ID) -> some View {
+        matchedTransitionSource(id: id, in: namespace)
+    }
+
+    /// Opens a pushed page or a sheet by zooming out of its source; a cross-fade where zooms
+    /// aren't available.
+    @ViewBuilder func zoomTransition(from id: some Hashable, in namespace: Namespace.ID) -> some View {
+        #if os(iOS)
+        navigationTransition(.zoom(sourceID: id, in: namespace))
+        #else
+        self
+        #endif
+    }
+
+    /// A picker drawn as tabs (iOS 27), or segmented before it.
+    @ViewBuilder func tabsPickerStyle() -> some View {
+        if #available(iOS 27, macOS 27, *) {
+            pickerStyle(.tabs)
+        } else {
+            pickerStyle(.segmented)
+        }
+    }
+}
