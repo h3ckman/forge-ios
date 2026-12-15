@@ -42,8 +42,9 @@ public struct SymbolMeaning: Sendable, Equatable {
     public enum Behavior: Sendable, Equatable {
         /// Holds still.
         case still
-        /// Its layers light one after another, rising, for as long as it lasts (heating).
-        case variableColorRising
+        /// Glows, pulsing in opacity, for as long as it lasts (heating). Apple's `flame` has no
+        /// variable-color layers to light in turn, so it pulses as a whole.
+        case pulsing
         /// Breathes, for as long as it lasts (printing).
         case breathing
         /// Replaces the symbol before it (paused).
@@ -81,9 +82,13 @@ public struct SymbolMeaning: Sendable, Equatable {
     public var title: String
     /// Its value in words, for VoiceOver ("72% of target").
     public var value: String?
+    /// Draws a `.value` along the symbol's draw paths (`.symbolVariableValueMode(.draw)`) instead
+    /// of lighting its layers: for symbols that carry draw data, like `thermometer.medium`.
+    public var drawsValue: Bool
 
     public init(glyph: Glyph, behavior: Behavior, coloring: Coloring, feedback: SensoryFeedback? = nil,
-                moment: String? = nil, title: String, value: String? = nil) {
+                moment: String? = nil, title: String, value: String? = nil, drawsValue: Bool = false) {
+        self.drawsValue = drawsValue
         self.glyph = glyph
         self.behavior = behavior
         self.coloring = coloring
@@ -95,18 +100,19 @@ public struct SymbolMeaning: Sendable, Equatable {
 
     public static func == (a: SymbolMeaning, b: SymbolMeaning) -> Bool {
         a.glyph == b.glyph && a.behavior == b.behavior && a.coloring == b.coloring && a.moment == b.moment
-            && a.title == b.title && a.value == b.value
+            && a.title == b.title && a.value == b.value && a.drawsValue == b.drawsValue
     }
 }
 
 // MARK: - The language
 
 public extension SymbolMeaning {
-    /// A printer's state: idle still, heating `flame` rising, printing `printer` breathing,
-    /// paused replaced by `pause`, done `checkmark` drawn on, an error
+    /// A printer's state: idle still, heating `flame` glowing (pulse), printing `printer`
+    /// breathing, paused replaced by `pause`, done `checkmark.circle` drawn on, an error
     /// `exclamationmark.triangle` wiggling once. Each in its printer color token, and each
     /// with its own symbol, so color is never the only cue (rule 42): printing is the filled
-    /// printer, idle the outline.
+    /// printer, idle the outline. Each symbol is one that can play its effect: done is the
+    /// circled check because the plain one has no draw paths.
     static func printerState(_ state: PrinterStateBadge.State) -> SymbolMeaning {
         let glyph: String
         let behavior: Behavior
@@ -114,29 +120,31 @@ public extension SymbolMeaning {
         switch state {
         case .offline: (glyph, behavior, feedback) = ("wifi.slash", .still, nil)
         case .idle: (glyph, behavior, feedback) = ("printer", .still, nil)
-        case .heating: (glyph, behavior, feedback) = ("flame", .variableColorRising, .impact(flexibility: .soft, intensity: 0.6))
+        case .heating: (glyph, behavior, feedback) = ("flame", .pulsing, .impact(flexibility: .soft, intensity: 0.6))
         case .printing: (glyph, behavior, feedback) = ("printer.fill", .breathing, .impact(flexibility: .soft, intensity: 0.6))
         case .paused: (glyph, behavior, feedback) = ("pause", .replacing, .impact(weight: .medium))
-        case .done: (glyph, behavior, feedback) = ("checkmark", .drawnOn, .success)
+        case .done: (glyph, behavior, feedback) = ("checkmark.circle", .drawnOn, .success)
         case .error: (glyph, behavior, feedback) = ("exclamationmark.triangle", .wigglesOnce, .error)
         }
         return SymbolMeaning(glyph: .system(glyph), behavior: behavior, coloring: .hierarchical(Color(state.color)),
                              feedback: feedback, moment: state.rawValue, title: state.title)
     }
 
-    /// A temperature: `thermometer.variable` at current ÷ target, in the heat scale's color.
-    /// A level-change haptic when it reaches its target.
+    /// A temperature: `thermometer.medium`, its mercury drawn to current ÷ target, in the heat
+    /// scale's color (`thermometer.variable` ignores its value; the medium one carries draw
+    /// paths). A level-change haptic when it reaches its target.
     static func temperature(current: Double, target: Double) -> SymbolMeaning {
         let fraction = target > 0 ? min(max(current / target, 0), 1) : 0
         let reached = target > 0 && fraction >= 0.98
         return SymbolMeaning(
-            glyph: .system("thermometer.variable"), behavior: .value(fraction), coloring: .hierarchical(HeatScale.color(at: fraction)),
+            glyph: .system("thermometer.medium"), behavior: .value(fraction), coloring: .hierarchical(HeatScale.color(at: fraction)),
             feedback: .levelChange, moment: reached ? "reached" : nil,
             title: String(localized: "Temperature", bundle: .module, comment: "Symbol language: a temperature"),
             value: target > 0
                 ? String(localized: "\(fraction.formatted(.percent.precision(.fractionLength(0)))) of target", bundle: .module,
                          comment: "Symbol language: a temperature as a share of its target, VoiceOver")
-                : String(localized: "Off", bundle: .module, comment: "Symbol language: a heater with no target, VoiceOver"))
+                : String(localized: "Off", bundle: .module, comment: "Symbol language: a heater with no target, VoiceOver"),
+            drawsValue: true)
     }
 
     /// The fan: `fan`, turning faster with its speed (0…1), still when it's off.
@@ -210,7 +218,7 @@ public extension SymbolMeaning.Behavior {
     var motionDescription: String {
         switch self {
         case .still: String(localized: "Still", bundle: .module, comment: "Symbol behavior")
-        case .variableColorRising: String(localized: "Variable color, rising", bundle: .module, comment: "Symbol behavior")
+        case .pulsing: String(localized: "Glows (pulse)", bundle: .module, comment: "Symbol behavior")
         case .breathing: String(localized: "Breathes", bundle: .module, comment: "Symbol behavior")
         case .replacing: String(localized: "Replaces the symbol before it", bundle: .module, comment: "Symbol behavior")
         case .drawnOn: String(localized: "Draws on", bundle: .module, comment: "Symbol behavior")
@@ -224,7 +232,7 @@ public extension SymbolMeaning.Behavior {
     /// Its Reduce Motion version, in words (rule 39).
     var reducedDescription: String {
         switch self {
-        case .still, .rotating, .breathing, .variableColorRising, .bounces, .wigglesOnce:
+        case .still, .rotating, .breathing, .pulsing, .bounces, .wigglesOnce:
             String(localized: "Holds still", bundle: .module, comment: "Symbol behavior with Reduce Motion")
         case .replacing, .drawnOn:
             String(localized: "Fades in", bundle: .module, comment: "Symbol behavior with Reduce Motion")
