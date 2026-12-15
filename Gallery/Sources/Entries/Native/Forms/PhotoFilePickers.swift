@@ -12,8 +12,10 @@ extension FormsAndInputEntries {
         variants: [
             Variant("files", "Files"),
             Variant("photos-sheet", "Photos, as a sheet"),
-            Variant("photos-inline", "Photos, inline"),
-            Variant("photos-compact", "Photos, compact row"),
+            // iOS's Photos process draws the inline and compact pickers into the page on its own
+            // schedule ("Loading…", then the library and its privacy banner), so no two pictures match.
+            Variant("photos-inline", "Photos, inline", snapshotted: false),
+            Variant("photos-compact", "Photos, compact row", snapshotted: false),
         ],
         states: [.full, .empty, .disabled],
         controls: [.textLength, .toggle("multiple", "Several at once", true)],
@@ -94,6 +96,7 @@ private struct FilesVariant: View {
     @State private var importing = false
     @State private var failed = false
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGallerySnapshot) private var isSnapshot
 
     init(context: EntryContext) {
         self.context = context
@@ -155,7 +158,9 @@ private struct FilesVariant: View {
                 failed = true
             }
         }
-        .onAppear { if presentsOnAppear && context.state != .disabled { importing = true } }
+        // Snapshots draw the page: iOS's Files process fills the importer in on its own schedule,
+        // so no two pictures of it match.
+        .onAppear { if presentsOnAppear && !isSnapshot && context.state != .disabled { importing = true } }
     }
 }
 
