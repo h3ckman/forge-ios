@@ -83,7 +83,7 @@ struct GalleryRoot: View {
             .popoverTip(environmentTip, arrowEdge: .bottom)
         }
         .sheet(isPresented: $showsEnvironment) {
-            EnvironmentSheet()
+            EnvironmentSheet(showsStageWidth: sizeClass == .regular)
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()

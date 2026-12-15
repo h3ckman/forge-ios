@@ -242,7 +242,7 @@ private struct ColourGroup: Identifiable, Sendable {
             ColourRole(id: "printer-offline", name: "Offline", code: "Tokens.Color.Printer.offline", note: "No connection.",
                        colour: .token(Tokens.Color.Printer.offline), kind: .text, partner: tokenSurface),
         ]),
-        ColourGroup(id: "brand", name: "Brand", note: "From the app icon's cooling gradient: ember, bronze, grey, steel (Tokens.Brand).", roles: [
+        ColourGroup(id: "brand", name: "Brand", note: "From the app icon's cooling gradient: ember, bronze, gray, steel (Tokens.Brand).", roles: [
             ColourRole(id: "brand-secondary", name: "Bronze", code: "Tokens.Brand.secondary", note: "Warm accents, symbols, chart series; bold or large text only.",
                        colour: .token(Tokens.Brand.secondary), kind: .graphic, partner: tokenSurface),
             ColourRole(id: "brand-tertiary", name: "Steel", code: "Tokens.Brand.tertiary", note: "Cool accents, at-rest states, text.",

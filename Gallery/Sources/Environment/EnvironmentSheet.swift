@@ -12,8 +12,10 @@ struct EnvironmentSheet: View {
 
     @Environment(GallerySettings.self) private var settings
     @Environment(PageControls.self) private var pageControls: PageControls?
+    /// Whether the window is wide enough for the stage Width switch. The bar passes it: inside
+    /// the sheet the size class is always compact, since an iPad shows it as a form sheet.
+    var showsStageWidth = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         @Bindable var settings = settings
@@ -84,7 +86,7 @@ struct EnvironmentSheet: View {
                 }
 
                 Section {
-                    if sizeClass == .regular {
+                    if showsStageWidth {
                         Picker(selection: $settings.stageWidth) {
                             ForEach(GallerySettings.StageWidth.allCases) { Text($0.name).tag($0) }
                         } label: {
@@ -93,7 +95,7 @@ struct EnvironmentSheet: View {
                         .accessibilityIdentifier("environment.width")
                     }
                 } footer: {
-                    if sizeClass == .regular { Text("Width narrows the stage to test layouts.") }
+                    if showsStageWidth { Text("Width narrows the stage to test layouts.") }
                 }
 
                 Section {
