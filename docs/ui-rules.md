@@ -139,11 +139,11 @@ While a collection, list, table or chart loads its items, each keeps its place a
 ## Color and glass
 
 ### 30. One accent
-The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions. `.forgeTheme(_:complexion:)` keeps switches green under any tint; never tint a toggle yourself.
+The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions. The tint is the app's AccentColor from its asset catalog, which leaves switches green; kit code never sets a tint.
 **Check:** The contrast check (0c); review.
 
 ### 31. Roles, not values
-Colors come from roles or the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds). The System theme points every role at iOS's own color. A theme sets only its hooks: the tint, the accent as text, and what sits on the tint, plus job and printer states, chart series and the heat scale. Read them from `\.forgeTheme` (`theme.job.done`, `theme.dataSeries`), never from tokens directly in a screen, so the theme and complexion switches reach them.
+Colors come from the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds), the app's AccentColor from its asset catalog (forge's `color.accent`), and product colors straight from ForgeTokens (printer and job states, chart series, `HeatScale`). There's no theme object: iOS does the theming. The Gallery's System and complexion comparisons stay in the Gallery.
 **Check:** The no-literals lint (0c).
 
 ### 32. Product colors stay apart

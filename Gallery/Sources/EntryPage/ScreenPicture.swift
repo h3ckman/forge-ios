@@ -26,8 +26,8 @@ struct ScreenPicture: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutDirection) private var direction
     @Environment(\.forgeMotion) private var motion
-    /// The theme and complexion the picture is drawn in: Tune's, or a Compare side's.
-    @Environment(\.forgeTheme) private var theme
+    /// The look the picture is drawn in: Tune's, or a Compare side's.
+    @Environment(\.galleryLook) private var look
     @Environment(TypeLab.self) private var typeLab: TypeLab?
     @State private var drawn: (key: String, image: UIImage)?
 
@@ -65,7 +65,7 @@ struct ScreenPicture: View {
                     .environment(\.layoutDirection, direction)
                     .environment(\.forgeMotion, motion)
                     .environment(\.isGalleryThumbnail, !presents)
-                    .forgeTheme(theme.kind, complexion: theme.complexion)
+                    .galleryLook(look)
                     .typeLabIfPresent(typeLab))
             }
             if let picture { drawn = (key, picture) }
@@ -78,7 +78,7 @@ struct ScreenPicture: View {
     private var key: String {
         [entry.id, context.variant, context.state.rawValue, "\(context.values)", context.sample.rawValue, "\(presents)",
          "\(colorScheme ?? currentScheme)", "\(contrast)", "\(String(describing: weight))", "\(typeSize)", "\(motion.reduced)",
-         "\(direction)", "\(theme.kind.rawValue).\(theme.complexion.id)", conditionsKey, typeLab?.signature ?? "no-type-lab",
+         "\(direction)", look.key, conditionsKey, typeLab?.signature ?? "no-type-lab",
          "\(Int(size.width))x\(Int(size.height))@\(scale)"].joined(separator: "|")
     }
 

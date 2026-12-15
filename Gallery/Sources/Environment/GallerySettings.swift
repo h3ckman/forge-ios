@@ -30,8 +30,6 @@ import SwiftUI
         case system, thingforge
         var id: String { rawValue }
         var name: LocalizedStringResource { self == .system ? "System" : "Thingforge" }
-        /// ForgeUI's theme of this kind.
-        var kind: ForgeTheme.Kind { self == .system ? .system : .thingforge }
     }
 
     enum Contrast: String, CaseIterable, Identifiable {
@@ -82,7 +80,7 @@ import SwiftUI
 
     var appearance: Appearance { didSet { save() } }
     var theme: Theme { didSet { save() } }
-    /// The complexion candidate; its colors apply in the Thingforge theme, its type and density in both.
+    /// The complexion candidate (Gallery-only, `GalleryLook`); its tint applies in the Thingforge theme, its type and density in both.
     var complexion: Complexion { didSet { save() } }
     /// nil follows the device.
     var textSize: DynamicTypeSize? { didSet { save() } }
@@ -112,7 +110,7 @@ import SwiftUI
         let read = { (key: String) in defaults.string(forKey: "environment.\(key)") ?? "" }
         appearance = Appearance(rawValue: read("appearance")) ?? .device
         theme = Theme(rawValue: read("theme")) ?? .thingforge
-        complexion = Complexion.named(read("complexion")) ?? .standard
+        complexion = Complexion.named(read("complexion")) ?? .ember
         textSize = DynamicTypeSize.allCases.first { "\($0)" == read("textSize") }
         contrast = Contrast(rawValue: read("contrast")) ?? .device
         direction = Direction(rawValue: read("direction")) ?? .device
@@ -130,7 +128,7 @@ import SwiftUI
 
     /// Everything as the device has it.
     var isDevice: Bool {
-        appearance == .device && theme == .thingforge && complexion == .standard && textSize == nil && contrast == .device && direction == .device
+        appearance == .device && theme == .thingforge && complexion == .ember && textSize == nil && contrast == .device && direction == .device
             && language == .english && stageWidth == .full && motionSpeed == 1 && !motionReduced
             && lengthUnit == .millimeters && temperatureUnit == .celsius && region == .device && sampleDensity == .typical
             && !offline && colorVision == .none
@@ -139,7 +137,7 @@ import SwiftUI
     func resetToDevice() {
         appearance = .device
         theme = .thingforge
-        complexion = .standard
+        complexion = .ember
         textSize = nil
         contrast = .device
         direction = .device
@@ -155,11 +153,11 @@ import SwiftUI
         colorVision = .none
     }
 
-    /// The theme and complexion everything is drawn in.
-    var forgeTheme: ForgeTheme { .of(theme.kind, complexion) }
+    /// The look everything is drawn in.
+    var look: GalleryLook { GalleryLook(theme: theme, complexion: complexion) }
 
-    /// The tint the theme sets: nil (iOS's own) for System, the complexion's otherwise.
-    var tint: Color? { forgeTheme.accent }
+    /// The tint set over the app's AccentColor: nil when the look is the app's own.
+    var tint: Color? { look.tint }
 
     /// The sample data's conditions, for `\.sampleConditions` and `EntryContext`.
     var sampleConditions: SampleConditions {

@@ -47,7 +47,7 @@ struct EnvironmentSheet: View {
                     }
                     .accessibilityIdentifier("environment.theme")
                 } footer: {
-                    Text("System is iOS's own colors, with nothing set. Thingforge sets the tint and the state, data and heat colors from forge's tokens and the complexion. Switches stay green in both.")
+                    Text("Thingforge is the app as it ships: ember as the asset catalog's accent color and iOS's own colors for the rest. System shows each control in iOS's own blue. Switches stay green in both.")
                 }
 
                 Section {
@@ -55,7 +55,7 @@ struct EnvironmentSheet: View {
                 } header: {
                     Text("Complexion")
                 } footer: {
-                    Text("A candidate look: its tint (in the Thingforge theme), its type and its density. One is picked at checkpoint 0b.")
+                    Text("Candidate looks, in the Gallery only: a tint (in the Thingforge theme), type and density. Ember is the app as it is. One is picked at checkpoint 0b, and its values become forge tokens.")
                 }
 
                 Section {
@@ -248,8 +248,9 @@ struct ComplexionCard: View {
     var selected = false
 
     var body: some View {
-        let theme = ForgeTheme.thingforge(complexion)
-        VStack(alignment: .leading, spacing: complexion.density.space(Tokens.Spacing.s)) {
+        let accent = complexion.accent ?? .accentColor
+        let gap = complexion.density.gap
+        VStack(alignment: .leading, spacing: gap) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Aa").textRole(.title).font(.title2)
                 Spacer(minLength: 0)
@@ -257,32 +258,32 @@ struct ComplexionCard: View {
                     .foregroundStyle(.secondary)
             }
             Text(complexion.name).textRole(.header).font(.headline)
-            VStack(alignment: .leading, spacing: complexion.density.space(Tokens.Spacing.xs)) {
+            VStack(alignment: .leading, spacing: gap / 2) {
                 ForEach(0..<3, id: \.self) { row in
-                    Capsule().fill(row == 0 ? AnyShapeStyle(theme.accent ?? .accentColor) : AnyShapeStyle(.quaternary))
+                    Capsule().fill(row == 0 ? AnyShapeStyle(accent) : AnyShapeStyle(.quaternary))
                         .frame(width: row == 0 ? 44 : (row == 1 ? 64 : 52), height: 5)
                 }
             }
         }
         .lineLimit(1)
-        .padding(complexion.density.space(Tokens.Spacing.m))
+        .padding(gap + Tokens.Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Backdrop.groupedBackground, in: .rect(cornerRadius: Tokens.Radius.l))
         .overlay {
             RoundedRectangle(cornerRadius: Tokens.Radius.l)
-                .strokeBorder(selected ? AnyShapeStyle(theme.accent ?? .accentColor) : AnyShapeStyle(.separator),
+                .strokeBorder(selected ? AnyShapeStyle(accent) : AnyShapeStyle(.separator),
                               lineWidth: selected ? 2 : 1)
         }
         .overlay(alignment: .topTrailing) {
             if selected {
                 Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, theme.accent ?? .accentColor)
+                    .foregroundStyle(.white, accent)
                     .padding(Tokens.Spacing.xs)
                     .accessibilityHidden(true)
             }
         }
         .textOverrides(complexion.type)
-        .tint(theme.accent)
+        .tint(accent)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(complexion.name))
     }

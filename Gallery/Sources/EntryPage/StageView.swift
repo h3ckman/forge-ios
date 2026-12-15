@@ -20,7 +20,7 @@ struct StageView: View {
     /// Opens the entry live, at full height: whole-screen entries run there.
     let openFullScreen: () -> Void
     @Environment(GallerySettings.self) private var settings: GallerySettings?
-    private var complexion: Complexion { settings?.complexion ?? .standard }
+    private var complexion: Complexion { settings?.complexion ?? .ember }
     @Environment(TryItPreference.self) private var tryIt: TryItPreference?
 
     @Environment(\.stageWidth) private var stageWidth
@@ -32,9 +32,9 @@ struct StageView: View {
             case .off:
                 stage(isZoomSource: true)
             case .theme:
-                split(stage(isZoomSource: true).forgeTheme(.system, complexion: complexion), Text("System"),
+                split(stage(isZoomSource: true).galleryLook(GalleryLook(theme: .system, complexion: complexion)), Text("System"),
                       stage(presents: false)
-                          .forgeTheme(.thingforge, complexion: complexion), Text("Thingforge"))
+                          .galleryLook(GalleryLook(theme: .thingforge, complexion: complexion)), Text("Thingforge"))
             case .appearance:
                 split(stage(scheme: .light, isZoomSource: true).environment(\.colorScheme, .light), Text("Light"),
                       stage(scheme: .dark, presents: false).environment(\.colorScheme, .dark), Text("Dark"))
@@ -187,6 +187,8 @@ extension BackdropKind {
         case .photo: "Photo"
         case .darkPhoto: "Dark Photo"
         case .busyTexture: "Busy Texture"
+        case .cameraFeed: "Camera Feed"
+        case .plate: "3D Plate"
         }
     }
 
@@ -197,6 +199,8 @@ extension BackdropKind {
         case .photo: "photo"
         case .darkPhoto: "moon.stars"
         case .busyTexture: "square.stack.3d.down.forward"
+        case .cameraFeed: "web.camera"
+        case .plate: "cube.transparent"
         }
     }
 }

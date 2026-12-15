@@ -22,7 +22,7 @@ import UIKit
             .environment(\.isGallerySnapshot, true)
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
-            .forgeTheme(environment.thingforge ? .thingforge : .system)
+            .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system, complexion: .ember))
         // An inline entry is drawn the way its stage shows it, with no window around it: the
         // window's safe areas don't apply.
         let view = ZStack {

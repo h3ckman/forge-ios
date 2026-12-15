@@ -45,8 +45,8 @@ Every switch applies live to every page, entry and sheet, remembers its value (`
 | Switch | Values | What it changes |
 |---|---|---|
 | Appearance | Light · Dark · Device | The color scheme. |
-| Theme | System · Thingforge | Every color role ([below](#themes-and-complexions)): System is iOS's own colors with nothing set; Thingforge sets the tint and the state, data and heat colors from forge's tokens. |
-| Complexion | Ember · Steel · Bronze | A candidate look, as picture cards drawn in themselves: the tint (Thingforge theme only), type and density. Alex picks one at checkpoint 0b. |
+| Theme | System · Thingforge | Thingforge is the app as it ships (the asset catalog's ember accent); System tints everything in iOS's blue ([below](#themes-and-complexions)). |
+| Complexion | Ember · Steel · Bronze | Gallery-only candidate looks, as picture cards drawn in themselves: a tint (Thingforge theme only), type and density. Alex picks one at checkpoint 0b. |
 | Text size | Device, or any of the twelve | Dynamic Type, in SwiftUI and UIKit. |
 | Contrast | Device · Standard · Increased | Increased Contrast. |
 | Direction | Device · Left to right · Right to left | The layout direction; Arabic sample text flips it on its own. |
@@ -65,13 +65,16 @@ Reduce Transparency and Bold Text come only from the device's Settings, and the 
 Color vision goes through SwiftUI's color matrix filter (`_colorMatrix`, the filter behind `grayscale(_:)` and `hueRotation(_:)`), not a Metal `colorEffect`: a shader over the window draws every UIKit-backed view (lists, bars, text fields) as a yellow placeholder, and a `.metal` file would make Xcode's separately downloaded Metal Toolchain a build requirement. The matrix filter is a Core Animation filter, so it reaches those views; it works on encoded sRGB, which approximates the linear-RGB model closely enough to judge pairings. Sheets presented by entries and the keyboard aren't filtered, being windows and presentations of their own; Tune filters itself.
 
 ### Themes and complexions
-One value, ForgeUI's `ForgeTheme` (`Packages/ForgeUI/Sources/ForgeUI/Kit/Theme.swift`), carries every color role, set once at the root with `.forgeTheme(_:complexion:)` and read from `\.forgeTheme`. Each role has a contract class, as in forge's role tokens: a **brand hook** a theme sets (the tint and its text color, job and printer states, chart series, the heat scale), an **app surface** a theme may change (none does yet), or **platform locked**, following iOS and never themed (text, backgrounds, separators, destructive red, the switch's green).
-- **System** points every role at iOS's own color and sets no tint, so it follows iOS's restyles.
-- **Thingforge** takes forge's tokens (`color.printer`, `color.job`, `color.data`, `brand.temperature`) and the complexion's tint.
-- **Complexions** (`Complexion.ember`, `.steel`, `.bronze`, from forge's `design/tokens/complexion.tokens.json`) each set a tint and its text color, type overrides per text role (the Type lab's values, so `textRole(_:)` text follows them, with the lab's own overrides on top), and a density (`\.forgeDensity`: compact, regular or roomy) that scales the spacing inside our patterns and picks iOS's list section spacing, never Apple's insets. Under System a complexion still sets type and density, but no color.
-- **Switches stay green** in every theme (rule 30): `.forgeTheme` sets `SystemSwitchToggleStyle`, which draws each toggle as iOS would where it is, with the switch in iOS's green and the label in the tint, so toggles in menus stay menu items. Tinting the window instead doesn't reach SwiftUI's controls, and a plain `.tint` turns switches orange.
-- **Tips** draw their image in the tint (`tipImageStyle`); TipKit's popover tips otherwise take iOS's blue. The Gallery also sets the windows' `tintColor` for what UIKit presents.
-- Pictures on cards, Compare's two sides, the contact sheets and the snapshot tests all draw in a `ForgeTheme`, so they match what the switches show. Settings › Developer › Contact Sheets can export a sheet per complexion, with every kit pattern and component in it.
+Thingforge's theming is iOS's own (Alex, 2026-12-15: "go native"), and ForgeUI carries no theme object:
+- **The accent** is the app's AccentColor in its asset catalog, forge's `color.accent` (ember). `forge-tokens` writes the color set for the app and the Gallery (`App/Sources/Assets.xcassets`, `Gallery/Sources/Assets.xcassets`) with the Swift tokens, and its `--check` compares them. iOS gives it to every control as the tint, and leaves switches green and tips' images in the accent by itself (checked in the Simulator), so nothing in the kit sets a tint.
+- **iOS's own colors** for text, backgrounds and separators.
+- **Product colors** straight from ForgeTokens: printer and job states (`Tokens.Color.Printer`, `Tokens.Color.Job`, and `PrinterStateBadge.State.color`), chart series (`Tokens.Color.Data.all`) and the heat scale (ForgeUI's `HeatScale`). A printer's personal color is a value saved with the printer.
+- **Type** is iOS's text styles. Kit text names its role with `textRole(_:)`, so the Type lab (and a complexion preview) can try changes; with no override it's the text style as designed.
+
+The Gallery keeps its comparisons, in the Gallery target only (`Gallery/Sources/Environment/GalleryLook.swift`):
+- **Theme:** Thingforge is the app as it ships; System sets iOS's blue as the tint, to see each control as iOS draws it. A tint override also turns switches, which is accepted there.
+- **Complexion candidates** (`Complexion.ember`, `.steel`, `.bronze`): a tint, type overrides per text role and a density, which reaches iOS's own list section and row spacing and control sizes. Ember is the app as it is. Alex picks one at checkpoint 0b; the winner's values become plain tokens in forge, and the candidates are deleted.
+- Pictures on cards, Compare's two sides, the contact sheets and the snapshot tests draw in a `GalleryLook`, so they match what the switches show. Settings › Developer › Contact Sheets can export a sheet per complexion, with every kit pattern and component in it.
 
 ### How entries read them
 Entries take everything from their `EntryContext`, so the snapshot tests, which build contexts with the defaults, never depend on the sheet:

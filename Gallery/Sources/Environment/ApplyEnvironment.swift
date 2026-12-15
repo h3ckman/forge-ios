@@ -16,7 +16,7 @@ private struct ApplyEnvironment: ViewModifier {
     func body(content: Content) -> some View {
         content
             .preferredColorScheme(settings.appearance.colorScheme)
-            .forgeTheme(settings.theme.kind, complexion: settings.complexion)
+            .galleryLook(settings.look)
             .environment(\.tintColor, settings.tint ?? .accentColor)
             .motionPolicy(speed: settings.motionSpeed, reduced: settings.motionReduced)
             .environment(\.sampleLanguage, settings.language)

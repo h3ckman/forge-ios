@@ -106,10 +106,10 @@ struct ContactSheetSection: View {
 
         var written: [URL] = []
         for complexion in Complexion.all {
-            let theme = ForgeTheme.thingforge(complexion)
+            let look = GalleryLook(theme: .thingforge, complexion: complexion)
             var tiles: [ContactTile] = []
             for entry in entries {
-                if let image = await picture(of: entry, in: theme) {
+                if let image = await picture(of: entry, in: look) {
                     tiles.append(ContactTile(id: entry.id, name: String(localized: entry.name), image: image))
                 }
                 progress?.done += 1
@@ -132,13 +132,13 @@ struct ContactSheetSection: View {
 
     /// The entry's card picture, with the same key as its card's, so cards already drawn come
     /// straight from the renderer's cache.
-    private func picture(of entry: GalleryEntry, in theme: ForgeTheme? = nil) async -> UIImage? {
-        let theme = theme ?? settings.forgeTheme
+    private func picture(of entry: GalleryEntry, in look: GalleryLook? = nil) async -> UIImage? {
+        let look = look ?? settings.look
         let context = entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample)
         let size = entry.stage.isScreen ? CGSize(width: 393, height: 852) : CGSize(width: 390, height: 292)
         let key = [entry.id, context.variant, context.state.rawValue, "\(context.values)", context.sample.rawValue, "false",
                    "\(colorScheme)", "\(typeSize)", "\(motion.reduced)", "\(direction)",
-                   "\(theme.kind.rawValue).\(theme.complexion.id)",
+                   look.key,
                    "\(Int(size.width))x\(Int(size.height))@2"].joined(separator: "|")
         return await ScreenRenderer.shared.image(key: key, size: size, scale: 2, dark: colorScheme == .dark, presents: false) {
             AnyView(ZStack {
@@ -150,7 +150,7 @@ struct ContactSheetSection: View {
                 .environment(\.layoutDirection, direction)
                 .environment(\.forgeMotion, motion)
                 .environment(\.isGalleryThumbnail, true)
-                .forgeTheme(theme.kind, complexion: theme.complexion))
+                .galleryLook(look))
         }
     }
 }
