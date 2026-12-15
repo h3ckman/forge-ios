@@ -25,6 +25,26 @@ The specs (purpose, parts, behavior, states, accessibility) live in forge `desig
 - **Not for:** one thing loading on its own (a spinner in place), or progress with a value to show (`ProgressView(value:)`).
 - **Used in:** the Gallery's cards, rows and Search results while their pictures draw, and a whole-screen entry's stage.
 
+## Styles: extending iOS's own controls (rule 49)
+When a control needs another look or behavior, write a style for iOS's own control rather than a new control. The control keeps its role, states, keyboard, pointer and accessibility; only its look changes. `CompactTipViewStyle` (TipKit's tip, restyled) is the model.
+- **Name** a style `<What><Kind>Style` and give it a short form in an `extension <Kind>Style where Self == …`, the way Apple does: `ShutterButtonStyle` is `.buttonStyle(.shutter)`.
+- **Public or private:** a style screens use is `public`, in `Packages/ForgeUI/Sources/ForgeUI/Kit/Styles/` (one file per kind) or in its pattern family's folder when only that family uses it, and has a Gallery entry. A style that's only how one component draws itself is `private` to that component.
+- **One style per look:** variation goes in parameters, such as a fill or `ControlSize`, never in another type.
+- **Shared values** the styles repeat (the tint wash, the scrim, ring and selection widths) are in `StyleMetrics`; spacing stays `Tokens.Spacing`.
+- **Toggles:** a `ToggleStyle` drawn from a `Button` calls `toggleTraits(isOn:)`, so VoiceOver hears a toggle and its state the same way in every style.
+
+| Style | Short form | For |
+|---|---|---|
+| `CapsuleLabelStyle` | `.labelStyle(.capsule(_:size:tint:))`, `.overlayCapsule`, `.coaching(_:)`, `.captureBadge(_:)` | Badges, chips, marks, readings and instructions: quiet, tinted, glass, dark glass or scrim, sized by `ControlSize` |
+| `RingProgressViewStyle`, `RingGaugeStyle` | `.progressViewStyle(.ring)`, `.gaugeStyle(.ring)` | A value as a ring around its label: progress, a countdown, the shutter's series |
+| `SurfaceGroupBoxStyle` | `.groupBoxStyle(.surface)`, `.inSurface(padding:)` | A solid card on a grouped page |
+| `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
+| `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
+| `LinkRowButtonStyle` | `.buttonStyle(.linkRow)` | A row in a card that behaves like a list row |
+| `GlassControlGroupStyle` | `.controlGroupStyle(.glass)` | Related actions in one glass capsule over a canvas |
+| `ShutterButtonStyle`, `HoldShutterButtonStyle`, `CaptureDisclosureGroupStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.capture`, `.level(…)`, `.coverage(…)` | Capture (in `Patterns/Capture/`) |
+| `HUDToggleStyle` | `.toggleStyle(.hud)` | A toggle in a capture or media HUD |
+
 ## Spacing
 iOS decides most spacing; we decide only what it has no default for ([forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)).
 - **Lists and forms:** their own insets, section gaps, row heights and rounded sections. Never pad a `List` or `Form` or set its content margins. Hide its background (`.scrollContentBackground(.hidden)`) only where it sits on a backdrop of ours, like the Gallery's `.fill` stage, so its sections show on that backdrop.

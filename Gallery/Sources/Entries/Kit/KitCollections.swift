@@ -289,8 +289,7 @@ private struct PreviewCardStage: View {
                        CardMark(id: "b", title: Text("Needs review"), systemImage: "eye.trianglebadge.exclamationmark", tone: .caution),
                        CardMark(id: "c", title: Text("Snapshots"), systemImage: "camera.on.rectangle", tone: .positive)])
         }
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
     }
 }
 

@@ -229,9 +229,10 @@ struct ComplexionPicker: View {
         layout {
             ForEach(Complexion.all) { complexion in
                 Button { selection = complexion } label: {
-                    ComplexionCard(complexion: complexion, selected: complexion == selection)
+                    ComplexionCard(complexion: complexion)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.tile(selected: complexion == selection, cornerRadius: Tokens.Radius.l))
+                .tint(complexion.accent ?? .accentColor)
                 .accessibilityIdentifier("environment.complexion.\(complexion.id)")
                 .accessibilityAddTraits(complexion == selection ? .isSelected : [])
                 .accessibilityHint(Text(complexion.summary))
@@ -242,10 +243,9 @@ struct ComplexionPicker: View {
 }
 
 /// One complexion, previewing itself: a title and a number in its type, its tint, and three
-/// bars spaced at its density.
+/// bars spaced at its density. The picker draws the selection (`TileButtonStyle`).
 struct ComplexionCard: View {
     let complexion: Complexion
-    var selected = false
 
     var body: some View {
         let accent = complexion.accent ?? .accentColor
@@ -270,17 +270,7 @@ struct ComplexionCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Backdrop.groupedBackground, in: .rect(cornerRadius: Tokens.Radius.l))
         .overlay {
-            RoundedRectangle(cornerRadius: Tokens.Radius.l)
-                .strokeBorder(selected ? AnyShapeStyle(accent) : AnyShapeStyle(.separator),
-                              lineWidth: selected ? 2 : 1)
-        }
-        .overlay(alignment: .topTrailing) {
-            if selected {
-                Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, accent)
-                    .padding(Tokens.Spacing.xs)
-                    .accessibilityHidden(true)
-            }
+            RoundedRectangle(cornerRadius: Tokens.Radius.l).strokeBorder(.separator, lineWidth: StyleMetrics.contrastOutline)
         }
         .textOverrides(complexion.type)
         .tint(accent)

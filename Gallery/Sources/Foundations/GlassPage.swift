@@ -134,8 +134,7 @@ extension FoundationsView {
                     }
                     .accessibilityIdentifier("foundations.glass.backdrop")
                 }
-                .padding(Tokens.Spacing.l)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
             }
         }
     }

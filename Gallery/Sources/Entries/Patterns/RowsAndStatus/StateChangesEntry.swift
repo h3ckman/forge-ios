@@ -186,8 +186,7 @@ private struct StateCard: View {
                 .contentTransition(.interpolate)
                 .frame(maxWidth: .infinity)
         }
-        .padding(Tokens.Spacing.xl)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: Tokens.Spacing.xl)
         .accessibilityElement(children: .combine)
     }
 }

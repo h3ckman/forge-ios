@@ -163,8 +163,7 @@ private struct HeaterPanel: View {
                 .contentTransition(.symbolEffect(.replace))
             }
         }
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
     }
 
     private var status: String {
@@ -218,8 +217,7 @@ private struct ProgressPanel: View {
                 .contentTransition(.symbolEffect(.replace))
             }
         }
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
     }
 }
 
@@ -242,8 +240,7 @@ private struct ChipsPanel: View {
                            systemImage: "gauge.with.dots.needle.67percent", tint: Color(Tokens.Color.Data.all[0]), rolling: print.speed)
             }
         }
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
     }
 
     /// The fan spins with its speed (the symbol language), and stops with motion reduced. The

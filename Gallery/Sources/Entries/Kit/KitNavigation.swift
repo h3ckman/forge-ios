@@ -538,8 +538,7 @@ private struct AdaptationsStage: View {
                         KitEntries.ModelRow(model: Samples.models[(index + kind * 3) % Samples.models.count], context: context)
                     }
                 }
-                .padding(Tokens.Spacing.m)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface(padding: Tokens.Spacing.m)
                 .id(kind)
                 .transition(.opacity)
             }

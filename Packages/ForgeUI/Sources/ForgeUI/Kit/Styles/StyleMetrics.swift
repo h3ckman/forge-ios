@@ -17,6 +17,10 @@ public enum StyleMetrics {
     public static let ringTrack = 0.2
     /// A thin ring around a control, such as the shutter's.
     public static let thinRingWidth = 4.0
+    /// A chart's line, such as a sparkline.
+    public static let chartLineWidth = 2.0
+    /// The gap ring that sets a small badge apart from what it sits on.
+    public static let badgeGapWidth = 2.0
     /// The ring around a chosen tile or swatch.
     public static let selectionWidth = 3.0
     /// An outline that has to stay visible with Increase Contrast.

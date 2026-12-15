@@ -284,7 +284,7 @@ public struct Sparkline: View {
                     .interpolationMethod(.catmullRom)
                 LineMark(x: .value("Sample", index), y: .value("Value", value))
                     .foregroundStyle(tint)
-                    .lineStyle(StrokeStyle(lineWidth: Tokens.Spacing.xxs, lineCap: .round, lineJoin: .round))
+                    .lineStyle(StrokeStyle(lineWidth: StyleMetrics.chartLineWidth, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
             }
             if let last = values.last {

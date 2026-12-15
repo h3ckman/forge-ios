@@ -71,8 +71,7 @@ struct AboutEntry: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
     }
 
     private func section(_ title: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> some View) -> some View {

@@ -212,7 +212,7 @@ private struct PinnedMark: ViewModifier {
                         .foregroundStyle(.white)
                         .padding(Tokens.Spacing.xs + Tokens.Spacing.xxs)
                         .background(.tint, in: .circle)
-                        .overlay { Circle().strokeBorder(Backdrop.groupedSurface, lineWidth: Tokens.Spacing.xxs) }
+                        .overlay { Circle().strokeBorder(Backdrop.groupedSurface, lineWidth: StyleMetrics.badgeGapWidth) }
                         .padding(Tokens.Spacing.m)
                         .transition(.scale.combined(with: .opacity))
                         .accessibilityLabel(Text("Pinned", bundle: .module, comment: "A card kept at the top"))
@@ -231,7 +231,7 @@ private struct SelectionMarkModifier: ViewModifier {
             .overlay {
                 if isSelecting && isSelected {
                     RoundedRectangle(cornerRadius: Tokens.Radius.xl)
-                        .strokeBorder(.tint, lineWidth: Tokens.Spacing.xs - 1)
+                        .strokeBorder(.tint, lineWidth: StyleMetrics.selectionWidth)
                         .accessibilityHidden(true)
                 }
             }

@@ -64,6 +64,10 @@ Compose Apple's parts and copy none of Apple's sizes: no bar heights, insets or 
 Apple's design resources license allows its UI kits only for mock-ups, and forbids copying and derivative works. Nothing from them goes into git: no renders, no component or color-variable names, no measured values. Our values come from the SDK, the public HIG, or our own design, and say which.
 **Check:** Review.
 
+### 49. Extend a native control before building one
+When a control needs another look or behavior, keep iOS's own control and change it through its style protocol (`ButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or its modifiers, as `CompactTipViewStyle` restyles TipKit's tip: roles, states, keyboard, pointer and accessibility stay iOS's. Build from scratch only when neither can do it, and say why in its doc comment. Name a style `<What><Kind>Style` with a short form (`.buttonStyle(.shutter)`, `.toggleStyle(.chip)`). A style screens use is public, lives in ForgeUI `Kit/Styles/` (or its pattern family's folder when only that family uses it) and has a Gallery entry; a style that's how one component draws itself is private to it. One style per look: variation goes in parameters, not new types. A toggle style drawn from a `Button` tells VoiceOver it's a toggle with `toggleTraits(isOn:)`.
+**Check:** Review; the registry check that every public style has an entry (0c).
+
 ## Presentation
 
 ### 15. One sheet at a time

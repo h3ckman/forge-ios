@@ -519,8 +519,7 @@ private struct ZoomModelPage: View {
                     Divider()
                     LabeledContent(context.text("License"), value: model.license)
                 }
-                .padding(Tokens.Spacing.l)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
                 Button { } label: { Label(context.text("Print…"), systemImage: "printer") }
                     .actionButton(.primary, fillsWidth: true)
                     .accessibilityIdentifier(context.id("print"))

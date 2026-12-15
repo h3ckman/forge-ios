@@ -39,8 +39,7 @@ extension FoundationsView {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(Tokens.Spacing.l)
-                    .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                    .inSurface()
 
                     Block(Text("Durations"), note: Text("Tokens.Motion.Duration, with the standard easing.")) {
                         card {
@@ -93,8 +92,7 @@ extension FoundationsView {
 
         private func card(@ViewBuilder _ content: () -> some View) -> some View {
             VStack(spacing: Tokens.Spacing.l) { content() }
-                .padding(Tokens.Spacing.l)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
         }
     }
 
