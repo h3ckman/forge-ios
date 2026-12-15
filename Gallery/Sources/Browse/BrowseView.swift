@@ -3,7 +3,8 @@ import ForgeUI
 import SwiftUI
 
 /// Browse: a large "Gallery" with a subtitle that counts what's there; the horizontal menu
-/// stuck under the bar; the nested View menu; Pinned; then one section per group.
+/// stuck under the bar; the nested View menu, which also sizes the grid and frames its
+/// pictures; Pinned; then one section per group.
 struct BrowseView: View {
     @Environment(GalleryLibrary.self) private var library
     @Environment(GalleryRouter.self) private var router
@@ -28,8 +29,8 @@ struct BrowseView: View {
                         if !pins.isEmpty && !library.pinnedOnly {
                             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                                 SectionHeader(Text("Pinned"), count: pins.count)
-                                    .padding(.horizontal)
-                                Shelf(pins, columns: shelfColumns) { entry in
+                                    .padding(.horizontal, Tokens.Spacing.l)
+                                Shelf(pins, columns: grid?.columns ?? 2) { entry in
                                     NavigationLink(value: EntryRoute(id: entry.id)) { EntryCard(entry: entry) }
                                         .buttonStyle(.plain)
                                         .entryContextMenu(entry)
@@ -46,7 +47,7 @@ struct BrowseView: View {
                             }
                         } else {
                             EntryCollection(entries: visible)
-                                .padding(.horizontal)
+                                .padding(.horizontal, Tokens.Spacing.l)
                         }
                     }
                     .padding(.vertical)
@@ -73,12 +74,12 @@ struct BrowseView: View {
                     ViewMenu { router.whatsNewRequests += 1 }
                 }
             }
+            .browseGrid()
             .galleryDestinations()
         }
     }
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    private var shelfColumns: Int { sizeClass == .regular ? 4 : 2 }
+    @Environment(\.browseGrid) private var grid
 
     private var subtitle: Text {
         let drafts = Registry.all.filter { $0.status == .draft }.count
@@ -90,7 +91,7 @@ struct BrowseView: View {
 private struct GroupSection: View {
     let group: EntryGroup
     let entries: [GalleryEntry]
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.browseGrid) private var grid
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -98,28 +99,35 @@ private struct GroupSection: View {
                 NavigationLink(value: GroupRoute(group: group)) { Text("See All") }
                     .accessibilityIdentifier("browse.seeAll.\(group.rawValue)")
             }
-            EntryCollection(entries: Array(entries.prefix(sizeClass == .regular ? 10 : 6)))
+            EntryCollection(entries: Array(entries.prefix(grid?.sectionLength ?? 6)))
         }
-        .padding(.horizontal)
+        .padding(.horizontal, Tokens.Spacing.l)
     }
 }
 
-/// The View menu, nested on purpose: it's the Gallery's own nested-menu example.
+/// The View menu, nested on purpose: it's the Gallery's own nested-menu example. As in
+/// Photos and Files, one menu holds how the page looks (zoom, Show As, Thumbnails) and what it
+/// shows (sort, filters), behind a More button.
 private struct ViewMenu: View {
     @Environment(GalleryLibrary.self) private var library
+    @Environment(\.browseGrid) private var grid
     let openWhatsNew: @MainActor () -> Void
 
     var body: some View {
         @Bindable var library = library
         Menu {
-            Picker(selection: $library.sort) {
-                ForEach(GalleryLibrary.Sort.allCases) { sort in
-                    Label { Text(sort.name) } icon: { Image(systemName: sort.systemImage) }.tag(sort)
+            // Stays open, so the grid can be watched changing behind it.
+            ControlGroup {
+                Button("Zoom Out", systemImage: "minus.magnifyingglass") {
+                    if let grid { library.setColumns(grid.zoomedOut, for: grid) }
                 }
-            } label: {
-                Label("Sort By", systemImage: "arrow.up.arrow.down")
+                .disabled(library.arrangement != .grid || grid?.canZoomOut != true)
+                Button("Zoom In", systemImage: "plus.magnifyingglass") {
+                    if let grid { library.setColumns(grid.zoomedIn, for: grid) }
+                }
+                .disabled(library.arrangement != .grid || grid?.canZoomIn != true)
             }
-            .pickerStyle(.menu)
+            .menuActionDismissBehavior(.disabled)
 
             Picker(selection: $library.arrangement) {
                 ForEach(GalleryLibrary.Arrangement.allCases) { arrangement in
@@ -129,6 +137,24 @@ private struct ViewMenu: View {
                 Label("Show As", systemImage: "rectangle.grid.1x2")
             }
             .pickerStyle(.inline)
+
+            Picker(selection: $library.sort) {
+                ForEach(GalleryLibrary.Sort.allCases) { sort in
+                    Label { Text(sort.name) } icon: { Image(systemName: sort.systemImage) }.tag(sort)
+                }
+            } label: {
+                Label("Sort By", systemImage: "arrow.up.arrow.down")
+            }
+            .pickerStyle(.menu)
+
+            Picker(selection: $library.thumbnails) {
+                ForEach(GalleryLibrary.Thumbnails.allCases) { thumbnails in
+                    Label { Text(thumbnails.name) } icon: { Image(systemName: thumbnails.systemImage) }.tag(thumbnails)
+                }
+            } label: {
+                Label("Thumbnails", systemImage: "photo.on.rectangle")
+            }
+            .pickerStyle(.menu)
 
             Menu {
                 Section("Platform") {
@@ -160,8 +186,10 @@ private struct ViewMenu: View {
             Divider()
             Button("What's New", systemImage: "sparkles") { openWhatsNew() }
         } label: {
-            Label("View", systemImage: library.isFiltered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            Label("View", systemImage: "ellipsis")
         }
+        // The filters that are on, which the More symbol can't show.
+        .badge(library.activeFilters.count)
         .accessibilityIdentifier("browse.viewMenu")
     }
 }
@@ -180,9 +208,10 @@ struct GroupPage: View {
                     .padding(.top, Tokens.Spacing.xxxl)
             } else {
                 EntryCollection(entries: entries)
-                    .padding()
+                    .padding(Tokens.Spacing.l)
             }
         }
+        .browseGrid()
         .drawsPicturesWhenStill()
         .background(Backdrop.groupedBackground)
         .navigationTitle(Text(group.name))

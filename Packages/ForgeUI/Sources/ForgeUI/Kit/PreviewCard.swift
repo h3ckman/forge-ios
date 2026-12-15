@@ -49,13 +49,15 @@ public struct CardMarks: View {
 
 /// A card with a live preview of something, its name, one line, and its marks. The preview
 /// is drawn at `canvas` size and scaled down to the card, so it's the real view, not a
-/// picture, and doesn't take touches. The card itself is solid (rule 33).
+/// picture, and doesn't take touches. Without a preview it's a text card. The card itself is
+/// solid (rule 33). In a grid it takes its row's height, with its marks at the bottom, so the
+/// cards in a row are the same size.
 public struct PreviewCard<Preview: View>: View {
     private let title: Text
     private let summary: Text
     private let marks: [CardMark]
     private let canvas: CGSize
-    private let preview: Preview
+    private let preview: Preview?
 
     public init(title: Text, summary: Text, marks: [CardMark] = [], canvas: CGSize = CGSize(width: 360, height: 270),
                 @ViewBuilder preview: () -> Preview) {
@@ -68,19 +70,33 @@ public struct PreviewCard<Preview: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            ScaledPreview(canvas: canvas) { preview }
-                .clipShape(ConcentricRectangle())
+            if let preview {
+                ScaledPreview(canvas: canvas) { preview }
+                    .clipShape(ConcentricRectangle())
+            }
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 title.textRole(.header).font(.headline).lineLimit(2)
                 summary.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
             }
-            if !marks.isEmpty { CardMarks(marks) }
+            if !marks.isEmpty { CardMarks(marks).frame(maxHeight: .infinity, alignment: .bottom) }
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .padding(Tokens.Spacing.s)
         .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
+    }
+}
+
+public extension PreviewCard where Preview == EmptyView {
+    /// A text card: name, one line and marks, without a preview.
+    init(title: Text, summary: Text, marks: [CardMark] = []) {
+        self.title = title
+        self.summary = summary
+        self.marks = marks
+        canvas = .zero
+        preview = nil
     }
 }
 
