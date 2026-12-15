@@ -9,7 +9,7 @@
 .multicolor-1:systemOrangeColor {fill:#FF9500}
 
 .hierarchical-0:primary {fill:#212121}
-.hierarchical-1:primary {fill:#212121}
+.hierarchical-1:secondary {fill:#8E8E93}
 
 .SFSymbolsPreviewWireframe {fill:none;opacity:1.0;stroke:black;stroke-width:0.5}
 </style>
@@ -61,15 +61,15 @@
  <g id="Symbols">
   <g id="Black-S" transform="matrix(1 0 0 1 2886.98 696)">
    <path class="monochrome-0 multicolor-0:systemGrayColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M6 -31.79C14.6 -36.95 22.34 -38.669 30.08 -38.669L86.84 -38.669L86.84 -29.21C75.66 -28.35 67.06 -24.05 65.34 -17.17L65.34 -9.43C66.2 -5.99 71.36 -4.27 75.66 -3.41L75.66 5.191L59.32 5.191C55.88 0.03 42.98 0.03 39.54 5.191L23.2 5.191L23.2 -3.41C27.5 -4.27 32.66 -5.99 33.52 -9.43L33.52 -18.03C23.2 -20.61 12.88 -25.77 6 -31.79L6 -31.79Z"/>
-   <path class="monochrome-1 multicolor-1:systemOrangeColor hierarchical-1:primary SFSymbolsPreviewWireframe" d="M56.74 -75.65L59.208 -56.669L70.118 -64.088L62.699 -53.178L69.64 -50.71L62.699 -48.241L61.605 -45.845L59.208 -44.75L56.74 -45.55L54.272 -44.75L51.875 -45.845L50.781 -48.241L43.84 -50.709L50.781 -53.178L43.362 -64.088L54.272 -56.669L56.74 -75.65Z"/>
+   <path class="monochrome-1 multicolor-1:systemOrangeColor hierarchical-1:secondary SFSymbolsPreviewWireframe" d="M56.74 -75.65L59.208 -56.669L70.118 -64.088L62.699 -53.178L69.64 -50.71L62.699 -48.241L61.605 -45.845L59.208 -44.75L56.74 -45.55L54.272 -44.75L51.875 -45.845L50.781 -48.241L43.84 -50.709L50.781 -53.178L43.362 -64.088L54.272 -56.669L56.74 -75.65Z"/>
   </g>
   <g id="Regular-S" transform="matrix(1 0 0 1 1403.42 696)">
    <path class="monochrome-0 multicolor-0:systemGrayColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M6 -31.79C14.6 -36.95 22.34 -38.669 30.08 -38.669L86.84 -38.669L86.84 -29.21C75.66 -28.35 67.06 -24.05 65.34 -17.17L65.34 -9.43C66.2 -5.99 71.36 -4.27 75.66 -3.41L75.66 5.191L59.32 5.191C55.88 0.03 42.98 0.03 39.54 5.191L23.2 5.191L23.2 -3.41C27.5 -4.27 32.66 -5.99 33.52 -9.43L33.52 -18.03C23.2 -20.61 12.88 -25.77 6 -31.79L6 -31.79Z"/>
-   <path class="monochrome-1 multicolor-1:systemOrangeColor hierarchical-1:primary SFSymbolsPreviewWireframe" d="M56.74 -75.65L58.767 -55.604L70.118 -64.088L61.634 -52.737L69.64 -50.71L61.634 -48.682L61.605 -45.845L58.767 -45.815L56.74 -45.55L54.713 -45.815L51.875 -45.845L51.846 -48.682L43.84 -50.709L51.846 -52.737L43.362 -64.088L54.713 -55.604L56.74 -75.65Z"/>
+   <path class="monochrome-1 multicolor-1:systemOrangeColor hierarchical-1:secondary SFSymbolsPreviewWireframe" d="M56.74 -75.65L58.767 -55.604L70.118 -64.088L61.634 -52.737L69.64 -50.71L61.634 -48.682L61.605 -45.845L58.767 -45.815L56.74 -45.55L54.713 -45.815L51.875 -45.845L51.846 -48.682L43.84 -50.709L51.846 -52.737L43.362 -64.088L54.713 -55.604L56.74 -75.65Z"/>
   </g>
   <g id="Ultralight-S" transform="matrix(1 0 0 1 513.291 696)">
    <path class="monochrome-0 multicolor-0:systemGrayColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M6 -31.79C14.6 -36.95 22.34 -38.669 30.08 -38.669L86.84 -38.669L86.84 -29.21C75.66 -28.35 67.06 -24.05 65.34 -17.17L65.34 -9.43C66.2 -5.99 71.36 -4.27 75.66 -3.41L75.66 5.191L59.32 5.191C55.88 0.03 42.98 0.03 39.54 5.191L23.2 5.191L23.2 -3.41C27.5 -4.27 32.66 -5.99 33.52 -9.43L33.52 -18.03C23.2 -20.61 12.88 -25.77 6 -31.79L6 -31.79Z"/>
-   <path class="monochrome-1 multicolor-1:systemOrangeColor hierarchical-1:primary SFSymbolsPreviewWireframe" d="M56.74 -75.65L58.399 -54.714L70.118 -64.088L60.744 -52.368L69.64 -50.71L60.744 -49.051L61.605 -45.845L58.399 -46.705L56.74 -45.55L55.081 -46.705L51.875 -45.845L52.736 -49.051L43.84 -50.709L52.736 -52.368L43.362 -64.088L55.081 -54.714L56.74 -75.65Z"/>
+   <path class="monochrome-1 multicolor-1:systemOrangeColor hierarchical-1:secondary SFSymbolsPreviewWireframe" d="M56.74 -75.65L58.399 -54.714L70.118 -64.088L60.744 -52.368L69.64 -50.71L60.744 -49.051L61.605 -45.845L58.399 -46.705L56.74 -45.55L55.081 -46.705L51.875 -45.845L52.736 -49.051L43.84 -50.709L52.736 -52.368L43.362 -64.088L55.081 -54.714L56.74 -75.65Z"/>
   </g>
  </g>
 </svg>

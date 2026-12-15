@@ -40,8 +40,8 @@ public enum ForgeSymbol: String, CaseIterable, Identifiable, Sendable {
     case scan = "forge.scan"
     case enclosure = "forge.enclosure"
     /// The Thingforge glyph, anvil and spark, for the Settings header, About, What's New and
-    /// empty states. Draw it flat in one color (monochrome). It's the brand: not licensed with
-    /// the domain symbols (forge `design/icons/README.md`).
+    /// empty states. Draw it flat in one color (monochrome); palette can give the spark its own
+    /// color. It's the brand: not licensed with the domain symbols (forge `design/icons/README.md`).
     case thingforge = "forge.thingforge"
 
     public var id: String { rawValue }
@@ -104,7 +104,7 @@ public enum ForgeSymbol: String, CaseIterable, Identifiable, Sendable {
         case .modelFile: ["document", "model"]
         case .scan: ["frame and laser", "model"]
         case .enclosure: ["cabinet", "door and light"]
-        case .thingforge: ["anvil and spark"]
+        case .thingforge: ["anvil", "spark"]
         }
     }
 
