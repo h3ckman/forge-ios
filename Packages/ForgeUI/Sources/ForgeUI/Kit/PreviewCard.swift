@@ -51,41 +51,52 @@ public struct CardMarks: View {
 /// is drawn at `canvas` size and scaled down to the card, so it's the real view, not a
 /// picture, and doesn't take touches. Without a preview it's a text card. The card itself is
 /// solid (rule 33). In a grid it takes its row's height, with its marks at the bottom, so the
-/// cards in a row are the same size.
+/// cards in a row are the same size. With `edgeToEdge` the preview runs to the card's top and
+/// sides, clipped by its corners, as artwork does on App Store cards; otherwise it sits inset,
+/// with corners concentric to the card's.
 public struct PreviewCard<Preview: View>: View {
     private let title: Text
     private let summary: Text
     private let marks: [CardMark]
     private let canvas: CGSize
+    private let edgeToEdge: Bool
     private let preview: Preview?
 
     public init(title: Text, summary: Text, marks: [CardMark] = [], canvas: CGSize = CGSize(width: 360, height: 270),
-                @ViewBuilder preview: () -> Preview) {
+                edgeToEdge: Bool = false, @ViewBuilder preview: () -> Preview) {
         self.title = title
         self.summary = summary
         self.marks = marks
         self.canvas = canvas
+        self.edgeToEdge = edgeToEdge
         self.preview = preview()
     }
 
     public var body: some View {
+        let bleeds = edgeToEdge && preview != nil
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             if let preview {
                 ScaledPreview(canvas: canvas) { preview }
-                    .clipShape(ConcentricRectangle())
+                    .clipShape(bleeds ? AnyShape(.rect) : AnyShape(ConcentricRectangle()))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                title.textRole(.header).font(.headline).lineLimit(2)
-                summary.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    title.textRole(.header).font(.headline).lineLimit(2)
+                    summary.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                // The picture and text keep their full height; the marks take a taller row's room.
+                if !marks.isEmpty { CardMarks(marks).frame(maxHeight: .infinity, alignment: .bottom) }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            // The picture and text keep their full height; the marks take a taller row's room.
-            if !marks.isEmpty { CardMarks(marks).frame(maxHeight: .infinity, alignment: .bottom) }
+            .padding(.horizontal, bleeds ? Tokens.Spacing.s : 0)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .padding(Tokens.Spacing.s)
+        .padding(bleeds ? EdgeInsets(top: 0, leading: 0, bottom: Tokens.Spacing.s, trailing: 0)
+                        : EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.s, bottom: Tokens.Spacing.s,
+                                     trailing: Tokens.Spacing.s))
         .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
@@ -99,6 +110,7 @@ public extension PreviewCard where Preview == EmptyView {
         self.summary = summary
         self.marks = marks
         canvas = .zero
+        edgeToEdge = false
         preview = nil
     }
 }

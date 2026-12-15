@@ -147,14 +147,20 @@ private struct ViewMenu: View {
             }
             .pickerStyle(.menu)
 
-            Picker(selection: $library.thumbnails) {
-                ForEach(GalleryLibrary.Thumbnails.allCases) { thumbnails in
-                    Label { Text(thumbnails.name) } icon: { Image(systemName: thumbnails.systemImage) }.tag(thumbnails)
+            Menu {
+                Picker(selection: $library.thumbnails) {
+                    ForEach(GalleryLibrary.Thumbnails.allCases) { thumbnails in
+                        Label { Text(thumbnails.name) } icon: { Image(systemName: thumbnails.systemImage) }.tag(thumbnails)
+                    }
+                } label: {
+                    Text("Thumbnails")
                 }
+                .pickerStyle(.inline)
+                Toggle("Edge to Edge", systemImage: "rectangle.portrait.topthird.inset.filled", isOn: $library.edgeToEdge)
+                    .disabled(library.thumbnails == .off)
             } label: {
                 Label("Thumbnails", systemImage: "photo.on.rectangle")
             }
-            .pickerStyle(.menu)
 
             Menu {
                 Section("Platform") {

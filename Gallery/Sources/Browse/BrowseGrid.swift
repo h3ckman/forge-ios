@@ -39,10 +39,10 @@ struct BrowseGrid: Equatable {
 
     var cardWidth: CGFloat { max(0, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)) }
 
-    /// A card's picture in points: the card inside its padding, rounded to 10 so a picture drawn
-    /// for one width serves the widths near it.
-    var pictureSize: CGSize {
-        let width = max(60, ((cardWidth - Tokens.Spacing.s * 2) / 10).rounded() * 10)
+    /// A card's picture in points: the card's width, inside its padding unless the picture runs
+    /// edge to edge, rounded to 10 so a picture drawn for one width serves the widths near it.
+    func pictureSize(edgeToEdge: Bool) -> CGSize {
+        let width = max(60, ((cardWidth - (edgeToEdge ? 0 : Tokens.Spacing.s * 2)) / 10).rounded() * 10)
         return CGSize(width: width, height: (width * Self.pictureShape.height / Self.pictureShape.width).rounded())
     }
 

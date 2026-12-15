@@ -66,9 +66,9 @@ struct EntryCard: View {
             PreviewCard(title: Text(entry.name), summary: Text(entry.summary), marks: entry.marks)
         } else {
             PreviewCard(title: Text(entry.name), summary: Text(entry.summary), marks: entry.marks,
-                        canvas: BrowseGrid.pictureShape) {
+                        canvas: BrowseGrid.pictureShape, edgeToEdge: library.edgeToEdge) {
                 EntryThumbnail(entry: entry, thumbnails: library.thumbnails,
-                               size: grid?.pictureSize ?? BrowseGrid.pictureShape)
+                               size: grid?.pictureSize(edgeToEdge: library.edgeToEdge) ?? BrowseGrid.pictureShape)
             }
         }
     }

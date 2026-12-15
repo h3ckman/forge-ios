@@ -59,7 +59,8 @@ enum PictureFraming: Hashable {
     case whole
     /// The whole window, scaled to fit `output`.
     case fit(CGSize)
-    /// The middle of the window, filling `output`.
+    /// As much of the window as fills `output`, placed on the entry's focus: its marked part,
+    /// the entry itself, or the top of a stage it fills.
     case fill(CGSize)
     /// The entry's focus (`cardFocus`, or the entry itself), filling `output` at up to its
     /// actual size.
@@ -83,7 +84,9 @@ enum PictureFraming: Hashable {
         switch self {
         case .whole, .fit: return bounds
         case .fill(let output):
-            return Self.crop(holding: bounds, alignment: .center, shape: output, least: 0, in: bounds)
+            // As wide as the window allows, so nothing is enlarged; only its place follows the focus.
+            let (subject, alignment, _) = Self.subject(focus: focus, bounds: bounds, safeTop: safeTop)
+            return Self.crop(holding: subject, alignment: alignment, shape: output, least: window.width, in: bounds)
         case .smartCrop(let output):
             let (subject, alignment, margin) = Self.subject(focus: focus, bounds: bounds, safeTop: safeTop)
             let padded = subject.insetBy(dx: -margin, dy: -margin).intersection(bounds)

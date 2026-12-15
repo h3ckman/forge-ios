@@ -94,6 +94,8 @@ import SwiftUI
     var sort: Sort { didSet { defaults.set(sort.rawValue, forKey: "browse.sort") } }
     var arrangement: Arrangement { didSet { defaults.set(arrangement.rawValue, forKey: "browse.arrangement") } }
     var thumbnails: Thumbnails { didSet { defaults.set(thumbnails.rawValue, forKey: "browse.thumbnails") } }
+    /// Cards' pictures run to their top and sides instead of sitting inset.
+    var edgeToEdge: Bool { didSet { defaults.set(edgeToEdge, forKey: "browse.edgeToEdge") } }
     /// Cards per row in a compact-width window, and in a regular-width one; a window shows fewer
     /// when they wouldn't fit (`BrowseGrid`).
     var compactColumns: Int { didSet { defaults.set(compactColumns, forKey: "browse.columns.compact") } }
@@ -115,6 +117,7 @@ import SwiftUI
         sort = defaults.string(forKey: "browse.sort").flatMap(Sort.init(rawValue:)) ?? .group
         arrangement = defaults.string(forKey: "browse.arrangement").flatMap(Arrangement.init(rawValue:)) ?? .grid
         thumbnails = defaults.string(forKey: "browse.thumbnails").flatMap(Thumbnails.init(rawValue:)) ?? .smartCrop
+        edgeToEdge = defaults.bool(forKey: "browse.edgeToEdge")
         compactColumns = (defaults.object(forKey: "browse.columns.compact") as? Int)
             .map { BrowseGrid.clamp($0, to: BrowseGrid.compactRange) } ?? 2
         regularColumns = (defaults.object(forKey: "browse.columns.regular") as? Int)
