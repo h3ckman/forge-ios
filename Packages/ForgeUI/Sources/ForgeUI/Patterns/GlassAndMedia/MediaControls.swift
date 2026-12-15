@@ -35,7 +35,7 @@ public extension ToggleStyle where Self == HUDToggleStyle {
 
 // MARK: - Zoom dial
 
-/// The camera's zoom: stops (0.5×, 1×, 2×) as glass circles you tap, which become a dial when you
+/// The camera's zoom: stops (0.5×, 1×, 2×) as glass circle buttons you tap, which become a dial when you
 /// drag across them, for any zoom in between; it folds back into the stops a moment after you
 /// let go. A haptic ticks as the dial turns and clicks at each stop. VoiceOver adjusts it a notch
 /// at a time and offers each stop as an action.
@@ -114,28 +114,29 @@ public struct ZoomDial: View {
         return value.formatted(.number.precision(.fractionLength(digits)).locale(locale)) + "×"
     }
 
+    /// The stops as glass circle buttons in one container; the current one names the zoom
+    /// exactly, in the tint, and the others drop their ×, as Camera's do.
     private var buttons: some View {
-        HStack(spacing: Tokens.Spacing.xs) {
-            ForEach(stops, id: \.self) { stop in
-                let current = stop == currentStop
-                Button {
-                    withAnimation(motion.resolve(.forge())) { zoom = stop }
-                } label: {
-                    Text(current ? label(zoom) : label(stop).replacingOccurrences(of: "×", with: ""))
-                        .textRole(.number)
-                        .font(current ? .caption.weight(.bold) : .caption2.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(current ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                        .frame(width: Tokens.Size.hitTarget * (current ? 1 : 0.8), height: Tokens.Size.hitTarget * (current ? 1 : 0.8))
-                        .contentTransition(.numericText(value: zoom))
+        GlassEffectContainer(spacing: Tokens.Spacing.s) {
+            HStack(spacing: Tokens.Spacing.xs) {
+                ForEach(stops, id: \.self) { stop in
+                    let current = stop == currentStop
+                    Button {
+                        withAnimation(motion.resolve(.forge())) { zoom = stop }
+                    } label: {
+                        Text(current ? label(zoom) : label(stop).replacingOccurrences(of: "×", with: ""))
+                            .textRole(.number)
+                            .font(current ? .caption.weight(.bold) : .caption2.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(current ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                            .contentTransition(.numericText(value: zoom))
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
             }
         }
-        .padding(Tokens.Spacing.xxs)
-        .background(.black.opacity(0.2), in: .capsule)
         .environment(\.colorScheme, .dark)
     }
 
