@@ -40,7 +40,7 @@ extension FormsAndInputEntries {
             DatePicker("Start", selection: $start, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
                 .datePickerStyle(.compact)
             """,
-        stage: .inline(minHeight: 260)
+        stage: .fill(minHeight: 260)
     ) { context in
         DatePickersStage(context: context)
     }

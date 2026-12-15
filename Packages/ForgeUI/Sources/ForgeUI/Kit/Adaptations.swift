@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
+import TipKit
 
 // One wrapper of ours around each SwiftUI API that's new or likely to change (forge D-63,
 // `docs/ui-rules.md` rule 13). Screens call these, so when iOS renames or replaces one, the
@@ -42,9 +43,11 @@ public extension View {
     }
 
     /// A bar that sticks to the top (or bottom) of a scrolling page, under the navigation bar,
-    /// with the scroll edge effect behind it.
-    func stickyBar<Content: View>(_ edge: VerticalEdge = .top, @ViewBuilder _ content: () -> Content) -> some View {
-        safeAreaBar(edge: edge, content: content)
+    /// with the scroll edge effect behind it. `spacing` separates it from the page's content when
+    /// the page is scrolled to its edge; a list's first section otherwise touches the bar.
+    func stickyBar<Content: View>(_ edge: VerticalEdge = .top, spacing: CGFloat = Tokens.Spacing.s,
+                                  @ViewBuilder _ content: () -> Content) -> some View {
+        safeAreaBar(edge: edge, spacing: spacing, content: content)
     }
 
     /// A panel of controls: an inspector on the trailing side in a regular-width window, and a
@@ -66,6 +69,19 @@ public extension View {
         #else
         self
         #endif
+    }
+
+    /// A popover tip that points up at the toolbar's trailing buttons. Apply it to the top of a
+    /// page's content, under the navigation bar: in iOS 27 a `popoverTip` on a toolbar item is
+    /// never presented, so the tip anchors to the content just below the bar instead.
+    func toolbarTip(_ tip: some Tip) -> some View {
+        overlay(alignment: .topTrailing) {
+            Color.clear
+                .frame(width: Tokens.Size.hitTarget, height: 1)
+                .padding(.trailing)
+                .popoverTip(tip, arrowEdge: .top)
+                .accessibilityHidden(true)
+        }
     }
 
     /// A picker drawn as tabs (iOS 27), or segmented before it.

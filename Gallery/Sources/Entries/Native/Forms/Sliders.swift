@@ -41,7 +41,7 @@ extension FormsAndInputEntries {
             }
             .accessibilityValue(Text(flow / 100, format: .percent))
             """,
-        stage: .inline(minHeight: 240)
+        stage: .fill(minHeight: 240)
     ) { context in
         SlidersStage(context: context)
     }

@@ -7,8 +7,23 @@ extension NavigationEntries {
         id: "native.split-view", name: "Sidebar and split view",
         summary: "Columns side by side on iPad that fold into a stack on iPhone.",
         group: .navigation, layer: .native,
-        variants: [Variant("two-columns", "Two Columns"), Variant("three-columns", "Three Columns"),
-                   Variant("sidebar-adaptable", "Tabs as a Sidebar")],
+        variants: [
+            Variant("two-columns", "Two Columns", platforms: [.iPad], note: """
+                iPad only. In a compact window, as on every iPhone, NavigationSplitView collapses its columns \
+                into one navigation stack by design; On iPhone shows it.
+                """),
+            Variant("three-columns", "Three Columns", platforms: [.iPad], note: """
+                iPad only. In a compact window the three columns collapse into one stack of three pages.
+                """),
+            Variant("collapsed", "On iPhone", platforms: [.iPhone], note: """
+                On iPhone, NavigationSplitView collapses to a stack by design: the sidebar is the first page, \
+                and choosing a row pushes its detail. The same code gives the columns on iPad; never build a \
+                second layout for the phone.
+                """),
+            Variant("sidebar-adaptable", "Tabs as a Sidebar", note: """
+                On iPhone the tabs stay a tab bar; the sidebar's sections and sidebar-only tabs appear on iPad.
+                """),
+        ],
         states: [.full, .empty],
         controls: [.textLength],
         rules: [3, 4, 7],
@@ -39,6 +54,9 @@ private struct SplitViewStage: View {
         switch context.variant {
         case "three-columns": ThreeColumns(context: context)
         case "sidebar-adaptable": AdaptableTabs(context: context)
+        // A compact size class collapses the columns, live in Full Screen on iPad too.
+        // Nothing selected, so the collapsed stack starts on its first page, the sidebar.
+        case "collapsed": TwoColumns(context: context, selection: nil).environment(\.horizontalSizeClass, .compact)
         default: TwoColumns(context: context)
         }
     }
@@ -46,20 +64,25 @@ private struct SplitViewStage: View {
 
 private struct NoPrinters: View {
     var body: some View {
-    ContentUnavailableView {
-        Label("No Printers", systemImage: "printer")
-    } description: {
-        Text("Add a printer to watch and control it here.")
-    } actions: {
-        Button("Add Printer") {}.buttonStyle(.borderedProminent)
-    }
+        ContentUnavailableView {
+            Label("No Printers", systemImage: "printer")
+        } description: {
+            Text("Add a printer to watch and control it here.")
+        } actions: {
+            Button("Add Printer") {}.buttonStyle(.borderedProminent)
+        }
     }
 }
 
 private struct TwoColumns: View {
     let context: EntryContext
-    @State private var selection: Samples.Printer.ID? = Samples.printers.first?.id
+    @State private var selection: Samples.Printer.ID?
     @State private var column = NavigationSplitViewColumn.sidebar
+
+    init(context: EntryContext, selection: Samples.Printer.ID? = Samples.printers.first?.id) {
+        self.context = context
+        _selection = State(initialValue: selection)
+    }
 
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $column) {

@@ -5,18 +5,22 @@ import UIKit
 
 /// The stage: the live entry at real size over its backdrop, interactive. Compare splits it
 /// into System beside Thingforge, or Light beside Dark; Replay draws it again, so it appears
-/// the way it does in the app.
+/// the way it does in the app. A whole-screen entry shows as a picture of itself, and the
+/// whole stage runs it live in Full Screen (Try It).
 struct StageView: View {
     let entry: GalleryEntry
     let context: EntryContext
     let sizing: StageSizing
-    @Binding var backdrop: BackdropKind
+    let backdrop: BackdropKind
     let compare: EntryPage.Compare
     let replay: Int
     let capture: StageCapture
+    /// Where Full Screen grows from.
+    let zoom: Namespace.ID
     /// Opens the entry live, full screen: whole-screen entries run there.
     let openFullScreen: () -> Void
     @Environment(GallerySettings.self) private var settings: GallerySettings?
+    @Environment(TryItPreference.self) private var tryIt: TryItPreference?
 
     @Environment(\.stageWidth) private var stageWidth
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -25,12 +29,12 @@ struct StageView: View {
         Group {
             switch compare {
             case .off:
-                stage(tint: settings?.theme.tint)
+                stage(tint: settings?.theme.tint, isZoomSource: true)
             case .theme:
-                split(stage(tint: nil).tint(nil), Text("System"),
+                split(stage(tint: nil, isZoomSource: true).tint(nil), Text("System"),
                       stage(tint: Color(Tokens.Color.accent), presents: false).tint(Color(Tokens.Color.accent)), Text("Thingforge"))
             case .appearance:
-                split(stage(scheme: .light).environment(\.colorScheme, .light), Text("Light"),
+                split(stage(scheme: .light, isZoomSource: true).environment(\.colorScheme, .light), Text("Light"),
                       stage(scheme: .dark, presents: false).environment(\.colorScheme, .dark), Text("Dark"))
             }
         }
@@ -51,44 +55,77 @@ struct StageView: View {
         return width < WorkspaceLayout.mediumMinWidth
     }
 
-    private func stage(tint: Color? = nil, scheme: ColorScheme? = nil, presents: Bool = true) -> some View {
+    /// A filling entry's stage runs to the window's edges in a compact window, like a settings
+    /// page; everywhere else the stage is a rounded card.
+    static func isEdgeToEdge(_ stage: StageKind, in sizeClass: UserInterfaceSizeClass?) -> Bool {
+        stage.isFill && sizeClass != .regular
+    }
+
+    private func stage(tint: Color? = nil, scheme: ColorScheme? = nil, presents: Bool = true,
+                       isZoomSource: Bool = false) -> some View {
         ZStack {
             Backdrop(backdrop)
             if entry.stage.isScreen {
-                Button(action: openFullScreen) {
-                    ScreenPicture(entry: entry, context: context, presents: presents, colorScheme: scheme, tint: tint,
-                                  size: screenSize)
-                        .id(replay)
-                        .overlay(alignment: .bottom) {
-                            Label("Open Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, Tokens.Spacing.m)
-                                .padding(.vertical, Tokens.Spacing.s)
-                                .glassEffect(.regular.interactive(), in: .capsule)
-                                .padding(Tokens.Spacing.m)
-                        }
-                }
-                .buttonStyle(.plain)
-                .padding(Tokens.Spacing.m)
+                screen(tint: tint, scheme: scheme, presents: presents)
             } else {
                 entry.view(context)
-                    .stageSizing(sizing)
+                    .stageSizing(sizing, on: entry.stage)
                     .environment(\.presentsOnAppear, presents)
                     .id(replay)
                     .transition(.opacity.combined(with: .scale(scale: 0.97)))
             }
         }
         .frame(minHeight: minHeight, maxHeight: entry.stage.isScreen ? screenHeight : nil)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .overlay(alignment: .topTrailing) { backdropMenu }
+        .clipShape(.rect(cornerRadius: Self.isEdgeToEdge(entry.stage, in: sizeClass) ? 0 : Tokens.Radius.xl))
+        .zoomSource(id: isZoomSource ? entry.id : "\(entry.id).compared", in: zoom)
         .paced(.forge(duration: Tokens.Motion.Duration.slow), value: replay)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(GalleryID.stage(entry.id))
     }
 
-    /// The window a whole-screen entry is drawn in: a phone's, or a regular-width one on iPad.
+    /// A whole-screen entry: its picture, and the whole stage a button that runs it live. Try It
+    /// sits on the picture as a large glass button, or the corner button in the stage's corner.
+    private func screen(tint: Color?, scheme: ColorScheme?, presents: Bool) -> some View {
+        let corner = tryIt?.style == .cornerButton
+        return Button(action: openFullScreen) {
+            ScreenPicture(entry: entry, context: context, presents: presents, colorScheme: scheme, tint: tint,
+                          size: screenSize)
+                .id(replay)
+                .padding(Tokens.Spacing.m)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(.rect)
+                .overlay(alignment: corner ? .topTrailing : .center) {
+                    if corner { cornerButton } else { tryItButton }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Try It"))
+        .accessibilityHint(Text("Runs \(Text(entry.name)) live, full screen."))
+        .accessibilityIdentifier(context.id("try-it"))
+    }
+
+    private var tryItButton: some View {
+        Label("Try It", systemImage: "play.fill")
+            .font(.title3.weight(.semibold))
+            .padding(.horizontal, Tokens.Spacing.xl)
+            .padding(.vertical, Tokens.Spacing.m)
+            .glassEffect(.regular.interactive(), in: .capsule)
+    }
+
+    private var cornerButton: some View {
+        Image(systemName: "arrow.up.left.and.arrow.down.right")
+            .font(.body.weight(.semibold))
+            .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .padding(Tokens.Spacing.s)
+    }
+
+    /// The window a whole-screen entry is drawn in: the variant's platform's, if it has one, or
+    /// else a phone's, or a regular-width one on iPad.
     private var screenSize: CGSize {
-        sizeClass == .regular && compare == .off ? CGSize(width: 1024, height: 768) : CGSize(width: 393, height: 852)
+        let platform = entry.variant(context.variant).onlyPlatform
+            ?? (sizeClass == .regular && compare == .off ? .iPad : .iPhone)
+        return platform == .iPad ? CGSize(width: 1024, height: 768) : CGSize(width: 393, height: 852)
     }
 
     private func split(_ first: some View, _ firstLabel: Text, _ second: some View, _ secondLabel: Text) -> some View {
@@ -100,32 +137,13 @@ struct StageView: View {
         }
     }
 
-    private var minHeight: CGFloat {
-        if case .inline(let height) = entry.stage { return height }
-        return screenHeight
-    }
+    private var minHeight: CGFloat { entry.stage.minHeight ?? screenHeight }
 
-    /// A phone's proportions for a whole-screen entry, no taller than the window allows.
-    private var screenHeight: CGFloat { sizeClass == .regular ? 720 : 620 }
-
-    private var backdropMenu: some View {
-        Menu {
-            Picker("Backdrop", selection: $backdrop) {
-                ForEach(BackdropKind.allCases) { kind in
-                    Label { Text(kind.name) } icon: { Image(systemName: kind.systemImage) }.tag(kind)
-                }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Image(systemName: backdrop.systemImage)
-                .frame(width: Tokens.Size.hitTarget * 0.75, height: Tokens.Size.hitTarget * 0.75)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .accessibilityLabel(Text("Backdrop"))
-        .accessibilityIdentifier("stage.backdrop")
-        .padding(Tokens.Spacing.s)
-        .opacity(entry.stage.isScreen ? 0 : 1)
+    /// A phone's proportions for a whole-screen entry, no taller than the window allows; a
+    /// landscape iPad picture in a phone's stage keeps to its own proportions.
+    private var screenHeight: CGFloat {
+        if sizeClass == .regular { return 720 }
+        return screenSize.width > screenSize.height ? 320 : 620
     }
 }
 

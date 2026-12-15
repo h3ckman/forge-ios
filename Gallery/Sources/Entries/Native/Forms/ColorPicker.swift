@@ -4,7 +4,7 @@ import SwiftUI
 
 extension FormsAndInputEntries {
     static let colorPicker = GalleryEntry(
-        id: "native.color-picker", name: "Colour picker",
+        id: "native.color-picker", name: "Color picker",
         summary: "Picks a colour from a well that opens the system's grid, spectrum and sliders.",
         group: .formsAndInput, layer: .native,
         variants: [
@@ -35,7 +35,7 @@ extension FormsAndInputEntries {
                 Text(filament.material)
             }
             """,
-        stage: .inline(minHeight: 260)
+        stage: .fill(minHeight: 260)
     ) { context in
         ColorPickerStage(context: context)
     }

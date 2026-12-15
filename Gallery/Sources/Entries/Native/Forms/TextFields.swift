@@ -45,7 +45,7 @@ extension FormsAndInputEntries {
                 .submitLabel(.next)
                 .onSubmit { focus = .port }
             """,
-        stage: .inline(minHeight: 340)
+        stage: .fill(minHeight: 340)
     ) { context in
         TextFieldsStage(context: context)
     }

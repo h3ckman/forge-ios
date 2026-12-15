@@ -28,7 +28,7 @@ struct BrowseView: View {
                         if !pins.isEmpty && !library.pinnedOnly {
                             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                                 SectionHeader(Text("Pinned"), count: pins.count)
-                                    .padding(.horizontal, Tokens.Spacing.l)
+                                    .padding(.horizontal)
                                 Shelf(pins, columns: shelfColumns) { entry in
                                     NavigationLink(value: EntryRoute(id: entry.id)) { EntryCard(entry: entry) }
                                         .buttonStyle(.plain)
@@ -46,10 +46,10 @@ struct BrowseView: View {
                             }
                         } else {
                             EntryCollection(entries: visible)
-                                .padding(.horizontal, Tokens.Spacing.l)
+                                .padding(.horizontal)
                         }
                     }
-                    .padding(.vertical, Tokens.Spacing.l)
+                    .padding(.vertical)
                 }
             }
             .background(Backdrop.groupedBackground)
@@ -98,7 +98,7 @@ private struct GroupSection: View {
             }
             EntryCollection(entries: Array(entries.prefix(sizeClass == .regular ? 10 : 6)))
         }
-        .padding(.horizontal, Tokens.Spacing.l)
+        .padding(.horizontal)
     }
 }
 
@@ -178,7 +178,7 @@ struct GroupPage: View {
                     .padding(.top, Tokens.Spacing.xxxl)
             } else {
                 EntryCollection(entries: entries)
-                    .padding(Tokens.Spacing.l)
+                    .padding()
             }
         }
         .background(Backdrop.groupedBackground)

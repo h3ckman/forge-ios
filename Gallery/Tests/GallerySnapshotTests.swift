@@ -7,7 +7,8 @@ import UIKit
 
 /// The snapshot matrix, generated from the registry (`docs/gallery.md`, "The matrix"): every
 /// native and kit entry's default variant in the five environments of the lean matrix, and
-/// each of its other variants and states on iPhone in Light with the System theme. References
+/// each of its other variants and states on iPhone in Light with the System theme (on iPad for
+/// an iPad-only variant). References
 /// are `Snapshots/<entry>--<variant>--<state>--<environment>.png`.
 @Suite("Gallery snapshots", .serialized) @MainActor struct GallerySnapshotTests {
     @Test(arguments: SnapshotCase.all)
@@ -16,7 +17,7 @@ import UIKit
         let variant = try #require(entry.variants.first { $0.id == snapshot.variant })
         let context = entry.context(variant: variant, state: snapshot.state)
         let environment = snapshot.environment
-        let content = entry.view(context).padding(entry.stage.isScreen ? 0 : Tokens.Spacing.xl)
+        let content = entry.view(context).onStage(entry.stage)
             .environment(\.presentsOnAppear, true)
             .environment(\.isGallerySnapshot, true)
             .environment(\.dynamicTypeSize, environment.textSize)
@@ -38,14 +39,15 @@ import UIKit
         try Snapshot.assert(image, named: snapshot.name)
     }
 
-    /// A whole-screen entry gets the device's window; anything else its stage: as tall as it
+    /// A whole-screen entry gets the device's window; anything else its stage: the window's
+    /// width (a form or list fills it edge to edge on iPhone, as on the stage), as tall as it
     /// wants to be, at least its minimum, unless it takes all the height it's offered (a list
     /// or form), when it gets a little more than its minimum.
     private static func size(of view: some View, for entry: GalleryEntry, in environment: SnapshotEnvironment) -> CGSize {
-        if entry.stage.isScreen { return environment.ipad ? Snapshot.Layout.expanded.size : Snapshot.Layout.compact.size }
+        guard let minimum = entry.stage.minHeight else {
+            return environment.ipad ? Snapshot.Layout.expanded.size : Snapshot.Layout.compact.size
+        }
         let width = environment.ipad ? Snapshot.Layout.medium.size.width : Snapshot.Layout.compact.size.width
-        var minimum = 220.0
-        if case .inline(let height) = entry.stage { minimum = height }
         let offered = 3000.0
         let fitted = UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: offered)).height
         let floor = environment.textSize.isAccessibilitySize ? minimum * 1.6 : minimum
@@ -86,13 +88,19 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
     /// every other variant and state once.
     static var all: [SnapshotCase] {
         Registry.snapshotted.flatMap { entry -> [SnapshotCase] in
-            let platforms = SnapshotEnvironment.lean.filter { entry.platforms.contains($0.ipad ? .iPad : .iPhone) }
+            let runs = { (variant: Variant) in
+                SnapshotEnvironment.lean.filter {
+                    let platform: Platform = $0.ipad ? .iPad : .iPhone
+                    return entry.platforms.contains(platform) && variant.platforms.contains(platform)
+                }
+            }
+            let platforms = runs(entry.defaultVariant)
             let main = platforms.map {
                 SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: entry.defaultState, environment: $0)
             }
             let first = platforms.first ?? .iPadLight
             let variants = entry.variants.dropFirst().map {
-                SnapshotCase(entry: entry.id, variant: $0.id, state: entry.defaultState, environment: first)
+                SnapshotCase(entry: entry.id, variant: $0.id, state: entry.defaultState, environment: runs($0).first ?? first)
             }
             let states = entry.states.dropFirst().map {
                 SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: $0, environment: first)

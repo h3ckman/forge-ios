@@ -82,6 +82,9 @@ struct GalleryEntry: Identifiable, Sendable {
     var defaultVariant: Variant { variants[0] }
     var defaultState: EntryState { states[0] }
 
+    /// The variant with `id`, or the default.
+    func variant(_ id: String) -> Variant { variants.first { $0.id == id } ?? defaultVariant }
+
     /// The context for the default variant and state with every control at its default.
     var defaultContext: EntryContext { context(variant: defaultVariant, state: defaultState) }
 
@@ -130,7 +133,7 @@ enum EntryGroup: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The full-colour tile colour for the group (rule 36: colour for what a thing is).
+    /// The full-color tile color for the group (rule 36: color for what a thing is).
     var color: Color {
         switch self {
         case .navigation: .blue
@@ -203,13 +206,24 @@ enum Platform: String, CaseIterable, Identifiable, Sendable {
 struct Variant: Identifiable, Hashable, Sendable {
     let id: String
     let name: LocalizedStringResource
+    /// Where the variant means something. One for a single platform is drawn in that
+    /// platform's window on either device, and its snapshots use that platform's environment.
+    var platforms: Set<Platform>
+    /// A line shown under the stage, for what the variant can't show by itself.
+    var note: LocalizedStringResource?
 
-    init(_ id: String, _ name: LocalizedStringResource) {
+    init(_ id: String, _ name: LocalizedStringResource, platforms: Set<Platform> = [.iPhone, .iPad],
+         note: LocalizedStringResource? = nil) {
         self.id = id
         self.name = name
+        self.platforms = platforms
+        self.note = note
     }
 
     static let standard = Variant("standard", "Standard")
+
+    /// The only platform the variant is for, if it's for one.
+    var onlyPlatform: Platform? { platforms.count == 1 ? platforms.first : nil }
 
     static func == (a: Variant, b: Variant) -> Bool { a.id == b.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -233,12 +247,48 @@ enum EntryState: String, CaseIterable, Identifiable, Sendable {
 
 /// How much room an entry's stage gives it.
 enum StageKind: Sendable, Equatable {
-    /// Sits centred on the backdrop at its own size, with at least `minHeight` of stage.
+    /// Sits centered on the backdrop at its own size, padded, with at least `minHeight` of stage.
     case inline(minHeight: CGFloat = 220)
+    /// Fills the stage edge to edge, unpadded: a `Form` or `List`, which brings its own insets
+    /// and rounded sections. The stage runs to the window's edges on iPhone, and the scroll
+    /// view's background is hidden, so the sections sit on the stage's grouped backdrop the
+    /// way they sit on a settings page.
+    case fill(minHeight: CGFloat = 300)
     /// A whole screen: tab bars, navigation, split views, full-page presentations. The stage
-    /// frames it at a phone's proportions and offers Full Screen; snapshots draw it at the
-    /// window's size.
+    /// shows a picture of it at a phone's proportions and offers Try It, which runs it live in
+    /// Full Screen; snapshots draw it at the window's size.
     case screen
 
     var isScreen: Bool { self == .screen }
+
+    var isFill: Bool {
+        if case .fill = self { return true }
+        return false
+    }
+
+    /// The least height the stage gives it; a whole screen's stage is sized by the window.
+    var minHeight: CGFloat? {
+        switch self {
+        case .inline(let height), .fill(let height): height
+        case .screen: nil
+        }
+    }
+
+    /// The room around the entry on its stage, card and snapshot.
+    var padding: CGFloat {
+        switch self {
+        case .inline: Tokens.Spacing.xl
+        case .fill, .screen: 0
+        }
+    }
+}
+
+extension View {
+    /// Draws an entry the way its stage kind shows it: padded when inline; with a form's or
+    /// list's own background hidden when it fills the stage, so the backdrop shows around
+    /// iOS's rounded sections. The stage, cards and snapshots all use it.
+    func onStage(_ kind: StageKind, padding: CGFloat? = nil) -> some View {
+        self.padding(padding ?? kind.padding)
+            .scrollContentBackground(kind.isFill ? .hidden : .automatic)
+    }
 }

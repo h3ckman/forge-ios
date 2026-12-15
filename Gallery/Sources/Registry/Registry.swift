@@ -39,6 +39,7 @@ enum GalleryID {
     static func stage(_ entry: String) -> String { "stage.\(entry)" }
     static func variant(_ entry: String, _ variant: String) -> String { "variant.\(entry).\(variant)" }
     static func state(_ entry: String, _ state: EntryState) -> String { "state.\(entry).\(state.rawValue)" }
+    static func variantNote(_ entry: String) -> String { "variant-note.\(entry)" }
     static func control(_ entry: String, _ control: String) -> String { "control.\(entry).\(control)" }
     static func rule(_ number: Int) -> String { "rule.\(number)" }
     static let environmentBar = "environment-bar"

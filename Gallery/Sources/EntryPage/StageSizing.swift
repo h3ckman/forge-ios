@@ -48,11 +48,12 @@ struct StageSizing: Equatable {
 }
 
 extension View {
-    /// Draws an inline entry at `sizing`.
-    @ViewBuilder func stageSizing(_ sizing: StageSizing) -> some View {
+    /// Draws an entry on its `stage` at `sizing`. As designed, it keeps its stage kind's padding
+    /// and a scroll view's own margins; the size controls override them.
+    @ViewBuilder func stageSizing(_ sizing: StageSizing, on stage: StageKind) -> some View {
         let sized = frame(width: sizing.width.map { CGFloat($0) }, height: sizing.height.map { CGFloat($0) })
-            .padding(CGFloat(sizing.padding ?? Tokens.Spacing.xl))
-            .contentMargins(.all, CGFloat(sizing.margins ?? 0), for: .scrollContent)
+            .onStage(stage, padding: sizing.padding.map { CGFloat($0) })
+            .contentMargins(sizing.margins.map { _ in .all } ?? [], CGFloat(sizing.margins ?? 0), for: .scrollContent)
         if let size = sizing.size.controlSize {
             sized.controlSize(size)
         } else {
