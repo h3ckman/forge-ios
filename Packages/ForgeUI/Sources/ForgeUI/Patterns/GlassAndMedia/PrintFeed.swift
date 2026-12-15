@@ -6,9 +6,11 @@ import SwiftUI
 /// camera's timestamp. It stands in for a real feed wherever one is needed (the Gallery, previews,
 /// the camera backdrop), so nothing of anyone else's is ever shown.
 ///
-/// Live, it redraws with the clock (`TimelineView`); with `refreshInterval` it shows a new still
-/// every few seconds, the way a camera that only gives snapshots does; with `moment` it's one
-/// fixed frame, the same every time, for cards and snapshots.
+/// Live, it redraws with the clock (`TimelineView`) at the motion policy's speed; with
+/// `refreshInterval` it shows a new still every few seconds, the way a camera that only gives
+/// snapshots does; with `moment` it's one fixed frame, the same every time, for cards and
+/// snapshots. At speed 0 (`-ForgeMotionSpeed 0`) it holds `stillMoment`. A camera's picture is
+/// content, so Reduce Motion doesn't stop it, as it doesn't stop a video.
 public struct PrintFeed: View {
     /// What's on the bed.
     public enum Subject: String, CaseIterable, Sendable, Identifiable {
@@ -38,6 +40,7 @@ public struct PrintFeed: View {
     private let refreshInterval: Double?
     private let label: String?
     private let showsTimestamp: Bool
+    @Environment(\.forgeMotion) private var motion
 
     /// - Parameters:
     ///   - moment: seconds into the print loop to draw one still frame; nil runs the feed.
@@ -60,13 +63,15 @@ public struct PrintFeed: View {
         Group {
             if let moment {
                 frame(time: moment, clock: Self.stillClock)
+            } else if motion.speed <= 0 {
+                frame(time: Self.stillMoment, clock: Self.stillClock)
             } else if let refreshInterval {
                 TimelineView(.periodic(from: .now, by: max(1, refreshInterval))) { timeline in
-                    frame(time: timeline.date.timeIntervalSinceReferenceDate, clock: Self.clock(timeline.date))
+                    frame(time: time(timeline.date), clock: Self.clock(timeline.date))
                 }
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 24)) { timeline in
-                    frame(time: timeline.date.timeIntervalSinceReferenceDate, clock: Self.clock(timeline.date))
+                    frame(time: time(timeline.date), clock: Self.clock(timeline.date))
                 }
             }
         }
@@ -75,6 +80,9 @@ public struct PrintFeed: View {
                                  comment: "Generated camera feed: what VoiceOver reads for the picture"))
         .accessibilityAddTraits(.isImage)
     }
+
+    /// Seconds into the loop at `date`, at the motion speed.
+    private func time(_ date: Date) -> Double { date.timeIntervalSinceReferenceDate * motion.speed }
 
     private func frame(time: Double, clock: String) -> some View {
         Canvas { context, size in

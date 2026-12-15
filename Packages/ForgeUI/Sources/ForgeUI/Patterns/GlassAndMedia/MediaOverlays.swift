@@ -107,7 +107,7 @@ public struct MediaScrim: View {
 }
 
 /// A block of readings on a material, which blurs the picture behind so the words don't depend
-/// on it. Reduce Transparency makes the material nearly solid on its own; Increase Contrast adds
+/// on it. iOS draws the material nearly opaque with Reduce Transparency; Increase Contrast adds
 /// an edge.
 public struct OverlayPanel<Content: View>: View {
     private let content: Content
@@ -281,8 +281,11 @@ public struct PrintReadout: Sendable {
     public var timeLeft: Text
     /// A state that isn't plain printing (Paused, Heating), said in words beside the title.
     public var state: Text?
+    /// Paused: the progress bar takes the paused job color, and `state` says so in words.
+    public var isPaused: Bool
 
-    public init(title: Text, progress: Double, layer: Text, nozzle: Text, bed: Text, timeLeft: Text, state: Text? = nil) {
+    public init(title: Text, progress: Double, layer: Text, nozzle: Text, bed: Text, timeLeft: Text, state: Text? = nil,
+                isPaused: Bool = false) {
         self.title = title
         self.progress = progress
         self.layer = layer
@@ -290,6 +293,7 @@ public struct PrintReadout: Sendable {
         self.bed = bed
         self.timeLeft = timeLeft
         self.state = state
+        self.isPaused = isPaused
     }
 }
 
@@ -302,6 +306,7 @@ public struct PrintStatusOverlay: View {
     private let treatment: OverlayTreatment
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(_ readout: PrintReadout, treatment: OverlayTreatment = OverlayMedia.camera.recommended) {
         self.readout = readout
@@ -342,36 +347,60 @@ public struct PrintStatusOverlay: View {
         }
     }
 
+    /// The four readings in a line, two lines of two where a line doesn't fit, and one under
+    /// another at the accessibility sizes.
     private var row: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xs))
-                                                  : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
-        return layout {
-            ForEach(readings.indices, id: \.self) { index in
-                Label { readings[index].0.textRole(.number).monospacedDigit() } icon: { Image(systemName: readings[index].1) }
-                    .labelStyle(.titleAndIcon)
-                    .lineLimit(1)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) { readingLabels }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Tokens.Spacing.m) { readingLabels }
+                    Grid(alignment: .leading, horizontalSpacing: Tokens.Spacing.m, verticalSpacing: Tokens.Spacing.xs) {
+                        GridRow { reading(0); reading(1) }
+                        GridRow { reading(2); reading(3) }
+                    }
+                }
             }
         }
         .font(.caption.weight(.medium))
+    }
+
+    @ViewBuilder private var readingLabels: some View {
+        ForEach(readings.indices, id: \.self) { reading($0) }
+    }
+
+    private func reading(_ index: Int) -> some View {
+        Label { readings[index].0.textRole(.number).monospacedDigit() } icon: { Image(systemName: readings[index].1) }
+            .labelStyle(.titleAndIcon)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    /// The bar in the job's color: in progress, or paused (rule 32).
+    private var bar: some View {
+        ProgressView(value: readout.progress)
+            .tint(Color(readout.isPaused ? Tokens.Color.Job.paused : Tokens.Color.Job.inProgress))
+            .accessibilityHidden(true)
     }
 
     /// White words for the scrim and the panel's own colors.
     private var plain: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             heading
-            ProgressView(value: readout.progress).accessibilityHidden(true)
+            bar
             row.foregroundStyle(.secondary)
         }
         .foregroundStyle(treatment == .scrims ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-        .environment(\.colorScheme, treatment == .scrims ? .dark : colorSchemeForPanel)
+        .environment(\.colorScheme, treatment == .scrims ? .dark : colorScheme)
         .shadow(color: treatment == .scrims ? .black.opacity(0.4) : .clear, radius: 2, y: 1)
     }
 
-    @Environment(\.colorScheme) private var colorSchemeForPanel
-
+    /// Vibrant words on the thinnest material: the hierarchical styles (`.primary`,
+    /// `.secondary`) are what make words on a material vibrant.
     private var vibrant: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            heading
+            heading.foregroundStyle(.primary)
             row.foregroundStyle(.secondary)
         }
         .padding(.horizontal, Tokens.Spacing.m)
@@ -391,6 +420,7 @@ public struct PrintStatusOverlay: View {
         }
     }
 
+    /// Readings in glass beside the glass controls; iOS frosts the glass with Reduce Transparency.
     private var glass: some View {
         GlassEffectContainer(spacing: Tokens.Spacing.s) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
@@ -401,7 +431,7 @@ public struct PrintStatusOverlay: View {
                 row
                     .padding(.horizontal, Tokens.Spacing.m)
                     .padding(.vertical, Tokens.Spacing.s)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.l))
             }
         }
     }

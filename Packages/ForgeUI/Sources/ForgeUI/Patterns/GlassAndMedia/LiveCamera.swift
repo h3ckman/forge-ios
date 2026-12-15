@@ -33,6 +33,10 @@ public enum CameraSource: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Whether the app can keep a picture from it (Snapshot, Share, a time-lapse). iOS draws
+    /// Apple Home video in its own process, so the app can show it but never read it.
+    public var keepsImages: Bool { self != .appleHome }
+
     /// The source's full-color tile color: a source is a thing with an identity (rule 36).
     public var color: Color {
         switch self {
@@ -122,12 +126,12 @@ public struct CameraStateMessage: View {
         VStack(spacing: compact ? Tokens.Spacing.xs : Tokens.Spacing.m) {
             Group {
                 if state == .connecting {
-                    ProgressView().controlSize(compact ? .regular : .large).tint(.white)
+                    ProgressView().controlSize(compact ? .regular : .large)
                 } else {
                     Image(systemName: state.systemImage)
                         .font(compact ? .title3 : .largeTitle)
                         .symbolRenderingMode(.hierarchical)
-                        .symbolEffect(.pulse, options: .repeating, isActive: state == .connecting && !motion.reduced)
+                        .symbolEffect(.bounce, options: .nonRepeating, value: motion.reduced ? nil : state)
                 }
             }
             .accessibilityHidden(true)
