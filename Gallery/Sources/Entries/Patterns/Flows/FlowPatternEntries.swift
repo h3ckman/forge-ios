@@ -8,5 +8,6 @@ import SwiftUI
 enum FlowPatternEntries {
     static let all: [GalleryEntry] = [
         nestedMenus, welcomeAndWhatsNew, taskSheet, nestedPresentations,
+        chipSelection, tileToPage, buttonToSheet,
     ]
 }
