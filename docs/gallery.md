@@ -37,7 +37,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 - **What's New** lists the entries added since you last opened the Gallery; the first tip points at the Tune bar.
 
 ## Tune
-The Tune bar opens it, from every tab. Its name and symbol are two constants beside each other, `EnvironmentSheet.title` ("Tune") and `EnvironmentSheet.systemImage` (`wrench.adjustable`): the bar, the sheet's title, the first tip and the accessibility labels all read them, so a rename or a new symbol is one line in the app (and this page). Its files are in `Gallery/Sources/Environment/`.
+The Tune bar opens it, from every tab. Its name and symbol are two constants beside each other, `EnvironmentSheet.title` ("Tune") and `EnvironmentSheet.systemImage` (`wrench.adjustable.fill`): the bar, the sheet's title, the first tip and the accessibility labels all read them, so a rename or a new symbol is one line in the app (and this page). A possible refinement: the outline `wrench.adjustable` while everything matches the device and the fill only while a setting differs, so the symbol itself says something changed even when Reduce Motion stops its breathing (one `.symbolVariant(.fill)` on that state). Its files are in `Gallery/Sources/Environment/`.
 
 Every switch applies live to every page, entry and sheet, remembers its value (`UserDefaults`, `environment.<name>`), shows in the bar's summary when it differs from the device, and goes back with **Reset to Device**. SwiftUI's environment carries most of them; Contrast, Text size, Direction and Appearance also go on the window scenes' trait overrides so the bars and presentations UIKit draws follow (`ApplyEnvironment.swift`).
 

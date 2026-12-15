@@ -270,7 +270,7 @@ private struct AccessoryStatusStage: View {
                             detail: Text(context.text("Heating · 180 / 240 °C")),
                             inlineDetail: Text(verbatim: "180 °C"), progress: ring ? 0.75 : nil)
         case "Tune":
-            AccessoryStatus(systemImage: "wrench.adjustable", title: Text("Tune"),
+            AccessoryStatus(systemImage: "wrench.adjustable.fill", title: Text("Tune"),
                             detail: Text(verbatim: "Dark · Thingforge · AX2"), inlineDetail: Text(verbatim: "AX2"))
         default:
             AccessoryStatus(systemImage: "printer.fill", title: Text(context.text("Ender 3 Pro")),

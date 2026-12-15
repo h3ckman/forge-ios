@@ -10,7 +10,7 @@ struct EnvironmentSheet: View {
     /// accessibility labels. It tunes the app live.
     nonisolated static let title: LocalizedStringResource = "Tune"
     /// The sheet's symbol, on the bar and the tip.
-    nonisolated static let systemImage = "wrench.adjustable"
+    nonisolated static let systemImage = "wrench.adjustable.fill"
 
     @Environment(GallerySettings.self) private var settings
     @Environment(PageControls.self) private var pageControls: PageControls?
