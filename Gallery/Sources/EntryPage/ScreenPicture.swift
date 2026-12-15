@@ -25,7 +25,6 @@ struct ScreenPicture: View {
     var body: some View {
         ZStack {
             if let image {
-                // The backdrop sits in the picture, so a short entry keeps its stage around it.
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fit)
             } else {
                 Backdrop(entry.backdrop).overlay { ProgressView() }
@@ -35,6 +34,7 @@ struct ScreenPicture: View {
         .task(id: key) {
             image = await ScreenRenderer.shared.image(key: key, size: size, dark: (colorScheme ?? currentScheme) == .dark,
                                                       presents: presents) {
+                // The backdrop is part of the picture, so a short entry keeps its stage around it.
                 AnyView(ZStack {
                     Backdrop(entry.backdrop)
                     entry.view(context).padding(entry.stage.isScreen ? 0 : Tokens.Spacing.l)

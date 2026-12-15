@@ -126,4 +126,8 @@ extension EnvironmentValues {
     /// alert, a popover) presents itself on appearing when this is on, so its stage and
     /// snapshots show it presented, and Replay presents it again.
     @Entry var presentsOnAppear = false
+    /// True while a snapshot test draws the entry. An entry that would focus a field on
+    /// appearing (search, a keyboard toolbar) doesn't, because a keyboard can't be drawn into a
+    /// snapshot and its window can't be closed under it.
+    @Entry var isGallerySnapshot = false
 }

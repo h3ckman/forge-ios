@@ -13,19 +13,18 @@ extension FormsAndInputEntries {
             Variant("ticks", "With ticks"),
             Variant("neutral", "With a neutral value"),
             Variant("stepped", "Stepped"),
-            Variant("limited", "With a limit"),
         ],
         states: [.full, .disabled],
         controls: [.textLength, .toggle("value", "Show the value", true), .toggle("footer", "Explain it", true)],
         rules: [35, 42, 43],
         builtFrom: ["Slider", "minimumValueLabel:", "maximumValueLabel:", "ticks: { SliderTick(_:_:) }",
-                    "neutralValue:", "step:", "tick:", "enabledBounds:", ".accessibilityValue"],
+                    "neutralValue:", "step:", "tick:", ".accessibilityValue"],
         usedIn: ["Printer controls", "Slicing settings", "Layer preview"],
         whenToUse: """
             A value where the feel matters more than the exact number: the part-cooling fan, print speed, flow \
             while a print runs. Show the value beside the label in its unit. Ticks name a few stops the knob \
             snaps to; a neutral value fills the track out from "normal"; steps keep layer heights on the sizes \
-            a nozzle can print; a limit shows the whole scale but stops where the printer does.
+            a nozzle can print.
             """,
         whenNotToUse: """
             When the exact number matters most (a text field or a stepper, or pair one with the slider), for \
@@ -55,7 +54,6 @@ private struct SlidersStage: View {
     @State private var fanStop = 50.0
     @State private var flow = 104.0
     @State private var layer = 0.2
-    @State private var limited = 120.0
 
     var body: some View {
         Form {
@@ -110,14 +108,6 @@ private struct SlidersStage: View {
                     .accessibilityValue(Text("\(layer, format: .number.precision(.fractionLength(2))) millimetres"))
                     .accessibilityIdentifier(context.id("layer-height"))
             }
-        case "limited":
-            row(context.text("Speed"), value: Text(limited / 100, format: .percent)) {
-                Slider(value: $limited, in: 50...200, enabledBounds: 50...150,
-                       label: { Text(context.text("Speed")) },
-                       ticks: { SliderTick(context.text("Normal"), 100.0) })
-                    .accessibilityValue(Text(limited / 100, format: .percent))
-                    .accessibilityIdentifier(context.id("speed-limited"))
-            }
         default:
             row(context.text("Fan"), value: Text(fan / 100, format: .percent)) {
                 Slider(value: $fan, in: 0...100) {
@@ -135,7 +125,6 @@ private struct SlidersStage: View {
         case "ticks": context.text("The knob snaps to Off, Half and Full.")
         case "neutral": context.text("100 % is the filament's own flow. Changes apply to the print that's running now.")
         case "stepped": context.text("Layer heights move in steps a 0.4 mm nozzle prints well.")
-        case "limited": context.text("This printer tops out at 150 %, so the rest of the scale is shown but can't be picked.")
         default: context.text("Cools each layer as it's printed. Changes apply at once.")
         }
     }

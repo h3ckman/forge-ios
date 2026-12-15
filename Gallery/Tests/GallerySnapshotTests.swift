@@ -16,18 +16,22 @@ import UIKit
         let variant = try #require(entry.variants.first { $0.id == snapshot.variant })
         let context = entry.context(variant: variant, state: snapshot.state)
         let environment = snapshot.environment
+        let content = entry.view(context).padding(entry.stage.isScreen ? 0 : Tokens.Spacing.xl)
+            .environment(\.presentsOnAppear, true)
+            .environment(\.isGallerySnapshot, true)
+            .environment(\.dynamicTypeSize, environment.textSize)
+            .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
+            .tint(environment.thingforge ? Color(Tokens.Color.accent) : nil)
         let view = ZStack {
             Backdrop(entry.backdrop)
-            entry.view(context).padding(entry.stage.isScreen ? 0 : Tokens.Spacing.xl)
+            content
         }
-        .environment(\.presentsOnAppear, true)
-        .environment(\.dynamicTypeSize, environment.textSize)
-        .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
-        .tint(environment.thingforge ? Color(Tokens.Color.accent) : nil)
 
-        let size = Self.size(of: view, for: entry, in: environment)
+        // Measured without the backdrop, which takes whatever height it's offered.
+        let size = Self.size(of: content, for: entry, in: environment)
+        // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
-                                              increasedContrast: environment.increasedContrast)
+                                              increasedContrast: environment.increasedContrast, scale: 1)
         try Snapshot.assert(image, named: snapshot.name)
     }
 
@@ -77,7 +81,7 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
 
     /// Every case, from the registry: the default variant and state in each environment, then
     /// every other variant and state once.
-    @MainActor static var all: [SnapshotCase] {
+    static var all: [SnapshotCase] {
         Registry.snapshotted.flatMap { entry -> [SnapshotCase] in
             let platforms = SnapshotEnvironment.lean.filter { entry.platforms.contains($0.ipad ? .iPad : .iPhone) }
             let main = platforms.map {

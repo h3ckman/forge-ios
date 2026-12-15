@@ -112,6 +112,7 @@ private struct SearchPage: View {
     @State private var scope: Kind
     @State private var presented = false
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGallerySnapshot) private var isSnapshot
 
     init(context: EntryContext) {
         self.context = context
@@ -161,7 +162,7 @@ private struct SearchPage: View {
                 .accessibilityIdentifier(context.id("search"))
         }
         .onAppear {
-            if presentsOnAppear && presentsSearch { presented = true }
+            if presentsOnAppear && presentsSearch && !isSnapshot { presented = true }
         }
     }
 
@@ -223,7 +224,7 @@ private struct Scopes: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
-            content.searchScopes($scope) {
+            content.searchScopes($scope, activation: .onSearchPresentation) {
                 ForEach(Kind.allCases, id: \.self) { kind in
                     Text(context.text(kind.name)).tag(kind)
                 }

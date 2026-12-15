@@ -62,7 +62,8 @@ import UIKit
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                       increasedContrast: Bool = false, scrolledToEnd: Bool = false, timeout: Duration = .seconds(5),
+                       increasedContrast: Bool = false, scale: CGFloat = 2, scrolledToEnd: Bool = false,
+                       timeout: Duration = .seconds(5),
                        until ready: @MainActor () -> Bool = { true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -100,9 +101,10 @@ import UIKit
         if scrolledToEnd { try await scrollToEnd(in: window) }
         if let step { try await step(window); try await frames(2) }
         // 2× rather than the simulator's 3×: under half the pixels to encode, store and compare,
-        // and still sharp enough to catch a moved hairline.
+        // and still sharp enough to catch a moved hairline. The Gallery's matrix, hundreds of
+        // pictures, draws at 1×.
         let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
-        format.scale = 2
+        format.scale = scale
         return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }

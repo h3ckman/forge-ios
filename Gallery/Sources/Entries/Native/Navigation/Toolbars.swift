@@ -180,6 +180,7 @@ private struct KeyboardBar: View {
     @State private var bed = 60
     @FocusState private var focused: Field?
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGallerySnapshot) private var isSnapshot
 
     private enum Field { case nozzle, bed }
 
@@ -220,7 +221,7 @@ private struct KeyboardBar: View {
                 }
             }
             .onAppear {
-                if presentsOnAppear && context.state != .disabled { focused = .nozzle }
+                if presentsOnAppear && !isSnapshot && context.state != .disabled { focused = .nozzle }
             }
         }
     }
