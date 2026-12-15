@@ -453,7 +453,7 @@ private struct MeasurementStage: View {
         CaptureStage(context: context) { size, view in
             let readings: [(String, Int, Int, Double, Double)] = context.variant == "single"
                 ? [("Width", 0, 1, 84, 1)]
-                : [("Width", 0, 1, 84, 1), ("Height", 0, 4, 35, -1), ("Depth", 5, 6, 42, -1)]
+                : [("Width", 0, 1, 84, 1), ("Height", 3, 7, 35, -1), ("Depth", 5, 6, 42, 1)]
             ForEach(readings, id: \.0) { reading in
                 MeasurementCallout(from: view.corner(reading.1, in: size), to: view.corner(reading.2, in: size),
                                    value: Text(context.captureLength(reading.3)),
@@ -518,7 +518,7 @@ private struct PinsStage: View {
                                systemImage: "tag"),
                     CapturePin(id: "edge", anchor: view.corner(5, in: size), title: Text(context.text("Worn edge")),
                                detail: Text(context.text("Round it by \(context.captureLength(1))")), systemImage: "exclamationmark.triangle"),
-                    CapturePin(id: "base", anchor: view.point(42, 0, 4, in: size), title: Text(context.text("Gridfinity base")),
+                    CapturePin(id: "base", anchor: view.point(-42, 0, 4, in: size), title: Text(context.text("Gridfinity base")),
                                detail: Text(context.text("Standard 42 mm grid", long: "Fits the standard 42 mm Gridfinity grid")),
                                systemImage: "square.grid.2x2")]
         }

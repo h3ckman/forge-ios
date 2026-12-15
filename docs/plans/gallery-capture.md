@@ -1,8 +1,8 @@
 # Plan: camera, depth and AR in the Gallery and the kit ([h3ckman/forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233))
 
-**Status:** Draft, for Alex (proposed 2026-12-15) · **Updated:** 2026-12-15 · **Part of:** forge's polish pass: [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md) (0b's patterns, overlay study and Capture scene) and [05 Create](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/05-create.md); builds on [`create-camera.md`](create-camera.md) and the [Gallery](../gallery.md)
+**Status:** Active: Alex settled the decisions on 2026-12-15, and 0b's pieces are built for checkpoint 0b · **Updated:** 2026-12-15 · **Part of:** forge's polish pass: [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md) (0b's patterns, overlay study and Capture scene) and [05 Create](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/05-create.md); builds on [`create-camera.md`](create-camera.md) and the [Gallery](../gallery.md)
 
-**Goal:** every piece a camera screen is made of (overlays over the feed, controls over the overlays, the states a camera can be in, and how a theme reaches it) is a kit piece with a Gallery entry. The Gallery shows them over simulated feeds, so they work in the Simulator and in snapshots. A separate internal app, the **Capture lab**, shows the same pieces over the live camera, LiDAR depth and ARKit on a device. Create's camera is then rebuilt from those pieces in its polish wave.
+**Goal:** every piece a camera screen is made of (overlays over the feed, controls over the overlays, the states a camera can be in, and how a theme reaches it) is a kit piece with a Gallery entry. The Gallery shows them over a marked placeholder where the camera sits, or over a feed generated in code, so they work in the Simulator and in snapshots; there's no live camera in the Gallery yet (Alex, 2026-12-15). Create's camera is then rebuilt from those pieces in its polish wave.
 
 **Why:**
 - Alex asked (2026-12-15) about camera-specific components and their combinations and complexions; overlays, control overlays and hidden menus; how an app engages the camera and LiDAR, mesh overlays included; and whether that gets into ARKit.
@@ -11,7 +11,7 @@
 
 **The short answer to "does it get into ARKit?":** yes for the app, no for the kit and the Gallery.
 - The app already runs ARKit for Part's depth, mesh and measuring, and Object Capture for Scan (D-45).
-- The kit stays SwiftUI-only. Anything that lives in the world (the mesh, a 3D box, a pin) reaches the kit as **points already projected onto the screen**, or as a **look** (colors, widths, opacities) that CaptureKit's RealityKit renderer applies. ARKit and RealityKit stay inside CaptureKit and the Capture lab.
+- The kit stays SwiftUI-only. Anything that lives in the world (the mesh, a 3D box, a pin) reaches the kit as **points already projected onto the screen**, or as a **look** (colors, widths, opacities) that CaptureKit's RealityKit renderer applies. ARKit and RealityKit stay inside CaptureKit.
 
 ## 1. What the platform offers (iOS 27.2 SDK)
 Checked against the iOS 27.2 SDK's headers and swiftinterfaces (AVFoundation, ARKit, RealityKit and `_RealityKit_SwiftUI`, VisionKit, `_AVKit_SwiftUI`, LockedCameraCapture). Behavior is from Apple's documentation and WWDC sessions; the device rows marked *check* need a device check.
@@ -47,7 +47,7 @@ Checked against the iOS 27.2 SDK's headers and swiftinterfaces (AVFoundation, AR
 ### RealityKit: drawing in the world
 - **`ARView`** draws ARKit's camera and our entities; CaptureKit's `DepthOverlayRenderer` builds the wireframe there with `UnlitMaterial`. `ARView.Environment.SceneUnderstanding.Options` gives occlusion and physics against the LiDAR mesh; `.showSceneUnderstanding` is the debug view.
 - **`RealityView`** on iOS 18+ with `.camera(.spatialTracking)` and `SpatialTrackingSession` (anchors, plus `.occlusion`, `.shadow`, `.collision` and `.physics` from scene understanding): the SwiftUI way to put a model in the room. It doesn't hand us `ARMeshAnchor`s to draw, so the wireframe stays on `ARView`. Use it for "Check fit in AR" (05), where the part sits on the table at 1:1.
-- **`RealityView` with the virtual camera** renders a model with no camera at all, in the Simulator too: the review's point cloud alternative, and the Capture lab's "replay a recording" view.
+- **`RealityView` with the virtual camera** renders a model with no camera at all, in the Simulator too: the review's point cloud alternative, and a "replay a recording" view if live capture gets a tool of its own (§3).
 - **AR Quick Look** stays as it is (forge polish 12).
 
 ### Object Capture
@@ -84,7 +84,7 @@ From the bottom up. Each layer has its own rules, and the Gallery can swap any o
 4. **The control layer:** glass controls (rule 33): shutter, mode switch, zoom, HUD toggles, the hidden menus. Kit pieces.
 5. **The system layer:** Camera Control's menus, Object Capture's own views, permission alerts. Apple draws them; we choose and mirror, never redraw (rules 1 and 14).
 
-**The seam:** CaptureKit turns the world into values (`[CGPoint]` for an outline, two points and a reading for a callout, a coverage array, a tracking state, a pressure level). ForgeUI draws values. So the kit never imports ARKit, and the Gallery can feed the same views from sample data.
+**The seam:** CaptureKit turns the world into values (`[CGPoint]` for an outline, two points and a reading for a callout, a coverage array, a tracking state, a pressure level). ForgeUI draws values. So the kit never imports ARKit, and the Gallery can feed the same views from sample data. In the kit the seam is `CaptureViewpoint` and `CaptureScene.project(_:from:in:)`: CaptureKit fills a viewpoint from ARKit's camera; the Gallery moves a small pinhole camera around its generated desk, and every overlay lands on the bin through the same projection.
 
 ### Overlays
 | Piece | What it is | Native recipe | Live source | Device needs | Priority |
@@ -93,15 +93,15 @@ From the bottom up. Each layer has its own rules, and the Gallery can swap any o
 | ★ **Guide frame and reticle** | Center crosshair, corner brackets, a target box for "put the part here" | `Shape`s stroked with the overlay look; animatable corners | Static, or the object's projected bounds | Any | 0b |
 | ★ **Coverage ring** | Sides of the object covered so far (eight sides plus the top), thin sides marked | `Canvas` or sector `Shape`s, a `Gauge`-style value; numbers for VoiceOver | `PhotoCoverage`; Object Capture draws its own dial | Any; walk-around needs LiDAR | 0b |
 | ★ **Measurement callout** | A line between two points, end dots, a capsule label ("84 mm · LiDAR ±8"), dashed when rough | `Path` between projected points, `Text` with `.monospacedDigit()` in a capsule, leader line | Raycasts or depth, projected with `ARCamera.projectPoint` | LiDAR for metric; planes only without | 0b |
-| **Object outline and box** | The part in focus, its outline, corner dots, hidden edges dashed, the size line | `Path` from projected polygon and box corners | E2's subject mask plus depth (CaptureKit) | LiDAR | Create wave |
-| **Focus and exposure mark** | The square where you tapped, a sun handle for the exposure drag, "AE/AF Lock" | `Rectangle().stroke`, a vertical `DragGesture`, a capsule label | `focusPointOfInterest`, `setExposureTargetBias` | Any back camera | Create wave |
+| **Object outline and box** | The part in focus, its outline, corner dots, hidden edges dashed, the size line | `Path` from projected polygon and box corners | E2's subject mask plus depth (CaptureKit) | LiDAR | 0b box (`CaptureBoundingBox`); outline in the Create wave |
+| **Focus and exposure mark** | The square where you tapped, a sun handle for the exposure drag, "AE/AF Lock" | `Rectangle().stroke`, a vertical `DragGesture`, a capsule label | `focusPointOfInterest`, `setExposureTargetBias` | Any back camera | 0b look (`FocusExposureOverlay`, `CaptureFocusMark`); live in the Create wave |
 | **Depth heat map and legend** | Depth as color over the feed, with a near-to-far legend and a confidence mark | `Image` from a colormapped depth map at an opacity; the legend as a `LinearGradient` bar with labels | `AVDepthData`, `ARFrame.sceneDepth` | LiDAR (rough on dual cameras) | 0b look, Create wave live |
 | **Mesh look** | Wireframe bands by distance; dots on the object; nothing where unseen | Kit: a `CaptureOverlayLook` value. Gallery: a `Canvas` drawing of a projected sample mesh | `DepthOverlayRenderer` (RealityKit), mapped from the look | LiDAR | 0b look, Create wave renderer |
 | **Status badges** | Macro, LiDAR ±, Low light, Warm phone, Subject held | Label with a symbol in a small capsule; symbol effects on change | Active lens, light, pressure, focus tracking | Any | 0b |
 | **Last capture** | The latest photo's thumbnail, which zooms into its review | `Button` with an image, `matchedTransitionSource` and `.navigationTransition(.zoom)` | The capture's photos | Any | 0b |
 | **Edge glow** | "AI working" around the frame | An animated angular-gradient stroke; a still border with Reduce Motion | Our AI calls | Any | 0b (overlay study) |
-| Countdown, level | A self-timer; a horizon line | `Text` with `numericText`; a rotating line | A timer; Core Motion gravity or the ARKit camera | Any | Later |
-| AR pins, a part at 1:1 | Labels on points in the room; "Check fit in AR" | Screen labels on projected anchors; `RealityView` with spatial tracking | ARKit anchors | A12+, better with LiDAR | Later (05) |
+| Countdown, level | A self-timer; a horizon line | `Text` with `numericText`; a rotating line | A timer; Core Motion gravity or the ARKit camera | Any | 0b look (`CaptureCountdown`, `CaptureLevel`) |
+| AR pins, a part at 1:1 | Labels on points in the room; "Check fit in AR" | Screen labels on projected anchors; `RealityView` with spatial tracking | ARKit anchors | A12+, better with LiDAR | 0b pins (`CapturePinsOverlay`); the part at 1:1 later (05) |
 
 ### Controls over the camera
 | Piece | What it is | Native recipe | Live source | Priority |
@@ -116,7 +116,7 @@ From the bottom up. Each layer has its own rules, and the Gallery can swap any o
 | **Camera Control mirror** | Our HUD shows what the side button's menu set (lens, zoom, exposure), so both agree | Our own controls bound to the same value; the system's menu is never redrawn | `AVCaptureControl` actions | Create wave |
 | **Tool tray** | Two tools each side of the shutter (D-45: Import, Measure, then the goal's own) | `HStack` of glass buttons around the shutter; landscape: a column | 05's `CameraTool` registry | 0b look, Create wave tools |
 
-**Hidden menu controls,** shown as one family with four reveals. Every one also has a visible way in, because a long press alone can't be found (rule 43 and the gesture rule in Phase 0):
+**Hidden menu controls,** shown as one family with four reveals. Every one also has a visible way in, because a long press alone can't be found (rule 43 and the gesture rule in Phase 0). Alex (2026-12-15): "Do both as different options, variants of overlay controls / menus", so More with long press and the top disclosure are two variants of `kit.capture-hidden-menus`, picked at checkpoint 0b:
 - **More in the HUD:** a `…` glass button opening a `Menu` with sections (Grid, Units, Mesh, Depth View, Recording). Grows from its button (rule 19).
 - **Long press as a shortcut:** a long press on the mode switch or a lens opens its options (`.contextMenu`, or `Menu(primaryAction:)`, where a tap does the main thing and a long press opens the rest). The same options are in More.
 - **A disclosure:** a chevron at the top that expands a row of secondary controls, as Camera does. The row morphs out of the chevron in a `GlassEffectContainer` with `glassEffectID`.
@@ -157,112 +157,83 @@ A complexion sets color, type and density (0b). Over a camera it reaches less, o
 - **Density:** it changes spacing in sheets and panels, never the size of capture targets or the shutter.
 - **Personal touches** (a printer's color and art) never reach capture.
 
-These become a rule in [`ui-rules.md`](../ui-rules.md) (step 2).
+These are rule 48 in [`ui-rules.md`](../ui-rules.md), "Capture surfaces are dark", which every capture entry cites.
 
 ## 3. How the Gallery shows them
-### Simulated feeds
-The Gallery never asks for the camera, in the Simulator or on a device. Its feeds:
-- **Generated in code** (like ForgeUI's `Backdrop` landscapes, so snapshots are deterministic and need no assets):
-  - a **desk scene:** a part on a table, drawn as shapes with light and shadow, its depth known exactly;
-  - a **sample mesh:** the same scene as triangles, projected with a small pinhole camera into a `Canvas` wireframe, orbiting slowly (first frame only in snapshots);
-  - a **depth heat map** of the scene, with a confidence mask;
-  - **conditions** as filters on the generated scene: dim and noisy, overexposed, motion blur.
-- **Recorded, our own:** short loops Alex records on his iPhone (a part on a desk, a workshop, a dim room), a few seconds each, metadata stripped, under about 5 MB in all, like the round-2 photos. Played with `AVPlayer` (AVFoundation playback, not capture). In snapshots and under `\.isGallerySnapshot`, the poster frame.
-- **The seam with CaptureKit's recordings:** CaptureKit's frame recordings (`spec/camera-frames.schema.json`: images, depth, poses) are the source. A small script in `tools/capture/` turns one into the Gallery's form (a video, heat-map frames, and projected outline points as JSON), so the Gallery reads only media and JSON and never links CaptureKit.
-- Never Apple's sample media or models, and never the private reference screenshots (D-23, D-63).
+### Feeds: a placeholder and a generated scene
+The Gallery never asks for the camera, in the Simulator or on a device. Alex (2026-12-15): "Keep design principles, overlay controls, menus in Gallery and just put placeholders for where/how the camera would sit underneath. We don't have to have a live camera (yet)." So every capture entry has a **Feed** control:
+- **Desk** (the default): `CaptureFeed`, generated in code, so snapshots are deterministic and need no assets. A printed storage bin (84 × 42 × 35 mm) on a cutting mat on an oak desk under a window's light, drawn through a small pinhole camera (`CaptureViewpoint`), with sensor grain. It drifts like a phone in the hand, or walks around the bin, and the overlays follow through `CaptureScene.project`. Its conditions (dim, too bright, motion blur) are what the coaching and state entries react to, and it draws the **mesh** and **depth** looks from the scene's exact geometry (`CaptureFeed(overlay:)`, `CaptureMeshLook`, `DepthLegend`).
+- **Dim Room:** the same desk, dark and grainy.
+- **Placeholder:** `CameraPlaceholder`, a neutral dark field with a dashed frame that says plainly "The camera sits here", for judging the pieces with nothing behind them.
+- **Printer:** the glass session's `PrintFeed`, for a phone pointed at a printer.
+
+**Recorded loops are optional, later.** Alex can record short loops on his iPhone (a part on a desk, a workshop, a dim room; a few seconds each, metadata stripped, under about 5 MB in all) when real footage would help; played with `AVPlayer` (playback, not capture), with the poster frame in snapshots. A small script in `tools/capture/` could then turn CaptureKit's frame recordings (`spec/camera-frames.schema.json`) into the Gallery's form (a video, heat-map frames, projected outline points as JSON), so the Gallery reads only media and JSON and never links CaptureKit. Never Apple's sample media or models, and never the private reference screenshots (D-23, D-63).
 
 ### In the Gallery
-- **Backdrops:** `BackdropKind` gains **Camera** (the generated desk scene) and **Camera, dim**; the stage's backdrop menu offers them for every entry, so any piece can be judged over a feed.
-- **Entries:** the pieces in §2 as kit entries in **Media & capture**, each with its variants, its states (§2's table) and its controls: tracking, light, distance, pressure, coverage, permission, LiDAR on or off, and Overlay (mesh, heat map, outline).
-- **`native.camera-placeholder`** stays as the native recipe. The kit's **Capture screen** pattern is built from the pieces and shows them combined.
-- **Scene 8, Capture,** runs the flow: primer, the camera with the chosen treatment, coaching, measuring with a callout, Use, the dial filling, the review.
-- **Overlay study:** the five backdrops plus the two camera ones; capture's treatment is picked over the camera backdrops, at the worst frame for contrast.
-- **On device,** the Gallery still runs only on simulated feeds.
+Twenty entries in **Media & capture** (`Gallery/Sources/Entries/Patterns/Capture/`), each with its variants, states and controls, citing rule 48:
+- **Overlays:** Coaching Capsule, Guide Frame and Reticle, Coverage Ring, Measurement Callouts, AR Pins, Bounding Box, Countdown, Level, Focus and Exposure, Status Badges, Mesh and Depth Looks.
+- **Controls:** Shutter (photo, hold for a series, saving), Mode Switch (both candidates), Zoom Dial, HUD Toggles, Hidden Menus (both candidates), Tool Tray (portrait and landscape).
+- **States:** Capture States (starting, tracking limited, low light, warm phone, interrupted, saving, no LiDAR with the card fallback, no camera, camera off) and the Camera Permission Primer (the flow template, `WhatsNewSheet`, with the privacy note, rule 26; Continue hands over to a marked placeholder where iOS's own alert appears, which we never draw).
+- **Capture Screen:** the pieces together, with the mode switch and the hidden menus as controls, to compare the candidates in place.
+- **`native.camera-placeholder`** stays as the native recipe.
+- **Scene 8, Capture,** and the overlay study's capture treatment are the coordinator's (step 6).
 
-### Live: the Capture lab
-A second internal app target, **Capture Lab**, beside the Gallery. Like the Gallery it's never shipped.
-- **It is the Gallery plus live feeds.** It builds the Gallery's sources and its own folder (`CaptureLab/Sources`), and links CaptureKit (and MeshKit through it). At launch it registers a **live feed provider** with the Gallery's root through the same kind of hook the Settings and Type lab use. Every capture entry then gets a Live switch on its stage: the real camera, LiDAR depth, ARKit tracking and CaptureKit's renderers, with the kit's overlays on top.
-- **It's also where the device checks run** (D1–D7 in [`create-camera.md`](create-camera.md)): frame rate, heat, the engine switch, tolerance readouts, and the frame recorder, all as Developer pages.
-- Its Info.plist carries the camera usage text, and it signs like the Gallery, with its own bundle id.
-- It isn't the "camera app" in forge's [camera monitoring plan](https://github.com/h3ckman/forge/blob/main/docs/plans/camera-monitoring.md), which turns an old iPhone into a printer camera.
-
-### Why not have the Gallery depend on CaptureKit
-| | **A. Gallery depends on CaptureKit** | **B. A Capture lab target (recommended)** | **C. Live only in the app's Developer menu** |
-|---|---|---|---|
-| The Gallery's rule (ForgeUI and ForgeTokens only) | Broken: the Gallery would show things that aren't kit | Kept | Kept |
-| Build time | The Gallery and its fast CI job (0c) also build CaptureKit and MeshKit, and link ARKit and RealityKit | Only the lab pays; the Gallery's CI job is unchanged | Nothing new |
-| Simulator and snapshots | Device code compiles in but can't run; more `#if` and availability checks | Same snapshots as today | Same |
-| Seeing the kit over a live camera | Yes | Yes, entry by entry | Only in Create's real screen, not piece by piece |
-| Licenses (D-23) | Fine: CaptureKit and MeshKit are MPL-2.0, written from scratch; the Gallery is in this AGPL repo | Same | Same |
-| Shared code | One target | The Gallery's sources compile into two apps; one hook is the only seam | None |
-
-**B** keeps the Gallery small and honest about what the kit is, and still gives Alex a place to try every piece over the real camera. Its one cost is a second target and its scheme. If the lab turns out to be little used, its live switch can move into the app's Developer menu (C) without changing the kit.
+### Live capture: later
+There's no Capture lab target and no CaptureKit dependency for now (Alex, 2026-12-15). The kit stays honest about what it is: the Gallery depends only on ForgeUI and ForgeTokens, and the pieces take projected points and plain values, so they work over the real camera unchanged. When live capture is wanted, the choice is between a separate internal app that builds the Gallery's sources plus CaptureKit and registers a live feed for every capture entry, and a live switch in the app's Developer menu; the device checks (D1–D7 in [`create-camera.md`](create-camera.md)) would run there.
 
 ## 4. Where it lands
-**Phase 0b (the Gallery's patterns, in this repo):**
-- The ★ pieces: coaching capsule, guide frame and reticle, coverage ring, measurement callout, status badges, last capture, shutter, mode switch (both kinds, for Alex to pick), zoom dial, HUD toggles, the hidden-menu family, and the tool tray's look.
-- The capture states, and the camera permission primer (the flow template).
-- The mesh look and heat-map legend as looks over the generated scene.
-- The camera backdrops, the overlay study's capture treatment, and scene 8 on the generated feed.
-- The capture rule in `ui-rules.md`.
+**Phase 0b (this repo, built 2026-12-15, Alex reviews at checkpoint 0b):**
+- ForgeUI `Patterns/Capture/`: the overlays (`CoachingCapsule`, `GuideFrame`, `CoverageRing`, `MeasurementCallout`, `CapturePinsOverlay`, `CaptureBoundingBox`, `CaptureCountdown`, `CaptureLevel`, `CaptureFocusMark`, `CaptureBadge`), the controls (`CaptureShutter`, `CaptureModeStrip`, `CaptureMoreMenu`, `CaptureDisclosure`, `CaptureToolTray`, `LastCaptureButton`), and the surface (`captureSurface()`, `CameraPlaceholder`, `CaptureFeed`, `CaptureViewpoint`, `CaptureScene`, `CaptureMeshLook`, `DepthLegend`). The zoom dial, HUD toggles, focus and exposure gesture, segmented mode switch and swiping between modes are the glass and media pieces (`ZoomDial`, `.toggleStyle(.hud)`, `FocusExposureOverlay`, `FloatingModeSwitch`, `swipesBetweenModes`), shared with the printer's camera and the plate.
+- The twenty Gallery entries above, and rule 48.
+- Still to do in 0b: the overlay study's capture treatment and scene 8 (step 6); camera backdrops in `BackdropKind` if the coordinator wants `CaptureFeed` offered for every entry.
 
-**Phase 0c:** the capture entries in the generated checks: snapshots on the generated feed, audits, contrast over the worst camera frame, and an interaction test for every gesture's button.
+**Phase 0c:** the capture entries in the generated checks: snapshots on the generated feed, audits, contrast over the worst frame (Dim Room, and Bright under the coaching), and an interaction test for every gesture's button.
 
 **Create's polish wave (forge 05, Phase 2):**
-- The Capture lab target and its live feed provider; the recordings and the script that makes the Gallery's feeds.
-- CaptureKit maps the kit's `CaptureOverlayLook` onto `DepthOverlayStyle` and the object box, so the RealityKit renderers wear the kit's look.
-- The live pieces: object outline and box, focus and exposure, lens picker, Camera Control mirror, the heat map live.
+- CaptureKit maps `CaptureMeshLook` onto `DepthOverlayStyle` and the object box, so the RealityKit renderers wear the kit's look, and fills a `CaptureViewpoint` from ARKit's camera.
+- The live pieces: object outline, focus and exposure on the real device, lens picker, Camera Control mirror, the depth map live.
 - The caliper tool on `DataScannerViewController`, its highlights as kit callouts.
 - Create's camera rebuilt from the pieces through 05's `CameraTool` registry; device checks D2 and D4–D7.
 
-**Later:** Check fit in AR (`RealityView` with spatial tracking), object tracking with `.referenceobject`, the Lock Screen camera, AR pins, countdown and level.
+**Later:** live capture in a tool of its own (§3), recorded sample loops if wanted, Check fit in AR (`RealityView` with spatial tracking), object tracking with `.referenceobject`, the Lock Screen camera.
 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | Alex reads this plan and settles the decisions below | [#233](https://github.com/h3ckman/forge-ios/issues/233) | not started |
-| 2 | 0b: the capture rule in `ui-rules.md`, and the camera backdrops (generated desk scene, dim) | to open (1) | not started |
-| 3 | 0b: the overlay pieces and the mesh and heat-map looks, as kit entries | to open (2) | not started |
-| 4 | 0b: the control pieces and the hidden-menu family | to open (3) | not started |
-| 5 | 0b: the capture states and the camera permission primer | to open (4) | not started |
-| 6 | 0b: the overlay study's capture treatment, then scene 8 on the generated feed | to open (5) | not started |
-| 7 | 0c: capture entries in the generated checks | with 0c's issue | not started |
-| 8 | Create wave: Alex records the sample clips and frames; the script that makes the Gallery's feeds | to open (6) | not started |
-| 9 | Create wave: the Capture lab target and its live feed provider | to open (7) | not started |
-| 10 | Create wave: the kit's looks on CaptureKit's renderers; the live pieces; the Camera Control mirror | to open (8), (9) | not started |
-| 11 | Create wave: the caliper tool on VisionKit's scanner | to open (10) | not started |
-| 12 | Later: Check fit in AR, object tracking | to open (11) | not started |
-
-Steps 2–6 can run as helpers inside the 0b session (disjoint files: rules and backdrops, overlays, controls, states). Steps 9 and 10 follow 05's split of `CreateView`.
+| 1 | Alex reads this plan and settles the decisions below | [#233](https://github.com/h3ckman/forge-ios/issues/233) | done (2026-12-15) |
+| 2 | 0b: the capture rule in `ui-rules.md` (rule 48), the generated desk feed and the camera placeholder | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
+| 3 | 0b: the overlay pieces and the mesh and depth looks, as kit entries | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
+| 4 | 0b: the control pieces, both mode switches and both hidden-menu reveals | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
+| 5 | 0b: the capture states, the camera permission primer and the capture screen | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
+| 6 | 0b: the overlay study's capture treatment, then scene 8 on the generated feed | [#234](https://github.com/h3ckman/forge-ios/issues/234) | not started |
+| 7 | Checkpoint 0b: Alex picks the mode switch and the hidden-menu reveal | [#234](https://github.com/h3ckman/forge-ios/issues/234) | not started |
+| 8 | 0c: capture entries in the generated checks | with 0c's issue | not started |
+| 9 | Create wave: the kit's looks on CaptureKit's renderers; the live pieces; the Camera Control mirror | to open (1), (2) | not started |
+| 10 | Create wave: the caliper tool on VisionKit's scanner | to open (3) | not started |
+| 11 | Later, if wanted: recorded sample loops and the script that makes the Gallery's feeds from them | to open when wanted | not started |
+| 12 | Later: live capture (a tool of its own or the Developer menu), Check fit in AR, object tracking | to open (4) | not started |
 
 ### Issues to open
 Titles only; each is opened when its step starts (track-work).
-1. UI rules: capture surfaces (dark, neutral feed, accent only on selection, data colors apart)
-2. Gallery 0b: capture overlays in the kit (coaching capsule, reticle, coverage ring, measurement callout, badges, mesh and heat-map looks)
-3. Gallery 0b: capture controls in the kit (shutter, mode switch, zoom dial, HUD toggles, hidden menus, tool tray)
-4. Gallery 0b: camera states and the camera permission primer
-5. Gallery 0b: camera backdrops, the overlay study's capture treatment, and the Capture scene
-6. Sample camera clips and frames, and the script that makes the Gallery's feeds from them
-7. Capture lab: an internal app with the Gallery's capture entries over the live camera, depth and ARKit
-8. Create: CaptureKit's mesh and object box wear the kit's capture look
-9. Create: focus and exposure, the lens picker and the Camera Control mirror from the kit
-10. Create: read a caliper's display with VisionKit's data scanner
-11. Later: check a part's fit in AR (RealityView spatial tracking, object tracking)
+1. Create: CaptureKit's mesh and object box wear the kit's capture look
+2. Create: focus and exposure, the lens picker and the Camera Control mirror from the kit
+3. Create: read a caliper's display with VisionKit's data scanner
+4. Later: check a part's fit in AR (RealityView spatial tracking, object tracking)
 
-## Decisions for Alex
-1. **Live capture: a separate Capture lab target (recommended),** or the Gallery depends on CaptureKit, or live only in the app's Developer menu (§3's table).
-2. **Capture surfaces always dark (recommended),** or following the app's appearance.
-3. **The accent on capture selection only (recommended),** or white everywhere, as Measure does.
-4. **The mode switch:** the segmented control in a glass capsule (D-45 today), or Camera's swipe strip. Both go in the Gallery, to pick at checkpoint 0b.
-5. **Hidden menus:** More in the HUD plus long press as a shortcut (recommended), the top disclosure, or both.
-6. **Sample clips:** Alex records three or four short loops and one frame recording on his iPhone (Claude runs nothing on it).
+## Decisions (Alex, 2026-12-15)
+1. **Live capture:** none for now. "Keep design principles, overlay controls, menus in Gallery and just put placeholders for where/how the camera would sit underneath. We don't have to have a live camera (yet)." No Capture lab target and no CaptureKit dependency; the pieces sit over a marked placeholder or a generated feed.
+2. **Capture surfaces:** always dark (rule 48).
+3. **The accent:** on capture selection only (rule 48).
+4. **Hidden menus:** "Do both as different options, variants of overlay controls / menus": More with long press, and the top disclosure, as variants; checkpoint 0b picks one.
+5. **The mode switch:** both as variants, picked at checkpoint 0b: the segmented control in a glass capsule, and Camera's swipe strip.
+6. **Sample clips:** none needed now; the feeds are generated. Alex can record real loops later (§3).
 
 ## How we'll know it's done
-- In the Gallery, in the Simulator, every piece in §2 marked 0b has an entry with its variants and states over the camera backdrops, and their snapshots are recorded.
+- In the Gallery, in the Simulator, every piece in §2 marked 0b has an entry with its variants and states over the generated feed, and their snapshots are recorded.
+- Alex has picked the mode switch and the hidden-menu reveal at checkpoint 0b, and the loser is removed.
 - Scene 8 runs the capture flow on the generated feed, with the overlay study's treatment.
-- `ui-rules.md` has the capture rule, and the capture entries cite it.
+- `ui-rules.md` has the capture rule (48), and the capture entries cite it.
 - The Gallery still depends only on ForgeUI and ForgeTokens.
-- In the Capture lab on Alex's iPhone, each capture entry's Live switch shows it over the real camera, with the mesh and depth on a LiDAR phone.
 - Create's camera is built only from these pieces (05's done list).
 
 <!-- When it's finished: set **Status:** done (<date>), add the line below, move anything lasting into a decision or a kept-current doc, and move this file to docs/plans/done/ (git mv). Never delete a plan. -->

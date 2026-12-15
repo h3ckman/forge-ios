@@ -158,6 +158,10 @@ Bars, tab bars, toolbars, menus, sheets and floating controls are Liquid Glass, 
 Thingforge's character comes from type, art and our own colors, not from restyled chrome. The ground is true black in Dark, and cards are solid.
 **Check:** Review.
 
+### 48. Capture surfaces are dark
+A camera screen's control layer is always dark (ForgeUI's `captureSurface()`), whatever the app's appearance, as Camera and Measure are. The feed is evidence and stays neutral: never tinted, filtered or themed. The accent marks only what's selected or locked (the chosen mode, a toggle that's on, a locked focus or frame, a selected reading); everything else over the feed is white with a dark halo, or on glass. Data colors stay apart (rule 32): depth uses the heat scale and warnings the status colors, and a rough reading is dashed and says ± (rule 42). The shutter and capture targets keep their size at every density, and a printer's personal color never reaches capture.
+**Check:** Review over a camera feed; the capture entries' snapshots in Light, where they stay dark.
+
 ## Type and symbols
 
 ### 35. Text styles only
