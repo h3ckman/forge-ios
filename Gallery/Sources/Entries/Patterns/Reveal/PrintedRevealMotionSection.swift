@@ -41,7 +41,7 @@ struct PrintedRevealMotionSection: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.circle)
-                    .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
+                    .controlSize(.large)
                     .accessibilityIdentifier("foundations.motion.printedReveal.play")
             }
 
