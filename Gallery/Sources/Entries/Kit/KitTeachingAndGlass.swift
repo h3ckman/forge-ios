@@ -125,6 +125,8 @@ extension KitEntries {
 private struct WhatsNewStage: View {
     let context: EntryContext
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGallerySnapshot) private var isSnapshot
+    @Environment(\.forgeMotion) private var motion
     @State private var presented = false
     @State private var opened: String?
 
@@ -172,6 +174,9 @@ private struct WhatsNewStage: View {
                           openTitle: Text(context.text("Open")), continueTitle: Text(context.text("Continue"))) {
                 presented = false
             }
+            // The rows come in one after another; a snapshot shows them all arrived, as speed 0
+            // does for UI tests, whenever its frame is drawn.
+            .environment(\.forgeMotion, isSnapshot ? MotionPolicy(speed: 0, reduced: motion.reduced) : motion)
         }
         .onAppear { if presentsOnAppear { presented = true } }
     }

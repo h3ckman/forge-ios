@@ -85,9 +85,11 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
     var testDescription: String { name }
 
     /// Every case, from the registry: the default variant and state in each environment, then
-    /// every other variant and state once.
+    /// every other variant and state once. `GALLERY_SNAPSHOTS` (entry ids, comma-separated; set
+    /// it for a run as `TEST_RUNNER_GALLERY_SNAPSHOTS`) keeps only those entries, in matrix order.
     static var all: [SnapshotCase] {
-        Registry.snapshotted.flatMap { entry -> [SnapshotCase] in
+        let only = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOTS"].map { Set($0.split(separator: ",").map(String.init)) }
+        return Registry.snapshotted.filter { only?.contains($0.id) ?? true }.flatMap { entry -> [SnapshotCase] in
             let runs = { (variant: Variant) in
                 SnapshotEnvironment.lean.filter {
                     let platform: Platform = $0.ipad ? .iPad : .iPhone
