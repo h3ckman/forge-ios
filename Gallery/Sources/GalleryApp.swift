@@ -17,6 +17,7 @@ import TipKit
 
     init() {
         guard !testing else { return }
+        GalleryPerformance.appStarted()
         // Settings › Developer › Reset Tips asks for this: TipKit's store resets only before it starts.
         if UserDefaults.standard.bool(forKey: "resetTipsOnLaunch") {
             UserDefaults.standard.removeObject(forKey: "resetTipsOnLaunch")

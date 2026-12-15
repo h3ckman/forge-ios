@@ -52,6 +52,7 @@ struct BrowseView: View {
                     .padding(.vertical, Tokens.Spacing.l)
                 }
             }
+            .measuresBrowse()
             .background(Backdrop.groupedBackground)
             .navigationTitle("Gallery")
             .navigationSubtitle(subtitle)

@@ -65,17 +65,30 @@ struct ScreenPicture: View {
     private var queue: [CheckedContinuation<Void, Never>] = []
     private var busy = false
 
+    /// Returns once nothing has been queued or drawn for a moment.
+    func waitUntilIdle() async {
+        var quiet = 0
+        while quiet < 6 {
+            try? await Task.sleep(for: .milliseconds(50))
+            quiet = busy || !queue.isEmpty ? 0 : quiet + 1
+        }
+    }
+
     func image(key: String, size: CGSize, dark: Bool, presents: Bool, view: () -> AnyView) async -> UIImage? {
-        if let picture = pictures[key] { return picture }
+        if let picture = pictures[key] { RenderStats.shared.hitMemory(); return picture }
         // One window at a time, so drawing many cards doesn't pile windows up.
         if busy { await withCheckedContinuation { queue.append($0) } }
         busy = true
         defer {
             busy = false
-            if !queue.isEmpty { queue.removeFirst().resume() }
+            if !queue.isEmpty { queue.removeFirst().resume() } else { RenderStats.shared.idle() }
         }
         if let picture = pictures[key] { return picture }
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return nil }
+        let signpost = GalleryPerformance.signposter.beginInterval("Render", id: GalleryPerformance.signposter.makeSignpostID())
+        let clock = ContinuousClock()
+        var mainThread = Duration.zero
+        var start = clock.now
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         // Below the app's own window, which covers it: it's drawn, never seen.
@@ -86,6 +99,7 @@ struct ScreenPicture: View {
         host.traitOverrides.horizontalSizeClass = size.width >= WorkspaceLayout.mediumMinWidth ? .regular : .compact
         window.rootViewController = host
         window.isHidden = false
+        mainThread += clock.now - start
         defer {
             host.presentedViewController?.dismiss(animated: false)
             window.rootViewController = nil
@@ -93,11 +107,15 @@ struct ScreenPicture: View {
         }
         // Long enough for its layout, and when it presents on appearing, for that to arrive.
         try? await Task.sleep(for: .milliseconds(presents ? 650 : 200))
+        start = clock.now
         let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
         format.scale = 2
         let picture = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
+        mainThread += clock.now - start
+        GalleryPerformance.signposter.endInterval("Render", signpost)
+        RenderStats.shared.rendered(mainThread: mainThread)
         pictures[key] = picture
         return picture
     }
