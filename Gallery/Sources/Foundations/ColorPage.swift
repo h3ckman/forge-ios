@@ -23,6 +23,11 @@ extension FoundationsView {
                     Text("Now: \(scheme == .dark ? Text("Dark") : Text("Light")) · \(contrast == .increased ? Text("Increased contrast") : Text("Standard contrast")) · \(Text(theme.name)) theme. Ratios are worked out from the colors as they resolve right now; tap a swatch for every appearance.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if shownGroup == "all", !failingOnly {
+                        Block(Text("In this theme"), note: Text("The roles screens read from `\\.forgeTheme`, as the Theme and Complexion switches set them now: the tint, a job's states, chart series and the heat scale.")) {
+                            ThemeRoleStrip()
+                        }
+                    }
                     ForEach(ColorGroup.all.filter { shownGroup == "all" || $0.id == shownGroup }) { group in
                         let roles = group.roles.filter { !failingOnly || !passes($0) }
                         if !roles.isEmpty {
@@ -243,6 +248,20 @@ private struct ColorGroup: Identifiable, Sendable {
             ColorRole(id: "printer-offline", name: "Offline", code: "Tokens.Color.Printer.offline", note: "No connection.",
                        color: .token(Tokens.Color.Printer.offline), kind: .text, partner: tokenSurface),
         ]),
+        ColorGroup(id: "job", name: "Job states", note: "A print, a slice, an upload or a scan: theme.job. The System theme uses iOS's blue, indigo, green and red.", roles: [
+            ColorRole(id: "job-in-progress", name: "In progress", code: "theme.job.inProgress", note: "Running now.",
+                       color: .token(Tokens.Color.Job.inProgress), kind: .text, partner: tokenSurface),
+            ColorRole(id: "job-paused", name: "Paused", code: "theme.job.paused", note: "Waiting for you.",
+                       color: .token(Tokens.Color.Job.paused), kind: .text, partner: tokenSurface),
+            ColorRole(id: "job-done", name: "Done", code: "theme.job.done", note: "Finished well.",
+                       color: .token(Tokens.Color.Job.done), kind: .text, partner: tokenSurface),
+            ColorRole(id: "job-failed", name: "Failed", code: "theme.job.failed", note: "Stopped with an error.",
+                       color: .token(Tokens.Color.Job.failed), kind: .text, partner: tokenSurface),
+        ]),
+        ColorGroup(id: "data", name: "Data series", note: "Charts' series in order: theme.dataSeries. Never the tint, so data stays apart from actions (rule 32); graphics, 3:1.", roles: Tokens.Color.Data.all.enumerated().map { index, color in
+            ColorRole(id: "data-\(index + 1)", name: "Series \(index + 1)", code: "theme.dataSeries[\(index)]",
+                      note: "One value for both appearances.", color: .fixed(color), kind: .graphic, partner: tokenSurface)
+        }),
         ColorGroup(id: "brand", name: "Brand", note: "From the app icon's cooling gradient: ember, bronze, gray, steel (Tokens.Brand).", roles: [
             ColorRole(id: "brand-secondary", name: "Bronze", code: "Tokens.Brand.secondary", note: "Warm accents, symbols, chart series; bold or large text only.",
                        color: .token(Tokens.Brand.secondary), kind: .graphic, partner: tokenSurface),
@@ -520,5 +539,41 @@ private struct ColorDetail: View {
             RatioMark(ratio: ratio, threshold: role.threshold, measuresText: role.kind == .ground)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The current theme's roles, live: what `\.forgeTheme` gives screens now.
+private struct ThemeRoleStrip: View {
+    @Environment(\.forgeTheme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            row(Text("Tint"), [theme.accent ?? .accentColor])
+            row(Text("Job"), [theme.job.inProgress, theme.job.paused, theme.job.done, theme.job.failed])
+            row(Text("Printer"), [theme.printer.offline, theme.printer.idle, theme.printer.heating, theme.printer.printing,
+                                  theme.printer.paused, theme.printer.done, theme.printer.error])
+            row(Text("Data"), theme.dataSeries)
+            HStack(spacing: Tokens.Spacing.m) {
+                Text("Heat").font(.subheadline.weight(.semibold)).frame(width: 72, alignment: .leading)
+                LinearGradient(colors: theme.heat, startPoint: .leading, endPoint: .trailing)
+                    .frame(height: Tokens.Size.statusDot * 2)
+                    .clipShape(.capsule)
+            }
+            Text("\(Text(theme.kind.name)) theme · \(Text(theme.complexion.name)) · \(Text(theme.complexion.density.name)) density")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ title: Text, _ colors: [Color]) -> some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            title.font(.subheadline.weight(.semibold)).frame(width: 72, alignment: .leading)
+            HStack(spacing: Tokens.Spacing.xs) {
+                ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
+                    Circle().fill(color).frame(width: Tokens.Size.statusDot * 2.4, height: Tokens.Size.statusDot * 2.4)
+                        .overlay(Circle().strokeBorder(.separator, lineWidth: 0.5))
+                }
+            }
+        }
     }
 }
