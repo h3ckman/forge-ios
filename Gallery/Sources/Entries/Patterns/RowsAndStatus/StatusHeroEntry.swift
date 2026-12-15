@@ -22,7 +22,7 @@ extension RowsAndStatusPatternEntries {
         usedIn: ["Printer tab (the pilot in Phase 1)", "A print's page", "Printers list (Compact)"],
         whenToUse: "The top of a page about one live thing, a printer or a print: what it's doing, how far along, what it needs from you. Compact for a sticky bar under the title while the page scrolls, or a list of printers.",
         whenNotToUse: "Anything that isn't live, or a page about many things: use rows with a status badge. Never two heroes on one page. Not for the tab bar's accessory, which has its own status capsule.",
-        motion: "Values and time left roll in place (numericText, slow duration token), the ring fills smoothly, and the state's symbol speaks the symbol language: heating's flame fills from the base up, printing breathes, paused replaces the printer, done draws its check on with a success haptic, an error wiggles once with an error haptic. Changing state cross-fades the hero's words and actions. With Reduce Motion the values and symbol change at once with a fade, and the haptics still play.",
+        motion: "Values and time left roll in place (numericText, slow duration token), the ring fills smoothly, and the state's symbol speaks the symbol language: heating's flame glows, pulsing, printing breathes, paused replaces the printer, done draws its check on with a success haptic, an error wiggles once with an error haptic. Changing state cross-fades the hero's words and actions. With Reduce Motion the values and symbol change at once with a fade, and the haptics still play.",
         snippet: """
         StatusHero(state: .printing, title: Text(job.name),
                    subtitle: Text("Ender 3 Pro · Layer \\(layer) of \\(layers)"),
