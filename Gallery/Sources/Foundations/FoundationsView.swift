@@ -8,7 +8,7 @@ import SwiftUI
 struct FoundationsView: View {
     /// A foundation, with its own page.
     enum Topic: String, CaseIterable, Identifiable, Hashable {
-        case color, type, spacing, symbols, motion, haptics, glass
+        case color, type, spacing, symbols, motion, haptics, glass, overlays, art
         var id: String { rawValue }
 
         var name: LocalizedStringResource {
@@ -20,6 +20,8 @@ struct FoundationsView: View {
             case .motion: "Motion"
             case .haptics: "Haptics"
             case .glass: "Glass"
+            case .overlays: "Overlays"
+            case .art: "Art"
             }
         }
 
@@ -32,6 +34,8 @@ struct FoundationsView: View {
             case .motion: "Each motion token, played, and its Reduce Motion version."
             case .haptics: "Every haptic we use, one button each."
             case .glass: "Regular, clear, tinted and interactive glass over five backdrops."
+            case .overlays: "Each overlay treatment over five backdrops, and the pick for the camera, the plate and photos."
+            case .art: "The generated art for personal touches, by category, with seed and color."
             }
         }
 
@@ -44,6 +48,8 @@ struct FoundationsView: View {
             case .motion: "wind"
             case .haptics: "iphone.radiowaves.left.and.right"
             case .glass: "drop.fill"
+            case .overlays: "square.on.square.intersection.dashed"
+            case .art: "paintbrush.pointed.fill"
             }
         }
 
@@ -56,6 +62,8 @@ struct FoundationsView: View {
             case .motion: .pink
             case .haptics: .indigo
             case .glass: .cyan
+            case .overlays: .mint
+            case .art: .yellow
             }
         }
     }
@@ -101,6 +109,8 @@ struct FoundationsView: View {
         case .motion: MotionPage()
         case .haptics: HapticsPage()
         case .glass: GlassPage()
+        case .overlays: OverlayStudyPage()
+        case .art: ArtFoundationPage()
         }
     }
 
@@ -200,6 +210,23 @@ private struct TopicMiniature: View {
                     .glassEffect(.regular, in: .circle)
                     .dynamicTypeSize(.large)
             }
+        case .overlays:
+            ZStack(alignment: .bottom) {
+                Backdrop(.cameraFeed)
+                Text(verbatim: "Hold steady")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, Tokens.Spacing.s)
+                    .padding(.vertical, Tokens.Spacing.xs)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.bottom, Tokens.Spacing.s)
+                    .dynamicTypeSize(.large)
+            }
+        case .art:
+            Image(systemName: "paintbrush.pointed.fill")
+                .font(.largeTitle)
+                .symbolRenderingMode(.multicolor)
+                .symbolEffect(.breathe, isActive: plays)
+                .dynamicTypeSize(.large)
         }
     }
 }
