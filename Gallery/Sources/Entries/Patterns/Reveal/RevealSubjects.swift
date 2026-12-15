@@ -103,8 +103,7 @@ private struct RevealShapeView: View {
         case .spool:
             SpoolShape()
                 .fill(LinearGradient(colors: Array(Tokens.Color.Data.all.prefix(3)).map { Color($0) },
-                                     startPoint: .leading, endPoint: .trailing),
-                      style: FillStyle(eoFill: true))
+                                     startPoint: .leading, endPoint: .trailing))
         }
     }
 }
@@ -147,8 +146,8 @@ struct HexNutShape: Shape {
     }
 }
 
-/// A filament spool seen from the side: two flanges, the wound filament between them, and the
-/// hub's hole through the middle, drawn even-odd.
+/// A filament spool seen from the side: two flanges, the wound filament between them with
+/// grooves between its turns, and the axle through the middle.
 struct SpoolShape: Shape {
     func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height)
@@ -156,11 +155,15 @@ struct SpoolShape: Shape {
         func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> CGRect {
             CGRect(x: origin.x + x * side, y: origin.y + y * side, width: width * side, height: height * side)
         }
+        let corner = CGSize(width: side * 0.04, height: side * 0.04)
         var path = Path()
-        path.addRoundedRect(in: box(0.1, 0, 0.16, 1), cornerSize: CGSize(width: side * 0.05, height: side * 0.05))
-        path.addRoundedRect(in: box(0.74, 0, 0.16, 1), cornerSize: CGSize(width: side * 0.05, height: side * 0.05))
-        path.addRect(box(0.26, 0.14, 0.48, 0.72))
-        path.addRect(box(0.1, 0.44, 0.8, 0.12))
+        path.addRect(box(0.02, 0.45, 0.96, 0.1))
+        path.addRoundedRect(in: box(0.1, 0.02, 0.14, 0.96), cornerSize: corner)
+        path.addRoundedRect(in: box(0.76, 0.02, 0.14, 0.96), cornerSize: corner)
+        // Seven turns of filament, a hairline apart.
+        for turn in 0..<7 {
+            path.addRoundedRect(in: box(0.24, 0.13 + Double(turn) * 0.106, 0.52, 0.094), cornerSize: corner)
+        }
         return path
     }
 }
