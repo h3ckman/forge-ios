@@ -247,7 +247,7 @@ private struct GlassSliceButton: View {
     }
 }
 
-/// Menus from glass buttons: a labelled Arrange menu, a More menu in a circle, and a plate
+/// Menus from glass buttons: a labeled Arrange menu, a More menu in a circle, and a plate
 /// picker whose label shows the choice. Each grows from its button.
 private struct GlassMenuButtons: View {
     let context: EntryContext

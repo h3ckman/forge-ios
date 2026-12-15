@@ -5,7 +5,7 @@ import SwiftUI
 extension FormsAndInputEntries {
     static let colorPicker = GalleryEntry(
         id: "native.color-picker", name: "Color picker",
-        summary: "Picks a colour from a well that opens the system's grid, spectrum and sliders.",
+        summary: "Picks a color from a well that opens the system's grid, spectrum and sliders.",
         group: .formsAndInput, layer: .native,
         variants: [
             Variant("swatch", "Filament swatch"),
@@ -15,19 +15,19 @@ extension FormsAndInputEntries {
         controls: [.textLength, .toggle("footer", "Explain it", true)],
         rules: [36, 42, 43],
         builtFrom: ["ColorPicker", "supportsOpacity:", "Binding<Color>"],
-        usedIn: ["Edit Filament", "Filament library", "Plate colours"],
+        usedIn: ["Edit Filament", "Filament library", "Plate colors"],
         whenToUse: """
-            A filament's colour, so the plate and the G-code preview look like the spool. The row keeps the \
-            filament's name and material beside the well, so colour is never the only cue. Turn opacity on only \
+            A filament's color, so the plate and the G-code preview look like the spool. The row keeps the \
+            filament's name and material beside the well, so color is never the only cue. Turn opacity on only \
             when it means something, like a translucent PETG.
             """,
         whenNotToUse: """
-            Choosing among a few known colours (a palette picker in a menu), or the app's own theme colours, \
+            Choosing among a few known colors (a palette picker in a menu), or the app's own theme colors, \
             which come from the design tokens and aren't picked by hand.
             """,
         motion: """
-            Tapping the well opens the system colour sheet from the bottom on iPhone and as a popover on iPad; \
-            the well's colour changes live as the colour is picked. With Reduce Motion the sheet fades in.
+            Tapping the well opens the system color sheet from the bottom on iPhone and as a popover on iPad; \
+            the well's color changes live as the color is picked. With Reduce Motion the sheet fades in.
             """,
         snippet: """
             ColorPicker(selection: $filament.color, supportsOpacity: false) {
@@ -67,7 +67,7 @@ private struct ColorPickerStage: View {
                 Text(context.text("Filament"))
             } footer: {
                 if context.flag("footer") {
-                    Text(context.text("The plate and the G-code preview use these colours."))
+                    Text(context.text("The plate and the G-code preview use these colors."))
                 }
             }
         }

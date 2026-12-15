@@ -121,7 +121,7 @@ struct GlanceSamplePrint {
     var nozzleText: String { "\(printer.nozzle) °C" }
 }
 
-/// A progress ring for the Glance drawings: a track and an arc, in the state's colour.
+/// A progress ring for the Glance drawings: a track and an arc, in the state's color.
 struct GlanceRing: View {
     let progress: Double
     let color: Color

@@ -8,16 +8,16 @@ import SwiftUI
 extension KitEntries {
     static let iconTile = GalleryEntry(
         id: "kit.icon-tile", name: "Icon Tile",
-        summary: "A white symbol on a coloured square, for things with an identity.",
+        summary: "A white symbol on a colored square, for things with an identity.",
         group: .listsAndRows, layer: .component,
-        variants: [Variant("rows", "In Rows"), Variant("sizes", "Sizes"), Variant("identities", "Colours")],
+        variants: [Variant("rows", "In Rows"), Variant("sizes", "Sizes"), Variant("identities", "Colors")],
         states: [.full],
         controls: [.textLength, .choice("size", "Size", ["Small", "Regular", "Large"], initial: "Regular")],
         rules: [35, 36, 42, 44],
         builtFrom: ["Image(systemName:)", ".symbolRenderingMode(.monochrome)", "Color.gradient", "@ScaledMetric"],
         usedIn: ["Gallery: Browse (group headers)", "Gallery: What's New", "Settings", "What's New"],
         whenToUse: "Rows and headers for things that are something: a printer, a connector, a material, a source, a settings section (rule 36).",
-        whenNotToUse: "Actions and generic objects (share, add, sort, close): those take a flat symbol in one colour.",
+        whenNotToUse: "Actions and generic objects (share, add, sort, close): those take a flat symbol in one color.",
         motion: "None of its own; it moves with the row it's in.",
         snippet: "IconTile(systemImage: \"printer.fill\", color: .blue)",
         stage: .inline(minHeight: 260)
@@ -412,7 +412,7 @@ private struct FlowLayoutStage: View {
     private static let materials = ["PLA", "PETG", "ABS", "ASA", "TPU", "Nylon", "PC", "PLA Silk", "PVA", "HIPS",
                                     "PLA-CF", "PETG-CF", "PP", "Wood PLA", "Glow PLA"]
     private static let tags = ["calibration", "functional", "gridfinity", "articulated", "print in place", "no supports",
-                               "vase mode", "multi-colour", "desk organiser", "cable management", "toys", "replacement part",
+                               "vase mode", "multi-color", "desk organiser", "cable management", "toys", "replacement part",
                                "household", "workshop", "garden", "kitchen"]
 
     private var spacing: CGFloat {

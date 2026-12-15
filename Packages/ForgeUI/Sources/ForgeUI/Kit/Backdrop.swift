@@ -36,7 +36,7 @@ public struct Backdrop: View {
         #endif
     }
 
-    /// The system's colour for a card or grouped row on a grouped background: solid (rule 33).
+    /// The system's color for a card or grouped row on a grouped background: solid (rule 33).
     public static var groupedSurface: Color {
         #if canImport(UIKit)
         Color(uiColor: .secondarySystemGroupedBackground)
@@ -101,7 +101,7 @@ private struct Landscape: View {
     }
 }
 
-/// Printed layers seen up close: stripes in the G-code feature colours, the busiest
+/// Printed layers seen up close: stripes in the G-code feature colors, the busiest
 /// background a control will sit on.
 private struct LayerTexture: View {
     var body: some View {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// A full-colour icon tile: a white symbol on a coloured square, for things with an identity
+/// A full-color icon tile: a white symbol on a colored square, for things with an identity
 /// (settings sections, printers, materials, sources; `docs/ui-rules.md` rule 36). Its size
 /// follows Dynamic Type, and its corners are concentric with the tile.
 public struct IconTile: View {

@@ -92,7 +92,7 @@ private struct SteppersStage: View {
                 Text("\(zOffset, format: .number.precision(.fractionLength(2))) mm").monospacedDigit()
             }
         }
-        .accessibilityValue(Text("\(zOffset, format: .number.precision(.fractionLength(2))) millimetres"))
+        .accessibilityValue(Text("\(zOffset, format: .number.precision(.fractionLength(2))) millimeters"))
         .accessibilityIdentifier(context.id("z-offset"))
     }
 
@@ -120,7 +120,7 @@ private struct SteppersStage: View {
 
     private var footer: String {
         switch context.variant {
-        case "unit": context.text("Degrees move in the step you set; the Z offset moves in hundredths of a millimetre.")
+        case "unit": context.text("Degrees move in the step you set; the Z offset moves in hundredths of a millimeter.")
         case "field": context.text("Type a temperature, or nudge it with the stepper.")
         default: context.text("Copies are spread across the plate when you slice.")
         }

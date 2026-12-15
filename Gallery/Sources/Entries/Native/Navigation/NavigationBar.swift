@@ -183,7 +183,7 @@ private struct SearchInBar: View {
     }
 }
 
-/// Colourful content under the bars, so the edge effect shows.
+/// Colorful content under the bars, so the edge effect shows.
 private struct ScrollEdge: View {
     let context: EntryContext
 
@@ -217,7 +217,7 @@ private struct ScrollEdge: View {
         }
     }
 
-    /// The models whose colours carry white text.
+    /// The models whose colors carry white text.
     private var models: [Samples.Model] { Samples.models.filter { $0.color != .yellow } }
 
     private func swatch(_ index: Int) -> some View {

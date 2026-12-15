@@ -48,7 +48,7 @@ enum Samples {
     }
 
     struct Print: Identifiable, Hashable, Sendable {
-        enum Outcome: String, Sendable { case done, failed, cancelled }
+        enum Outcome: String, Sendable { case done, failed, canceled }
         let id: String
         let model: String
         let printer: String
@@ -101,7 +101,7 @@ enum Samples {
         Print(id: "p1", model: "Benchy", printer: "Ender 3 Pro", outcome: .done, minutes: 52, date: "2026-12-13"),
         Print(id: "p2", model: "Gridfinity bin", printer: "Workshop Voron", outcome: .done, minutes: 96, date: "2026-12-12"),
         Print(id: "p3", model: "Spiral vase", printer: "Studio MK4", outcome: .failed, minutes: 41, date: "2026-12-11"),
-        Print(id: "p4", model: "Cable clip", printer: "Desk P1S", outcome: .cancelled, minutes: 4, date: "2026-12-10"),
+        Print(id: "p4", model: "Cable clip", printer: "Desk P1S", outcome: .canceled, minutes: 4, date: "2026-12-10"),
         Print(id: "p5", model: "Wall hook", printer: "Ender 3 Pro", outcome: .done, minutes: 33, date: "2026-12-09"),
     ]
 

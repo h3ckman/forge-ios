@@ -83,7 +83,7 @@ enum EffectsEntries {
                     ".layerEffect(_:maxSampleOffset:isEnabled:)", "ShaderLibrary", "[[ stitchable ]]", "SwiftUI::Layer",
                     "TimelineView(.animation)", ".onTapGesture(coordinateSpace:perform:)"],
         usedIn: ["Not yet: the live printer's heating state, the layer preview"],
-        whenToUse: "A product effect that explains something: air shimmering over a nozzle that's hot, the layers a slice will print, a touch acknowledged on a canvas. `distortionEffect` moves pixels, `colorEffect` recolours them, `layerEffect` samples the whole layer.",
+        whenToUse: "A product effect that explains something: air shimmering over a nozzle that's hot, the layers a slice will print, a touch acknowledged on a canvas. `distortionEffect` moves pixels, `colorEffect` recolors them, `layerEffect` samples the whole layer.",
         whenNotToUse: "On controls or text, or where a symbol effect or a native transition says it. Never as the only sign of a state (rule 42): the nozzle's temperature is in words beside it.",
         motion: "Heat and wobble run on a timeline at the Gallery's speed; the ripple runs once per tap. With Reduce Motion the shaders draw a still frame and the ripple doesn't run.",
         snippet: """
@@ -100,16 +100,16 @@ enum EffectsEntries {
 
     static let meshGradient = GalleryEntry(
         id: "native.mesh-gradient", name: "MeshGradient",
-        summary: "A grid of colours blended smoothly: a background that can drift.",
+        summary: "A grid of colors blended smoothly: a background that can drift.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("heat", "Heat"), Variant("drifting", "Drifting"), Variant("tint", "Tint Over Content")],
         states: [.full],
-        controls: [content(), .count("grid", "Grid", 2...4, initial: 3), .toggle("smooth", "Smooth colours", true), .textLength],
+        controls: [content(), .count("grid", "Grid", 2...4, initial: 3), .toggle("smooth", "Smooth colors", true), .textLength],
         rules: [1, 32, 33, 39, 40, 41],
         builtFrom: ["MeshGradient(width:height:points:colors:smoothsColors:)", "SIMD2<Float>", ".paced(_:value:)",
                     ".glassEffect(_:in:)"],
         usedIn: ["Not yet: the Live Activity's heating background, Discover's banners"],
-        whenToUse: "A background with a product colour's character: the temperature scale behind a heating printer, a banner. Glass controls sit on it; text sits on a solid surface or glass, never on the mesh alone.",
+        whenToUse: "A background with a product color's character: the temperature scale behind a heating printer, a banner. Glass controls sit on it; text sits on a solid surface or glass, never on the mesh alone.",
         whenNotToUse: "Behind body text, or as the accent (rule 32). Not on every screen: one mesh is a moment, several are noise.",
         motion: "Drifting moves the inner points slowly between two layouts with `.paced`, at the Gallery's speed. With Reduce Motion it stays still.",
         snippet: """

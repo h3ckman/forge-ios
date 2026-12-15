@@ -41,7 +41,7 @@ enum StatusAndDataEntries {
                    Variant("circular-capacity", "Circular Capacity"), Variant("linear", "Accessory Linear"),
                    Variant("levels", "Empty, Full and Over")],
         states: [.full, .loading, .error],
-        controls: [.toggle("product-colours", "Product colors", false), .textLength],
+        controls: [.toggle("product-colors", "Product colors", false), .textLength],
         rules: [22, 32, 41, 42, 43],
         builtFrom: ["Gauge(value:in:label:currentValueLabel:minimumValueLabel:maximumValueLabel:)", ".gaugeStyle(.linearCapacity)",
                     ".gaugeStyle(.accessoryCircular)", ".gaugeStyle(.accessoryCircularCapacity)", ".gaugeStyle(.accessoryLinear)"],
@@ -361,7 +361,7 @@ private struct GaugeStage: View {
         }
     }
 
-    private var productColors: Bool { context.flag("product-colours") }
+    private var productColors: Bool { context.flag("product-colors") }
     private static let heat = Gradient(colors: Tokens.Brand.Temperature.all.map(Color.init))
     private static let spools = Array(Samples.filaments.prefix(4))
     /// With no reading, a gauge rests at its start and its value says it's unknown.

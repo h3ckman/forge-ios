@@ -105,7 +105,7 @@ private struct SlidersStage: View {
             row(context.text("Layer height"), value: Text("\(layer, format: .number.precision(.fractionLength(2))) mm")) {
                 Slider(value: $layer, in: 0.08...0.32, step: 0.04, label: { Text(context.text("Layer height")) },
                        tick: { SliderTick($0) })
-                    .accessibilityValue(Text("\(layer, format: .number.precision(.fractionLength(2))) millimetres"))
+                    .accessibilityValue(Text("\(layer, format: .number.precision(.fractionLength(2))) millimeters"))
                     .accessibilityIdentifier(context.id("layer-height"))
             }
         default:

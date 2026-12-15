@@ -4,7 +4,7 @@ import SwiftUI
 
 extension FoundationsView {
     /// The symbol language (each meaning, its symbol and its effect, playing), the rendering
-    /// modes, variable values, and the full-colour icon tiles. Effects play at the Gallery's
+    /// modes, variable values, and the full-color icon tiles. Effects play at the Gallery's
     /// motion speed and stop when motion is reduced.
     struct SymbolsPage: View {
         @Environment(\.forgeMotion) private var motion
@@ -76,7 +76,7 @@ extension FoundationsView {
 
         private var language: some View {
             Block(Text("The symbol language"),
-                  note: Text("Each meaning gets one symbol and one behaviour, used everywhere. \(plays ? Text("Playing at \(Text(motion.name)).") : Text("Motion is reduced, so each shows still, and the state is in its word."))")) {
+                  note: Text("Each meaning gets one symbol and one behavior, used everywhere. \(plays ? Text("Playing at \(Text(motion.name)).") : Text("Motion is reduced, so each shows still, and the state is in its word."))")) {
                 VStack(spacing: 0) {
                     meaning("Idle", "printer", "Still") {
                         Image(systemName: "printer").foregroundStyle(Tokens.Color.Printer.idle)
@@ -112,7 +112,7 @@ extension FoundationsView {
                     }
                     meaning("Temperature", "thermometer.variable", "Value: current ÷ target, on the heat scale") {
                         Image(systemName: "thermometer.variable", variableValue: heat)
-                            .foregroundStyle(heatColour)
+                            .foregroundStyle(heatColor)
                             .paced(value: heat)
                     }
                     meaning("Fan", "fan", "Rotating with speed") {
@@ -157,8 +157,8 @@ extension FoundationsView {
             }
         }
 
-        /// The heat scale's colour for the thermometer's value.
-        private var heatColour: AdaptiveColor {
+        /// The heat scale's color for the thermometer's value.
+        private var heatColor: AdaptiveColor {
             let stops = Tokens.Brand.Temperature.all
             return stops[min(stops.count - 1, Int(heat * Double(stops.count)))]
         }

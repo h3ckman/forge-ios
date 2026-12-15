@@ -18,7 +18,7 @@ extension KitEntries {
         builtFrom: ["PrinterStateBadge", "Tokens.Color.Printer", ".symbolEffect(.pulse)", "Capsule"],
         usedIn: ["Printer tab", "Printers list", "Live Activity", "Widgets"],
         whenToUse: "Wherever a printer's state shows: its row, its page, the accessory, widgets.",
-        whenNotToUse: "General status or results (a slice finished, a sync failed): use a label in the status colours. Never as a button.",
+        whenNotToUse: "General status or results (a slice finished, a sync failed): use a label in the status colors. Never as a button.",
         motion: "Heating pulses its flame; other states are still. With Reduce Motion nothing moves.",
         snippet: "PrinterStateBadge(.printing, detail: Text(\"42%\"))"
     ) { context in
@@ -29,7 +29,7 @@ extension KitEntries {
         id: "kit.slice-summary", name: "Slice Summary",
         summary: "What a slice produced: time, filament and layers, and the slicer that made it.",
         group: .statusAndData, layer: .component,
-        variants: [Variant("typical", "Typical"), Variant("warnings", "With Warnings"), Variant("meters", "Metres Only"),
+        variants: [Variant("typical", "Typical"), Variant("warnings", "With Warnings"), Variant("meters", "Meters Only"),
                    Variant("short", "Short Print")],
         states: [.full, .loading],
         controls: [.textLength],
@@ -99,7 +99,7 @@ extension KitEntries {
         builtFrom: ["HoldToConfirmButton", ".onLongPressGesture(minimumDuration:)", ".sensoryFeedback(.impact(weight: .heavy))",
                     ".accessibilityAction(named:)"],
         usedIn: ["Printer tab (Cancel Print, Emergency Stop)"],
-        whenToUse: "Stopping a printer or cancelling a print: actions with physical results where a dialog would slow you at the wrong moment.",
+        whenToUse: "Stopping a printer or canceling a print: actions with physical results where a dialog would slow you at the wrong moment.",
         whenNotToUse: "Deleting or discarding: those ask with a confirmation dialog (rule 21). Never for anything reversible.",
         motion: "The fill grows across the bar, or the ring closes, for as long as it's held; letting go early drains it. It keeps its fill with Reduce Motion: the fill is the meaning.",
         snippet: """

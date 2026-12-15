@@ -155,7 +155,7 @@ private struct Overflow: View {
                     }
                     .visibilityPriority(.high)
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button(context.text("Favourite"), systemImage: "star") {}
+                        Button(context.text("Favorite"), systemImage: "star") {}
                         Button(context.text("Measure"), systemImage: "ruler") {}
                         Button(context.text("Duplicate"), systemImage: "plus.square.on.square") {}
                         Button(context.text("Move"), systemImage: "folder") {}

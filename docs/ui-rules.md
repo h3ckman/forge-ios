@@ -2,14 +2,14 @@
 
 **Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
 
-The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colours, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else.
+The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else.
 
 This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](gallery.md)). Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
 
 ## Structure
 
 ### 1. iOS is the base
-Use SwiftUI's controls, styles, colours, text styles, materials and glass as they come. Never redraw, restyle or imitate a control iOS has: a design that needs a tab bar uses `TabView`, never a row of buttons that looks like one. A pattern is a recipe of native parts.
+Use SwiftUI's controls, styles, colors, text styles, materials and glass as they come. Never redraw, restyle or imitate a control iOS has: a design that needs a tab bar uses `TabView`, never a row of buttons that looks like one. A pattern is a recipe of native parts.
 **Check:** Review; the no-literals lint (0c).
 
 ### 2. Kit first
@@ -61,7 +61,7 @@ Compose Apple's parts and copy none of Apple's sizes: no bar heights, insets or 
 **Check:** The build (deprecations are errors); the yearly pass on each new iOS beta, from the Gallery's snapshots.
 
 ### 14. Apple's kit stays private
-Apple's design resources licence allows its UI kits only for mock-ups, and forbids copying and derivative works. Nothing from them goes into git: no renders, no component or colour-variable names, no measured values. Our values come from the SDK, the public HIG, or our own design, and say which.
+Apple's design resources license allows its UI kits only for mock-ups, and forbids copying and derivative works. Nothing from them goes into git: no renders, no component or color-variable names, no measured values. Our values come from the SDK, the public HIG, or our own design, and say which.
 **Check:** Review.
 
 ## Presentation
@@ -71,11 +71,11 @@ A sheet may push pages inside its own navigation, but never presents a second sh
 **Check:** Review; the interaction tests (0c).
 
 ### 16. The sheet's top bar
-A task sheet has Close (X) leading, a centred title, and the check trailing. A browse sheet has a large title with X trailing. A pushed page has a back circle.
+A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title with X trailing. A pushed page has a back circle.
 **Check:** Review.
 
-### 17. The check stays grey
-A sheet's check, and Next, Begin and Send, stay grey until the form is valid and changed, then fill with the tint.
+### 17. The check stays gray
+A sheet's check, and Next, Begin and Send, stay gray until the form is valid and changed, then fill with the tint.
 **Check:** Review; the interaction tests (0c).
 
 ### 18. Back is a circle; the last step says Done
@@ -97,11 +97,11 @@ Discarding changes, deleting and stopping a print ask first, with a confirmation
 ## Content
 
 ### 22. Empty, loading and error
-Every content view has all three. Empty states are centred on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
+Every content view has all three. Empty states are centered on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
 **Check:** Snapshots of each state; in the Gallery, Tune's Sample data (Empty, Busy) and Offline switches.
 
 ### 23. Three button weights
-Filled for the one main action. Tinted for an empty state's action. Grey glass for equal or secondary choices, and text for Not Now under a filled button.
+Filled for the one main action. Tinted for an empty state's action. Gray glass for equal or secondary choices, and text for Not Now under a filled button.
 **Check:** Review.
 
 ### 24. Buttons stack at the bottom
@@ -132,18 +132,18 @@ No user-facing text is typed into a view except through the String Catalog. Samp
 A spotlight (ForgeUI's `spotlight`) dims the screen and lights one region at a time, with a line beside it: use it to show where things are on a screen that's new or has just changed, at most once, as a short tour of up to about five stops, or one stop that fades for a feature that just arrived. A popover tip (rule 27) teaches one control in place and is the default. Never a spotlight for something the screen should say itself, never two in a row, and never while the person is in the middle of a task. It always offers Done or dismisses with a tap outside or Escape, and VoiceOver reads each stop.
 **Check:** Review.
 
-## Colour and glass
+## Color and glass
 
 ### 30. One accent
-The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colours: toggles stay green, and red is only for destructive actions.
+The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions.
 **Check:** The contrast check (0c); review.
 
 ### 31. Roles, not values
-Colours come from roles or the system colours SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds). The System theme points every role at iOS's own colour. A theme sets only its hooks: the tint, the accent as text, and what sits on the tint.
+Colors come from roles or the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds). The System theme points every role at iOS's own color. A theme sets only its hooks: the tint, the accent as text, and what sits on the tint.
 **Check:** The no-literals lint (0c).
 
-### 32. Product colours stay apart
-Printer states, the heat scale, filament and G-code colours are Thingforge's own, and never stand in for the accent. A thing's own colour, such as a filament's, carries through its flow.
+### 32. Product colors stay apart
+Printer states, the heat scale, filament and G-code colors are Thingforge's own, and never stand in for the accent. A thing's own color, such as a filament's, carries through its flow.
 **Check:** Review.
 
 ### 33. Glass only on the control layer
@@ -151,7 +151,7 @@ Bars, tab bars, toolbars, menus, sheets and floating controls are Liquid Glass, 
 **Check:** Review, over the Gallery's five backdrops.
 
 ### 34. Identity from type and art
-Thingforge's character comes from type, art and our own colours, not from restyled chrome. The ground is true black in Dark, and cards are solid.
+Thingforge's character comes from type, art and our own colors, not from restyled chrome. The ground is true black in Dark, and cards are solid.
 **Check:** Review.
 
 ## Type and symbols
@@ -160,8 +160,8 @@ Thingforge's character comes from type, art and our own colours, not from restyl
 Text uses the system text styles (`.body`, `.headline`, …), so it scales with Dynamic Type. No fixed point sizes; numbers that change in place use tabular digits.
 **Check:** The no-literals lint (0c); snapshots at `accessibility3`.
 
-### 36. Full colour for what a thing is, flat for what you do
-SF Symbols by name. Full-colour icon tiles and multicolour symbols mark things with an identity: printers, connectors, materials, sources, settings sections. Flat symbols in one colour are for actions and generic objects: share, add, more, sort, edit, close. A screen can use both.
+### 36. Full color for what a thing is, flat for what you do
+SF Symbols by name. Full-color icon tiles and multicolor symbols mark things with an identity: printers, connectors, materials, sources, settings sections. Flat symbols in one color are for actions and generic objects: share, add, more, sort, edit, close. A screen can use both.
 **Check:** Review.
 
 ### 37. Our symbols are ours
@@ -188,8 +188,8 @@ Durations and curves come from forge's motion tokens (quick, standard, slow), ma
 Text is at least 4.5:1 on its ground in Light and Dark, and 3:1 at 24 points and up. Symbols and control borders are at least 3:1.
 **Check:** The contrast check (0c); the accessibility audit (0c).
 
-### 42. Colour is never the only cue
-A state shown in colour also shows in a symbol, a shape or words.
+### 42. Color is never the only cue
+A state shown in color also shows in a symbol, a shape or words.
 **Check:** Review, with the Gallery's Color vision switch (Grayscale and the three dichromacies).
 
 ### 43. Labels and targets

@@ -422,7 +422,7 @@ extension NavigationEntries {
         }
     }
 
-    /// A printer: its tile, name and live state in words (rule 42: never colour alone).
+    /// A printer: its tile, name and live state in words (rule 42: never color alone).
     struct PrinterRow: View {
         let printer: Samples.Printer
         let context: EntryContext
@@ -458,7 +458,7 @@ extension NavigationEntries {
                 }
                 Section {
                     LabeledContent(context.text("Author"), value: context.text(model.author))
-                    LabeledContent(context.text("Licence"), value: model.license)
+                    LabeledContent(context.text("License"), value: model.license)
                     LabeledContent(context.text("Material"), value: context.text(model.material))
                     LabeledContent(context.text("Filament"), value: "\(model.grams) g")
                     LabeledContent(context.text("Print time"), value: NavigationEntries.duration(model.minutes))

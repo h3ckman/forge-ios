@@ -4,16 +4,16 @@ import SwiftUI
 import UIKit
 
 extension FoundationsView {
-    /// Every colour role as a swatch, resolved in the current appearance, theme and contrast,
+    /// Every color role as a swatch, resolved in the current appearance, theme and contrast,
     /// with its contrast ratio against its usual ground (WCAG 2 relative luminance, rule 41).
     /// Tapping a swatch shows it in Light and Dark, each with standard and increased contrast.
-    struct ColourPage: View {
+    struct ColorPage: View {
         @Environment(\.colorScheme) private var scheme
         @Environment(\.colorSchemeContrast) private var contrast
         @Environment(\.horizontalSizeClass) private var sizeClass
         @Environment(\.dynamicTypeSize) private var typeSize
         @Environment(GallerySettings.self) private var settings: GallerySettings?
-        @State private var shown: ColourRole?
+        @State private var shown: ColorRole?
         @State private var shownGroup = "all"
         @State private var failingOnly = false
 
@@ -23,7 +23,7 @@ extension FoundationsView {
                     Text("Now: \(scheme == .dark ? Text("Dark") : Text("Light")) · \(contrast == .increased ? Text("Increased contrast") : Text("Standard contrast")) · \(Text(theme.name)) theme. Ratios are worked out from the colors as they resolve right now; tap a swatch for every appearance.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    ForEach(ColourGroup.all.filter { shownGroup == "all" || $0.id == shownGroup }) { group in
+                    ForEach(ColorGroup.all.filter { shownGroup == "all" || $0.id == shownGroup }) { group in
                         let roles = group.roles.filter { !failingOnly || !passes($0) }
                         if !roles.isEmpty {
                             Block(Text(group.name), note: Text(group.note)) {
@@ -33,7 +33,7 @@ extension FoundationsView {
                                             Swatch(role: role, tint: tint)
                                         }
                                         .buttonStyle(.plain)
-                                        .accessibilityIdentifier("foundations.colour.\(role.id)")
+                                        .accessibilityIdentifier("foundations.color.\(role.id)")
                                     }
                                 }
                             }
@@ -46,19 +46,19 @@ extension FoundationsView {
             }
             .background(Backdrop.groupedBackground)
             .sheet(item: $shown) { role in
-                ColourDetail(role: role, tint: tint)
+                ColorDetail(role: role, tint: tint)
             }
             .pageControls("Color") {
                 Picker("Roles", selection: $shownGroup) {
                     Text("All").tag("all")
-                    ForEach(ColourGroup.all) { Text($0.name).tag($0.id) }
+                    ForEach(ColorGroup.all) { Text($0.name).tag($0.id) }
                 }
                 Toggle("Below the pass mark only", isOn: $failingOnly)
             }
         }
 
         /// Whether a role meets its pass mark as it resolves now.
-        private func passes(_ role: ColourRole) -> Bool {
+        private func passes(_ role: ColorRole) -> Bool {
             role.ratio(dark: scheme == .dark, increased: contrast == .increased, tint: tint) >= role.threshold
         }
 
@@ -76,14 +76,14 @@ extension FoundationsView {
 
 // MARK: - Roles
 
-/// Where a role's colour comes from.
-private enum ColourSource: Sendable {
-    case system(SystemColour)
+/// Where a role's color comes from.
+private enum ColorSource: Sendable {
+    case system(SystemColor)
     case token(AdaptiveColor)
     case fixed(TokenColor)
     case tint
 
-    /// The colour for views, following the environment by itself.
+    /// The color for views, following the environment by itself.
     var style: AnyShapeStyle {
         switch self {
         case .system(let system): AnyShapeStyle(Color(uiColor: system.uiColor))
@@ -93,7 +93,7 @@ private enum ColourSource: Sendable {
         }
     }
 
-    /// The colour as it resolves in one appearance.
+    /// The color as it resolves in one appearance.
     @MainActor func resolved(dark: Bool, increased: Bool, tint: ThemeTint) -> RGBA {
         switch self {
         case .system(let system): RGBA(system.uiColor, dark: dark, increased: increased)
@@ -104,8 +104,8 @@ private enum ColourSource: Sendable {
     }
 }
 
-/// The system colours SwiftUI names, by their UIKit equivalents so every appearance resolves.
-private enum SystemColour: Sendable {
+/// The system colors SwiftUI names, by their UIKit equivalents so every appearance resolves.
+private enum SystemColor: Sendable {
     case label, secondaryLabel, tertiaryLabel, background, groupedBackground, groupedSurface, separator, red, green
 
     var uiColor: UIColor {
@@ -135,7 +135,7 @@ private struct ThemeTint {
     }
 }
 
-private struct ColourRole: Identifiable, Sendable {
+private struct ColorRole: Identifiable, Sendable {
     /// What the role is for, which sets what its ratio is measured against.
     enum Kind: Sendable {
         /// Text or symbols: measured against the ground it sits on.
@@ -150,13 +150,13 @@ private struct ColourRole: Identifiable, Sendable {
     let name: LocalizedStringResource
     let code: String
     let note: LocalizedStringResource
-    let colour: ColourSource
+    let color: ColorSource
     let kind: Kind
     /// The ground for text and graphics; the text for a ground.
-    let partner: ColourSource
+    let partner: ColorSource
 
-    var foreground: ColourSource { kind == .ground ? partner : colour }
-    var background: ColourSource { kind == .ground ? colour : partner }
+    var foreground: ColorSource { kind == .ground ? partner : color }
+    var background: ColorSource { kind == .ground ? color : partner }
 
     @MainActor func ratio(dark: Bool, increased: Bool, tint: ThemeTint) -> Double {
         let ground = background.resolved(dark: dark, increased: increased, tint: tint)
@@ -167,105 +167,105 @@ private struct ColourRole: Identifiable, Sendable {
     var threshold: Double { kind == .graphic ? 3 : 4.5 }
 }
 
-private struct ColourGroup: Identifiable, Sendable {
+private struct ColorGroup: Identifiable, Sendable {
     let id: String
     let name: LocalizedStringResource
     let note: LocalizedStringResource
-    let roles: [ColourRole]
+    let roles: [ColorRole]
 
-    private static let surface = ColourSource.system(.groupedSurface)
-    private static let tokenSurface = ColourSource.token(Tokens.Color.surface)
-    private static let tokenBackground = ColourSource.token(Tokens.Color.background)
+    private static let surface = ColorSource.system(.groupedSurface)
+    private static let tokenSurface = ColorSource.token(Tokens.Color.surface)
+    private static let tokenBackground = ColorSource.token(Tokens.Color.background)
 
-    static let all: [ColourGroup] = [
-        ColourGroup(id: "system", name: "System roles", note: "iOS's own colors, by the names SwiftUI gives them. The System theme points every role here.", roles: [
-            ColourRole(id: "primary", name: "Primary", code: ".primary", note: "Main text and symbols.",
-                       colour: .system(.label), kind: .text, partner: surface),
-            ColourRole(id: "secondary", name: "Secondary", code: ".secondary", note: "Supporting text: subtitles, units, metadata.",
-                       colour: .system(.secondaryLabel), kind: .text, partner: surface),
-            ColourRole(id: "tertiary", name: "Tertiary", code: ".tertiary", note: "Hints and chevrons; never what someone has to read.",
-                       colour: .system(.tertiaryLabel), kind: .text, partner: surface),
-            ColourRole(id: "tint", name: "Tint", code: ".tint", note: "Actions, selection, links and the confirm check: never body text (rule 30). The theme sets it.",
-                       colour: .tint, kind: .text, partner: surface),
-            ColourRole(id: "grouped-background", name: "Grouped background", code: "Backdrop.groupedBackground", note: "Behind a grouped page (rule 31).",
-                       colour: .system(.groupedBackground), kind: .ground, partner: .system(.label)),
-            ColourRole(id: "grouped-surface", name: "Grouped surface", code: "Backdrop.groupedSurface", note: "Cards and grouped rows on a grouped page: solid (rule 33).",
-                       colour: .system(.groupedSurface), kind: .ground, partner: .system(.label)),
-            ColourRole(id: "separator", name: "Separator", code: "Color(uiColor: .separator)", note: "Hairlines between rows. Decoration: no contrast needed.",
-                       colour: .system(.separator), kind: .graphic, partner: surface),
-            ColourRole(id: "destructive", name: "Destructive", code: "Button(role: .destructive)", note: "Red is only for destructive actions (rule 30).",
-                       colour: .system(.red), kind: .text, partner: surface),
-            ColourRole(id: "toggle", name: "Toggle on", code: "Toggle", note: "Toggles stay green, whatever the theme (rule 30).",
-                       colour: .system(.green), kind: .graphic, partner: surface),
+    static let all: [ColorGroup] = [
+        ColorGroup(id: "system", name: "System roles", note: "iOS's own colors, by the names SwiftUI gives them. The System theme points every role here.", roles: [
+            ColorRole(id: "primary", name: "Primary", code: ".primary", note: "Main text and symbols.",
+                       color: .system(.label), kind: .text, partner: surface),
+            ColorRole(id: "secondary", name: "Secondary", code: ".secondary", note: "Supporting text: subtitles, units, metadata.",
+                       color: .system(.secondaryLabel), kind: .text, partner: surface),
+            ColorRole(id: "tertiary", name: "Tertiary", code: ".tertiary", note: "Hints and chevrons; never what someone has to read.",
+                       color: .system(.tertiaryLabel), kind: .text, partner: surface),
+            ColorRole(id: "tint", name: "Tint", code: ".tint", note: "Actions, selection, links and the confirm check: never body text (rule 30). The theme sets it.",
+                       color: .tint, kind: .text, partner: surface),
+            ColorRole(id: "grouped-background", name: "Grouped background", code: "Backdrop.groupedBackground", note: "Behind a grouped page (rule 31).",
+                       color: .system(.groupedBackground), kind: .ground, partner: .system(.label)),
+            ColorRole(id: "grouped-surface", name: "Grouped surface", code: "Backdrop.groupedSurface", note: "Cards and grouped rows on a grouped page: solid (rule 33).",
+                       color: .system(.groupedSurface), kind: .ground, partner: .system(.label)),
+            ColorRole(id: "separator", name: "Separator", code: "Color(uiColor: .separator)", note: "Hairlines between rows. Decoration: no contrast needed.",
+                       color: .system(.separator), kind: .graphic, partner: surface),
+            ColorRole(id: "destructive", name: "Destructive", code: "Button(role: .destructive)", note: "Red is only for destructive actions (rule 30).",
+                       color: .system(.red), kind: .text, partner: surface),
+            ColorRole(id: "toggle", name: "Toggle on", code: "Toggle", note: "Toggles stay green, whatever the theme (rule 30).",
+                       color: .system(.green), kind: .graphic, partner: surface),
         ]),
-        ColourGroup(id: "thingforge", name: "Thingforge roles", note: "Our tokens (Tokens.Color), for our own things. Each has a value for Light and Dark, with and without increased contrast.", roles: [
-            ColourRole(id: "accent", name: "Accent", code: "Tokens.Color.accent", note: "Ember: fills, symbols, large or bold text.",
-                       colour: .token(Tokens.Color.accent), kind: .graphic, partner: tokenSurface),
-            ColourRole(id: "accent-text", name: "Accent text", code: "Tokens.Color.accentText", note: "The accent for small text and links.",
-                       colour: .token(Tokens.Color.accentText), kind: .text, partner: tokenSurface),
-            ColourRole(id: "on-accent", name: "On accent", code: "Tokens.Color.onAccent", note: "Text and symbols on the accent and on status fills.",
-                       colour: .token(Tokens.Color.onAccent), kind: .text, partner: .token(Tokens.Color.accent)),
-            ColourRole(id: "background", name: "Background", code: "Tokens.Color.background", note: "Behind everything; true black in Dark (rule 34).",
-                       colour: .token(Tokens.Color.background), kind: .ground, partner: .token(Tokens.Color.Text.primary)),
-            ColourRole(id: "surface", name: "Surface", code: "Tokens.Color.surface", note: "Cards and panels on the background.",
-                       colour: .token(Tokens.Color.surface), kind: .ground, partner: .token(Tokens.Color.Text.primary)),
-            ColourRole(id: "surface-secondary", name: "Surface, secondary", code: "Tokens.Color.surfaceSecondary", note: "Wells and grouped rows inside a surface.",
-                       colour: .token(Tokens.Color.surfaceSecondary), kind: .ground, partner: .token(Tokens.Color.Text.primary)),
-            ColourRole(id: "outline", name: "Outline", code: "Tokens.Color.outline", note: "Separators and outlines.",
-                       colour: .token(Tokens.Color.outline), kind: .graphic, partner: tokenSurface),
-            ColourRole(id: "text-primary", name: "Text", code: "Tokens.Color.Text.primary", note: "Main text.",
-                       colour: .token(Tokens.Color.Text.primary), kind: .text, partner: tokenBackground),
-            ColourRole(id: "text-secondary", name: "Text, secondary", code: "Tokens.Color.Text.secondary", note: "Units, captions, metadata.",
-                       colour: .token(Tokens.Color.Text.secondary), kind: .text, partner: tokenBackground),
+        ColorGroup(id: "thingforge", name: "Thingforge roles", note: "Our tokens (Tokens.Color), for our own things. Each has a value for Light and Dark, with and without increased contrast.", roles: [
+            ColorRole(id: "accent", name: "Accent", code: "Tokens.Color.accent", note: "Ember: fills, symbols, large or bold text.",
+                       color: .token(Tokens.Color.accent), kind: .graphic, partner: tokenSurface),
+            ColorRole(id: "accent-text", name: "Accent text", code: "Tokens.Color.accentText", note: "The accent for small text and links.",
+                       color: .token(Tokens.Color.accentText), kind: .text, partner: tokenSurface),
+            ColorRole(id: "on-accent", name: "On accent", code: "Tokens.Color.onAccent", note: "Text and symbols on the accent and on status fills.",
+                       color: .token(Tokens.Color.onAccent), kind: .text, partner: .token(Tokens.Color.accent)),
+            ColorRole(id: "background", name: "Background", code: "Tokens.Color.background", note: "Behind everything; true black in Dark (rule 34).",
+                       color: .token(Tokens.Color.background), kind: .ground, partner: .token(Tokens.Color.Text.primary)),
+            ColorRole(id: "surface", name: "Surface", code: "Tokens.Color.surface", note: "Cards and panels on the background.",
+                       color: .token(Tokens.Color.surface), kind: .ground, partner: .token(Tokens.Color.Text.primary)),
+            ColorRole(id: "surface-secondary", name: "Surface, secondary", code: "Tokens.Color.surfaceSecondary", note: "Wells and grouped rows inside a surface.",
+                       color: .token(Tokens.Color.surfaceSecondary), kind: .ground, partner: .token(Tokens.Color.Text.primary)),
+            ColorRole(id: "outline", name: "Outline", code: "Tokens.Color.outline", note: "Separators and outlines.",
+                       color: .token(Tokens.Color.outline), kind: .graphic, partner: tokenSurface),
+            ColorRole(id: "text-primary", name: "Text", code: "Tokens.Color.Text.primary", note: "Main text.",
+                       color: .token(Tokens.Color.Text.primary), kind: .text, partner: tokenBackground),
+            ColorRole(id: "text-secondary", name: "Text, secondary", code: "Tokens.Color.Text.secondary", note: "Units, captions, metadata.",
+                       color: .token(Tokens.Color.Text.secondary), kind: .text, partner: tokenBackground),
         ]),
-        ColourGroup(id: "status", name: "Status", note: "Results and checks, always with a symbol or a word too (rule 42).", roles: [
-            ColourRole(id: "success", name: "Success", code: "Tokens.Color.Status.success", note: "Something worked or passed a check.",
-                       colour: .token(Tokens.Color.Status.success), kind: .text, partner: tokenSurface),
-            ColourRole(id: "warning", name: "Warning", code: "Tokens.Color.Status.warning", note: "Needs attention; nothing failed.",
-                       colour: .token(Tokens.Color.Status.warning), kind: .text, partner: tokenSurface),
-            ColourRole(id: "critical", name: "Critical", code: "Tokens.Color.Status.critical", note: "Failed, dangerous or destructive.",
-                       colour: .token(Tokens.Color.Status.critical), kind: .text, partner: tokenSurface),
+        ColorGroup(id: "status", name: "Status", note: "Results and checks, always with a symbol or a word too (rule 42).", roles: [
+            ColorRole(id: "success", name: "Success", code: "Tokens.Color.Status.success", note: "Something worked or passed a check.",
+                       color: .token(Tokens.Color.Status.success), kind: .text, partner: tokenSurface),
+            ColorRole(id: "warning", name: "Warning", code: "Tokens.Color.Status.warning", note: "Needs attention; nothing failed.",
+                       color: .token(Tokens.Color.Status.warning), kind: .text, partner: tokenSurface),
+            ColorRole(id: "critical", name: "Critical", code: "Tokens.Color.Status.critical", note: "Failed, dangerous or destructive.",
+                       color: .token(Tokens.Color.Status.critical), kind: .text, partner: tokenSurface),
         ]),
-        ColourGroup(id: "printer", name: "Printer states", note: "Thingforge's own, never standing in for the accent (rule 32).", roles: [
-            ColourRole(id: "printer-idle", name: "Idle", code: "Tokens.Color.Printer.idle", note: "Connected and ready.",
-                       colour: .token(Tokens.Color.Printer.idle), kind: .text, partner: tokenSurface),
-            ColourRole(id: "printer-heating", name: "Heating", code: "Tokens.Color.Printer.heating", note: "Heaters warming up.",
-                       colour: .token(Tokens.Color.Printer.heating), kind: .text, partner: tokenSurface),
-            ColourRole(id: "printer-printing", name: "Printing", code: "Tokens.Color.Printer.printing", note: "A print is running.",
-                       colour: .token(Tokens.Color.Printer.printing), kind: .text, partner: tokenSurface),
-            ColourRole(id: "printer-paused", name: "Paused", code: "Tokens.Color.Printer.paused", note: "A print is paused.",
-                       colour: .token(Tokens.Color.Printer.paused), kind: .text, partner: tokenSurface),
-            ColourRole(id: "printer-done", name: "Done", code: "Tokens.Color.Printer.done", note: "The print finished.",
-                       colour: .token(Tokens.Color.Printer.done), kind: .text, partner: tokenSurface),
-            ColourRole(id: "printer-error", name: "Error", code: "Tokens.Color.Printer.error", note: "Stopped with an error.",
-                       colour: .token(Tokens.Color.Printer.error), kind: .text, partner: tokenSurface),
-            ColourRole(id: "printer-offline", name: "Offline", code: "Tokens.Color.Printer.offline", note: "No connection.",
-                       colour: .token(Tokens.Color.Printer.offline), kind: .text, partner: tokenSurface),
+        ColorGroup(id: "printer", name: "Printer states", note: "Thingforge's own, never standing in for the accent (rule 32).", roles: [
+            ColorRole(id: "printer-idle", name: "Idle", code: "Tokens.Color.Printer.idle", note: "Connected and ready.",
+                       color: .token(Tokens.Color.Printer.idle), kind: .text, partner: tokenSurface),
+            ColorRole(id: "printer-heating", name: "Heating", code: "Tokens.Color.Printer.heating", note: "Heaters warming up.",
+                       color: .token(Tokens.Color.Printer.heating), kind: .text, partner: tokenSurface),
+            ColorRole(id: "printer-printing", name: "Printing", code: "Tokens.Color.Printer.printing", note: "A print is running.",
+                       color: .token(Tokens.Color.Printer.printing), kind: .text, partner: tokenSurface),
+            ColorRole(id: "printer-paused", name: "Paused", code: "Tokens.Color.Printer.paused", note: "A print is paused.",
+                       color: .token(Tokens.Color.Printer.paused), kind: .text, partner: tokenSurface),
+            ColorRole(id: "printer-done", name: "Done", code: "Tokens.Color.Printer.done", note: "The print finished.",
+                       color: .token(Tokens.Color.Printer.done), kind: .text, partner: tokenSurface),
+            ColorRole(id: "printer-error", name: "Error", code: "Tokens.Color.Printer.error", note: "Stopped with an error.",
+                       color: .token(Tokens.Color.Printer.error), kind: .text, partner: tokenSurface),
+            ColorRole(id: "printer-offline", name: "Offline", code: "Tokens.Color.Printer.offline", note: "No connection.",
+                       color: .token(Tokens.Color.Printer.offline), kind: .text, partner: tokenSurface),
         ]),
-        ColourGroup(id: "brand", name: "Brand", note: "From the app icon's cooling gradient: ember, bronze, gray, steel (Tokens.Brand).", roles: [
-            ColourRole(id: "brand-secondary", name: "Bronze", code: "Tokens.Brand.secondary", note: "Warm accents, symbols, chart series; bold or large text only.",
-                       colour: .token(Tokens.Brand.secondary), kind: .graphic, partner: tokenSurface),
-            ColourRole(id: "brand-tertiary", name: "Steel", code: "Tokens.Brand.tertiary", note: "Cool accents, at-rest states, text.",
-                       colour: .token(Tokens.Brand.tertiary), kind: .text, partner: tokenSurface),
-            ColourRole(id: "ember-glow", name: "Ember glow", code: "Tokens.Brand.emberGlow", note: "Where the hot line glows: a highlight, never text.",
-                       colour: .fixed(Tokens.Brand.emberGlow), kind: .graphic, partner: tokenBackground),
-            ColourRole(id: "ember-line", name: "Ember line", code: "Tokens.Brand.emberLine", note: "The layer being laid: a highlight, never text.",
-                       colour: .fixed(Tokens.Brand.emberLine), kind: .graphic, partner: tokenBackground),
-            ColourRole(id: "heat-1", name: "Heat: cold", code: "Tokens.Brand.Temperature.stop1", note: "Steel, at room temperature.",
-                       colour: .token(Tokens.Brand.Temperature.stop1), kind: .graphic, partner: tokenSurface),
-            ColourRole(id: "heat-2", name: "Heat: warming", code: "Tokens.Brand.Temperature.stop2", note: "Grey, warming.",
-                       colour: .token(Tokens.Brand.Temperature.stop2), kind: .graphic, partner: tokenSurface),
-            ColourRole(id: "heat-3", name: "Heat: warm", code: "Tokens.Brand.Temperature.stop3", note: "Bronze, warm.",
-                       colour: .token(Tokens.Brand.Temperature.stop3), kind: .graphic, partner: tokenSurface),
-            ColourRole(id: "heat-4", name: "Heat: at target", code: "Tokens.Brand.Temperature.stop4", note: "Ember, at the target.",
-                       colour: .token(Tokens.Brand.Temperature.stop4), kind: .graphic, partner: tokenSurface),
+        ColorGroup(id: "brand", name: "Brand", note: "From the app icon's cooling gradient: ember, bronze, gray, steel (Tokens.Brand).", roles: [
+            ColorRole(id: "brand-secondary", name: "Bronze", code: "Tokens.Brand.secondary", note: "Warm accents, symbols, chart series; bold or large text only.",
+                       color: .token(Tokens.Brand.secondary), kind: .graphic, partner: tokenSurface),
+            ColorRole(id: "brand-tertiary", name: "Steel", code: "Tokens.Brand.tertiary", note: "Cool accents, at-rest states, text.",
+                       color: .token(Tokens.Brand.tertiary), kind: .text, partner: tokenSurface),
+            ColorRole(id: "ember-glow", name: "Ember glow", code: "Tokens.Brand.emberGlow", note: "Where the hot line glows: a highlight, never text.",
+                       color: .fixed(Tokens.Brand.emberGlow), kind: .graphic, partner: tokenBackground),
+            ColorRole(id: "ember-line", name: "Ember line", code: "Tokens.Brand.emberLine", note: "The layer being laid: a highlight, never text.",
+                       color: .fixed(Tokens.Brand.emberLine), kind: .graphic, partner: tokenBackground),
+            ColorRole(id: "heat-1", name: "Heat: cold", code: "Tokens.Brand.Temperature.stop1", note: "Steel, at room temperature.",
+                       color: .token(Tokens.Brand.Temperature.stop1), kind: .graphic, partner: tokenSurface),
+            ColorRole(id: "heat-2", name: "Heat: warming", code: "Tokens.Brand.Temperature.stop2", note: "Gray, warming.",
+                       color: .token(Tokens.Brand.Temperature.stop2), kind: .graphic, partner: tokenSurface),
+            ColorRole(id: "heat-3", name: "Heat: warm", code: "Tokens.Brand.Temperature.stop3", note: "Bronze, warm.",
+                       color: .token(Tokens.Brand.Temperature.stop3), kind: .graphic, partner: tokenSurface),
+            ColorRole(id: "heat-4", name: "Heat: at target", code: "Tokens.Brand.Temperature.stop4", note: "Ember, at the target.",
+                       color: .token(Tokens.Brand.Temperature.stop4), kind: .graphic, partner: tokenSurface),
         ]),
     ]
 }
 
-// MARK: - Colour maths
+// MARK: - Color maths
 
-/// A colour's sRGB components, 0 to 1.
+/// A color's sRGB components, 0 to 1.
 private struct RGBA {
     var red: Double
     var green: Double
@@ -283,7 +283,7 @@ private struct RGBA {
         self.init(red: token.red, green: token.green, blue: token.blue, alpha: token.opacity)
     }
 
-    /// A UIKit colour as it resolves in one appearance.
+    /// A UIKit color as it resolves in one appearance.
     @MainActor init(_ color: UIColor, dark: Bool, increased: Bool) {
         let traits = UITraitCollection { traits in
             traits.userInterfaceStyle = dark ? .dark : .light
@@ -294,7 +294,7 @@ private struct RGBA {
         self.init(red: r, green: g, blue: b, alpha: a)
     }
 
-    /// This colour laid over an opaque ground.
+    /// This color laid over an opaque ground.
     func over(_ ground: RGBA) -> RGBA {
         RGBA(red: red * alpha + ground.red * (1 - alpha), green: green * alpha + ground.green * (1 - alpha),
              blue: blue * alpha + ground.blue * (1 - alpha), alpha: 1)
@@ -326,9 +326,9 @@ private struct RGBA {
 
 // MARK: - Views
 
-/// A role's swatch: the colour on its ground, its name and code, and its ratio now.
+/// A role's swatch: the color on its ground, its name and code, and its ratio now.
 private struct Swatch: View {
-    let role: ColourRole
+    let role: ColorRole
     let tint: ThemeTint
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -358,14 +358,14 @@ private struct Swatch: View {
         .accessibilityHint(Text("Shows the color in every appearance."))
     }
 
-    /// Drawn with the live colours, so the environment resolves them.
+    /// Drawn with the live colors, so the environment resolves them.
     @ViewBuilder private var sample: some View {
-        let colour = role.colour.style
+        let color = role.color.style
         let partner = role.partner.style
         switch role.kind {
         case .ground:
             ZStack {
-                Rectangle().fill(colour)
+                Rectangle().fill(color)
                 Text(verbatim: "Aa").font(.title2.bold()).foregroundStyle(partner)
             }
         case .text:
@@ -375,18 +375,18 @@ private struct Swatch: View {
                     Text(verbatim: "Aa").font(.title2.bold())
                     Image(systemName: "printer.fill").font(.title3)
                 }
-                .foregroundStyle(colour)
+                .foregroundStyle(color)
             }
         case .graphic:
             ZStack {
                 Rectangle().fill(partner)
-                Capsule().fill(colour).padding(.horizontal, Tokens.Spacing.l).frame(height: Tokens.Spacing.xl)
+                Capsule().fill(color).padding(.horizontal, Tokens.Spacing.l).frame(height: Tokens.Spacing.xl)
             }
         }
     }
 }
 
-/// A ratio, with a symbol and words for whether it passes (rule 42: never colour alone).
+/// A ratio, with a symbol and words for whether it passes (rule 42: never color alone).
 private struct RatioMark: View {
     let ratio: Double
     let threshold: Double
@@ -422,8 +422,8 @@ private struct RatioMark: View {
 }
 
 /// A role in every appearance: Light and Dark, each with standard and increased contrast.
-private struct ColourDetail: View {
-    let role: ColourRole
+private struct ColorDetail: View {
+    let role: ColorRole
     let tint: ThemeTint
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -457,7 +457,7 @@ private struct ColourDetail: View {
                             }
                         }
                     }
-                    if case .tint = role.colour {
+                    if case .tint = role.color {
                         FoundationsView.Block(Text("In each theme"), note: Text("The tint is the theme's hook (rule 31).")) {
                             ForEach(GallerySettings.Theme.allCases) { theme in
                                 HStack(spacing: Tokens.Spacing.m) {
@@ -487,11 +487,11 @@ private struct ColourDetail: View {
     }
 
     private func cell(dark: Bool, increased: Bool) -> some View {
-        let colour = role.colour.resolved(dark: dark, increased: increased, tint: tint)
+        let color = role.color.resolved(dark: dark, increased: increased, tint: tint)
         let partner = role.partner.resolved(dark: dark, increased: increased, tint: tint)
         let ratio = role.ratio(dark: dark, increased: increased, tint: tint)
-        let fill = role.kind == .ground ? colour : partner
-        let mark = role.kind == .ground ? partner : colour
+        let fill = role.kind == .ground ? color : partner
+        let mark = role.kind == .ground ? partner : color
         return VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             ZStack {
                 fill.color
@@ -508,7 +508,7 @@ private struct ColourDetail: View {
                 Text("\(dark ? Text("Dark") : Text("Light")) · \(increased ? Text("Increased contrast") : Text("Standard"))")
                     .font(.caption.weight(.semibold))
             }
-            Text(verbatim: colour.hex).font(.caption.monospaced())
+            Text(verbatim: color.hex).font(.caption.monospaced())
             RatioMark(ratio: ratio, threshold: role.threshold, measuresText: role.kind == .ground)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

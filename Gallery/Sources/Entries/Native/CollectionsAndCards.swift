@@ -101,7 +101,7 @@ enum CollectionsAndCardsEntries {
         rules: [3, 43, 44],
         builtFrom: ["ViewThatFits(in: .horizontal)", "HStack", "Grid", "VStack", "Menu", ".labelStyle(.iconOnly)"],
         usedIn: ["Printer header (stats)", "Widgets", "Model detail (actions)"],
-        whenToUse: "A row that should stay one row while it fits, then step down: four stats become a two-by-two grid, labelled buttons become icons and then a menu, a long name gives way to a short one. It works at every width and text size without size-class code.",
+        whenToUse: "A row that should stay one row while it fits, then step down: four stats become a two-by-two grid, labeled buttons become icons and then a menu, a long name gives way to a short one. It works at every width and text size without size-class code.",
         whenNotToUse: "Not for choosing a whole page's layout; that follows the window's layout class (rule 3). Never step down to something that drops information without another way to reach it.",
         motion: "None: it swaps to the layout that fits. Drag the width to watch it step down.",
         snippet: """
@@ -637,7 +637,7 @@ private struct FitsStage: View {
         }
     }
 
-    /// Labelled buttons, then symbols only (each keeps its label for VoiceOver), then a menu.
+    /// Labeled buttons, then symbols only (each keeps its label for VoiceOver), then a menu.
     private var actions: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Tokens.Spacing.s) { buttons(iconOnly: false) }

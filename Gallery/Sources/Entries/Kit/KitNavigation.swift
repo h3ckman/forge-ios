@@ -20,7 +20,7 @@ extension KitEntries {
         usedIn: ["Gallery: entry page (variants)", "Library", "Discover"],
         whenToUse: "A page with several views of the same content, more than a segmented control holds or with counts or symbols: Library's kinds, Discover's sources.",
         whenNotToUse: "Two to four short, equal options: a Picker with tabsPickerStyle() is the native choice. Never for moving between places: that's the tab bar's job.",
-        motion: "The selected chip's glass slides to the new chip and the row scrolls it to the centre, with a selection haptic. With Reduce Motion the highlight moves at once.",
+        motion: "The selected chip's glass slides to the new chip and the row scrolls it to the center, with a selection haptic. With Reduce Motion the highlight moves at once.",
         snippet: """
         HorizontalMenu([
             .init("all", title: Text("All"), count: 128),
@@ -90,7 +90,7 @@ extension KitEntries {
 // MARK: - Shared sample pieces
 
 extension KitEntries {
-    /// A sample model's picture: its symbol on its colour, in whatever shape holds it.
+    /// A sample model's picture: its symbol on its color, in whatever shape holds it.
     struct ModelArt: View {
         let model: Samples.Model
 
@@ -148,7 +148,7 @@ private struct MenuCategory {
         MenuCategory(id: "prints", title: "Prints", long: "Finished prints", systemImage: "printer", count: 31),
         MenuCategory(id: "captures", title: "Captures", long: "Object Capture scans", systemImage: "camera.viewfinder", count: 13),
         MenuCategory(id: "filament", title: "Filament", long: "Filament spools", systemImage: "circle.circle", count: 9),
-        MenuCategory(id: "favourites", title: "Favourites", long: "Favourite models", systemImage: "star", count: 22),
+        MenuCategory(id: "favorites", title: "Favorites", long: "Favorite models", systemImage: "star", count: 22),
         MenuCategory(id: "shared", title: "Shared", long: "Shared with me", systemImage: "person.2", count: 5),
         MenuCategory(id: "archived", title: "Archived", long: "Archived projects", systemImage: "archivebox", count: 47),
     ]

@@ -178,7 +178,7 @@ private struct ThreeColumns: View {
         switch outcome {
         case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
-        case .cancelled: Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+        case .canceled: Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
         }
     }
 
@@ -186,7 +186,7 @@ private struct ThreeColumns: View {
         switch outcome {
         case .done: context.text("Done")
         case .failed: context.text("Failed")
-        case .cancelled: context.text("Cancelled")
+        case .canceled: context.text("Canceled")
         }
     }
 }

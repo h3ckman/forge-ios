@@ -25,7 +25,7 @@ extension FormsAndInputEntries {
             Free text and exact numbers: a printer's name and address, an API key, a temperature or a layer \
             height. Give every field a label and a prompt that shows an example; check it as it's typed and say \
             what's wrong under the field. Numbers use a format with their unit beside them, and the keyboard that \
-            fits. Return moves to the next field, and the sheet's check stays grey until the form is valid and \
+            fits. Return moves to the next field, and the sheet's check stays gray until the form is valid and \
             changed.
             """,
         whenNotToUse: """
@@ -71,7 +71,7 @@ private struct TextFieldsStage: View {
     }
 }
 
-/// A validation message under its field: a symbol and words, so colour isn't the only cue.
+/// A validation message under its field: a symbol and words, so color isn't the only cue.
 private struct FieldMessage: View {
     let text: String
 
@@ -242,7 +242,7 @@ private struct NumberVariant: View {
                 Text(context.text("Ember Orange"))
             } footer: {
                 if context.flag("footer") {
-                    Text(context.text("Numbers keep their format as you type: whole degrees, two decimals for millimetres, and percent for flow."))
+                    Text(context.text("Numbers keep their format as you type: whole degrees, two decimals for millimeters, and percent for flow."))
                 }
             }
         }
@@ -371,7 +371,7 @@ private struct FocusVariant: View {
                         .accessibilityIdentifier(context.id("port"))
                 } footer: {
                     if context.flag("footer") {
-                        Text(context.text("Return moves to the next field. The check stays grey until the printer has a name and an address, and something changed."))
+                        Text(context.text("Return moves to the next field. The check stays gray until the printer has a name and an address, and something changed."))
                     }
                 }
                 if saved {

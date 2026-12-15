@@ -2,18 +2,18 @@
 import ForgeUI
 import SwiftUI
 
-/// Foundations: colour, type, spacing and shapes, symbols, motion, haptics and glass, each in
+/// Foundations: color, type, spacing and shapes, symbols, motion, haptics and glass, each in
 /// the current environment. Every page follows Tune (appearance, theme,
 /// contrast, text size, motion), so a foundation is always judged as it will be seen.
 struct FoundationsView: View {
     /// A foundation, with its own page.
     enum Topic: String, CaseIterable, Identifiable, Hashable {
-        case colour, type, spacing, symbols, motion, haptics, glass
+        case color, type, spacing, symbols, motion, haptics, glass
         var id: String { rawValue }
 
         var name: LocalizedStringResource {
             switch self {
-            case .colour: "Color"
+            case .color: "Color"
             case .type: "Type"
             case .spacing: "Spacing and Shapes"
             case .symbols: "Symbols"
@@ -25,7 +25,7 @@ struct FoundationsView: View {
 
         var summary: LocalizedStringResource {
             switch self {
-            case .colour: "Every role as a swatch, with its contrast worked out live."
+            case .color: "Every role as a swatch, with its contrast worked out live."
             case .type: "The text styles, scrubbed through all twelve sizes."
             case .spacing: "Our spacing steps, and corners concentric with their containers."
             case .symbols: "The symbol language, playing, and every rendering mode."
@@ -37,7 +37,7 @@ struct FoundationsView: View {
 
         var systemImage: String {
             switch self {
-            case .colour: "paintpalette.fill"
+            case .color: "paintpalette.fill"
             case .type: "textformat.size"
             case .spacing: "square.dashed.inset.filled"
             case .symbols: "star.square.on.square.fill"
@@ -49,7 +49,7 @@ struct FoundationsView: View {
 
         var color: Color {
             switch self {
-            case .colour: .orange
+            case .color: .orange
             case .type: .blue
             case .spacing: .teal
             case .symbols: .purple
@@ -94,7 +94,7 @@ struct FoundationsView: View {
 
     @ViewBuilder private func page(_ topic: Topic) -> some View {
         switch topic {
-        case .colour: ColourPage()
+        case .color: ColorPage()
         case .type: TypePage()
         case .spacing: SpacingPage()
         case .symbols: SymbolsPage()
@@ -150,11 +150,11 @@ private struct TopicMiniature: View {
 
     var body: some View {
         switch topic {
-        case .colour:
+        case .color:
             HStack(spacing: Tokens.Spacing.xs) {
                 ForEach(Array([Tokens.Color.accent, Tokens.Brand.secondary, Tokens.Brand.tertiary, Tokens.Color.Printer.printing,
-                               Tokens.Color.Status.success].enumerated()), id: \.offset) { _, colour in
-                    RoundedRectangle(cornerRadius: Tokens.Radius.m).fill(colour).frame(width: 22, height: 56)
+                               Tokens.Color.Status.success].enumerated()), id: \.offset) { _, color in
+                    RoundedRectangle(cornerRadius: Tokens.Radius.m).fill(color).frame(width: 22, height: 56)
                 }
             }
         case .type:

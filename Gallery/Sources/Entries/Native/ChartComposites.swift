@@ -23,7 +23,7 @@ enum ChartCompositeEntries {
                     "ContentUnavailableView", ".redacted(reason: .placeholder)", "@Environment(\\.horizontalSizeClass)"],
         usedIn: ["Not yet: the Printer tab, Filament, print history"],
         whenToUse: "A page that answers one question at a glance: how's this print going, what have I used, how reliable is this printer. Lead with the number that answers it, one chart for the trend and one for the parts, then the details. Side by side at regular width, stacked at compact.",
-        whenNotToUse: "More than three charts in one place, charts that repeat the same number, or a chart where one number says it. Never colour alone for an outcome: each also has a symbol or a word (rule 42).",
+        whenNotToUse: "More than three charts in one place, charts that repeat the same number, or a chart where one number says it. Never color alone for an outcome: each also has a symbol or a word (rule 42).",
         motion: "Charts draw in place when their data arrives; values change without moving the layout. With Reduce Motion they appear at once.",
         snippet: """
         HStack {
@@ -68,7 +68,7 @@ private struct ChartCompositeStage: View {
     private var empty: some View {
         let (title, symbol, detail, action): (String, String, String, String) = switch context.variant {
         case "filament": ("No filament used yet", "circle.circle", "Totals appear after your first print.", "Add a Spool")
-        case "history": ("No prints yet", "clock.arrow.circlepath", "Finished, failed and cancelled prints appear here.", "Choose a Model")
+        case "history": ("No prints yet", "clock.arrow.circlepath", "Finished, failed and canceled prints appear here.", "Choose a Model")
         case "fitness": ("No activity this week", "figure.walk", "Your week fills in as you move.", "Start a Workout")
         default: ("Nothing printing", "printer", "Temperatures and progress appear when a print starts.", "Choose a Model")
         }
@@ -254,7 +254,7 @@ private struct FilamentSummary: View {
         let color: Color
     }
 
-    /// Grams by material from the sample models, coloured by each material's spool (rule 32).
+    /// Grams by material from the sample models, colored by each material's spool (rule 32).
     private var slices: [Slice] {
         let colors: [String: Color] = ["PLA": .orange, "PETG": Color(white: 0.35), "TPU": .cyan, "PLA Silk": .pink, "ASA": .green]
         let totals = Dictionary(grouping: Samples.models, by: \.material).mapValues { $0.reduce(0) { $0 + $1.grams } }
@@ -342,18 +342,18 @@ private struct PrintHistory: View {
     }
 
     /// Eight made-up weeks of prints by outcome.
-    private static let counts: [(done: Int, failed: Int, cancelled: Int)] = [
+    private static let counts: [(done: Int, failed: Int, canceled: Int)] = [
         (6, 2, 1), (8, 1, 0), (5, 3, 1), (9, 1, 1), (11, 1, 0), (7, 0, 1), (10, 1, 0), (12, 0, 1),
     ]
 
     private var done: String { context.text("Done") }
     private var failed: String { context.text("Failed") }
-    private var cancelled: String { context.text("Cancelled") }
+    private var canceled: String { context.text("Canceled") }
 
     private var weeks: [Week] {
         Self.counts.enumerated().flatMap { index, week in
             [Week(week: index + 1, outcome: done, count: week.done), Week(week: index + 1, outcome: failed, count: week.failed),
-             Week(week: index + 1, outcome: cancelled, count: week.cancelled)]
+             Week(week: index + 1, outcome: canceled, count: week.canceled)]
         }
     }
 
@@ -383,14 +383,14 @@ private struct PrintHistory: View {
             BarMark(x: .value("Week", week.week), y: .value("Prints", week.count))
                 .foregroundStyle(by: .value("Outcome", week.outcome))
         }
-        .chartForegroundStyleScale([done: Palette.success, failed: Palette.critical, cancelled: Palette.neutral])
+        .chartForegroundStyleScale([done: Palette.success, failed: Palette.critical, canceled: Palette.neutral])
         .chartXAxis { AxisMarks(values: .stride(by: 1)) { AxisValueLabel() } }
         .chartLegend(position: .bottom)
     }
 
     private var successRate: some View {
         let rates = Self.counts.enumerated().map { index, week in
-            (week: index + 1, rate: Double(week.done) / Double(week.done + week.failed + week.cancelled) * 100)
+            (week: index + 1, rate: Double(week.done) / Double(week.done + week.failed + week.canceled) * 100)
         }
         return Chart {
             ForEach(rates, id: \.week) { point in
@@ -418,7 +418,7 @@ private struct PrintHistory: View {
         let (symbol, color, word): (String, Color, String) = switch print.outcome {
         case .done: ("checkmark.circle.fill", Palette.success, done)
         case .failed: ("xmark.octagon.fill", Palette.critical, failed)
-        case .cancelled: ("minus.circle.fill", Palette.neutral, cancelled)
+        case .canceled: ("minus.circle.fill", Palette.neutral, canceled)
         }
         return HStack(spacing: Tokens.Spacing.m) {
             Image(systemName: symbol).foregroundStyle(color).imageScale(.large)

@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// Settings › Developer › Contact Sheets: one picture per group, every entry's default variant
-/// as a labelled tile, drawn the way its card is, offered as PNG files to share.
+/// as a labeled tile, drawn the way its card is, offered as PNG files to share.
 struct ContactSheetSection: View {
     @Environment(GallerySettings.self) private var settings
     @Environment(\.colorScheme) private var colorScheme

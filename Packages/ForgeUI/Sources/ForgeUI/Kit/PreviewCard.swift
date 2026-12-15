@@ -18,7 +18,7 @@ public struct CardMark: Identifiable, Sendable {
     }
 }
 
-/// A row of card marks: symbol and short word, coloured by tone and never by colour alone
+/// A row of card marks: symbol and short word, colored by tone and never by color alone
 /// (`docs/ui-rules.md` rule 42).
 public struct CardMarks: View {
     private let marks: [CardMark]

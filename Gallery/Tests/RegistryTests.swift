@@ -13,7 +13,7 @@ import Testing
         // A rule added later takes the next number and sits in its topic, so numbers run in
         // order within a topic and have no gaps overall.
         #expect(rules.rules.map(\.number).sorted() == Array(1...rules.rules.count))
-        #expect(rules.topics.map(\.name) == ["Structure", "Presentation", "Content", "Colour and glass", "Type and symbols",
+        #expect(rules.topics.map(\.name) == ["Structure", "Presentation", "Content", "Color and glass", "Type and symbols",
                                              "Motion", "Accessibility"])
         for rule in rules.rules {
             #expect(!rule.text.isEmpty, "rule \(rule.number) has no text")
@@ -85,7 +85,7 @@ import Testing
         #expect(token?.kind == .rule)
         #expect(token?.value == "7")
         #expect(SearchToken(typed: "rule:7") == nil)
-        #expect(SearchToken(typed: "colour:red ") == nil)
+        #expect(SearchToken(typed: "color:red ") == nil)
     }
 
     @Test func sampleLanguagesChangeText() {

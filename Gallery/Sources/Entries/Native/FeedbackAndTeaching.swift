@@ -330,7 +330,7 @@ private struct ContentUnavailableStage: View {
         }
     }
 
-    /// Centred on a tab root, with the one action that fills it (rule 22), tinted (rule 23).
+    /// Centered on a tab root, with the one action that fills it (rule 22), tinted (rule 23).
     private var printers: some View {
         let shown = empty && !filled ? [] : Array(Samples.printers.prefix(3))
         return NavigationStack {
@@ -913,7 +913,7 @@ extension FeedbackAndTeachingEntries {
                     ".safeAreaInset(edge: .bottom)", "ContentUnavailableView", ".sensoryFeedback(.success, trigger:)"],
         usedIn: ["Upload to printer", "Slicing", "Importing a model", "Object Capture reconstruction"],
         whenToUse: "Work that takes more than a few seconds and that people may want to stop: an upload, a slice, an import. Show it where the result will appear, with what's happening in words, the amount done, and Cancel. When it ends, say how it ended and offer the next step.",
-        whenNotToUse: "Not a spinner over everything that blocks the page, and not for work that takes a moment (a spinner in place is enough). Don't ask before cancelling something that's easy to start again.",
+        whenNotToUse: "Not a spinner over everything that blocks the page, and not for work that takes a moment (a spinner in place is enough). Don't ask before canceling something that's easy to start again.",
         motion: "The bar fills as the work goes on; when it ends the row swaps to its outcome in place. With Reduce Motion the bar steps and the swap is instant.",
         snippet: """
         ProgressView(value: upload.sent, total: upload.size) {
@@ -931,7 +931,7 @@ extension FeedbackAndTeachingEntries {
 }
 
 private struct ProgressFeedbackStage: View {
-    enum Phase: Equatable { case running, cancelled, done }
+    enum Phase: Equatable { case running, canceled, done }
 
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
@@ -1027,13 +1027,13 @@ private struct ProgressFeedbackStage: View {
                         Text(bytes).monospacedDigit()
                     }
                     .accessibilityIdentifier(context.id("progress"))
-                    Button(context.text("Cancel"), role: .cancel) { phase = .cancelled }
+                    Button(context.text("Cancel"), role: .cancel) { phase = .canceled }
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier(context.id("cancel"))
                 }
-            case .cancelled:
+            case .canceled:
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                    Label(context.text("Upload cancelled. Nothing was sent to the printer."), systemImage: "xmark.circle")
+                    Label(context.text("Upload canceled. Nothing was sent to the printer."), systemImage: "xmark.circle")
                     Button(context.text("Start Again")) {
                         sent = 0
                         phase = .running
