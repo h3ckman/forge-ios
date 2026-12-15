@@ -4,6 +4,10 @@
     "Close tip" : {
       "comment" : "Tips: close button"
     },
+    "%lld of %lld" : {
+      "comment" : "Spotlight: which step of the tour this is",
+      "extractionState" : "manual"
+    },
     "Decrease" : {
       "comment" : "Number entry: step down",
       "extractionState" : "manual"

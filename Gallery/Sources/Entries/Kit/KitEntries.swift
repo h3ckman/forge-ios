@@ -20,7 +20,7 @@ enum KitEntries {
         // Presentations
         whatsNewSheet,
         // Feedback & teaching
-        filteredEmptyState, compactTip, motionPolicy,
+        filteredEmptyState, compactTip, motionPolicy, spotlight,
         // Glass & overlays
         backdrop,
     ]

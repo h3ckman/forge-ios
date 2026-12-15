@@ -1,10 +1,10 @@
 # Thingforge on iOS: the rules
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-14 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
 
 The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colours, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else.
 
-This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](gallery.md)). Numbers never change: a retired rule keeps its number and says so. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
+This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](gallery.md)). Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
 
 ## Structure
 
@@ -126,6 +126,10 @@ AI output carries its mark and names its provider, has a Beta capsule where it a
 
 ### 29. Words from the String Catalog
 No user-facing text is typed into a view except through the String Catalog. Sample data in the Gallery is ours and made up: never Apple's assets and never a real person's details.
+**Check:** Review.
+
+### 46. A spotlight shows where; a tip teaches how
+A spotlight (ForgeUI's `spotlight`) dims the screen and lights one region at a time, with a line beside it: use it to show where things are on a screen that's new or has just changed, at most once, as a short tour of up to about five stops, or one stop that fades for a feature that just arrived. A popover tip (rule 27) teaches one control in place and is the default. Never a spotlight for something the screen should say itself, never two in a row, and never while the person is in the middle of a task. It always offers Done or dismisses with a tap outside or Escape, and VoiceOver reads each stop.
 **Check:** Review.
 
 ## Colour and glass

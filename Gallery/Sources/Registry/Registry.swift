@@ -9,11 +9,13 @@ enum Registry {
         + ListsAndRowsEntries.all
         + CollectionsAndCardsEntries.all
         + StatusAndDataEntries.all
+        + ChartCompositeEntries.all
         + FormsAndInputEntries.all
         + MenusAndPickersEntries.all
         + PresentationsEntries.all
         + FeedbackAndTeachingEntries.all
         + GlassAndOverlaysEntries.all
+        + EffectsEntries.all
         + MediaAndCaptureEntries.all
         + GlanceEntries.all
         + KitEntries.all
