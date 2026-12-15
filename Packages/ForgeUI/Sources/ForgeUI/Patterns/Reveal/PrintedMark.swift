@@ -71,6 +71,7 @@ public struct PrintedMark: View {
 
     private func frame(at time: Double) -> some View {
         PrintedMarkFrame(artwork: .shared, toolpath: PrintedMarkArtwork.shared.toolpath(layerHeight: knobs.layerHeight),
+                         walk: PrintedMarkArtwork.shared.walk(layerHeight: knobs.layerHeight, order: knobs.order),
                          outline: knobs.technique == .outline ? PrintedMarkArtwork.shared.outline : nil,
                          knobs: knobs, moment: timeline.moment(at: time))
     }
@@ -94,7 +95,10 @@ final class PrintedMarkArtwork: Sendable {
     let toolpath: PrintToolpath?
     private let mask: AlphaMask?
 
-    init(bundle: Bundle = .module) {
+    /// The package's resources, where the layers and the toolpath are.
+    static let resources = Bundle.module
+
+    init(bundle: Bundle = resources) {
         func image(_ name: String) -> CGImage? {
             guard let url = bundle.url(forResource: "\(name)-512", withExtension: "png"),
                   let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
@@ -131,6 +135,17 @@ final class PrintedMarkArtwork: Sendable {
         return outline
     }
 
+    /// The walk along a toolpath in an order, made once per layer height and order.
+    @MainActor func walk(layerHeight: Double, order: PrintKnobs.Order) -> PrintWalk? {
+        let key = "\(layerHeight)-\(order.rawValue)"
+        if let cached = Self.walks[key] { return cached }
+        guard let toolpath = toolpath(layerHeight: layerHeight) else { return nil }
+        let walk = PrintWalk(toolpath, order: order)
+        Self.walks[key] = walk
+        return walk
+    }
+
+    @MainActor private static var walks: [String: PrintWalk] = [:]
     @MainActor private static var sliced: [Double: PrintToolpath] = [:]
     @MainActor private static var traced: Path?
 }
@@ -139,12 +154,16 @@ final class PrintedMarkArtwork: Sendable {
 private struct PrintedMarkFrame: View {
     let artwork: PrintedMarkArtwork
     let toolpath: PrintToolpath?
+    let walk: PrintWalk?
     let outline: Path?
     let knobs: PrintKnobs
     let moment: PrintMoment
 
+    /// The glow's size and strength as the hot tip's light, before it comes home.
+    private static let tipGlowScale = 0.4
+    private static let tipGlowOpacity = 0.85
+
     var body: some View {
-        let walk = toolpath.map { PrintWalk($0, order: knobs.order) }
         let state = walk?.state(at: moment.progress)
         let beads = walk.flatMap { walk in state.map { PrintDrawing.beads(walk, $0, knobs: knobs, afterglow: moment.afterglow) } } ?? []
         Canvas { context, size in
@@ -157,7 +176,7 @@ private struct PrintedMarkFrame: View {
             let nozzle = moment.done ? origin : (knobs.technique == .outline ? outlineEnd : nil) ?? state?.nozzle ?? origin
             // The light, the reflection and an unstruck spark come home with the strike, or as the
             // hot end lifts when there's no finale.
-            let home = moment.done ? 1 : knobs.finale ? moment.strike : moment.lift
+            let home = moment.done ? 1 : knobs.finale ? moment.strike : moment.lifted
 
             if moment.tile > 0, let background = artwork.background {
                 var tile = canvas
@@ -169,8 +188,9 @@ private struct PrintedMarkFrame: View {
             if let glow = artwork.glow {
                 var light = canvas
                 let center = CGPoint(x: nozzle.x + (origin.x - nozzle.x) * home, y: nozzle.y + (origin.y - nozzle.y) * home)
-                let grow = 0.35 + 0.65 * home
-                light.opacity = 0.55 + 0.45 * home
+                let grow = Self.tipGlowScale + (1 - Self.tipGlowScale) * home
+                // The tip's light arrives with the hot end, and comes home in full.
+                light.opacity = (Self.tipGlowOpacity + (1 - Self.tipGlowOpacity) * home) * (moment.printing ? 1 - moment.lift : 1)
                 light.translateBy(x: center.x, y: center.y)
                 light.scaleBy(x: grow, y: grow)
                 light.translateBy(x: -origin.x, y: -origin.y)
