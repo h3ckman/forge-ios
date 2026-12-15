@@ -15,6 +15,7 @@ enum Registry {
         + PresentationsEntries.all
         + FeedbackAndTeachingEntries.all
         + GlassAndOverlaysEntries.all
+        + EffectsEntries.all
         + MediaAndCaptureEntries.all
         + GlanceEntries.all
         + KitEntries.all
