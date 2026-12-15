@@ -168,11 +168,10 @@ public struct ProgressRow<Artwork: View>: View {
                     Label(isPaused ? Self.resumeTitle : Self.pauseTitle, systemImage: isPaused ? "play.fill" : "pause.fill")
                         .labelStyle(.iconOnly)
                         .contentTransition(.symbolEffect(.replace))
-                        .font(.body.weight(.semibold))
-                        .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                        .background(.fill.tertiary, in: .circle)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
             }
         }
     }

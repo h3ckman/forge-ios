@@ -74,7 +74,9 @@ public extension ProgressRing where Label == EmptyView {
 }
 
 /// A thermometer filled to how near a heater is to its target, colored along the heat
-/// scale (rule 32): steel when cold, ember at the target.
+/// scale (rule 32): steel when cold, ember at the target. The mercury is drawn to the fraction
+/// with variable draw (`thermometer.medium` carries the draw layers; `thermometer.variable`
+/// doesn't respond to a value), and eases to a new one with the motion policy.
 public struct TemperatureSymbol: View {
     private let fraction: Double
 
@@ -89,10 +91,20 @@ public struct TemperatureSymbol: View {
     }
 
     public var body: some View {
-        Image(systemName: "thermometer.variable", variableValue: fraction)
+        Image(systemName: "thermometer.medium", variableValue: fraction)
+            .symbolVariableValueMode(.draw)
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(HeatScale.color(at: fraction))
+            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: fraction)
             .accessibilityHidden(true)
+    }
+}
+
+public extension View {
+    /// Plays a level-change haptic when `reached` turns true: a heater arriving at its target,
+    /// a print reaching a milestone. Nothing plays when it turns false, or while it stays true.
+    func targetReachedFeedback(_ reached: Bool, isEnabled: Bool = true) -> some View {
+        sensoryFeedback(trigger: reached) { old, new in isEnabled && !old && new ? .levelChange : nil }
     }
 }
 
