@@ -130,6 +130,7 @@ struct SceneRunner: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
+                .controlSize(.large)
             }
             Text(scene.name)
                 .textRole(.caption)

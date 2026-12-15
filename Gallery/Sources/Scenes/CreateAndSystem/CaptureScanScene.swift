@@ -10,7 +10,7 @@ extension CreateAndSystemScenes {
         rules: [48, 33, 3, 7, 30, 32, 39, 42, 43],
         builtFrom: ["Capture Screen", "Overlays on Media", "CaptureFeed", "MediaScrim", "CoachingCapsule", "CoverageRing",
                     "GuideFrame", "CaptureBadge", "CaptureMoreMenu", "HUDToggleStyle", "FloatingModeSwitch", "CaptureToolTray",
-                    "CaptureShutter", "LastCaptureButton", "CaptureTopBar", ".captureSurface()", "TimelineView"],
+                    "CaptureShutter", "LastCaptureButton", "CaptureTopBar", "CaptureGrid", ".captureSurface()", "TimelineView"],
         usedIn: ["Create: scanning and measuring a part"],
         whenToUse: "To watch a scan go from start to finish: the frame finds the bin and locks, the scan starts, the phone walks around it while the dial fills side by side, the coaching changes as it goes, and the last side finishes it.",
         whenNotToUse: "Not Object Capture's own screen, which draws its dial inside `ObjectCaptureView` and is used as it is. The feed is our drawn desk, never a real camera.",
@@ -92,15 +92,7 @@ private struct CaptureScanScene: View {
 
     @ViewBuilder private func projected(size: CGSize, view: CaptureViewpoint) -> some View {
         if grid {
-            Path { path in
-                for i in 1...2 {
-                    let x = size.width * Double(i) / 3, y = size.height * Double(i) / 3
-                    path.move(to: CGPoint(x: x, y: 0)); path.addLine(to: CGPoint(x: x, y: size.height))
-                    path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: size.width, y: y))
-                }
-            }
-            .stroke(.white.opacity(0.35), lineWidth: 0.75)
-            .allowsHitTesting(false)
+            CaptureGrid()
         }
         if scan, started {
             let base = view.point(0, 0, 0, in: size)

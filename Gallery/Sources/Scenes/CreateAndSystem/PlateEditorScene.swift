@@ -259,11 +259,17 @@ private struct PlateEditor: View {
     }
 
     private func undo() {
-        if let previous = history.undo(current: parts) { parts = previous }
+        if let previous = history.undo(current: parts) { replay(previous) }
     }
 
     private func redo() {
-        if let next = history.redo(current: parts) { parts = next }
+        if let next = history.redo(current: parts) { replay(next) }
+    }
+
+    /// Puts back a step from the history. A step equal to the plate as it is changes nothing,
+    /// so no change arrives to end the replay; the history is told directly.
+    private func replay(_ step: [PlatePart]) {
+        if step == parts { history.replayed() } else { parts = step }
     }
 
     // MARK: Inspector
@@ -347,6 +353,8 @@ private struct PlateHistory {
 
     var canUndo: Bool { !undos.isEmpty }
     var canRedo: Bool { !redos.isEmpty }
+
+    mutating func replayed() { replaying = false }
 
     mutating func changed(from old: [PlatePart]) {
         if replaying {

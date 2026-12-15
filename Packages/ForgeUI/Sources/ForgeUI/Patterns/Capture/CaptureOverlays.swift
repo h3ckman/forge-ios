@@ -75,6 +75,30 @@ extension CoachingCapsule.Tone {
 /// "Put the part here": corner brackets around where the subject should sit. Searching, the
 /// brackets breathe; aligned, they settle on the subject; locked, they close in, turn the accent
 /// and show a check, so the change is in the shape and a symbol, not only the color (rule 42).
+/// The camera's rule-of-thirds grid, two lines each way in faint white over the picture, as the
+/// Camera app draws it when Grid is on. It fills the space it's given and takes no touches.
+public struct CaptureGrid: View {
+    public init() {}
+
+    public var body: some View {
+        GeometryReader { proxy in
+            Path { path in
+                let size = proxy.size
+                for third in 1...2 {
+                    let x = size.width * Double(third) / 3, y = size.height * Double(third) / 3
+                    path.move(to: CGPoint(x: x, y: 0))
+                    path.addLine(to: CGPoint(x: x, y: size.height))
+                    path.move(to: CGPoint(x: 0, y: y))
+                    path.addLine(to: CGPoint(x: size.width, y: y))
+                }
+            }
+            .stroke(.white.opacity(StyleMetrics.guideLineOpacity), lineWidth: StyleMetrics.guideLineWidth)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 public struct GuideFrame: View {
     public enum Phase: Sendable, Equatable {
         case searching, aligned, locked

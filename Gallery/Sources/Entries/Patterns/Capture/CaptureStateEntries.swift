@@ -450,15 +450,7 @@ private struct CaptureScreenStage: View {
 
     @ViewBuilder private func overlays(size: CGSize, view: CaptureViewpoint, measuring: Bool) -> some View {
         if grid {
-            Path { path in
-                for i in 1...2 {
-                    let x = size.width * Double(i) / 3, y = size.height * Double(i) / 3
-                    path.move(to: CGPoint(x: x, y: 0)); path.addLine(to: CGPoint(x: x, y: size.height))
-                    path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: size.width, y: y))
-                }
-            }
-            .stroke(.white.opacity(0.35), lineWidth: 0.75)
-            .allowsHitTesting(false)
+            CaptureGrid()
         }
         if measuring {
             ForEach([("Width", 0, 1, 84.0, 1.0), ("Height", 3, 7, 35, -1), ("Depth", 5, 6, 42, 1)], id: \.0) { reading in

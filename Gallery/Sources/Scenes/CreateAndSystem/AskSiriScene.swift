@@ -53,12 +53,13 @@ private struct AskSiriScene: View {
         case status = 1, pause, find, make, why
         var id: Int { rawValue }
 
-        var question: String {
+        /// What the person says, with the hook's length in Tune's unit, like the card that answers.
+        func question(_ context: EntryContext) -> String {
             switch self {
             case .status: "How's my print?"
             case .pause: "Pause it"
             case .find: "Find a spool holder"
-            case .make: "Make a 40 mm hook"
+            case .make: "Make a \(context.length(40, fractionDigits: 0)) hook"
             case .why: "Why did it fail?"
             }
         }
@@ -120,7 +121,7 @@ private struct AskSiriScene: View {
     /// Siri's transcript.
     private func question(_ turn: Turn) -> some View {
         Label {
-            Text(verbatim: "“\(context.text(turn.question))”")
+            Text(verbatim: "“\(context.text(turn.question(context)))”")
         } icon: {
             Image(systemName: "waveform")
         }
@@ -239,14 +240,14 @@ private struct AskSiriScene: View {
             if let next {
                 Button { ask() } label: {
                     Label {
-                        Text(verbatim: "“\(context.text(next.question))”")
+                        Text(verbatim: "“\(context.text(next.question(context)))”")
                     } icon: {
                         Image(systemName: "waveform")
                     }
                 }
                 .actionButton(.primary)
                 .disabled(waitsForAnswer)
-                .accessibilityLabel(Text(context.text("Ask “\(next.question)”")))
+                .accessibilityLabel(Text(context.text("Ask “\(next.question(context))”")))
                 .accessibilityIdentifier(context.id("next"))
             } else if !showsAll {
                 Button(context.text("Start Over"), systemImage: "arrow.counterclockwise") {

@@ -27,4 +27,8 @@ public enum StyleMetrics {
     public static let stepHeight = 4.0
     /// An outline that has to stay visible with Increase Contrast.
     public static let contrastOutline = 1.0
+    /// A guide line drawn over a picture, such as a camera's grid: there to frame by, never to
+    /// read as part of the picture.
+    public static let guideLineWidth = 0.75
+    public static let guideLineOpacity = 0.35
 }

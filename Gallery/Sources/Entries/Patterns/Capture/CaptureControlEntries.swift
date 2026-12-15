@@ -338,15 +338,8 @@ private struct HUDOverlays: View {
                     .transition(.opacity)
             }
             if state.grid {
-                Path { path in
-                    for i in 1...2 {
-                        let x = size.width * Double(i) / 3, y = size.height * Double(i) / 3
-                        path.move(to: CGPoint(x: x, y: 0)); path.addLine(to: CGPoint(x: x, y: size.height))
-                        path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: size.width, y: y))
-                    }
-                }
-                .stroke(.white.opacity(0.35), lineWidth: 0.75)
-                .transition(.opacity)
+                CaptureGrid()
+                    .transition(.opacity)
             }
             if state.level {
                 CaptureLevel(roll: 3).transition(.opacity)
