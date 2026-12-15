@@ -89,8 +89,9 @@ struct GalleryEntry: Identifiable, Sendable {
     var defaultContext: EntryContext { context(variant: defaultVariant, state: defaultState) }
 
     func context(variant: Variant, state: EntryState, values: ControlValues = ControlValues(),
-                 sample: SampleLanguage = .english) -> EntryContext {
-        EntryContext(entry: id, variant: variant.id, state: state, controls: controls, values: values, sample: sample)
+                 sample: SampleLanguage = .english, conditions: SampleConditions = SampleConditions()) -> EntryContext {
+        EntryContext(entry: id, variant: variant.id, state: state, controls: controls, values: values, sample: sample,
+                     conditions: conditions)
     }
 }
 

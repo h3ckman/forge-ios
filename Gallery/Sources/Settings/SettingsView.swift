@@ -33,7 +33,7 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.appIcon")
                 } footer: {
-                    Text("Appearance holds the Environment sheet's switches; they apply to every page, live.")
+                    Text("Appearance holds Tune's switches; they apply to every page, live.")
                 }
 
                 TryItSettingsSection()

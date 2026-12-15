@@ -38,7 +38,7 @@ extension KitEntries {
         group: .navigation, layer: .component, status: .draft,
         variants: [Variant("expanded", "Above the Bar"), Variant("inline", "Inline, Bar Minimized")],
         states: [.full, .empty],
-        controls: [.textLength, .choice("kind", "Shows", ["Print", "Heating", "Environment"]),
+        controls: [.textLength, .choice("kind", "Shows", ["Print", "Heating", "Tune"]),
                    .toggle("progress", "Progress ring", true)],
         rules: [6, 13, 39, 42],
         builtFrom: ["AccessoryStatus", ".statusAccessory", "TabView", ".minimizesTabBarOnScroll()",
@@ -269,8 +269,8 @@ private struct AccessoryStatusStage: View {
             AccessoryStatus(systemImage: "flame.fill", title: Text(context.text("Workshop Voron")),
                             detail: Text(context.text("Heating · 180 / 240 °C")),
                             inlineDetail: Text(verbatim: "180 °C"), progress: ring ? 0.75 : nil)
-        case "Environment":
-            AccessoryStatus(systemImage: "slider.horizontal.3", title: Text("Environment"),
+        case "Tune":
+            AccessoryStatus(systemImage: "wrench.adjustable", title: Text("Tune"),
                             detail: Text(verbatim: "Dark · Thingforge · AX2"), inlineDetail: Text(verbatim: "AX2"))
         default:
             AccessoryStatus(systemImage: "printer.fill", title: Text(context.text("Ender 3 Pro")),

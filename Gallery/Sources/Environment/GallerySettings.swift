@@ -252,6 +252,9 @@ extension DynamicTypeSize {
 }
 
 extension EnvironmentValues {
+    /// The window's horizontal size class, passed into sheets: inside a form sheet on iPad the
+    /// size class reads compact, but switches like stage Width depend on the window.
+    @Entry var windowSizeClass: UserInterfaceSizeClass? = nil
     /// The sample language Tune picked; entries read it through `EntryContext`.
     @Entry var sampleLanguage: SampleLanguage = .english
     /// The stage width Tune picked.

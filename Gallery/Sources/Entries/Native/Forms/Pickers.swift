@@ -49,7 +49,7 @@ extension MenusAndPickersEntries {
             }
             .pickerStyle(.menu)
             """,
-        stage: .inline(minHeight: 260)
+        stage: .fill(minHeight: 260)
     ) { context in
         PickersStage(context: context)
     }
@@ -81,11 +81,12 @@ private struct PickersStage: View {
             case "menu": menu
             case "inline": inline
             case "wheel": wheel
-            case "palette": palette
+            // Forms fill the stage; the pickers that stand alone keep the inline stage's padding.
+            case "palette": palette.onStage(.inline())
             case "navigation": navigation
             case "tabs": tabs
-            case "symbols": symbols
-            default: segmented
+            case "symbols": symbols.onStage(.inline())
+            default: segmented.onStage(.inline())
             }
         }
         .disabled(context.state == .disabled)

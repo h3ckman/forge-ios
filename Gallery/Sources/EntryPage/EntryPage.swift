@@ -31,6 +31,7 @@ struct EntryPage: View {
 
     @Environment(GalleryLibrary.self) private var library
     @Environment(\.sampleLanguage) private var sample
+    @Environment(\.sampleConditions) private var conditions
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(TryItPreference.self) private var tryIt: TryItPreference?
     @State private var variant: String
@@ -57,7 +58,8 @@ struct EntryPage: View {
     }
 
     private var context: EntryContext {
-        EntryContext(entry: entry.id, variant: variant, state: state, controls: entry.controls, values: values, sample: sample)
+        EntryContext(entry: entry.id, variant: variant, state: state, controls: entry.controls, values: values, sample: sample,
+                     conditions: conditions)
     }
 
     var body: some View {
@@ -101,6 +103,19 @@ struct EntryPage: View {
         }
         .background(Backdrop.groupedBackground)
         .navigationTitle(Text(entry.name))
+        .pageControls(entry.name) {
+            Picker("Backdrop", selection: $backdrop) {
+                ForEach(BackdropKind.allCases) { Text($0.name).tag($0) }
+            }
+            if !entry.stage.isScreen {
+                Picker("Control size", selection: $sizing.size) {
+                    ForEach(StageSizing.Size.allCases) { Text($0.name).tag($0) }
+                }
+                Button("Stress", systemImage: "bolt") { sizing = .stress }
+                Button("Reset Size", systemImage: "arrow.counterclockwise") { sizing = StageSizing() }
+                    .disabled(sizing.isDesigned)
+            }
+        }
         .navigationSubtitle(Text(entry.group.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }

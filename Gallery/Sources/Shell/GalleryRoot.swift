@@ -95,6 +95,7 @@ struct GalleryRoot: View {
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
+                .environment(\.windowSizeClass, sizeClass)
         }
         .developerOverlays()
         .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {

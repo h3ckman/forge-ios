@@ -100,67 +100,7 @@ struct EnvironmentSheet: View {
                     if showsStageWidth { Text("Width narrows the stage to test layouts.") }
                 }
 
-                Section {
-                    Picker(selection: $settings.sampleDensity) {
-                        ForEach(SampleDensity.allCases) { Text($0.name).tag($0) }
-                    } label: {
-                        Label("Sample Data", systemImage: "square.stack.3d.up")
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("environment.sampleDensity")
-                    Toggle(isOn: $settings.offline) {
-                        Label("Offline", systemImage: "wifi.slash")
-                    }
-                    .accessibilityIdentifier("environment.offline")
-                } header: {
-                    Text("Sample Data")
-                } footer: {
-                    Text("Empty shows no data, Busy more than fits, with longer names. Offline makes every sample printer unreachable, so entries show their offline state.")
-                }
-
-                Section {
-                    Picker(selection: $settings.lengthUnit) {
-                        ForEach(LengthUnit.allCases) { Text($0.name).tag($0) }
-                    } label: {
-                        Label("Length", systemImage: "ruler")
-                    }
-                    .accessibilityIdentifier("environment.lengthUnit")
-                    Picker(selection: $settings.temperatureUnit) {
-                        ForEach(TemperatureUnit.allCases) { Text($0.name).tag($0) }
-                    } label: {
-                        Label("Temperature", systemImage: "thermometer.medium")
-                    }
-                    .accessibilityIdentifier("environment.temperatureUnit")
-                    Picker(selection: $settings.region) {
-                        ForEach(SampleRegion.allCases) { region in
-                            Text(region.name).tag(region)
-                        }
-                    } label: {
-                        Label("Region Formats", systemImage: "globe")
-                    }
-                    .accessibilityIdentifier("environment.region")
-                    FormatsPreview(conditions: settings.sampleConditions)
-                } header: {
-                    Text("Units and Formats")
-                } footer: {
-                    Text("Region formats set numbers, dates and times (\(settings.region.note)), apart from the sample language.")
-                }
-
-                Section {
-                    Picker(selection: $settings.colorVision) {
-                        ForEach(ColorVision.allCases) { vision in
-                            Text(vision.name).tag(vision)
-                        }
-                    } label: {
-                        Label("Color Vision", systemImage: "eye")
-                    }
-                    .accessibilityIdentifier("environment.colorVision")
-                    ColorVisionStrip()
-                } header: {
-                    Text("Color Vision")
-                } footer: {
-                    Text("\(settings.colorVision.note). Simulated over the whole window, so every pairing can be judged: color is never the only signal (rule 42).")
-                }
+                ConditionsSections()
 
                 Section {
                     MotionSpeedControl(speed: $settings.motionSpeed, reduced: $settings.motionReduced)
@@ -331,5 +271,77 @@ struct MotionSpeedControl: View {
             Label("Reduced", systemImage: "figure.stand")
         }
         .accessibilityIdentifier("environment.motionReduced")
+    }
+}
+
+/// Tune's sample-data, units and formats, and color-vision sections; Settings › Appearance
+/// shows the same ones.
+struct ConditionsSections: View {
+    @Environment(GallerySettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Section {
+            Picker(selection: $settings.sampleDensity) {
+                ForEach(SampleDensity.allCases) { Text($0.name).tag($0) }
+            } label: {
+                Label("Sample Data", systemImage: "square.stack.3d.up")
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("environment.sampleDensity")
+            Toggle(isOn: $settings.offline) {
+                Label("Offline", systemImage: "wifi.slash")
+            }
+            .accessibilityIdentifier("environment.offline")
+        } header: {
+            Text("Sample Data")
+        } footer: {
+            Text("Empty shows no data, Busy more than fits, with longer names. Offline makes every sample printer unreachable, so entries show their offline state.")
+        }
+
+        Section {
+            Picker(selection: $settings.lengthUnit) {
+                ForEach(LengthUnit.allCases) { Text($0.name).tag($0) }
+            } label: {
+                Label("Length", systemImage: "ruler")
+            }
+            .accessibilityIdentifier("environment.lengthUnit")
+            Picker(selection: $settings.temperatureUnit) {
+                ForEach(TemperatureUnit.allCases) { Text($0.name).tag($0) }
+            } label: {
+                Label("Temperature", systemImage: "thermometer.medium")
+            }
+            .accessibilityIdentifier("environment.temperatureUnit")
+            Picker(selection: $settings.region) {
+                ForEach(SampleRegion.allCases) { region in
+                    Text(region.name).tag(region)
+                }
+            } label: {
+                Label("Region Formats", systemImage: "globe")
+            }
+            .accessibilityIdentifier("environment.region")
+            FormatsPreview(conditions: settings.sampleConditions)
+        } header: {
+            Text("Units and Formats")
+        } footer: {
+            Text("Region formats set numbers, dates and times (\(settings.region.note)), apart from the sample language.")
+        }
+
+        Section {
+            Picker(selection: $settings.colorVision) {
+                ForEach(ColorVision.allCases) { vision in
+                    Text(vision.name).tag(vision)
+                }
+            } label: {
+                Label("Color Vision", systemImage: "eye")
+            }
+            .accessibilityIdentifier("environment.colorVision")
+            ColorVisionStrip()
+        } header: {
+            Text("Color Vision")
+        } footer: {
+            Text("\(settings.colorVision.note). Simulated over the whole window, so every pairing can be judged: color is never the only signal (rule 42).")
+        }
+
     }
 }

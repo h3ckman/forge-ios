@@ -2,11 +2,11 @@
 import ForgeUI
 import SwiftUI
 
-/// Settings › Appearance: the Environment sheet's switches as a settings page. Both read and
+/// Settings › Appearance: Tune's switches as a settings page. Both read and
 /// write the same `GallerySettings`, so a change in one shows in the other at once.
 struct AppearanceSettings: View {
     @Environment(GallerySettings.self) private var settings
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.windowSizeClass) private var sizeClass
 
     var body: some View {
         @Bindable var settings = settings
@@ -77,6 +77,8 @@ struct AppearanceSettings: View {
             } footer: {
                 Text("Language changes the sample text only. Arabic reads right to left on its own.")
             }
+
+            ConditionsSections()
 
             if sizeClass == .regular {
                 Section {

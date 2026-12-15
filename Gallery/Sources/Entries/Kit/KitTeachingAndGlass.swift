@@ -81,13 +81,13 @@ extension KitEntries {
         id: "kit.motion-policy", name: "Motion Policy",
         summary: "Plays the kit's own motion at any speed, or its Reduce Motion version.",
         group: .feedbackAndTeaching, layer: .component,
-        variants: [Variant("compare", "Speeds Side by Side"), Variant("follows", "Follows the Environment")],
+        variants: [Variant("compare", "Speeds Side by Side"), Variant("follows", "Follows Tune")],
         states: [.full],
         controls: [.choice("animation", "Animation", ["Standard", "Decelerate", "Accelerate"])],
         rules: [38, 39, 40],
         builtFrom: ["MotionPolicy", ".motionPolicy(speed:reduced:)", ".paced(_:value:)", "@Environment(\\.forgeMotion)",
                     "Animation.forge(duration:easing:)"],
-        usedIn: ["Gallery: the Environment sheet's Motion speed", "Every kit animation (HorizontalMenu, What's New, the stage's Replay)"],
+        usedIn: ["Gallery: Tune's Motion speed", "Every kit animation (HorizontalMenu, What's New, the stage's Replay)"],
         whenToUse: "Every animation of the kit's own: `.paced(.forge(), value:)` instead of `.animation`, and `motion.duration(_:)` for our own timers, so the speed and Reduce Motion reach them. Read `\\.forgeMotion`, never `accessibilityReduceMotion`.",
         whenNotToUse: "System transitions (sheets, navigation, menus): those follow the system on their own.",
         motion: "At 1× it plays the token's timing; Slow is 0.2×, five times slower; 0 finishes at once (`-ForgeMotionSpeed 0` in UI tests). Reduced, or the device's Reduce Motion, makes the change at once, whatever the speed.",
@@ -296,7 +296,7 @@ private struct MotionPolicyStage: View {
     var body: some View {
         VStack(spacing: Tokens.Spacing.l) {
             if context.variant == "follows" {
-                track(label: Text("Environment: \(Text(motion.name))"))
+                track(label: Text("Tune: \(Text(motion.name))"))
             } else {
                 ForEach(Self.speeds, id: \.self) { speed in
                     track(label: Text(MotionPolicy(speed: speed).name))

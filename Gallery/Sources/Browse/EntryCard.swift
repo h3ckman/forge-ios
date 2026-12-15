@@ -94,12 +94,14 @@ struct EntryRow: View {
 struct EntryThumbnail: View {
     let entry: GalleryEntry
     @Environment(\.sampleLanguage) private var sample
+    @Environment(\.sampleConditions) private var conditions
     @Environment(GallerySettings.self) private var settings: GallerySettings?
 
     var body: some View {
         // A picture of the entry, drawn in a window of its own: live entries carry their own
         // navigation stacks, which inside Browse's would take over its navigation.
-        ScreenPicture(entry: entry, context: entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample),
+        ScreenPicture(entry: entry, context: entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample,
+                                                                 conditions: conditions),
                       tint: settings?.theme.tint,
                       size: entry.stage.isScreen ? CGSize(width: 393, height: 852) : CGSize(width: 390, height: 292))
     }
