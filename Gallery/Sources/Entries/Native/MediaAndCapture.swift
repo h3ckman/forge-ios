@@ -212,28 +212,23 @@ private struct AsyncPhotoSample: View {
     @State private var attempt = 0
     @Environment(\.motionPace) private var pace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isGallerySnapshot) private var isSnapshot
 
     var body: some View {
         MediaFrame(context: context) {
-            AsyncImage(url: url, transaction: Transaction(animation: pace.resolve(.forge(), reduceMotion: reduceMotion))) { phase in
-                switch phase {
-                case .success(let image):
-                    if context.mediaFills {
-                        image.resizable().scaledToFill()
-                    } else {
-                        image.resizable().scaledToFit()
-                    }
-                case .failure:
-                    MediaError(context: context, message: "Couldn't load the photo. Check the connection and try again.") {
-                        attempt += 1
-                    }
-                case .empty:
-                    ProgressView()
-                @unknown default:
-                    ProgressView()
+            // Under the tests the loaded and failed phases are drawn directly: AsyncImage loads
+            // on its own schedule, so a snapshot would catch it before or after.
+            if isSnapshot, context.state == .full, let photo = GlassSamplePhoto.image(.photo) {
+                if context.mediaFills {
+                    Image(uiImage: photo).resizable().scaledToFill()
+                } else {
+                    Image(uiImage: photo).resizable().scaledToFit()
                 }
+            } else if isSnapshot, context.state == .error {
+                failure
+            } else {
+                asyncImage
             }
-            .id(attempt)
         }
         .accessibilityIdentifier(context.id("async-image"))
         .task(id: context.state) {
@@ -242,6 +237,32 @@ private struct AsyncPhotoSample: View {
             case .error: url = GlassSamplePhoto.missingURL
             default: url = nil
             }
+        }
+    }
+
+    private var asyncImage: some View {
+        AsyncImage(url: url, transaction: Transaction(animation: pace.resolve(.forge(), reduceMotion: reduceMotion))) { phase in
+            switch phase {
+            case .success(let image):
+                if context.mediaFills {
+                    image.resizable().scaledToFill()
+                } else {
+                    image.resizable().scaledToFit()
+                }
+            case .failure:
+                failure
+            case .empty:
+                ProgressView()
+            @unknown default:
+                ProgressView()
+            }
+        }
+        .id(attempt)
+    }
+
+    private var failure: some View {
+        MediaError(context: context, message: "Couldn't load the photo. Check the connection and try again.") {
+            attempt += 1
         }
     }
 }

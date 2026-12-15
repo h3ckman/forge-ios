@@ -97,8 +97,11 @@ extension KitEntries {
         var body: some View {
             ZStack {
                 Rectangle().fill(model.color.gradient)
+                // Fits its tile at every text size: the tile, not the text, sets its size.
                 Image(systemName: model.systemImage)
-                    .font(.title)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(Tokens.Spacing.s)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.white)
             }

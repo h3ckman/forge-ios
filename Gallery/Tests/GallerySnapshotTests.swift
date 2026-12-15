@@ -22,10 +22,13 @@ import UIKit
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
             .tint(environment.thingforge ? Color(Tokens.Color.accent) : nil)
+        // An inline entry is drawn the way its stage shows it, with no window around it: the
+        // window's safe areas don't apply.
         let view = ZStack {
             Backdrop(entry.backdrop)
             content
         }
+        .ignoresSafeArea(entry.stage.isScreen ? [] : .all)
 
         // Measured without the backdrop, which takes whatever height it's offered.
         let size = Self.size(of: content, for: entry, in: environment)

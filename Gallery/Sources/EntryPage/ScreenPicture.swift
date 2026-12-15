@@ -75,11 +75,11 @@ struct ScreenPicture: View {
             if !queue.isEmpty { queue.removeFirst().resume() }
         }
         if let picture = pictures[key] { return picture }
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              let back = scene.windows.first else { return nil }
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return nil }
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
-        window.windowLevel = UIWindow.Level(rawValue: back.windowLevel.rawValue - 1)
+        // Below the app's own window, which covers it: it's drawn, never seen.
+        window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue - 1)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         window.isUserInteractionEnabled = false
         let host = UIHostingController(rootView: view())

@@ -80,7 +80,7 @@ import UIKit
         host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
         host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
-        host.traitOverrides.accessibilityContrast = increasedContrast ? .high : .normal
+        if increasedContrast { host.traitOverrides.accessibilityContrast = .high }
         window.rootViewController = host
         window.isHidden = false
         defer {
