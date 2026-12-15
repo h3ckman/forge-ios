@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import TipKit
 
 /// An entry's workbench: the live stage on its backdrop, variants in the horizontal menu,
-/// states as tabs, the entry's controls in an inspector (a sheet on iPhone), Compare, Replay
-/// and Share in the toolbar, and About below.
+/// states as tabs, the entry's controls in an inspector (a sheet on iPhone), Pin, Compare,
+/// Replay and Controls in the toolbar with Share, the backdrop and Try It in its More menu, and
+/// About below.
 struct EntryPage: View {
     let entry: GalleryEntry
 
@@ -14,8 +16,15 @@ struct EntryPage: View {
         var name: LocalizedStringResource {
             switch self {
             case .off: "Off"
-            case .theme: "System and Thingforge"
-            case .appearance: "Light and Dark"
+            case .theme: "System beside Thingforge"
+            case .appearance: "Light beside Dark"
+            }
+        }
+        var systemImage: String {
+            switch self {
+            case .off: "square"
+            case .theme: "paintpalette"
+            case .appearance: "circle.lefthalf.filled"
             }
         }
     }
@@ -23,6 +32,7 @@ struct EntryPage: View {
     @Environment(GalleryLibrary.self) private var library
     @Environment(\.sampleLanguage) private var sample
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(TryItPreference.self) private var tryIt: TryItPreference?
     @State private var variant: String
     @State private var state: EntryState
     @State private var values = ControlValues()
@@ -32,6 +42,11 @@ struct EntryPage: View {
     @State private var replay = 0
     @State private var showsControls = false
     @State private var showsFullScreen = false
+    /// Whether this Full Screen grows out of the stage; an entry opened directly slides up.
+    @State private var fullScreenZooms = true
+    @State private var openedDirectly = false
+    @Namespace private var zoom
+    private let toolbarTip = EntryToolbarTip()
     @State private var capture = StageCapture()
 
     init(entry: GalleryEntry) {
@@ -48,14 +63,24 @@ struct EntryPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-                StageView(entry: entry, context: context, sizing: sizing, backdrop: $backdrop, compare: compare, replay: replay,
-                          capture: capture) {
-                    showsFullScreen = true
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                    StageView(entry: entry, context: context, sizing: sizing, backdrop: backdrop, compare: compare,
+                              replay: replay, capture: capture, zoom: zoom) {
+                        openFullScreen(zooms: tryIt?.zooms ?? true)
+                    }
+                    .padding(.horizontal, StageView.isEdgeToEdge(entry.stage, in: sizeClass) ? 0 : nil)
+                    if let note = entry.variant(variant).note {
+                        Label { Text(note) } icon: { Image(systemName: "info.circle") }
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal)
+                            .accessibilityIdentifier(GalleryID.variantNote(entry.id))
+                    }
                 }
-                    .padding(.horizontal, Tokens.Spacing.l)
                 if entry.variants.count > 1 {
                     HorizontalMenu(entry.variants.map { variant in
                         HorizontalMenu.Item(variant.id, title: Text(variant.name),
+                                            systemImage: variant.onlyPlatform.map { $0 == .iPad ? "ipad" : "iphone" },
                                             accessibilityIdentifier: GalleryID.variant(entry.id, variant.id))
                     }, selection: $variant)
                 }
@@ -66,12 +91,13 @@ struct EntryPage: View {
                         }
                     }
                     .tabsPickerStyle()
-                    .padding(.horizontal, Tokens.Spacing.l)
+                    .padding(.horizontal)
                 }
                 AboutEntry(entry: entry)
-                    .padding(.horizontal, Tokens.Spacing.l)
+                    .padding(.horizontal)
             }
-            .padding(.vertical, Tokens.Spacing.m)
+            .padding(.vertical)
+            .toolbarTip(toolbarTip)
         }
         .background(Backdrop.groupedBackground)
         .navigationTitle(Text(entry.name))
@@ -82,29 +108,54 @@ struct EntryPage: View {
             ControlsPanel(entry: entry, values: $values, sizing: $sizing, backdrop: $backdrop) { showsControls = false }
         }
         .fullScreenCover(isPresented: $showsFullScreen) {
-            FullScreenStage(entry: entry, context: context) { showsFullScreen = false }
+            if fullScreenZooms {
+                FullScreenStage(entry: entry, context: context) { showsFullScreen = false }
+                    .zoomTransition(from: entry.id, in: zoom)
+            } else {
+                FullScreenStage(entry: entry, context: context) { showsFullScreen = false }
+            }
         }
-        .onAppear { showsControls = sizeClass == .regular && !entry.controls.isEmpty }
+        .onAppear {
+            showsControls = sizeClass == .regular && !entry.controls.isEmpty
+            // Open directly: a whole-screen entry opened from a card runs live at once, once.
+            if tryIt?.style == .openDirectly, entry.stage.isScreen, !openedDirectly {
+                openedDirectly = true
+                showsControls = false
+                openFullScreen(zooms: false)
+            }
+        }
+    }
+
+    private func openFullScreen(zooms: Bool) {
+        fullScreenZooms = zooms
+        showsFullScreen = true
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
                 library.togglePin(entry.id)
+                toolbarTip.invalidate(reason: .actionPerformed)
             } label: {
                 Label(library.isPinned(entry.id) ? "Unpin" : "Pin", systemImage: library.isPinned(entry.id) ? "pin.fill" : "pin")
             }
             .sensoryFeedback(.selection, trigger: library.isPinned(entry.id))
             .accessibilityIdentifier("entry.pin")
             Menu {
-                Picker(selection: $compare) {
-                    ForEach(Compare.allCases) { Text($0.name).tag($0) }
-                } label: {
-                    Text("Compare")
+                Section("Compare Side by Side") {
+                    Picker(selection: $compare) {
+                        ForEach(Compare.allCases) { compare in
+                            Label { Text(compare.name) } icon: { Image(systemName: compare.systemImage) }.tag(compare)
+                        }
+                    } label: {
+                        Text("Compare Side by Side")
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
-                .pickerStyle(.inline)
             } label: {
-                Label("Compare", systemImage: compare == .off ? "square.split.2x1" : "square.split.2x1.fill")
+                Label("Compare", systemImage: compare == .off ? "square.and.line.vertical.and.square"
+                                                              : "square.fill.and.line.vertical.and.square")
             }
             .accessibilityIdentifier("entry.compare")
             Button {
@@ -115,7 +166,16 @@ struct EntryPage: View {
             .accessibilityIdentifier("entry.replay")
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItemGroup(placement: .primaryAction) {
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                showsControls.toggle()
+                toolbarTip.invalidate(reason: .actionPerformed)
+            } label: {
+                Label("Controls", systemImage: "slider.horizontal.3")
+            }
+            .accessibilityIdentifier("entry.controls")
+        }
+        ToolbarItemGroup(placement: .secondaryAction) {
             if let image = capture.image {
                 ShareLink(item: Image(uiImage: image),
                           preview: SharePreview(Text(entry.name), image: Image(uiImage: image))) {
@@ -123,22 +183,34 @@ struct EntryPage: View {
                 }
                 .accessibilityIdentifier("entry.share")
             }
+            Picker(selection: $backdrop) {
+                ForEach(BackdropKind.allCases) { kind in
+                    Label { Text(kind.name) } icon: { Image(systemName: kind.systemImage) }.tag(kind)
+                }
+            } label: {
+                Label("Backdrop", systemImage: "photo.on.rectangle")
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("entry.backdrop")
             if entry.stage.isScreen {
                 Button {
-                    showsFullScreen = true
+                    openFullScreen(zooms: tryIt?.zooms ?? true)
                 } label: {
-                    Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                    Label("Try It", systemImage: "play.rectangle")
                 }
                 .accessibilityIdentifier("entry.fullScreen")
             }
-            Button {
-                showsControls.toggle()
-            } label: {
-                Label("Controls", systemImage: "slider.horizontal.3")
-            }
-            .accessibilityIdentifier("entry.controls")
         }
     }
+}
+
+/// Once, on the first entry page: what the toolbar's buttons do.
+struct EntryToolbarTip: Tip {
+    var title: Text { Text("The entry's toolbar") }
+    var message: Text? {
+        Text("Pin keeps it on Browse. Compare shows it twice, side by side. Replay draws it again. Controls opens its knobs. Share is under More.")
+    }
+    var image: Image? { Image(systemName: "hand.point.up.left") }
 }
 
 /// The entry full screen, at real size, with a small floating glass Close button.

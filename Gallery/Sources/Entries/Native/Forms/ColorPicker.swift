@@ -35,7 +35,7 @@ extension FormsAndInputEntries {
                 Text(filament.material)
             }
             """,
-        stage: .inline(minHeight: 260)
+        stage: .fill(minHeight: 260)
     ) { context in
         ColorPickerStage(context: context)
     }

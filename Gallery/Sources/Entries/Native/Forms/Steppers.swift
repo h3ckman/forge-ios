@@ -38,7 +38,7 @@ extension FormsAndInputEntries {
                 LabeledContent("Nozzle", value: "\\(Int(nozzle)) °C")
             }
             """,
-        stage: .inline(minHeight: 240)
+        stage: .fill(minHeight: 240)
     ) { context in
         SteppersStage(context: context)
     }

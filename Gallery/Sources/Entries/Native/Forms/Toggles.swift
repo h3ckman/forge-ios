@@ -39,7 +39,7 @@ extension FormsAndInputEntries {
                 Text("Thingforge tells you on this iPhone, even when the app is closed.")
             }
             """,
-        stage: .inline(minHeight: 300)
+        stage: .fill(minHeight: 300)
     ) { context in
         TogglesStage(context: context)
     }
@@ -141,5 +141,7 @@ private struct TogglesStage: View {
             }
         }
         .frame(maxWidth: 420, alignment: .leading)
+        // The other variants are forms that fill the stage; this one sits on it like an inline entry.
+        .onStage(.inline())
     }
 }
