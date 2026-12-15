@@ -6,7 +6,7 @@ import UIKit
 /// The stage: the live entry at real size over its backdrop, interactive. Compare splits it
 /// into System beside Thingforge, or Light beside Dark; Replay draws it again, so it appears
 /// the way it does in the app. A whole-screen entry shows as a picture of itself, and the
-/// whole stage runs it live in Full Screen (Try It).
+/// whole stage runs it live, at full height (Try It).
 struct StageView: View {
     let entry: GalleryEntry
     let context: EntryContext
@@ -15,9 +15,9 @@ struct StageView: View {
     let compare: EntryPage.Compare
     let replay: Int
     let capture: StageCapture
-    /// Where Full Screen grows from.
+    /// Where Try It grows from.
     let zoom: Namespace.ID
-    /// Opens the entry live, full screen: whole-screen entries run there.
+    /// Opens the entry live, at full height: whole-screen entries run there.
     let openFullScreen: () -> Void
     @Environment(GallerySettings.self) private var settings: GallerySettings?
     @Environment(TryItPreference.self) private var tryIt: TryItPreference?
@@ -100,7 +100,7 @@ struct StageView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Try It"))
-        .accessibilityHint(Text("Runs \(Text(entry.name)) live, full screen."))
+        .accessibilityHint(Text("Runs \(Text(entry.name)) live."))
         .accessibilityIdentifier(context.id("try-it"))
     }
 

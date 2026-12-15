@@ -54,7 +54,7 @@ private struct SplitViewStage: View {
         switch context.variant {
         case "three-columns": ThreeColumns(context: context)
         case "sidebar-adaptable": AdaptableTabs(context: context)
-        // A compact size class collapses the columns, live in Full Screen on iPad too.
+        // A compact size class collapses the columns, live in Try It on iPad too.
         // Nothing selected, so the collapsed stack starts on its first page, the sidebar.
         case "collapsed": TwoColumns(context: context, selection: nil).environment(\.horizontalSizeClass, .compact)
         default: TwoColumns(context: context)

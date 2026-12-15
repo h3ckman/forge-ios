@@ -4,9 +4,9 @@ import SwiftUI
 import TipKit
 
 /// An entry's workbench: the live stage on its backdrop, variants in the horizontal menu,
-/// states as tabs, the entry's controls in an inspector (a sheet on iPhone), Pin, Compare,
-/// Replay and Controls in the toolbar with Share, the backdrop and Try It in its More menu, and
-/// About below.
+/// states as tabs, the entry's controls in a side column (a sheet on iPhone), Pin, Compare,
+/// Replay and Controls in the toolbar with Share, the backdrop and Try It in its More menu (Pin
+/// and Compare join them there on iPhone), and About below.
 struct EntryPage: View {
     let entry: GalleryEntry
 
@@ -43,7 +43,7 @@ struct EntryPage: View {
     @State private var replay = 0
     @State private var showsControls = false
     @State private var showsFullScreen = false
-    /// Whether this Full Screen grows out of the stage; an entry opened directly slides up.
+    /// Whether Try It grows out of the stage; an entry opened directly slides up.
     @State private var fullScreenZooms = true
     @State private var openedDirectly = false
     @Namespace private var zoom
@@ -148,33 +148,47 @@ struct EntryPage: View {
         showsFullScreen = true
     }
 
+    private var pinButton: some View {
+        Button {
+            library.togglePin(entry.id)
+            toolbarTip.invalidate(reason: .actionPerformed)
+        } label: {
+            Label(library.isPinned(entry.id) ? "Unpin" : "Pin", systemImage: library.isPinned(entry.id) ? "pin.fill" : "pin")
+        }
+        .sensoryFeedback(.selection, trigger: library.isPinned(entry.id))
+        .accessibilityIdentifier("entry.pin")
+    }
+
+    private var compareMenu: some View {
+        Menu {
+            Section("Compare Side by Side") {
+                Picker(selection: $compare) {
+                    ForEach(Compare.allCases) { compare in
+                        Label { Text(compare.name) } icon: { Image(systemName: compare.systemImage) }.tag(compare)
+                    }
+                } label: {
+                    Text("Compare Side by Side")
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+        } label: {
+            Label("Compare", systemImage: compare == .off ? "square.and.line.vertical.and.square"
+                                                          : "square.fill.and.line.vertical.and.square")
+        }
+        .accessibilityIdentifier("entry.compare")
+    }
+
+    /// On iPhone the bar keeps Replay, Controls and More, and Pin and Compare move into More,
+    /// so the page's title keeps its room.
+    private var barHoldsAll: Bool { sizeClass != .compact }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Button {
-                library.togglePin(entry.id)
-                toolbarTip.invalidate(reason: .actionPerformed)
-            } label: {
-                Label(library.isPinned(entry.id) ? "Unpin" : "Pin", systemImage: library.isPinned(entry.id) ? "pin.fill" : "pin")
+            if barHoldsAll {
+                pinButton
+                compareMenu
             }
-            .sensoryFeedback(.selection, trigger: library.isPinned(entry.id))
-            .accessibilityIdentifier("entry.pin")
-            Menu {
-                Section("Compare Side by Side") {
-                    Picker(selection: $compare) {
-                        ForEach(Compare.allCases) { compare in
-                            Label { Text(compare.name) } icon: { Image(systemName: compare.systemImage) }.tag(compare)
-                        }
-                    } label: {
-                        Text("Compare Side by Side")
-                    }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                }
-            } label: {
-                Label("Compare", systemImage: compare == .off ? "square.and.line.vertical.and.square"
-                                                              : "square.fill.and.line.vertical.and.square")
-            }
-            .accessibilityIdentifier("entry.compare")
             Button {
                 replay += 1
             } label: {
@@ -193,6 +207,10 @@ struct EntryPage: View {
             .accessibilityIdentifier("entry.controls")
         }
         ToolbarItemGroup(placement: .secondaryAction) {
+            if !barHoldsAll {
+                pinButton
+                compareMenu
+            }
             if let image = capture.image {
                 ShareLink(item: Image(uiImage: image),
                           preview: SharePreview(Text(entry.name), image: Image(uiImage: image))) {
@@ -225,7 +243,7 @@ struct EntryPage: View {
 struct EntryToolbarTip: Tip {
     var title: Text { Text("The entry's toolbar") }
     var message: Text? {
-        Text("Pin keeps it on Browse. Compare shows it twice, side by side. Replay draws it again. Controls opens its knobs. Share is under More.")
+        Text("Replay draws it again. Controls opens its knobs. Pin keeps it on Browse, and Compare shows it twice, side by side; on iPhone they're under More, with Share.")
     }
     var image: Image? { Image(systemName: "hand.point.up.left") }
 }

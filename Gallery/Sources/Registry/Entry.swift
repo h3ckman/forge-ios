@@ -257,7 +257,7 @@ enum StageKind: Sendable, Equatable {
     case fill(minHeight: CGFloat = 300)
     /// A whole screen: tab bars, navigation, split views, full-page presentations. The stage
     /// shows a picture of it at a phone's proportions and offers Try It, which runs it live in
-    /// Full Screen; snapshots draw it at the window's size.
+    /// Try It; snapshots draw it at the window's size.
     case screen
 
     var isScreen: Bool { self == .screen }

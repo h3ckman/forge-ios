@@ -8,7 +8,7 @@ import UIKit
 /// A whole-screen entry (tab bars, split views, navigation, presentations) drawn as a picture
 /// of itself. Live inside the Gallery's own navigation, its bars and titles would join the
 /// Gallery's; so it's drawn in a window of its own, behind the app, the way the snapshot tests
-/// draw it, and runs live in Full Screen. The window shares the scene, so the Environment
+/// draw it, and runs live in Try It. The window shares the scene, so the Environment
 /// sheet's appearance, text size, contrast and direction reach it. Until the picture is ready
 /// the frame prints itself in (`PrintingPlaceholder`).
 struct ScreenPicture: View {

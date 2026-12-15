@@ -4,14 +4,14 @@ import SwiftUI
 
 /// How whole-screen entries (`stage: .screen`) open live. On the stage they're a picture: live
 /// inside the Gallery's own navigation, their bars and titles would join the Gallery's. Try It
-/// runs one in Full Screen, growing out of the stage and shrinking back on close.
+/// runs one live at full height, growing out of the stage and shrinking back on close.
 @Observable @MainActor final class TryItPreference {
     enum Style: String, CaseIterable, Identifiable {
         /// A large glass play button, labeled Try It, centered on the picture.
         case tryIt
         /// A small glass button in the stage's corner.
         case cornerButton
-        /// Opening the entry from a card runs it live in Full Screen at once.
+        /// Opening the entry from a card runs it live at once.
         case openDirectly
 
         var id: String { rawValue }
@@ -25,7 +25,7 @@ import SwiftUI
     }
 
     var style: Style { didSet { defaults.set(style.rawValue, forKey: Key.style) } }
-    /// Full Screen grows out of the stage and shrinks back into it; off, it slides up.
+    /// Try It grows out of the stage and shrinks back into it; off, it slides up.
     var zooms: Bool { didSet { defaults.set(zooms, forKey: Key.zooms) } }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -69,11 +69,11 @@ struct TryItSettingsSection: View {
     private var footer: LocalizedStringResource {
         switch preference.style {
         case .tryIt:
-            "Tab bars, split views, navigation and presentations show on the stage as a picture. Tap it to run the entry live, full screen."
+            "Tab bars, split views, navigation and presentations show on the stage as a picture. Tap it to run the entry live."
         case .cornerButton:
-            "Tab bars, split views, navigation and presentations show on the stage as a picture, with a small button in its corner that runs the entry live, full screen."
+            "Tab bars, split views, navigation and presentations show on the stage as a picture, with a small button in its corner that runs the entry live."
         case .openDirectly:
-            "Opening a tab bar, split view, navigation or presentation entry runs it live, full screen, at once. Close it for its stage and About."
+            "Opening a tab bar, split view, navigation or presentation entry runs it live at once. Close it for its stage and About."
         }
     }
 }
