@@ -234,12 +234,19 @@ private struct LibraryRoot: View {
     let caption: ContentPhase.Kind?
     @ScaledMetric(relativeTo: .body) private var tile = Tokens.Size.thumbnail * 3
 
+    private var printsShapes: Bool {
+        if case .loading(.printing) = phase { return true }
+        return false
+    }
+
     var body: some View {
         NavigationStack {
             ContentStateView(phase, placement: .centered) {
                 ScrollView { grid(context.models.isEmpty ? Samples.models : context.models, placeholder: false) }
             } placeholder: {
-                ScrollView { grid(Samples.models, placeholder: true) }.scrollDisabled(true)
+                // Printing prints the tiles' own shapes; redacted keeps the words' shapes, and the
+                // pictures, which redaction leaves in color, print themselves (rule 47).
+                ScrollView { grid(Samples.models, placeholder: !printsShapes) }.scrollDisabled(true)
             }
             .navigationTitle(context.text("Library"))
             .toolbar {

@@ -66,6 +66,10 @@ private struct SettingsFormStage: View {
             }
         }
         .disabled(context.state == .disabled)
+        .onAppear {
+            model.celsius = context.conditions.temperature == .celsius
+            model.millimeters = context.conditions.length == .millimeters
+        }
         .formsStageHeight(context.variant == "app" || context.variant == "printer" ? 1_100 : 760)
         .accessibilityIdentifier(context.id("form"))
     }
