@@ -14,10 +14,12 @@ struct GalleryRoot: View {
 
     @Environment(GallerySettings.self) private var settings
     @Environment(GalleryLibrary.self) private var library
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection = Destination.browse
     @State private var showsEnvironment = false
     @State private var whatsNew: [GalleryEntry] = []
     @State private var router = GalleryRouter()
+    @State private var search = SearchState()
     private let environmentTip = EnvironmentTip()
 
     var body: some View {
@@ -25,17 +27,20 @@ struct GalleryRoot: View {
             Tab("Browse", systemImage: "square.grid.2x2", value: Destination.browse) {
                 BrowseView()
             }
-            TabSection("Groups") {
-                ForEach(EntryGroup.allCases) { group in
-                    Tab(value: Destination.group(group)) {
-                        NavigationStack {
-                            GroupPage(group: group)
-                                .galleryDestinations()
+            // The groups are a sidebar's shortcut on iPad; a phone's bar keeps the five tabs.
+            if sizeClass == .regular {
+                TabSection("Groups") {
+                    ForEach(EntryGroup.allCases) { group in
+                        Tab(value: Destination.group(group)) {
+                            NavigationStack {
+                                GroupPage(group: group)
+                                    .galleryDestinations()
+                            }
+                        } label: {
+                            Label { Text(group.name) } icon: { Image(systemName: group.systemImage) }
                         }
-                    } label: {
-                        Label { Text(group.name) } icon: { Image(systemName: group.systemImage) }
+                        .tabPlacement(.sidebarOnly)
                     }
-                    .tabPlacement(.sidebarOnly)
                 }
             }
             Tab("Scenes", systemImage: "theatermasks", value: Destination.scenes) {
@@ -52,6 +57,10 @@ struct GalleryRoot: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .searchable(text: $search.text, tokens: $search.tokens, prompt: Text("Entries, rules, group:, rule:7")) { token in
+            Label { Text(verbatim: token.text) } icon: { Image(systemName: token.kind.systemImage) }
+        }
+        .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory {
             Button {
@@ -80,10 +89,12 @@ struct GalleryRoot: View {
             .interactiveDismissDisabled()
         }
         .environment(router)
+        .environment(search)
         .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
         .onAppear {
             whatsNew = WhatsNewInGallery.entries(since: library.lastOpened)
             library.markOpened()
+            if whatsNew.isEmpty { EnvironmentTip.whatsNewClosed = true }
         }
         .onChange(of: whatsNew.isEmpty) { _, closed in
             if closed { EnvironmentTip.whatsNewClosed = true }

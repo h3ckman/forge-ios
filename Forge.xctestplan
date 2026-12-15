@@ -19,6 +19,14 @@
         "identifier" : "E67681C8A3FB60D1A136A1E4",
         "name" : "ForgeTests"
       }
+    },
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:Forge.xcodeproj",
+        "identifier" : "9A11E7000000000000000020",
+        "name" : "GalleryTests"
+      }
     }
   ],
   "version" : 1

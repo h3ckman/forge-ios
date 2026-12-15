@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import SwiftUI
+
+extension NavigationEntries {
+    static let splitView = GalleryEntry(
+        id: "native.split-view", name: "Sidebar and split view",
+        summary: "Columns side by side on iPad that fold into a stack on iPhone.",
+        group: .navigation, layer: .native,
+        variants: [Variant("two-columns", "Two Columns"), Variant("three-columns", "Three Columns"),
+                   Variant("sidebar-adaptable", "Tabs as a Sidebar")],
+        states: [.full, .empty],
+        controls: [.textLength],
+        rules: [3, 4, 7],
+        builtFrom: ["NavigationSplitView", "List(selection:)", "TabView", ".tabViewStyle(.sidebarAdaptable)", "TabSection",
+                    ".tabPlacement(.sidebarOnly)", ".tabViewSidebarBottomBar"],
+        usedIn: ["Printer on iPad", "Library on iPad", "The app's shell on iPad"],
+        whenToUse: "When a list and what's selected in it belong on screen together in a wide window: printers and the live printer, folders and models. The sidebar-adaptable tab bar gives the app's tabs a sidebar with sections.",
+        whenNotToUse: "For a one-level page, or in place of the tab bar. On iPhone it becomes a stack by itself; never build a second layout for it.",
+        motion: "Columns slide in and out from the leading edge; collapsed on iPhone, selecting a row pushes the next column. With Reduce Motion they fade.",
+        snippet: """
+        NavigationSplitView {
+            List(printers, selection: $printer) { PrinterRow($0) }
+        } detail: {
+            PrinterPage(printer)
+        }
+        """,
+        stage: .screen, backdrop: .plain
+    ) { context in
+        SplitViewStage(context: context)
+            .id("\(context.variant).\(context.state.rawValue)")
+    }
+}
+
+private struct SplitViewStage: View {
+    let context: EntryContext
+
+    var body: some View {
+        switch context.variant {
+        case "three-columns": ThreeColumns(context: context)
+        case "sidebar-adaptable": AdaptableTabs(context: context)
+        default: TwoColumns(context: context)
+        }
+    }
+}
+
+private struct NoPrinters: View {
+    var body: some View {
+    ContentUnavailableView {
+        Label("No Printers", systemImage: "printer")
+    } description: {
+        Text("Add a printer to watch and control it here.")
+    } actions: {
+        Button("Add Printer") {}.buttonStyle(.borderedProminent)
+    }
+    }
+}
+
+private struct TwoColumns: View {
+    let context: EntryContext
+    @State private var selection: Samples.Printer.ID? = Samples.printers.first?.id
+    @State private var column = NavigationSplitViewColumn.sidebar
+
+    var body: some View {
+        NavigationSplitView(preferredCompactColumn: $column) {
+            Group {
+                if context.state == .empty {
+                    NoPrinters()
+                } else {
+                    List(Samples.printers, selection: $selection) { printer in
+                        NavigationEntries.PrinterRow(printer: printer, context: context)
+                    }
+                    .accessibilityIdentifier(context.id("sidebar"))
+                }
+            }
+            .navigationTitle(Text(context.text("Printers")))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add Printer", systemImage: "plus") {}
+                }
+            }
+        } detail: {
+            if let printer = Samples.printers.first(where: { $0.id == selection }), context.state != .empty {
+                NavigationStack {
+                    NavigationEntries.PrinterDetail(printer: printer, context: context)
+                }
+            } else {
+                ContentUnavailableView(context.text("Select a Printer"), systemImage: "printer")
+            }
+        }
+    }
+}
+
+private struct ThreeColumns: View {
+    let context: EntryContext
+    @State private var printer: Samples.Printer.ID? = Samples.printers.first?.id
+    @State private var print: Samples.Print.ID? = Samples.prints.first?.id
+    @State private var column = NavigationSplitViewColumn.sidebar
+
+    var body: some View {
+        NavigationSplitView(preferredCompactColumn: $column) {
+            Group {
+                if context.state == .empty {
+                    NoPrinters()
+                } else {
+                    List(Samples.printers, selection: $printer) { printer in
+                        NavigationEntries.PrinterRow(printer: printer, context: context)
+                    }
+                }
+            }
+            .navigationTitle(Text(context.text("Printers")))
+        } content: {
+            Group {
+                if context.state == .empty || printer == nil {
+                    ContentUnavailableView(context.text("No Prints"), systemImage: "clock",
+                                           description: Text(context.text("A printer's prints appear here.")))
+                } else {
+                    List(Samples.prints, selection: $print) { item in
+                        Label {
+                            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                                Text(context.text(item.model))
+                                Text(context.text("\(item.date) · \(NavigationEntries.duration(item.minutes))"))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            outcomeIcon(item.outcome)
+                        }
+                    }
+                    .accessibilityIdentifier(context.id("content"))
+                }
+            }
+            .navigationTitle(Text(context.text("Prints")))
+        } detail: {
+            if let item = Samples.prints.first(where: { $0.id == print }), context.state != .empty {
+                List {
+                    Section {
+                        LabeledContent(context.text("Model"), value: context.text(item.model))
+                        LabeledContent(context.text("Printer"), value: context.text(item.printer))
+                        LabeledContent(context.text("Time"), value: NavigationEntries.duration(item.minutes))
+                        LabeledContent(context.text("Date"), value: item.date)
+                    }
+                    Section {
+                        Button(context.text("Print Again"), systemImage: "arrow.clockwise") {}
+                    }
+                }
+                .navigationTitle(Text(context.text(item.model)))
+                .navigationSubtitle(Text(outcomeText(item.outcome)))
+            } else {
+                ContentUnavailableView(context.text("Select a Print"), systemImage: "clock")
+            }
+        }
+    }
+
+    @ViewBuilder private func outcomeIcon(_ outcome: Samples.Print.Outcome) -> some View {
+        switch outcome {
+        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+        case .cancelled: Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+        }
+    }
+
+    private func outcomeText(_ outcome: Samples.Print.Outcome) -> String {
+        switch outcome {
+        case .done: context.text("Done")
+        case .failed: context.text("Failed")
+        case .cancelled: context.text("Cancelled")
+        }
+    }
+}
+
+/// The app's tabs as a sidebar with sections on iPad, and a tab bar on iPhone.
+private struct AdaptableTabs: View {
+    let context: EntryContext
+    @State private var selection = "library"
+    private let folders = [("minis", "Minis", "figure.stand"), ("household", "Household", "house"),
+                           ("workshop", "Workshop", "wrench.and.screwdriver")]
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Tab(context.text("Discover"), systemImage: "sparkles", value: "discover") {
+                page(.discover)
+            }
+            Tab(context.text("Create"), systemImage: "cube", value: "create") {
+                page(.create)
+            }
+            Tab(context.text("Library"), systemImage: "books.vertical", value: "library") {
+                page(.library)
+            }
+            Tab(context.text("Printer"), systemImage: "printer", value: "printer") {
+                page(.printer)
+            }
+            Tab(value: "search", role: .search) {
+                page(.search)
+            }
+            TabSection {
+                ForEach(folders, id: \.0) { folder in
+                    Tab(context.text(folder.1), systemImage: folder.2, value: "folder.\(folder.0)") {
+                        NavigationStack {
+                            NavigationEntries.LibraryList(context: context, count: context.state == .empty ? 0 : 4)
+                                .navigationTitle(Text(context.text(folder.1)))
+                        }
+                    }
+                    .tabPlacement(.sidebarOnly)
+                }
+            } header: {
+                Text(context.text("Folders"))
+            }
+            .sectionActions {
+                Button(context.text("New Folder"), systemImage: "folder.badge.plus") {}
+            }
+            .defaultSectionExpansion(.expanded)
+            if context.state != .empty {
+                TabSection {
+                    ForEach(Samples.printers.prefix(3)) { printer in
+                        Tab(context.text(printer.name), systemImage: "printer", value: "printer.\(printer.id)") {
+                            NavigationStack {
+                                NavigationEntries.PrinterDetail(printer: printer, context: context)
+                            }
+                        }
+                        .tabPlacement(.sidebarOnly)
+                    }
+                } header: {
+                    Text(context.text("Printers"))
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .tabViewSidebarBottomBar {
+            Button(context.text("Settings"), systemImage: "gearshape") {}
+        }
+        .accessibilityIdentifier(context.id("tabs"))
+    }
+
+    private func page(_ tab: NavigationEntries.ShellTab) -> some View {
+        var options = NavigationEntries.ShellOptions()
+        options.empty = context.state == .empty
+        return NavigationEntries.ShellPage(tab: tab, context: context, options: options)
+    }
+}

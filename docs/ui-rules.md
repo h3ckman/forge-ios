@@ -49,7 +49,7 @@ A page's live state goes in the subtitle under its large title (`navigationSubti
 **Check:** Review.
 
 ### 11. Search
-Search is its own tab. Its field sits at the bottom for long lists, under the title on search-first pages, and above the keyboard while it's focused, with a close circle. Scopes, tokens and suggestions are the system's (`searchScopes`, `searchable(text:tokens:)`, `searchSuggestions`).
+Search is its own tab, in its own circle at the tab bar's trailing end (`Tab(role: .search)` on a searchable `TabView`, with ForgeUI's `searchTabInOwnCircle()`); tapping the circle opens the field. Its field sits at the bottom for long lists, under the title on search-first pages, and above the keyboard while it's focused, with a close circle. Scopes, tokens and suggestions are the system's (`searchScopes`, `searchable(text:tokens:)`, `searchSuggestions`).
 **Check:** Review.
 
 ### 12. Select mode

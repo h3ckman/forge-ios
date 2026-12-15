@@ -1,5 +1,79 @@
 # The Gallery
 
-**Status:** Draft (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-14 · **Part of:** forge D-63
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-14 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
 
-The Gallery is a small app in this repo that shows everything Thingforge's screens are built from: iOS's own controls as Apple ships them, our kit in `Packages/ForgeUI`, and (from Phase 0b) scenes that combine them. The rules it shows are [`ui-rules.md`](ui-rules.md).
+The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
+- iOS's own controls, as Apple ships them (the **native** entries);
+- our kit: components and patterns in `Packages/ForgeUI` (the **kit** entries);
+- from Phase 0b, **scenes** that combine them with live sample data;
+- the **foundations**: colour, type, spacing and shapes, symbols, motion, haptics, glass.
+
+It's where a session looks before it builds a screen, where Alex reviews the look, and where the tests get their cases. It shows the code that ships, so there's one source of truth. The rules every entry follows are [`ui-rules.md`](ui-rules.md), bundled into the app and shown on its Rules tab.
+
+## Kit first
+A screen is built only from kit pieces (rule 2). When it needs something the kit lacks:
+1. **Look** for it in the Gallery.
+2. **Add it to the kit first:** in `Packages/ForgeUI/Sources/ForgeUI/Kit/`, taking plain values (never app models), then a Gallery entry with sample data, its variants, every state, the rules it follows and its snapshots.
+3. **Build** the screen from kit pieces, with no one-off styling.
+4. **Review:** the PR shows the Gallery's snapshot differences and the screen's images.
+
+## Running it
+- **Simulator:** open `Forge.xcodeproj`, pick the **Gallery** scheme and any iPhone or iPad simulator, and Run. Or from a terminal:
+  ```bash
+  xcodebuild -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' build
+  ```
+  It depends only on ForgeUI and ForgeTokens, so it builds without SlicerKit's engine.
+- **iPhone or iPad:** the Gallery signs with the same gitignored `Config/Signing.local.xcconfig` as the app (copy the `.example` and set your Team ID). Its bundle id is `$(FORGE_BUNDLE_PREFIX).gallery`, so a free personal team spends one more App ID on it. Pick your device in Xcode's run destination and Run.
+- It needs no printer, account, network or app data: its sample data is inside it, made up and ours.
+
+## What's in it
+- **The shell:** Browse · Scenes · Foundations · Rules, and Search in its own circle (`Tab(role: .search)`). On iPad the tabs become a sidebar (`.sidebarAdaptable`) that lists Browse's groups. On iPhone the bar minimizes as you scroll.
+- **The environment bar** sits in the tab bar's bottom accessory: it shows the current switches ("Dark · Thingforge · AX2") and opens the **Environment** sheet: Appearance, Theme (System or Thingforge), Complexion (Phase 0b), Text size (all twelve), Contrast, Direction, sample Language (English, Long, Pseudo, Arabic), stage Width on iPad, and Motion (Normal, Slow, Reduced). Everything applies live to every page and sheet; Reset to Device puts it back. Reduce Transparency and Bold Text come only from the device's Settings.
+- **Browse:** a large "Gallery" with a count, the horizontal menu (All · Native · Components · Patterns · Scenes · Drafts) stuck under the bar, the nested View menu (sort, show as, filter, pinned only, What's New), Pinned, then one section per group with See All. Long-press a card for a larger live preview, Pin, Copy Code and Show Rules.
+- **Search:** scopes (All · Native · Kit · Scenes · Rules), tokens (`group:`, `status:`, `layer:`, `rule:`; type `rule:7` and a space), recent searches and suggestions, results grouped by layer with the matching words highlighted.
+- **The entry page:** the live stage over a backdrop (Plain, Grouped, Photo, Dark Photo, Busy Texture), variants in the horizontal menu, states as tabs, the entry's controls in an inspector (a sheet on iPhone), and Pin, Compare (System beside Thingforge, or Light beside Dark), Replay and Share in the toolbar. Whole-screen entries open Full Screen. About lists when to use it and when not, its rules as chips, where it's used, what it's built from, how it moves, its code with Copy, its checks and its history.
+- **What's New** lists the entries added since you last opened the Gallery; the first tip points at the environment bar.
+
+## The registry
+`Gallery/Sources/Registry/` holds the one list. Each entry is declared once, as a `GalleryEntry` in its group's file under `Gallery/Sources/Entries/` (native entries in `Native/<Group>.swift`, kit entries in `Kit/`), and `Registry.all` gathers the groups. An entry declares:
+- `id` (`native.toggles`, `kit.horizontal-menu`; stable forever), `name`, one-line `summary`, `group`, `layer`, `status`, `platforms`;
+- its `variants` and `states` (the first of each is the default, shown on its card);
+- its `controls` (`EntryControl`: toggles, choices, counts, and the shared Text length and Items);
+- the `rules` it follows (numbers in `ui-rules.md`), what it's `builtFrom`, the app screens it's `usedIn`;
+- `whenToUse`, `whenNotToUse`, `motion` (how it appears and leaves, and its Reduce Motion version), and a code `snippet`;
+- its `stage` (`.inline(minHeight:)` for a control, `.screen` for a whole screen or anything that presents) and default `backdrop`;
+- the `view`, built from an `EntryContext`: the variant, the state, the controls' values, and the sample language. Sample words go through `context.text("…")` so the Language switch reaches them; identifiers come from `context.id("part")`.
+
+Browse, Search, the entry pages, the snapshot matrix and the accessibility identifiers (`GalleryID`) are generated from this list; Phase 0c adds the accessibility audits and UI tests the same way.
+
+## Adding an entry
+1. Native: add a `static let` `GalleryEntry` to its group's file in `Gallery/Sources/Entries/Native/` and put it in the group's `all`. Kit: add the piece to `Packages/ForgeUI/Sources/ForgeUI/Kit/` first, then its entry in `Gallery/Sources/Entries/Kit/`.
+2. Draw it as a `private struct` view taking the `EntryContext`. A native entry is never restyled beyond what the theme sets (rule 1): never set its tint, fonts or colours.
+3. Something that presents (a sheet, alert, popover) uses `stage: .screen`, keeps a button on the stage that presents it, and also presents on appearing when `\.presentsOnAppear` is true (the stage and snapshots, not cards).
+4. Cite at least one rule. Run the Gallery's tests: `RegistryTests` checks ids, rules, variants and states; the snapshot suite records the new entry's pictures on its first run. Look at each and commit them.
+
+## The matrix
+`GallerySnapshotTests` draws every native and kit entry from the registry, with the shared helper in `TestSupport/Snapshot.swift` ([`snapshot-tests.md`](snapshot-tests.md)):
+
+| Environment | Name | Draws |
+|---|---|---|
+| iPhone, Light, System theme | `iphone-light-system` | The default variant and state, then every other variant and every other state |
+| iPhone, Dark, Thingforge | `iphone-dark` | The default variant and state |
+| iPad, Light, Thingforge | `ipad-light` | The default variant and state |
+| iPhone, `accessibility3` text | `iphone-ax3` | The default variant and state |
+| iPhone, Dark, Increased Contrast | `iphone-dark-contrast` | The default variant and state |
+
+iPad-only entries take the iPad environment for their variants and states. A whole-screen entry draws at the device's window size; any other entry at its stage's size, as tall as it wants to be. References are `Gallery/Tests/Snapshots/<entry>--<variant>--<state>--<environment>.png`, recorded on the iPhone 18 Pro Max simulator like the app's. The full text-size and complexion sweeps are drawn on demand and not committed (Phase 0c).
+
+Run the Gallery's tests alone with the Gallery scheme (its plan is `Gallery.xctestplan`):
+```bash
+xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+```
+The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites.
+
+## Built to last
+The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, sticky bars, the adaptive panel, zoom transitions, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, run the Gallery's snapshots on the new iOS beta's simulator and accept, fix or adopt each difference (Phase 0c writes the pass down).
+
+## What comes next
+- **0b:** the System and Thingforge themes and two or three complexions as switches; the sixteen starter pattern families; the nine scenes; the symbol language and our custom symbols; the overlay study.
+- **0c:** accessibility audits, contrast and stress checks, and interaction tests generated from the registry; contact sheets on demand; a fast Gallery CI job.

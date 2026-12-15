@@ -13,6 +13,9 @@ struct StageView: View {
     let compare: EntryPage.Compare
     let replay: Int
     let capture: StageCapture
+    /// Opens the entry live, full screen: whole-screen entries run there.
+    let openFullScreen: () -> Void
+    @Environment(GallerySettings.self) private var settings: GallerySettings?
 
     @Environment(\.stageWidth) private var stageWidth
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -21,12 +24,13 @@ struct StageView: View {
         Group {
             switch compare {
             case .off:
-                stage
+                stage(tint: settings?.theme.tint)
             case .theme:
-                split(stage.tint(nil), Text("System"), stage.tint(Color(Tokens.Color.accent)), Text("Thingforge"))
+                split(stage(tint: nil).tint(nil), Text("System"),
+                      stage(tint: Color(Tokens.Color.accent), presents: false).tint(Color(Tokens.Color.accent)), Text("Thingforge"))
             case .appearance:
-                split(stage.environment(\.colorScheme, .light), Text("Light"),
-                      stage.environment(\.colorScheme, .dark), Text("Dark"))
+                split(stage(scheme: .light).environment(\.colorScheme, .light), Text("Light"),
+                      stage(scheme: .dark, presents: false).environment(\.colorScheme, .dark), Text("Dark"))
             }
         }
         .frame(maxWidth: stageWidth.width ?? .infinity)
@@ -46,14 +50,32 @@ struct StageView: View {
         return width < WorkspaceLayout.mediumMinWidth
     }
 
-    private var stage: some View {
+    private func stage(tint: Color? = nil, scheme: ColorScheme? = nil, presents: Bool = true) -> some View {
         ZStack {
             Backdrop(backdrop)
-            entry.view(context)
-                .padding(entry.stage.isScreen ? 0 : Tokens.Spacing.xl)
-                .environment(\.presentsOnAppear, true)
-                .id(replay)
-                .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            if entry.stage.isScreen {
+                Button(action: openFullScreen) {
+                    ScreenPicture(entry: entry, context: context, presents: presents, colorScheme: scheme, tint: tint,
+                                  size: screenSize)
+                        .id(replay)
+                        .overlay(alignment: .bottom) {
+                            Label("Open Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, Tokens.Spacing.m)
+                                .padding(.vertical, Tokens.Spacing.s)
+                                .glassEffect(.regular.interactive(), in: .capsule)
+                                .padding(Tokens.Spacing.m)
+                        }
+                }
+                .buttonStyle(.plain)
+                .padding(Tokens.Spacing.m)
+            } else {
+                entry.view(context)
+                    .padding(Tokens.Spacing.xl)
+                    .environment(\.presentsOnAppear, presents)
+                    .id(replay)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            }
         }
         .frame(minHeight: minHeight, maxHeight: entry.stage.isScreen ? screenHeight : nil)
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
@@ -61,6 +83,11 @@ struct StageView: View {
         .paced(.forge(duration: Tokens.Motion.Duration.slow), value: replay)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(GalleryID.stage(entry.id))
+    }
+
+    /// The window a whole-screen entry is drawn in: a phone's, or a regular-width one on iPad.
+    private var screenSize: CGSize {
+        sizeClass == .regular && compare == .off ? CGSize(width: 1024, height: 768) : CGSize(width: 393, height: 852)
     }
 
     private func split(_ first: some View, _ firstLabel: Text, _ second: some View, _ secondLabel: Text) -> some View {

@@ -2,7 +2,26 @@
 import ForgeUI
 import SwiftUI
 
-/// The kit's own components (ForgeUI), each with its Gallery entry (`docs/gallery.md`).
+/// The kit's own components (ForgeUI), each with its Gallery entry (`docs/gallery.md`). The
+/// entries are declared in this folder, a file per kind of piece, and gathered here in
+/// Browse's group order.
 enum KitEntries {
-    static let all: [GalleryEntry] = []
+    static let all: [GalleryEntry] = [
+        // Navigation
+        horizontalMenu, accessoryStatus, adaptations,
+        // Lists & rows
+        iconTile,
+        // Collections & cards
+        previewCard, sectionHeader, shelf, flowLayout,
+        // Status & data
+        printerStateBadge, sliceSummary, codeBlock,
+        // Forms & input
+        actionButton, holdToConfirmButton, numberEntry,
+        // Presentations
+        whatsNewSheet,
+        // Feedback & teaching
+        filteredEmptyState, compactTip, motionPace,
+        // Glass & overlays
+        backdrop,
+    ]
 }

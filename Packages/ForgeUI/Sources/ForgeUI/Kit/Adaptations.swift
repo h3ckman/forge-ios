@@ -30,6 +30,17 @@ public extension View {
         #endif
     }
 
+    /// Puts the Search tab (`Tab(role: .search)`) in its own circle at the tab bar's trailing
+    /// end; tapping it turns the circle into the search field, above the keyboard. Apply it to a
+    /// searchable `TabView`. In iOS 27 the search tab otherwise sits in the capsule like any tab.
+    @ViewBuilder func searchTabInOwnCircle() -> some View {
+        #if os(iOS)
+        tabViewSearchActivation(.searchTabSelection)
+        #else
+        self
+        #endif
+    }
+
     /// A bar that sticks to the top (or bottom) of a scrolling page, under the navigation bar,
     /// with the scroll edge effect behind it.
     func stickyBar<Content: View>(_ edge: VerticalEdge = .top, @ViewBuilder _ content: () -> Content) -> some View {
@@ -39,13 +50,7 @@ public extension View {
     /// A panel of controls: an inspector on the trailing side in a regular-width window, and a
     /// sheet at a medium detent in a compact one, which leaves the page behind it touchable.
     func adaptivePanel<Content: View>(isPresented: Binding<Bool>, @ViewBuilder _ content: @escaping () -> Content) -> some View {
-        inspector(isPresented: isPresented) {
-            content()
-                .inspectorColumnWidth(min: Tokens.Size.inspectorWidth * 0.85, ideal: Tokens.Size.inspectorWidth,
-                                      max: Tokens.Size.inspectorWidth * 1.4)
-                .presentationDetents([.medium, .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-        }
+        modifier(AdaptivePanel(isPresented: isPresented, panel: content))
     }
 
     /// Marks a view as the source a zoom transition grows from.
@@ -69,6 +74,30 @@ public extension View {
             pickerStyle(.tabs)
         } else {
             pickerStyle(.segmented)
+        }
+    }
+}
+
+private struct AdaptivePanel<Panel: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    let panel: () -> Panel
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        // A compact window gets an explicit sheet: an inspector that adapts to a sheet on a page
+        // pushed inside a tab's navigation stack pops the stack in iOS 27.
+        if sizeClass == .compact {
+            content.sheet(isPresented: $isPresented) {
+                panel()
+                    .presentationDetents([.medium, .large])
+                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+            }
+        } else {
+            content.inspector(isPresented: $isPresented) {
+                panel()
+                    .inspectorColumnWidth(min: Tokens.Size.inspectorWidth * 0.85, ideal: Tokens.Size.inspectorWidth,
+                                          max: Tokens.Size.inspectorWidth * 1.4)
+            }
         }
     }
 }

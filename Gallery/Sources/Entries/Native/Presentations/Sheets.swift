@@ -1,0 +1,350 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import SwiftUI
+
+extension PresentationsEntries {
+    static let sheets = GalleryEntry(
+        id: "native.sheets", name: "Sheets", summary: "A card over the page for a short task or a supporting view.",
+        group: .presentations, layer: .native,
+        variants: [Variant("task", "Task sheet"), Variant("detents", "Medium & large"),
+                   Variant("canvas", "Over a canvas"), Variant("height", "Fitted height")],
+        states: [.full],
+        controls: [.textLength, .toggle("zoom", "Grow from the button", true), .toggle("indicator", "Drag indicator", true),
+                   .toggle("behind", "Touch the page behind", true)],
+        rules: [8, 15, 16, 17, 18, 21, 24, 38],
+        builtFrom: [".sheet(isPresented:)", ".presentationDetents", ".presentationDragIndicator",
+                    ".presentationBackgroundInteraction", "NavigationStack", "Button(role: .close)", "Button(role: .confirm)",
+                    ".dismissalConfirmationDialog", ".interactiveDismissDisabled", "zoomSource / zoomTransition (ForgeUI)"],
+        usedIn: ["Add Printer", "Rename model", "Filament picker", "Print settings on the plate"],
+        whenToUse: "A short task with a clear end, such as adding a printer, or a view that supports the page behind it, such as picking a filament or tuning print settings over the plate.",
+        whenNotToUse: "A quick choice (a menu), a message (an alert), a second sheet over a sheet (push inside it instead, rule 15), or content that deserves its own page.",
+        motion: "Grows out of the button that opened it and shrinks back into it; without a source it rises from the bottom. Detents follow the finger and snap. With Reduce Motion it fades.",
+        snippet: """
+        .sheet(isPresented: $addsPrinter) {
+            AddPrinterSheet()
+                .presentationDetents([.medium, .large])
+                .navigationTransition(.zoom(sourceID: "add", in: namespace))
+        }
+        """,
+        stage: .screen, backdrop: .plain
+    ) { context in
+        SheetsStage(context: context)
+    }
+}
+
+private struct SheetsStage: View {
+    let context: EntryContext
+    @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Namespace private var namespace
+    @State private var presented = false
+    @State private var detent: PresentationDetent = .medium
+    @State private var angle = Angle.zero
+
+    var body: some View {
+        page
+            .sheet(isPresented: $presented) {
+                sheet
+                    .presentationDragIndicator(context.flag("indicator") ? .visible : .hidden)
+                    .presentationsZoom(from: "sheet", in: namespace, context.flag("zoom"))
+            }
+            .onAppear { if presentsOnAppear { presented = true } }
+    }
+
+    @ViewBuilder private var page: some View {
+        switch context.variant {
+        case "canvas":
+            NavigationStack {
+                PresentationsEntries.PlateCanvas(model: Samples.models[0], angle: angle)
+                    .onTapGesture { angle += .degrees(45) }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(context.id("canvas"))
+                    .navigationTitle(context.text("Plate"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button {
+                                presented = true
+                            } label: {
+                                Label(context.text("Print Settings"), systemImage: "slider.horizontal.3")
+                            }
+                            .zoomSource(id: "sheet", in: namespace)
+                            .accessibilityIdentifier(context.id("open"))
+                        }
+                    }
+            }
+        default:
+            NavigationStack {
+                List {
+                    Section(context.text("Recent")) {
+                        PresentationsEntries.ModelRows(context: context)
+                    }
+                }
+                .navigationTitle(context.text(context.variant == "task" ? "Printers" : "Library"))
+                .stickyBar(.bottom) {
+                    PresentationsEntries.BottomButton(title: triggerTitle, systemImage: triggerSymbol, id: context.id("open")) {
+                        presented = true
+                    }
+                    .zoomSource(id: "sheet", in: namespace)
+                    .padding(.horizontal, Tokens.Spacing.l)
+                    .padding(.bottom, Tokens.Spacing.s)
+                }
+            }
+        }
+    }
+
+    private var triggerTitle: String {
+        switch context.variant {
+        case "task": context.text("Add Printer")
+        case "detents": context.text("Filament")
+        default: context.text("Printer Status")
+        }
+    }
+
+    private var triggerSymbol: String {
+        switch context.variant {
+        case "task": "plus"
+        case "detents": "circle.circle"
+        default: "printer"
+        }
+    }
+
+    private var behind: PresentationBackgroundInteraction {
+        context.flag("behind") ? .enabled(upThrough: .medium) : .automatic
+    }
+
+    @ViewBuilder private var sheet: some View {
+        switch context.variant {
+        case "detents":
+            FilamentSheet(context: context)
+                .presentationDetents([.medium, .large], selection: $detent)
+                .presentationBackgroundInteraction(behind)
+        case "canvas":
+            PrintSettingsSheet(context: context)
+                .presentationDetents([.fraction(0.3), .medium, .large], selection: $detent)
+                .presentationBackgroundInteraction(behind)
+                .interactiveDismissDisabled()
+        case "height":
+            FittedStatusSheet(context: context)
+        default:
+            AddPrinterSheet(context: context)
+        }
+    }
+}
+
+/// A task sheet: X leading, centred title, a check that stays grey until the form is valid and
+/// changed (rules 16, 17), a pushed step with the back circle (rule 18), and a question before
+/// changes are thrown away (rule 21).
+private struct AddPrinterSheet: View {
+    let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var connector = "Moonraker"
+    @State private var address = ""
+    @State private var confirmsDiscard = false
+
+    private var changed: Bool { !name.isEmpty || !address.isEmpty || connector != "Moonraker" }
+    private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(context.text("Name"), text: $name, prompt: Text(context.text("Ender 3 Pro")))
+                        .accessibilityIdentifier(context.id("name"))
+                    Picker(context.text("Connection"), selection: $connector) {
+                        ForEach(["Moonraker", "OctoPrint", "Export"], id: \.self) { Text(context.text($0)).tag($0) }
+                    }
+                    .accessibilityIdentifier(context.id("connector"))
+                } footer: {
+                    Text(context.text("The check fills once the printer has a name."))
+                }
+                Section {
+                    NavigationLink {
+                        AddressStep(context: context, address: $address)
+                    } label: {
+                        LabeledContent(context.text("Address"), value: address.isEmpty ? context.text("Not set") : address)
+                    }
+                    .accessibilityIdentifier(context.id("address"))
+                }
+            }
+            .navigationTitle(context.text("Add Printer"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) {
+                        if changed { confirmsDiscard = true } else { dismiss() }
+                    }
+                    .accessibilityIdentifier(context.id("close"))
+                    .confirmationDialog(Text(context.text("Discard this printer?")), isPresented: $confirmsDiscard,
+                                        titleVisibility: .visible) {
+                        Button(context.text("Discard Changes"), role: .destructive) { dismiss() }
+                        Button(context.text("Keep Editing"), role: .cancel) {}
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm) { dismiss() }
+                        .disabled(!(valid && changed))
+                        .accessibilityIdentifier(context.id("save"))
+                }
+            }
+        }
+        .dismissalConfirmationDialog(Text(context.text("Discard this printer?")), shouldPresent: changed) {
+            Button(context.text("Discard Changes"), role: .destructive) {}
+        }
+    }
+}
+
+private struct AddressStep: View {
+    let context: EntryContext
+    @Binding var address: String
+
+    var body: some View {
+        Form {
+            Section {
+                TextField(context.text("Address"), text: $address, prompt: Text(verbatim: "ender.local"))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .accessibilityIdentifier(context.id("address-field"))
+            } footer: {
+                Text(context.text("The printer's name or address on your network."))
+            }
+        }
+        .navigationTitle(context.text("Address"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A browse sheet: large title, X trailing (rule 16), at a medium detent that pulls to large.
+private struct FilamentSheet: View {
+    let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var picked = Samples.filaments[0].id
+
+    var body: some View {
+        NavigationStack {
+            List(Samples.filaments) { filament in
+                Button {
+                    picked = filament.id
+                } label: {
+                    HStack(spacing: Tokens.Spacing.m) {
+                        Circle().fill(filament.color)
+                            .overlay(Circle().strokeBorder(.secondary.opacity(0.4), lineWidth: 1))
+                            .frame(width: Tokens.Size.statusDot * 2.4, height: Tokens.Size.statusDot * 2.4)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                            Text(context.text(filament.name)).foregroundStyle(.primary)
+                            Text("\(context.text(filament.material)) · \(Int(filament.remaining * 100)) %")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if picked == filament.id {
+                            Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel(Text("Selected"))
+                        }
+                    }
+                }
+                .accessibilityIdentifier(context.id("filament-\(filament.id)"))
+            }
+            .navigationTitle(context.text("Filament"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityIdentifier(context.id("close"))
+                }
+            }
+        }
+    }
+}
+
+/// A sheet that stays over the plate: it can't be swiped away, and the plate behind stays
+/// touchable up to the medium detent. Settings push inside it (rule 15).
+private struct PrintSettingsSheet: View {
+    let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var layer = 0.2
+    @State private var infill = 15.0
+    @State private var supports = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                NavigationLink {
+                    Form {
+                        Picker(context.text("Layer height"), selection: $layer) {
+                            ForEach([0.12, 0.16, 0.2, 0.28], id: \.self) { Text("\($0, specifier: "%.2f") mm").tag($0) }
+                        }
+                        .pickerStyle(.inline)
+                    }
+                    .navigationTitle(context.text("Layer height"))
+                    .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    LabeledContent(context.text("Layer height"), value: "\(layer.formatted()) mm")
+                }
+                .accessibilityIdentifier(context.id("layer"))
+                LabeledContent(context.text("Infill")) {
+                    Slider(value: $infill, in: 0...100, step: 5) { Text(context.text("Infill")) }
+                        .frame(maxWidth: Tokens.Size.inspectorWidth / 2)
+                        .accessibilityIdentifier(context.id("infill"))
+                }
+                Toggle(isOn: $supports) {
+                    Text(context.text("Supports"))
+                    Text(context.text("For parts that hang over nothing."))
+                }
+                .accessibilityIdentifier(context.id("supports"))
+            }
+            .navigationTitle(context.text("Print Settings"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityIdentifier(context.id("close"))
+                }
+            }
+        }
+    }
+}
+
+/// A sheet exactly as tall as its content: a `.height` detent measured from the content, so it
+/// still fits at the largest text sizes.
+private struct FittedStatusSheet: View {
+    let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 320
+
+    private var printer: Samples.Printer { Samples.printers[0] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            HStack(spacing: Tokens.Spacing.m) {
+                IconTile(systemImage: printer.systemImage, color: printer.color)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    Text(context.text(printer.name)).font(.headline)
+                    Text("\(context.text("Printing")) · \(Int(printer.progress * 100)) %")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            ProgressView(value: printer.progress) {
+                Text(context.text(printer.job ?? ""))
+            } currentValueLabel: {
+                Text("\(context.text("Time left")): \(printer.minutesLeft ?? 0) min")
+            }
+            VStack(spacing: Tokens.Spacing.s) {
+                PresentationsEntries.BottomButton(title: context.text("Pause"), systemImage: "pause.fill", id: context.id("pause")) {
+                    dismiss()
+                }
+                PresentationsEntries.BottomButton(title: context.text("Not Now"), systemImage: "xmark", prominent: false,
+                                                  id: context.id("not-now")) {
+                    dismiss()
+                }
+            }
+        }
+        .padding(Tokens.Spacing.l)
+        .padding(.top, Tokens.Spacing.s)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .presentationDetents([.height(height)])
+    }
+}

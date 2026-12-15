@@ -47,7 +47,9 @@ struct EntryPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-                StageView(entry: entry, context: context, backdrop: $backdrop, compare: compare, replay: replay, capture: capture)
+                StageView(entry: entry, context: context, backdrop: $backdrop, compare: compare, replay: replay, capture: capture) {
+                    showsFullScreen = true
+                }
                     .padding(.horizontal, Tokens.Spacing.l)
                 if entry.variants.count > 1 {
                     HorizontalMenu(entry.variants.map { variant in

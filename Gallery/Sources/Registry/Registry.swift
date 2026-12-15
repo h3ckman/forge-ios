@@ -5,8 +5,7 @@ import SwiftUI
 /// `Entries/`, and gathered here; nothing else lists entries. Browse, Search, the entry pages,
 /// the snapshot matrix and the accessibility identifiers are all generated from `all`.
 enum Registry {
-    static let all: [GalleryEntry] = KitEntries.all
-        + NavigationEntries.all
+    static let all: [GalleryEntry] = NavigationEntries.all
         + ListsAndRowsEntries.all
         + CollectionsAndCardsEntries.all
         + StatusAndDataEntries.all
@@ -17,6 +16,7 @@ enum Registry {
         + GlassAndOverlaysEntries.all
         + MediaAndCaptureEntries.all
         + GlanceEntries.all
+        + KitEntries.all
 
     private static let byID: [String: GalleryEntry] = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
 

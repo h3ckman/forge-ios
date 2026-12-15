@@ -22,21 +22,20 @@ struct SearchView: View {
 
     @Environment(GalleryLibrary.self) private var library
     @Environment(GalleryRouter.self) private var router
-    @State private var text = ""
-    @State private var tokens: [SearchToken] = []
-    @State private var scope = Scope.all
+    @Environment(SearchState.self) private var search
+    private var text: String { search.text }
+    private var tokens: [SearchToken] { search.tokens }
+    private var scope: Scope { search.scope }
 
     private static let suggestions = ["Sheets", "Drafts", "Glass", "Tab bar", "Menus"]
 
     var body: some View {
         @Bindable var router = router
+        @Bindable var search = search
         NavigationStack(path: $router.searchPath) {
             content
                 .navigationTitle("Search")
-                .searchable(text: $text, tokens: $tokens, prompt: Text("Entries, rules, group:, rule:7")) { token in
-                    Label { Text(verbatim: token.text) } icon: { Image(systemName: token.kind.systemImage) }
-                }
-                .searchScopes($scope, activation: .onSearchPresentation) {
+                .searchScopes($search.scope, activation: .onSearchPresentation) {
                     ForEach(Scope.allCases) { Text($0.name).tag($0) }
                 }
                 .searchSuggestions {
@@ -47,10 +46,10 @@ struct SearchView: View {
                         }
                     }
                 }
-                .onChange(of: text) { _, typed in
+                .onChange(of: search.text) { _, typed in
                     if let token = SearchToken(typed: typed) {
-                        tokens.append(token)
-                        text = ""
+                        search.tokens.append(token)
+                        search.text = ""
                     }
                 }
                 .onSubmit(of: .search) { library.remember(search: text) }
@@ -66,23 +65,23 @@ struct SearchView: View {
             List {
                 if !library.recentSearches.isEmpty {
                     Section("Recent") {
-                        ForEach(library.recentSearches, id: \.self) { search in
-                            Button { text = search } label: {
-                                Label { Text(verbatim: search) } icon: { Image(systemName: "clock.arrow.circlepath") }
+                        ForEach(library.recentSearches, id: \.self) { recent in
+                            Button { self.search.text = recent } label: {
+                                Label { Text(verbatim: recent) } icon: { Image(systemName: "clock.arrow.circlepath") }
                             }
                         }
                     }
                 }
                 Section("Suggestions") {
                     ForEach(Self.suggestions, id: \.self) { suggestion in
-                        Button { text = suggestion } label: {
+                        Button { search.text = suggestion } label: {
                             Label { Text(verbatim: suggestion) } icon: { Image(systemName: "magnifyingglass") }
                         }
                     }
                 }
                 Section("Browse by Group") {
                     ForEach(EntryGroup.allCases) { group in
-                        Button { tokens = [SearchToken(kind: .group, value: group.rawValue)] } label: {
+                        Button { search.tokens = [SearchToken(kind: .group, value: group.rawValue)] } label: {
                             Label { Text(group.name) } icon: { IconTile(systemImage: group.systemImage, color: group.color, size: .small) }
                         }
                     }
@@ -185,6 +184,15 @@ struct SearchView: View {
         }
         return attributed
     }
+}
+
+/// What's being searched for: the field, its tokens and its scope. The shell owns it, because
+/// iOS puts the Search tab in its own circle, and turns it into the field, only when the tab
+/// view itself is searchable.
+@Observable @MainActor final class SearchState {
+    var text = ""
+    var tokens: [SearchToken] = []
+    var scope = SearchView.Scope.all
 }
 
 /// An exact search: `group:menusAndPickers`, `status:draft`, `layer:native` or `rule:7`.

@@ -79,14 +79,14 @@ struct EntryRow: View {
 struct EntryThumbnail: View {
     let entry: GalleryEntry
     @Environment(\.sampleLanguage) private var sample
+    @Environment(GallerySettings.self) private var settings: GallerySettings?
 
     var body: some View {
-        ZStack {
-            Backdrop(entry.backdrop)
-            entry.view(entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample))
-                .padding(entry.stage.isScreen ? 0 : Tokens.Spacing.l)
-        }
-        .environment(\.isGalleryThumbnail, true)
+        // A picture of the entry, drawn in a window of its own: live entries carry their own
+        // navigation stacks, which inside Browse's would take over its navigation.
+        ScreenPicture(entry: entry, context: entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample),
+                      tint: settings?.theme.tint,
+                      size: entry.stage.isScreen ? CGSize(width: 393, height: 852) : CGSize(width: 390, height: 292))
     }
 }
 
