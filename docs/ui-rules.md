@@ -128,10 +128,6 @@ AI output carries its mark and names its provider, has a Beta capsule where it a
 No user-facing text is typed into a view except through the String Catalog. Sample data in the Gallery is ours and made up: never Apple's assets and never a real person's details.
 **Check:** Review.
 
-### 46. Collections load by printing in
-While a collection, list, table or chart loads its items, each keeps its place and prints itself in, layer by layer, with ForgeUI's printing placeholder: `.printingPlaceholder(isLoading:)` on an item laid out with sample content, or `PrintingPlaceholder` for an image or tile with no shape yet. The content fades in where the print was. A spinner in place is for one thing loading on its own (a button's action, a single value, a field in a sheet); a load with a known amount uses `ProgressView(value:)`. With Reduce Motion it's the system's still placeholder (rule 39).
-**Check:** Snapshots of the loading state; review with Reduce Motion on.
-
 ## Colour and glass
 
 ### 30. One accent
@@ -203,3 +199,10 @@ At the accessibility text sizes, rows stack and nothing clips or truncates what 
 ### 45. Reduce Transparency and Increase Contrast
 Everything stays legible with either on. The system draws both for its own controls; our patterns follow the environment.
 **Check:** Snapshots with Increased Contrast; review on a device with Reduce Transparency.
+
+## Content: loading
+Rules added after the first 45, kept at the end so numbers never change; each belongs with the topic in its heading.
+
+### 46. Collections load by printing in
+While a collection, list, table or chart loads its items, each keeps its place and prints itself in, layer by layer, with ForgeUI's printing placeholder: `.printingPlaceholder(isLoading:)` on an item laid out with sample content, or `PrintingPlaceholder` for an image or tile with no shape yet. The content fades in where the print was. A spinner in place is for one thing loading on its own (a button's action, a single value, a field in a sheet); a load with a known amount uses `ProgressView(value:)`. With Reduce Motion it's the system's still placeholder (rule 39).
+**Check:** Snapshots of the loading state; review with Reduce Motion on.

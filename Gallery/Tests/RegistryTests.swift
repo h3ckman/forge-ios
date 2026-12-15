@@ -12,7 +12,7 @@ import Testing
         #expect(!rules.topics.isEmpty)
         #expect(rules.rules.map(\.number) == Array(1...rules.rules.count))
         #expect(rules.topics.map(\.name) == ["Structure", "Presentation", "Content", "Colour and glass", "Type and symbols",
-                                             "Motion", "Accessibility"])
+                                             "Motion", "Accessibility", "Content: loading"])
         for rule in rules.rules {
             #expect(!rule.text.isEmpty, "rule \(rule.number) has no text")
             #expect(!rule.check.isEmpty, "rule \(rule.number) names no check")
