@@ -66,6 +66,12 @@ public enum IdentityColor: String, CaseIterable, Identifiable, Hashable, Sendabl
 
     /// Whether a white symbol on this color needs a darker fill to stay at 3:1 (rule 41).
     var needsDeeperFill: Bool { self == .yellow || self == .mint }
+
+    /// The fill behind a white symbol: the color itself, deepened where white on it would fall
+    /// under 3:1 (rule 41).
+    public var symbolFill: Color {
+        needsDeeperFill ? color.mix(with: .black, by: 0.22) : color
+    }
 }
 
 /// A thing's own look: a color, a symbol, and a hero image, as people pick them in the
@@ -90,6 +96,11 @@ public struct PersonalTouch: Hashable, Sendable, Codable {
         self.color = color
         self.symbol = symbol
         self.hero = hero
+    }
+
+    /// A look with art for its hero, or the color alone when `art` is nil.
+    public init(color: IdentityColor, symbol: String, art: ArtRecipe?) {
+        self.init(color: color, symbol: symbol, hero: art.map { .art($0.recolored(color)) } ?? .color)
     }
 
     /// The hero's art, if it has some.
@@ -120,6 +131,63 @@ public struct PersonalTouch: Hashable, Sendable, Codable {
         let motif = motifs[Int((hash >> 16) % UInt64(motifs.count))]
         return PersonalTouch(color: color, symbol: symbol,
                              hero: .art(ArtRecipe(motif: motif, seed: hash >> 24, color: color)))
+    }
+
+    /// The same touch with another symbol.
+    public func withSymbol(_ symbol: String) -> PersonalTouch {
+        var touch = self
+        touch.symbol = symbol
+        return touch
+    }
+
+    /// The same touch with another hero; art takes the touch's color.
+    public func withHero(_ hero: Hero) -> PersonalTouch {
+        var touch = self
+        if case .art(let recipe) = hero { touch.hero = .art(recipe.recolored(color)) } else { touch.hero = hero }
+        return touch
+    }
+
+    /// Words for a symbol in the grid, for VoiceOver and Large Content Viewer.
+    public static func symbolName(_ symbol: String) -> LocalizedStringResource {
+        switch symbol {
+        case "printer.fill": "Printer"
+        case "cube.fill": "Cube"
+        case "hammer.fill": "Hammer"
+        case "wrench.and.screwdriver.fill": "Tools"
+        case "gearshape.fill": "Gear"
+        case "cpu.fill": "Chip"
+        case "fan.fill": "Fan"
+        case "bolt.fill": "Bolt"
+        case "flame.fill": "Flame"
+        case "drop.fill": "Drop"
+        case "snowflake": "Snowflake"
+        case "sparkles": "Sparkles"
+        case "star.fill": "Star"
+        case "heart.fill": "Heart"
+        case "crown.fill": "Crown"
+        case "shield.fill": "Shield"
+        case "flag.fill": "Flag"
+        case "trophy.fill": "Trophy"
+        case "die.face.5.fill": "Die"
+        case "puzzlepiece.fill": "Puzzle Piece"
+        case "gamecontroller.fill": "Game Controller"
+        case "theatermasks.fill": "Masks"
+        case "paintpalette.fill": "Palette"
+        case "pencil.and.ruler.fill": "Pencil and Ruler"
+        case "leaf.fill": "Leaf"
+        case "tree.fill": "Tree"
+        case "mountain.2.fill": "Mountains"
+        case "pawprint.fill": "Paw Print"
+        case "tortoise.fill": "Tortoise"
+        case "hare.fill": "Hare"
+        case "bird.fill": "Bird"
+        case "fish.fill": "Fish"
+        case "ladybug.fill": "Ladybug"
+        case "moon.fill": "Moon"
+        case "sun.max.fill": "Sun"
+        case "house.fill": "House"
+        default: "Symbol"
+        }
     }
 
     /// The symbols a name can pick: the printing-flavored part of the grid.

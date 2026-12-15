@@ -100,6 +100,16 @@ public struct ArtRecipe: Hashable, Sendable, Codable {
 
     public var category: ArtCategory { motif.category }
 
+    /// The same drawing in another color.
+    public func recolored(_ color: IdentityColor) -> ArtRecipe {
+        ArtRecipe(motif: motif, seed: seed, color: color)
+    }
+
+    /// The same motif and color from another seed: the next picture in the series.
+    public func reseeded(_ seed: UInt64) -> ArtRecipe {
+        ArtRecipe(motif: motif, seed: seed, color: color)
+    }
+
     /// A recipe from a category, its motif picked by the seed.
     public static func from(_ category: ArtCategory, seed: UInt64, color: IdentityColor) -> ArtRecipe {
         let motifs = category.motifs

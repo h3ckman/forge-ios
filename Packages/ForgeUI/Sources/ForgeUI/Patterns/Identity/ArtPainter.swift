@@ -764,8 +764,9 @@ struct ArtPainter {
         let root3 = 3.0.squareRoot()
         let cols = Int(w / (1.5 * radius)) + 2, rows = Int(h / (root3 * radius)) + 2
         var towns: [CGPoint] = []
-        let water = p.deep2.mix(p.companion, 0.4), plains = p.light.mix(p.base, 0.35), forest = p.base.mix(.black, 0.2)
-        let hills = p.base.mix(p.light, 0.2), peaks = p.ink
+        // A map by lamplight: deep water, land rising from dark lowlands to pale peaks.
+        let water = p.deep2.mix(p.companion, 0.22), plains = p.base.mix(.black, 0.42), forest = p.base.mix(.black, 0.58)
+        let hills = p.base.mix(.black, 0.2), peaks = p.light.mix(p.base, 0.15)
         var marks = Path(), waves = Path()
         for col in -1...cols {
             for row in -1...rows {
@@ -782,7 +783,7 @@ struct ArtPainter {
                 default: fill = peaks.mix(plains, 0.25)
                 }
                 ctx.fill(tile, with: .color(fill.color()))
-                ctx.stroke(tile, with: .color(p.deep.color(0.5)), lineWidth: 0.5 * u)
+                ctx.stroke(tile, with: .color(p.deep.color(0.8)), lineWidth: 0.6 * u)
                 let s = radius * 0.22
                 switch n {
                 case ..<0.43:
@@ -816,8 +817,11 @@ struct ArtPainter {
                 }
             }
         }
-        ctx.stroke(waves, with: .color(p.companionLight.color(0.55)), style: StrokeStyle(lineWidth: 0.6 * u, lineCap: .round))
-        ctx.stroke(marks, with: .color(p.deep.color(0.85)), style: StrokeStyle(lineWidth: 0.8 * u, lineCap: .round, lineJoin: .round))
+        ctx.stroke(waves, with: .color(p.companionLight.color(0.4)), style: StrokeStyle(lineWidth: 0.6 * u, lineCap: .round))
+        ctx.stroke(marks, with: .color(p.ink.color(0.62)), style: StrokeStyle(lineWidth: 0.8 * u, lineCap: .round, lineJoin: .round))
+        let lamp = CGPoint(x: glowPoint.x * w, y: glowPoint.y * h)
+        ctx.fill(Path(bounds), with: .radialGradient(Gradient(colors: [p.glow.color(0.22), p.glow.color(0)]),
+                                                     center: lamp, startRadius: 0, endRadius: max(w, h) * 0.7))
 
         // A road between the towns, then the towns.
         let ordered = towns.sorted { $0.x < $1.x }
