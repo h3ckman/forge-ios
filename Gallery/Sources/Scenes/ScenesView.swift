@@ -35,7 +35,7 @@ struct ScenesView: View {
                                 .background(Backdrop.groupedSurface, in: .capsule)
                         }
                     }
-                    .padding(.horizontal, Tokens.Spacing.l)
+                    .padding(.horizontal)
                 }
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)

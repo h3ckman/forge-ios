@@ -55,7 +55,8 @@ private struct SplitViewStage: View {
         case "three-columns": ThreeColumns(context: context)
         case "sidebar-adaptable": AdaptableTabs(context: context)
         // A compact size class collapses the columns, live in Full Screen on iPad too.
-        case "collapsed": TwoColumns(context: context).environment(\.horizontalSizeClass, .compact)
+        // Nothing selected, so the collapsed stack starts on its first page, the sidebar.
+        case "collapsed": TwoColumns(context: context, selection: nil).environment(\.horizontalSizeClass, .compact)
         default: TwoColumns(context: context)
         }
     }
@@ -75,8 +76,13 @@ private struct NoPrinters: View {
 
 private struct TwoColumns: View {
     let context: EntryContext
-    @State private var selection: Samples.Printer.ID? = Samples.printers.first?.id
+    @State private var selection: Samples.Printer.ID?
     @State private var column = NavigationSplitViewColumn.sidebar
+
+    init(context: EntryContext, selection: Samples.Printer.ID? = Samples.printers.first?.id) {
+        self.context = context
+        _selection = State(initialValue: selection)
+    }
 
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $column) {
