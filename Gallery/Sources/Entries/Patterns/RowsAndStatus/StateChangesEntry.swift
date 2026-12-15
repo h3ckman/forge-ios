@@ -5,7 +5,7 @@ import SwiftUI
 extension RowsAndStatusPatternEntries {
     static let stateChanges = GalleryEntry(
         id: "kit.state-changes", name: "State Changes",
-        summary: "The symbol language's effects with matching haptics: heating rises, printing breathes, paused replaces, done draws on, an error wiggles once.",
+        summary: "The symbol language's effects with matching haptics: heating's flame glows, printing breathes, paused replaces, done draws on, an error wiggles once.",
         group: .statusAndData, layer: .pattern, status: .needsReview,
         variants: [Variant("journey", "A Print's Journey",
                            note: "Plays a print from ready to finished, then an error and a lost connection, with each arrival's haptic."),
@@ -21,9 +21,9 @@ extension RowsAndStatusPatternEntries {
                     ".transition(.symbolEffect(.drawOn))", ".phaseAnimator", ".sensoryFeedback(trigger:)",
                     "PrinterStateBadge.State.arrivalFeedback", ".printerStateFeedback(_:)"],
         usedIn: ["Printer tab", "Printers list", "The print accessory", "Live Activity", "Widgets"],
-        whenToUse: "Wherever a printer's state shows. Each meaning has one symbol and one behavior, everywhere: idle is still, heating's flame fills from the base up, printing's printer breathes, paused replaces it with pause, a finished print draws its check on, and an error wiggles once when it arrives.",
+        whenToUse: "Wherever a printer's state shows. Each meaning has one symbol and one behavior, everywhere: idle is still, heating's flame glows, pulsing, printing's printer breathes, paused replaces it with pause, a finished print draws its check on, and an error wiggles once when it arrives.",
         whenNotToUse: "Results that aren't a printer's state (a slice finished, a sync failed): a label in the status colors. Never a continuous effect on more than one thing the person isn't watching; never a haptic from every row of a list.",
-        motion: "Symbol effects at our motion speed: replace with a magic morph, Draw On for the check, a single wiggle for an error, breathe and the rising fill on repeat while the state lasts. Haptics: success for finished, error for an error, a firm tap for paused, a soft tap for heating and printing, nothing for ready or a lost connection. With Reduce Motion the symbol cross-fades and nothing repeats; the haptics still play.",
+        motion: "Symbol effects at our motion speed: replace with a magic morph, Draw On for the check, a single wiggle for an error, breathe and pulse on repeat while the state lasts. Haptics: success for finished, error for an error, a firm tap for paused, a soft tap for heating and printing, nothing for ready or a lost connection. With Reduce Motion the symbol cross-fades and nothing repeats; the haptics still play.",
         snippet: """
         PrinterStateSymbol(printer.state, haptics: true)
             .font(.largeTitle)
@@ -45,7 +45,7 @@ private extension PrinterStateBadge.State {
         switch self {
         case .offline: "Still. No haptic: nothing happened to the print."
         case .idle: "Still. No haptic."
-        case .heating: "The flame fills from the base up, again and again. Soft tap."
+        case .heating: "The flame glows, pulsing while it heats. Soft tap."
         case .printing: "The printer breathes. Soft tap."
         case .paused: "The printer is replaced by pause. Firm tap."
         case .done: "The check draws on. Success haptic."

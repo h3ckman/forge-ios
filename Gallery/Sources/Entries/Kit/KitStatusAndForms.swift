@@ -21,7 +21,7 @@ extension KitEntries {
         usedIn: ["Printer tab", "Printers list", "Live Activity", "Widgets"],
         whenToUse: "Wherever a printer's state shows: its row, its page, the accessory, widgets.",
         whenNotToUse: "General status or results (a slice finished, a sync failed): use a label in the status colors. Never as a button.",
-        motion: "The symbol language (see State Changes): heating's flame fills from the base up, printing breathes, paused replaces the printer, done draws its check on, an error wiggles once; ready and not connected are still. A detail that's a number rolls in place. The badge plays no haptic. With Reduce Motion the symbol cross-fades and nothing repeats.",
+        motion: "The symbol language (see State Changes): heating's flame glows, pulsing, printing breathes, paused replaces the printer, done draws its check on, an error wiggles once; ready and not connected are still. A detail that's a number rolls in place. The badge plays no haptic. With Reduce Motion the symbol cross-fades and nothing repeats.",
         snippet: "PrinterStateBadge(.printing, detail: Text(\"42%\"))"
     ) { context in
         PrinterStateBadgeStage(context: context)

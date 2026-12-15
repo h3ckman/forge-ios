@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A printer state's symbol, moving the way the symbol language says
 /// (`SymbolMeaning.printerState(_:)`, drawn by `MeaningSymbol`): idle and not connected still,
-/// heating's flame rising, printing's printer breathing, paused replaced by pause, done drawing
+/// heating's flame pulsing, printing's printer breathing, paused replaced by pause, done drawing
 /// its check on, an error wiggling once. Each state has its own symbol and its printer color
 /// (rules 32 and 42). Arriving in a state can play its haptic; with motion reduced the symbol
 /// fades and nothing moves on its own (rule 39), and the haptics still play.
