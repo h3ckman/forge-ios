@@ -85,10 +85,13 @@ private struct Token: Identifiable, Hashable {
 private struct SearchStage: View {
     let context: EntryContext
     @State private var tab = NavigationEntries.ShellTab.search
+    @Environment(\.isGallerySnapshot) private var isSnapshot
 
     var body: some View {
         if context.variant == "tab" {
-            TabView(selection: $tab) {
+            // Selecting the search tab activates its field with UIKit's own animation, which a
+            // snapshot would catch part-way; snapshots show the tab bar from Discover instead.
+            TabView(selection: isSnapshot ? .constant(.discover) : $tab) {
                 ForEach([NavigationEntries.ShellTab.discover, .create, .library, .printer]) { tab in
                     Tab(context.text(tab.title), systemImage: tab.systemImage, value: tab) {
                         NavigationEntries.ShellPage(tab: tab, context: context, options: NavigationEntries.ShellOptions())
