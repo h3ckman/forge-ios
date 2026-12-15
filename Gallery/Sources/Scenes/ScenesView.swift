@@ -90,8 +90,9 @@ private struct SceneCard: View {
     }
 }
 
-/// A scene running full screen: its own navigation, with a small floating glass Close button
-/// and Tune, so the environment can change while it runs.
+/// A scene running full screen: its own navigation above a slim strip with Close and Tune, so
+/// the environment can change while it runs. The strip sits under the scene rather than over
+/// it, so it never covers a scene's tab bar, bottom bar or full-width buttons.
 struct SceneRunner: View {
     let scene: GalleryEntry
     let close: () -> Void
@@ -101,31 +102,46 @@ struct SceneRunner: View {
     @State private var showsTune = false
 
     var body: some View {
-        scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
-                                 conditions: conditions))
-            .environment(\.presentsOnAppear, false)
-            .overlay(alignment: .bottomLeading) {
-                GlassEffectContainer {
-                    HStack(spacing: Tokens.Spacing.s) {
-                        Button("Close Scene", systemImage: "xmark", action: close)
-                            .accessibilityIdentifier("scene.close")
-                        Button(String(localized: EnvironmentSheet.title), systemImage: settings.isDevice ? "wrench.adjustable"
-                                                                                                  : EnvironmentSheet.systemImage) {
-                            showsTune = true
-                        }
-                        .accessibilityIdentifier("scene.tune")
+        VStack(spacing: 0) {
+            scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
+                                     conditions: conditions))
+                .withoutGalleryAccessory()
+                .environment(\.presentsOnAppear, false)
+            strip
+        }
+        .sheet(isPresented: $showsTune) {
+            EnvironmentSheet()
+        }
+        .accessibilityAction(.escape, close)
+    }
+
+    private var strip: some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            GlassEffectContainer {
+                HStack(spacing: Tokens.Spacing.s) {
+                    Button("Close Scene", systemImage: "xmark", action: close)
+                        .accessibilityIdentifier("scene.close")
+                    Button(String(localized: EnvironmentSheet.title), systemImage: settings.isDevice ? "wrench.adjustable"
+                                                                                              : EnvironmentSheet.systemImage) {
+                        showsTune = true
                     }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .controlSize(.large)
+                    .accessibilityIdentifier("scene.tune")
                 }
-                .padding(.leading, Tokens.Spacing.l)
-                .padding(.bottom, Tokens.Spacing.xxxl * 2)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
             }
-            .sheet(isPresented: $showsTune) {
-                EnvironmentSheet()
-            }
-            .accessibilityAction(.escape, close)
+            Text(scene.name)
+                .textRole(.caption)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Tokens.Spacing.l)
+        .padding(.vertical, Tokens.Spacing.xs)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
     }
 }

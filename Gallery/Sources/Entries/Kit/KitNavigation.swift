@@ -398,6 +398,7 @@ private struct AnchorSectionView: View {
 private struct AccessoryStatusStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.isGallerySnapshot) private var isSnapshot
     @State private var tab = 0
     @State private var position = ScrollPosition(edge: .top)
     @State private var progress = 0.42
@@ -418,10 +419,16 @@ private struct AccessoryStatusStage: View {
         .sheet(isPresented: $showsLive) { LivePrintSheet(context: context, progress: progress) }
         .task(id: context.variant) {
             guard !isThumbnail else { return }
+            // A snapshot scrolls at once and holds still, so every picture shows the bar minimized.
             if context.variant == "inline" {
+                if isSnapshot {
+                    position.scrollTo(y: 600)
+                    return
+                }
                 try? await Task.sleep(for: .milliseconds(600))
                 withAnimation { position.scrollTo(y: 600) }
             }
+            guard !isSnapshot else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
                 progress = progress >= 0.99 ? 0.05 : progress + 0.01

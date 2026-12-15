@@ -74,7 +74,7 @@ extension CaptureEntries {
         controls: [.captureFeed, .choice("switch", "Mode switch", ["Segmented", "Strip"]),
                    .choice("menus", "Hidden menus", ["More", "Disclosure"]), .captureDrift],
         rules: [48, 33, 7, 30, 32, 42, 43, 3, 39],
-        builtFrom: ["CaptureFeed", "CaptureBadge", "CaptureMoreMenu", "CaptureDisclosure", "CoachingCapsule", "GuideFrame",
+        builtFrom: ["CaptureFeed", "CaptureTopBar", "CaptureBadge", "CaptureMoreMenu", "CaptureDisclosure", "CoachingCapsule", "GuideFrame",
                     "CoverageRing", "MeasurementCallout", "ZoomDial", "FloatingModeSwitch", "CaptureModeStrip", "CaptureToolTray",
                     "CaptureShutter", "LastCaptureButton", "GlassEffectContainer"],
         usedIn: ["Create"],
@@ -177,7 +177,7 @@ private struct StatesStage: View {
                 }
                 Spacer()
                 Toggle(isOn: $torch) {
-                    Label(context.text("Torch"), systemImage: "flashlight.off")
+                    Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill")
                 }
                 .toggleStyle(.hud)
                 .symbolEffect(.pulse, options: .repeating, isActive: !motion.reduced && !torch)
@@ -485,18 +485,18 @@ private struct CaptureScreenStage: View {
 
     private var topBar: some View {
         ZStack(alignment: .top) {
-            HStack(alignment: .top) {
+            CaptureTopBar {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                     CaptureBadge(Text(context.captureTolerance(2)), systemImage: "dot.radiowaves.forward")
                     if zoom < 0.95 {
                         CaptureBadge(Text(context.text("Macro")), systemImage: "camera.macro", tone: .on)
                     }
                 }
-                Spacer()
+            } controls: {
                 if context.choice("menus") == "More" {
                     GlassEffectContainer(spacing: Tokens.Spacing.s) {
                         HStack(spacing: Tokens.Spacing.s) {
-                            Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: "flashlight.off") }
+                            Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
                                 .toggleStyle(.hud)
                             CaptureMoreMenu(Text(context.text("More"))) {
                                 Toggle(context.text("Grid"), systemImage: "squareshape.split.3x3", isOn: $grid)
@@ -508,7 +508,7 @@ private struct CaptureScreenStage: View {
             }
             if context.choice("menus") == "Disclosure" {
                 CaptureDisclosure(Text(context.text("Controls")), isExpanded: $open) {
-                    Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: "flashlight.off") }
+                    Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
                     Toggle(isOn: $grid) { Label(context.text("Grid"), systemImage: "squareshape.split.3x3") }
                     Toggle(isOn: $mesh) { Label(context.text("Mesh"), systemImage: "cube.transparent") }
                 }

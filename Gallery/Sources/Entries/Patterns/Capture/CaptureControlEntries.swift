@@ -93,7 +93,7 @@ extension CaptureEntries {
         snippet: """
         GlassEffectContainer {
             HStack {
-                Toggle(isOn: $torch) { Label("Torch", systemImage: "flashlight.off") }
+                Toggle(isOn: $torch) { Label("Torch", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
                 Toggle(isOn: $grid) { Label("Grid", systemImage: "squareshape.split.3x3") }
             }
             .toggleStyle(.hud)
@@ -123,7 +123,7 @@ extension CaptureEntries {
             Section("Overlays") { Toggle("Grid", isOn: $grid) }
         }
         CaptureDisclosure(Text("Controls"), isExpanded: $open) {
-            Toggle(isOn: $torch) { Label("Torch", systemImage: "flashlight.off") }
+            Toggle(isOn: $torch) { Label("Torch", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
         }
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
@@ -363,7 +363,7 @@ private struct HUDToggles: View {
 
     var body: some View {
         Group {
-            Toggle(isOn: $state.torch) { Label(context.text("Torch"), systemImage: "flashlight.off") }
+            Toggle(isOn: $state.torch) { Label(context.text("Torch"), systemImage: state.torch ? "flashlight.on.fill" : "flashlight.off.fill") }
             Toggle(isOn: $state.grid) { Label(context.text("Grid"), systemImage: "squareshape.split.3x3") }
             Toggle(isOn: $state.level) { Label(context.text("Level"), systemImage: "level") }
             Toggle(isOn: $state.mesh) { Label(context.text("Mesh"), systemImage: "cube.transparent") }
@@ -424,7 +424,7 @@ private struct HiddenMenusStage: View {
                 } else {
                     GlassEffectContainer(spacing: Tokens.Spacing.s) {
                         HStack(spacing: Tokens.Spacing.s) {
-                            Toggle(isOn: $state.torch) { Label(context.text("Torch"), systemImage: "flashlight.off") }
+                            Toggle(isOn: $state.torch) { Label(context.text("Torch"), systemImage: state.torch ? "flashlight.on.fill" : "flashlight.off.fill") }
                                 .toggleStyle(.hud)
                             Spacer()
                             lens

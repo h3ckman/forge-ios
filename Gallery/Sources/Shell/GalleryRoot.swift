@@ -187,6 +187,14 @@ extension View {
             GroupPage(group: route.group)
         }
     }
+
+    /// Keeps the Tune bar to the Gallery's own tab bar. A tab bar's bottom accessory reaches
+    /// every `TabView` below it, presentations included, so an entry with a tab bar of its own
+    /// would show the Tune bar over its bottom strip. Apply it where an entry runs live; an
+    /// entry's own accessory still shows, since its `TabView` sets it nearer.
+    func withoutGalleryAccessory() -> some View {
+        statusAccessory(isEnabled: false) { EmptyView() }
+    }
 }
 
 /// The first tip: it points at the Tune bar once What's New has closed.

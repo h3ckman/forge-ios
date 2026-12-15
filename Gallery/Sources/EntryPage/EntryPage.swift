@@ -247,6 +247,7 @@ private struct FullScreenStage: View {
 
     var body: some View {
         entry.view(context)
+            .withoutGalleryAccessory()
             .environment(\.presentsOnAppear, true)
             .presentationDetents([.large])
             .presentationSizing(.page)

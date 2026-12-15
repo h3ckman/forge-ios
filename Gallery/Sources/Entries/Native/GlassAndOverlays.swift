@@ -192,7 +192,7 @@ private struct GlassButtonsStage: View {
                 Button(context.text("Circle"), systemImage: "checkmark") {}
                     .labelStyle(.iconOnly)
                     .buttonBorderShape(.circle)
-                Button(context.text("Rounded"), systemImage: "square.on.square.fill") {}
+                Button(context.text("Rounded"), systemImage: "app.fill") {}
                     .buttonBorderShape(.roundedRectangle)
             }
             .buttonStyle(.glassProminent)

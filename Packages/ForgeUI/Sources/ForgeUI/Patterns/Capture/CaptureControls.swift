@@ -276,6 +276,37 @@ public struct CaptureModeStrip<Value: Hashable & Sendable>: View {
     }
 }
 
+// MARK: - Top bar
+
+/// The top of a capture screen: the badges at the leading edge and the HUD's switches at the
+/// trailing edge. At the accessibility text sizes the switches take the first row and the badges
+/// the full width under them, so neither squeezes the other into a column of single words.
+public struct CaptureTopBar<Badges: View, Controls: View>: View {
+    private let badges: Badges
+    private let controls: Controls
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    public init(@ViewBuilder badges: () -> Badges, @ViewBuilder controls: () -> Controls) {
+        self.badges = badges()
+        self.controls = controls()
+    }
+
+    public var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                controls.frame(maxWidth: .infinity, alignment: .trailing)
+                badges
+            }
+        } else {
+            HStack(alignment: .top) {
+                badges
+                Spacer(minLength: Tokens.Spacing.s)
+                controls
+            }
+        }
+    }
+}
+
 // MARK: - Hidden controls
 
 /// More in the HUD: an ellipsis on glass that opens a menu growing from it (rule 19), with

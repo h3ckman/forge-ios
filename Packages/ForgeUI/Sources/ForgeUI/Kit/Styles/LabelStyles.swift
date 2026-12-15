@@ -70,8 +70,16 @@ private struct CapsuleLabel: View {
     @Environment(\.controlSize) private var environmentSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var resolved: ControlSize { size ?? environmentSize }
+    /// One line, except at the accessibility text sizes, where a title wraps rather than
+    /// truncates (nothing clipped at AX3).
+    private var lines: Int? { typeSize.isAccessibilitySize ? nil : 1 }
+    /// A capsule, or a rounded card where a title may wrap, so a second line's corners stay clear.
+    private var shape: AnyShape {
+        typeSize.isAccessibilitySize ? AnyShape(.rect(cornerRadius: Tokens.Radius.l, style: .continuous)) : AnyShape(.capsule)
+    }
     private var isLarge: Bool { resolved == .large || resolved == .extraLarge }
 
     var body: some View {
@@ -84,7 +92,7 @@ private struct CapsuleLabel: View {
         .padding(.horizontal, isLarge ? Tokens.Spacing.l : Tokens.Spacing.s)
         .padding(.vertical, verticalPadding)
         .frame(minHeight: isLarge ? Tokens.Size.hitTarget : nil)
-        .modifier(CapsuleFill(fill: fill, contrast: contrast, reduceTransparency: reduceTransparency))
+        .modifier(CapsuleFill(fill: fill, shape: shape, contrast: contrast, reduceTransparency: reduceTransparency))
         .accessibilityElement(children: .combine)
         .modifier(SpokenTitle(title: configuration.title, isDrawn: showsTitle))
     }
@@ -93,13 +101,13 @@ private struct CapsuleLabel: View {
         let styled = configuration.title.modifier(Tinted(style: tintsTitle ? tint : nil))
         switch resolved {
         case .mini:
-            styled.textRole(.caption).font(.caption.weight(.medium)).monospacedDigit().lineLimit(1)
+            styled.textRole(.caption).font(.caption.weight(.medium)).monospacedDigit().lineLimit(lines)
         case .small:
-            styled.textRole(.caption).font(.caption.weight(.semibold)).monospacedDigit().lineLimit(1)
+            styled.textRole(.caption).font(.caption.weight(.semibold)).monospacedDigit().lineLimit(lines)
         case .large, .extraLarge:
             styled.multilineTextAlignment(.leading)
         default:
-            styled.textRole(.body).font(.forge(Tokens.Typography.callout).weight(.semibold)).monospacedDigit().lineLimit(1)
+            styled.textRole(.body).font(.forge(Tokens.Typography.callout).weight(.semibold)).monospacedDigit().lineLimit(lines)
         }
     }
 
@@ -133,29 +141,30 @@ private struct Tinted: ViewModifier {
 
 private struct CapsuleFill: ViewModifier {
     let fill: CapsuleLabelStyle.Fill
+    let shape: AnyShape
     let contrast: ColorSchemeContrast
     let reduceTransparency: Bool
 
     func body(content: Content) -> some View {
         switch fill {
         case .quiet:
-            content.background(.fill.tertiary, in: .capsule)
+            content.background(.fill.tertiary, in: shape)
         case .tinted(let color):
-            content.background(color.opacity(StyleMetrics.tintWash), in: .capsule)
+            content.background(color.opacity(StyleMetrics.tintWash), in: shape)
         case .accent:
-            content.background(.tint.opacity(StyleMetrics.tintWash), in: .capsule)
+            content.background(.tint.opacity(StyleMetrics.tintWash), in: shape)
         case .glass:
-            content.glassEffect(.regular, in: .capsule)
+            content.glassEffect(.regular, in: shape)
         case .darkGlass:
-            content.glassEffect(.regular, in: .capsule).environment(\.colorScheme, .dark)
+            content.glassEffect(.regular, in: shape).environment(\.colorScheme, .dark)
         case .scrim(let color):
             let solid = reduceTransparency || contrast == .increased
             content
                 .background(color ?? .black.opacity(solid ? StyleMetrics.scrimOpacityHigh : StyleMetrics.scrimOpacity),
-                            in: .capsule)
+                            in: shape)
                 .overlay {
                     if contrast == .increased {
-                        Capsule().strokeBorder(.white.opacity(StyleMetrics.scrimOpacity), lineWidth: StyleMetrics.contrastOutline)
+                        shape.stroke(.white.opacity(StyleMetrics.scrimOpacity), lineWidth: StyleMetrics.contrastOutline * 2).clipShape(shape)
                     }
                 }
                 .environment(\.colorScheme, .dark)
