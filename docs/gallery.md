@@ -13,7 +13,7 @@ It's where a session looks before it builds a screen, where Alex reviews the loo
 ## Kit first
 A screen is built only from kit pieces (rule 2). When it needs something the kit lacks:
 1. **Look** for it in the Gallery.
-2. **Add it to the kit first:** in `Packages/ForgeUI/Sources/ForgeUI/Kit/`, taking plain values (never app models), then a Gallery entry with sample data, its variants, every state, the rules it follows and its snapshots.
+2. **Add it to the kit first:** in `Packages/ForgeUI/Sources/ForgeUI/Kit/`, taking plain values (never app models), then a Gallery entry with sample data, its variants, every state, the rules it follows and its snapshots. When it's a native control with another look, it's a style on iOS's own control, named and placed as rule 49 and [`components.md`](components.md#styles-extending-ios-s-own-controls-rule-49) say (the shared ones are in `Kit/Styles/`, each with an entry).
 3. **Build** the screen from kit pieces, with no one-off styling.
 4. **Review:** the PR shows the Gallery's snapshot differences and the screen's images.
 

@@ -132,7 +132,7 @@ struct CaptureHint: Identifiable, Equatable {
 }
 
 extension EntryContext {
-    func coaching(_ hint: CaptureHint) -> CoachingCapsule {
+    @MainActor func coaching(_ hint: CaptureHint) -> CoachingCapsule {
         CoachingCapsule(Text(text(hint.text, long: hint.long)),
                         detail: hint.distance.map { Text(text("About \(captureLength($0)) away")) },
                         systemImage: hint.systemImage, tone: hint.tone)

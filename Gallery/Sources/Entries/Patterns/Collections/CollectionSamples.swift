@@ -310,7 +310,7 @@ struct CollectionModelMenu: View {
 }
 
 /// A model's marks: how it fits (when `fit`), its license and its material.
-func collectionMarks(_ model: Samples.Model, context: EntryContext, fit: Bool) -> [CardMark] {
+@MainActor func collectionMarks(_ model: Samples.Model, context: EntryContext, fit: Bool) -> [CardMark] {
     var marks: [CardMark] = []
     if fit {
         marks.append(ModelCard<EmptyView>.mark(Samples.fit(model), printer: Text(context.text(Samples.fitPrinter))))

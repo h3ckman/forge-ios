@@ -124,7 +124,7 @@ enum CanvasContent: String, CaseIterable {
 
     static var names: [String] { allCases.map(\.rawValue) }
 
-    @ViewBuilder var view: some View {
+    @MainActor @ViewBuilder var view: some View {
         switch self {
         case .plate: BuildPlate()
         case .camera: SampleFeed(showsTimestamp: false)
