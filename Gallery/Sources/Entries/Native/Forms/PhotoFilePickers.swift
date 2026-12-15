@@ -96,6 +96,7 @@ private struct FilesVariant: View {
     @State private var importing = false
     @State private var failed = false
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGallerySnapshot) private var isSnapshot
 
     init(context: EntryContext) {
         self.context = context
@@ -157,7 +158,9 @@ private struct FilesVariant: View {
                 failed = true
             }
         }
-        .onAppear { if presentsOnAppear && context.state != .disabled { importing = true } }
+        // Snapshots draw the page: iOS's Files process fills the importer in on its own schedule,
+        // so no two pictures of it match.
+        .onAppear { if presentsOnAppear && !isSnapshot && context.state != .disabled { importing = true } }
     }
 }
 
