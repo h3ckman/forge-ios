@@ -94,6 +94,10 @@ struct ContactSheetSection: View {
 
     /// One sheet per complexion: every kit pattern and component, in the Thingforge theme with
     /// that complexion, in the current appearance and text size.
+    /// Five rows of four: a page stays well under the renderer's largest picture, even with a
+    /// tall tile in it.
+    private static let tilesPerPage = 20
+
     private func exportComplexions() async {
         let entries = Registry.all.filter { $0.layer == .pattern || $0.layer == .component }
         progress = (0, entries.count * Complexion.all.count)
@@ -115,15 +119,21 @@ struct ContactSheetSection: View {
                 progress?.done += 1
             }
             let title = "\(String(localized: complexion.name)): \(String(localized: complexion.summary))"
-            let sheet = ContactSheet(title: title, date: stamp, summary: String(localized: settings.appearance.name), tiles: tiles)
-                .environment(\.colorScheme, colorScheme)
-            let renderer = ImageRenderer(content: sheet)
-            renderer.scale = 2
-            let url = folder.appending(path: "\(stamp) complexion-\(complexion.id).png")
-            if let data = renderer.uiImage?.pngData(), (try? data.write(to: url)) != nil {
-                written.append(url)
-            } else {
-                failed = true
+            // Every kit entry is too big for one picture: past about 16 million pixels the
+            // renderer draws nothing, so each complexion comes in pages.
+            let pages = stride(from: 0, to: tiles.count, by: Self.tilesPerPage).map { Array(tiles[$0..<min($0 + Self.tilesPerPage, tiles.count)]) }
+            for (index, page) in pages.enumerated() {
+                let pageTitle = pages.count > 1 ? "\(title) (\(index + 1) of \(pages.count))" : title
+                let sheet = ContactSheet(title: pageTitle, date: stamp, summary: String(localized: settings.appearance.name), tiles: page)
+                    .environment(\.colorScheme, colorScheme)
+                let renderer = ImageRenderer(content: sheet)
+                renderer.scale = 2
+                let url = folder.appending(path: "\(stamp) complexion-\(complexion.id)-\(index + 1).png")
+                if let data = renderer.uiImage?.pngData(), (try? data.write(to: url)) != nil {
+                    written.append(url)
+                } else {
+                    failed = true
+                }
             }
         }
         files = written
