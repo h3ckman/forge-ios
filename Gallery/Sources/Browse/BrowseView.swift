@@ -52,6 +52,8 @@ struct BrowseView: View {
                     .padding(.vertical)
                 }
             }
+            .measuresBrowse()
+            .drawsPicturesWhenStill()
             .background(Backdrop.groupedBackground)
             .navigationTitle("Gallery")
             .navigationSubtitle(subtitle)
@@ -181,6 +183,7 @@ struct GroupPage: View {
                     .padding()
             }
         }
+        .drawsPicturesWhenStill()
         .background(Backdrop.groupedBackground)
         .navigationTitle(Text(group.name))
         .navigationSubtitle(Text("\(entries.count) entries"))

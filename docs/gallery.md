@@ -148,6 +148,40 @@ xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=
 ```
 The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites.
 
+## Performance
+Every card on Browse, Search and See All is a picture of its entry drawn in an offscreen window (`Gallery/Sources/EntryPage/ScreenPicture.swift`, `ScreenRenderer`), since live entries carry navigation stacks of their own. Drawing one costs the main thread, so the renderer works to keep that cost off the screen the person is looking at:
+- **Nothing before the first frame.** A visible window, even one behind the app, is laid out in the same commit as the app's own window; the first card's window used to hold Browse's first frame back by about 220 ms. The renderer now waits for the app's first frame (two display-link ticks) before opening any.
+- **Visible first, and only while needed.** Three windows at once, so their 200 ms waits for layout overlap; the newest request goes first, since the cards the lazy grid made last are the ones on screen; a card that leaves the screen before its turn is dropped, and one cut short mid-draw isn't kept.
+- **Kept.** In memory under a 96 MB budget (`NSCache`, which also lets go under memory pressure), and on disk as HEIC in `Caches/GalleryPictures/<build>/`, keyed by entry, variant, state, control values, sample language, appearance, contrast, bold text, text size, Reduce Motion, direction, the theme's tint, size and scale. `<build>` is the linker's UUID for the Gallery's binary, so a new build never shows an old picture; other builds' folders are removed on launch. Reads run one at a time off the main thread and skip cards that have gone.
+- **Swapped in when still.** While Browse or See All scrolls, new pictures (drawn or from disk) wait until it has been still for 150 ms; pictures already in memory show at once. Drawing during a scroll made it stutter, and a card swapping its placeholder for a picture while the lazy grid moved held the main thread for 2.6 s.
+- **Sized for cards.** Cards draw at 1.5×, the stage at 2×; a picture is framed by the size asked for, not its pixels.
+- **Printing while waiting.** Each card's frame prints itself in (`PrintingPlaceholder`, about 28 pt a layer) until its picture arrives.
+
+### Measuring
+`Gallery/Sources/Shell/GalleryPerformance.swift` marks `OSSignposter` intervals (Instruments' Points of Interest: `Launch`, from the process starting to Browse's first frame; `Render`, each picture drawn; `Scroll`) and logs each number. Launch with `-GalleryMeasureScroll` and Browse scrolls itself to its end at a steady flick (a fifth of a screen every 50 ms, 73 steps), then logs how long it took, when the last card's picture arrived, and its frames over 50 ms. On a booted simulator, with a Release build:
+```bash
+xcrun simctl launch booted app.thingforge.gallery -GalleryMeasureScroll
+```
+```bash
+xcrun simctl spawn booted log show --last 1m --predicate 'subsystem == "app.thingforge.gallery" AND category == "Performance"'
+```
+
+### Numbers
+Release build, iPhone 18 Pro Max simulator (iOS 27.2) on the development Mac, 70 entries, 2026-12-15. Four launches each: the first after installing the build (no pictures on disk), then three more. Times are from the process starting.
+
+| | Before | After |
+|---|---|---|
+| Process start to the app's code (simulator start-up, before `main`) | 1.6–1.8 s | 1.5–1.8 s |
+| `main` to Browse's first frame | 0.64–0.78 s | 0.65–0.71 s (1.04 s on the first launch of a build) |
+| First screen of cards with pictures | 3.3–3.7 s | 3.7 s on the first launch of a build; 2.5–2.7 s after (from disk) |
+| Main thread per picture drawn | 60–95 ms | 30–50 ms |
+| Scroll to the end: time for 73 steps planned at 3.7 s | 6.4–7.1 s | 5.0–5.2 s |
+| Scroll: last card's picture arrived | 7.1–7.9 s | 6.1 s first launch; 5.1–5.3 s after |
+| Scroll: frames over 50 ms / longest | 53–60 / 196–439 ms | 35–45 / 127–255 ms |
+| Pictures drawn during the scroll | 55 (every card passed) | 11, with 44 dropped (first launch); none after |
+
+The blank window at launch is mostly the time before the Gallery's own code runs: on the simulator about 1.6 s passes between the process starting and `main`, with only system frameworks linked, so it's the simulator's start-up and isn't ours to cut (a device is faster). From `main`, Browse draws its first frame in about 0.7 s (the registry takes 5 ms and TipKit's setup returns at once); the cards then print themselves in instead of waiting as blank spinners, and on a second launch their pictures come from disk within half a second. Still to look at with Instruments on a device: the 0.25 s between Browse's body and its first cards appearing, and the frames over 50 ms left during the scroll, which come from laying out each new row of cards.
+
 ## Built to last
 The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, run the Gallery's snapshots on the new iOS beta's simulator and accept, fix or adopt each difference (Phase 0c writes the pass down).
 

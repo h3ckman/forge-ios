@@ -97,7 +97,7 @@ Discarding changes, deleting and stopping a print ask first, with a confirmation
 ## Content
 
 ### 22. Empty, loading and error
-Every content view has all three. Empty states are centered on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
+Every content view has all three. Empty states are centered on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`; in a collection or table, the printing placeholder, rule 47) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
 **Check:** Snapshots of each state; in the Gallery, Tune's Sample data (Empty, Busy) and Offline switches.
 
 ### 23. Three button weights
@@ -131,6 +131,10 @@ No user-facing text is typed into a view except through the String Catalog. Samp
 ### 46. A spotlight shows where; a tip teaches how
 A spotlight (ForgeUI's `spotlight`) dims the screen and lights one region at a time, with a line beside it: use it to show where things are on a screen that's new or has just changed, at most once, as a short tour of up to about five stops, or one stop that fades for a feature that just arrived. A popover tip (rule 27) teaches one control in place and is the default. Never a spotlight for something the screen should say itself, never two in a row, and never while the person is in the middle of a task. It always offers Done or dismisses with a tap outside or Escape, and VoiceOver reads each stop.
 **Check:** Review.
+
+### 47. Collections load by printing in
+While a collection, list, table or chart loads its items, each keeps its place and prints itself in, layer by layer, with ForgeUI's printing placeholder: `.printingPlaceholder(isLoading:)` on an item laid out with sample content, or `PrintingPlaceholder` for an image or tile with no shape yet. The content fades in where the print was. A spinner in place is for one thing loading on its own (a button's action, a single value, a field in a sheet); a load with a known amount uses `ProgressView(value:)`. With Reduce Motion it's the system's still placeholder (rule 39).
+**Check:** Snapshots of the loading state; review with Reduce Motion on.
 
 ## Color and glass
 

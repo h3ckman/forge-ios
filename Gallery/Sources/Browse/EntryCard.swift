@@ -103,7 +103,7 @@ struct EntryThumbnail: View {
         ScreenPicture(entry: entry, context: entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample,
                                                                  conditions: conditions),
                       tint: settings?.theme.tint,
-                      size: entry.stage.isScreen ? CGSize(width: 393, height: 852) : CGSize(width: 390, height: 292))
+                      size: entry.stage.isScreen ? CGSize(width: 393, height: 852) : CGSize(width: 390, height: 292), scale: 1.5)
     }
 }
 

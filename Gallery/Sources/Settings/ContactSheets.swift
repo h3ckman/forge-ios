@@ -95,11 +95,11 @@ struct ContactSheetSection: View {
         let tint = settings.theme.tint
         let key = [entry.id, context.variant, context.state.rawValue, "\(context.values)", context.sample.rawValue, "false",
                    "\(colorScheme)", "\(typeSize)", "\(motion.reduced)", "\(direction)", tint.map { "\($0)" } ?? "system",
-                   "\(Int(size.width))x\(Int(size.height))"].joined(separator: "|")
-        return await ScreenRenderer.shared.image(key: key, size: size, dark: colorScheme == .dark, presents: false) {
+                   "\(Int(size.width))x\(Int(size.height))@2"].joined(separator: "|")
+        return await ScreenRenderer.shared.image(key: key, size: size, scale: 2, dark: colorScheme == .dark, presents: false) {
             AnyView(ZStack {
                 Backdrop(entry.backdrop)
-                entry.view(context).padding(entry.stage.isScreen ? 0 : Tokens.Spacing.l)
+                entry.view(context).onStage(entry.stage, padding: entry.stage.isScreen ? 0 : Tokens.Spacing.l)
             }
                 .environment(\.presentsOnAppear, false)
                 .environment(\.dynamicTypeSize, typeSize)
