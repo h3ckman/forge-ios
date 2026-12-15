@@ -47,7 +47,7 @@ public extension View {
     ///   and Escape ends it.
     /// - With `fadesAfter`, it shows the first step without buttons, for a feature that just
     ///   arrived, and fades on its own after that many seconds of reading time. It stays while
-    ///   VoiceOver is on, so it's never gone before it's read.
+    ///   VoiceOver is on, with Done, so it's never gone before it's read.
     /// - A tap outside the hole dismisses it; the target under the hole keeps working.
     /// - VoiceOver moves to each step's explanation as it appears ("1 of 3"); the target stays
     ///   reachable, and the escape gesture dismisses.
@@ -153,7 +153,6 @@ private struct SpotlightOverlay: View {
             callout
         }
         .frame(width: bounds.width, height: bounds.height)
-        .accessibilityAction(.escape) { end(.dismissed) }
         .task(id: index) {
             calloutFocused = true
             guard let fadesAfter, !voiceOver else { return }
@@ -163,6 +162,8 @@ private struct SpotlightOverlay: View {
     }
 
     private var tour: Bool { fadesAfter == nil }
+    /// A stop that would fade shows Done instead while VoiceOver is on.
+    private var showsButtons: Bool { tour || voiceOver }
 
     private var callout: some View {
         let width = min(bounds.width - Tokens.Spacing.l * 2, 360)
@@ -187,7 +188,7 @@ private struct SpotlightOverlay: View {
                 message.font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if tour {
+            if showsButtons {
                 HStack {
                     Spacer()
                     if index + 1 < count {
@@ -212,6 +213,7 @@ private struct SpotlightOverlay: View {
         .frame(width: width, alignment: .leading)
         .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { end(.dismissed) }
         .accessibilitySortPriority(1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: below ? .topLeading : .bottomLeading)
         .padding(.leading, leading)
