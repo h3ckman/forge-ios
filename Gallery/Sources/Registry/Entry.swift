@@ -212,13 +212,17 @@ struct Variant: Identifiable, Hashable, Sendable {
     var platforms: Set<Platform>
     /// A line shown under the stage, for what the variant can't show by itself.
     var note: LocalizedStringResource?
+    /// Whether the snapshot matrix draws it. Off only for a variant whose first frame UIKit
+    /// animates on its own, so no two pictures of it match; say why where it's turned off.
+    var snapshotted: Bool
 
     init(_ id: String, _ name: LocalizedStringResource, platforms: Set<Platform> = [.iPhone, .iPad],
-         note: LocalizedStringResource? = nil) {
+         note: LocalizedStringResource? = nil, snapshotted: Bool = true) {
         self.id = id
         self.name = name
         self.platforms = platforms
         self.note = note
+        self.snapshotted = snapshotted
     }
 
     static let standard = Variant("standard", "Standard")

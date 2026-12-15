@@ -99,7 +99,7 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
                 SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: entry.defaultState, environment: $0)
             }
             let first = platforms.first ?? .iPadLight
-            let variants = entry.variants.dropFirst().map {
+            let variants = entry.variants.dropFirst().filter(\.snapshotted).map {
                 SnapshotCase(entry: entry.id, variant: $0.id, state: entry.defaultState, environment: runs($0).first ?? first)
             }
             let states = entry.states.dropFirst().map {

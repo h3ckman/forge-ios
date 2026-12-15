@@ -84,7 +84,7 @@ enum Samples {
         Model(id: "vase", name: "Spiral vase", author: "Sample maker", license: "CC BY-NC 4.0", material: "PLA Silk", grams: 61, minutes: 180,
               systemImage: "waterbottle.fill", color: .pink, added: "2026-12-01"),
         Model(id: "hook", name: "Wall hook", author: "Thingforge", license: "CC0", material: "PETG", grams: 12, minutes: 33,
-              systemImage: "hook", color: .indigo, added: "2026-11-28"),
+              systemImage: "hanger", color: .indigo, added: "2026-11-28"),
         Model(id: "gear", name: "Planetary gear", author: "Sample maker", license: "CC BY 4.0", material: "PLA", grams: 27, minutes: 85,
               systemImage: "gearshape.2.fill", color: .yellow, added: "2026-11-20"),
     ]
