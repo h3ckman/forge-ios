@@ -214,6 +214,7 @@ private struct TipsStage: View {
                         if action.id == "learn-more" { showsHelp = true }
                     }
                     .accessibilityIdentifier(context.id("tip"))
+                    .tipRow()
                 case "popover":
                     EmptyView()
                 case "arrow":
@@ -230,6 +231,7 @@ private struct TipsStage: View {
                 default:
                     TipView(pin)
                         .accessibilityIdentifier(context.id("tip"))
+                        .tipRow()
                 }
                 Section(context.text("Prints")) {
                     ForEach(Samples.prints) { print in
@@ -1179,5 +1181,13 @@ private struct BannersStage: View {
         guard let index = queue.firstIndex(of: item) else { return }
         withAnimation { _ = queue.remove(at: index) }
         removed = ListsUndoBanner.Removal(item: item, index: index, title: item.name(context))
+    }
+}
+
+private extension View {
+    /// A tip as its own row: the tip draws its own background, so the list's row background
+    /// and insets would put a card inside a card.
+    func tipRow() -> some View {
+        listRowBackground(Color.clear).listRowInsets(EdgeInsets())
     }
 }

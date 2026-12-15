@@ -122,7 +122,9 @@ struct EntryPage: View {
         .adaptivePanel(isPresented: $showsControls, title: Text("Controls")) {
             ControlsPanel(entry: entry, values: $values, sizing: $sizing, backdrop: $backdrop)
         }
-        .fullScreenCover(isPresented: $showsFullScreen) {
+        // A sheet at full height rather than a full-screen cover: it closes with a swipe or its
+        // grabber, so no button of ours floats over the entry's own bars.
+        .sheet(isPresented: $showsFullScreen) {
             if fullScreenZooms {
                 FullScreenStage(entry: entry, context: context) { showsFullScreen = false }
                     .zoomTransition(from: entry.id, in: zoom)
@@ -228,7 +230,7 @@ struct EntryToolbarTip: Tip {
     var image: Image? { Image(systemName: "hand.point.up.left") }
 }
 
-/// The entry full screen, at real size, with a small floating glass Close button.
+/// The entry live at full height in a sheet, at real size; a swipe, the grabber or Escape closes it.
 private struct FullScreenStage: View {
     let entry: GalleryEntry
     let context: EntryContext
@@ -237,15 +239,9 @@ private struct FullScreenStage: View {
     var body: some View {
         entry.view(context)
             .environment(\.presentsOnAppear, true)
-            .overlay(alignment: .topTrailing) {
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel(Text("Close"))
-                .padding(.trailing, Tokens.Spacing.l)
-                .padding(.top, Tokens.Spacing.xs)
-            }
+            .presentationDetents([.large])
+            .presentationSizing(.page)
+            .presentationDragIndicator(.visible)
+            .accessibilityAction(.escape, close)
     }
 }
