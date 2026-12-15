@@ -14,22 +14,27 @@ extension FoundationsView {
         @Environment(\.dynamicTypeSize) private var typeSize
         @Environment(GallerySettings.self) private var settings: GallerySettings?
         @State private var shown: ColourRole?
+        @State private var shownGroup = "all"
+        @State private var failingOnly = false
 
         var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
-                    Text("Now: \(scheme == .dark ? Text("Dark") : Text("Light")) · \(contrast == .increased ? Text("Increased contrast") : Text("Standard contrast")) · \(Text(theme.name)) theme. Ratios are worked out from the colours as they resolve right now; tap a swatch for every appearance.")
+                    Text("Now: \(scheme == .dark ? Text("Dark") : Text("Light")) · \(contrast == .increased ? Text("Increased contrast") : Text("Standard contrast")) · \(Text(theme.name)) theme. Ratios are worked out from the colors as they resolve right now; tap a swatch for every appearance.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    ForEach(ColourGroup.all) { group in
-                        Block(Text(group.name), note: Text(group.note)) {
-                            LazyVGrid(columns: columns, alignment: .leading, spacing: Tokens.Spacing.m) {
-                                ForEach(group.roles) { role in
-                                    Button { shown = role } label: {
-                                        Swatch(role: role, tint: tint)
+                    ForEach(ColourGroup.all.filter { shownGroup == "all" || $0.id == shownGroup }) { group in
+                        let roles = group.roles.filter { !failingOnly || !passes($0) }
+                        if !roles.isEmpty {
+                            Block(Text(group.name), note: Text(group.note)) {
+                                LazyVGrid(columns: columns, alignment: .leading, spacing: Tokens.Spacing.m) {
+                                    ForEach(roles) { role in
+                                        Button { shown = role } label: {
+                                            Swatch(role: role, tint: tint)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityIdentifier("foundations.colour.\(role.id)")
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("foundations.colour.\(role.id)")
                                 }
                             }
                         }
@@ -43,6 +48,18 @@ extension FoundationsView {
             .sheet(item: $shown) { role in
                 ColourDetail(role: role, tint: tint)
             }
+            .pageControls("Color") {
+                Picker("Roles", selection: $shownGroup) {
+                    Text("All").tag("all")
+                    ForEach(ColourGroup.all) { Text($0.name).tag($0.id) }
+                }
+                Toggle("Below the pass mark only", isOn: $failingOnly)
+            }
+        }
+
+        /// Whether a role meets its pass mark as it resolves now.
+        private func passes(_ role: ColourRole) -> Bool {
+            role.ratio(dark: scheme == .dark, increased: contrast == .increased, tint: tint) >= role.threshold
         }
 
         /// The tint the Gallery's theme sets, as UIKit resolves it.
@@ -161,7 +178,7 @@ private struct ColourGroup: Identifiable, Sendable {
     private static let tokenBackground = ColourSource.token(Tokens.Color.background)
 
     static let all: [ColourGroup] = [
-        ColourGroup(id: "system", name: "System roles", note: "iOS's own colours, by the names SwiftUI gives them. The System theme points every role here.", roles: [
+        ColourGroup(id: "system", name: "System roles", note: "iOS's own colors, by the names SwiftUI gives them. The System theme points every role here.", roles: [
             ColourRole(id: "primary", name: "Primary", code: ".primary", note: "Main text and symbols.",
                        colour: .system(.label), kind: .text, partner: surface),
             ColourRole(id: "secondary", name: "Secondary", code: ".secondary", note: "Supporting text: subtitles, units, metadata.",
@@ -338,7 +355,7 @@ private struct Swatch: View {
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
-        .accessibilityHint(Text("Shows the colour in every appearance."))
+        .accessibilityHint(Text("Shows the color in every appearance."))
     }
 
     /// Drawn with the live colours, so the environment resolves them.

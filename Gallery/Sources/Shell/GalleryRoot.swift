@@ -21,6 +21,7 @@ struct GalleryRoot: View {
     @State private var whatsNew: [GalleryEntry] = []
     @State private var router = GalleryRouter()
     @State private var search = SearchState()
+    @State private var pageControls = PageControls()
     private let environmentTip = EnvironmentTip()
 
     var body: some View {
@@ -72,13 +73,13 @@ struct GalleryRoot: View {
                 environmentTip.invalidate(reason: .actionPerformed)
                 showsEnvironment = true
             } label: {
-                AccessoryStatus(systemImage: "slider.horizontal.3", title: Text("Environment"),
+                AccessoryStatus(systemImage: "slider.horizontal.3", title: Text(EnvironmentSheet.title),
                                 detail: Text(verbatim: settings.summary),
                                 inlineDetail: Text(verbatim: settings.textSize?.shortName ?? String(localized: settings.appearance.name)))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(GalleryID.environmentBar)
-            .accessibilityLabel(Text("Environment: \(settings.summary)"))
+            .accessibilityLabel(Text("\(EnvironmentSheet.title): \(settings.summary)"))
             .popoverTip(environmentTip, arrowEdge: .bottom)
         }
         .sheet(isPresented: $showsEnvironment) {
@@ -98,6 +99,7 @@ struct GalleryRoot: View {
             .interactiveDismissDisabled()
         }
         .environment(router)
+        .environment(pageControls)
         .environment(\.openSettings, OpenSettingsAction { showsSettings = true })
         .environment(search)
         .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
@@ -166,7 +168,7 @@ struct EnvironmentTip: Tip {
     @Parameter static var whatsNewClosed: Bool = false
 
     var title: Text { Text("Try the switches") }
-    var message: Text? { Text("Change appearance, theme and text size here.") }
+    var message: Text? { Text("\(EnvironmentSheet.title) changes appearance, text size, units, sample data and more, everywhere, with the page's own switches on top.") }
     var image: Image? { Image(systemName: "slider.horizontal.3") }
     var rules: [Rule] { #Rule(Self.$whatsNewClosed) { $0 } }
 }

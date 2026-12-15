@@ -121,6 +121,70 @@ enum Samples {
     ]
 }
 
+extension Samples {
+    /// The printers as the conditions have them: none, these five, or two dozen; all offline
+    /// when Offline is on.
+    static func printers(_ conditions: SampleConditions) -> [Printer] {
+        let list = sized(printers, conditions.density, busy: 24) { printer, copy in
+            Printer(id: "\(printer.id)-\(copy)", name: "\(printer.name) \(copy)", model: printer.model, connector: printer.connector,
+                    state: printer.state, progress: printer.progress, nozzle: printer.nozzle, bed: printer.bed, job: printer.job,
+                    minutesLeft: printer.minutesLeft, systemImage: printer.systemImage, color: printer.color)
+        }
+        guard conditions.offline else { return list }
+        return list.map { printer in
+            Printer(id: printer.id, name: printer.name, model: printer.model, connector: printer.connector, state: .offline,
+                    progress: 0, nozzle: 0, bed: 0, job: nil, minutesLeft: nil, systemImage: printer.systemImage, color: printer.color)
+        }
+    }
+
+    /// The models as the conditions have them: none, these eight, or sixty.
+    static func models(_ conditions: SampleConditions) -> [Model] {
+        sized(models, conditions.density, busy: 60) { model, copy in
+            Model(id: "\(model.id)-\(copy)", name: "\(model.name) \(copy)", author: model.author, license: model.license,
+                  material: model.material, grams: model.grams, minutes: model.minutes, systemImage: model.systemImage,
+                  color: model.color, added: model.added)
+        }
+    }
+
+    /// The filaments as the conditions have them: none, these five, or two dozen.
+    static func filaments(_ conditions: SampleConditions) -> [Filament] {
+        sized(filaments, conditions.density, busy: 24) { filament, copy in
+            Filament(id: "\(filament.id)-\(copy)", name: "\(filament.name) \(copy)", material: filament.material,
+                     color: filament.color, remaining: filament.remaining, nozzle: filament.nozzle, bed: filament.bed)
+        }
+    }
+
+    /// The print history as the conditions have it: none, these five, or sixty.
+    static func prints(_ conditions: SampleConditions) -> [Print] {
+        sized(prints, conditions.density, busy: 60) { print, copy in
+            Print(id: "\(print.id)-\(copy)", model: print.model, printer: print.printer, outcome: print.outcome,
+                  minutes: print.minutes, date: print.date)
+        }
+    }
+
+    /// A sample date ("2026-12-12") as a date, at noon so no time zone moves its day.
+    static func date(_ iso: String) -> Date? {
+        let parts = iso.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar(identifier: .gregorian).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+    }
+
+    /// `list` for the density: empty, as it is, or repeated to `busy` items, each copy numbered by `copy`.
+    private static func sized<Item>(_ list: [Item], _ density: SampleDensity, busy: Int,
+                                    copy: (Item, Int) -> Item) -> [Item] {
+        switch density {
+        case .empty: return []
+        case .typical: return list
+        case .busy:
+            return (0..<max(busy, list.count)).map { index in
+                let item = list[index % list.count]
+                let round = index / list.count
+                return round == 0 ? item : copy(item, round + 1)
+            }
+        }
+    }
+}
+
 extension EnvironmentValues {
     /// True on the stage and in snapshots, false on cards: an entry that presents (a sheet, an
     /// alert, a popover) presents itself on appearing when this is on, so its stage and

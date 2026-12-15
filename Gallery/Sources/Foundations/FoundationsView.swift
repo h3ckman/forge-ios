@@ -13,7 +13,7 @@ struct FoundationsView: View {
 
         var name: LocalizedStringResource {
             switch self {
-            case .colour: "Colour"
+            case .colour: "Color"
             case .type: "Type"
             case .spacing: "Spacing and Shapes"
             case .symbols: "Symbols"
@@ -67,7 +67,7 @@ struct FoundationsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
-                    Text("iOS's own colours, type, symbols, motion and glass, and Thingforge's tokens on top. Every page follows the environment bar, so you see each one as it will be seen.")
+                    Text("iOS's own colors, type, symbols, motion and glass, and Thingforge's tokens on top. Every page follows the environment bar, so you see each one as it will be seen.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     LazyVGrid(columns: columns, alignment: .leading, spacing: Tokens.Spacing.l) {

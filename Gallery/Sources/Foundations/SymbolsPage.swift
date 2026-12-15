@@ -32,6 +32,20 @@ extension FoundationsView {
                 .frame(maxWidth: .infinity)
             }
             .background(Backdrop.groupedBackground)
+            .pageControls("Symbols") {
+                Button("Play All", systemImage: "play.fill") { play() }
+                    .disabled(!plays)
+                LabeledContent("Fan speed") {
+                    Slider(value: $fanSpeed, in: 0...1) { Text("Fan speed") }
+                }
+                LabeledContent("Variable value") {
+                    Slider(value: $level, in: 0...1) { Text("Variable value") }
+                }
+                Picker("Variable mode", selection: $drawsValue) {
+                    Text("Color").tag(false)
+                    Text("Draw").tag(true)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Play All", systemImage: "play.fill") { play() }
@@ -67,7 +81,7 @@ extension FoundationsView {
                     meaning("Idle", "printer", "Still") {
                         Image(systemName: "printer").foregroundStyle(Tokens.Color.Printer.idle)
                     }
-                    meaning("Heating", "flame", "Variable colour, rising") {
+                    meaning("Heating", "flame", "Variable color, rising") {
                         Image(systemName: "flame")
                             .symbolEffect(.variableColor.cumulative.nonReversing, options: options, isActive: plays)
                             .foregroundStyle(Tokens.Color.Printer.heating)
@@ -175,11 +189,11 @@ extension FoundationsView {
                                           "externaldrive.fill.badge.checkmark", "cloud.sun.rain.fill"]
 
         private var renderingModes: some View {
-            Block(Text("Rendering modes"), note: Text("Monochrome and hierarchical for actions; palette, multicolour and gradient where colour is meaning (rule 36).")) {
+            Block(Text("Rendering modes"), note: Text("Monochrome and hierarchical for actions; palette, multicolor and gradient where color is meaning (rule 36).")) {
                 ScrollView(.horizontal) {
                     Grid(horizontalSpacing: Tokens.Spacing.l, verticalSpacing: Tokens.Spacing.m) {
                         GridRow {
-                            ForEach(["Monochrome", "Hierarchical", "Palette", "Multicolour", "Gradient"], id: \.self) { mode in
+                            ForEach(["Monochrome", "Hierarchical", "Palette", "Multicolor", "Gradient"], id: \.self) { mode in
                                 Text(LocalizedStringKey(mode)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             }
                         }
@@ -219,7 +233,7 @@ extension FoundationsView {
                     Slider(value: $level, in: 0...1) { Text("Value") }
                         .accessibilityIdentifier("foundations.symbols.value")
                     Picker("Mode", selection: $drawsValue) {
-                        Text("Colour").tag(false)
+                        Text("Color").tag(false)
                         Text("Draw").tag(true)
                     }
                     .tabsPickerStyle()
@@ -239,7 +253,7 @@ extension FoundationsView {
         ]
 
         private var tiles: some View {
-            Block(Text("Full-colour icon tiles"), note: Text("Things with an identity: printers, connectors, materials, sources, settings sections (IconTile, rule 36).")) {
+            Block(Text("Full-color icon tiles"), note: Text("Things with an identity: printers, connectors, materials, sources, settings sections (IconTile, rule 36).")) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.l) {
                     ForEach(Array(Self.identities.enumerated()), id: \.offset) { _, identity in
                         VStack(spacing: Tokens.Spacing.xs) {

@@ -2,9 +2,10 @@
 import SwiftUI
 
 /// What an entry's view is drawn from: the variant and state picked under the stage, its
-/// controls' values, and the sample language. Entries read their controls through it
-/// (`context.flag("badge")`, `context.count("items")`) and pass sample words through
-/// `context.text(_:)`, so the Environment sheet's Language switch reaches every entry.
+/// controls' values, the sample language and the sample data's conditions. Entries read their
+/// controls through it (`context.flag("badge")`, `context.count("items")`), pass sample words
+/// through `context.text(_:)` and take sample data from it (`context.printers`,
+/// `context.temperature(215)`), so the Environment sheet's switches reach every entry.
 struct EntryContext: Sendable {
     let entry: String
     let variant: String
@@ -12,6 +13,8 @@ struct EntryContext: Sendable {
     let controls: [EntryControl]
     let values: ControlValues
     let sample: SampleLanguage
+    /// Density, units, region and Offline from the Environment sheet (`\.sampleConditions`).
+    var conditions = SampleConditions()
 
     /// The identifier for a part of the entry, for UI tests: `native.toggle.wifi`.
     func id(_ part: String) -> String { "\(entry).\(part)" }
@@ -39,8 +42,10 @@ struct EntryContext: Sendable {
 
     /// Sample words, in the sample language and at the length the Text control asks for:
     /// `context.text("Ender 3 Pro")`, or `context.text("Ender 3 Pro", long: "Ender 3 Pro in the workshop")`.
+    /// Busy sample data reads Short as Long, until the Text control is changed.
     func text(_ short: String, long: String? = nil) -> String {
-        let length = TextLength(rawValue: choice(EntryControl.textLength.id)) ?? .short
+        var length = TextLength(rawValue: choice(EntryControl.textLength.id)) ?? .short
+        if values[EntryControl.textLength.id] == nil, conditions.density == .busy { length = .long }
         let words: String
         switch length {
         case .short: words = short
@@ -108,6 +113,37 @@ struct ControlValues: Sendable, Equatable {
 }
 
 extension EntryContext {
-    /// The Items control as a number, for entries that list things.
-    var itemCount: Int { Int(choice(EntryControl.items.id)) ?? 3 }
+    /// The Items control as a number, for entries that list things. Until the control is
+    /// changed it follows the Sample data switch: none for Empty, 50 for Busy, the control's
+    /// default for Typical.
+    var itemCount: Int {
+        if values[EntryControl.items.id] == nil, conditions.density != .typical { return conditions.density.itemCount }
+        return Int(choice(EntryControl.items.id)) ?? 3
+    }
+
+    /// Empty, Typical or Busy, from the Environment sheet.
+    var sampleDensity: SampleDensity { conditions.density }
+
+    /// True when the Environment sheet's Offline switch is on: an entry shows its offline state.
+    var isOffline: Bool { conditions.offline }
+
+    /// The sample printers, sized for the density and offline when Offline is on.
+    var printers: [Samples.Printer] { Samples.printers(conditions) }
+    /// The sample models, sized for the density.
+    var models: [Samples.Model] { Samples.models(conditions) }
+    /// The sample filaments, sized for the density.
+    var filaments: [Samples.Filament] { Samples.filaments(conditions) }
+    /// The sample print history, sized for the density.
+    var prints: [Samples.Print] { Samples.prints(conditions) }
+
+    /// A temperature given in °C, in the chosen unit and region: "215 °C", "419 °F".
+    func temperature(_ celsius: Double) -> String { conditions.temperature(celsius) }
+    /// A length given in millimeters, in the chosen unit and region: "0.2 mm", "0.008 in".
+    func length(_ millimeters: Double, fractionDigits: Int = 1) -> String {
+        conditions.length(millimeters, fractionDigits: fractionDigits)
+    }
+    /// A number in the chosen region's format.
+    func number(_ value: Double, fractionDigits: Int = 0) -> String { conditions.number(value, fractionDigits: fractionDigits) }
+    /// A sample date ("2026-12-12") in the chosen region's format.
+    func date(_ iso: String) -> String { conditions.date(iso) }
 }

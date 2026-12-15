@@ -10,6 +10,7 @@ extension FoundationsView {
         @Environment(\.dynamicTypeSize) private var current
         @State private var picked: DynamicTypeSize?
         @Environment(\.sampleLanguage) private var sample
+        @Environment(\.sampleConditions) private var conditions
 
         private static let sizes = DynamicTypeSize.allCases
 
@@ -33,7 +34,8 @@ extension FoundationsView {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                             role("title", Tokens.Typography.title, "Ender 3 Pro")
                             role("headline", Tokens.Typography.headline, "Temperature tower")
-                            role("numeric", Tokens.Typography.numeric, "1 h 52 m · 18.4 g · 215 °C")
+                            role("numeric", Tokens.Typography.numeric,
+                                 "1 h 52 m · \(conditions.number(18.4, fractionDigits: 1)) g · \(conditions.temperature(215)) · \(conditions.length(0.2, fractionDigits: 2))")
                             role("body", Tokens.Typography.body, "Slicing takes about a minute on this plate.")
                             role("callout", Tokens.Typography.callout, "Floating regions on layer 12")
                             role("caption", Tokens.Typography.caption, "OrcaSlicer 2.5.3")
@@ -49,6 +51,12 @@ extension FoundationsView {
                 .frame(maxWidth: .infinity)
             }
             .background(Backdrop.groupedBackground)
+            .pageControls("Type") {
+                Picker("Sample size", selection: $picked) {
+                    Text("Current Size").tag(DynamicTypeSize?.none)
+                    ForEach(Self.sizes, id: \.self) { Text($0.name).tag(Optional($0)) }
+                }
+            }
         }
 
         private var scrubber: some View {
@@ -193,6 +201,11 @@ extension FoundationsView {
                 .frame(maxWidth: .infinity)
             }
             .background(Backdrop.groupedBackground)
+            .pageControls("Spacing and Shapes") {
+                LabeledContent("Concentric gap") {
+                    Slider(value: $inset, in: 0...3, step: 1) { Text("Concentric gap") }
+                }
+            }
         }
 
         private func sizeRow(_ name: String, _ value: Double, _ use: LocalizedStringResource,
