@@ -67,6 +67,22 @@ extension FoundationsView {
                             }
                         }
                     }
+                    Block(Text("The printed icon"), note: Text("Thingforge's icon drawn as if it were being printed, layer by layer, with sliders for its settings. It's being designed in the printed-icon study (h3ckman/forge#144) and arrives here in Phase 0b.")) {
+                        card {
+                            HStack(spacing: Tokens.Spacing.m) {
+                                Image(systemName: "square.3.layers.3d.down.right")
+                                    .font(.title)
+                                    .foregroundStyle(.tertiary)
+                                    .accessibilityHidden(true)
+                                Text("Coming in Phase 0b: the reveal, its speed and layer controls, and its Reduce Motion version.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("foundations.motion.printedIcon")
+                        }
+                    }
                 }
                 .padding(Tokens.Spacing.l)
                 .frame(maxWidth: 900)

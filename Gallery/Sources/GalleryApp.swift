@@ -16,7 +16,13 @@ import TipKit
     private let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     init() {
-        if !testing { try? Tips.configure([.displayFrequency(.immediate)]) }
+        guard !testing else { return }
+        // Settings › Developer › Reset Tips asks for this: TipKit's store resets only before it starts.
+        if UserDefaults.standard.bool(forKey: "resetTipsOnLaunch") {
+            UserDefaults.standard.removeObject(forKey: "resetTipsOnLaunch")
+            try? Tips.resetDatastore()
+        }
+        try? Tips.configure([.displayFrequency(.immediate)])
     }
 
     var body: some Scene {

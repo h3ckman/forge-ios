@@ -7,6 +7,7 @@ import SwiftUI
 struct ControlsPanel: View {
     let entry: GalleryEntry
     @Binding var values: ControlValues
+    @Binding var sizing: StageSizing
     @Binding var backdrop: BackdropKind
     let close: () -> Void
 
@@ -23,6 +24,12 @@ struct ControlsPanel: View {
                         ForEach(entry.controls) { control in
                             row(control).accessibilityIdentifier(GalleryID.control(entry.id, control.id))
                         }
+                    }
+                }
+                if !entry.stage.isScreen {
+                    StageSizingControls(sizing: $sizing, stress: stress) {
+                        sizing = StageSizing()
+                        values = ControlValues()
                     }
                 }
                 Section {
@@ -49,6 +56,17 @@ struct ControlsPanel: View {
                     Button("Done", systemImage: "checkmark", action: close)
                 }
             }
+        }
+    }
+
+    /// Stress: the size controls' worst, plus the longest text and the most items the entry has.
+    private func stress() {
+        sizing = .stress
+        if entry.controls.contains(where: { $0.id == EntryControl.textLength.id }) {
+            values[EntryControl.textLength.id] = .choice(TextLength.stress.rawValue)
+        }
+        if entry.controls.contains(where: { $0.id == EntryControl.items.id }) {
+            values[EntryControl.items.id] = .choice("500")
         }
     }
 

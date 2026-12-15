@@ -26,6 +26,7 @@ struct EntryPage: View {
     @State private var variant: String
     @State private var state: EntryState
     @State private var values = ControlValues()
+    @State private var sizing = StageSizing()
     @State private var backdrop: BackdropKind
     @State private var compare = Compare.off
     @State private var replay = 0
@@ -47,7 +48,8 @@ struct EntryPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-                StageView(entry: entry, context: context, backdrop: $backdrop, compare: compare, replay: replay, capture: capture) {
+                StageView(entry: entry, context: context, sizing: sizing, backdrop: $backdrop, compare: compare, replay: replay,
+                          capture: capture) {
                     showsFullScreen = true
                 }
                     .padding(.horizontal, Tokens.Spacing.l)
@@ -77,7 +79,7 @@ struct EntryPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .adaptivePanel(isPresented: $showsControls) {
-            ControlsPanel(entry: entry, values: $values, backdrop: $backdrop) { showsControls = false }
+            ControlsPanel(entry: entry, values: $values, sizing: $sizing, backdrop: $backdrop) { showsControls = false }
         }
         .fullScreenCover(isPresented: $showsFullScreen) {
             FullScreenStage(entry: entry, context: context) { showsFullScreen = false }

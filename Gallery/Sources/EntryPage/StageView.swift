@@ -9,6 +9,7 @@ import UIKit
 struct StageView: View {
     let entry: GalleryEntry
     let context: EntryContext
+    let sizing: StageSizing
     @Binding var backdrop: BackdropKind
     let compare: EntryPage.Compare
     let replay: Int
@@ -38,7 +39,7 @@ struct StageView: View {
         .environment(\.horizontalSizeClass, narrowed ? .compact : sizeClass)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { capture.frame = $0 }
         .task(id: CaptureKey(variant: context.variant, state: context.state, values: context.values, compare: compare,
-                             backdrop: backdrop, replay: replay)) {
+                             backdrop: backdrop, replay: replay, sizing: sizing)) {
             try? await Task.sleep(for: .milliseconds(700))
             capture.take()
         }
@@ -71,7 +72,7 @@ struct StageView: View {
                 .padding(Tokens.Spacing.m)
             } else {
                 entry.view(context)
-                    .padding(Tokens.Spacing.xl)
+                    .stageSizing(sizing)
                     .environment(\.presentsOnAppear, presents)
                     .id(replay)
                     .transition(.opacity.combined(with: .scale(scale: 0.97)))
@@ -135,6 +136,7 @@ private struct CaptureKey: Equatable {
     let compare: EntryPage.Compare
     let backdrop: BackdropKind
     let replay: Int
+    let sizing: StageSizing
 }
 
 /// The stage as a picture, for Share. It's taken from the window a moment after the stage
