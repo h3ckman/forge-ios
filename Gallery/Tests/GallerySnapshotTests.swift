@@ -63,7 +63,7 @@ import UIKit
     @Test func everyReferenceIsDrawn() throws {
         let drawn = Set(SnapshotCase.matrix().map { "\($0.name).png" })
         let references = try FileManager.default.contentsOfDirectory(atPath: Snapshot.directory(for: #filePath).path)
-            .filter { $0.hasSuffix(".png") }
+            .filter { $0.hasSuffix(".png") && !$0.hasSuffix(".failed.png") }
         let orphans = references.filter { !drawn.contains($0) }.sorted()
         #expect(orphans.isEmpty, "references no case draws: \(orphans.joined(separator: ", "))")
     }
