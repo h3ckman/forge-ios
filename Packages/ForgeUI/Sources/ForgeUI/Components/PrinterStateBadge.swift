@@ -25,19 +25,12 @@ public struct PrinterStateBadge: View {
             }
         }
 
-        /// The SF Symbol for the state, from the symbol language (forge `docs/plans/polish/00-phase-0.md`,
-        /// "Symbols"). Ready and printing share the printer, outline and filled; the check is the
-        /// outline one, whose strokes Draw On follows.
+        /// The SF Symbol for the state, the symbol language's (`SymbolMeaning.printerState(_:)`), so
+        /// every place that shows a state uses the same one: ready is the printer's outline,
+        /// printing the filled printer.
         public var systemImage: String {
-            switch self {
-            case .offline: "wifi.slash"
-            case .idle: "printer"
-            case .heating: "flame.fill"
-            case .printing: "printer.fill"
-            case .paused: "pause.circle.fill"
-            case .error: "exclamationmark.triangle.fill"
-            case .done: "checkmark.circle"
-            }
+            if case .system(let name) = SymbolMeaning.printerState(self).glyph { return name }
+            return "printer"
         }
 
         /// The state's color token.
