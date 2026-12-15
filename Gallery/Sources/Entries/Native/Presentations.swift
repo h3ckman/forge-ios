@@ -7,6 +7,6 @@ import SwiftUI
 /// and in snapshots (`presentsOnAppear`), never on cards, and keeps a button that presents again.
 enum PresentationsEntries {
     static let all: [GalleryEntry] = [
-        sheets, fullScreenCover, inspector, popover, alerts, confirmationDialogs, shareSheet,
+        sheets, formSheets, tipSheets, fullScreenCover, inspector, popover, alerts, confirmationDialogs, shareSheet,
     ]
 }

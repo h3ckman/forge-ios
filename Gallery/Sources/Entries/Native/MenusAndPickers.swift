@@ -3,7 +3,8 @@ import ForgeUI
 import SwiftUI
 
 /// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
-/// Each entry and its stage live in `Forms/`.
+/// Each entry and its stage live in `Forms/` and `Menus/`.
 enum MenusAndPickersEntries {
-    static let all: [GalleryEntry] = [menus, contextMenus, pickers]
+    static let all: [GalleryEntry] = [menus, menuStyles, sortFilterMenus, toolbarPickers, contextMenus, editMenu,
+                                      pickers, listPickers]
 }

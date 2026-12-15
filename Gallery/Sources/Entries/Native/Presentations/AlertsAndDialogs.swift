@@ -8,14 +8,15 @@ extension PresentationsEntries {
         summary: "Stops everything for something that needs an answer now.",
         group: .presentations, layer: .native,
         variants: [Variant("two", "Cancel and action"), Variant("one", "One button"), Variant("destructive", "Destructive"),
-                   Variant("text-field", "With a text field"), Variant("error", "From an error")],
+                   Variant("text-field", "With a text field"), Variant("error", "From an error"),
+                   Variant("three", "Three buttons")],
         states: [.full],
         controls: [.textLength, .toggle("message", "Message", true)],
         rules: [21, 24, 30],
         builtFrom: [".alert(_:isPresented:actions:message:)", ".alert(error:actions:message:)", "Button(role: .cancel)",
                     "Button(role: .destructive)", "TextField", ".keyboardShortcut(.defaultAction)"],
         usedIn: ["Send to Printer", "Rename model", "Upload failures"],
-        whenToUse: "A question or a failure that needs an answer before anything else: sending a print, a name for a copy, a file the printer refused.",
+        whenToUse: "A question or a failure that needs an answer before anything else: sending a print, a name for a copy, a file the printer refused. Three buttons when there are two real answers and Cancel, like saving changes before leaving the plate; they stack.",
         whenNotToUse: "Choosing between actions from a button (a confirmation dialog), news that needs no answer (a banner or the page itself), or anything with more than a field and a few buttons.",
         motion: "Fades in, settling from a touch larger, and dims the page; the chosen button highlights as it fades out. With Reduce Motion it only fades.",
         snippet: """
@@ -35,7 +36,8 @@ extension PresentationsEntries {
         id: "native.confirmation-dialogs", name: "Confirmation dialogs",
         summary: "Asks before you lose something, growing from the button you pressed.",
         group: .presentations, layer: .native,
-        variants: [Variant("stop", "Stop print"), Variant("choices", "Several actions"), Variant("toolbar", "From a toolbar button")],
+        variants: [Variant("stop", "Stop print"), Variant("choices", "Several actions"), Variant("toolbar", "From a toolbar button"),
+                   Variant("long", "Long message with Cancel")],
         states: [.full],
         controls: [.textLength, .toggle("title", "Show title", true), .toggle("message", "Message", true)],
         rules: [19, 21, 24, 30],
@@ -124,6 +126,7 @@ private struct AlertsStage: View {
         case "one": context.text("Finish Print")
         case "destructive": context.text("Delete")
         case "text-field": context.text("Rename")
+        case "three": context.text("Close the Plate")
         default: context.text("Send to Printer")
         }
     }
@@ -133,6 +136,7 @@ private struct AlertsStage: View {
         case "one": "checkmark.circle"
         case "destructive": "trash"
         case "text-field": "pencil"
+        case "three": "xmark"
         default: "paperplane"
         }
     }
@@ -142,6 +146,7 @@ private struct AlertsStage: View {
         case "one": context.text("Print finished")
         case "destructive": context.text("Delete \(model.name)?")
         case "text-field": context.text("Rename Model")
+        case "three": context.text("Save changes to the plate?")
         default: context.text("Send to \(printer.name)?")
         }
     }
@@ -151,6 +156,7 @@ private struct AlertsStage: View {
         case "one": context.text("\(model.name) finished on \(printer.name) in \(model.minutes) minutes.")
         case "destructive": context.text("Its prints and slices are deleted too. This can't be undone.")
         case "text-field": context.text("The file keeps its name; Thingforge shows this one.")
+        case "three": context.text("You moved and scaled two models since the last save.")
         default: context.text("Printing starts as soon as the bed is hot.")
         }
     }
@@ -171,6 +177,13 @@ private struct AlertsStage: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier(context.id("rename"))
+            Button(context.text("Cancel"), role: .cancel) {}
+        case "three":
+            Button(context.text("Save")) {}
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier(context.id("save"))
+            Button(context.text("Don't Save"), role: .destructive) {}
+                .accessibilityIdentifier(context.id("dont-save"))
             Button(context.text("Cancel"), role: .cancel) {}
         default:
             Button(context.text("Cancel"), role: .cancel) {}
@@ -244,7 +257,22 @@ private struct ConfirmationDialogsStage: View {
     }
 
     @ViewBuilder private var bottomButtons: some View {
-        if context.variant == "choices" {
+        if context.variant == "long" {
+            PresentationsEntries.BottomButton(title: context.text("Forget Printer"), systemImage: "trash", prominent: false,
+                                              id: context.id("open")) {
+                presented = true
+            }
+            .confirmationDialog(Text(context.text("Forget \(printer.name)?")), isPresented: $presented, titleVisibility: titleVisibility) {
+                Button(context.text("Forget Printer"), role: .destructive) {}
+                Button(context.text("Cancel"), role: .cancel) {}
+                    .accessibilityIdentifier(context.id("cancel"))
+            } message: {
+                if context.flag("message") {
+                    Text(context.text("Thingforge forgets its address and its key in the Keychain. Its print history and slices stay in the projects folder, and the printer keeps printing whatever it's printing now. To use it again, add it again from the Printer tab.",
+                                      long: "Thingforge forgets its address, its connector settings and its key in the Keychain on this iPhone and on your other devices. Its print history and slices stay in the projects folder, and the printer keeps printing whatever it's printing now. To use it again, add it again from the Printer tab."))
+                }
+            }
+        } else if context.variant == "choices" {
             PresentationsEntries.BottomButton(title: context.text("Export G-code"), systemImage: "square.and.arrow.up.on.square",
                                               id: context.id("open")) {
                 presented = true

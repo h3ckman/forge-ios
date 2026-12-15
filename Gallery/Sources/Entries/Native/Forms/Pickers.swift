@@ -9,6 +9,7 @@ extension MenusAndPickersEntries {
         group: .menusAndPickers, layer: .native,
         variants: [
             Variant("segmented", "Segmented"),
+            Variant("symbols", "Segmented symbols"),
             Variant("menu", "Menu"),
             Variant("inline", "Inline"),
             Variant("wheel", "Wheel"),
@@ -27,7 +28,7 @@ extension MenusAndPickersEntries {
             Pick the style by kind (rule 20). A few options: a menu in the row, showing the current value. \
             Options that need explaining: a pushed list (navigation link) with a footer under them. Instant \
             switches in content: segmented. A short list that stays visible: inline, also the checkmark group \
-            inside a menu. Two to five quick choices heading a menu, often symbols like filament colours: \
+            inside a menu. Two to five quick choices heading a menu, often symbols like filament colors: \
             palette. Switching a page's view from its toolbar: tabs. An ordered run people scroll through, \
             with room for it: wheel.
             """,
@@ -70,6 +71,7 @@ private struct PickersStage: View {
     @State private var nozzle = 0.4
     @State private var bedShape = "rect"
     @State private var scope = Scope.models
+    @State private var grid = true
 
     private let printer = Samples.printers[0]
 
@@ -82,6 +84,7 @@ private struct PickersStage: View {
             case "palette": palette
             case "navigation": navigation
             case "tabs": tabs
+            case "symbols": symbols
             default: segmented
             }
         }
@@ -130,6 +133,51 @@ private struct PickersStage: View {
         }
     }
 
+    // MARK: Segmented symbols: two views of the same content
+
+    private var symbols: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            HStack {
+                Text(context.text("Models"))
+                    .font(.headline)
+                Spacer()
+                Picker(context.text("View As"), selection: $grid) {
+                    Image(systemName: "square.grid.2x2")
+                        .accessibilityLabel(Text(context.text("Grid")))
+                        .tag(true)
+                    Image(systemName: "list.bullet")
+                        .accessibilityLabel(Text(context.text("List")))
+                        .tag(false)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .accessibilityIdentifier(context.id("view-as"))
+            }
+            Group {
+                if grid {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: Tokens.Spacing.s)], spacing: Tokens.Spacing.s) {
+                        ForEach(Samples.models.prefix(6)) { model in
+                            IconTile(systemImage: model.systemImage, color: model.color, size: .large)
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                        ForEach(Samples.models.prefix(3)) { model in
+                            Label(context.text(model.name), systemImage: model.systemImage)
+                        }
+                    }
+                }
+            }
+            .paced(.forge(), value: grid)
+            if context.flag("footer") {
+                Text(context.text("Symbols alone need a label each for VoiceOver; keep to two or three."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: 440)
+    }
+
     // MARK: Menu: a few options in the row
 
     private var menu: some View {
@@ -162,7 +210,7 @@ private struct PickersStage: View {
         Form {
             Section {
                 Picker(context.text("Units"), selection: $units) {
-                    Text(context.text("Millimetres")).tag("mm")
+                    Text(context.text("Millimeters")).tag("mm")
                     Text(context.text("Inches")).tag("in")
                 }
                 .pickerStyle(.inline)
@@ -171,7 +219,7 @@ private struct PickersStage: View {
             } header: {
                 Text(context.text("Units"))
             } footer: {
-                footer(context.text("Thingforge works in millimetres; inches only change what's shown."))
+                footer(context.text("Thingforge works in millimeters; inches only change what's shown."))
             }
         }
         .formsStageHeight(220)
@@ -244,7 +292,7 @@ private struct PickersStage: View {
             .padding(Tokens.Spacing.l)
             .background(.background, in: .rect(cornerRadius: Tokens.Radius.l))
             if context.flag("footer") {
-                Text(context.text("Each colour has its name for VoiceOver; the filled circle marks the choice."))
+                Text(context.text("Each color has its name for VoiceOver; the filled circle marks the choice."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

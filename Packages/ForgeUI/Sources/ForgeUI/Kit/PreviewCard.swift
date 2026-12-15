@@ -34,6 +34,7 @@ public struct CardMarks: View {
     private func mark(_ mark: CardMark, showsTitle: Bool) -> some View {
         Label { mark.title } icon: { Image(systemName: mark.systemImage) }
             .labelStyle(MarkLabelStyle(showsTitle: showsTitle))
+            .textRole(.caption)
             .font(.caption2.weight(.medium))
             .foregroundStyle(style(mark.tone))
             .padding(.horizontal, Tokens.Spacing.xs + Tokens.Spacing.xxs)
@@ -86,8 +87,8 @@ public struct PreviewCard<Preview: View>: View {
             ScaledPreview(canvas: canvas) { preview }
                 .clipShape(ConcentricRectangle())
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                title.font(.headline).lineLimit(2)
-                summary.font(.subheadline).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+                title.textRole(.header).font(.headline).lineLimit(2)
+                summary.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
             }
             if !marks.isEmpty { CardMarks(marks) }
         }

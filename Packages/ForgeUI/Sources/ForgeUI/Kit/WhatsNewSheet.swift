@@ -43,6 +43,7 @@ public struct WhatsNewSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
                 title
+                    .textRole(.title)
                     .font(.largeTitle.bold())
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
@@ -61,7 +62,7 @@ public struct WhatsNewSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaBar(edge: .bottom) {
-            Button(action: onContinue) { continueTitle }
+            Button(action: onContinue) { continueTitle.textRole(.button) }
                 .actionButton(.primary, fillsWidth: true)
                 .padding(.horizontal, Tokens.Spacing.xl)
                 .padding(.bottom, Tokens.Spacing.l)
@@ -74,12 +75,12 @@ public struct WhatsNewSheet: View {
         HStack(alignment: .center, spacing: Tokens.Spacing.l) {
             IconTile(systemImage: feature.systemImage, color: feature.color)
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                feature.title.font(.headline)
-                feature.detail.font(.subheadline).foregroundStyle(.secondary)
+                feature.title.textRole(.header).font(.headline)
+                feature.detail.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let open = feature.open {
-                Button(action: open) { openTitle }.actionButton(.secondary)
+                Button(action: open) { openTitle.textRole(.button) }.actionButton(.secondary)
             }
         }
         .accessibilityElement(children: .contain)

@@ -18,13 +18,14 @@ public struct FilteredEmptyState: View {
 
     public var body: some View {
         ContentUnavailableView {
-            Label { title } icon: { Image(systemName: "line.3.horizontal.decrease.circle") }
+            Label { title.textRole(.header) } icon: { Image(systemName: "line.3.horizontal.decrease.circle") }
         } description: {
             filters.dropFirst().reduce(filters.first ?? Text(verbatim: "")) { sum, filter in
                 Text("\(sum) · \(filter)")
             }
+            .textRole(.body)
         } actions: {
-            Button(action: clear) { clearTitle }.actionButton(.secondary)
+            Button(action: clear) { clearTitle.textRole(.button) }.actionButton(.secondary)
         }
     }
 }

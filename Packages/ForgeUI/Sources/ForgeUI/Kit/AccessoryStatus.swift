@@ -30,14 +30,14 @@ public struct AccessoryStatus: View {
             if isInline {
                 HStack(spacing: Tokens.Spacing.s) {
                     symbol
-                    (inlineDetail ?? detail).lineLimit(1)
+                    (inlineDetail ?? detail).textRole(.body).lineLimit(1)
                 }
             } else {
                 HStack(spacing: Tokens.Spacing.s) {
                     symbol
-                    title.fontWeight(.semibold).lineLimit(1)
+                    title.textRole(.body).fontWeight(.semibold).lineLimit(1)
                     Spacer(minLength: Tokens.Spacing.s)
-                    detail.foregroundStyle(.secondary).lineLimit(1)
+                    detail.textRole(.body).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
         }

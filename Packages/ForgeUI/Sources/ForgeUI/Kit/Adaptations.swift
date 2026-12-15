@@ -101,3 +101,10 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
         }
     }
 }
+
+public extension EnvironmentValues {
+    /// The theme's tint as a color, for APIs that take a `Color` rather than a shape style
+    /// (`Glass.tint(_:)`). SwiftUI doesn't expose `.tint` as a color, so the theme sets this
+    /// beside `.tint(_:)`; it's the system accent until then.
+    @Entry var tintColor: Color = .accentColor
+}

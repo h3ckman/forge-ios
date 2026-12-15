@@ -7,16 +7,18 @@ extension PresentationsEntries {
         id: "native.sheets", name: "Sheets", summary: "A card over the page for a short task or a supporting view.",
         group: .presentations, layer: .native,
         variants: [Variant("task", "Task sheet"), Variant("detents", "Medium & large"),
-                   Variant("canvas", "Over a canvas"), Variant("height", "Fitted height")],
+                   Variant("canvas", "Over a canvas"), Variant("height", "Fitted height"),
+                   Variant("keyboard", "Custom detent with a keyboard"), Variant("scrolls", "Scrolls first, no grabber")],
         states: [.full],
         controls: [.textLength, .toggle("zoom", "Grow from the button", true), .toggle("indicator", "Drag indicator", true),
                    .toggle("behind", "Touch the page behind", true)],
         rules: [8, 15, 16, 17, 18, 21, 24, 38],
-        builtFrom: [".sheet(isPresented:)", ".presentationDetents", ".presentationDragIndicator",
+        builtFrom: [".sheet(isPresented:)", ".presentationDetents", ".presentationDragIndicator", "CustomPresentationDetent",
+                    ".presentationContentInteraction(.scrolls)", "@FocusState",
                     ".presentationBackgroundInteraction", "NavigationStack", "Button(role: .close)", "Button(role: .confirm)",
                     ".dismissalConfirmationDialog", ".interactiveDismissDisabled", "zoomSource / zoomTransition (ForgeUI)"],
         usedIn: ["Add Printer", "Rename model", "Filament picker", "Print settings on the plate"],
-        whenToUse: "A short task with a clear end, such as adding a printer, or a view that supports the page behind it, such as picking a filament or tuning print settings over the plate.",
+        whenToUse: "A short task with a clear end, such as adding a printer, or a view that supports the page behind it, such as picking a filament or tuning print settings over the plate. A custom detent just tall enough for one field and its keyboard. A long list that scrolls before the sheet resizes.",
         whenNotToUse: "A quick choice (a menu), a message (an alert), a second sheet over a sheet (push inside it instead, rule 15), or content that deserves its own page.",
         motion: "Grows out of the button that opened it and shrinks back into it; without a source it rises from the bottom. Detents follow the finger and snap. With Reduce Motion it fades.",
         snippet: """
@@ -44,7 +46,7 @@ private struct SheetsStage: View {
         page
             .sheet(isPresented: $presented) {
                 sheet
-                    .presentationDragIndicator(context.flag("indicator") ? .visible : .hidden)
+                    .presentationDragIndicator(indicator)
                     .presentationsZoom(from: "sheet", in: namespace, context.flag("zoom"))
             }
             .onAppear { if presentsOnAppear { presented = true } }
@@ -92,10 +94,17 @@ private struct SheetsStage: View {
         }
     }
 
+    /// A sheet whose content scrolls first hides its grabber: dragging scrolls the list.
+    private var indicator: Visibility {
+        context.variant == "scrolls" || !context.flag("indicator") ? .hidden : .visible
+    }
+
     private var triggerTitle: String {
         switch context.variant {
         case "task": context.text("Add Printer")
         case "detents": context.text("Filament")
+        case "keyboard": context.text("Rename")
+        case "scrolls": context.text("Choose a Model")
         default: context.text("Printer Status")
         }
     }
@@ -104,6 +113,8 @@ private struct SheetsStage: View {
         switch context.variant {
         case "task": "plus"
         case "detents": "circle.circle"
+        case "keyboard": "pencil"
+        case "scrolls": "cube"
         default: "printer"
         }
     }
@@ -125,13 +136,20 @@ private struct SheetsStage: View {
                 .interactiveDismissDisabled()
         case "height":
             FittedStatusSheet(context: context)
+        case "keyboard":
+            RenameSheet(context: context)
+                .presentationDetents([.custom(OneFieldDetent.self), .large])
+        case "scrolls":
+            ModelPickerSheet(context: context)
+                .presentationDetents([.medium, .large])
+                .presentationContentInteraction(.scrolls)
         default:
             AddPrinterSheet(context: context)
         }
     }
 }
 
-/// A task sheet: X leading, centred title, a check that stays grey until the form is valid and
+/// A task sheet: X leading, centered title, a check that stays gray until the form is valid and
 /// changed (rules 16, 17), a pushed step with the back circle (rule 18), and a question before
 /// changes are thrown away (rule 21).
 private struct AddPrinterSheet: View {
@@ -346,5 +364,84 @@ private struct FittedStatusSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
+    }
+}
+
+/// Tall enough for one field and its footer above the keyboard: a share of the screen, never
+/// less than the field needs at large text sizes.
+private struct OneFieldDetent: CustomPresentationDetent {
+    static func height(in context: Context) -> CGFloat? {
+        max(context.maxDetentValue * 0.3, Tokens.Size.hitTarget * 5)
+    }
+}
+
+/// One field at a custom detent; the field takes focus as the sheet appears, so the keyboard
+/// rises with it (not under snapshots, which can't draw a keyboard).
+private struct RenameSheet: View {
+    let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isGallerySnapshot) private var isSnapshot
+    @FocusState private var focused: Bool
+    @State private var name = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(context.text("Name"), text: $name)
+                        .focused($focused)
+                        .submitLabel(.done)
+                        .onSubmit { dismiss() }
+                        .accessibilityIdentifier(context.id("rename-field"))
+                } footer: {
+                    Text(context.text("The file keeps its name; Thingforge shows this one."))
+                }
+            }
+            .navigationTitle(context.text("Rename Model"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityIdentifier(context.id("close"))
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm) { dismiss() }
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || name == context.text(Samples.models[0].name))
+                        .accessibilityIdentifier(context.id("save"))
+                }
+            }
+        }
+        .onAppear {
+            name = context.text(Samples.models[0].name)
+            if !isSnapshot { focused = true }
+        }
+    }
+}
+
+/// A long list in a sheet: a drag scrolls the list before it resizes the sheet, so there's no
+/// grabber to suggest otherwise.
+private struct ModelPickerSheet: View {
+    let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List(ListSamples.items(24)) { item in
+                Button {
+                    dismiss()
+                } label: {
+                    ListsModelRow(item: item, context: context)
+                }
+                .foregroundStyle(.primary)
+            }
+            .navigationTitle(context.text("Choose a Model"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityIdentifier(context.id("close"))
+                }
+            }
+        }
     }
 }

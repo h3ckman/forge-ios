@@ -4,23 +4,26 @@ import SwiftUI
 
 /// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
 enum GlassAndOverlaysEntries {
-    static let all: [GalleryEntry] = [glassButtons, glassEffect, glassMorphing, backgroundExtension]
+    static let all: [GalleryEntry] = [glassButtons, glassEffect, glassStates, glassMorphing, materials, mediaOverlays,
+                                       concentricShapes, backgroundExtension]
 
     static let glassButtons = GalleryEntry(
         id: "native.glass-buttons", name: "Glass button styles",
         summary: "Floating buttons over a canvas, a photo or the camera.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("palette", "Tool palette"), Variant("styles", "Glass and Prominent"),
-                   Variant("shapes", "Shapes"), Variant("sizes", "Sizes")],
-        states: [.full, .disabled],
+                   Variant("shapes", "Shapes"), Variant("sizes", "Sizes"), Variant("menu", "With a menu"),
+                   Variant("toggles", "Toggle chips")],
+        states: [.full, .loading, .disabled],
         controls: [.textLength, .choice("axis", "Palette", ["Vertical", "Horizontal"])],
         rules: [1, 13, 23, 33, 38, 43, 45],
         builtFrom: [".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", ".glass(.clear)", ".buttonBorderShape(_:)",
-                    ".controlSize(_:)", "GlassEffectContainer", ".glassEffect(.regular.interactive(), in: .capsule)"],
+                    ".controlSize(_:)", "GlassEffectContainer", ".glassEffect(.regular.interactive(), in: .capsule)",
+                    "Menu", "Toggle(isOn:).toggleStyle(.button)", "ProgressView"],
         usedIn: ["Plate", "Model page", "Capture", "Live printer"],
-        whenToUse: "A control that floats over full-bleed content: plate tools, a play button on a photo, the capture controls. Prominent glass for the one action that moves the task on; plain glass for the rest. Group neighbouring tools in one capsule.",
+        whenToUse: "A control that floats over full-bleed content: plate tools, a play button on a photo, the capture controls. Prominent glass for the one action that moves the task on; plain glass for the rest. Group neighboring tools in one capsule. A glass menu button keeps rarer actions one tap away; glass toggle chips switch what the canvas shows. While Slice runs, its button keeps its place and shows progress.",
         whenNotToUse: "On a solid page, in a list or a form: use the bordered styles there. Never on content such as cards. Never more than one prominent button in a group.",
-        motion: "Glass flexes and brightens under the finger and settles on a spring; the selected tool's highlight slides to it. With Reduce Motion the highlight moves at once.",
+        motion: "Glass flexes and brightens under the finger and settles on a spring; the selected tool's highlight slides to it; a menu grows out of its glass button. With Reduce Motion the highlight moves at once and the menu fades.",
         snippet: """
         GlassEffectContainer {
             VStack(spacing: 0) {
@@ -41,15 +44,16 @@ enum GlassAndOverlaysEntries {
         summary: "Liquid Glass behind a custom floating control.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("regular", "Regular"), Variant("clear", "Clear"), Variant("tinted", "Tinted"),
-                   Variant("interactive", "Interactive")],
+                   Variant("interactive", "Interactive"), Variant("identity", "Identity (off)")],
+        states: [.full, .disabled],
         controls: [.textLength, .choice("shape", "Shape", ["Capsule", "Circle", "Rounded rectangle", "Concentric"]),
                    .choice("tint", "Tint", ["Accent", "Printing", "Heating"])],
         rules: [1, 13, 33, 41, 45],
-        builtFrom: [".glassEffect(_:in:)", "Glass.regular", "Glass.clear", ".tint(_:)", ".interactive()",
+        builtFrom: [".glassEffect(_:in:)", "Glass.regular", "Glass.clear", "Glass.identity", ".tint(_:)", ".interactive()",
                     "ConcentricRectangle"],
         usedIn: ["Plate", "Capture", "Live printer"],
         whenToUse: "A floating control iOS has no component for: a status capsule over the camera, the plate's tool capsule, a hint over a photo. Regular reads over anything; clear only over rich media with bold content on top; tint only the one primary piece.",
-        whenNotToUse: "On bars, sheets, menus, toggles or buttons: iOS already gives them glass. On content (cards, rows, captions over a render use a material). Never tint every capsule.",
+        whenNotToUse: "On bars, sheets, menus, toggles or buttons: iOS already gives them glass. On content (cards, rows, captions over a render use a material). Never tint every capsule. To take glass away in one state, use Glass.identity rather than a second view, so the layout doesn't jump.",
         motion: "Interactive glass squashes a little under the finger and springs back; the light moving across it is toned down with Reduce Motion. Regular, clear and tinted glass don't move.",
         snippet: """
         Label("Printing · 42 %", systemImage: "printer.fill")
@@ -65,7 +69,8 @@ enum GlassAndOverlaysEntries {
         id: "native.glass-morphing", name: "Glass containers and morphing",
         summary: "Glass that blends when close and morphs as controls come and go.",
         group: .glassAndOverlays, layer: .native,
-        variants: [Variant("expand", "Expanding toolbar"), Variant("merge", "Merging shapes"), Variant("union", "Union")],
+        variants: [Variant("expand", "Expanding toolbar"), Variant("merge", "Merging shapes"), Variant("union", "Union"),
+                   Variant("steps", "One action becomes three")],
         controls: [.toggle("container", "In a container", true),
                    .choice("transition", "Transition", ["Morph", "Materialize"]),
                    .toggle("union", "Unite the zoom buttons", true)],
@@ -73,7 +78,7 @@ enum GlassAndOverlaysEntries {
         builtFrom: ["GlassEffectContainer(spacing:)", ".glassEffectID(_:in:)", ".glassEffectTransition(.matchedGeometry)",
                     ".glassEffectTransition(.materialize)", ".glassEffectUnion(id:namespace:)", "@Namespace"],
         usedIn: ["Plate", "Capture", "G-code view"],
-        whenToUse: "Floating controls that belong together: put them in one container so they read as one surface, blend when they come close, and grow out of each other when a toolbar opens.",
+        whenToUse: "Floating controls that belong together: put them in one container so they read as one surface, blend when they come close, and grow out of each other when a toolbar opens, or when one action becomes three as a task moves on (Continue, then Start, then Review, Flip and Finish).",
         whenNotToUse: "Controls far apart on the screen, or ones iOS draws (toolbars already group and morph). Don't morph for decoration: only when the controls really change.",
         motion: "Tools grow out of the button that opens them and melt back into it; shapes blend like droplets as they approach. Materialize fades glass in place instead. With Reduce Motion it cross-fades.",
         snippet: """
@@ -102,14 +107,15 @@ enum GlassAndOverlaysEntries {
         summary: "Hero art that runs on under the bars, and the scroll edge effect.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("navigation-bar", "Under a navigation bar"), Variant("sidebar", "Under a sidebar"),
-                   Variant("edge-effect", "Scroll edge effect")],
+                   Variant("edge-effect", "Scroll edge effect"), Variant("bottom-bar", "Over a bottom bar")],
+        states: [.full, .loading],
         controls: [.textLength, .toggle("extend", "Background extension", true),
                    .choice("edge", "Top edge", ["Soft", "Hard"])],
         rules: [1, 3, 7, 13, 33],
         builtFrom: [".backgroundExtensionEffect()", ".scrollEdgeEffectStyle(_:for:)", "NavigationStack",
-                    "NavigationSplitView", ".toolbar"],
+                    "NavigationSplitView", ".toolbar", ".safeAreaBar(edge: .bottom)", ".redacted(reason: .placeholder)"],
         usedIn: ["Model page", "Discover"],
-        whenToUse: "A model's hero image or a Discover banner at the top of a page with floating controls, or beside a sidebar or inspector on iPad: the art seems to carry on under the glass. Leave the soft edge effect on everywhere.",
+        whenToUse: "A model's hero image or a Discover banner at the top of a page with floating controls, or beside a sidebar or inspector on iPad: the art seems to carry on under the glass. Leave the soft edge effect on everywhere. A custom bar of our own at the bottom (the Print bar) goes in a safe-area bar, so content scrolls under it with the same edge effect as a toolbar.",
         whenNotToUse: "More than once a screen, and never on the live 3D canvas or the camera, which draw their own frame. A hard edge only where half-visible content under the bar would mislead.",
         motion: "None of its own: the extension and the edge effect follow scrolling directly, with or without Reduce Motion.",
         snippet: """
@@ -137,6 +143,8 @@ private struct GlassButtonsStage: View {
             case "styles": styles
             case "shapes": shapes
             case "sizes": sizes
+            case "menu": GlassMenuButtons(context: context)
+            case "toggles": GlassToggleChips(context: context)
             default: GlassToolPalette(context: context)
             }
         }
@@ -149,8 +157,7 @@ private struct GlassButtonsStage: View {
                 Button(context.text("Preview", long: "Preview the layers")) {}
                     .buttonStyle(.glass)
                     .accessibilityIdentifier(context.id("glass"))
-                Button(context.text("Slice", long: "Slice for Ender 3 Pro")) {}
-                    .buttonStyle(.glassProminent)
+                GlassSliceButton(context: context, showsSymbol: false)
                     .accessibilityIdentifier(context.id("prominent"))
             }
             HStack(spacing: Tokens.Spacing.m) {
@@ -210,6 +217,129 @@ private struct GlassButtonsStage: View {
                 .accessibilityIdentifier(context.id("size-\(size.rawValue)"))
             }
         }
+    }
+}
+
+/// Slice, the one prominent action. While it runs (the Loading state) it keeps its place and
+/// shows progress in the button, and a tap cancels (rule 22: loading keeps the layout).
+private struct GlassSliceButton: View {
+    let context: EntryContext
+    var showsSymbol = true
+
+    var body: some View {
+        if context.state == .loading {
+            Button {} label: {
+                HStack(spacing: Tokens.Spacing.s) {
+                    ProgressView()
+                    Text(context.text("Slicing · 42 %", long: "Slicing for Ender 3 Pro · 42 %")).monospacedDigit()
+                }
+            }
+            .buttonStyle(.glassProminent)
+            .accessibilityLabel(Text(context.text("Slicing, 42 %")))
+            .accessibilityHint(Text(context.text("Cancels slicing")))
+        } else if showsSymbol {
+            Button(context.text("Slice", long: "Slice for Ender 3 Pro"), systemImage: "square.stack.3d.up.fill") {}
+                .buttonStyle(.glassProminent)
+        } else {
+            Button(context.text("Slice", long: "Slice for Ender 3 Pro")) {}
+                .buttonStyle(.glassProminent)
+        }
+    }
+}
+
+/// Menus from glass buttons: a labelled Arrange menu, a More menu in a circle, and a plate
+/// picker whose label shows the choice. Each grows from its button.
+private struct GlassMenuButtons: View {
+    let context: EntryContext
+    @State private var plate = "Plate 1"
+    @State private var copies = 1
+
+    var body: some View {
+        VStack(spacing: Tokens.Spacing.l) {
+            HStack(spacing: Tokens.Spacing.m) {
+                Menu {
+                    Button(context.text("Arrange All"), systemImage: "square.grid.2x2") {}
+                    Button(context.text("Center on Plate"), systemImage: "scope") {}
+                    Button(context.text("Lay Flat"), systemImage: "arrow.down.to.line") {}
+                    Divider()
+                    Picker(selection: $copies) {
+                        ForEach([1, 2, 4, 8], id: \.self) { Text(context.text("\($0) copies")).tag($0) }
+                    } label: {
+                        Label(context.text("Copies"), systemImage: "square.on.square")
+                    }
+                    .pickerStyle(.menu)
+                } label: {
+                    Label(context.text("Arrange", long: "Arrange the plate"), systemImage: "square.grid.3x3.middle.filled")
+                }
+                .accessibilityIdentifier(context.id("arrange"))
+
+                Menu {
+                    Button(context.text("Duplicate"), systemImage: "plus.square.on.square") {}
+                    Button(context.text("Split to Parts"), systemImage: "square.split.2x2") {}
+                    Button(context.text("Remove"), systemImage: "trash", role: .destructive) {}
+                } label: {
+                    Label(context.text("More"), systemImage: "ellipsis")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonBorderShape(.circle)
+                .accessibilityIdentifier(context.id("more"))
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+
+            Menu {
+                Picker(selection: $plate) {
+                    ForEach(["Plate 1", "Plate 2", "Plate 3"], id: \.self) { Text(context.text($0)).tag($0) }
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label(context.text(plate), systemImage: "square.3.layers.3d")
+            }
+            .buttonStyle(.glass)
+            .accessibilityIdentifier(context.id("plate"))
+        }
+    }
+}
+
+/// Toggle chips in glass: each switches something the canvas shows, and looks selected
+/// while it's on. Icon-only ones keep a label for VoiceOver (rule 43).
+private struct GlassToggleChips: View {
+    let context: EntryContext
+    @State private var grid = true
+    @State private var volume = false
+    @State private var labels = true
+    @State private var travel = false
+    @State private var seams = true
+
+    var body: some View {
+        VStack(spacing: Tokens.Spacing.l) {
+            HStack(spacing: Tokens.Spacing.s) {
+                chip(context.text("Grid"), "grid", $grid)
+                chip(context.text("Build volume"), "cube.transparent", $volume)
+                chip(context.text("Labels"), "tag", $labels)
+            }
+            HStack(spacing: Tokens.Spacing.s) {
+                chip(context.text("Travel moves"), "point.topleft.down.to.point.bottomright.curvepath", $travel, iconOnly: true)
+                chip(context.text("Seams"), "smallcircle.filled.circle", $seams, iconOnly: true)
+            }
+            .buttonBorderShape(.circle)
+        }
+        .buttonStyle(.glass)
+    }
+
+    private func chip(_ title: String, _ symbol: String, _ isOn: Binding<Bool>, iconOnly: Bool = false) -> some View {
+        Toggle(isOn: isOn) {
+            if iconOnly {
+                Label(title, systemImage: symbol).labelStyle(.iconOnly)
+            } else {
+                Label(title, systemImage: symbol)
+            }
+        }
+        .toggleStyle(.button)
+        .controlSize(.large)
+        .accessibilityIdentifier(context.id("chip-\(symbol)"))
     }
 }
 
@@ -273,8 +403,7 @@ private struct GlassToolPalette: View {
                     .padding(.vertical, Tokens.Spacing.s)
                     .glassEffect(.regular, in: .capsule)
                     .accessibilityIdentifier(context.id("hint"))
-                Button(context.text("Slice", long: "Slice for Ender 3 Pro"), systemImage: "square.stack.3d.up.fill") {}
-                    .buttonStyle(.glassProminent)
+                GlassSliceButton(context: context)
                     .controlSize(.large)
                     .accessibilityIdentifier(context.id("slice"))
             }
@@ -362,6 +491,7 @@ private struct GlassEffectStage: View {
     @State private var paused = false
     @State private var lightOn = true
     @State private var watching = false
+    @State private var glassOn = false
 
     private var printer: Samples.Printer { Samples.printers[0] }
     private var isCircle: Bool { context.choice("shape") == "Circle" }
@@ -371,6 +501,7 @@ private struct GlassEffectStage: View {
         case "clear": .clear
         case "tinted": .regular.tint(tint)
         case "interactive": .regular.interactive()
+        case "identity": glassOn ? .regular.interactive() : .identity
         default: .regular
         }
     }
@@ -408,8 +539,20 @@ private struct GlassEffectStage: View {
                 piece(context.text("Camera"), systemImage: watching ? "video.fill" : "video", on: watching) { watching.toggle() }
                     .accessibilityIdentifier(context.id("camera"))
             }
+
+            if context.variant == "identity" {
+                Toggle(isOn: $glassOn) {
+                    Label(context.text(glassOn ? "Glass on" : "Glass off"), systemImage: glassOn ? "drop.fill" : "drop")
+                }
+                .toggleStyle(.button)
+                .buttonStyle(.glass)
+                .contentTransition(.symbolEffect(.replace))
+                .accessibilityIdentifier(context.id("glass-on"))
+            }
         }
+        .disabled(context.state == .disabled)
         .paced(.forge(), value: paused)
+        .paced(.forge(), value: glassOn)
     }
 
     private var status: some View {
@@ -468,6 +611,7 @@ private struct GlassMorphingStage: View {
         switch context.variant {
         case "merge": GlassMergeSample(context: context)
         case "union": GlassUnionSample(context: context)
+        case "steps": GlassStepsSample(context: context)
         default: GlassExpandSample(context: context)
         }
     }
@@ -649,6 +793,59 @@ private struct GlassUnionSample: View {
     }
 }
 
+/// One action that becomes three as a task moves on, the way the scan screen's controls do:
+/// Continue morphs into Start Capturing, which splits into Review, Flip and Finish.
+private struct GlassStepsSample: View {
+    let context: EntryContext
+    @State private var step = 0
+    @Namespace private var namespace
+
+    private var transition: GlassEffectTransition {
+        context.choice("transition") == "Materialize" ? .materialize : .matchedGeometry
+    }
+
+    var body: some View {
+        VStack(spacing: Tokens.Spacing.xl) {
+            Text(context.text(["Ready to scan", "Object found", "Pass 1 complete"][step]))
+                .font(.subheadline.weight(.semibold))
+                .contentTransition(.opacity)
+                .padding(.horizontal, Tokens.Spacing.l)
+                .padding(.vertical, Tokens.Spacing.s)
+                .glassEffect(.regular, in: .capsule)
+            MaybeGlassContainer(contained: context.flag("container"), spacing: Tokens.Spacing.m) {
+                HStack(spacing: Tokens.Spacing.s) {
+                    switch step {
+                    case 0:
+                        stepButton("Continue", id: "primary", prominent: true) { step = 1 }
+                    case 1:
+                        stepButton("Start Capturing", id: "primary", prominent: true) { step = 2 }
+                    default:
+                        stepButton("Review", id: "review", prominent: false) {}
+                        stepButton("Flip", id: "flip", prominent: false) { step = 1 }
+                        stepButton("Finish", id: "primary", prominent: true) { step = 0 }
+                    }
+                }
+            }
+        }
+        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: step)
+        .sensoryFeedback(.success, trigger: step == 2)
+    }
+
+    private func stepButton(_ title: String, id: String, prominent: Bool, action: @escaping () -> Void) -> some View {
+        Group {
+            if prominent {
+                Button(context.text(title), action: action).buttonStyle(.glassProminent)
+            } else {
+                Button(context.text(title), action: action).buttonStyle(.glass)
+            }
+        }
+        .controlSize(.large)
+        .glassEffectID(id, in: namespace)
+        .glassEffectTransition(transition)
+        .accessibilityIdentifier(context.id("step-\(id)"))
+    }
+}
+
 // MARK: - Background extension
 
 private struct BackgroundExtensionStage: View {
@@ -668,6 +865,8 @@ private struct BackgroundExtensionStage: View {
             }
         case "edge-effect":
             NavigationStack { EdgeEffectPage(context: context) }
+        case "bottom-bar":
+            NavigationStack { ModelHeroPage(context: context, printBar: true) }
         default:
             NavigationStack { ModelHeroPage(context: context) }
         }
@@ -681,6 +880,7 @@ private extension EntryContext {
 /// A model page: the hero art at the top runs on under the bar, the details are solid.
 private struct ModelHeroPage: View {
     let context: EntryContext
+    var printBar = false
     private var model: Samples.Model { Samples.models[0] }
 
     var body: some View {
@@ -716,9 +916,14 @@ private struct ModelHeroPage: View {
                 .padding(.horizontal, Tokens.Spacing.l)
             }
             .padding(.bottom, Tokens.Spacing.xl)
+            .redacted(reason: context.state == .loading ? .placeholder : [])
         }
         .background(Backdrop.groupedBackground)
         .scrollEdgeEffectStyle(context.edgeStyle, for: .top)
+        .scrollEdgeEffectStyle(context.edgeStyle, for: .bottom)
+        .safeAreaBar(edge: .bottom) {
+            if printBar { PrintBar(context: context, model: model) }
+        }
         .navigationTitle(Text(context.text(model.name)))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -732,7 +937,35 @@ private struct ModelHeroPage: View {
     }
 }
 
-/// A long list of colourful rows under the bar, scrolled so they sit under it: the edge effect
+/// Our own bottom bar: the slice's summary and Print. In a safe-area bar, content scrolls under
+/// it behind the edge effect, as it does under a toolbar.
+private struct PrintBar: View {
+    let context: EntryContext
+    let model: Samples.Model
+
+    var body: some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(context.text("Ready to print", long: "Sliced and ready to print")).font(.headline)
+                Text(context.text("\(model.minutes) min · \(model.grams) g \(model.material)"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: Tokens.Spacing.s)
+            Button(context.text("Print"), systemImage: "printer.fill") {}
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .disabled(context.state == .loading)
+                .accessibilityIdentifier(context.id("print"))
+        }
+        .padding(.horizontal, Tokens.Spacing.l)
+        .padding(.vertical, Tokens.Spacing.s)
+        .redacted(reason: context.state == .loading ? .placeholder : [])
+    }
+}
+
+/// A long list of colorful rows under the bar, scrolled so they sit under it: the edge effect
 /// has something to fade.
 private struct EdgeEffectPage: View {
     let context: EntryContext

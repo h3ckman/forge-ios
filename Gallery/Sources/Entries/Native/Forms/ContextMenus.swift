@@ -11,8 +11,9 @@ extension MenusAndPickersEntries {
             Variant("preview", "With a preview"),
             Variant("lift", "Without a preview"),
             Variant("selection", "On a list selection"),
+            Variant("printer", "On a printer"),
         ],
-        states: [.full, .empty],
+        states: [.full, .empty, .loading, .error],
         controls: [.textLength, .items],
         rules: [19, 21, 43],
         builtFrom: [".contextMenu { } preview: { }", ".contextMenu(menuItems:)",
@@ -65,7 +66,7 @@ private struct ContextMenusStage: View {
 
     init(context: EntryContext) {
         self.context = context
-        let count = context.state == .empty ? 0 : context.itemCount
+        let count = context.state == .full ? context.itemCount : 0
         _items = State(initialValue: (0..<count).map { index in
             let model = Samples.models[index % Samples.models.count]
             return ContextModel(id: "\(model.id)-\(index)", model: model)
@@ -74,7 +75,21 @@ private struct ContextMenusStage: View {
 
     var body: some View {
         Group {
-            if items.isEmpty {
+            if context.variant == "printer" {
+                PrinterContextMenus(context: context)
+            } else if context.state == .loading {
+                loadingGrid
+            } else if context.state == .error {
+                ContentUnavailableView {
+                    Label(context.text("Can't Read the Folder"), systemImage: "exclamationmark.icloud")
+                } description: {
+                    Text(context.text("iCloud Drive didn't answer. Your models are safe; try again in a moment."))
+                } actions: {
+                    Button(context.text("Try Again")) {}
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier(context.id("retry"))
+                }
+            } else if items.isEmpty {
                 ContentUnavailableView {
                     Label(context.text("No Models"), systemImage: "cube")
                 } description: {
@@ -108,6 +123,19 @@ private struct ContextMenusStage: View {
     }
 
     // MARK: Model tiles
+
+    /// While the folder is read: the grid's layout with placeholder tiles, and no menus yet.
+    private var loadingGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: Tokens.Spacing.m, alignment: .top)],
+                  spacing: Tokens.Spacing.m) {
+            ForEach(Samples.models.prefix(3)) { model in
+                ContextModelTile(model: model, context: context)
+            }
+        }
+        .redacted(reason: .placeholder)
+        .frame(maxWidth: 460)
+        .accessibilityLabel(Text(context.text("Loading models")))
+    }
 
     private var grid: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -257,7 +285,7 @@ private struct ContextModelTile: View {
     }
 }
 
-/// The context menu's preview: the model larger, with its source and licence (D-33).
+/// The context menu's preview: the model larger, with its source and license (D-33).
 private struct ContextModelPreview: View {
     let model: Samples.Model
     let context: EntryContext
@@ -280,6 +308,139 @@ private struct ContextModelPreview: View {
                     .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+            }
+        }
+        .padding(Tokens.Spacing.l)
+    }
+}
+
+/// Printers with their own context menu: the preview shows the live state, the menu what the
+/// printer can do now (rule 19: unavailable items stay, dimmed).
+private struct PrinterContextMenus: View {
+    let context: EntryContext
+    @State private var last: String?
+    @State private var confirming: Samples.Printer?
+
+    private var printers: [Samples.Printer] {
+        switch context.state {
+        case .empty: []
+        default: Array(Samples.printers.prefix(4))
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            if printers.isEmpty {
+                ContentUnavailableView {
+                    Label(context.text("No Printers"), systemImage: "printer")
+                } description: {
+                    Text(context.text("Add a Moonraker or OctoPrint printer, or export files only."))
+                } actions: {
+                    Button(context.text("Add Printer")) {}
+                        .buttonStyle(.borderedProminent)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(printers) { printer in
+                        row(printer)
+                            .contextMenu {
+                                menu(printer)
+                            } preview: {
+                                preview(printer)
+                            }
+                            .accessibilityIdentifier(context.id("printer-\(printer.id)"))
+                        if printer.id != printers.last?.id { Divider().padding(.leading, Tokens.Spacing.l) }
+                    }
+                }
+                .background(.background, in: .rect(cornerRadius: Tokens.Radius.l))
+                .redacted(reason: context.state == .loading ? .placeholder : [])
+                Text(last.map { context.text("Chose \($0)") } ?? context.text("Touch and hold a printer."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: 460)
+        .confirmationDialog(context.text("Cancel the print?"), isPresented: Binding(get: { confirming != nil },
+                                                                                  set: { if !$0 { confirming = nil } }),
+                            titleVisibility: .visible) {
+            Button(context.text("Cancel Print"), role: .destructive) { last = context.text("Cancel Print") }
+            Button(context.text("Keep Printing"), role: .cancel) {}
+        } message: {
+            Text(context.text("A canceled print can't be resumed."))
+        }
+    }
+
+    private func state(_ printer: Samples.Printer) -> Samples.Printer.State {
+        context.state == .error && printer.id == Samples.printers[0].id ? .offline : printer.state
+    }
+
+    private func row(_ printer: Samples.Printer) -> some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            IconTile(systemImage: printer.systemImage, color: printer.color, size: .small)
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(context.text(printer.name))
+                Label(context.text(GlanceStatus.word(state(printer), printer: printer)),
+                      systemImage: GlanceStatus.symbol(state(printer)))
+                    .font(.subheadline)
+                    .foregroundStyle(Color(GlanceStatus.color(state(printer))))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Tokens.Spacing.l)
+        .padding(.vertical, Tokens.Spacing.s)
+        .contentShape(.rect)
+    }
+
+    @ViewBuilder private func menu(_ printer: Samples.Printer) -> some View {
+        let state = state(printer)
+        let busy = state == .printing || state == .paused
+        Button(context.text("Open"), systemImage: "arrow.up.forward.square") { last = context.text("Open \(printer.name)") }
+        Section {
+            if state == .paused {
+                Button(context.text("Resume"), systemImage: "play") { last = context.text("Resume") }
+            } else {
+                Button(context.text("Pause"), systemImage: "pause") { last = context.text("Pause") }
+                    .disabled(state != .printing)
+            }
+            Button(context.text("Camera"), systemImage: "video") { last = context.text("Camera") }
+                .disabled(state == .offline)
+            Menu(context.text("Preheat"), systemImage: "flame") {
+                ForEach(Samples.filaments.prefix(3)) { filament in
+                    Button("\(filament.material) · \(filament.nozzle) °C") { last = context.text("Preheat for \(filament.material)") }
+                }
+            }
+            .disabled(busy || state == .offline)
+        }
+        if state == .offline {
+            Button(context.text("Reconnect"), systemImage: "arrow.clockwise") { last = context.text("Reconnect") }
+        }
+        if busy {
+            Section {
+                Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) { confirming = printer }
+            }
+        }
+    }
+
+    private func preview(_ printer: Samples.Printer) -> some View {
+        let state = state(printer)
+        return VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            GlassHeroArt(systemImage: printer.job == nil ? printer.systemImage : "building.columns.fill", backdrop: .darkPhoto)
+                .frame(minWidth: 280)
+                .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(context.text(printer.name)).font(.headline)
+                Text("\(printer.model) · \(printer.connector)").font(.subheadline).foregroundStyle(.secondary)
+                if state != .offline {
+                    Text(context.text("Nozzle \(printer.nozzle) °C · Bed \(printer.bed) °C"))
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                if let job = printer.job, state == .printing || state == .paused {
+                    ProgressView(value: printer.progress) {
+                        Text(context.text(job)).font(.subheadline)
+                    }
+                }
             }
         }
         .padding(Tokens.Spacing.l)

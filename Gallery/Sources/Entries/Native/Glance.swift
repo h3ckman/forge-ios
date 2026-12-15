@@ -3,24 +3,29 @@ import ForgeUI
 import SwiftUI
 
 /// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
-/// Widgets, the Live Activity and the Control Center control are drawn here as plain views with
-/// the sample print; the real ones are WidgetKit and ActivityKit in the app's widget extension.
+/// Widgets, the Live Activity, notifications and the other system surfaces are drawn here and in
+/// `Glance/` as plain views with the sample print; the real ones are WidgetKit, ActivityKit,
+/// UserNotifications and UIKit's shortcut items in the app and its widget extension.
 enum GlanceEntries {
-    static let all: [GalleryEntry] = [liveActivity, widgets, controlCenter]
+    static let all: [GalleryEntry] = [liveActivity, widgets, standBy, controlCenter, notifications, quickActions,
+                                      spotlight]
 
     static let liveActivity = GalleryEntry(
         id: "native.live-activity", name: "Live Activity",
         summary: "A print followed live on the Lock Screen and in the Dynamic Island.",
         group: .glance, layer: .native,
         variants: [Variant("expanded", "Expanded"), Variant("compact", "Compact"), Variant("minimal", "Minimal"),
-                   Variant("lock-screen", "Lock Screen")],
+                   Variant("lock-screen", "Lock Screen"), Variant("alert", "Alert: first layer done"),
+                   Variant("stale", "Out of date")],
+        states: [.full, .loading, .error],
         controls: [.textLength, .choice("phase", "Print", GlanceSamplePrint.Phase.allCases.map(\.rawValue)),
                    .count("progress", "Progress %", 0...100, initial: 42)],
-        rules: [6, 9, 36, 41, 42],
+        rules: [6, 9, 22, 36, 41, 42],
         builtFrom: ["ActivityConfiguration", "DynamicIsland", "DynamicIslandExpandedRegion", "ProgressView(value:)",
-                    "Text(timerInterval:)", "Button(intent:)"],
+                    "Text(timerInterval:)", "Button(intent:)",
+                    "AlertConfiguration", "ActivityContent(state:staleDate:)"],
         usedIn: ["Printer", "Lock Screen", "Dynamic Island"],
-        whenToUse: "One print, from the moment it starts in Thingforge until it finishes or fails: percent and time left at a glance, Pause from the expanded view and the Lock Screen.",
+        whenToUse: "One print, from the moment it starts in Thingforge until it finishes or fails: percent and time left at a glance, Pause from the expanded view and the Lock Screen. While the printer heats there's no time left yet, so it says so. An alert lights the screen only for moments worth a look (first layer done, print failed); past its stale date it says how old the numbers are.",
         whenNotToUse: "Not for something without a clear end, not for tips or news, and not for the finished print itself: that's a notification, and the activity ends.",
         motion: "It grows out of the Dynamic Island when the print starts and springs open on a long press; the numbers roll as they change. With Reduce Motion it cross-fades.",
         snippet: """
@@ -45,7 +50,8 @@ enum GlanceEntries {
         id: "native.widgets", name: "Widgets",
         summary: "The printer and the current print on the Home Screen and Lock Screen.",
         group: .glance, layer: .native,
-        variants: [Variant("small", "Small"), Variant("medium", "Medium"), Variant("lock-screen", "Lock Screen")],
+        variants: [Variant("small", "Small"), Variant("medium", "Medium"), Variant("large", "Large"),
+                   Variant("lock-screen", "Lock Screen")],
         states: [.full, .loading, .empty, .error],
         controls: [.textLength, .choice("phase", "Print", GlanceSamplePrint.Phase.allCases.map(\.rawValue)),
                    .count("progress", "Progress %", 0...100, initial: 42)],
@@ -62,7 +68,7 @@ enum GlanceEntries {
             PrinterWidgetView(entry: entry)
                 .containerBackground(.background, for: .widget)
         }
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular,
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular,
                             .accessoryRectangular, .accessoryInline])
         """,
         stage: .screen, backdrop: .photo
@@ -75,14 +81,14 @@ enum GlanceEntries {
         summary: "A printer switch and a print button in Control Center.",
         group: .glance, layer: .native,
         variants: [Variant("grid", "In Control Center"), Variant("toggle", "Toggle: Printer light"),
-                   Variant("button", "Button: Pause print")],
+                   Variant("button", "Button: Pause print"), Variant("lock-screen", "On the Lock Screen")],
         states: [.full, .disabled],
         controls: [.textLength],
         rules: [1, 33, 41, 42, 43],
         builtFrom: ["ControlWidget", "ControlWidgetToggle", "ControlWidgetButton", "SetValueIntent", "AppIntent",
                     ".glassEffect(.regular.interactive(), in: .circle)"],
         usedIn: ["Control Center", "Lock Screen", "Action button"],
-        whenToUse: "One quick action people want without opening Thingforge: switch the printer's light, pause the print. A toggle for something that's on or off, a button for an action.",
+        whenToUse: "One quick action people want without opening Thingforge: switch the printer's light, pause the print. A toggle for something that's on or off, a button for an action. The same control can take a Lock Screen corner in place of the torch or the camera.",
         whenNotToUse: "Anything that needs a confirmation or a choice, and anything that starts a print or moves the printer (it goes through the preflight sheet in the app).",
         motion: "The control flexes under the finger and its symbol swaps with a replace effect; the toggle fills when on. With Reduce Motion the symbol changes at once.",
         snippet: """
@@ -100,17 +106,57 @@ enum GlanceEntries {
 
 // MARK: - Live Activity
 
+extension GlanceSamplePrint {
+    init(printer: Samples.Printer, phase: Phase, progress: Double) {
+        self.printer = printer
+        self.phase = phase
+        self.progress = progress
+    }
+
+    /// The print for an entry's state: Error is a failed print, Loading a printer still heating,
+    /// whatever the Print control says.
+    init(glance context: EntryContext) {
+        let base = GlanceSamplePrint(context: context)
+        switch context.state {
+        case .error: self.init(printer: base.printer, phase: .failed, progress: base.progress >= 1 ? 0.42 : base.progress)
+        case .loading: self.init(printer: base.printer, phase: .printing, progress: 0)
+        default: self = base
+        }
+    }
+}
+
+/// The app's tile where the system shows an app's icon: notifications, quick actions, Spotlight.
+struct GlanceAppTile: View {
+    var size: IconTile.Size = .regular
+
+    var body: some View {
+        IconTile(systemImage: "flame.fill", color: .orange, size: size)
+    }
+}
+
+/// What the activity is showing beyond the print itself.
+private struct ActivityLook {
+    /// Started, still heating: no progress or time left yet.
+    var heating = false
+    /// An update with an alert: first layer done.
+    var alert = false
+    /// Past its stale date: the last numbers, and how old they are.
+    var stale = false
+}
+
 private struct LiveActivityStage: View {
     let context: EntryContext
 
     var body: some View {
-        let print = GlanceSamplePrint(context: context)
+        let print = GlanceSamplePrint(glance: context)
+        let look = ActivityLook(heating: context.state == .loading, alert: context.variant == "alert",
+                                stale: context.variant == "stale")
         Group {
             switch context.variant {
-            case "compact": IslandCompact(context: context, print: print)
-            case "minimal": IslandMinimal(context: context, print: print)
-            case "lock-screen": LockScreenActivity(context: context, print: print)
-            default: IslandExpanded(context: context, print: print)
+            case "compact": IslandCompact(context: context, print: print, look: look)
+            case "minimal": IslandMinimal(context: context, print: print, look: look)
+            case "lock-screen", "stale": LockScreenActivity(context: context, print: print, look: look)
+            default: IslandExpanded(context: context, print: print, look: look)
             }
         }
         .accessibilityElement(children: .contain)
@@ -130,40 +176,60 @@ private struct Island<Content: View>: View {
     }
 }
 
+/// The ring, or the flame while the printer heats, that leads the compact and minimal island.
+private struct ActivityMark: View {
+    let print: GlanceSamplePrint
+    let look: ActivityLook
+
+    private var color: Color { look.heating ? Color(Tokens.Color.Printer.heating) : Color(print.phase.color) }
+
+    var body: some View {
+        ZStack {
+            GlanceRing(progress: look.heating ? 0 : print.progress, color: color, lineWidth: Tokens.Spacing.xxs + 1)
+            Image(systemName: look.heating ? "flame.fill" : print.phase == .printing ? "printer.fill" : print.phase.systemImage)
+                .font(.caption2)
+                .foregroundStyle(color)
+        }
+        .frame(width: Tokens.Spacing.xl, height: Tokens.Spacing.xl)
+    }
+}
+
 private struct IslandCompact: View {
     let context: EntryContext
     let print: GlanceSamplePrint
+    let look: ActivityLook
+
+    private var trailing: String {
+        if look.heating { return "\(print.printer.nozzle)°" }
+        return print.phase == .printing || print.phase == .paused ? print.percentText : context.text(print.phase.rawValue)
+    }
 
     var body: some View {
         Island {
             HStack(spacing: 0) {
-                ZStack {
-                    GlanceRing(progress: print.progress, color: Color(print.phase.color), lineWidth: Tokens.Spacing.xxs + 1)
-                    Image(systemName: print.phase == .printing ? "printer.fill" : print.phase.systemImage)
-                        .font(.caption2)
-                        .foregroundStyle(Color(print.phase.color))
-                }
-                .frame(width: Tokens.Spacing.xl, height: Tokens.Spacing.xl)
+                ActivityMark(print: print, look: look)
                 // The camera's place in the island.
                 Spacer(minLength: Tokens.Spacing.xxxl * 2.4)
-                Text(print.phase == .printing || print.phase == .paused ? print.percentText : context.text(print.phase.rawValue))
+                Text(trailing)
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: print.progress))
-                    .foregroundStyle(Color(print.phase.color))
+                    .foregroundStyle(look.heating ? Color(Tokens.Color.Printer.heating) : Color(print.phase.color))
             }
             .padding(.horizontal, Tokens.Spacing.m)
             .padding(.vertical, Tokens.Spacing.s)
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(context.text("\(print.job), \(print.phase.rawValue), \(print.percentText)")))
+        .accessibilityLabel(Text(look.heating ? context.text("\(print.job), heating to \(print.nozzleText)")
+                                 : context.text("\(print.job), \(print.phase.rawValue), \(print.percentText)")))
     }
 }
 
 private struct IslandMinimal: View {
     let context: EntryContext
     let print: GlanceSamplePrint
+    let look: ActivityLook
 
     var body: some View {
         HStack(spacing: Tokens.Spacing.s) {
@@ -183,17 +249,11 @@ private struct IslandMinimal: View {
             }
             .accessibilityHidden(true)
             Island(shape: AnyShape(.circle)) {
-                ZStack {
-                    GlanceRing(progress: print.progress, color: Color(print.phase.color), lineWidth: Tokens.Spacing.xxs + 1)
-                    Image(systemName: print.phase == .printing ? "printer.fill" : print.phase.systemImage)
-                        .font(.caption2)
-                        .foregroundStyle(Color(print.phase.color))
-                }
-                .frame(width: Tokens.Spacing.xl, height: Tokens.Spacing.xl)
-                .padding(Tokens.Spacing.s)
+                ActivityMark(print: print, look: look)
+                    .padding(Tokens.Spacing.s)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(context.text("\(print.job), \(print.percentText)")))
+            .accessibilityLabel(Text(context.text("\(print.job), \(look.heating ? "heating" : print.percentText)")))
         }
         .fixedSize()
     }
@@ -203,6 +263,7 @@ private struct IslandMinimal: View {
 private struct ActivityDetails: View {
     let context: EntryContext
     let print: GlanceSamplePrint
+    let look: ActivityLook
     @State private var paused = false
 
     private var phase: GlanceSamplePrint.Phase {
@@ -211,8 +272,14 @@ private struct ActivityDetails: View {
         return print.phase
     }
 
+    private var statusColor: Color { look.heating ? Color(Tokens.Color.Printer.heating) : Color(phase.color) }
+
+    /// The nozzle on its way up, for the heating state.
+    private var heat: (now: Int, target: Int) { (Int(Double(print.printer.nozzle) * 0.84), print.printer.nozzle) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            if look.alert && print.phase != .failed { alertBanner }
             HStack(alignment: .top, spacing: Tokens.Spacing.m) {
                 IconTile(systemImage: print.printer.systemImage, color: print.printer.color, size: .small)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
@@ -225,53 +292,110 @@ private struct ActivityDetails: View {
                 }
                 Spacer(minLength: Tokens.Spacing.s)
                 VStack(alignment: .trailing, spacing: Tokens.Spacing.xxs) {
-                    Label(context.text(phase.rawValue), systemImage: phase.systemImage)
+                    Label(context.text(look.heating ? "Heating" : phase.rawValue),
+                          systemImage: look.heating ? "flame.fill" : phase.systemImage)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color(phase.color))
+                        .foregroundStyle(statusColor)
                         .contentTransition(.symbolEffect(.replace))
-                    Text(context.text(print.timeLeftText))
+                    Text(context.text(look.heating ? "Starts when hot" : print.timeLeftText))
                         .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
             }
-            ProgressView(value: print.progress) {
-                EmptyView()
-            } currentValueLabel: {
-                HStack {
-                    Text(print.percentText).monospacedDigit()
-                    Spacer()
-                    Label(context.text(print.nozzleText), systemImage: "flame.fill").monospacedDigit()
+            if look.heating {
+                ProgressView(value: Double(heat.now), total: Double(heat.target)) {
+                    EmptyView()
+                } currentValueLabel: {
+                    Label(context.text("Nozzle \(heat.now) of \(heat.target) °C"), systemImage: "flame.fill")
+                        .monospacedDigit()
+                        .font(.caption)
                 }
-                .font(.caption)
+                .accessibilityLabel(Text(context.text("Heating")))
+            } else {
+                ProgressView(value: print.progress) {
+                    EmptyView()
+                } currentValueLabel: {
+                    HStack {
+                        Text(print.percentText).monospacedDigit()
+                        Spacer()
+                        Label(context.text(print.nozzleText), systemImage: "flame.fill").monospacedDigit()
+                    }
+                    .font(.caption)
+                }
+                .opacity(look.stale ? 0.6 : 1)
+                .accessibilityLabel(Text(context.text("Progress")))
             }
-            .accessibilityLabel(Text(context.text("Progress")))
-            if print.phase == .printing || print.phase == .paused {
-                HStack(spacing: Tokens.Spacing.s) {
+            if print.phase == .failed {
+                Label(context.text("Stopped: the filament ran out at layer 112."), systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(Tokens.Color.Printer.error))
+            }
+            if look.stale {
+                Label(context.text("Updated 14 min ago · can't reach \(print.printer.name)"), systemImage: "clock.badge.exclamationmark")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            buttons
+        }
+        .paced(.forge(), value: paused)
+    }
+
+    private var alertBanner: some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            Image(systemName: "checkmark.seal.fill")
+                .font(.title3)
+                .foregroundStyle(Color(Tokens.Color.Printer.done))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(context.text("First layer done"))
+                    .font(.headline)
+                Text(context.text("Take a look before you walk away."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if print.phase == .failed {
+            Button(context.text("View Camera"), systemImage: "video.fill") {}
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .accessibilityIdentifier(context.id("camera"))
+        } else if !look.stale && (print.phase == .printing || print.phase == .paused) {
+            HStack(spacing: Tokens.Spacing.s) {
+                if !look.heating {
                     Button(context.text(phase == .paused ? "Resume" : "Pause"),
                            systemImage: phase == .paused ? "play.fill" : "pause.fill") {
                         paused.toggle()
                     }
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityIdentifier(context.id("pause"))
+                }
+                if look.alert {
+                    Button(context.text("Camera"), systemImage: "video.fill") {}
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier(context.id("camera"))
+                } else {
                     Button(context.text("Camera"), systemImage: "video.fill") {}
                         .accessibilityIdentifier(context.id("camera"))
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
             }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
         }
-        .paced(.forge(), value: paused)
     }
 }
 
 private struct IslandExpanded: View {
     let context: EntryContext
     let print: GlanceSamplePrint
+    let look: ActivityLook
 
     var body: some View {
         Island(shape: AnyShape(.rect(cornerRadius: Tokens.Radius.xl * 2))) {
-            ActivityDetails(context: context, print: print)
+            ActivityDetails(context: context, print: print, look: look)
                 .padding(Tokens.Spacing.xl)
         }
         .frame(maxWidth: Tokens.Spacing.xxxl * 8)
@@ -281,9 +405,10 @@ private struct IslandExpanded: View {
 private struct LockScreenActivity: View {
     let context: EntryContext
     let print: GlanceSamplePrint
+    let look: ActivityLook
 
     var body: some View {
-        ActivityDetails(context: context, print: print)
+        ActivityDetails(context: context, print: print, look: look)
             .padding(Tokens.Spacing.l)
             .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.xl))
             .frame(maxWidth: Tokens.Spacing.xxxl * 8)
@@ -326,7 +451,11 @@ private struct HomeScreenWidgets: View {
             let gap = Tokens.Spacing.xl
             let column = min((geometry.size.width - gap * 3) / 2, Tokens.Spacing.xxxl * 3.6)
             VStack(spacing: gap) {
-                if context.variant == "medium" {
+                if context.variant == "large" {
+                    WidgetSurface { PrinterLarge(context: context, model: model) }
+                        .frame(width: column * 2 + gap, height: column * 2 + gap)
+                        .accessibilityIdentifier(context.id("large"))
+                } else if context.variant == "medium" {
                     WidgetSurface { PrintersMedium(context: context, model: model) }
                         .frame(width: column * 2 + gap, height: column)
                         .accessibilityIdentifier(context.id("medium"))
@@ -462,6 +591,95 @@ private struct PrintersMedium: View {
     }
 }
 
+/// The large widget: the print, both temperatures, and the last prints, which stay readable from
+/// the cache when the printer is offline.
+private struct PrinterLarge: View {
+    let context: EntryContext
+    let model: WidgetModel
+
+    private var print: GlanceSamplePrint { model.print }
+
+    var body: some View {
+        switch model.state {
+        case .empty:
+            WidgetMessage(context: context, systemImage: "printer", title: "No printers yet",
+                          detail: "Open Thingforge to add a printer: Moonraker, OctoPrint, or export only. Recent prints show here too.")
+        default:
+            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                HStack(spacing: Tokens.Spacing.s) {
+                    IconTile(systemImage: print.printer.systemImage, color: print.printer.color, size: .small)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(context.text(print.printer.name))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        Label(context.text(model.state == .error ? "Offline · seen 12 min ago" : print.phase.rawValue),
+                              systemImage: model.state == .error ? "wifi.slash" : print.phase.systemImage)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(model.state == .error ? Color(Tokens.Color.Printer.offline) : Color(print.phase.color))
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    if model.state != .error {
+                        Text(print.percentText)
+                            .font(.title2.bold())
+                            .monospacedDigit()
+                    }
+                }
+                if model.state != .error {
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                        Text(context.text(print.job))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        ProgressView(value: print.progress)
+                        Text(context.text(print.timeLeftText))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: Tokens.Spacing.l) {
+                        temperature("Nozzle", value: print.printer.nozzle, target: 215, systemImage: "flame.fill")
+                        temperature("Bed", value: print.printer.bed, target: 60, systemImage: "square.3.layers.3d.bottom.filled")
+                    }
+                }
+                Divider()
+                Text(context.text("Recent prints"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(Samples.prints.prefix(model.state == .error ? 4 : 3)) { past in
+                    HStack(spacing: Tokens.Spacing.s) {
+                        Image(systemName: past.outcome == .done ? "checkmark.circle.fill"
+                              : past.outcome == .failed ? "exclamationmark.triangle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(past.outcome == .done ? Color(Tokens.Color.Printer.done)
+                                             : past.outcome == .failed ? Color(Tokens.Color.Printer.error) : .secondary)
+                        Text(context.text(past.model))
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                        Spacer(minLength: Tokens.Spacing.xs)
+                        Text("\(past.minutes) min")
+                            .font(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .redacted(reason: model.state == .loading ? .placeholder : [])
+        }
+    }
+
+    private func temperature(_ name: String, value: Int, target: Int, systemImage: String) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+            Label(context.text(name), systemImage: systemImage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text("\(value) °C")
+                .font(.headline)
+                .monospacedDigit()
+            ProgressView(value: Double(min(value, target)), total: Double(target))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 private struct PrinterLine: View {
     let context: EntryContext
     let printer: Samples.Printer
@@ -487,7 +705,7 @@ private struct PrinterLine: View {
     }
 }
 
-private enum GlanceStatus {
+enum GlanceStatus {
     static func symbol(_ state: Samples.Printer.State) -> String {
         switch state {
         case .idle: "moon.zzz.fill"
@@ -551,7 +769,7 @@ private struct WidgetMessage: View {
 }
 
 /// The Lock Screen: the inline accessory beside the date, the clock, and circular and
-/// rectangular accessories under it, all in the Lock Screen's single vibrant colour.
+/// rectangular accessories under it, all in the Lock Screen's single vibrant color.
 private struct LockScreenWidgets: View {
     let context: EntryContext
     let model: WidgetModel
@@ -685,6 +903,8 @@ private struct ControlCenterStage: View {
                     pauseSmall
                     pauseWide
                 }
+            case "lock-screen":
+                lockScreen
             default:
                 VStack(spacing: Tokens.Spacing.l) {
                     HStack(spacing: Tokens.Spacing.l) {
@@ -703,6 +923,29 @@ private struct ControlCenterStage: View {
         .paced(.forge(), value: paused)
         .sensoryFeedback(.selection, trigger: lightOn)
         .sensoryFeedback(.impact(weight: .medium), trigger: paused)
+    }
+
+    /// The Lock Screen's two corners, where a control can take the torch's or the camera's place.
+    private var lockScreen: some View {
+        VStack(spacing: Tokens.Spacing.xs) {
+            Text(context.text("Monday, December 14"))
+                .font(.headline)
+            Text(verbatim: "10:24")
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .scaleEffect(1.8)
+                .padding(.vertical, Tokens.Spacing.l)
+            Spacer(minLength: Tokens.Spacing.xxxl * 2)
+            HStack {
+                lightSmall
+                Spacer()
+                pauseSmall
+            }
+            .padding(.horizontal, Tokens.Spacing.l)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: Tokens.Spacing.xxxl * 7)
+        .padding(.vertical, Tokens.Spacing.l)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private var lightGlass: Glass {

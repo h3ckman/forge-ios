@@ -35,7 +35,7 @@ enum ListSamples {
             .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 
-    /// A printer's state in words, so it never rests on colour alone (rule 42).
+    /// A printer's state in words, so it never rests on color alone (rule 42).
     static func state(_ printer: Samples.Printer, _ context: EntryContext) -> String {
         switch printer.state {
         case .idle: context.text("Idle")
