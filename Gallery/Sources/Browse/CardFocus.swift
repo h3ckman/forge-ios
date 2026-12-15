@@ -107,8 +107,9 @@ enum PictureFraming: Hashable {
     /// is).
     @MainActor private static func subject(focus: PictureFocus, bounds: CGRect,
                                            safeTop: CGFloat) -> (CGRect, Alignment, margin: CGFloat) {
-        if let marked = focus.marked, !marked.frame.isEmpty {
-            return (marked.frame.intersection(bounds), marked.alignment, Tokens.Spacing.l)
+        if let marked = focus.marked {
+            let frame = marked.frame.intersection(bounds)
+            if !frame.isNull, !frame.isEmpty { return (frame, marked.alignment, Tokens.Spacing.l) }
         }
         if let entry = focus.entry?.intersection(bounds), !entry.isEmpty,
            entry.width * entry.height < bounds.width * bounds.height * 0.8 {

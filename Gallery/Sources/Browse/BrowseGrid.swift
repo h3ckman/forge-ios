@@ -97,7 +97,10 @@ private struct MeasuresBrowseGrid: ViewModifier {
         let grid = grid
         content
             .environment(\.browseGrid, grid)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            // Inside the safe area: in landscape the notch's room holds no cards.
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width - $0.safeAreaInsets.leading - $0.safeAreaInsets.trailing
+            } action: { width = $0 }
             .simultaneousGesture(MagnifyGesture().onEnded { value in
                 guard let grid, library.arrangement == .grid else { return }
                 if value.magnification > 1.2, grid.canZoomIn {
