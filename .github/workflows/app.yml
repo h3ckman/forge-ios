@@ -106,6 +106,10 @@ jobs:
           if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
           xcodebuild -version
 
+      # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
+      - name: Metal toolchain
+        run: xcodebuild -showComponent MetalToolchain >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+
       - name: Restore Swift packages
         id: spm
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -27,6 +27,7 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
     private let items: [Item]
     @Binding private var selection: ID
     @Namespace private var chips
+    @Environment(\.tintColor) private var tintColor
 
     public init(_ items: [Item], selection: Binding<ID>) {
         self.items = items
@@ -66,10 +67,12 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
                 item.title
                 if let count = item.count {
                     Text(count, format: .number)
+                        .textRole(.number)
                         .monospacedDigit()
                         .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 }
             }
+            .textRole(.button)
             .font(.subheadline.weight(selected ? .semibold : .regular))
             .lineLimit(1)
             .padding(.horizontal, Tokens.Spacing.m)
@@ -78,7 +81,7 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .glassEffect(selected ? .regular.tint(.accentColor.opacity(0.18)).interactive() : .regular.interactive(), in: .capsule)
+        .glassEffect(selected ? .regular.tint(tintColor.opacity(0.18)).interactive() : .regular.interactive(), in: .capsule)
         .glassEffectID(item.id, in: chips)
         .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
         .accessibilityIdentifier(item.accessibilityIdentifier ?? "")

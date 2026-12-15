@@ -23,6 +23,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
   xcodebuild -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' build
   ```
   It depends only on ForgeUI and ForgeTokens, so it builds without SlicerKit's engine.
+- **Metal toolchain:** the shader entries compile a `.metal` file, which needs Apple's Metal toolchain, a separate download since Xcode 26. Run `xcodebuild -downloadComponent MetalToolchain` once; CI's macOS jobs do the same. Claude's sandbox can't see the downloaded toolchain, so build the Gallery from a terminal tab there.
 - **iPhone or iPad:** the Gallery signs with the same gitignored `Config/Signing.local.xcconfig` as the app (copy the `.example` and set your Team ID). Its bundle id is `$(FORGE_BUNDLE_PREFIX).gallery`, so a free personal team spends one more App ID on it. Pick your device in Xcode's run destination and Run.
 - It needs no printer, account, network or app data: its sample data is inside it, made up and ours.
 
@@ -121,7 +122,7 @@ The entry page's backdrop and size controls belong there too. In `EntryPage`'s b
 Browse, Search, the entry pages, the snapshot matrix and the accessibility identifiers (`GalleryID`) are generated from this list; Phase 0c adds the accessibility audits and UI tests the same way.
 
 ## Adding an entry
-1. Native: add a `static let` `GalleryEntry` to its group's file in `Gallery/Sources/Entries/Native/` and put it in the group's `all`. Kit: add the piece to `Packages/ForgeUI/Sources/ForgeUI/Kit/` first, then its entry in `Gallery/Sources/Entries/Kit/`.
+1. Native: add a `static let` `GalleryEntry` to its group's file in `Gallery/Sources/Entries/Native/` and put it in the group's `all`. A family that would crowd its group's file gets a file and an enum of its own, added to `Registry.all` beside its group (`Effects.swift` and `ChartComposites.swift`; an effect's Metal shaders sit in a folder beside it). Kit: add the piece to `Packages/ForgeUI/Sources/ForgeUI/Kit/` first, then its entry in `Gallery/Sources/Entries/Kit/`.
 2. Draw it as a `private struct` view taking the `EntryContext`. A native entry is never restyled beyond what the theme sets (rule 1): never set its tint, fonts or colours.
 3. Something that presents (a sheet, alert, popover) uses `stage: .screen`, keeps a button on the stage that presents it, and also presents on appearing when `\.presentsOnAppear` is true (the stage and snapshots, not cards).
 4. Cite at least one rule. Run the Gallery's tests: `RegistryTests` checks ids, rules, variants and states; the snapshot suite records the new entry's pictures on its first run. Look at each and commit them.
@@ -149,5 +150,5 @@ The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `Gallery
 The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars, the adaptive panel, zoom transitions, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, run the Gallery's snapshots on the new iOS beta's simulator and accept, fix or adopt each difference (Phase 0c writes the pass down).
 
 ## What comes next
-- **0b:** the System and Thingforge themes and two or three complexions as switches; the sixteen starter pattern families; the nine scenes; the symbol language and our custom symbols; the overlay study.
+- **0b:** the System and Thingforge themes and two or three complexions as switches; the sixteen starter pattern families; the nine scenes; the symbol language and our custom symbols; the overlay study. Camera pieces (overlays, controls, states and camera backdrops) follow [`plans/gallery-capture.md`](plans/gallery-capture.md), with live capture in a separate Capture lab target so the Gallery keeps to ForgeUI and ForgeTokens.
 - **0c:** accessibility audits, contrast and stress checks, and interaction tests generated from the registry; contact sheets on demand; a fast Gallery CI job.

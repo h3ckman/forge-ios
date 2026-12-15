@@ -6,7 +6,7 @@ import SwiftUI
 // that presents again, so each presentation is seen over something that looks like the app.
 
 extension PresentationsEntries {
-    /// Sample models as list rows, with their full-colour tiles (rule 36).
+    /// Sample models as list rows, with their full-color tiles (rule 36).
     struct ModelRows: View {
         let context: EntryContext
         var count = 5
@@ -45,7 +45,7 @@ extension PresentationsEntries {
         }
     }
 
-    /// Filled for the one main action, grey glass for the rest (rule 23).
+    /// Filled for the one main action, gray glass for the rest (rule 23).
     struct ButtonWeight: ViewModifier {
         let prominent: Bool
 
@@ -58,8 +58,8 @@ extension PresentationsEntries {
         }
     }
 
-    /// A stand-in for the plate: the canvas colour with a grid and a model on it. Ours, not a
-    /// control, so it takes its colours from the canvas token.
+    /// A stand-in for the plate: the canvas color with a grid and a model on it. Ours, not a
+    /// control, so it takes its colors from the canvas token.
     struct PlateCanvas: View {
         let model: Samples.Model
         var angle: Angle = .zero

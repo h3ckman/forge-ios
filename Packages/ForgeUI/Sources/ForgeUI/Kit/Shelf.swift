@@ -15,9 +15,9 @@ public struct SectionHeader<Trailing: View>: View {
 
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
-            title.font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            title.textRole(.header).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
             if let count {
-                Text(count, format: .number).font(.title3).foregroundStyle(.secondary).monospacedDigit()
+                Text(count, format: .number).textRole(.number).font(.title3).foregroundStyle(.secondary).monospacedDigit()
             }
             Spacer(minLength: Tokens.Spacing.s)
             trailing.font(.body)

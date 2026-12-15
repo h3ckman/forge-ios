@@ -23,6 +23,7 @@ public struct CodeBlock: View {
         VStack(alignment: .trailing, spacing: 0) {
             ScrollView(.horizontal) {
                 Text(verbatim: code)
+                    .textRole(.number)
                     .font(.callout.monospaced())
                     .textSelection(.enabled)
                     .fixedSize()
@@ -39,7 +40,7 @@ public struct CodeBlock: View {
                 #endif
                 copied += 1
             } label: {
-                Label { copied > 0 ? copiedTitle : copyTitle } icon: {
+                Label { (copied > 0 ? copiedTitle : copyTitle).textRole(.button) } icon: {
                     Image(systemName: copied > 0 ? "checkmark" : "doc.on.doc")
                         .contentTransition(.symbolEffect(.replace))
                 }

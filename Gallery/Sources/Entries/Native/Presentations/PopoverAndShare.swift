@@ -7,12 +7,12 @@ extension PresentationsEntries {
         id: "native.popover", name: "Popover",
         summary: "Quick settings that grow from their button; on iPhone it adapts.",
         group: .presentations, layer: .native,
-        variants: [Variant("adaptive", "Adapts on iPhone"), Variant("popover", "Popover everywhere")],
+        variants: [Variant("adaptive", "Adapts on iPhone"), Variant("popover", "Popover everywhere"), Variant("form", "With a form")],
         states: [.full],
         controls: [.textLength],
         rules: [3, 21, 25, 38],
         builtFrom: [".popover(isPresented:arrowEdge:)", ".presentationCompactAdaptation(.popover)", ".presentationDetents",
-                    "Toggle"],
+                    "Toggle", "Form", "Stepper", "Picker"],
         usedIn: ["Printer quick settings", "Rule chips in the Gallery"],
         whenToUse: "A few quick controls or a short explanation tied to one button, where the page should stay in view.",
         whenNotToUse: "A task with several steps or a long list (a sheet), or a single choice from a list (a menu).",
@@ -34,9 +34,9 @@ extension PresentationsEntries {
         summary: "Sends a model file or a link anywhere, with a preview of what's going.",
         group: .presentations, layer: .native,
         variants: [Variant("toolbar", "In a toolbar"), Variant("button", "As a button"), Variant("link", "A link with a message")],
-        states: [.full, .disabled],
+        states: [.full, .loading, .disabled],
         controls: [.textLength],
-        rules: [23, 24, 36],
+        rules: [22, 23, 24, 36],
         builtFrom: ["ShareLink(item:subject:message:preview:)", "SharePreview", "ToolbarItem"],
         usedIn: ["Model detail", "Print history", "The Gallery's stage"],
         whenToUse: "Sending a model, G-code or a link out of Thingforge: to Files, AirDrop, Messages or another slicer.",
@@ -58,6 +58,9 @@ private struct PopoverStage: View {
     @State private var presented = false
     @State private var light = true
     @State private var fan = false
+    @State private var speed = 100
+    @State private var flow = 100
+    @State private var fanMode = "Auto"
 
     private var printer: Samples.Printer { Samples.printers[0] }
 
@@ -108,11 +111,40 @@ private struct PopoverStage: View {
         .padding(Tokens.Spacing.l)
         .frame(idealWidth: Tokens.Size.inspectorWidth)
 
-        if context.variant == "popover" {
+        if context.variant == "form" {
+            tuneForm.presentationCompactAdaptation(.popover)
+        } else if context.variant == "popover" {
             content.presentationCompactAdaptation(.popover)
         } else {
             content.presentationDetents([.medium])
         }
+    }
+}
+
+extension PopoverStage {
+    /// A small form in a popover: it needs a size of its own, since a form fills what it's given.
+    var tuneForm: some View {
+        Form {
+            Section {
+                Stepper(value: $speed, in: 50...200, step: 5) {
+                    LabeledContent(context.text("Speed"), value: "\(speed) %")
+                }
+                .accessibilityIdentifier(context.id("speed"))
+                Stepper(value: $flow, in: 80...120) {
+                    LabeledContent(context.text("Flow"), value: "\(flow) %")
+                }
+                .accessibilityIdentifier(context.id("flow"))
+            } footer: {
+                Text(context.text("Changes apply from the next layer."))
+            }
+            Section {
+                Picker(context.text("Part fan"), selection: $fanMode) {
+                    ForEach(["Auto", "Off", "Full"], id: \.self) { Text(context.text($0)).tag($0) }
+                }
+                .accessibilityIdentifier(context.id("fan-mode"))
+            }
+        }
+        .frame(minWidth: Tokens.Size.inspectorWidth, minHeight: Tokens.Size.inspectorWidth)
     }
 }
 
@@ -166,7 +198,18 @@ private struct ShareStage: View {
         }
     }
 
+    /// While the file is being prepared, a spinner stands where the Share button will be (rule 22).
     @ViewBuilder private func shareLink(@ViewBuilder label: () -> some View) -> some View {
+        if context.state == .loading {
+            ProgressView()
+                .accessibilityLabel(Text(context.text("Preparing the file")))
+                .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
+        } else {
+            readyLink(label: label)
+        }
+    }
+
+    @ViewBuilder private func readyLink(@ViewBuilder label: () -> some View) -> some View {
         let preview = SharePreview(context.text(model.name), image: Image(systemName: model.systemImage))
         if context.variant == "link" {
             ShareLink(item: Self.link, subject: Text(context.text(model.name)),

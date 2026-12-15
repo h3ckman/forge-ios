@@ -11,14 +11,21 @@ extension FoundationsView {
         @State private var picked: DynamicTypeSize?
         @Environment(\.sampleLanguage) private var sample
         @Environment(\.sampleConditions) private var conditions
+        @Environment(TypeLab.self) private var sharedLab: TypeLab?
+        @State private var ownLab = TypeLab()
 
         private static let sizes = DynamicTypeSize.allCases
 
         private var size: DynamicTypeSize { picked ?? current }
+        /// The app's lab; a page drawn on its own (a preview) gets one of its own.
+        private var lab: TypeLab { sharedLab ?? ownLab }
 
         var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
+                    NavigationLink { TypeLabPage(lab: lab) } label: { TypeLabLink(lab: lab) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("foundations.type.lab")
                     scrubber
                     Block(Text("Text styles"), note: Text("The system's styles, at \(Text(size.name)). No fixed sizes anywhere (rule 35).")) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -218,6 +225,43 @@ extension FoundationsView {
                 }
             }
             .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The way into the Type lab, with whether its overrides are on.
+private struct TypeLabLink: View {
+    let lab: TypeLab
+
+    var body: some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            IconTile(systemImage: "slider.horizontal.3", color: .blue)
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text("Type Lab").font(.headline)
+                Text("Take size, weight, width, spacing and lines past the system's steps, for all text or one role, and see it across the Gallery.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                status
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(Tokens.Spacing.l)
+        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder private var status: some View {
+        if lab.isApplied, !lab.isEmpty {
+            CardMarks([CardMark(id: "on", title: Text("On across the Gallery · ^[\(lab.count) change](inflect: true)"),
+                                systemImage: "checkmark.circle", tone: .positive)])
+        } else if !lab.isEmpty {
+            CardMarks([CardMark(id: "sample", title: Text("In the lab only · ^[\(lab.count) change](inflect: true)"),
+                                systemImage: "flask", tone: .accent)])
         }
     }
 }

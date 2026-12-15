@@ -31,12 +31,13 @@ extension PresentationsEntries {
         id: "native.inspector", name: "Inspector",
         summary: "Settings for the selected thing: a trailing column on iPad, a sheet on iPhone.",
         group: .presentations, layer: .native,
-        variants: [Variant("column", "Column width"), Variant("detents", "Sheet detents on iPhone"), Variant("default", "System width")],
-        states: [.full],
+        variants: [Variant("column", "Column width"), Variant("detents", "Sheet detents on iPhone"), Variant("default", "System width"),
+                   Variant("sections", "Many sections")],
+        states: [.full, .empty, .disabled],
         controls: [.textLength],
-        rules: [3, 15, 25, 33],
+        rules: [3, 15, 22, 25, 33],
         builtFrom: [".inspector(isPresented:)", ".inspectorColumnWidth(min:ideal:max:)", ".presentationDetents",
-                    ".presentationBackgroundInteraction", "Form", "adaptivePanel (ForgeUI)"],
+                    ".presentationBackgroundInteraction", "Form", "Section(isExpanded:)", "ContentUnavailableView", "adaptivePanel (ForgeUI)"],
         usedIn: ["The plate", "The Gallery's Controls"],
         whenToUse: "Editing the selected model, print or printer beside the content in wide windows, while the content stays in view.",
         whenNotToUse: "A task with an end (a sheet), or navigation (a split view's columns).",
@@ -194,6 +195,13 @@ private struct InspectorStage: View {
     @State private var material = "PLA"
     @State private var supports = true
     @State private var copies = 1
+    @State private var x = 110.0
+    @State private var y = 110.0
+    @State private var rotation = 0
+    @State private var brim = false
+    @State private var notes = ""
+    @State private var placementOpen = true
+    @State private var notesOpen = false
 
     private var model: Samples.Model { Samples.models[0] }
 
@@ -214,7 +222,7 @@ private struct InspectorStage: View {
                     }
                 }
                 .inspector(isPresented: $presented) {
-                    sized(settings)
+                    sized(inspectorContent)
                 }
         }
         .onAppear { if presentsOnAppear { presented = true } }
@@ -234,8 +242,76 @@ private struct InspectorStage: View {
         }
     }
 
+    /// Nothing selected: the inspector says so instead of showing empty fields (rule 22).
+    @ViewBuilder private var inspectorContent: some View {
+        if context.state == .empty {
+            ContentUnavailableView {
+                Label(context.text("No Selection"), systemImage: "cursorarrow.rays")
+            } description: {
+                Text(context.text("Select a model on the plate to change it."))
+            }
+        } else if context.variant == "sections" {
+            sections.disabled(context.state == .disabled)
+        } else {
+            settings.disabled(context.state == .disabled)
+        }
+    }
+
+    private var lockedFooter: String? {
+        context.state == .disabled ? context.text("The plate is printing, so its settings are locked until it's done.") : nil
+    }
+
+    /// A longer inspector: sections that fold, so the ones in use stay near the top.
+    private var sections: some View {
+        Form {
+            if let lockedFooter {
+                Section { Label(lockedFooter, systemImage: "lock.fill").foregroundStyle(.secondary) }
+            }
+            Section {
+                LabeledContent(context.text("Model"), value: context.text(model.name))
+                Picker(context.text("Material"), selection: $material) {
+                    ForEach(["PLA", "PETG", "TPU", "ASA"], id: \.self) { Text(context.text($0)).tag($0) }
+                }
+            }
+            Section(context.text("Placement"), isExpanded: $placementOpen) {
+                LabeledContent(context.text("X")) { Text("\(Int(x)) mm").monospacedDigit() }
+                Slider(value: $x, in: 0...220) { Text(context.text("X")) }
+                LabeledContent(context.text("Y")) { Text("\(Int(y)) mm").monospacedDigit() }
+                Slider(value: $y, in: 0...220) { Text(context.text("Y")) }
+                Picker(context.text("Rotation"), selection: $rotation) {
+                    ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            Section(context.text("Size")) {
+                LabeledContent(context.text("Scale")) { Text("\(Int(scale)) %").monospacedDigit() }
+                Slider(value: $scale, in: 50...150, step: 5) { Text(context.text("Scale")) }
+                    .accessibilityIdentifier(context.id("scale"))
+                Stepper(value: $copies, in: 1...12) {
+                    LabeledContent(context.text("Copies"), value: "\(copies)")
+                }
+            }
+            Section {
+                Toggle(context.text("Supports"), isOn: $supports)
+                    .accessibilityIdentifier(context.id("supports"))
+                Toggle(context.text("Brim"), isOn: $brim)
+            } header: {
+                Text(context.text("Adhesion"))
+            } footer: {
+                Text(context.text("Supports hold up overhangs. A brim helps the first layer stick."))
+            }
+            Section(context.text("Notes"), isExpanded: $notesOpen) {
+                TextField(context.text("Notes"), text: $notes, prompt: Text(context.text("For this plate only")), axis: .vertical)
+            }
+        }
+        .navigationTitle(context.text("Inspector"))
+    }
+
     private var settings: some View {
         Form {
+            if let lockedFooter {
+                Section { Label(lockedFooter, systemImage: "lock.fill").foregroundStyle(.secondary) }
+            }
             Section {
                 LabeledContent(context.text("Model"), value: context.text(model.name))
                 Picker(context.text("Material"), selection: $material) {

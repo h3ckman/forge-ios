@@ -12,6 +12,7 @@ extension MenusAndPickersEntries {
             Variant("pickers", "Pickers inside"),
             Variant("primary", "Primary action"),
             Variant("control-group", "Control group"),
+            Variant("add", "Add menu"),
         ],
         states: [.full, .disabled],
         controls: [.textLength, .toggle("unavailable", "Show an unavailable item", true),
@@ -73,6 +74,7 @@ private struct MenusStage: View {
             case "pickers": card(model.systemImage, model.color, context.text(model.name), subtitle: pickerSummary) { pickersMenu }
             case "primary": primary
             case "control-group": controlGroup
+            case "add": addMenu
             default: card(printer.systemImage, printer.color, context.text(printer.name),
                           subtitle: context.text("Printing tower.3mf · 42 %")) { actionsMenu }
             }
@@ -89,6 +91,7 @@ private struct MenusStage: View {
         switch context.variant {
         case "primary": context.text("Tap to print on the last printer; touch and hold to pick another.")
         case "control-group": context.text("Open the menu for quick actions in a row at the top.")
+        case "add": context.text("One Add button for every kind of thing a project can hold.")
         default: context.text("Open the menu to see its sections.")
         }
     }
@@ -166,7 +169,7 @@ private struct MenusStage: View {
             Button(context.text("Cancel Print"), role: .destructive) { last = context.text("Cancel Print") }
             Button(context.text("Keep Printing"), role: .cancel) {}
         } message: {
-            Text(context.text("tower.3mf is 42 % done. A cancelled print can't be resumed."))
+            Text(context.text("tower.3mf is 42 % done. A canceled print can't be resumed."))
         }
     }
 
@@ -280,6 +283,43 @@ private struct MenusStage: View {
             } message: {
                 Text(context.text("Slicing again takes about a minute."))
             }
+        }
+    }
+
+    // MARK: Add: several kinds of thing behind one button
+
+    private var addMenu: some View {
+        card("folder.fill", .blue, context.text("Desk organizer"), subtitle: context.text("4 models · 2 prints")) {
+            Menu {
+                Section {
+                    Button(context.text("Import a File"), systemImage: "doc.badge.plus") { last = context.text("Import a File") }
+                    Button(context.text("Scan an Object"), systemImage: "cube.transparent") { last = context.text("Scan an Object") }
+                    Button(context.text("Find in Discover"), systemImage: "safari") { last = context.text("Find in Discover") }
+                }
+                Section(context.text("From a Template")) {
+                    Button(context.text("Gridfinity Bin"), systemImage: "tray") { last = context.text("Gridfinity Bin") }
+                    Button(context.text("Cable Clip"), systemImage: "paperclip") { last = context.text("Cable Clip") }
+                    if context.flag("unavailable") {
+                        Button {} label: {
+                            Label {
+                                Text(context.text("Text Plate"))
+                                Text(context.text("Needs Design on this iPhone"))
+                            } icon: {
+                                Image(systemName: "textformat")
+                            }
+                        }
+                        .disabled(true)
+                    }
+                }
+                Section {
+                    Button(context.text("New Group"), systemImage: "folder.badge.plus") { last = context.text("New Group") }
+                }
+            } label: {
+                moreLabel(context.text("Add"), systemImage: "plus")
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .accessibilityIdentifier(context.id("add"))
         }
     }
 
