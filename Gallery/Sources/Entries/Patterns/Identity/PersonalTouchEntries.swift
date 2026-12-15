@@ -54,13 +54,15 @@ extension IdentityPatternEntries {
         id: "kit.identity-pickers", name: "Identity Pickers",
         summary: "The editor's parts on their own: swatches with a ring, a glyph grid, presets, and the hero's art, photo or color.",
         group: .menusAndPickers, layer: .component, status: .needsReview,
-        variants: [Variant("colors", "Colors"), Variant("symbols", "Symbols"), Variant("presets", "Presets"),
-                   Variant("hero", "Hero Art")],
+        variants: [Variant("colors", "Colors"),
+                   Variant("palette", "Color Palette", note: "iOS's own palette picker, for one compact row or a menu: the system draws, selects and speaks it."),
+                   Variant("symbols", "Symbols"), Variant("presets", "Presets"), Variant("hero", "Hero Art")],
         states: [.full, .disabled],
         controls: [.choice("color", "Start color", IdentityColor.allCases.map(\.rawValue), initial: "teal")],
         rules: [20, 43] + touchRules,
-        builtFrom: ["IdentityColorPicker", "IdentitySymbolPicker", "IdentityPresetStrip", "IdentityHeroPicker", "LazyVGrid",
-                    "Button", ".accessibilityAddTraits(.isSelected)", ".accessibilityShowsLargeContentViewer", "PhotosPicker"],
+        builtFrom: ["IdentityColorPicker", "IdentityColorPalette", "IdentitySymbolPicker", "IdentityPresetStrip", "IdentityHeroPicker",
+                    "Picker(.palette)", "Button + ButtonStyle", ".buttonStyle(.identityTile(selected:))", "LazyVGrid",
+                    ".accessibilityAddTraits(.isSelected)", ".accessibilityShowsLargeContentViewer", "PhotosPicker"],
         usedIn: ["Identity Editor", "Filament and collection looks (later)"],
         whenToUse: "Inside a form, where a thing's look is picked. Each piece reads its selection aloud and speaks the color's or symbol's name.",
         whenNotToUse: "A choice of a setting's value: use iOS's Picker. A color for anything but a thing's identity: use ColorPicker for free colors.",
@@ -85,10 +87,10 @@ extension IdentityPatternEntries {
         states: [.full, .loading, .empty],
         controls: [.toggle("art", "Hero art", true), .textLength],
         rules: [30] + touchRules,
-        builtFrom: ["IdentityCard", "IdentityBadge", "IdentityDot", "PrinterStateBadge", "LazyVGrid", "List", "ProgressView",
+        builtFrom: ["IdentityCard", "IdentityBadge", "IdentityDot", "PrinterStateBadge", ".contextMenu", "IdentityColorPalette", "LazyVGrid", "List", "ProgressView",
                     "ContentUnavailableView", ".redacted(reason: .placeholder)"],
         usedIn: ["Printer tab with several printers", "Printer widget", "The print Live Activity", "Search results"],
-        whenToUse: "Anywhere two printers could be confused: each wears its own color beside its name and state, so a glance tells them apart.",
+        whenToUse: "Anywhere two printers could be confused: each wears its own color beside its name and state, so a glance tells them apart. Touch and hold a card to recolor it from iOS's own palette picker.",
         whenNotToUse: "As a state: printer states keep their own colors and symbols (rule 32), and the identity color never replaces them.",
         motion: "Cards print in while loading (rule 47) and swap to the real card with a fade; progress fills smoothly. With Reduce Motion they appear at once.",
         snippet: """
@@ -281,6 +283,7 @@ private struct IdentityPickersStage: View {
                         .listRowInsets(EdgeInsets(top: Tokens.Spacing.m, leading: 0, bottom: Tokens.Spacing.m, trailing: 0))
                         .contentMargins(.horizontal, Tokens.Spacing.l, for: .scrollContent)
                 case "hero": IdentityHeroPicker(touch: $touch, photo: $photo)
+                case "palette": IdentityColorPalette(Text(context.text("Color")), selection: $touch.identityColor)
                 default: IdentityColorPicker(selection: $touch.identityColor)
                 }
             } header: {
@@ -317,11 +320,14 @@ private extension PersonalTouch {
 private struct IdentityInUseStage: View {
     let context: EntryContext
     @ScaledMetric(relativeTo: .body) private var cardWidth = 168.0
+    /// Colors changed from a card's context menu.
+    @State private var recolored: [String: IdentityColor] = [:]
 
     private var printers: [Samples.Printer] { Array(context.printers.prefix(context.variant == "cards" ? 4 : 5)) }
 
     private func touch(_ printer: Samples.Printer) -> PersonalTouch {
-        let touch = Samples.touch(for: printer)
+        var touch = Samples.touch(for: printer)
+        if let color = recolored[printer.id] { touch = touch.recolored(color) }
         return context.flag("art") ? touch : touch.withHero(.color)
     }
 
@@ -350,6 +356,12 @@ private struct IdentityInUseStage: View {
                 IdentityCard(touch(printer), title: Text(context.text(printer.name, long: "\(printer.name) in the workshop")),
                              subtitle: Text(context.text(printer.model))) {
                     PrinterStateBadge(printer.badgeState)
+                }
+                .contextMenu {
+                    IdentityColorPalette(Text(context.text("Color")), selection: Binding {
+                        touch(printer).color
+                    } set: { recolored[printer.id] = $0 })
+                    Button(context.text("Edit Look…"), systemImage: "paintbrush.pointed") {}
                 }
             }
         }
