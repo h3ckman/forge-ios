@@ -4,47 +4,61 @@ import SwiftUI
 import UIKit
 
 /// The parts of the Gallery's icon that a template or Make Your Own changes: the ground and the
-/// 2×2 swatch grid around Thingforge's anvil and spark.
+/// kit's blocks, a 2×2 grid of rounded tiles.
 struct IconDesign: Equatable {
     var top: Color
     var bottom: Color
-    var tile: Color
-    var accent: Color
-    /// Which swatch is the accent, 0 to 3, reading order.
-    var accentIndex = 3
-    /// The swatches' corner radius as a share of their side.
-    var roundness = 0.25
-    /// The gap between swatches as a share of the icon's side.
-    var gap = 0.023
+    /// The four blocks' colors, reading order: top left, top right, bottom left, bottom right.
+    var tiles: [Color]
+    /// The blocks' corner radius as a share of their side.
+    var roundness = 0.24
+    /// The gap between blocks as a share of the icon's side.
+    var gap = 0.055
 
-    /// The shipping icon, `Gallery.icon`: the colors of the gallery row in forge `tools/icons/variants.py`.
-    static let standard = IconDesign(top: Color(red: 0.514, green: 0.588, blue: 0.678), bottom: Color(red: 0.263, green: 0.325, blue: 0.416),
-                                     tile: Color(red: 0.957, green: 0.965, blue: 0.976), accent: Color(Tokens.Color.accent.light))
+    /// Three blocks in one color at rising strength and one accent, as the Gallery's first icon
+    /// drew them in white and orange.
+    init(top: Color, bottom: Color, tile: Color, accent: Color, accentIndex: Int = 3, roundness: Double = 0.24, gap: Double = 0.055) {
+        let strengths = [0.55, 0.78, 0.95]
+        var others = strengths.makeIterator()
+        self.init(top: top, bottom: bottom,
+                  tiles: (0..<4).map { $0 == accentIndex ? accent : tile.opacity(others.next() ?? 1) },
+                  roundness: roundness, gap: gap)
+    }
+
+    init(top: Color, bottom: Color, tiles: [Color], roundness: Double = 0.24, gap: Double = 0.055) {
+        self.top = top
+        self.bottom = bottom
+        self.tiles = tiles
+        self.roundness = roundness
+        self.gap = gap
+    }
+
+    /// The shipping icon, `Gallery.icon`: the gallery row in forge `tools/icons/variants.py`, on the
+    /// graphite ground of Thingforge's icon (`BACKGROUND` in forge `tools/icons/build.py`).
+    static let standard = IconDesign(
+        top: Color(red: 0.165, green: 0.200, blue: 0.259), bottom: Color(red: 0.090, green: 0.118, blue: 0.153),
+        tiles: [Color(Tokens.Brand.tertiary.dark), Color(Tokens.Brand.secondary.dark),
+                Color(Tokens.Brand.emberLine), Color(Tokens.Color.accent.dark)])
 }
 
-/// The Gallery's icon drawn from an `IconDesign`: the ground, the anvil and spark (`IconMark.png`,
-/// from the same tool), and the swatches in the top-left corner, where `variants.py` puts them.
+/// The Gallery's icon drawn from an `IconDesign`: the ground and the four blocks, centered, at the
+/// size `variants.py` draws them (300 of 1024).
 struct GalleryIconArt: View {
     let design: IconDesign
-
-    @MainActor private static let mark = UIImage(named: "IconMark")
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
-            let tile = side * 0.1016
+            let tile = side * 300 / 1024
             let gap = side * design.gap
+            let origin = (side - 2 * tile - gap) / 2
             ZStack(alignment: .topLeading) {
                 LinearGradient(colors: [design.top, design.bottom], startPoint: .top, endPoint: .bottom)
-                if let mark = Self.mark {
-                    Image(uiImage: mark).resizable().interpolation(.high).frame(width: side, height: side)
-                }
-                ForEach(0..<4, id: \.self) { index in
+                ForEach(design.tiles.indices, id: \.self) { index in
                     RoundedRectangle(cornerRadius: tile * design.roundness, style: .continuous)
-                        .fill(index == design.accentIndex ? design.accent : design.tile)
+                        .fill(design.tiles[index])
                         .frame(width: tile, height: tile)
-                        .shadow(color: .black.opacity(0.4), radius: side * 0.01, y: side * 0.01)
-                        .offset(x: side * 0.129 + CGFloat(index % 2) * (tile + gap), y: side * 0.135 + CGFloat(index / 2) * (tile + gap))
+                        .offset(x: origin + CGFloat(index % 2) * (tile + gap), y: origin + CGFloat(index / 2) * (tile + gap))
                 }
             }
             .frame(width: side, height: side)
@@ -91,7 +105,7 @@ private struct IconTemplate: Identifiable {
         IconTemplate(id: "paper", name: "Paper",
                      design: IconDesign(top: .white, bottom: Color(white: 0.86), tile: Color(white: 0.2), accent: .orange, accentIndex: 1)),
         IconTemplate(id: "neon", name: "Neon",
-                     design: IconDesign(top: Color(white: 0.08), bottom: .black, tile: Color(white: 0.22), accent: .mint, gap: 0.04)),
+                     design: IconDesign(top: Color(white: 0.08), bottom: .black, tile: Color(white: 0.22), accent: .mint, gap: 0.09)),
         IconTemplate(id: "spool", name: "Spool",
                      design: IconDesign(top: .teal, bottom: .indigo, tile: .white, accent: .orange, accentIndex: 2, roundness: 0.5)),
     ]
@@ -167,7 +181,7 @@ struct IconMakerPage: View {
         _design = State(initialValue: design)
     }
 
-    private static let positions: [(LocalizedStringResource, Int)] = [("Top Left", 0), ("Top Right", 1), ("Bottom Left", 2), ("Bottom Right", 3)]
+    private static let positions: [LocalizedStringResource] = ["Top Left", "Top Right", "Bottom Left", "Bottom Right"]
 
     var body: some View {
         Form {
@@ -190,13 +204,16 @@ struct IconMakerPage: View {
             Section {
                 ColorPicker("Ground Top", selection: $design.top, supportsOpacity: false)
                 ColorPicker("Ground Bottom", selection: $design.bottom, supportsOpacity: false)
-                ColorPicker("Swatches", selection: $design.tile, supportsOpacity: false)
-                ColorPicker("Accent Swatch", selection: $design.accent, supportsOpacity: false)
-                Picker("Accent Position", selection: $design.accentIndex) {
-                    ForEach(Self.positions, id: \.1) { name, index in Text(name).tag(index) }
+            } header: {
+                Text("Ground")
+            }
+
+            Section {
+                ForEach(Self.positions.indices, id: \.self) { index in
+                    ColorPicker(selection: $design.tiles[index]) { Text(Self.positions[index]) }
                 }
             } header: {
-                Text("Colors")
+                Text("Blocks")
             }
 
             Section {
@@ -206,14 +223,14 @@ struct IconMakerPage: View {
                     Text("Roundness")
                 }
                 LabeledContent {
-                    Slider(value: $design.gap, in: 0.01...0.05) { Text("Gap") }
+                    Slider(value: $design.gap, in: 0.02...0.1) { Text("Gap") }
                 } label: {
                     Text("Gap")
                 }
             } header: {
-                Text("Swatches")
+                Text("Shape")
             } footer: {
-                Text("Roundness runs from square swatches to circles; Gap sets the space between them.")
+                Text("Roundness runs from square blocks to circles; Gap sets the space between them.")
             }
 
             Section {

@@ -22,28 +22,8 @@
     {
       "layers": [
         {
-          "image-name": "glow.png",
-          "name": "glow"
-        },
-        {
-          "image-name": "shade.png",
-          "name": "shade"
-        },
-        {
-          "image-name": "anvil.png",
-          "name": "anvil"
-        },
-        {
-          "image-name": "reflection.png",
-          "name": "reflection"
-        },
-        {
-          "image-name": "spark.png",
-          "name": "spark"
-        },
-        {
-          "image-name": "swatches.png",
-          "name": "swatches"
+          "image-name": "tiles.png",
+          "name": "tiles"
         }
       ],
       "shadow": {

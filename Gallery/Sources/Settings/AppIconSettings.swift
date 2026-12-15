@@ -23,10 +23,10 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     /// What the icon shows, for VoiceOver.
     var summary: LocalizedStringResource {
         switch self {
-        case .standard: "Steel anvil and spark on a steel-blue ground, with four swatches"
-        case .light: "Anvil and spark on a light ground, with four swatches"
-        case .dark: "Anvil and spark on near-black, with four swatches"
-        case .mono: "Anvil, spark and swatches in one gray"
+        case .standard: "Four blocks in steel, bronze, cream and ember on graphite"
+        case .light: "Four blocks in steel, bronze, graphite and ember on a light ground"
+        case .dark: "Four blocks on near-black, the ember one glowing"
+        case .mono: "Four blocks in one gray, the last one brightest"
         case .nozzleDial: "A nozzle seen head-on inside a temperature dial"
         }
     }
@@ -83,7 +83,7 @@ struct AppIconSettings: View {
                 if let failure {
                     Text("iOS didn't change the icon: \(failure)")
                 } else {
-                    Text("Built by forge's icon tool from Thingforge's anvil, with the Gallery's swatches so the two never look alike. iOS confirms a change with an alert of its own.")
+                    Text("Built by forge's icon tool: the kit's blocks in Thingforge's steel, bronze and ember. iOS confirms a change with an alert of its own.")
                 }
             }
 
@@ -103,7 +103,7 @@ struct AppIconSettings: View {
             } header: {
                 Text("More Icons")
             } footer: {
-                Text("Templates and Make Your Own try other grounds and swatches around the same anvil. iOS shows only icons built into the app, so a design becomes one as a row in forge's icon tool.")
+                Text("Templates and Make Your Own try other grounds and block colors. iOS shows only icons built into the app, so a design becomes one as a row in forge's icon tool.")
             }
         }
         .navigationTitle("App Icon")
