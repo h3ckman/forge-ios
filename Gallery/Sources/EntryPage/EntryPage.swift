@@ -4,9 +4,10 @@ import SwiftUI
 import TipKit
 
 /// An entry's workbench: the live stage on its backdrop, variants in the horizontal menu,
-/// states as tabs, the entry's controls in a side column (a sheet on iPhone), Pin, Compare,
-/// Replay and Controls in the toolbar with Share, the backdrop and Try It in its More menu (Pin
-/// and Compare join them there on iPhone), and About below.
+/// states as tabs, the entry's controls in a side column (a sheet on iPhone), Replay and
+/// Controls in the toolbar with Pin, Compare, Share, the backdrop and Try It in its More menu
+/// (so the title keeps its room on iPhone, and nothing important overflows beside iPad's
+/// floating tab bar), and About below.
 struct EntryPage: View {
     let entry: GalleryEntry
 
@@ -179,16 +180,8 @@ struct EntryPage: View {
         .accessibilityIdentifier("entry.compare")
     }
 
-    /// On iPhone the bar keeps Replay, Controls and More, and Pin and Compare move into More,
-    /// so the page's title keeps its room.
-    private var barHoldsAll: Bool { sizeClass != .compact }
-
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            if barHoldsAll {
-                pinButton
-                compareMenu
-            }
             Button {
                 replay += 1
             } label: {
@@ -207,10 +200,8 @@ struct EntryPage: View {
             .accessibilityIdentifier("entry.controls")
         }
         ToolbarItemGroup(placement: .secondaryAction) {
-            if !barHoldsAll {
-                pinButton
-                compareMenu
-            }
+            pinButton
+            compareMenu
             if let image = capture.image {
                 ShareLink(item: Image(uiImage: image),
                           preview: SharePreview(Text(entry.name), image: Image(uiImage: image))) {
@@ -243,7 +234,7 @@ struct EntryPage: View {
 struct EntryToolbarTip: Tip {
     var title: Text { Text("The entry's toolbar") }
     var message: Text? {
-        Text("Replay draws it again. Controls opens its knobs. Pin keeps it on Browse, and Compare shows it twice, side by side; on iPhone they're under More, with Share.")
+        Text("Replay draws it again. Controls opens its knobs. Pin, Compare and Share are under More.")
     }
     var image: Image? { Image(systemName: "hand.point.up.left") }
 }
