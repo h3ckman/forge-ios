@@ -43,7 +43,7 @@ The **App size** workflow ([`.github/workflows/app-size.yml`](../.github/workflo
    - **By component:** files by path (the Orca engine, llama.cpp, extensions, assets and resources, wgpu and ViewportKit when they arrive), and the main binary split by package with the linker map (the Swift packages, SlicerKit's Swift code included, link into it statically).
 3. Compares with the last report from `main` (the latest nightly or on-demand run, kept 90 days as the `app-size-report` artifact) and posts the table as the job summary and one pull request comment, updated on every push.
 
-Locally, after an archive (add the sandbox flags from `CLAUDE.md` inside Claude's sandbox):
+Locally, after an archive (in Claude Code, run each command as it's written here, with no `cd` before it or redirect after it, so it runs outside the sandbox):
 ```sh
 xcodebuild archive -project Forge.xcodeproj -scheme Forge -configuration Release -destination 'generic/platform=iOS' -archivePath build/Forge.xcarchive -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO LD_GENERATE_MAP_FILE=YES
 python3 tools/app-size/size_report.py --app build/Forge.xcarchive/Products/Applications/Forge.app --link-map "$(find build/dd -name 'Forge-LinkMap-*-arm64.txt' -path '*Forge.build*' | head -1)"

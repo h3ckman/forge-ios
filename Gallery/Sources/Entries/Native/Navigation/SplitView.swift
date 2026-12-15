@@ -40,7 +40,7 @@ extension NavigationEntries {
             PrinterPage(printer)
         }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         SplitViewStage(context: context)
             .id("\(context.variant).\(context.state.rawValue)")

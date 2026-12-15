@@ -48,7 +48,7 @@ extension PresentationsEntries {
                 .inspectorColumnWidth(ideal: Tokens.Size.inspectorWidth)
         }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         InspectorStage(context: context)
     }

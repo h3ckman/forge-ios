@@ -30,7 +30,7 @@ extension PresentationsEntries {
             }
         }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         FormSheetsStage(context: context)
     }

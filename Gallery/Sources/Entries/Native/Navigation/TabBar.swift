@@ -34,7 +34,7 @@ extension NavigationEntries {
         .minimizesTabBarOnScroll()
         .statusAccessory(isEnabled: isPrinting) { PrintStatusButton() }
         """,
-        stage: .screen, backdrop: .plain
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
     ) { context in
         TabBarStage(context: context)
     }

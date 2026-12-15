@@ -83,7 +83,7 @@ extension KitEntries {
                 }
             }
         """,
-        stage: .screen
+        stage: .screen, branchesAtRegularWidth: true
     ) { context in
         AccessoryStatusStage(context: context)
     }
@@ -108,7 +108,7 @@ extension KitEntries {
             .tabsPickerStyle()
         page.adaptivePanel(isPresented: $showsSettings, title: Text("Print Settings")) { SettingsForm() }
         """,
-        stage: .screen
+        stage: .screen, branchesAtRegularWidth: true
     ) { context in
         AdaptationsStage(context: context)
     }
