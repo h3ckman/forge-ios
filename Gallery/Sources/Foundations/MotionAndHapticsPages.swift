@@ -89,6 +89,10 @@ extension FoundationsView {
                 .frame(maxWidth: .infinity)
             }
             .background(Backdrop.groupedBackground)
+            .pageControls("Motion") {
+                Toggle("Show the Reduce Motion versions", isOn: $showsReduced)
+                Button("Play All", systemImage: "play.fill") { playAll += 1 }
+            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Play All", systemImage: "play.fill") { playAll += 1 }

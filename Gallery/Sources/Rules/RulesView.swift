@@ -36,6 +36,12 @@ struct RulesView: View {
                                + document.topics.map { HorizontalMenu.Item($0.name, title: Text(verbatim: $0.name), count: $0.rules.count) },
                                selection: $topic)
             }
+            .pageControls("Rules") {
+                Picker("Topic", selection: $topic) {
+                    Text("All").tag("All")
+                    ForEach(document.topics) { Text(verbatim: $0.name).tag($0.name) }
+                }
+            }
             .navigationDestination(for: Int.self) { number in
                 if let rule = document.rule(number) { RulePage(rule: rule) }
             }

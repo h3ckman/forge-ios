@@ -98,7 +98,7 @@ Discarding changes, deleting and stopping a print ask first, with a confirmation
 
 ### 22. Empty, loading and error
 Every content view has all three. Empty states are centred on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
-**Check:** Snapshots of each state.
+**Check:** Snapshots of each state; in the Gallery, Tune's Sample data (Empty, Busy) and Offline switches.
 
 ### 23. Three button weights
 Filled for the one main action. Tinted for an empty state's action. Grey glass for equal or secondary choices, and text for Not Now under a filled button.
@@ -190,7 +190,7 @@ Text is at least 4.5:1 on its ground in Light and Dark, and 3:1 at 24 points and
 
 ### 42. Colour is never the only cue
 A state shown in colour also shows in a symbol, a shape or words.
-**Check:** Review.
+**Check:** Review, with the Gallery's Color vision switch (Grayscale and the three dichromacies).
 
 ### 43. Labels and targets
 Every control has a VoiceOver label and a target of at least 44 points.
@@ -198,7 +198,7 @@ Every control has a VoiceOver label and a target of at least 44 points.
 
 ### 44. Layouts reflow at the largest sizes
 At the accessibility text sizes, rows stack and nothing clips or truncates what matters.
-**Check:** Snapshots at `accessibility3`; the accessibility audit (0c).
+**Check:** Snapshots at `accessibility3`; the accessibility audit (0c); in the Gallery, the largest text sizes with Busy sample data and the Long language.
 
 ### 45. Reduce Transparency and Increase Contrast
 Everything stays legible with either on. The system draws both for its own controls; our patterns follow the environment.

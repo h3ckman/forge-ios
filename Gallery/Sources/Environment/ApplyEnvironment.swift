@@ -21,7 +21,10 @@ private struct ApplyEnvironment: ViewModifier {
             .motionPolicy(speed: settings.motionSpeed, reduced: settings.motionReduced)
             .environment(\.sampleLanguage, settings.language)
             .environment(\.stageWidth, settings.stageWidth)
-            .modifier(OptionalEnvironment(textSize: settings.textSize, direction: settings.layoutDirection))
+            .environment(\.sampleConditions, settings.sampleConditions)
+            .modifier(OptionalEnvironment(textSize: settings.textSize, direction: settings.layoutDirection,
+                                          locale: settings.region.locale))
+            .colorVision(settings.colorVision)
             .onChange(of: TraitKey(settings), initial: true) { _, key in key.apply() }
     }
 }
@@ -30,11 +33,14 @@ private struct ApplyEnvironment: ViewModifier {
 private struct OptionalEnvironment: ViewModifier {
     let textSize: DynamicTypeSize?
     let direction: LayoutDirection?
+    /// The Region formats switch: numbers, dates and times, never the Gallery's words.
+    let locale: Locale?
 
     func body(content: Content) -> some View {
         content
             .transformEnvironment(\.dynamicTypeSize) { if let textSize { $0 = textSize } }
             .transformEnvironment(\.layoutDirection) { if let direction { $0 = direction } }
+            .transformEnvironment(\.locale) { if let locale { $0 = locale } }
     }
 }
 

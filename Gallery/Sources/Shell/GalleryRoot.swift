@@ -5,7 +5,7 @@ import TipKit
 
 /// The Gallery's shell, the same shape as Thingforge's: Browse, Scenes, Foundations and Rules,
 /// with Search in its own circle; a sidebar on iPad that lists Browse's groups; a bar that
-/// minimizes as you scroll; and the environment bar in the tab bar's bottom accessory.
+/// minimizes as you scroll; and the Tune bar in the tab bar's bottom accessory.
 struct GalleryRoot: View {
     enum Destination: Hashable {
         case browse, scenes, foundations, rules, search
@@ -21,6 +21,8 @@ struct GalleryRoot: View {
     @State private var whatsNew: [GalleryEntry] = []
     @State private var router = GalleryRouter()
     @State private var search = SearchState()
+    @State private var pageControls = PageControls()
+    @State private var tipShowing = false
     private let environmentTip = EnvironmentTip()
 
     var body: some View {
@@ -72,17 +74,24 @@ struct GalleryRoot: View {
                 environmentTip.invalidate(reason: .actionPerformed)
                 showsEnvironment = true
             } label: {
-                AccessoryStatus(systemImage: "slider.horizontal.3", title: Text("Environment"),
+                AccessoryStatus(systemImage: EnvironmentSheet.systemImage, title: Text(EnvironmentSheet.title),
                                 detail: Text(verbatim: settings.summary),
-                                inlineDetail: Text(verbatim: settings.textSize?.shortName ?? String(localized: settings.appearance.name)))
+                                inlineDetail: Text(verbatim: settings.textSize?.shortName ?? String(localized: settings.appearance.name)),
+                                attention: AccessoryStatus.Attention(change: settings.summary.hashValue, ongoing: !settings.isDevice,
+                                                                     pointing: tipShowing))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(GalleryID.environmentBar)
-            .accessibilityLabel(Text("Environment: \(settings.summary)"))
+            .accessibilityLabel(Text("\(EnvironmentSheet.title): \(settings.summary)"))
             .popoverTip(environmentTip, arrowEdge: .bottom)
+            .task {
+                for await status in environmentTip.statusUpdates {
+                    if case .available = status { tipShowing = true } else { tipShowing = false }
+                }
+            }
         }
         .sheet(isPresented: $showsEnvironment) {
-            EnvironmentSheet()
+            EnvironmentSheet(showsStageWidth: sizeClass == .regular)
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
@@ -98,6 +107,7 @@ struct GalleryRoot: View {
             .interactiveDismissDisabled()
         }
         .environment(router)
+        .environment(pageControls)
         .environment(\.openSettings, OpenSettingsAction { showsSettings = true })
         .environment(search)
         .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
@@ -161,12 +171,12 @@ extension View {
     }
 }
 
-/// The first tip: it points at the environment bar once What's New has closed.
+/// The first tip: it points at the Tune bar once What's New has closed.
 struct EnvironmentTip: Tip {
     @Parameter static var whatsNewClosed: Bool = false
 
     var title: Text { Text("Try the switches") }
-    var message: Text? { Text("Change appearance, theme and text size here.") }
-    var image: Image? { Image(systemName: "slider.horizontal.3") }
+    var message: Text? { Text("\(EnvironmentSheet.title) appearance, theme, text size and more here, for every page, with the page's own switches on top.") }
+    var image: Image? { Image(systemName: EnvironmentSheet.systemImage) }
     var rules: [Rule] { #Rule(Self.$whatsNewClosed) { $0 } }
 }

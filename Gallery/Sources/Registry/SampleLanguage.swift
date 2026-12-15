@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// The Environment sheet's Language switch. It changes the Gallery's sample words only, never
+/// Tune's Language switch. It changes the Gallery's sample words only, never
 /// its own chrome, so layouts can be judged with longer, accented or right-to-left text.
 enum SampleLanguage: String, CaseIterable, Identifiable, Sendable {
     case english, long, pseudo, arabic

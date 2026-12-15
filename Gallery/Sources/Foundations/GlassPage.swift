@@ -40,6 +40,17 @@ extension FoundationsView {
                 .frame(maxWidth: .infinity)
             }
             .background(Backdrop.groupedBackground)
+            .pageControls("Glass") {
+                Picker("Backdrop", selection: $backdrop) {
+                    ForEach(BackdropKind.allCases) { Text($0.name).tag($0) }
+                }
+                Toggle("Together", isOn: $together)
+                Toggle("Unite the first two", isOn: $united)
+                LabeledContent("Gap") {
+                    Slider(value: $gap, in: 0...(Tokens.Spacing.xxxl * 1.5)) { Text("Gap") }
+                        .disabled(together)
+                }
+            }
         }
 
         private var tint: Color { settings?.theme.tint ?? .blue }

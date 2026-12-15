@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The Environment sheet's switches. Everything applies live, to every page, entry and sheet:
+/// The switches in Tune, the sheet the bar opens (its name is `EnvironmentSheet.title`). Everything applies live, to every page, entry and sheet:
 /// SwiftUI's environment for the views, and the window scene's traits for what UIKit draws
 /// (bars, presentations), so the whole app follows. Each switch remembers its value; Reset to
 /// Device puts everything back.
@@ -93,6 +93,15 @@ import SwiftUI
     var motionSpeed: Double { didSet { save() } }
     /// Play our animations' Reduce Motion versions. The device's Reduce Motion always wins too.
     var motionReduced: Bool { didSet { save() } }
+    var lengthUnit: LengthUnit { didSet { save() } }
+    var temperatureUnit: TemperatureUnit { didSet { save() } }
+    /// Number, date and time formats, apart from the sample language.
+    var region: SampleRegion { didSet { save() } }
+    var sampleDensity: SampleDensity { didSet { save() } }
+    /// Entries show their offline state, and the sample printers are unreachable.
+    var offline: Bool { didSet { save() } }
+    /// A color vision deficiency simulated over the whole window.
+    var colorVision: ColorVision { didSet { save() } }
 
     private let defaults: UserDefaults
 
@@ -108,12 +117,20 @@ import SwiftUI
         stageWidth = StageWidth(rawValue: read("stageWidth")) ?? .full
         motionSpeed = Double(read("motionSpeed")) ?? 1
         motionReduced = read("motionReduced") == "true"
+        lengthUnit = LengthUnit(rawValue: read("lengthUnit")) ?? .millimeters
+        temperatureUnit = TemperatureUnit(rawValue: read("temperatureUnit")) ?? .celsius
+        region = SampleRegion(rawValue: read("region")) ?? .device
+        sampleDensity = SampleDensity(rawValue: read("sampleDensity")) ?? .typical
+        offline = read("offline") == "true"
+        colorVision = ColorVision(rawValue: read("colorVision")) ?? .none
     }
 
     /// Everything as the device has it.
     var isDevice: Bool {
         appearance == .device && theme == .thingforge && textSize == nil && contrast == .device && direction == .device
             && language == .english && stageWidth == .full && motionSpeed == 1 && !motionReduced
+            && lengthUnit == .millimeters && temperatureUnit == .celsius && region == .device && sampleDensity == .typical
+            && !offline && colorVision == .none
     }
 
     func resetToDevice() {
@@ -126,6 +143,18 @@ import SwiftUI
         stageWidth = .full
         motionSpeed = 1
         motionReduced = false
+        lengthUnit = .millimeters
+        temperatureUnit = .celsius
+        region = .device
+        sampleDensity = .typical
+        offline = false
+        colorVision = .none
+    }
+
+    /// The sample data's conditions, for `\.sampleConditions` and `EntryContext`.
+    var sampleConditions: SampleConditions {
+        SampleConditions(density: sampleDensity, length: lengthUnit, temperature: temperatureUnit, region: region.locale,
+                         offline: offline)
     }
 
     /// The layout direction the switches ask for, or nil to follow the device. Arabic sample
@@ -138,7 +167,7 @@ import SwiftUI
         }
     }
 
-    /// The environment bar's summary, such as "Dark · Thingforge · AX2".
+    /// The Tune bar's summary, such as "Dark · Thingforge · AX2".
     var summary: String {
         var parts: [String] = []
         parts.append(String(localized: appearance.name))
@@ -151,6 +180,12 @@ import SwiftUI
             parts.append(String(localized: MotionPolicy(speed: motionSpeed, reduced: motionReduced).name))
         }
         if stageWidth != .full { parts.append(String(localized: stageWidth.name)) }
+        if lengthUnit != .millimeters { parts.append(String(localized: lengthUnit.name)) }
+        if temperatureUnit != .celsius { parts.append(String(localized: temperatureUnit.name)) }
+        if region != .device { parts.append(region.shortName) }
+        if sampleDensity != .typical { parts.append(String(localized: sampleDensity.name)) }
+        if offline { parts.append(String(localized: "Offline")) }
+        if colorVision != .none { parts.append(String(localized: colorVision.name)) }
         return parts.joined(separator: " · ")
     }
 
@@ -159,6 +194,8 @@ import SwiftUI
             "appearance": appearance.rawValue, "theme": theme.rawValue, "textSize": textSize.map { "\($0)" } ?? "",
             "contrast": contrast.rawValue, "direction": direction.rawValue, "language": language.rawValue,
             "stageWidth": stageWidth.rawValue, "motionSpeed": String(motionSpeed), "motionReduced": String(motionReduced),
+            "lengthUnit": lengthUnit.rawValue, "temperatureUnit": temperatureUnit.rawValue, "region": region.rawValue,
+            "sampleDensity": sampleDensity.rawValue, "offline": String(offline), "colorVision": colorVision.rawValue,
         ]
         for (key, value) in values { defaults.set(value, forKey: "environment.\(key)") }
     }
@@ -176,7 +213,7 @@ extension MotionPolicy {
 }
 
 extension DynamicTypeSize {
-    /// Short names for the environment bar and the text size slider.
+    /// Short names for the Tune bar and the text size slider.
     var shortName: String {
         switch self {
         case .xSmall: "XS"
@@ -215,8 +252,8 @@ extension DynamicTypeSize {
 }
 
 extension EnvironmentValues {
-    /// The sample language the Environment sheet picked; entries read it through `EntryContext`.
+    /// The sample language Tune picked; entries read it through `EntryContext`.
     @Entry var sampleLanguage: SampleLanguage = .english
-    /// The stage width the Environment sheet picked.
+    /// The stage width Tune picked.
     @Entry var stageWidth: GallerySettings.StageWidth = .full
 }
