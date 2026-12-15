@@ -167,7 +167,9 @@ private struct LivePrintHost<Content: View>: View {
 
     var body: some View {
         if isSnapshot || motion.reduced || motion.speed == 0 {
-            content(print(at: motion.speed == 0 ? LivePrint.secondsToFinish : 0))
+            // Snapshots hold the opening moment whatever the speed (they run at speed 0); speed 0
+            // by itself shows the print finished.
+            content(print(at: !isSnapshot && motion.speed == 0 ? LivePrint.secondsToFinish : 0))
         } else {
             let start = session?.start ?? ownStart
             TimelineView(.periodic(from: start, by: 1 / max(motion.speed, 0.25))) { timeline in

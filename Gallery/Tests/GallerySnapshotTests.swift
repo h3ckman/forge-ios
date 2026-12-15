@@ -20,6 +20,9 @@ import UIKit
         let content = entry.view(context).onStage(entry.stage)
             .environment(\.presentsOnAppear, true)
             .environment(\.isGallerySnapshot, true)
+            // Our own animations land at once, so a picture never catches a placeholder printing
+            // in or rows rising in partway; iOS's own motion is the transaction's, which is off.
+            .motionPolicy(speed: 0, reduced: false)
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
             .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system, complexion: .ember))
