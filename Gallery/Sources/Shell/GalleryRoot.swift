@@ -113,6 +113,12 @@ struct GalleryRoot: View {
         .environment(search)
         .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
         .onAppear {
+            if let entry = GalleryRouter.launchEntry.flatMap(Registry.entry) {
+                router.open(entry, in: &selection)
+                library.markOpened()
+                EnvironmentTip.whatsNewClosed = true
+                return
+            }
             whatsNew = WhatsNewInGallery.entries(since: library.lastOpened)
             library.markOpened()
             if whatsNew.isEmpty { EnvironmentTip.whatsNewClosed = true }
@@ -129,6 +135,14 @@ struct GalleryRoot: View {
     var searchPath = NavigationPath()
     /// Counts requests to show What's New again (Browse's View menu).
     var whatsNewRequests = 0
+
+    /// The entry a `-GalleryOpenEntry <id>` launch argument asks for: the Gallery opens on its
+    /// page, with no What's New, for UI tests and quick looks from a terminal.
+    static var launchEntry: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-GalleryOpenEntry"), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
 
     /// Shows `entry`'s page on the Browse tab.
     func open(_ entry: GalleryEntry, in selection: inout GalleryRoot.Destination) {
