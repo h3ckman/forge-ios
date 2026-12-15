@@ -134,14 +134,13 @@ private struct CustomSymbolsStage: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Tokens.Size.hitTarget * 2), spacing: Tokens.Spacing.m)],
                       spacing: Tokens.Spacing.l) {
                 ForEach(Self.tileSymbols, id: \.0) { symbol, color in
-                    VStack(spacing: Tokens.Spacing.xs) {
+                    Label {
+                        Text(context.text(symbol.title))
+                    } icon: {
                         IconTile(image: Image(symbol), color: color, size: .large)
-                        if context.flag("names") {
-                            Text(context.text(symbol.title)).font(.caption).multilineTextAlignment(.center)
-                        }
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(symbol.title))
+                    .labelStyle(.iconOnly, when: !context.flag("names"))
+                    .labelStyle(.symbolCaption)
                 }
             }
             VStack(spacing: 0) {
@@ -152,21 +151,18 @@ private struct CustomSymbolsStage: View {
                 tileRow(.spool, .yellow, title: context.text("Filament"), detail: context.text(context.filaments.first?.name ?? "None"))
             }
             .padding(.horizontal, Tokens.Spacing.l)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+            .inSurface(padding: 0)
         }
     }
 
     private func tileRow(_ symbol: ForgeSymbol, _ color: Color, title: String, detail: String) -> some View {
-        HStack(spacing: Tokens.Spacing.m) {
-            IconTile(image: Image(symbol), color: color)
-            Text(title)
-            Spacer(minLength: Tokens.Spacing.s)
-            Text(detail).foregroundStyle(.secondary).lineLimit(1)
-            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+        LabeledContent {
+            Text(detail).lineLimit(1)
+        } label: {
+            Label { Text(title) } icon: { IconTile(image: Image(symbol), color: color) }
         }
         .frame(minHeight: Tokens.Size.hitTarget)
         .padding(.vertical, Tokens.Spacing.xs)
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: In buttons: actions, flat (rule 36)

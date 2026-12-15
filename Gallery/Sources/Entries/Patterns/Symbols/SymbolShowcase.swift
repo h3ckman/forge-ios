@@ -125,21 +125,57 @@ struct CustomSymbolGrid: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: Tokens.Size.hitTarget * 2), spacing: Tokens.Spacing.m)],
                   spacing: Tokens.Spacing.l) {
             ForEach(symbols) { symbol in
-                VStack(spacing: Tokens.Spacing.xs) {
+                Label {
+                    Text(symbol.title).lineLimit(2)
+                } icon: {
                     Image(symbol)
                         .font(font.weight(weight))
                         .imageScale(scale)
                         .symbolLook(look)
-                        .frame(minHeight: Tokens.Size.hitTarget)
-                    if showsNames {
-                        Text(symbol.title).font(.caption).multilineTextAlignment(.center).lineLimit(2)
-                    }
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(symbol.title))
+                .labelStyle(.iconOnly, when: !showsNames)
+                .labelStyle(.symbolCaption)
             }
         }
     }
+}
+
+extension View {
+    /// Applies `style` when `condition` holds; the style nearest a label wins, so put this first.
+    @ViewBuilder func labelStyle(_ style: some LabelStyle, when condition: Bool) -> some View {
+        if condition { labelStyle(style) } else { self }
+    }
+}
+
+/// SwiftUI's `GroupBox`, restyled as the Gallery's grouped surface: the grouped background's
+/// raised color, concentric corners and the large padding. Being a group box, it stays one
+/// container for VoiceOver and keeps its optional label.
+struct SurfaceGroupBoxStyle: GroupBoxStyle {
+    var padding: CGFloat = Tokens.Spacing.l
+
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            configuration.label.font(.headline)
+            configuration.content
+        }
+        .padding(padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+    }
+}
+
+extension View {
+    /// Puts this in a `GroupBox` drawn as the grouped surface. `padding` 0 for rows that pad themselves.
+    func inSurface(padding: CGFloat = Tokens.Spacing.l) -> some View {
+        GroupBox { self }.groupBoxStyle(SurfaceGroupBoxStyle(padding: padding))
+    }
+}
+
+extension GroupBoxStyle where Self == SurfaceGroupBoxStyle {
+    /// The Gallery's grouped surface.
+    static var surface: SurfaceGroupBoxStyle { SurfaceGroupBoxStyle() }
+    /// The grouped surface with rows running to its edges, for content that pads itself.
+    static var surfaceRows: SurfaceGroupBoxStyle { SurfaceGroupBoxStyle(padding: 0) }
 }
 
 /// Whether every custom symbol loads from ForgeUI's bundle, checked when it appears.

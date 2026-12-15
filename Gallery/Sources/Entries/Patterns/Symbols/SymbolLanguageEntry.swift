@@ -100,13 +100,15 @@ private struct SymbolLanguageStage: View {
             }
             HStack(spacing: Tokens.Spacing.l) {
                 ForEach(PrinterStateBadge.State.allCases, id: \.self) { state in
-                    VStack(spacing: Tokens.Spacing.xs) {
-                        MeaningSymbol(.printerState(state)).font(.title2)
+                    Label {
                         Text(state.title).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    } icon: {
+                        MeaningSymbol(.printerState(state))
                     }
-                    .frame(minWidth: Tokens.Size.hitTarget)
                 }
             }
+            .font(.title2)
+            .labelStyle(.symbolCaption)
         }
     }
 
@@ -123,14 +125,19 @@ private struct SymbolLanguageStage: View {
     }
 
     private func heater(_ name: String, current: Double, target: Double) -> some View {
-        VStack(spacing: Tokens.Spacing.s) {
-            MeaningSymbol(.temperature(current: current, target: target), haptics: haptics).font(font).imageScale(.large)
-            Text(name).font(.headline)
-            Text(verbatim: target > 0 ? "\(context.temperature(current)) / \(context.temperature(target))" : context.text("Off"))
-                .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-                .contentTransition(.numericText(value: current))
-                .paced(value: current)
+        Label {
+            VStack(spacing: Tokens.Spacing.xxs) {
+                Text(name).font(.headline)
+                Text(verbatim: target > 0 ? "\(context.temperature(current)) / \(context.temperature(target))" : context.text("Off"))
+                    .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                    .contentTransition(.numericText(value: current))
+                    .paced(value: current)
+            }
+        } icon: {
+            MeaningSymbol(.temperature(current: current, target: target), haptics: haptics).imageScale(.large)
         }
+        .font(font)
+        .labelStyle(.symbolCaption)
         .frame(minWidth: Tokens.Size.hitTarget * 3)
     }
 
@@ -146,11 +153,16 @@ private struct SymbolLanguageStage: View {
     }
 
     private func fanColumn(_ name: String, speed: Double) -> some View {
-        VStack(spacing: Tokens.Spacing.s) {
-            MeaningSymbol(.fan(speed: speed)).font(font)
-            Text(name).font(.headline)
-            Text(speed, format: .percent.precision(.fractionLength(0))).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+        Label {
+            VStack(spacing: Tokens.Spacing.xxs) {
+                Text(name).font(.headline)
+                Text(speed, format: .percent.precision(.fractionLength(0))).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+            }
+        } icon: {
+            MeaningSymbol(.fan(speed: speed))
         }
+        .font(font)
+        .labelStyle(.symbolCaption)
         .frame(minWidth: Tokens.Size.hitTarget * 2)
     }
 
@@ -174,12 +186,15 @@ private struct SymbolLanguageStage: View {
             if !spools.isEmpty {
                 FlowLayout(spacing: Tokens.Spacing.l) {
                     ForEach(spools) { spool in
-                        VStack(spacing: Tokens.Spacing.xxs) {
-                            MeaningSymbol(.filament(color: spool.color, name: spool.name)).font(.title)
-                            Text(context.text(spool.material)).font(.caption2).foregroundStyle(.secondary)
+                        Label {
+                            Text(context.text(spool.material)).foregroundStyle(.secondary)
+                        } icon: {
+                            MeaningSymbol(.filament(color: spool.color, name: spool.name))
                         }
                     }
                 }
+                .font(.title)
+                .labelStyle(.symbolCaption)
             }
         }
     }
@@ -214,13 +229,14 @@ private struct SymbolLanguageStage: View {
             HStack(spacing: Tokens.Spacing.m) {
                 ForEach(Array(SymbolMeaning.CreateTool.allCases.enumerated()), id: \.element) { index, tool in
                     Button {} label: {
-                        VStack(spacing: Tokens.Spacing.xs) {
+                        Label {
+                            Text(context.text(tool.title))
+                        } icon: {
                             MeaningSymbol(.create(tool), trigger: turns(of: index))
-                                .font(.title2)
-                            Text(context.text(tool.title)).font(.caption)
                         }
-                        .frame(minWidth: Tokens.Size.hitTarget * 1.4, minHeight: Tokens.Size.hitTarget * 1.4)
                     }
+                    .font(.title2)
+                    .labelStyle(.symbolCaption)
                     .buttonStyle(.glass)
                 }
             }
