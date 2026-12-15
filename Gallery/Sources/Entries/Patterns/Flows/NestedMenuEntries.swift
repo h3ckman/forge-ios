@@ -347,8 +347,7 @@ private struct NestedMenuStage: View {
             Text(context.text(model.name)).font(.headline).lineLimit(2)
             Text(verbatim: "\(model.material) · \(model.minutes) min").font(.subheadline).foregroundStyle(.secondary)
         }
-        .padding(Tokens.Spacing.s)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: Tokens.Spacing.s)
         .contentShape(.contextMenuPreview, .rect(cornerRadius: Tokens.Radius.xl))
     }
 }

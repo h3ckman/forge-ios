@@ -626,9 +626,7 @@ private struct PlaceholdersStage: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(Tokens.Spacing.m)
-                    .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+                    .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                 }
             }
             .padding(Tokens.Spacing.l)

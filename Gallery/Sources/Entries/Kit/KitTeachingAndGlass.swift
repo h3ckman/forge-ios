@@ -216,9 +216,8 @@ private struct FilteredEmptyStage: View {
                         .actionButton(.secondary)
                         .accessibilityIdentifier(context.id("filter-again"))
                 }
-                .padding(Tokens.Spacing.l)
+                .inSurface()
                 .frame(maxWidth: 480)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
             }
         }
         .transition(.opacity)

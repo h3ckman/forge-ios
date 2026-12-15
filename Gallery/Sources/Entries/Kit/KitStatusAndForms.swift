@@ -201,13 +201,13 @@ private struct SliceSummaryStage: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            Text(context.text("Benchy")).font(.headline)
+        GroupBox {
             SliceSummary(values)
+        } label: {
+            Text(context.text("Benchy"))
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: 480, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .groupBoxStyle(.surface)
+        .frame(maxWidth: 480)
         .redacted(reason: context.state == .loading ? .placeholder : [])
         .accessibilityIdentifier(context.id("summary"))
     }
@@ -360,9 +360,8 @@ private struct NumberEntryStage: View {
                 NumberEntry(Text(context.text("Nozzle")), value: $nozzle, in: 0...300, step: 5, unit: "°C")
             }
         }
-        .padding(Tokens.Spacing.l)
+        .inSurface()
         .frame(maxWidth: 480)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
         .disabled(context.state == .disabled)
         .accessibilityIdentifier(context.id("entry"))
     }

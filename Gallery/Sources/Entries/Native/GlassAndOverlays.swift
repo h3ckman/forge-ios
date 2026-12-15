@@ -912,7 +912,7 @@ private struct ModelHeroPage: View {
                         if file != "benchy.stl" { Divider().padding(.leading, Tokens.Spacing.m) }
                     }
                 }
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+                .inSurface(padding: 0, cornerRadius: Tokens.Radius.l)
                 .padding(.horizontal, Tokens.Spacing.l)
             }
             .padding(.bottom, Tokens.Spacing.xl)
@@ -983,8 +983,7 @@ private struct EdgeEffectPage: View {
                         }
                         Spacer()
                     }
-                    .padding(Tokens.Spacing.m)
-                    .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+                    .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                     .id(index)
                 }
             }

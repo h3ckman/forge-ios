@@ -196,7 +196,7 @@ private struct IconTileStage: View {
                 }
             }
             .padding(.vertical, Tokens.Spacing.xs)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+            .inSurface(padding: 0)
             .frame(maxWidth: 480)
         }
     }
@@ -396,8 +396,7 @@ private struct ShelfStage: View {
                 Text(verbatim: model.license).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
         }
-        .padding(Tokens.Spacing.s)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: Tokens.Spacing.s)
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 }

@@ -184,9 +184,7 @@ private struct MotionRecipeCard: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
             recipe
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
     }
 }
 
@@ -319,9 +317,8 @@ private struct ModelCardList: View {
                     .transition(.opacity)
             }
         }
-        .padding(Tokens.Spacing.m)
         .frame(maxWidth: .infinity)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: Tokens.Spacing.m)
     }
 }
 
@@ -483,7 +480,7 @@ private struct ZoomModelCard: View {
             .padding(Tokens.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Backdrop.groupedSurface)
+        .inSurface(padding: 0)
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
@@ -563,9 +560,7 @@ private struct ZoomPrinterCard: View {
                     .accessibilityLabel(Text(context.text("Progress")))
             }
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
     }

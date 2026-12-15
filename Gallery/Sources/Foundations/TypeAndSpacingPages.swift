@@ -35,7 +35,7 @@ extension FoundationsView {
                             }
                         }
                         .padding(.horizontal, Tokens.Spacing.l)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface(padding: 0)
                     }
                     Block(Text("Our type roles"), note: Text("Tokens.Typography: each role is a system style, so it scales the same way. Numbers that change in place use tabular digits.")) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -47,9 +47,7 @@ extension FoundationsView {
                             role("callout", Tokens.Typography.callout, "Floating regions on layer 12")
                             role("caption", Tokens.Typography.caption, "OrcaSlicer 2.5.3")
                         }
-                        .padding(Tokens.Spacing.l)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface()
                         .dynamicTypeSize(size)
                     }
                 }
@@ -243,8 +241,7 @@ private struct TypeLabLink: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

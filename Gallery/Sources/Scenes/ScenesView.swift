@@ -82,7 +82,7 @@ private struct SceneCard: View {
             }
             .padding(Tokens.Spacing.l)
         }
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: 0)
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)

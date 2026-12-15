@@ -29,7 +29,7 @@ struct EntryCollection: View {
                     if entry.id != entries.last?.id { Divider().padding(.leading, 112) }
                 }
             }
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+            .inSurface(padding: 0)
         }
     }
 

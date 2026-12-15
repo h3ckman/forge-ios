@@ -191,8 +191,7 @@ private struct Onboarding: View {
                     Toggle(isOn: .constant(source != "MakerWorld")) { Text(verbatim: source) }
                 }
             }
-            .padding(Tokens.Spacing.l)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+            .inSurface(cornerRadius: Tokens.Radius.l)
         case "step-make":
             Picker(context.text("Units"), selection: .constant("mm")) {
                 Text(context.text("Millimeters")).tag("mm")
@@ -287,8 +286,7 @@ private struct IntroCardGuide: View {
                             .accessibilityAddTraits(.isHeader)
                         ContentUnavailableView(context.text("No Prints Yet"), systemImage: "square.stack.3d.up",
                                                description: Text(context.text("Prints from any printer show here.")))
-                            .frame(maxWidth: .infinity)
-                            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                            .inSurface(padding: 0)
                     }
                     if !showsCard {
                         Button { showsCard = true } label: {

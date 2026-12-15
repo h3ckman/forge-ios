@@ -81,9 +81,8 @@ private struct ChartCompositeStage: View {
                 .actionButton(.secondary)
                 .accessibilityIdentifier(context.id("empty-action"))
         }
-        .padding(Tokens.Spacing.l)
         .frame(maxWidth: .infinity)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
     }
 }
 
@@ -104,13 +103,7 @@ private struct CompositeCard<Content: View>: View {
     @Environment(\.compositeLoading) private var loading
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                Text(title).font(.headline)
-                if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+        GroupBox {
             Group {
                 if loading, chartHeight != nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -119,10 +112,16 @@ private struct CompositeCard<Content: View>: View {
                 }
             }
             .frame(height: chartHeight)
+            .frame(maxHeight: .infinity, alignment: .top)
+        } label: {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(title)
+                if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s))
         .redacted(reason: loading ? .placeholder : [])
     }
 }

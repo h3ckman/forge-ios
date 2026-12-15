@@ -236,9 +236,8 @@ private struct HorizontalMenuStage: View {
                     .transition(.opacity)
             }
         }
-        .padding(Tokens.Spacing.m)
         .frame(maxWidth: .infinity)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: Tokens.Spacing.m)
     }
 
     private var results: some View {
@@ -349,9 +348,7 @@ private struct AnchorSectionView: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                 content
             }
-            .padding(Tokens.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+            .inSurface()
         }
     }
 
@@ -592,8 +589,7 @@ private struct AdaptationsStage: View {
                                 .clipShape(ConcentricRectangle())
                             Text(context.text(model.name)).font(.headline).lineLimit(2)
                         }
-                        .padding(Tokens.Spacing.s)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface(padding: Tokens.Spacing.s)
                         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
                     }
                     .buttonStyle(.plain)
