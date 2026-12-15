@@ -81,6 +81,11 @@ import UIKit
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
         host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
         if increasedContrast { host.traitOverrides.accessibilityContrast = .high }
+        // A presentation an earlier picture left behind (a popover still arriving when its case
+        // ended) goes first, so nothing of it is mid-dismissal while this one draws.
+        for leftover in scene.windows where leftover !== window {
+            if let root = leftover.rootViewController { try await dismissPresentations(from: root) }
+        }
         window.rootViewController = host
         window.isHidden = false
         defer {
@@ -92,7 +97,7 @@ import UIKit
         // Appearing takes a few frames even without animations: the first lays the view out,
         // the next ones present what it presents (sheets, inspectors) and run its `onAppear`.
         try await frames(3)
-        await presentations(from: host)
+        try await presentations(from: host)
         if !ready() {
             let deadline = ContinuousClock.now + timeout
             while !ready() && ContinuousClock.now < deadline { try await frames(1) }
@@ -105,23 +110,59 @@ import UIKit
         // pictures, draws at 1×.
         let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
         format.scale = scale
-        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        // Dismissed here, where it can be waited for: UIKit ignores a dismissal while the
+        // presentation is still arriving, and `defer` can't wait.
+        try await dismissPresentations(from: host)
+        return image
+    }
+
+    /// At most this many frames for a presentation to arrive or leave: about two seconds at 60 Hz,
+    /// longer on a slow machine, whose frames are longer too.
+    private static let presentationFrames = 120
+    /// Frames in a row with nothing arriving or leaving before a presentation counts as done:
+    /// SwiftUI asks UIKit to present a frame or two after `onAppear`, later on a slow runner.
+    private static let settledFrames = 6
+
+    /// Waits for what `controller` presents (alerts, dialogs, popovers, sheets) to finish
+    /// arriving, all the way up the chain: UIKit animates them whatever SwiftUI's transaction
+    /// says, and a slow machine starts the animation late, so a coordinator may not exist yet
+    /// when the wait begins. Done once the chain has stayed put for `settledFrames` frames.
+    private static func presentations(from controller: UIViewController) async throws {
+        var settled = 0
+        var last: [ObjectIdentifier] = []
+        for _ in 0..<presentationFrames {
+            let chain = presented(from: controller)
+            let moving = chain.contains { $0.isBeingPresented || $0.isBeingDismissed || $0.transitionCoordinator != nil }
+            let ids = chain.map(ObjectIdentifier.init)
+            settled = moving || ids != last ? 0 : settled + 1
+            last = ids
+            if settled >= settledFrames { return }
+            try await frames(1)
         }
     }
 
-    /// Waits for what `controller` presents (alerts, dialogs, sheets) to finish arriving: UIKit
-    /// animates alerts whatever SwiftUI's transaction says.
-    private static func presentations(from controller: UIViewController) async {
-        var presented = controller.presentedViewController
-        while let shown = presented {
-            if let coordinator = shown.transitionCoordinator {
-                await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-                    coordinator.animate(alongsideTransition: nil) { _ in done.resume() }
-                }
+    /// Dismisses what `controller` presents, without animating, and waits until it's gone: a
+    /// presentation still arriving is let finish first, since UIKit ignores a dismissal then.
+    private static func dismissPresentations(from controller: UIViewController) async throws {
+        for _ in 0..<presentationFrames {
+            guard controller.presentedViewController != nil else { return }
+            let moving = presented(from: controller).contains {
+                $0.isBeingPresented || $0.isBeingDismissed || $0.transitionCoordinator != nil
             }
-            presented = shown.presentedViewController
+            if !moving { controller.dismiss(animated: false) }
+            try await frames(1)
         }
+    }
+
+    /// The controllers presented from `controller`, bottom first.
+    private static func presented(from controller: UIViewController) -> [UIViewController] {
+        var chain: [UIViewController] = []
+        var next = controller.presentedViewController
+        while let shown = next { chain.append(shown); next = shown.presentedViewController }
+        return chain
     }
 
     /// Waits for the screen's next `count` frames.
