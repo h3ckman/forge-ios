@@ -4,7 +4,8 @@ import SwiftUI
 import UIKit
 
 /// Settings › Developer › Contact Sheets: one picture per group, every entry's default variant
-/// as a labeled tile, drawn the way its card is, offered as PNG files to share.
+/// as a labeled tile, drawn the way its card is, offered as PNG files to share; or one picture
+/// per complexion, with every kit pattern and component drawn in it, to choose between them.
 struct ContactSheetSection: View {
     @Environment(GallerySettings.self) private var settings
     @Environment(\.colorScheme) private var colorScheme
@@ -32,6 +33,10 @@ struct ContactSheetSection: View {
                     Task { await export() }
                 }
                 .accessibilityIdentifier("settings.developer.contactSheets")
+                Button("Export a Sheet per Complexion", systemImage: "swatchpalette") {
+                    Task { await exportComplexions() }
+                }
+                .accessibilityIdentifier("settings.developer.contactSheets.complexions")
             }
             if !files.isEmpty, progress == nil {
                 ShareLink(items: files) {
@@ -45,7 +50,7 @@ struct ContactSheetSection: View {
             if failed {
                 Text("Some sheets couldn't be drawn; the others are ready to share.")
             } else {
-                Text("One PNG per group, every entry's default variant and state as its card draws it, in the current appearance, theme, text size and language. Takes a few seconds per group the first time.")
+                Text("One PNG per group, every entry's default variant and state as its card draws it, in the current appearance, theme, complexion, text size and language. Or one PNG per complexion, with every kit pattern and component in the Thingforge theme. Takes a few seconds per group the first time.")
             }
         }
     }
@@ -87,14 +92,53 @@ struct ContactSheetSection: View {
         progress = nil
     }
 
+    /// One sheet per complexion: every kit pattern and component, in the Thingforge theme with
+    /// that complexion, in the current appearance and text size.
+    private func exportComplexions() async {
+        let entries = Registry.all.filter { $0.layer == .pattern || $0.layer == .component }
+        progress = (0, entries.count * Complexion.all.count)
+        files = []
+        failed = false
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Complexion Sheets", directoryHint: .isDirectory)
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stamp = Date.now.formatted(.iso8601.year().month().day())
+
+        var written: [URL] = []
+        for complexion in Complexion.all {
+            let theme = ForgeTheme.thingforge(complexion)
+            var tiles: [ContactTile] = []
+            for entry in entries {
+                if let image = await picture(of: entry, in: theme) {
+                    tiles.append(ContactTile(id: entry.id, name: String(localized: entry.name), image: image))
+                }
+                progress?.done += 1
+            }
+            let title = "\(String(localized: complexion.name)): \(String(localized: complexion.summary))"
+            let sheet = ContactSheet(title: title, date: stamp, summary: String(localized: settings.appearance.name), tiles: tiles)
+                .environment(\.colorScheme, colorScheme)
+            let renderer = ImageRenderer(content: sheet)
+            renderer.scale = 2
+            let url = folder.appending(path: "\(stamp) complexion-\(complexion.id).png")
+            if let data = renderer.uiImage?.pngData(), (try? data.write(to: url)) != nil {
+                written.append(url)
+            } else {
+                failed = true
+            }
+        }
+        files = written
+        progress = nil
+    }
+
     /// The entry's card picture, with the same key as its card's, so cards already drawn come
     /// straight from the renderer's cache.
-    private func picture(of entry: GalleryEntry) async -> UIImage? {
+    private func picture(of entry: GalleryEntry, in theme: ForgeTheme? = nil) async -> UIImage? {
+        let theme = theme ?? settings.forgeTheme
         let context = entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample)
         let size = entry.stage.isScreen ? CGSize(width: 393, height: 852) : CGSize(width: 390, height: 292)
-        let tint = settings.tint
         let key = [entry.id, context.variant, context.state.rawValue, "\(context.values)", context.sample.rawValue, "false",
-                   "\(colorScheme)", "\(typeSize)", "\(motion.reduced)", "\(direction)", tint.map { "\($0)" } ?? "system",
+                   "\(colorScheme)", "\(typeSize)", "\(motion.reduced)", "\(direction)",
+                   "\(theme.kind.rawValue).\(theme.complexion.id)",
                    "\(Int(size.width))x\(Int(size.height))@2"].joined(separator: "|")
         return await ScreenRenderer.shared.image(key: key, size: size, scale: 2, dark: colorScheme == .dark, presents: false) {
             AnyView(ZStack {
@@ -106,7 +150,7 @@ struct ContactSheetSection: View {
                 .environment(\.layoutDirection, direction)
                 .environment(\.forgeMotion, motion)
                 .environment(\.isGalleryThumbnail, true)
-                .tint(tint))
+                .forgeTheme(theme.kind, complexion: theme.complexion))
         }
     }
 }

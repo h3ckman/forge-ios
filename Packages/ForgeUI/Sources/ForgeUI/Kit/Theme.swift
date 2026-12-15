@@ -221,17 +221,28 @@ private struct ThemeModifier: ViewModifier {
     }
 }
 
-/// The switch exactly as iOS draws it, in iOS's green, whatever tint the theme sets (rule 30:
-/// one accent, and toggles stay system green, as they do in Fitness's lime). A `.toggleStyle`
-/// set closer to a toggle (a button toggle, a checkbox) still wins, and toggles inside menus
-/// stay menu items.
+/// A toggle exactly as iOS draws it where it is, with the switch in iOS's green whatever tint the
+/// theme sets (rule 30: one accent, and toggles stay system green, as they do in Fitness's lime).
+/// The label keeps the theme's tint, so a toggle in a menu stays a menu item with its icon in the
+/// accent. A `.toggleStyle` set closer to a toggle (a button toggle) still wins.
 public struct SystemSwitchToggleStyle: ToggleStyle {
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
-        Toggle(configuration)
-            .toggleStyle(.switch)
-            .tint(.green)
+        SystemSwitch(configuration: configuration)
+    }
+}
+
+private struct SystemSwitch: View {
+    let configuration: ToggleStyleConfiguration
+    @Environment(\.forgeTheme) private var theme
+
+    var body: some View {
+        Toggle(isOn: configuration.$isOn) {
+            configuration.label.tint(theme.accent)
+        }
+        .toggleStyle(.automatic)
+        .tint(.green)
     }
 }
 

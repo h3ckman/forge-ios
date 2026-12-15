@@ -1,6 +1,6 @@
 # The Gallery
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); Phase 0b in progress, [forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
 
 The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them (the **native** entries);
@@ -35,6 +35,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 - **The entry page:** the live stage over a backdrop (Plain, Grouped, Photo, Dark Photo, Busy Texture), variants in the horizontal menu (an iPad- or iPhone-only variant shows the device's symbol, and a variant's note sits under the stage), states as tabs, the entry's controls in a column on the trailing side on iPad (a sheet on iPhone), and Replay and Controls in the toolbar, with Pin, Compare (System beside Thingforge, or Light beside Dark), Share, the backdrop and Try It in its More menu, so the title keeps its room on iPhone and nothing important overflows beside iPad's floating tab bar. A one-time tip (`EntryToolbarTip`) explains the toolbar. The Controls panel's Size section sets an inline entry's control size (mini to extra large), a width and height whose ranges go past sensible on purpose, padding and scroll margins, with Stress to break it and Reset; it also picks the backdrop. Forms and lists fill the stage edge to edge on iPhone (`.fill`), with iOS's own section insets and rounded corners over the grouped backdrop. About lists when to use it and when not, its rules as chips, where it's used, what it's built from, how it moves, its code with Copy, its checks and its history.
 - **Try It:** whole-screen entries (tab bars, split views, navigation, presentations) show on cards and the stage as a picture drawn in a window of their own: live inside the Gallery's own navigation, their bars and titles would join the Gallery's and break its navigation. A large glass **Try It** button sits on the picture, and the whole stage runs the entry live in a sheet at full height (page-sized on iPad), growing out of the stage with a zoom transition (`zoomSource`/`zoomTransition`) and shrinking back on close. The sheet's grabber, a swipe down or Escape closes it, so no button of the Gallery's sits over the entry's own bars. `TryItPreference` (in the environment, stored in `UserDefaults`) offers three ways: Try It (the default), Corner button (a small glass button in the stage's corner), or Open directly (opening the entry from a card runs it in Full Screen at once, sliding up; closing it shows the entry page), and a Zoom from the stage switch. `TryItSettingsSection` shows both in Settings.
 - **What's New** lists the entries added since you last opened the Gallery; the first tip points at the Tune bar.
+- **Launch arguments:** `-GalleryOpenEntry <id>` opens on an entry's page with no What's New (UI tests and quick looks: `xcrun simctl launch booted app.thingforge.gallery -GalleryOpenEntry native.toggles`); `-ForgeMotionSpeed 0` finishes our animations at once.
 
 ## Tune
 The Tune bar opens it, from every tab. Its name and symbol are two constants beside each other, `EnvironmentSheet.title` ("Tune") and `EnvironmentSheet.systemImage` (`wrench.adjustable.fill`): the bar, the sheet's title, the first tip and the accessibility labels all read them, so a rename or a new symbol is one line in the app (and this page). A possible refinement: the outline `wrench.adjustable` while everything matches the device and the fill only while a setting differs, so the symbol itself says something changed even when Reduce Motion stops its breathing (one `.symbolVariant(.fill)` on that state). Its files are in `Gallery/Sources/Environment/`.
@@ -44,8 +45,8 @@ Every switch applies live to every page, entry and sheet, remembers its value (`
 | Switch | Values | What it changes |
 |---|---|---|
 | Appearance | Light · Dark · Device | The color scheme. |
-| Theme | System · Thingforge | The tint, for now (the full themes come in 0b). |
-| Complexion | Phase 0b | Placeholder cards. |
+| Theme | System · Thingforge | Every color role ([below](#themes-and-complexions)): System is iOS's own colors with nothing set; Thingforge sets the tint and the state, data and heat colors from forge's tokens. |
+| Complexion | Ember · Steel · Bronze | A candidate look, as picture cards drawn in themselves: the tint (Thingforge theme only), type and density. Alex picks one at checkpoint 0b. |
 | Text size | Device, or any of the twelve | Dynamic Type, in SwiftUI and UIKit. |
 | Contrast | Device · Standard · Increased | Increased Contrast. |
 | Direction | Device · Left to right · Right to left | The layout direction; Arabic sample text flips it on its own. |
@@ -62,6 +63,15 @@ Every switch applies live to every page, entry and sheet, remembers its value (`
 Reduce Transparency and Bold Text come only from the device's Settings, and the sheet says so.
 
 Color vision goes through SwiftUI's color matrix filter (`_colorMatrix`, the filter behind `grayscale(_:)` and `hueRotation(_:)`), not a Metal `colorEffect`: a shader over the window draws every UIKit-backed view (lists, bars, text fields) as a yellow placeholder, and a `.metal` file would make Xcode's separately downloaded Metal Toolchain a build requirement. The matrix filter is a Core Animation filter, so it reaches those views; it works on encoded sRGB, which approximates the linear-RGB model closely enough to judge pairings. Sheets presented by entries and the keyboard aren't filtered, being windows and presentations of their own; Tune filters itself.
+
+### Themes and complexions
+One value, ForgeUI's `ForgeTheme` (`Packages/ForgeUI/Sources/ForgeUI/Kit/Theme.swift`), carries every color role, set once at the root with `.forgeTheme(_:complexion:)` and read from `\.forgeTheme`. Each role has a contract class, as in forge's role tokens: a **brand hook** a theme sets (the tint and its text color, job and printer states, chart series, the heat scale), an **app surface** a theme may change (none does yet), or **platform locked**, following iOS and never themed (text, backgrounds, separators, destructive red, the switch's green).
+- **System** points every role at iOS's own color and sets no tint, so it follows iOS's restyles.
+- **Thingforge** takes forge's tokens (`color.printer`, `color.job`, `color.data`, `brand.temperature`) and the complexion's tint.
+- **Complexions** (`Complexion.ember`, `.steel`, `.bronze`, from forge's `design/tokens/complexion.tokens.json`) each set a tint and its text color, type overrides per text role (the Type lab's values, so `textRole(_:)` text follows them, with the lab's own overrides on top), and a density (`\.forgeDensity`: compact, regular or roomy) that scales the spacing inside our patterns and picks iOS's list section spacing, never Apple's insets. Under System a complexion still sets type and density, but no color.
+- **Switches stay green** in every theme (rule 30): `.forgeTheme` sets `SystemSwitchToggleStyle`, which draws each toggle as iOS would where it is, with the switch in iOS's green and the label in the tint, so toggles in menus stay menu items. Tinting the window instead doesn't reach SwiftUI's controls, and a plain `.tint` turns switches orange.
+- **Tips** draw their image in the tint (`tipImageStyle`); TipKit's popover tips otherwise take iOS's blue. The Gallery also sets the windows' `tintColor` for what UIKit presents.
+- Pictures on cards, Compare's two sides, the contact sheets and the snapshot tests all draw in a `ForgeTheme`, so they match what the switches show. Settings › Developer › Contact Sheets can export a sheet per complexion, with every kit pattern and component in it.
 
 ### How entries read them
 Entries take everything from their `EntryContext`, so the snapshot tests, which build contexts with the defaults, never depend on the sheet:
