@@ -59,10 +59,15 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
         .sensoryFeedback(.selection, trigger: chosen)
     }
 
+    /// Each answer is iOS's own `Toggle`, drawn as a card by `ChoiceCardToggleStyle`. With one
+    /// answer, turning the chosen card off does nothing; choosing another moves the answer.
     private func card(_ choice: Choice, isChosen: Bool) -> some View {
-        Button { toggle(choice.id) } label: {
-            HStack(spacing: Tokens.Spacing.m) {
-                IconTile(systemImage: choice.systemImage, color: choice.color)
+        let isSeveral: Bool
+        if case .several = mode { isSeveral = true } else { isSeveral = false }
+        return Toggle(isOn: Binding(get: { isChosen }, set: { on in
+            if on != isChosen, on || isSeveral { toggle(choice.id) }
+        })) {
+            Label {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     choice.title.textRole(.header).font(.headline)
                     if let detail = choice.detail {
@@ -70,25 +75,11 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                    .contentTransition(.symbolEffect(.replace))
-                    .accessibilityHidden(true)
+            } icon: {
+                IconTile(systemImage: choice.systemImage, color: choice.color)
             }
-            .padding(Tokens.Spacing.m)
-            .frame(minHeight: Tokens.Size.hitTarget)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
-            .overlay {
-                RoundedRectangle(cornerRadius: Tokens.Radius.l)
-                    .strokeBorder(.tint, lineWidth: isChosen ? 2 : 0)
-            }
-            .contentShape(.rect(cornerRadius: Tokens.Radius.l))
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+        .toggleStyle(ChoiceCardToggleStyle(readsAsToggle: isSeveral))
     }
 
     private func toggle(_ id: ID) {
@@ -101,6 +92,50 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
             } else {
                 selection.wrappedValue.insert(id)
             }
+        }
+    }
+}
+
+/// An answer card: the label's tile and words, and a check circle that fills while it's on, on
+/// the grouped surface with a tinted border, so the choice never rests on color alone (rule 42).
+struct ChoiceCardToggleStyle: ToggleStyle {
+    /// Several answers read as toggles to VoiceOver; one answer reads as a selected button.
+    let readsAsToggle: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: Tokens.Spacing.m) {
+                configuration.label
+                    .labelStyle(ChoiceLabelStyle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityHidden(true)
+            }
+            .padding(Tokens.Spacing.m)
+            .frame(minHeight: Tokens.Size.hitTarget)
+            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+            .overlay {
+                RoundedRectangle(cornerRadius: Tokens.Radius.l)
+                    .strokeBorder(.tint, lineWidth: configuration.isOn ? 2 : 0)
+            }
+            .contentShape(.rect(cornerRadius: Tokens.Radius.l))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+        .accessibilityAddTraits(readsAsToggle ? .isToggle : [])
+    }
+}
+
+/// The tile beside the title and its line.
+private struct ChoiceLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            configuration.icon
+            configuration.title
         }
     }
 }

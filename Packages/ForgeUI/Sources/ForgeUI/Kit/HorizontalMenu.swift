@@ -15,7 +15,8 @@ import SwiftUI
 /// Put it under the navigation bar with `stickyBar` so it stays as the page scrolls. Where the
 /// options are few and short, `tabsPickerStyle()` on a `Picker` is the native choice. A chosen
 /// chip is also semibold, and a chosen filter carries a check, so the choice never rests on
-/// color alone (`docs/ui-rules.md` rule 42).
+/// color alone (`docs/ui-rules.md` rule 42). Each chip is iOS's own `Toggle` in
+/// `ChipToggleStyle`, so it keeps the toggle's state and accessibility.
 public struct HorizontalMenu<ID: Hashable & Sendable>: View {
     public struct Item: Identifiable {
         public let id: ID
@@ -116,11 +117,11 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
     }
 
     private func chip(_ item: Item) -> some View {
-        let isChosen = chosen.contains(item.id)
-        let showsCheck: Bool
-        if case .filters = mode { showsCheck = true } else { showsCheck = false }
-        return chip(title: item.title, systemImage: item.systemImage, count: item.count, isChosen: isChosen,
-                    showsCheck: showsCheck, identifier: item.accessibilityIdentifier) {
+        let isFilter: Bool
+        if case .filters = mode { isFilter = true } else { isFilter = false }
+        return chip(title: item.title, systemImage: item.systemImage, count: item.count,
+                    isChosen: chosen.contains(item.id), showsCheck: isFilter,
+                    identifier: item.accessibilityIdentifier) {
             switch mode {
             case .one(let selection):
                 selection.wrappedValue = item.id
@@ -134,9 +135,15 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
         }
     }
 
+    /// A chip is iOS's own `Toggle`, restyled by `ChipToggleStyle`: on while chosen. With one
+    /// selected, turning a chip off does nothing; choosing another moves the selection.
     private func chip(title: Text, systemImage: String?, count: Int?, isChosen: Bool, showsCheck: Bool,
                       identifier: String?, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let isFilter: Bool
+        if case .filters = mode { isFilter = true } else { isFilter = false }
+        return Toggle(isOn: Binding(get: { isChosen }, set: { on in
+            if on != isChosen, on || isFilter { action() }
+        })) {
             HStack(spacing: Tokens.Spacing.xs) {
                 if showsCheck, isChosen {
                     Image(systemName: "checkmark")
@@ -154,32 +161,52 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
                         .contentTransition(.numericText(value: Double(count)))
                 }
             }
-            .textRole(.button)
-            .font(.subheadline.weight(isChosen ? .semibold : .regular))
-            .lineLimit(1)
-            .padding(.horizontal, Tokens.Spacing.m)
-            .padding(.vertical, Tokens.Spacing.s)
-            .frame(minHeight: Tokens.Size.hitTarget)
-            .background { highlight(isChosen) }
-            .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .accessibilityAddTraits(isChosen ? [.isSelected, .isButton] : .isButton)
+        .toggleStyle(ChipToggleStyle(highlight: isFilter ? .own : .sliding(chips), isFilter: isFilter))
         .accessibilityIdentifier(identifier ?? "")
     }
+}
 
-    /// The chosen chip's tinted capsule. With one selected it's one capsule that slides from chip
-    /// to chip (`matchedGeometryEffect`, at the kit's pace); filters each have their own.
-    @ViewBuilder private func highlight(_ isChosen: Bool) -> some View {
-        if isChosen {
-            switch mode {
-            case .one:
+/// The horizontal menu's chip: a `Toggle` drawn as a glass capsule, in the tint and semibold
+/// while on, with a tinted capsule behind it. With one selected, that capsule is one shape that
+/// slides from chip to chip (`matchedGeometryEffect`); filters each have their own and read as
+/// toggles to VoiceOver.
+struct ChipToggleStyle: ToggleStyle {
+    enum Highlight {
+        case sliding(Namespace.ID)
+        case own
+    }
+
+    let highlight: Highlight
+    let isFilter: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            configuration.label
+                .textRole(.button)
+                .font(.subheadline.weight(configuration.isOn ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, Tokens.Spacing.m)
+                .padding(.vertical, Tokens.Spacing.s)
+                .frame(minHeight: Tokens.Size.hitTarget)
+                .background { capsule(configuration.isOn) }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+        .accessibilityAddTraits(isFilter ? .isToggle : [])
+    }
+
+    @ViewBuilder private func capsule(_ isOn: Bool) -> some View {
+        if isOn {
+            switch highlight {
+            case .sliding(let namespace):
                 Capsule()
                     .fill(.tint.opacity(0.18))
-                    .matchedGeometryEffect(id: "highlight", in: chips)
-            case .filters:
+                    .matchedGeometryEffect(id: "highlight", in: namespace)
+            case .own:
                 Capsule()
                     .fill(.tint.opacity(0.18))
                     .transition(.opacity)

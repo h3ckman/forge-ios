@@ -199,7 +199,8 @@ struct HeroArt: View {
     }
 }
 
-/// A feature: its full-color tile, title and one line, and Open when it has one.
+/// A feature: a `Label` with its full-color tile, title and one line (`FeatureLabelStyle`),
+/// and Open when it has one.
 struct FeatureRow: View {
     let feature: WhatsNewSheet.Feature
     let openTitle: Text?
@@ -211,18 +212,46 @@ struct FeatureRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Spacing.l))
         layout {
-            IconTile(systemImage: feature.systemImage, color: feature.color, size: tileSize)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                feature.title.textRole(.header).font(.headline)
-                feature.detail.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            Label {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    feature.title.textRole(.header).font(.headline)
+                    feature.detail.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                IconTile(systemImage: feature.systemImage, color: feature.color, size: tileSize)
             }
+            .labelStyle(FeatureLabelStyle())
             .frame(maxWidth: .infinity, alignment: .leading)
             if let open = feature.open, let openTitle {
                 Button(action: open) { openTitle.textRole(.button) }.actionButton(.secondary)
             }
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// A label with a tile for its icon: the tile beside the words, or above them at the
+/// accessibility text sizes, where a row has no room for both (rule 44).
+struct FeatureLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeatureLabel(configuration: configuration)
+    }
+
+    private struct FeatureLabel: View {
+        let configuration: LabelStyleConfiguration
+        @Environment(\.dynamicTypeSize) private var typeSize
+
+        var body: some View {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Spacing.l))
+            layout {
+                configuration.icon
+                configuration.title
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -250,15 +279,25 @@ struct LinkRows: View {
                             .foregroundStyle(.tertiary)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .frame(minHeight: Tokens.Size.hitTarget)
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LinkRowButtonStyle())
                 .accessibilityAddTraits(link.isWeb ? .isLink : .isButton)
             }
         }
         .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+    }
+}
+
+/// A row in a grouped card, the way a list row behaves: full width, at least 44 points tall, and
+/// highlighted with iOS's fill while it's pressed.
+struct LinkRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, Tokens.Spacing.l)
+            .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
+            .contentShape(.rect)
+            .background(configuration.isPressed ? AnyShapeStyle(.fill) : AnyShapeStyle(.clear))
     }
 }
 
@@ -269,21 +308,21 @@ private extension WhatsNewSheet.LinkRow {
     }
 }
 
-/// The note: its symbol in the tint, and the words in the footnote style.
+/// The note: a `Label` with its symbol in the tint and the words in the footnote style.
 struct NoteRow: View {
     let note: WhatsNewSheet.Note
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
-            Image(systemName: note.systemImage)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
+        Label {
             note.text
                 .textRole(.caption)
-                .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: note.systemImage)
+                .foregroundStyle(.tint)
         }
+        .font(.footnote)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

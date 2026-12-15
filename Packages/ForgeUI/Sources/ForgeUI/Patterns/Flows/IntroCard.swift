@@ -8,7 +8,8 @@ import SwiftUI
 ///
 /// Use it where a page is empty or new and one action fills it: the Printer tab with no
 /// printer, Create the first time. A tip teaches one control (rule 27); a spotlight shows where
-/// things are (rule 46).
+/// things are (rule 46). It's iOS's own `GroupBox` in `IntroCardGroupBoxStyle`, and its X is a
+/// `Button(role: .close)`.
 public struct IntroCard: View {
     private let title: Text
     private let message: Text?
@@ -38,59 +39,75 @@ public struct IntroCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+        GroupBox {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    title
+                        .textRole(.title)
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    if let message {
+                        message
+                            .textRole(.body)
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if !features.isEmpty {
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                        ForEach(features) { FeatureRow(feature: $0, openTitle: nil, tileSize: .small) }
+                    }
+                }
+                if primary != nil || secondary != nil {
+                    VStack(spacing: Tokens.Spacing.s) {
+                        if let primary {
+                            Button(action: primary.action) { primary.label }
+                                .actionButton(.primary, fillsWidth: true)
+                        }
+                        if let secondary {
+                            Button(action: secondary.action) { secondary.label }
+                                .actionButton(.secondary, fillsWidth: true)
+                        }
+                    }
+                }
+            }
+        } label: {
             HStack(alignment: .top) {
                 IconTile(systemImage: systemImage, color: color, size: .large)
                 Spacer(minLength: 0)
                 if let onClose {
-                    Button(action: onClose) {
+                    Button(role: .close, action: onClose) {
                         Label { closeTitle ?? Text("Close", bundle: .module, comment: "Intro card: close button") }
                             icon: { Image(systemName: "xmark") }
                             .labelStyle(.iconOnly)
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
                             .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                             .contentShape(.circle)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
                     .padding(.top, -Tokens.Spacing.s)
                     .padding(.trailing, -Tokens.Spacing.s)
                 }
             }
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                title
-                    .textRole(.title)
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                if let message {
-                    message
-                        .textRole(.body)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if !features.isEmpty {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-                    ForEach(features) { FeatureRow(feature: $0, openTitle: nil, tileSize: .small) }
-                }
-            }
-            if primary != nil || secondary != nil {
-                VStack(spacing: Tokens.Spacing.s) {
-                    if let primary {
-                        Button(action: primary.action) { primary.label }
-                            .actionButton(.primary, fillsWidth: true)
-                    }
-                    if let secondary {
-                        Button(action: secondary.action) { secondary.label }
-                            .actionButton(.secondary, fillsWidth: true)
-                    }
-                }
-            }
+        }
+        .groupBoxStyle(IntroCardGroupBoxStyle())
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The intro card's box: iOS's `GroupBox`, with the label (the tile and the X) above the
+/// content, on the grouped surface at the card radius. Content, so solid, not glass (rule 33).
+struct IntroCardGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            configuration.label
+            configuration.content
         }
         .padding(Tokens.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
-        .accessibilityElement(children: .contain)
     }
 }
 
