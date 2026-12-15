@@ -23,6 +23,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
   xcodebuild -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' build
   ```
   It depends only on ForgeUI and ForgeTokens, so it builds without SlicerKit's engine.
+- **Metal toolchain:** the shader entries compile a `.metal` file, which needs Apple's Metal toolchain, a separate download since Xcode 26. Run `xcodebuild -downloadComponent MetalToolchain` once; CI's macOS jobs do the same. Claude's sandbox can't see the downloaded toolchain, so build the Gallery from a terminal tab there.
 - **iPhone or iPad:** the Gallery signs with the same gitignored `Config/Signing.local.xcconfig` as the app (copy the `.example` and set your Team ID). Its bundle id is `$(FORGE_BUNDLE_PREFIX).gallery`, so a free personal team spends one more App ID on it. Pick your device in Xcode's run destination and Run.
 - It needs no printer, account, network or app data: its sample data is inside it, made up and ours.
 

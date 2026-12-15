@@ -45,7 +45,7 @@ struct SettingsView: View {
                     NavigationLink {
                         DeveloperSettings()
                     } label: {
-                        SettingsRow("Developer", systemImage: "hammer.fill", color: .gray) { EmptyView() }
+                        SettingsRow("Developer", systemImage: "wrench.and.screwdriver.fill", color: .gray) { EmptyView() }
                     }
                     .accessibilityIdentifier("settings.developer")
                 } footer: {
