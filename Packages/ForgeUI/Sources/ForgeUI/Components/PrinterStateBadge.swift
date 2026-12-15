@@ -3,7 +3,10 @@ import SwiftUI
 
 /// A printer's state as a tinted capsule: a symbol, a word, and an optional detail
 /// (a percentage, a temperature). Color is never the only cue: each state has its own
-/// symbol and word. Spec: forge `design/components/printer-state-badge.md`.
+/// symbol and word. The color is the state's printer color token (rule 32), and the
+/// symbol moves as the symbol language says (`PrinterStateSymbol`): heating breathes, printing
+/// lights its layers, done draws its check on, an error wiggles once. A detail that's a number
+/// rolls in place when it changes. Spec: forge `design/components/printer-state-badge.md`.
 public struct PrinterStateBadge: View {
     /// The states every Forge app shows, with the printer color tokens.
     public enum State: String, CaseIterable, Hashable, Sendable {
@@ -26,12 +29,12 @@ public struct PrinterStateBadge: View {
         public var systemImage: String {
             switch self {
             case .offline: "wifi.slash"
-            case .idle: "checkmark.circle"
+            case .idle: "printer"
             case .heating: "flame.fill"
             case .printing: "square.stack.3d.up.fill"
             case .paused: "pause.circle.fill"
             case .error: "exclamationmark.triangle.fill"
-            case .done: "flag.checkered"
+            case .done: "checkmark.circle.fill"
             }
         }
 
@@ -52,29 +55,36 @@ public struct PrinterStateBadge: View {
     private let state: State
     private let label: Text?
     private let detail: Text?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let rolling: Double?
 
     /// - Parameters:
     ///   - label: Replaces the state's word when a screen knows more ("Halted", "Starting up").
     ///   - detail: Shown after the word: progress, a temperature.
     public init(_ state: State, label: Text? = nil, detail: Text? = nil) {
+        self.init(state, label: label, detail: detail, rolling: nil)
+    }
+
+    /// - Parameter rolling: The number behind `detail`, so its digits roll in place when it changes.
+    public init(_ state: State, label: Text? = nil, detail: Text?, rolling: Double?) {
         self.state = state
         self.label = label
         self.detail = detail
+        self.rolling = rolling
     }
 
     public var body: some View {
+        let color = Color(state.color)
         HStack(spacing: Tokens.Spacing.xs) {
-            Image(systemName: state.systemImage)
-                .symbolEffect(.pulse, isActive: state == .heating && !reduceMotion)
-            label ?? Text(state.title)
-            if let detail { detail.monospacedDigit() }
+            PrinterStateSymbol(state)
+            (label ?? Text(state.title)).textRole(.button)
+                .contentTransition(.interpolate)
+            if let detail { detail.textRole(.number).rollingNumber(rolling ?? 0) }
         }
         .font(.forge(Tokens.Typography.callout).weight(.semibold))
-        .foregroundStyle(state.color)
+        .foregroundStyle(color)
         .padding(.horizontal, Tokens.Spacing.s)
         .padding(.vertical, Tokens.Spacing.xs)
-        .background(state.color.opacity(0.15), in: .capsule)
+        .background(color.opacity(0.15), in: .capsule)
         .accessibilityElement(children: .combine)
     }
 }

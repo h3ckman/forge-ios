@@ -3,6 +3,72 @@ import ForgeUI
 import SwiftUI
 import UIKit
 
+/// The parts of the Gallery's icon that a template or Make Your Own changes: the ground and the
+/// 2×2 swatch grid around Thingforge's anvil and spark.
+struct IconDesign: Equatable {
+    var top: Color
+    var bottom: Color
+    var tile: Color
+    var accent: Color
+    /// Which swatch is the accent, 0 to 3, reading order.
+    var accentIndex = 3
+    /// The swatches' corner radius as a share of their side.
+    var roundness = 0.25
+    /// The gap between swatches as a share of the icon's side.
+    var gap = 0.023
+
+    /// The shipping icon, `Gallery.icon`: the colors of the gallery row in forge `tools/icons/variants.py`.
+    static let standard = IconDesign(top: Color(red: 0.514, green: 0.588, blue: 0.678), bottom: Color(red: 0.263, green: 0.325, blue: 0.416),
+                                     tile: Color(red: 0.957, green: 0.965, blue: 0.976), accent: Color(Tokens.Color.accent.light))
+}
+
+/// The Gallery's icon drawn from an `IconDesign`: the ground, the anvil and spark (`IconMark.png`,
+/// from the same tool), and the swatches in the top-left corner, where `variants.py` puts them.
+struct GalleryIconArt: View {
+    let design: IconDesign
+
+    @MainActor private static let mark = UIImage(named: "IconMark")
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            let tile = side * 0.1016
+            let gap = side * design.gap
+            ZStack(alignment: .topLeading) {
+                LinearGradient(colors: [design.top, design.bottom], startPoint: .top, endPoint: .bottom)
+                if let mark = Self.mark {
+                    Image(uiImage: mark).resizable().interpolation(.high).frame(width: side, height: side)
+                }
+                ForEach(0..<4, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: tile * design.roundness, style: .continuous)
+                        .fill(index == design.accentIndex ? design.accent : design.tile)
+                        .frame(width: tile, height: tile)
+                        .shadow(color: .black.opacity(0.4), radius: side * 0.01, y: side * 0.01)
+                        .offset(x: side * 0.129 + CGFloat(index % 2) * (tile + gap), y: side * 0.135 + CGFloat(index / 2) * (tile + gap))
+                }
+            }
+            .frame(width: side, height: side)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// A design as the home screen shows it: the squircle mask and a hairline edge.
+struct IconFrame: View {
+    let design: IconDesign
+    let side: Double
+
+    var body: some View {
+        GalleryIconArt(design: design)
+            .frame(width: side, height: side)
+            .clipShape(.rect(cornerRadius: side * 0.225, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: side * 0.225, style: .continuous).strokeBorder(.separator, lineWidth: 0.5)
+            }
+    }
+}
+
 /// Ready-made versions of the Gallery's icon.
 private struct IconTemplate: Identifiable {
     let id: String
@@ -14,17 +80,18 @@ private struct IconTemplate: Identifiable {
         IconTemplate(id: "blueprint", name: "Blueprint",
                      design: IconDesign(top: Color(red: 0.16, green: 0.36, blue: 0.75), bottom: Color(red: 0.06, green: 0.17, blue: 0.42),
                                         tile: .white, accent: .yellow, roundness: 0.12)),
-        IconTemplate(id: "sunset", name: "Sunset",
-                     design: IconDesign(top: .orange, bottom: .pink, tile: .white, accent: Color(red: 0.30, green: 0.12, blue: 0.45), accentIndex: 0)),
+        IconTemplate(id: "bronze", name: "Bronze",
+                     design: IconDesign(top: Color(Tokens.Brand.secondary.dark), bottom: Color(Tokens.Brand.secondary.lightIncreasedContrast),
+                                        tile: Color(Tokens.Brand.emberLine), accent: Color(Tokens.Color.accent.light), accentIndex: 0)),
         IconTemplate(id: "forest", name: "Forest",
                      design: IconDesign(top: Color(red: 0.18, green: 0.45, blue: 0.30), bottom: Color(red: 0.06, green: 0.20, blue: 0.13),
                                         tile: Color(red: 0.90, green: 0.96, blue: 0.88), accent: .mint)),
         IconTemplate(id: "graphite", name: "Graphite",
                      design: IconDesign(top: Color(white: 0.42), bottom: Color(white: 0.2), tile: Color(white: 0.92), accent: .red, roundness: 0.5)),
         IconTemplate(id: "paper", name: "Paper",
-                     design: IconDesign(top: .white, bottom: Color(white: 0.88), tile: Color(white: 0.2), accent: .orange, accentIndex: 1)),
+                     design: IconDesign(top: .white, bottom: Color(white: 0.86), tile: Color(white: 0.2), accent: .orange, accentIndex: 1)),
         IconTemplate(id: "neon", name: "Neon",
-                     design: IconDesign(top: Color(white: 0.08), bottom: .black, tile: Color(white: 0.22), accent: .mint, gap: 0.09)),
+                     design: IconDesign(top: Color(white: 0.08), bottom: .black, tile: Color(white: 0.22), accent: .mint, gap: 0.04)),
         IconTemplate(id: "spool", name: "Spool",
                      design: IconDesign(top: .teal, bottom: .indigo, tile: .white, accent: .orange, accentIndex: 2, roundness: 0.5)),
     ]
@@ -45,7 +112,7 @@ struct IconTemplatesPage: View {
                 VStack(spacing: Tokens.Spacing.s) {
                     IconFrame(design: selected.design, side: previewSide)
                         .animation(.default, value: selection)
-                    Text(selected.name).font(.headline)
+                    Text(selected.name).textRole(.header).font(.headline)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Tokens.Spacing.s)
@@ -60,7 +127,7 @@ struct IconTemplatesPage: View {
                         } label: {
                             VStack(spacing: Tokens.Spacing.xs) {
                                 IconFrame(design: template.design, side: cardSide)
-                                Text(template.name).font(.caption)
+                                Text(template.name).textRole(.caption).font(.caption)
                                 Image(systemName: template.id == selection ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(template.id == selection ? AnyShapeStyle(.tint) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
                             }
@@ -84,10 +151,8 @@ struct IconTemplatesPage: View {
                 } label: {
                     Label("Customize This Template", systemImage: "slider.horizontal.3")
                 }
-                Button("Use as App Icon", systemImage: "app.badge.checkmark") {}
-                    .disabled(true)
             } footer: {
-                Text("Coming in Phase 0b: forge's icon tool builds each template into the app as an alternate icon, and Use as App Icon switches to it.")
+                Text("iOS shows only icons built into the app. To make a template one, add it as a row in forge's tools/icons/variants.py and install the icons again.")
             }
         }
         .navigationTitle("Templates")
@@ -128,10 +193,10 @@ struct IconMakerPage: View {
             }
 
             Section {
-                ColorPicker("Background Top", selection: $design.top, supportsOpacity: false)
-                ColorPicker("Background Bottom", selection: $design.bottom, supportsOpacity: false)
-                ColorPicker("Tiles", selection: $design.tile, supportsOpacity: false)
-                ColorPicker("Accent Tile", selection: $design.accent, supportsOpacity: false)
+                ColorPicker("Ground Top", selection: $design.top, supportsOpacity: false)
+                ColorPicker("Ground Bottom", selection: $design.bottom, supportsOpacity: false)
+                ColorPicker("Swatches", selection: $design.tile, supportsOpacity: false)
+                ColorPicker("Accent Swatch", selection: $design.accent, supportsOpacity: false)
                 Picker("Accent Position", selection: $design.accentIndex) {
                     ForEach(Self.positions, id: \.1) { name, index in Text(name).tag(index) }
                 }
@@ -146,14 +211,14 @@ struct IconMakerPage: View {
                     Text("Roundness")
                 }
                 LabeledContent {
-                    Slider(value: $design.gap, in: 0.02...0.12) { Text("Gap") }
+                    Slider(value: $design.gap, in: 0.01...0.05) { Text("Gap") }
                 } label: {
                     Text("Gap")
                 }
             } header: {
-                Text("Shape")
+                Text("Swatches")
             } footer: {
-                Text("Roundness runs from square tiles to circles; Gap sets the space between them.")
+                Text("Roundness runs from square swatches to circles; Gap sets the space between them.")
             }
 
             Section {
@@ -165,12 +230,10 @@ struct IconMakerPage: View {
                     }
                     .accessibilityIdentifier("settings.appIcon.maker.share")
                 }
-                Button("Use as App Icon", systemImage: "app.badge.checkmark") {}
-                    .disabled(true)
                 Button("Reset to Default", systemImage: "arrow.counterclockwise", role: .destructive) { design = .standard }
                     .disabled(design == .standard)
             } footer: {
-                Text("Render PNG draws the design at 1024 points square, to share or keep. iOS shows only icons built into the app, so Use as App Icon comes in Phase 0b, when forge's icon tool builds your design in.")
+                Text("Render PNG draws the design at 1024 points square, to share or keep. iOS shows only icons built into the app, so a design becomes a home screen icon as a row in forge's icon tool.")
             }
         }
         .navigationTitle("Make Your Own")
@@ -179,7 +242,7 @@ struct IconMakerPage: View {
     }
 
     private func render() -> URL? {
-        let renderer = ImageRenderer(content: TilesIcon(design: design).frame(width: 1024, height: 1024))
+        let renderer = ImageRenderer(content: GalleryIconArt(design: design).frame(width: 1024, height: 1024))
         renderer.scale = 1
         guard let data = renderer.uiImage?.pngData() else { return nil }
         let url = FileManager.default.temporaryDirectory.appending(path: "Gallery Icon.png")
