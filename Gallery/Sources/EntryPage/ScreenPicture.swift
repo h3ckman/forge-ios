@@ -27,6 +27,7 @@ struct ScreenPicture: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutDirection) private var direction
     @Environment(\.forgeMotion) private var motion
+    @Environment(TypeLab.self) private var typeLab: TypeLab?
     @State private var drawn: (key: String, image: UIImage)?
 
     var body: some View {
@@ -63,7 +64,8 @@ struct ScreenPicture: View {
                     .environment(\.layoutDirection, direction)
                     .environment(\.forgeMotion, motion)
                     .environment(\.isGalleryThumbnail, !presents)
-                    .tint(tint))
+                    .tint(tint)
+                    .typeLabIfPresent(typeLab))
             }
             if let picture { drawn = (key, picture) }
         }
@@ -290,6 +292,13 @@ struct ScreenPicture: View {
         link = nil
         Self.waiters.remove(self)
         done()
+    }
+}
+
+private extension View {
+    /// The Type lab's overrides, which reach the offscreen window only through the view drawn in it.
+    @ViewBuilder func typeLabIfPresent(_ lab: TypeLab?) -> some View {
+        if let lab { typeLab(lab) } else { self }
     }
 }
 
