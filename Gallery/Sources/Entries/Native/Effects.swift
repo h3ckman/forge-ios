@@ -474,6 +474,10 @@ private struct ShadersStage: View {
     private var still: Bool { isThumbnail || isSnapshot || motion.reduced || motion.speed == 0 }
     private static let stillTime = 1.3
     private static let rippleDuration = 1.6
+    /// The shaders are compiled into the app's default Metal library, which a build without
+    /// Xcode's Metal Toolchain doesn't have; then the effects stay off and the stage says why.
+    private static let libraryCompiled = Bundle.main.url(forResource: "default", withExtension: "metallib") != nil
+    private var on: Bool { context.effectOn && Self.libraryCompiled }
 
     var body: some View {
         VStack(spacing: Tokens.Spacing.s) {
@@ -486,6 +490,13 @@ private struct ShadersStage: View {
                 }
             }
             CodeCaption(code: caption)
+            if !Self.libraryCompiled {
+                Label(context.text("Shader effects are off until the Metal Toolchain is set up for the Gallery's build."),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier(context.id("no-shaders"))
+            }
         }
         .frame(maxWidth: 520)
     }
@@ -499,7 +510,7 @@ private struct ShadersStage: View {
     }
 
     private func heat(time: Double) -> some View {
-        let on = context.effectOn
+        let on = on
         return EffectPanel(kind: context.contentBackdrop) {
             Nozzle().offset(y: -Tokens.Spacing.xl)
         }
@@ -517,7 +528,7 @@ private struct ShadersStage: View {
     }
 
     private func layers(time: Double) -> some View {
-        let on = context.effectOn
+        let on = on
         let height = Float(context.count("layer"))
         let wobble = context.flag("wobble") && on
         return EffectPanel(kind: context.contentBackdrop) {
@@ -537,7 +548,7 @@ private struct ShadersStage: View {
     private func rippleView(now: Date) -> some View {
         let elapsed = ripple.map { now.timeIntervalSince($0.date) * max(motion.speed, 0.01) } ?? 0
         let origin = ripple?.origin ?? .zero
-        let running = ripple != nil && elapsed < Self.rippleDuration && context.effectOn
+        let running = ripple != nil && elapsed < Self.rippleDuration && on
         return EffectPanel(kind: context.contentBackdrop) {
             SampleCard(model: Samples.models[1], context: context).frame(maxWidth: 280)
         }
