@@ -8,9 +8,11 @@ import Testing
 @Suite("Registry") @MainActor struct RegistryTests {
     private let rules = RulesDocument.bundled
 
-    @Test func rulesPageIsBundledAndNumberedInOrder() {
+    @Test func rulesPageIsBundledAndNumberedWithoutGaps() {
         #expect(!rules.topics.isEmpty)
-        #expect(rules.rules.map(\.number) == Array(1...rules.rules.count))
+        // A rule added later takes the next number and sits in its topic, so numbers run in
+        // order within a topic and have no gaps overall.
+        #expect(rules.rules.map(\.number).sorted() == Array(1...rules.rules.count))
         #expect(rules.topics.map(\.name) == ["Structure", "Presentation", "Content", "Colour and glass", "Type and symbols",
                                              "Motion", "Accessibility"])
         for rule in rules.rules {
