@@ -97,7 +97,7 @@ import UIKit
         // Appearing takes a few frames even without animations: the first lays the view out,
         // the next ones present what it presents (sheets, inspectors) and run its `onAppear`.
         try await frames(3)
-        try await presentations(from: host)
+        try await presentations(from: host, in: window)
         if !ready() {
             let deadline = ContinuousClock.now + timeout
             while !ready() && ContinuousClock.now < deadline { try await frames(1) }
@@ -125,21 +125,27 @@ import UIKit
     /// Frames in a row with nothing arriving or leaving before a presentation counts as done:
     /// SwiftUI asks UIKit to present a frame or two after `onAppear`, later on a slow runner.
     private static let settledFrames = 6
+    /// The same, while nothing is presented yet: a slow runner can take longer than
+    /// `settledFrames` to start a presentation asked for on appear.
+    private static let settledFramesBeforeAny = 15
 
     /// Waits for what `controller` presents (alerts, dialogs, popovers, sheets) to finish
     /// arriving, all the way up the chain: UIKit animates them whatever SwiftUI's transaction
     /// says, and a slow machine starts the animation late, so a coordinator may not exist yet
-    /// when the wait begins. Done once the chain has stayed put for `settledFrames` frames.
-    private static func presentations(from controller: UIViewController) async throws {
+    /// when the wait begins. An alert's transition ends before its dimming and the page's tint
+    /// have finished fading, so the window's layers must be still too. Done once the chain has
+    /// stayed put, with nothing animating, for `settledFrames` frames.
+    private static func presentations(from controller: UIViewController, in window: UIWindow) async throws {
         var settled = 0
         var last: [ObjectIdentifier] = []
         for _ in 0..<presentationFrames {
             let chain = presented(from: controller)
             let moving = chain.contains { $0.isBeingPresented || $0.isBeingDismissed || $0.transitionCoordinator != nil }
+                || isAnimating(window.layer)
             let ids = chain.map(ObjectIdentifier.init)
             settled = moving || ids != last ? 0 : settled + 1
             last = ids
-            if settled >= settledFrames { return }
+            if settled >= (chain.isEmpty ? settledFramesBeforeAny : settledFrames) { return }
             try await frames(1)
         }
     }
@@ -155,6 +161,16 @@ import UIKit
             if !moving { controller.dismiss(animated: false) }
             try await frames(1)
         }
+    }
+
+    /// Whether a layer under `layer` is running an animation that ends: a spinner's endless one
+    /// never settles, so it doesn't count.
+    private static func isAnimating(_ layer: CALayer) -> Bool {
+        let ending = layer.animationKeys()?.contains { key in
+            guard let animation = layer.animation(forKey: key) else { return false }
+            return animation.repeatCount < .greatestFiniteMagnitude && animation.repeatDuration < .greatestFiniteMagnitude
+        } ?? false
+        return ending || (layer.sublayers?.contains(where: isAnimating) ?? false)
     }
 
     /// The controllers presented from `controller`, bottom first.
