@@ -1,6 +1,6 @@
 # The Gallery
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-14 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
 
 The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them (the **native** entries);
@@ -28,11 +28,85 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 
 ## What's in it
 - **The shell:** Browse · Scenes · Foundations · Rules, and Search in its own circle (`Tab(role: .search)` on a searchable `TabView` with ForgeUI's `searchTabInOwnCircle()`; in iOS 27 the search tab otherwise sits in the capsule). On iPad the tabs become a sidebar (`.sidebarAdaptable`) that lists Browse's groups. On iPhone the bar minimizes as you scroll.
-- **The environment bar** sits in the tab bar's bottom accessory: it shows the current switches ("Dark · Thingforge · AX2") and opens the **Environment** sheet: Appearance, Theme (System or Thingforge), Complexion (Phase 0b), Text size (all twelve), Contrast, Direction, sample Language (English, Long, Pseudo, Arabic), stage Width on iPad, and Motion: a speed slider for our own animations from Slow (five times slower) to twice, with presets, and Reduced (native motion follows the device). Everything applies live to every page and sheet; Reset to Device puts it back. Reduce Transparency and Bold Text come only from the device's Settings.
+- **The environment bar** sits in the tab bar's bottom accessory: it shows the switches that differ from the device ("Dark · Thingforge · AX2 · °F · Busy") and opens the **Environment** sheet, with the page's own switches on top ([below](#the-environment-sheet)).
 - **Browse:** a large "Gallery" with a count, the horizontal menu (All · Native · Components · Patterns · Scenes · Drafts) stuck under the bar, the nested View menu (sort, show as, filter, pinned only, What's New), Pinned, then one section per group with See All. Long-press a card for a larger live preview, Pin, Copy Code and Show Rules.
 - **Search:** scopes (All · Native · Kit · Scenes · Rules), tokens (`group:`, `status:`, `layer:`, `rule:`; type `rule:7` and a space), recent searches and suggestions, results grouped by layer with the matching words highlighted.
 - **The entry page:** the live stage over a backdrop (Plain, Grouped, Photo, Dark Photo, Busy Texture), variants in the horizontal menu, states as tabs, the entry's controls in an inspector (a sheet on iPhone), and Pin, Compare (System beside Thingforge, or Light beside Dark), Replay and Share in the toolbar. The Controls panel's Size section sets an inline entry's control size (mini to extra large), a width and height whose ranges go past sensible on purpose, padding and scroll margins, with Stress to break it and Reset. Whole-screen entries (tab bars, split views, navigation, presentations) show on cards and the stage as a picture drawn in a window of their own, and run live in Full Screen: live inside the Gallery's own navigation, their bars and titles would join the Gallery's and break its navigation. About lists when to use it and when not, its rules as chips, where it's used, what it's built from, how it moves, its code with Copy, its checks and its history.
 - **What's New** lists the entries added since you last opened the Gallery; the first tip points at the environment bar.
+
+## The Environment sheet
+The environment bar opens it, from every tab. Its name is one constant, `EnvironmentSheet.title` ("Environment" until a better one is picked): the bar, the sheet's title, the first tip and the accessibility labels all read it, so a rename is one line in the app (and this page). Its files are in `Gallery/Sources/Environment/`.
+
+Every switch applies live to every page, entry and sheet, remembers its value (`UserDefaults`, `environment.<name>`), shows in the bar's summary when it differs from the device, and goes back with **Reset to Device**. SwiftUI's environment carries most of them; Contrast, Text size, Direction and Appearance also go on the window scenes' trait overrides so the bars and presentations UIKit draws follow (`ApplyEnvironment.swift`).
+
+| Switch | Values | What it changes |
+|---|---|---|
+| Appearance | Light · Dark · Device | The color scheme. |
+| Theme | System · Thingforge | The tint, for now (the full themes come in 0b). |
+| Complexion | Phase 0b | Placeholder cards. |
+| Text size | Device, or any of the twelve | Dynamic Type, in SwiftUI and UIKit. |
+| Contrast | Device · Standard · Increased | Increased Contrast. |
+| Direction | Device · Left to right · Right to left | The layout direction; Arabic sample text flips it on its own. |
+| Language | English · Long · Pseudo · Arabic | Sample words only (`context.text`), never the Gallery's chrome. |
+| Width | Full · Compact · Regular (iPad) | The stage's width, to see an entry's narrower layouts. |
+| Sample data | Empty · Typical · Busy | How much sample data there is: none, as written, or more than fits (24 printers, 60 models), with longer names. |
+| Offline | On · Off | Every sample printer unreachable, so entries show their offline state. |
+| Length | mm · in | Lengths entries show through `context.length(_:)`. |
+| Temperature | °C · °F | Temperatures entries show through `context.temperature(_:)`. |
+| Region formats | Device · United States · United Kingdom · Germany · India | `\.locale`: numbers, dates and times (12- or 24-hour, day or month first, decimal comma, lakh grouping), apart from the sample language. Each region is English-language, so the Gallery's words never change. |
+| Color vision | None · Grayscale · Protanopia · Deuteranopia · Tritanopia | The whole window, as someone with that deficiency sees it (Machado, Oliveira and Fernandes 2009 at full severity; Rec. 709 luminance for grayscale), to check that color is never the only cue (rule 42). |
+| Motion | Speed (Slow to 2×) · Reduced | Our own animations; native motion follows the device. |
+
+Reduce Transparency and Bold Text come only from the device's Settings, and the sheet says so.
+
+Color vision goes through SwiftUI's color matrix filter (`_colorMatrix`, the filter behind `grayscale(_:)` and `hueRotation(_:)`), not a Metal `colorEffect`: a shader over the window draws every UIKit-backed view (lists, bars, text fields) as a yellow placeholder, and a `.metal` file would make Xcode's separately downloaded Metal Toolchain a build requirement. The matrix filter is a Core Animation filter, so it reaches those views; it works on encoded sRGB, which approximates the linear-RGB model closely enough to judge pairings. Sheets presented by entries and the keyboard aren't filtered, being windows and presentations of their own; the Environment sheet filters itself.
+
+### How entries read them
+Entries take everything from their `EntryContext`, so the snapshot tests, which build contexts with the defaults, never depend on the sheet:
+- `context.text(_:long:)`: the sample language, and Long text under Busy until the Text control is changed.
+- `context.sampleDensity` and `context.itemCount`: the Items control follows the density until it's changed (none for Empty, 50 for Busy, the control's default for Typical).
+- `context.printers`, `context.models`, `context.filaments`, `context.prints`: `Samples`' lists sized for the density, the printers offline under Offline (`Samples.printers(_:)` and its siblings). Use them instead of `Samples.printers` where an entry lists sample data.
+- `context.isOffline`: show the entry's offline state.
+- `context.temperature(215)`, `context.length(0.2)`, `context.number(_:)`, `context.date("2026-12-12")`: values in the chosen units and region, formatted with `Measurement` and format styles.
+
+Views that aren't entries (the foundations, the sheet itself) read `\.sampleConditions`; anything formatted with a format style follows `\.locale` by itself.
+
+### On This Page
+The top of the sheet holds the switches of the page you're on. A page publishes them with `.pageControls`, while it's on screen:
+```swift
+.pageControls("Glass") {
+    Picker("Backdrop", selection: $backdrop) { ForEach(BackdropKind.allCases) { Text($0.name).tag($0) } }
+    Toggle("Together", isOn: $together)
+}
+```
+The controls are drawn in the sheet's form, bound to the page's own state, and change the page live (`PageControls.swift`: an `@Observable` registry in the environment, written to on appear and disappear). The page that appeared last wins, so a pushed page hides its parent's switches until it's popped; a page that publishes nothing leaves the section out.
+
+| Page | On This Page |
+|---|---|
+| Foundations › Color | Roles (a group or All) · Below the pass mark only |
+| Foundations › Type | Sample size (Current Size or any of the twelve) |
+| Foundations › Spacing and Shapes | Concentric gap |
+| Foundations › Symbols | Play All · Fan speed · Variable value · Variable mode |
+| Foundations › Motion | Show the Reduce Motion versions · Play All |
+| Foundations › Glass | Backdrop · Together · Unite the first two · Gap |
+| Rules | Topic |
+
+The entry page's backdrop and size controls belong there too. In `EntryPage`'s body, beside its other modifiers:
+```swift
+.pageControls(entry.name) {
+    Picker("Backdrop", selection: $backdrop) {
+        ForEach(BackdropKind.allCases) { Text($0.name).tag($0) }
+    }
+    if !entry.stage.isScreen {
+        Picker("Control size", selection: $sizing.size) {
+            ForEach(StageSizing.Size.allCases) { Text($0.name).tag($0) }
+        }
+        Button("Stress", systemImage: "bolt") { sizing = .stress }
+        Button("Reset Size", systemImage: "arrow.counterclockwise") { sizing = StageSizing() }
+            .disabled(sizing.isDesigned)
+    }
+}
+```
 
 ## The registry
 `Gallery/Sources/Registry/` holds the one list. Each entry is declared once, as a `GalleryEntry` in its group's file under `Gallery/Sources/Entries/` (native entries in `Native/<Group>.swift`, kit entries in `Kit/`), and `Registry.all` gathers the groups. An entry declares:
@@ -42,7 +116,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 - the `rules` it follows (numbers in `ui-rules.md`), what it's `builtFrom`, the app screens it's `usedIn`;
 - `whenToUse`, `whenNotToUse`, `motion` (how it appears and leaves, and its Reduce Motion version), and a code `snippet`;
 - its `stage` (`.inline(minHeight:)` for a control, `.screen` for a whole screen or anything that presents) and default `backdrop`;
-- the `view`, built from an `EntryContext`: the variant, the state, the controls' values, and the sample language. Sample words go through `context.text("…")` so the Language switch reaches them; identifiers come from `context.id("part")`.
+- the `view`, built from an `EntryContext`: the variant, the state, the controls' values, the sample language and the sample data's conditions (`SampleConditions`: density, units, region, Offline). Sample words go through `context.text("…")` so the Language switch reaches them, sample data comes from `context.printers` and its siblings, and measurements from `context.temperature(_:)` and `context.length(_:)` ([the sheet's switches](#how-entries-read-them)); identifiers come from `context.id("part")`.
 
 Browse, Search, the entry pages, the snapshot matrix and the accessibility identifiers (`GalleryID`) are generated from this list; Phase 0c adds the accessibility audits and UI tests the same way.
 
