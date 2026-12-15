@@ -2,9 +2,14 @@
 import ForgeUI
 import SwiftUI
 
-/// Floating glass controls, overlays on media and the overlay study, the bottom accessory and live view, the live camera, and capture (Phase 0b).
+/// Floating glass controls, overlays on media and the overlay study, the bottom accessory and
+/// live view, and the live camera (Phase 0b; forge `phase-0/gallery.md`, starter patterns 14–17).
 enum GlassMediaPatternEntries {
-    static let all: [GalleryEntry] = []
+    static let all: [GalleryEntry] = [
+        floatingGlassControls, floatingModeSwitch, layerScrubber, canvasEditor, transformHandles,
+        overlayStudy, mediaHUD,
+        accessoryLiveView, cameraTile, liveCamera, cameraSources,
+    ]
 }
 
 // MARK: - Sample data shared by the glass and media entries
@@ -85,4 +90,56 @@ enum StudyBackdrop: String, CaseIterable, Identifiable {
     }
 
     static var names: [String] { allCases.map(\.rawValue) }
+}
+
+// MARK: - Shared pieces
+
+/// The sample camera picture: live on the stage, one fixed frame in snapshots so they match.
+struct SampleFeed: View {
+    var subject: PrintFeed.Subject = .tower
+    var lighting: PrintFeed.Lighting = .warm
+    /// Seconds between stills, for a camera that gives snapshots.
+    var refreshInterval: Double?
+    var label: String?
+    var showsTimestamp = true
+    @Environment(\.isGallerySnapshot) private var isSnapshot
+
+    var body: some View {
+        PrintFeed(subject: subject, lighting: lighting, moment: isSnapshot ? PrintFeed.stillMoment : nil,
+                  refreshInterval: refreshInterval, label: label, showsTimestamp: showsTimestamp)
+    }
+}
+
+extension Samples.Camera {
+    /// The camera's picture: live, or a still that refreshes.
+    var feed: SampleFeed {
+        SampleFeed(subject: subject, lighting: lighting, refreshInterval: state == .snapshots ? 3 : nil,
+                   label: name.uppercased())
+    }
+}
+
+/// What full-bleed glass controls float over in the entries: the plate, a camera or a photo.
+enum CanvasContent: String, CaseIterable {
+    case plate = "Plate", camera = "Camera", photo = "Photo"
+
+    static var names: [String] { allCases.map(\.rawValue) }
+
+    @ViewBuilder var view: some View {
+        switch self {
+        case .plate: BuildPlate()
+        case .camera: SampleFeed(showsTimestamp: false)
+        case .photo: Backdrop(.photo)
+        }
+    }
+}
+
+extension View {
+    /// A canvas as an inline entry shows it: a rounded window onto full-bleed content, as wide as
+    /// the stage allows and as tall as a phone's canvas would be at that width.
+    func canvasWindow(height: CGFloat = 420) -> some View {
+        frame(maxWidth: 680)
+            .frame(height: height)
+            .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+            .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+    }
 }
