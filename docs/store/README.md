@@ -36,4 +36,4 @@ After he approves the drafts:
 - **Publish** `thingforge.app/privacy` and `thingforge.app/support` (GitHub Pages behind the domain, forge plan step 6). Both must be live before external TestFlight testing and submission; no DNS or hosting was touched.
 - The App Store Connect record, the App Review contact details (name, phone), and every submission.
 - Look at the screenshots (`tools/store/screenshots.sh` in a terminal) and pick the set.
-- The D-38 owner's checklist and clearance search before any paid build (not blocking the free release).
+- Legal checks before any paid build, tracked in the private forge-business repo (not blocking the free release).

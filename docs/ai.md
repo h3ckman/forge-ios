@@ -12,7 +12,7 @@ Every AI feature is written once as data: system instructions, the tools it may 
 | **Thingforge on-device model** | `LlamaProvider` (`ForgeLocalModel`): Qwen3.5 2B in llama.cpp with Metal, grammar-constrained | Nowhere | After the one-time download in Settings › AI (1.2 GB) |
 | **Claude, with your API key** | `AnthropicProvider` (`ForgeAI`) | Straight from the device to `api.anthropic.com`, billed to the person's Anthropic account. No Forge relay | Settings › AI, after pasting a key |
 | An OpenAI account or a compatible server | `OpenAIProvider` (`ForgeAI`): Chat Completions at any base URL (OpenAI, Azure OpenAI, Ollama, LM Studio, the hub) | That server only | Adapter and evals only; not in Settings yet |
-| Forge's subscription | — | Later (D-38) | — |
+| Hosted by Thingforge | — | Maybe later (D-38) | — |
 
 The app holds `any AIProvider` (`AIServices.provider(for: feature)`) and asks for `capabilities()` (available or why not, context size, tool calls, structured output, images), never for a type. `AIServices.tier` caps Create's AI control: on device → Help, Claude → Lead, neither ready → Off.
 
