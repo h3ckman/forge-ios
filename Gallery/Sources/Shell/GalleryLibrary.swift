@@ -82,8 +82,8 @@ import SwiftUI
         var systemImage: String {
             switch self {
             case .smartCrop: "viewfinder"
-            case .fill: "rectangle.fill"
-            case .fit: "rectangle.center.inset.filled"
+            case .fill: "arrow.up.left.and.arrow.down.right"
+            case .fit: "arrow.down.right.and.arrow.up.left"
             case .off: "rectangle.slash"
             }
         }

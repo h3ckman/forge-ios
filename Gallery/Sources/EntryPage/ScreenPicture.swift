@@ -60,7 +60,7 @@ struct ScreenPicture: View {
             let framing = framing
             let picture = await ScreenRenderer.shared.image(key: key, size: size, output: output, scale: scale,
                                                             dark: (colorScheme ?? currentScheme) == .dark, presents: presents,
-                                                            region: { framing.region(in: $0, focus: focus) }) {
+                                                            region: { framing.region(in: $0, safeTop: $1, focus: focus) }) {
                 // The backdrop is part of the picture, so a short entry keeps its stage around it.
                 AnyView(ZStack {
                     Backdrop(entry.backdrop)
@@ -143,9 +143,10 @@ struct ScreenPicture: View {
     /// The picture for `key`: from memory, from disk, or drawn. Nil when the caller's task is
     /// cancelled first.
     /// The window is `size`; the picture is `output` (the window's size unless given), showing
-    /// `region` of the window (all of it unless given), which is asked once the view is laid out.
+    /// `region` of the window (all of it unless given), which is asked once the view is laid out,
+    /// with the window's size and its top safe-area inset.
     func image(key: String, size: CGSize, output: CGSize? = nil, scale: CGFloat, dark: Bool, presents: Bool,
-               region: (@MainActor (CGSize) -> CGRect)? = nil, view: () -> AnyView) async -> UIImage? {
+               region: (@MainActor (CGSize, CGFloat) -> CGRect)? = nil, view: () -> AnyView) async -> UIImage? {
         if let picture = cached(key) { RenderStats.shared.hitMemory(); return picture }
         pending += 1
         defer { pending -= 1 }
@@ -231,7 +232,7 @@ struct ScreenPicture: View {
     }
 
     private func draw(size: CGSize, output: CGSize, scale: CGFloat, dark: Bool, presents: Bool,
-                      region: (@MainActor (CGSize) -> CGRect)?, view: AnyView) async -> UIImage? {
+                      region: (@MainActor (CGSize, CGFloat) -> CGRect)?, view: AnyView) async -> UIImage? {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return nil }
         let signpost = GalleryPerformance.signposter.beginInterval("Render", id: GalleryPerformance.signposter.makeSignpostID())
         let clock = ContinuousClock()
@@ -265,7 +266,7 @@ struct ScreenPicture: View {
         format.scale = scale
         // The region, scaled to fill the picture: the whole window is drawn, shifted and
         // scaled so only the region lands inside the picture's bounds.
-        let shown = region?(size) ?? window.bounds
+        let shown = region?(size, window.safeAreaInsets.top) ?? window.bounds
         let zoom = output.width / shown.width
         let frame = CGRect(x: -shown.minX * zoom, y: -shown.minY * zoom, width: size.width * zoom, height: size.height * zoom)
         let picture = UIGraphicsImageRenderer(bounds: CGRect(origin: .zero, size: output), format: format).image { _ in

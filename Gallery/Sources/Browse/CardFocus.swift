@@ -76,16 +76,17 @@ enum PictureFraming: Hashable {
         }
     }
 
-    /// The part of the window the picture shows.
-    @MainActor func region(in window: CGSize, focus: PictureFocus) -> CGRect {
+    /// The part of the window the picture shows. `safeTop` is the window's top safe-area inset:
+    /// the status bar's room, empty in a picture, which a whole screen's crop starts below.
+    @MainActor func region(in window: CGSize, safeTop: CGFloat = 0, focus: PictureFocus) -> CGRect {
         let bounds = CGRect(origin: .zero, size: window)
         switch self {
         case .whole, .fit: return bounds
         case .fill(let output):
             return Self.crop(holding: bounds, alignment: .center, shape: output, least: 0, in: bounds)
         case .smartCrop(let output):
-            let (subject, alignment) = Self.subject(focus: focus, bounds: bounds)
-            let padded = subject.insetBy(dx: -Tokens.Spacing.l, dy: -Tokens.Spacing.l).intersection(bounds)
+            let (subject, alignment, margin) = Self.subject(focus: focus, bounds: bounds, safeTop: safeTop)
+            let padded = subject.insetBy(dx: -margin, dy: -margin).intersection(bounds)
             // Never narrower than the card's picture, so nothing shows above its actual size.
             return Self.crop(holding: padded, alignment: alignment, shape: output, least: output.width, in: bounds)
         }
@@ -100,16 +101,23 @@ enum PictureFraming: Hashable {
         }
     }
 
-    /// What the crop centers on: the marked part, else the entry when it sits on the stage with
-    /// room around it, else the top of the stage (a form, a list or a whole screen fills it,
-    /// and its title and first rows say what it is).
-    @MainActor private static func subject(focus: PictureFocus, bounds: CGRect) -> (CGRect, Alignment) {
-        if let marked = focus.marked, !marked.frame.isEmpty { return (marked.frame.intersection(bounds), marked.alignment) }
+    /// What the crop centers on, and the room kept around it: the marked part, else the entry
+    /// when it sits on the stage with room around it, else the top of the stage below the status
+    /// bar (a form, a list or a whole screen fills it, and its title and first rows say what it
+    /// is).
+    @MainActor private static func subject(focus: PictureFocus, bounds: CGRect,
+                                           safeTop: CGFloat) -> (CGRect, Alignment, margin: CGFloat) {
+        if let marked = focus.marked, !marked.frame.isEmpty {
+            return (marked.frame.intersection(bounds), marked.alignment, Tokens.Spacing.l)
+        }
         if let entry = focus.entry?.intersection(bounds), !entry.isEmpty,
            entry.width * entry.height < bounds.width * bounds.height * 0.8 {
-            return (entry, .center)
+            return (entry, .center, Tokens.Spacing.l)
         }
-        return (bounds, .top)
+        var below = bounds
+        below.origin.y += safeTop
+        below.size.height -= safeTop
+        return (below, .top, 0)
     }
 
     /// The smallest rectangle of `shape`'s proportions, at least `least` wide, that holds

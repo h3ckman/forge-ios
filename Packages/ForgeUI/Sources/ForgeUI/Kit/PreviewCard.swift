@@ -73,11 +73,14 @@ public struct PreviewCard<Preview: View>: View {
             if let preview {
                 ScaledPreview(canvas: canvas) { preview }
                     .clipShape(ConcentricRectangle())
+                    .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 title.textRole(.header).font(.headline).lineLimit(2)
                 summary.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            // The picture and text keep their full height; the marks take a taller row's room.
             if !marks.isEmpty { CardMarks(marks).frame(maxHeight: .infinity, alignment: .bottom) }
         }
         .frame(maxHeight: .infinity, alignment: .top)

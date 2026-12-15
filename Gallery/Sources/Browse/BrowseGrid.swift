@@ -90,7 +90,7 @@ private struct MeasuresBrowseGrid: ViewModifier {
     @Environment(GalleryLibrary.self) private var library
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The narrowest a card gets; it grows with the text, so big text means fewer columns.
-    @ScaledMetric(relativeTo: .body) private var leastCardWidth: CGFloat = 140
+    @ScaledMetric(relativeTo: .body) private var leastCardWidth: CGFloat = 110
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
