@@ -18,9 +18,7 @@ public struct HUDToggleStyle: ToggleStyle {
         }
         .buttonBorderShape(.circle)
         .controlSize(.large)
-        .accessibilityAddTraits(.isToggle)
-        .accessibilityValue(configuration.isOn ? Text("On", bundle: .module, comment: "HUD toggle: VoiceOver state")
-                                               : Text("Off", bundle: .module, comment: "HUD toggle: VoiceOver state"))
+        .toggleTraits(isOn: configuration.isOn)
         .sensoryFeedback(.selection, trigger: configuration.isOn)
         return Group {
             if configuration.isOn { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }

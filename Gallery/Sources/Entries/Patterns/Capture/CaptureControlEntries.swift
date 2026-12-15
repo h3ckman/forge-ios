@@ -16,17 +16,17 @@ extension CaptureEntries {
         states: [.full, .loading, .disabled],
         controls: [.captureFeed],
         rules: [48, 43, 39, 24],
-        builtFrom: ["CaptureShutter", "Button", "CaptureShutterStyle", "CaptureSeriesShutterStyle", "PrimitiveButtonStyle", ".onLongPressGesture(minimumDuration:perform:onPressingChanged:)", "ProgressView(value:)", "CaptureRingProgressStyle", ".sensoryFeedback(.impact(weight: .heavy), trigger:)",
+        builtFrom: ["CaptureShutter", "Button", "ShutterButtonStyle", "HoldShutterButtonStyle", "PrimitiveButtonStyle", ".onLongPressGesture(minimumDuration:perform:onPressingChanged:)", "ProgressView(value:)", "CaptureRingProgressStyle", ".sensoryFeedback(.impact(weight: .heavy), trigger:)",
                     ".sensoryFeedback(trigger:_:)", ".accessibilityAction(.magicTap)", "ProgressView", "LastCaptureButton"],
         usedIn: ["Create › Part", "Create › Scan"],
-        whenToUse: "The capture action, centered at the bottom (or the trailing edge in landscape): a photo per tap, a series while held for scanning, and a busy state while the photos save. Magic Tap takes the photo from anywhere. It's a `Button` in Camera's shape (`CaptureShutterStyle`, or `CaptureSeriesShutterStyle` for the hold), so the button's behavior and accessibility stay; the camera button (`onCameraCaptureEvent`) does the same.",
+        whenToUse: "The capture action, centered at the bottom (or the trailing edge in landscape): a photo per tap, a series while held for scanning, and a busy state while the photos save. Magic Tap takes the photo from anywhere. It's a `Button` in Camera's shape (`ShutterButtonStyle`, or `HoldShutterButtonStyle` for the hold), so the button's behavior and accessibility stay; the camera button (`onCameraCaptureEvent`) does the same.",
         whenNotToUse: "Not for anything but capturing; never two shutters on a screen.",
         motion: "The disc dips under the finger; in a series it becomes a stop square and the ring fills. With Reduce Motion it doesn't dip, and the ring still fills.",
         snippet: """
         CaptureShutter(Text("Take Photo")) { camera.takePhoto() }
         CaptureShutter(Text("Scan"), isRunning: $scanning, progress: shots / 40)
         // or any button:
-        Button("Take Photo") { camera.takePhoto() }.buttonStyle(CaptureShutterStyle())
+        Button("Take Photo") { camera.takePhoto() }.buttonStyle(.shutter)
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -112,7 +112,7 @@ extension CaptureEntries {
                    Variant("disclosure", "Top Disclosure", note: "The chevron opens a row of controls out of itself.")],
         controls: [.captureFeed],
         rules: [48, 19, 43, 33, 38, 39],
-        builtFrom: ["CaptureMoreMenu", "Menu(content:label:primaryAction:)", ".contextMenu", "CaptureDisclosure", "DisclosureGroup(isExpanded:)", "CaptureDisclosureStyle",
+        builtFrom: ["CaptureMoreMenu", "Menu(content:label:primaryAction:)", ".contextMenu", "CaptureDisclosure", "DisclosureGroup(isExpanded:)", "CaptureDisclosureGroupStyle",
                     "GlassEffectContainer", ".glassEffectID(_:in:)", "Picker(.menu)"],
         usedIn: ["Create"],
         whenToUse: "Options that matter now and then: overlays, units, recording, the lens's lock. Both reveals keep a visible way in, since a long press alone can't be found (rule 43). Checkpoint 0b picks one; Camera Control's own menus (the system draws them) sit over either.",

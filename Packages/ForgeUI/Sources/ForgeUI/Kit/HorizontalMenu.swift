@@ -162,56 +162,8 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
                 }
             }
         }
-        .toggleStyle(ChipToggleStyle(highlight: isFilter ? .own : .sliding(chips), isFilter: isFilter))
+        .toggleStyle(isFilter ? .chip : .chip(sliding: chips))
         .accessibilityIdentifier(identifier ?? "")
-    }
-}
-
-/// The horizontal menu's chip: a `Toggle` drawn as a glass capsule, in the tint and semibold
-/// while on, with a tinted capsule behind it. With one selected, that capsule is one shape that
-/// slides from chip to chip (`matchedGeometryEffect`); filters each have their own and read as
-/// toggles to VoiceOver.
-struct ChipToggleStyle: ToggleStyle {
-    enum Highlight {
-        case sliding(Namespace.ID)
-        case own
-    }
-
-    let highlight: Highlight
-    let isFilter: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            configuration.label
-                .textRole(.button)
-                .font(.subheadline.weight(configuration.isOn ? .semibold : .regular))
-                .lineLimit(1)
-                .padding(.horizontal, Tokens.Spacing.m)
-                .padding(.vertical, Tokens.Spacing.s)
-                .frame(minHeight: Tokens.Size.hitTarget)
-                .background { capsule(configuration.isOn) }
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
-        .accessibilityAddTraits(isFilter ? .isToggle : [])
-    }
-
-    @ViewBuilder private func capsule(_ isOn: Bool) -> some View {
-        if isOn {
-            switch highlight {
-            case .sliding(let namespace):
-                Capsule()
-                    .fill(.tint.opacity(0.18))
-                    .matchedGeometryEffect(id: "highlight", in: namespace)
-            case .own:
-                Capsule()
-                    .fill(.tint.opacity(0.18))
-                    .transition(.opacity)
-            }
-        }
     }
 }
 

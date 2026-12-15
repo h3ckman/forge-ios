@@ -3,7 +3,7 @@ import PhotosUI
 import SwiftUI
 
 /// The curated colors as a grid of swatches, the selected one ringed, as Reminders picks a
-/// list's color. Each swatch is a `Button` in `IdentitySwatchStyle`, named and marked selected
+/// list's color. Each swatch is a `Button` in `SwatchButtonStyle`, named and marked selected
 /// for VoiceOver (rules 42 and 43). iOS has no grid picker; for one compact row use
 /// `IdentityColorPalette`, which is iOS's own palette picker.
 public struct IdentityColorPicker: View {
@@ -17,7 +17,7 @@ public struct IdentityColorPicker: View {
                   spacing: Tokens.Spacing.s) {
             ForEach(IdentityColor.allCases) { color in
                 Button { selection = color } label: { Text(color.name) }
-                    .buttonStyle(IdentitySwatchStyle(color: color, isSelected: selection == color, side: side))
+                    .buttonStyle(SwatchButtonStyle(color: color, isSelected: selection == color, side: side))
                     .accessibilityLabel(Text(color.name))
                     .accessibilityAddTraits(selection == color ? .isSelected : [])
             }
@@ -28,7 +28,7 @@ public struct IdentityColorPicker: View {
 
 /// The symbol grid: gray circles with the symbol, and the chosen one filled with the thing's
 /// color, as Reminders picks a list's glyph. Each is a `Button` with a `Label` in
-/// `IdentityGlyphStyle`, so VoiceOver and Large Content Viewer get the symbol's name.
+/// `GlyphButtonStyle`, so VoiceOver and Large Content Viewer get the symbol's name.
 public struct IdentitySymbolPicker: View {
     @Binding private var selection: String
     private let color: IdentityColor
@@ -51,7 +51,7 @@ public struct IdentitySymbolPicker: View {
                 } label: {
                     Label { Text(PersonalTouch.symbolName(symbol)) } icon: { Image(systemName: symbol) }
                 }
-                .buttonStyle(IdentityGlyphStyle(fill: color.symbolFill, isSelected: selected, side: side))
+                .buttonStyle(GlyphButtonStyle(fill: color.symbolFill, isSelected: selected, side: side))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityShowsLargeContentViewer()
             }
@@ -87,7 +87,7 @@ public struct IdentityPresetStrip: View {
                                     IdentityBadge(preset.touch, size: .small).padding(Tokens.Spacing.xs)
                                 }
                         }
-                        .buttonStyle(.identityTile(selected: chosen))
+                        .buttonStyle(.tile(selected: chosen))
                         .accessibilityLabel(Text(preset.name))
                         .accessibilityAddTraits(chosen ? .isSelected : [])
                         Text(preset.name)
@@ -184,7 +184,7 @@ public struct IdentityHeroPicker: View {
                         .frame(height: tileHeight)
                         .clipShape(.rect(cornerRadius: Tokens.Radius.m))
                 }
-                .buttonStyle(.identityTile(selected: chosen))
+                .buttonStyle(.tile(selected: chosen))
                 .accessibilityLabel(Text(motif.name))
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }

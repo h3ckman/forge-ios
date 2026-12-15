@@ -51,7 +51,7 @@ struct ArtFoundationPage: View {
                                             .aspectRatio(1.6, contentMode: .fit)
                                             .clipShape(.rect(cornerRadius: Tokens.Radius.l))
                                     }
-                                    .buttonStyle(.identityTile(selected: motif == featured, cornerRadius: Tokens.Radius.l))
+                                    .buttonStyle(.tile(selected: motif == featured, cornerRadius: Tokens.Radius.l))
                                     .accessibilityLabel(Text(motif.name))
                                     .accessibilityAddTraits(motif == featured ? .isSelected : [])
                                     .accessibilityIdentifier("foundations.art.\(motif.rawValue)")

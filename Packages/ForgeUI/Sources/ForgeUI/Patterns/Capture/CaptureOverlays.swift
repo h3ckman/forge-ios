@@ -215,7 +215,7 @@ public struct CoverageRing: View {
         } currentValueLabel: {
             Text(total, format: .percent.precision(.fractionLength(0)))
         }
-        .gaugeStyle(CoverageGaugeStyle(sides: sides, top: top, heading: heading, thinBelow: thinBelow, tilted: tilted))
+        .gaugeStyle(.coverage(sides: sides, top: top, heading: heading, thinBelow: thinBelow, tilted: tilted))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Coverage", bundle: .module, comment: "Coverage ring: VoiceOver name"))
         .accessibilityValue(accessibilityValue)
@@ -631,11 +631,11 @@ public struct CaptureLevel: View {
     }
 
     public var body: some View {
-        Gauge(value: min(max(roll, -CaptureLevelGaugeStyle.range), CaptureLevelGaugeStyle.range),
-              in: -CaptureLevelGaugeStyle.range...CaptureLevelGaugeStyle.range) {
+        Gauge(value: min(max(roll, -LevelGaugeStyle.range), LevelGaugeStyle.range),
+              in: -LevelGaugeStyle.range...LevelGaugeStyle.range) {
             Text("Level", bundle: .module, comment: "Capture level: VoiceOver name")
         }
-        .gaugeStyle(CaptureLevelGaugeStyle(pitch: pitch, facingDown: facingDown, tolerance: tolerance))
+        .gaugeStyle(.level(pitch: pitch, facingDown: facingDown, tolerance: tolerance))
         .sensoryFeedback(.impact(weight: .light), trigger: isLevel) { _, level in level }
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
@@ -648,7 +648,7 @@ public struct CaptureLevel: View {
 /// A gauge of the phone's roll, from -`range` to `range` degrees, drawn as Camera's level: a
 /// horizon line between two fixed marks that joins them in the accent when level, or two crosses
 /// that meet when `facingDown`.
-public struct CaptureLevelGaugeStyle: GaugeStyle {
+public struct LevelGaugeStyle: GaugeStyle {
     /// The degrees either way the gauge spans.
     public static let range = 45.0
     private let pitch: Double
@@ -812,5 +812,23 @@ extension CaptureBadge.Tone {
         case .caution: AnyShapeStyle(Tokens.Color.Status.warning)
         case .on: AnyShapeStyle(.tint)
         }
+    }
+}
+
+// MARK: - Short forms
+
+public extension GaugeStyle where Self == LevelGaugeStyle {
+    /// A level: the gauge's value is the roll, in degrees.
+    static func level(pitch: Double = 0, facingDown: Bool = false, tolerance: Double = 1) -> LevelGaugeStyle {
+        LevelGaugeStyle(pitch: pitch, facingDown: facingDown, tolerance: tolerance)
+    }
+}
+
+public extension GaugeStyle where Self == CoverageGaugeStyle {
+    /// Object Capture's coverage around the subject: the gauge's value is the total, `sides` each
+    /// side's share.
+    static func coverage(sides: [Double], top: Double, heading: Double? = nil, thinBelow: Double = 0.5,
+                         tilted: Bool = false) -> CoverageGaugeStyle {
+        CoverageGaugeStyle(sides: sides, top: top, heading: heading, thinBelow: thinBelow, tilted: tilted)
     }
 }

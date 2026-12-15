@@ -61,7 +61,7 @@ extension IdentityPatternEntries {
         controls: [.choice("color", "Start color", IdentityColor.allCases.map(\.rawValue), initial: "teal")],
         rules: [20, 43] + touchRules,
         builtFrom: ["IdentityColorPicker", "IdentityColorPalette", "IdentitySymbolPicker", "IdentityPresetStrip", "IdentityHeroPicker",
-                    "Picker(.palette)", "Button + ButtonStyle", ".buttonStyle(.identityTile(selected:))", "LazyVGrid",
+                    "Picker(.palette)", "Button + ButtonStyle", ".buttonStyle(.tile(selected:))", "LazyVGrid",
                     ".accessibilityAddTraits(.isSelected)", ".accessibilityShowsLargeContentViewer", "PhotosPicker"],
         usedIn: ["Identity Editor", "Filament and collection looks (later)"],
         whenToUse: "Inside a form, where a thing's look is picked. Each piece reads its selection aloud and speaks the color's or symbol's name.",

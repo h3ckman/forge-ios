@@ -98,7 +98,7 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
 
 /// An answer card: the label's tile and words, and a check circle that fills while it's on, on
 /// the grouped surface with a tinted border, so the choice never rests on color alone (rule 42).
-struct ChoiceCardToggleStyle: ToggleStyle {
+private struct ChoiceCardToggleStyle: ToggleStyle {
     /// Several answers read as toggles to VoiceOver; one answer reads as a selected button.
     let readsAsToggle: Bool
 
@@ -125,8 +125,7 @@ struct ChoiceCardToggleStyle: ToggleStyle {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
-        .accessibilityAddTraits(readsAsToggle ? .isToggle : [])
+        .modifier(ChoiceTraits(isOn: configuration.isOn, readsAsToggle: readsAsToggle))
     }
 }
 
@@ -149,4 +148,14 @@ private struct ChoiceLabelStyle: LabelStyle {
               systemImage: "camera.viewfinder", color: .blue),
     ], selection: $chosen)
     .padding()
+}
+
+/// Several choices read as toggles; one choice among several reads as selected.
+private struct ChoiceTraits: ViewModifier {
+    let isOn: Bool
+    let readsAsToggle: Bool
+
+    func body(content: Content) -> some View {
+        if readsAsToggle { content.toggleTraits(isOn: isOn) } else { content.accessibilityAddTraits(isOn ? .isSelected : []) }
+    }
 }

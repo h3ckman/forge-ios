@@ -13,9 +13,9 @@ import SwiftUI
 /// The one big target on a capture screen: a `Button` styled as Camera's shutter, so it keeps
 /// the button's behavior, accessibility and Magic Tap.
 ///
-/// - Photo (`CaptureShutterStyle`): a tap takes one; the disc dips while pressed, with a firm
+/// - Photo (`ShutterButtonStyle`): a tap takes one; the disc dips while pressed, with a firm
 ///   tap of haptics.
-/// - Series (`CaptureSeriesShutterStyle`): touch and hold to take photos while held, or tap to
+/// - Series (`HoldShutterButtonStyle`): touch and hold to take photos while held, or tap to
 ///   start and tap to stop (the button way for the hold); the disc becomes a stop square and the
 ///   ring, a `ProgressView`, fills with progress.
 /// - Busy: the disc dims under the system's spinner, or the ring shows `progress`, and the
@@ -64,14 +64,14 @@ public struct CaptureShutter: View {
                 } label: {
                     label
                 }
-                .buttonStyle(CaptureShutterStyle(progress: progress, isBusy: isBusy))
+                .buttonStyle(.shutter(progress: progress, isBusy: isBusy))
             case .series(let running):
                 Button {
                     running.wrappedValue.toggle()
                 } label: {
                     label
                 }
-                .buttonStyle(CaptureSeriesShutterStyle(isRunning: running.wrappedValue, progress: progress, isBusy: isBusy) { holding in
+                .buttonStyle(.holdShutter(isRunning: running.wrappedValue, progress: progress, isBusy: isBusy) { holding in
                     running.wrappedValue = holding
                 })
                 .accessibilityValue(isRunning ? Text("Taking photos", bundle: .module, comment: "Shutter: VoiceOver state while a series runs")
@@ -107,7 +107,7 @@ public struct CaptureShutter: View {
 /// pressed. The label isn't drawn, so give the button `.accessibilityLabel` (`CaptureShutter`
 /// does). With `progress` the
 /// ring shows it; with `isBusy` the disc dims under the system's spinner.
-public struct CaptureShutterStyle: ButtonStyle {
+public struct ShutterButtonStyle: ButtonStyle {
     private let progress: Double?
     private let isBusy: Bool
 
@@ -124,7 +124,7 @@ public struct CaptureShutterStyle: ButtonStyle {
 /// The shutter for a series: a tap triggers the button (start or stop), and touching and holding
 /// calls `onHold(true)`, then `onHold(false)` on release. A primitive style, because a hold is a
 /// second gesture a plain button style can't see; the button's action and accessibility stay.
-public struct CaptureSeriesShutterStyle: PrimitiveButtonStyle {
+public struct HoldShutterButtonStyle: PrimitiveButtonStyle {
     private let isRunning: Bool
     private let progress: Double?
     private let isBusy: Bool
@@ -322,7 +322,7 @@ public struct CaptureMoreMenu<Content: View>: View {
     }
 }
 
-/// The top disclosure, as Camera has it: a `DisclosureGroup` in `CaptureDisclosureStyle`, so it
+/// The top disclosure, as Camera has it: a `DisclosureGroup` in `CaptureDisclosureGroupStyle`, so it
 /// keeps the disclosure's expanded state for VoiceOver. A chevron on glass opens a row of
 /// secondary controls (flash, grid, timer…) out of itself and folds them back into it. Toggles
 /// inside take the HUD style.
@@ -343,14 +343,14 @@ public struct CaptureDisclosure<Content: View>: View {
         } label: {
             title
         }
-        .disclosureGroupStyle(CaptureDisclosureStyle())
+        .disclosureGroupStyle(.capture)
     }
 }
 
 /// A disclosure group drawn as Camera's top chevron: the chevron and the row it opens share a
 /// `GlassEffectContainer`, so the glass morphs rather than popping; with Reduce Motion the row
 /// appears and leaves at once. The label is the chevron's accessibility label.
-public struct CaptureDisclosureStyle: DisclosureGroupStyle {
+public struct CaptureDisclosureGroupStyle: DisclosureGroupStyle {
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -532,4 +532,29 @@ private extension View {
         self
         #endif
     }
+}
+
+// MARK: - Short forms
+
+public extension ButtonStyle where Self == ShutterButtonStyle {
+    /// The shutter for a photo: `.buttonStyle(.shutter)`.
+    static var shutter: ShutterButtonStyle { ShutterButtonStyle() }
+
+    /// The shutter with a progress ring, or busy.
+    static func shutter(progress: Double? = nil, isBusy: Bool = false) -> ShutterButtonStyle {
+        ShutterButtonStyle(progress: progress, isBusy: isBusy)
+    }
+}
+
+public extension PrimitiveButtonStyle where Self == HoldShutterButtonStyle {
+    /// The shutter for a series: a tap takes one, holding takes a series and reports it in `onHold`.
+    static func holdShutter(isRunning: Bool, progress: Double? = nil, isBusy: Bool = false,
+                            onHold: @escaping (Bool) -> Void) -> HoldShutterButtonStyle {
+        HoldShutterButtonStyle(isRunning: isRunning, progress: progress, isBusy: isBusy, onHold: onHold)
+    }
+}
+
+public extension DisclosureGroupStyle where Self == CaptureDisclosureGroupStyle {
+    /// Camera's top chevron and the row it opens: `.disclosureGroupStyle(.capture)`.
+    static var capture: CaptureDisclosureGroupStyle { CaptureDisclosureGroupStyle() }
 }

@@ -57,7 +57,7 @@ public struct MetricGauge {
 }
 
 /// A small rounded tile: a symbol and label, a value with its unit, then a trend or a gauge. It's
-/// iOS's `LabeledContent` drawn by `MetricChipStyle`, with the system's accessory `Gauge` styles.
+/// iOS's `LabeledContent` drawn by `MetricChipLabeledContentStyle`, with the system's accessory `Gauge` styles.
 /// The value rolls in place when `rolling` changes. VoiceOver reads it as one element: the
 /// label, then the value and unit, then the trend.
 public struct MetricChip: View {
@@ -123,12 +123,12 @@ public struct MetricChip: View {
                         Image(systemName: systemImage).foregroundStyle(tint ?? .secondary).accessibilityHidden(true)
                     }
                 }
-                .labelStyle(CompactLabelStyle())
+                .labelIconToTitleSpacing(Tokens.Spacing.xxs).lineLimit(1)
                 .font(.caption)
                 if circular, let trend { TrendLabel(trend: trend) }
             }
         }
-        .labeledContentStyle(MetricChipStyle(side: circular))
+        .labeledContentStyle(MetricChipLabeledContentStyle(side: circular))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue)
@@ -152,7 +152,7 @@ public struct MetricChip: View {
 
 /// iOS's `LabeledContent`, drawn as a metric chip: a small rounded tile on the tertiary fill,
 /// its label over its content, or beside it (`side`) when the content is a dial.
-struct MetricChipStyle: LabeledContentStyle {
+private struct MetricChipLabeledContentStyle: LabeledContentStyle {
     var side = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -176,17 +176,6 @@ struct MetricChipStyle: LabeledContentStyle {
     }
 }
 
-/// A `Label` with its icon tight against its title, on one line: chips, trends, small metadata.
-struct CompactLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Tokens.Spacing.xxs) {
-            configuration.icon
-            configuration.title
-        }
-        .lineLimit(1)
-    }
-}
-
 /// A trend's arrow and words, as a `Label`.
 struct TrendLabel: View {
     let trend: MetricTrend
@@ -197,7 +186,7 @@ struct TrendLabel: View {
         } icon: {
             Image(systemName: trend.direction.systemImage).fontWeight(.semibold).accessibilityHidden(true)
         }
-        .labelStyle(CompactLabelStyle())
+        .labelIconToTitleSpacing(Tokens.Spacing.xxs).lineLimit(1)
         .font(.caption)
         .foregroundStyle(trend.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
     }

@@ -26,7 +26,7 @@ public struct SnippetCard<Content: View>: View {
 
 /// A snippet's lead: `Label`'s icon beside its title, top-aligned, with room for a title and
 /// a line under it. A `LabelStyle`, so the icon and words stay one label to VoiceOver.
-struct SnippetLabelStyle: LabelStyle {
+private struct SnippetLabelStyle: LabelStyle {
     var alignment: VerticalAlignment = .top
     var spacing: Double = Tokens.Spacing.m
 
@@ -41,7 +41,7 @@ struct SnippetLabelStyle: LabelStyle {
 
 /// A big number with its label over it, for the few figures a snippet leads with. A
 /// `LabeledContentStyle`, so each figure is a `LabeledContent` that VoiceOver reads as one.
-struct SnippetMetricStyle: LabeledContentStyle {
+private struct SnippetMetricLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
             configuration.label
@@ -537,7 +537,7 @@ public struct SliceResultSnippet: View {
         } label: {
             Label { label } icon: { Image(systemName: systemImage) }
         }
-        .labeledContentStyle(SnippetMetricStyle())
+        .labeledContentStyle(SnippetMetricLabeledContentStyle())
     }
 }
 

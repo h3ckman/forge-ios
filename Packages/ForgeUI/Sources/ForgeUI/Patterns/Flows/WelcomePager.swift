@@ -200,7 +200,7 @@ struct StepProgress: View {
 
 /// A progress view as steps: one capsule per step, the done ones in the tint, and the current
 /// value label beside them. The label isn't drawn; it's there for VoiceOver.
-struct StepsProgressViewStyle: ProgressViewStyle {
+private struct StepsProgressViewStyle: ProgressViewStyle {
     let count: Int
 
     func makeBody(configuration: Configuration) -> some View {

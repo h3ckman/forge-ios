@@ -17,6 +17,8 @@ public enum StyleMetrics {
     public static let ringTrack = 0.2
     /// A thin ring around a control, such as the shutter's.
     public static let thinRingWidth = 4.0
+    /// The ring around a chosen tile or swatch.
+    public static let selectionWidth = 3.0
     /// An outline that has to stay visible with Increase Contrast.
     public static let contrastOutline = 1.0
 }

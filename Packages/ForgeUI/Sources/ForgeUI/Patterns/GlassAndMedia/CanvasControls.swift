@@ -117,35 +117,7 @@ public struct GlassButtonGroup<Content: View>: View {
 
     public var body: some View {
         ControlGroup { content }
-            .controlGroupStyle(GlassControlGroupStyle(axis: axis))
-    }
-}
-
-/// A control group as one interactive glass capsule, its buttons plain and shown as symbols at
-/// least 44 points across.
-public struct GlassControlGroupStyle: ControlGroupStyle {
-    private let axis: Axis
-
-    public init(axis: Axis = .horizontal) { self.axis = axis }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        let stack = axis == .vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        return stack { configuration.content }
-            .labelStyle(HitTargetIconLabelStyle())
-            .buttonStyle(.plain)
-            .padding(Tokens.Spacing.xxs)
-            .glassEffect(.regular.interactive(), in: .capsule)
-    }
-}
-
-/// `.iconOnly` in a 44-point square, so a plain button keeps its target and its label for VoiceOver.
-struct HitTargetIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Label(configuration)
-            .labelStyle(.iconOnly)
-            .font(.body.weight(.medium))
-            .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
-            .contentShape(.rect)
+            .controlGroupStyle(.glass(axis: axis))
     }
 }
 

@@ -233,7 +233,7 @@ struct FeatureRow: View {
 
 /// A label with a tile for its icon: the tile beside the words, or above them at the
 /// accessibility text sizes, where a row has no room for both (rule 44).
-struct FeatureLabelStyle: LabelStyle {
+private struct FeatureLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         FeatureLabel(configuration: configuration)
     }
@@ -280,24 +280,12 @@ struct LinkRows: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .buttonStyle(LinkRowButtonStyle())
+                .buttonStyle(.linkRow)
                 .accessibilityAddTraits(link.isWeb ? .isLink : .isButton)
             }
         }
         .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
         .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-    }
-}
-
-/// A row in a grouped card, the way a list row behaves: full width, at least 44 points tall, and
-/// highlighted with iOS's fill while it's pressed.
-struct LinkRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, Tokens.Spacing.l)
-            .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
-            .contentShape(.rect)
-            .background(configuration.isPressed ? AnyShapeStyle(.fill) : AnyShapeStyle(.clear))
     }
 }
 

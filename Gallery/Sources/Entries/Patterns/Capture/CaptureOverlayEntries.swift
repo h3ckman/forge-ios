@@ -182,7 +182,7 @@ extension CaptureEntries {
         variants: [Variant("horizon", "Horizon"), Variant("above", "From Above")],
         controls: [.captureFeed, .count("roll", "Tilt (°)", -20...20, initial: 6), .toggle("live", "Phone moving", true)],
         rules: [48, 42, 39],
-        builtFrom: ["CaptureLevel", "Gauge(value:in:)", "CaptureLevelGaugeStyle", "Canvas", ".sensoryFeedback(.impact(weight: .light), trigger:)"],
+        builtFrom: ["CaptureLevel", "Gauge(value:in:)", "LevelGaugeStyle", "Canvas", ".sensoryFeedback(.impact(weight: .light), trigger:)"],
         usedIn: ["Create › Part (photos for measuring)"],
         whenToUse: "Photos that measure from the picture: a level horizon or a phone flat over the part keeps lengths true. Level, the line joins and turns the accent with a tap.",
         whenNotToUse: "Not when ARKit measures in 3D, where tilt doesn't matter.",

@@ -6,7 +6,7 @@ import SwiftUI
 // through `ButtonStyle`, and the compact color choice is `Picker` with the palette style.
 
 /// A color swatch: the color in a circle, ringed when selected, dimmed while pressed.
-struct IdentitySwatchStyle: ButtonStyle {
+struct SwatchButtonStyle: ButtonStyle {
     let color: IdentityColor
     let isSelected: Bool
     let side: Double
@@ -25,7 +25,7 @@ struct IdentitySwatchStyle: ButtonStyle {
 }
 
 /// A glyph in a gray circle, filled with the thing's color once chosen.
-struct IdentityGlyphStyle: ButtonStyle {
+struct GlyphButtonStyle: ButtonStyle {
     let fill: Color
     let isSelected: Bool
     let side: Double
@@ -39,45 +39,6 @@ struct IdentityGlyphStyle: ButtonStyle {
             .background(isSelected ? AnyShapeStyle(fill.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.circle)
-    }
-}
-
-/// A picture tile (a preset, a motif, a piece of art): ringed in the tint with a check when
-/// selected, dimmed while pressed. The label is the tile; clip it to `Tokens.Radius.m` or the
-/// radius given.
-public struct IdentityTileStyle: ButtonStyle {
-    private let isSelected: Bool
-    private let cornerRadius: Double
-
-    public init(isSelected: Bool, cornerRadius: Double = Tokens.Radius.m) {
-        self.isSelected = isSelected
-        self.cornerRadius = cornerRadius
-    }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 3)
-            }
-            .overlay(alignment: .topTrailing) {
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .tint)
-                        .padding(Tokens.Spacing.xs)
-                        .accessibilityHidden(true)
-                }
-            }
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(.rect(cornerRadius: cornerRadius))
-    }
-}
-
-public extension ButtonStyle where Self == IdentityTileStyle {
-    /// A picture tile, ringed and checked when selected.
-    static func identityTile(selected: Bool, cornerRadius: Double = Tokens.Radius.m) -> IdentityTileStyle {
-        IdentityTileStyle(isSelected: selected, cornerRadius: cornerRadius)
     }
 }
 
