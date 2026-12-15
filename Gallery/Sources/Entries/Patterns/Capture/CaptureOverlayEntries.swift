@@ -15,7 +15,7 @@ extension CaptureEntries {
                    Variant("every-tone", "Every Tone")],
         controls: [.textLength, .captureFeed, .toggle("distance", "Distance reading", true)],
         rules: [48, 33, 35, 39, 41, 42, 44, 45],
-        builtFrom: ["CoachingCapsule", "Label", ".labelStyle(.coaching(_:))", "CoachingLabelStyle", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
+        builtFrom: ["CoachingCapsule", "Label", ".labelStyle(.coaching(_:))", "CapsuleLabelStyle", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
                     ".transition(.blurReplace)", ".accessibilityAddTraits(.updatesFrequently)", "Tokens.Color.Status"],
         usedIn: ["Create › Part", "Create › Scan", "Measure"],
         whenToUse: "The one thing the person should do next, while the camera runs: point, move closer, slow down, more light. One at a time, centered near the top, in words with a symbol; a reading (how far to move) on a second line. Map ARKit's tracking reasons and Object Capture's feedback onto it.",
@@ -160,7 +160,7 @@ extension CaptureEntries {
         variants: [Variant("three", "3 Seconds"), Variant("ten", "10 Seconds")],
         controls: [.captureFeed],
         rules: [48, 35, 39, 43],
-        builtFrom: ["CaptureCountdown", "Gauge(value:in:)", "CaptureRingGaugeStyle", ".contentTransition(.numericText(countsDown:))",
+        builtFrom: ["CaptureCountdown", "Gauge(value:in:)", "RingGaugeStyle", ".contentTransition(.numericText(countsDown:))",
                     ".glassEffect(.regular, in: .circle)", ".sensoryFeedback(.selection, trigger:)"],
         usedIn: ["Create › Part (timer)"],
         whenToUse: "Taking a photo with both hands busy or the phone on a stand. Start and Cancel are buttons; the count ticks a haptic each second.",
@@ -168,7 +168,7 @@ extension CaptureEntries {
         motion: "The number rolls down and the ring drains. With Reduce Motion the number fades; the ring still drains, since it's the information.",
         snippet: """
         CaptureCountdown(remaining: seconds, total: 3)
-        // or any gauge: Gauge(value: left, in: 0...3) { … } currentValueLabel: { … }.gaugeStyle(CaptureRingGaugeStyle())
+        // or any gauge: Gauge(value: left, in: 0...3) { … } currentValueLabel: { … }.gaugeStyle(.ring(tint: .white))
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -225,7 +225,7 @@ extension CaptureEntries {
         controls: [.textLength, .captureFeed, .toggle("macro", "Macro", true), .toggle("lowLight", "Low light"),
                    .toggle("warm", "Warm phone")],
         rules: [48, 42, 32, 36, 41],
-        builtFrom: ["CaptureBadge", "Label", ".labelStyle(.captureBadge(_:))", "CaptureBadgeLabelStyle", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
+        builtFrom: ["CaptureBadge", "Label", ".labelStyle(.captureBadge(_:))", "CapsuleLabelStyle", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
                     ".symbolRenderingMode(.hierarchical)", "Tokens.Color.Status.warning"],
         usedIn: ["Create › Part", "Create › Scan"],
         whenToUse: "Quiet facts about the capture at the top edge: where depth comes from and how exact it is, a feature that's on (Macro, in the accent), and conditions worth fixing (low light, warm phone) in the caution color with their own symbol.",

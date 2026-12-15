@@ -10,7 +10,7 @@ import SwiftUI
 
 /// One instruction at a time over the feed, as Object Capture and Measure coach: the next step in
 /// words, with a symbol and an optional reading ("Move closer · 30 cm"). A `Label` in
-/// `CoachingLabelStyle`, on glass, which turns solid by itself with Reduce Transparency. Give each
+/// the coaching capsule style (`CapsuleLabelStyle`), on glass, which turns solid by itself with Reduce Transparency. Give each
 /// hint its own `id` so a new one replaces the last with a blur, and VoiceOver hears it.
 public struct CoachingCapsule: View {
     public enum Tone: Sendable {
@@ -52,41 +52,22 @@ public struct CoachingCapsule: View {
     }
 }
 
-/// A label as a coaching capsule: the icon in the tone's color (caution and done use the status
-/// colors, never the accent), the title beside it, on a glass capsule in the dark.
-public struct CoachingLabelStyle: LabelStyle {
-    private let tone: CoachingCapsule.Tone
-
-    public init(_ tone: CoachingCapsule.Tone = .guide) { self.tone = tone }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            configuration.icon
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(iconStyle)
-            configuration.title
-                .multilineTextAlignment(.leading)
-        }
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.s)
-        .frame(minHeight: Tokens.Size.hitTarget)
-        .glassEffect(.regular, in: .capsule)
-        .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .combine)
+public extension LabelStyle where Self == CapsuleLabelStyle {
+    /// A coaching capsule over a capture feed: dark glass, large, the icon in the tone's color
+    /// (caution and done use the status colors, never the accent).
+    static func coaching(_ tone: CoachingCapsule.Tone = .guide) -> CapsuleLabelStyle {
+        CapsuleLabelStyle(.darkGlass, size: .large, tint: tone.iconStyle, tintsTitle: false)
     }
+}
 
-    private var iconStyle: AnyShapeStyle {
-        switch tone {
+extension CoachingCapsule.Tone {
+    var iconStyle: AnyShapeStyle {
+        switch self {
         case .guide: AnyShapeStyle(.primary)
         case .caution: AnyShapeStyle(Tokens.Color.Status.warning)
         case .done: AnyShapeStyle(Tokens.Color.Status.success)
         }
     }
-}
-
-public extension LabelStyle where Self == CoachingLabelStyle {
-    /// A coaching capsule over a capture feed.
-    static func coaching(_ tone: CoachingCapsule.Tone = .guide) -> CoachingLabelStyle { CoachingLabelStyle(tone) }
 }
 
 // MARK: - Guide frame
@@ -607,10 +588,11 @@ public struct CaptureCountdown: View {
             Text("Timer", bundle: .module, comment: "Capture countdown: VoiceOver name")
         } currentValueLabel: {
             Text(remaining, format: .number)
+                .font(.largeTitle.weight(.bold))
                 .contentTransition(motion.reduced ? .opacity : .numericText(countsDown: true))
                 .paced(value: remaining)
         }
-        .gaugeStyle(CaptureRingGaugeStyle())
+        .gaugeStyle(.ring(tint: .white, lineWidth: StyleMetrics.thinRingWidth))
         .animation(motion.speed > 0 ? .linear(duration: motion.duration(1)) : nil, value: remaining)
         .padding(Tokens.Spacing.m)
         .frame(width: side, height: side)
@@ -621,28 +603,6 @@ public struct CaptureCountdown: View {
         .accessibilityLabel(Text("Timer", bundle: .module, comment: "Capture countdown: VoiceOver name"))
         .accessibilityValue(Text(remaining, format: .number))
         .accessibilityAddTraits(.updatesFrequently)
-    }
-}
-
-/// A gauge drawn as a ring that drains toward zero, its current value large in the middle: the
-/// self-timer, and any count over the feed.
-public struct CaptureRingGaugeStyle: GaugeStyle {
-    private let lineWidth: Double
-
-    public init(lineWidth: Double = Tokens.Spacing.xs) { self.lineWidth = lineWidth }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        ZStack {
-            Circle().stroke(.white.opacity(0.25), lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: configuration.value)
-                .stroke(.white, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            configuration.currentValueLabel
-                .textRole(.number)
-                .font(.largeTitle.weight(.bold))
-                .monospacedDigit()
-        }
     }
 }
 
@@ -837,38 +797,20 @@ public struct CaptureBadge: View {
     }
 }
 
-/// A label as a capture badge: symbol and word in a small glass capsule, colored by tone. Use it on
-/// any `Label`: `Label("Macro", systemImage: "camera.macro").labelStyle(.captureBadge(.on))`.
-public struct CaptureBadgeLabelStyle: LabelStyle {
-    private let tone: CaptureBadge.Tone
-
-    public init(_ tone: CaptureBadge.Tone = .info) { self.tone = tone }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Tokens.Spacing.xs) {
-            configuration.icon.symbolRenderingMode(.hierarchical)
-            configuration.title.textRole(.caption).monospacedDigit()
-        }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(style)
-        .lineLimit(1)
-        .padding(.horizontal, Tokens.Spacing.s)
-        .padding(.vertical, Tokens.Spacing.xs)
-        .glassEffect(.regular, in: .capsule)
-        .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .combine)
+public extension LabelStyle where Self == CapsuleLabelStyle {
+    /// A small status capsule over a capture feed, colored by tone:
+    /// `Label("Macro", systemImage: "camera.macro").labelStyle(.captureBadge(.on))`.
+    static func captureBadge(_ tone: CaptureBadge.Tone = .info) -> CapsuleLabelStyle {
+        CapsuleLabelStyle(.darkGlass, size: .small, tint: tone.style)
     }
+}
 
-    private var style: AnyShapeStyle {
-        switch tone {
-        case .info: AnyShapeStyle(.primary)
+extension CaptureBadge.Tone {
+    var style: AnyShapeStyle? {
+        switch self {
+        case .info: nil
         case .caution: AnyShapeStyle(Tokens.Color.Status.warning)
         case .on: AnyShapeStyle(.tint)
         }
     }
-}
-
-public extension LabelStyle where Self == CaptureBadgeLabelStyle {
-    /// A small status capsule over a capture feed.
-    static func captureBadge(_ tone: CaptureBadge.Tone = .info) -> CaptureBadgeLabelStyle { CaptureBadgeLabelStyle(tone) }
 }

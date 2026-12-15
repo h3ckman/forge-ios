@@ -243,7 +243,7 @@ public struct StatusHero<Metrics: View, Actions: View>: View {
     }
 
     private var compactRing: some View {
-        ProgressRing(value: progress ?? 0, tint: ringTint, thickness: Tokens.Spacing.xs) {
+        ProgressRing(value: progress ?? 0, tint: ringTint, thickness: StyleMetrics.thinRingWidth) {
             PrinterStateSymbol(state).font(.caption.weight(.semibold))
         }
         .frame(width: compactRingSide, height: compactRingSide)

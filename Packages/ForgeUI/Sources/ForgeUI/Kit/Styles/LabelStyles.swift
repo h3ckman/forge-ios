@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+
+/// A `Label` in a capsule: badges, chips, marks, readings and instructions. One style with a fill
+/// and a size, instead of a capsule drawn per component (rule 49). The label stays iOS's own, so
+/// it reads as one element by its title and keeps its icon and title from the caller.
+///
+/// - `quiet`: iOS's tertiary fill, for metadata chips in rows and cards.
+/// - `tinted(color)`: a wash of a color behind the label in that color, for a state (a printer
+///   state's badge).
+/// - `glass`: Liquid Glass, for controls' status over content.
+/// - `darkGlass`: glass drawn dark, for status over a picture or a camera feed (rule 48).
+/// - `scrim(color)`: a solid dark capsule (or `color`) with white words, darker with Reduce
+///   Transparency and outlined with Increase Contrast, for instructions over bright pictures.
+///
+/// Its size is iOS's `ControlSize`, given or from `.controlSize(_:)`: mini for chips in rows,
+/// small for badges and marks, regular for a state's badge, large for coaching and instructions
+/// (the caller's own text, at least a touch target tall).
+public struct CapsuleLabelStyle: LabelStyle {
+    public enum Fill: Sendable {
+        case quiet
+        case tinted(Color)
+        case glass
+        case darkGlass
+        case scrim(Color? = nil)
+    }
+
+    private let fill: Fill
+    private let size: ControlSize?
+    private let tint: AnyShapeStyle?
+    private let tintsTitle: Bool
+
+    /// - Parameters:
+    ///   - tint: Colors the icon, and the title too unless `tintsTitle` is false. `tinted(color)`
+    ///     uses its own color when this is nil.
+    public init(_ fill: Fill = .quiet, size: ControlSize? = nil, tint: AnyShapeStyle? = nil, tintsTitle: Bool = true) {
+        self.fill = fill
+        self.size = size
+        self.tint = tint
+        self.tintsTitle = tintsTitle
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        CapsuleLabel(configuration: configuration, fill: fill, size: size, tint: resolvedTint, tintsTitle: tintsTitle)
+    }
+
+    private var resolvedTint: AnyShapeStyle? {
+        if let tint { return tint }
+        if case .tinted(let color) = fill { return AnyShapeStyle(color) }
+        return nil
+    }
+}
+
+private struct CapsuleLabel: View {
+    let configuration: LabelStyleConfiguration
+    let fill: CapsuleLabelStyle.Fill
+    let size: ControlSize?
+    let tint: AnyShapeStyle?
+    let tintsTitle: Bool
+    @Environment(\.controlSize) private var environmentSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var resolved: ControlSize { size ?? environmentSize }
+    private var isLarge: Bool { resolved == .large || resolved == .extraLarge }
+
+    var body: some View {
+        HStack(spacing: isLarge ? Tokens.Spacing.s : Tokens.Spacing.xs) {
+            configuration.icon
+                .symbolRenderingMode(.hierarchical)
+                .modifier(Tinted(style: tint))
+            title
+        }
+        .padding(.horizontal, isLarge ? Tokens.Spacing.l : Tokens.Spacing.s)
+        .padding(.vertical, verticalPadding)
+        .frame(minHeight: isLarge ? Tokens.Size.hitTarget : nil)
+        .modifier(CapsuleFill(fill: fill, contrast: contrast, reduceTransparency: reduceTransparency))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var title: some View {
+        let styled = configuration.title.modifier(Tinted(style: tintsTitle ? tint : nil))
+        switch resolved {
+        case .mini:
+            styled.textRole(.caption).font(.caption.weight(.medium)).monospacedDigit().lineLimit(1)
+        case .small:
+            styled.textRole(.caption).font(.caption.weight(.semibold)).monospacedDigit().lineLimit(1)
+        case .large, .extraLarge:
+            styled.multilineTextAlignment(.leading)
+        default:
+            styled.textRole(.body).font(.forge(Tokens.Typography.callout).weight(.semibold)).monospacedDigit().lineLimit(1)
+        }
+    }
+
+    private var verticalPadding: Double {
+        switch resolved {
+        case .mini: Tokens.Spacing.xxs
+        case .large, .extraLarge: Tokens.Spacing.s
+        default: Tokens.Spacing.xs
+        }
+    }
+}
+
+/// A foreground style when there is one; otherwise the label keeps the one it inherits.
+private struct Tinted: ViewModifier {
+    let style: AnyShapeStyle?
+
+    func body(content: Content) -> some View {
+        if let style { content.foregroundStyle(style) } else { content }
+    }
+}
+
+private struct CapsuleFill: ViewModifier {
+    let fill: CapsuleLabelStyle.Fill
+    let contrast: ColorSchemeContrast
+    let reduceTransparency: Bool
+
+    func body(content: Content) -> some View {
+        switch fill {
+        case .quiet:
+            content.background(.fill.tertiary, in: .capsule)
+        case .tinted(let color):
+            content.background(color.opacity(StyleMetrics.tintWash), in: .capsule)
+        case .glass:
+            content.glassEffect(.regular, in: .capsule)
+        case .darkGlass:
+            content.glassEffect(.regular, in: .capsule).environment(\.colorScheme, .dark)
+        case .scrim(let color):
+            let solid = reduceTransparency || contrast == .increased
+            content
+                .background(color ?? .black.opacity(solid ? StyleMetrics.scrimOpacityHigh : StyleMetrics.scrimOpacity),
+                            in: .capsule)
+                .overlay {
+                    if contrast == .increased {
+                        Capsule().strokeBorder(.white.opacity(StyleMetrics.scrimOpacity), lineWidth: StyleMetrics.contrastOutline)
+                    }
+                }
+                .environment(\.colorScheme, .dark)
+        }
+    }
+}
+
+public extension LabelStyle where Self == CapsuleLabelStyle {
+    /// A label in a capsule: `.labelStyle(.capsule(.glass))`, `.labelStyle(.capsule(.tinted(color)))`.
+    static func capsule(_ fill: CapsuleLabelStyle.Fill = .quiet, size: ControlSize? = nil,
+                        tint: AnyShapeStyle? = nil) -> CapsuleLabelStyle {
+        CapsuleLabelStyle(fill, size: size, tint: tint)
+    }
+
+    /// A dark capsule over a picture, for instructions and readings.
+    static var overlayCapsule: CapsuleLabelStyle { CapsuleLabelStyle(.scrim(), size: .small) }
+}

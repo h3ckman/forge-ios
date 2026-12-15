@@ -84,7 +84,7 @@ public struct CaptureShutter: View {
         .accessibilityLabel(title)
         .sensoryFeedback(.impact(weight: .heavy), trigger: taken)
         .sensoryFeedback(trigger: isRunning) { _, running in running ? .start : .stop }
-        .accessibilityAction(.magicTap) { activate() }
+        .magicTapToShoot(activate)
     }
 
     private var label: some View {
@@ -169,7 +169,7 @@ private struct SeriesShutter: View {
     }
 }
 
-/// What both shutter styles draw. The ring is a `ProgressView` in `CaptureRingProgressStyle` while
+/// What both shutter styles draw. The ring is a `ProgressView` in the ring style (`RingProgressViewStyle`) while
 /// there's progress to show; the spinner is the system's.
 private struct ShutterFace: View {
     let isPressed: Bool
@@ -186,7 +186,7 @@ private struct ShutterFace: View {
             Circle().strokeBorder(.white.opacity(isRunning || isBusy ? 0.35 : 1), lineWidth: ring)
             if let progress, isRunning || isBusy {
                 ProgressView(value: min(max(progress, 0), 1))
-                    .progressViewStyle(CaptureRingProgressStyle(lineWidth: ring))
+                    .progressViewStyle(.ring(tint: .white, lineWidth: ring, track: false))
             }
             RoundedRectangle(cornerRadius: isRunning ? Tokens.Radius.m : side, style: .continuous)
                 .fill(.white.opacity(isBusy || !isEnabled ? 0.4 : 1))
@@ -202,22 +202,6 @@ private struct ShutterFace: View {
         .paced(value: isRunning)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
-    }
-}
-
-/// A `ProgressView` drawn as a ring that fills clockwise from the top, white over the feed: the
-/// shutter's series and anything else that fills around a circle.
-public struct CaptureRingProgressStyle: ProgressViewStyle {
-    private let lineWidth: Double
-
-    public init(lineWidth: Double = Tokens.Spacing.xs) { self.lineWidth = lineWidth }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        Circle()
-            .inset(by: lineWidth / 2)
-            .trim(from: 0, to: configuration.fractionCompleted ?? 0)
-            .stroke(.white, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-            .rotationEffect(.degrees(-90))
     }
 }
 
@@ -536,5 +520,16 @@ public struct LastCaptureButton<Thumbnail: View>: View {
         .sensoryFeedback(.impact(weight: .light), trigger: count)
         .accessibilityLabel(title)
         .accessibilityValue(Text(count, format: .number))
+    }
+}
+
+private extension View {
+    /// VoiceOver's two-finger double tap takes the picture, as it does in Camera. iOS only.
+    @ViewBuilder func magicTapToShoot(_ action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        accessibilityAction(.magicTap, action)
+        #else
+        self
+        #endif
     }
 }

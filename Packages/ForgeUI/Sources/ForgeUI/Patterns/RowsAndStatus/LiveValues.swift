@@ -32,18 +32,18 @@ private struct RollingNumber: ViewModifier {
 public struct ProgressRing<Label: View>: View {
     private let value: Double
     private let tint: Color?
-    private let thickness: Double
+    @ScaledMetric(relativeTo: .body) private var thickness: Double = StyleMetrics.ringWidth
     private let label: Label
 
     /// - Parameters:
     ///   - value: The fraction done, 0 to 1; values outside are clamped.
     ///   - tint: The fill; nil is the tint.
     ///   - thickness: The stroke at the default text size.
-    public init(value: Double, tint: Color? = nil, thickness: Double = Tokens.Spacing.s,
+    public init(value: Double, tint: Color? = nil, thickness: Double = StyleMetrics.ringWidth,
                 @ViewBuilder label: () -> Label) {
         self.value = min(max(value, 0), 1)
         self.tint = tint
-        self.thickness = thickness
+        _thickness = ScaledMetric(wrappedValue: thickness, relativeTo: .body)
         self.label = label()
     }
 
@@ -53,77 +53,14 @@ public struct ProgressRing<Label: View>: View {
         } currentValueLabel: {
             label
         }
-        .progressViewStyle(.ring(tint: tint, thickness: thickness))
+        .progressViewStyle(.ring(tint: tint, lineWidth: thickness))
     }
 }
 
 public extension ProgressRing where Label == EmptyView {
-    init(value: Double, tint: Color? = nil, thickness: Double = Tokens.Spacing.s) {
+    init(value: Double, tint: Color? = nil, thickness: Double = StyleMetrics.ringWidth) {
         self.init(value: value, tint: tint, thickness: thickness) { EmptyView() }
     }
-}
-
-/// A determinate `ProgressView` drawn as a ring around its current-value label, filling
-/// smoothly with the motion policy; an indeterminate one is iOS's own spinner. The track is the
-/// fill at low opacity; the stroke scales with Dynamic Type. VoiceOver reads the label, then the
-/// fraction as a percentage.
-public struct RingProgressViewStyle: ProgressViewStyle {
-    var tint: Color?
-    var thickness: Double
-
-    public init(tint: Color? = nil, thickness: Double = Tokens.Spacing.s) {
-        self.tint = tint
-        self.thickness = thickness
-    }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        if let fraction = configuration.fractionCompleted {
-            RingBody(fraction: min(max(fraction, 0), 1), tint: tint, thickness: thickness,
-                     label: configuration.currentValueLabel)
-        } else {
-            ProgressView().progressViewStyle(.circular)
-        }
-    }
-}
-
-public extension ProgressViewStyle where Self == RingProgressViewStyle {
-    /// A ring around the current-value label (`RingProgressViewStyle`).
-    static func ring(tint: Color? = nil, thickness: Double = Tokens.Spacing.s) -> RingProgressViewStyle {
-        RingProgressViewStyle(tint: tint, thickness: thickness)
-    }
-}
-
-private struct RingBody<Inner: View>: View {
-    let fraction: Double
-    let tint: Color?
-    let label: Inner
-    @ScaledMetric(relativeTo: .body) private var thickness = Tokens.Spacing.s
-
-    init(fraction: Double, tint: Color?, thickness: Double, label: Inner) {
-        self.fraction = fraction
-        self.tint = tint
-        self.label = label
-        _thickness = ScaledMetric(wrappedValue: thickness, relativeTo: .body)
-    }
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(fill.opacity(0.18), lineWidth: thickness)
-            Circle()
-                .trim(from: 0, to: fraction)
-                .stroke(fill, style: StrokeStyle(lineWidth: thickness, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .paced(.forge(duration: Tokens.Motion.Duration.slow), value: fraction)
-            label
-                .padding(thickness + Tokens.Spacing.xs)
-        }
-        .padding(thickness / 2)
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
-    }
-
-    private var fill: Color { tint ?? .accentColor }
 }
 
 /// A thermometer filled to how near a heater is to its target, colored along the heat

@@ -205,7 +205,7 @@ struct TrendLabel: View {
 
 /// A solid tile for a grid on a page: a symbol and label in the tile's color, a big value with
 /// its unit, a trend and a sparkline of its recent values, and a caption ("Updated 2 min ago").
-/// It's iOS's `GroupBox`, its label the tile's title, drawn by `TileGroupBoxStyle`.
+/// It's iOS's `GroupBox`, its label the tile's title, drawn as a surface (`SurfaceGroupBoxStyle`).
 public struct StatTile: View {
     private let label: Text
     private let value: Text
@@ -257,7 +257,7 @@ public struct StatTile: View {
                 .foregroundStyle(tint)
                 .lineLimit(1)
         }
-        .groupBoxStyle(TileGroupBoxStyle())
+        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue)
@@ -269,21 +269,6 @@ public struct StatTile: View {
         if let label = trend?.label { spoken = Text("\(spoken), \(label)") }
         if let caption { spoken = Text("\(spoken). \(caption)") }
         return spoken
-    }
-}
-
-/// iOS's `GroupBox` as a solid card on the grouped background: its label over its content,
-/// padded, with the card radius. The system style's fill is for a plain background; this one
-/// sits on grouped pages like the sections around it.
-struct TileGroupBoxStyle: GroupBoxStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            configuration.label
-            configuration.content
-        }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
     }
 }
 

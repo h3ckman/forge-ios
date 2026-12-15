@@ -147,37 +147,6 @@ extension View {
     }
 }
 
-/// SwiftUI's `GroupBox`, restyled as the Gallery's grouped surface: the grouped background's
-/// raised color, concentric corners and the large padding. Being a group box, it stays one
-/// container for VoiceOver and keeps its optional label.
-struct SurfaceGroupBoxStyle: GroupBoxStyle {
-    var padding: CGFloat = Tokens.Spacing.l
-
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            configuration.label.font(.headline)
-            configuration.content
-        }
-        .padding(padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
-    }
-}
-
-extension View {
-    /// Puts this in a `GroupBox` drawn as the grouped surface. `padding` 0 for rows that pad themselves.
-    func inSurface(padding: CGFloat = Tokens.Spacing.l) -> some View {
-        GroupBox { self }.groupBoxStyle(SurfaceGroupBoxStyle(padding: padding))
-    }
-}
-
-extension GroupBoxStyle where Self == SurfaceGroupBoxStyle {
-    /// The Gallery's grouped surface.
-    static var surface: SurfaceGroupBoxStyle { SurfaceGroupBoxStyle() }
-    /// The grouped surface with rows running to its edges, for content that pads itself.
-    static var surfaceRows: SurfaceGroupBoxStyle { SurfaceGroupBoxStyle(padding: 0) }
-}
-
 /// Whether every custom symbol loads from ForgeUI's bundle, checked when it appears.
 struct SymbolLoadCheck: View {
     @State private var missing: [ForgeSymbol]?

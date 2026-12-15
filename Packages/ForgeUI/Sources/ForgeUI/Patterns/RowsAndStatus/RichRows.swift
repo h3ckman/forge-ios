@@ -244,7 +244,7 @@ public struct MediaRow<Thumbnail: View>: View {
                             } icon: {
                                 if let systemImage = chip.systemImage { Image(systemName: systemImage) }
                             }
-                            .labelStyle(RowChipLabelStyle())
+                            .labelStyle(.capsule(.quiet, size: .mini))
                             .foregroundStyle(chip.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
                         }
                     }
@@ -253,18 +253,6 @@ public struct MediaRow<Thumbnail: View>: View {
         }
         .padding(.vertical, Tokens.Spacing.xxs)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// iOS's `Label` as a metadata chip: icon tight against the title, in a capsule on the
-/// tertiary fill.
-private struct RowChipLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Label(configuration).labelStyle(CompactLabelStyle())
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, Tokens.Spacing.s)
-            .padding(.vertical, Tokens.Spacing.xxs)
-            .background(.fill.tertiary, in: .capsule)
     }
 }
 
