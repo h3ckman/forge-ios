@@ -12,8 +12,10 @@ extension FormsAndInputEntries {
         variants: [
             Variant("files", "Files"),
             Variant("photos-sheet", "Photos, as a sheet"),
-            Variant("photos-inline", "Photos, inline"),
-            Variant("photos-compact", "Photos, compact row"),
+            // iOS's Photos process draws the inline and compact pickers into the page on its own
+            // schedule ("Loading…", then the library and its privacy banner), so no two pictures match.
+            Variant("photos-inline", "Photos, inline", snapshotted: false),
+            Variant("photos-compact", "Photos, compact row", snapshotted: false),
         ],
         states: [.full, .empty, .disabled],
         controls: [.textLength, .toggle("multiple", "Several at once", true)],
