@@ -36,10 +36,7 @@ struct SettingsView: View {
                     Text("Appearance holds the Environment sheet's switches; they apply to every page, live.")
                 }
 
-                Section {
-                } header: {
-                    Text("Opening entries")
-                }
+                TryItSettingsSection()
 
                 Section {
                     NavigationLink {

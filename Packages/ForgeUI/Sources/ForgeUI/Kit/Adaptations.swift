@@ -50,10 +50,12 @@ public extension View {
         safeAreaBar(edge: edge, spacing: spacing, content: content)
     }
 
-    /// A panel of controls: an inspector on the trailing side in a regular-width window, and a
-    /// sheet at a medium detent in a compact one, which leaves the page behind it touchable.
-    func adaptivePanel<Content: View>(isPresented: Binding<Bool>, @ViewBuilder _ content: @escaping () -> Content) -> some View {
-        modifier(AdaptivePanel(isPresented: isPresented, panel: content))
+    /// A panel of controls titled `title`: a column on the trailing side in a regular-width
+    /// window, and a sheet at a medium detent in a compact one, which leaves the page behind it
+    /// touchable. Both have Done.
+    func adaptivePanel<Content: View>(isPresented: Binding<Bool>, title: Text,
+                                      @ViewBuilder _ content: @escaping () -> Content) -> some View {
+        modifier(AdaptivePanel(isPresented: isPresented, title: title, panel: content))
     }
 
     /// Marks a view as the source a zoom transition grows from.
@@ -96,25 +98,66 @@ public extension View {
 
 private struct AdaptivePanel<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let title: Text
     let panel: () -> Panel
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     func body(content: Content) -> some View {
-        // A compact window gets an explicit sheet: an inspector that adapts to a sheet on a page
-        // pushed inside a tab's navigation stack pops the stack in iOS 27.
+        // Not `.inspector`: on a page pushed inside a tab's navigation stack, iOS 27.2's inspector
+        // pops the stack in a compact window, and in a regular one keeps the page from pushing or
+        // leaves it blank. When that's fixed, the regular branch goes back to `.inspector`.
         if sizeClass == .compact {
             content.sheet(isPresented: $isPresented) {
-                panel()
-                    .presentationDetents([.medium, .large])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                NavigationStack {
+                    panel()
+                        .navigationTitle(title)
+                        .navigationBarTitleDisplayModeInline()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button { isPresented = false } label: { Label { Text("Done") } icon: { Image(systemName: "checkmark") } }
+                            }
+                        }
+                }
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             }
         } else {
-            content.inspector(isPresented: $isPresented) {
-                panel()
-                    .inspectorColumnWidth(min: Tokens.Size.inspectorWidth * 0.85, ideal: Tokens.Size.inspectorWidth,
-                                          max: Tokens.Size.inspectorWidth * 1.4)
+            HStack(spacing: 0) {
+                content
+                if isPresented {
+                    Divider().ignoresSafeArea()
+                    VStack(spacing: 0) {
+                        HStack {
+                            title.font(.headline).accessibilityAddTraits(.isHeader)
+                            Spacer()
+                            Button { isPresented = false } label: {
+                                Label { Text("Done") } icon: { Image(systemName: "checkmark") }
+                            }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.glass)
+                            .buttonBorderShape(.circle)
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, Tokens.Spacing.s)
+                        panel()
+                    }
+                    .frame(width: Tokens.Size.inspectorWidth)
+                    .background(Backdrop.groupedBackground)
+                    .transition(.move(edge: .trailing))
+                }
             }
+            .paced(.forge(), value: isPresented)
         }
+    }
+}
+
+private extension View {
+    @ViewBuilder func navigationBarTitleDisplayModeInline() -> some View {
+        #if os(iOS)
+        navigationBarTitleDisplayMode(.inline)
+        #else
+        self
+        #endif
     }
 }
 

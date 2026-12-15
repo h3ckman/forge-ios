@@ -70,7 +70,7 @@ extension KitEntries {
         states: [.full],
         controls: [.textLength],
         rules: [3, 13, 15, 38],
-        builtFrom: [".tabsPickerStyle()", ".adaptivePanel(isPresented:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
+        builtFrom: [".tabsPickerStyle()", ".adaptivePanel(isPresented:title:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
                     ".stickyBar(_:)", ".statusAccessory", ".minimizesTabBarOnScroll()", "#available"],
         usedIn: ["Gallery: shell", "Gallery: entry page (Controls panel, States)", "Every Thingforge screen"],
         whenToUse: "Always, in place of the API it wraps: screens call the wrapper, so when iOS renames or replaces an API, the change is in one place (rule 13).",
@@ -79,7 +79,7 @@ extension KitEntries {
         snippet: """
         Picker("Show", selection: $kind) { … }
             .tabsPickerStyle()
-        page.adaptivePanel(isPresented: $showsSettings) { SettingsForm() }
+        page.adaptivePanel(isPresented: $showsSettings, title: Text("Print Settings")) { SettingsForm() }
         """,
         stage: .screen
     ) { context in
@@ -397,7 +397,7 @@ private struct AdaptationsStage: View {
             }
             .padding(Tokens.Spacing.l)
         }
-        .adaptivePanel(isPresented: $showsPanel) {
+        .adaptivePanel(isPresented: $showsPanel, title: Text(context.text("Print Settings"))) {
             Form {
                 Section(context.text("Quality")) {
                     NumberEntry(Text(context.text("Layer height")), value: $layerHeight, in: 0.04...0.32, step: 0.04,

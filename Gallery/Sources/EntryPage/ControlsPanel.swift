@@ -9,10 +9,8 @@ struct ControlsPanel: View {
     @Binding var values: ControlValues
     @Binding var sizing: StageSizing
     @Binding var backdrop: BackdropKind
-    let close: () -> Void
 
     var body: some View {
-        NavigationStack {
             Form {
                 if entry.controls.isEmpty {
                     Section {
@@ -49,14 +47,6 @@ struct ControlsPanel: View {
                     }
                 }
             }
-            .navigationTitle("Controls")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark", action: close)
-                }
-            }
-        }
     }
 
     /// Stress: the size controls' worst, plus the longest text and the most items the entry has.

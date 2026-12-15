@@ -104,8 +104,8 @@ struct EntryPage: View {
         .navigationSubtitle(Text(entry.group.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .adaptivePanel(isPresented: $showsControls) {
-            ControlsPanel(entry: entry, values: $values, sizing: $sizing, backdrop: $backdrop) { showsControls = false }
+        .adaptivePanel(isPresented: $showsControls, title: Text("Controls")) {
+            ControlsPanel(entry: entry, values: $values, sizing: $sizing, backdrop: $backdrop)
         }
         .fullScreenCover(isPresented: $showsFullScreen) {
             if fullScreenZooms {
