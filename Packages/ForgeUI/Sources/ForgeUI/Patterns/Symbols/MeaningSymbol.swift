@@ -51,8 +51,8 @@ public struct MeaningSymbol: View {
             } else {
                 styled
                     .contentTransition(moves ? .symbolEffect(.replace.magic(fallback: .downUp.byLayer), options: options) : .opacity)
-                    .symbolEffect(.variableColor.cumulative.nonReversing, options: options.repeat(.continuous),
-                                  isActive: moves && meaning.behavior == .variableColorRising)
+                    .symbolEffect(.pulse.wholeSymbol, options: options.repeat(.continuous),
+                                  isActive: moves && meaning.behavior == .pulsing)
                     .symbolEffect(.breathe.plain.byLayer, options: options.repeat(.continuous),
                                   isActive: moves && meaning.behavior == .breathing)
                     .symbolEffect(.rotate.byLayer, options: options.speed(rotationSpeed).repeat(.continuous),
@@ -85,14 +85,17 @@ public struct MeaningSymbol: View {
 
     @ViewBuilder private var styled: some View {
         let image = meaning.glyph.image(variableValue: variableValue)
-        switch meaning.coloring {
-        case .hierarchical(let color):
-            image.symbolRenderingMode(.hierarchical).foregroundStyle(color)
-        case .palette(let primary, let secondary):
-            image.symbolRenderingMode(.palette).foregroundStyle(primary, secondary)
-        case .tint:
-            image.symbolRenderingMode(.monochrome).foregroundStyle(.tint)
+        Group {
+            switch meaning.coloring {
+            case .hierarchical(let color):
+                image.symbolRenderingMode(.hierarchical).foregroundStyle(color)
+            case .palette(let primary, let secondary):
+                image.symbolRenderingMode(.palette).foregroundStyle(primary, secondary)
+            case .tint:
+                image.symbolRenderingMode(.monochrome).foregroundStyle(.tint)
+            }
         }
+        .symbolVariableValueMode(meaning.drawsValue ? .draw : .color)
     }
 }
 

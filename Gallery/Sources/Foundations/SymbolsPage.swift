@@ -313,10 +313,10 @@ extension FoundationsView {
 
         private var variableValues: some View {
             Block(Text("Variable values"),
-                  note: Text("A value from 0 to 1 lights a symbol's layers in turn, or draws them (Draw). Ours light up too: the bed's heat waves and the layers, bottom up.")) {
+                  note: Text("A value from 0 to 1 lights a symbol's layers in turn (Color), or draws along its paths (Draw). Each symbol supports one or both: the thermometer fills only in Draw, and ours light by color: the bed's heat waves and the layers, bottom up.")) {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                     HStack(spacing: Tokens.Spacing.xl) {
-                        ForEach(["thermometer.variable", "wifi", "speaker.wave.3.fill", "cellularbars", "chart.bar.fill"], id: \.self) { name in
+                        ForEach(["thermometer.medium", "wifi", "speaker.wave.3.fill", "cellularbars", "chart.bar.fill"], id: \.self) { name in
                             Image(systemName: name, variableValue: level)
                         }
                         Divider().frame(maxHeight: Tokens.Size.hitTarget)
@@ -642,8 +642,8 @@ private enum SymbolEffectDemo: String, CaseIterable, Identifiable {
         case .wiggle: "exclamationmark.triangle"
         case .rotate: "fan"
         case .replace: "play.fill"
-        case .appear: "checkmark.circle.fill"
-        case .drawOn: "signature"
+        case .appear: "plus.circle.fill"
+        case .drawOn: "checkmark.circle"
         case .variableColor: "wifi"
         case .scale: "cube.fill"
         }
