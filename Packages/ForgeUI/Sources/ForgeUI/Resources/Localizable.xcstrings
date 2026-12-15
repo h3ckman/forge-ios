@@ -4,6 +4,10 @@
     "Close tip" : {
       "comment" : "Tips: close button"
     },
+    "%lld of %lld" : {
+      "comment" : "Spotlight: which step of the tour this is",
+      "extractionState" : "manual"
+    },
     "Decrease" : {
       "comment" : "Number entry: step down",
       "extractionState" : "manual"
@@ -34,6 +38,10 @@
     },
     "Layers" : {
       "comment" : "Slice summary: layer count",
+      "extractionState" : "manual"
+    },
+    "Loading" : {
+      "comment" : "Printing placeholder: what VoiceOver reads while content loads",
       "extractionState" : "manual"
     },
     "Not connected" : {

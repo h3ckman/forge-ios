@@ -53,6 +53,9 @@ jobs:
           filters: |
             app:
               - "App/**"
+              - "Gallery/**"
+              - "TestSupport/**"
+              - "docs/ui-rules.md"
               - "Extensions/**"
               - "Packages/**"
               - "Config/**"
@@ -63,10 +66,10 @@ jobs:
               - "Packages/ForgeLocalModel/**"
 
       # What the snapshot suites draw: views, their strings and sample data, ForgeUI, the
-      # tokens, the references and the test plans. A file counts when it matches the first
-      # line and none of the others (`every`), so the app's logic (slicing, intents, stores,
-      # printer connections, background services) runs the Unit plan. When in doubt a file
-      # stays in; the nightly runs every snapshot anyway.
+      # tokens, the Gallery and its bundled rules, the references and the test plans. A file
+      # counts when it matches the first line and none of the others (`every`), so the app's
+      # logic (slicing, intents, stores, printer connections, background services) runs the
+      # Unit plan. When in doubt a file stays in; the nightly runs every snapshot anyway.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: ui
         if: github.event_name == 'pull_request'
@@ -74,7 +77,7 @@ jobs:
           predicate-quantifier: every
           filters: |
             ui:
-              - "{App/Sources/**,App/Tests/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
+              - "{App/Sources/**,TestSupport/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Gallery/**,docs/ui-rules.md,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
               - "!App/Sources/Slicing/**"
               - "!App/Sources/Intents/**"
               - "!App/Sources/**/*Store.swift"
@@ -102,6 +105,10 @@ jobs:
         run: |
           if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
           xcodebuild -version
+
+      # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
+      - name: Metal toolchain
+        run: xcodebuild -showComponent MetalToolchain >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
 
       - name: Restore Swift packages
         id: spm

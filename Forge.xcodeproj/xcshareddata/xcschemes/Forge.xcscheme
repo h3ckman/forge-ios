@@ -36,6 +36,20 @@
                ReferencedContainer = "container:Forge.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "9A11E7000000000000000020"
+               BuildableName = "GalleryTests.xctest"
+               BlueprintName = "GalleryTests"
+               ReferencedContainer = "container:Forge.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
