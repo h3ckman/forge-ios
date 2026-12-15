@@ -12,7 +12,7 @@ extension RowsAndStatusPatternEntries {
         states: [.full, .empty, .loading],
         controls: [.textLength, .toggle("live", "Live values", true), .toggle("symbols", "Symbols", true)],
         rules: [31, 32, 35, 41, 42, 44, 47],
-        builtFrom: ["MetricChip", "StatTile", "MetricStrip", "MetricGrid", "Sparkline", "Gauge", ".gaugeStyle(.accessoryLinearCapacity)",
+        builtFrom: ["MetricChip", "LabeledContent", "MetricChipStyle: LabeledContentStyle", "StatTile", "GroupBox", "TileGroupBoxStyle: GroupBoxStyle", "MetricStrip", "MetricGrid", "Sparkline", "Gauge", ".gaugeStyle(.accessoryLinearCapacity)",
                     ".gaugeStyle(.accessoryCircularCapacity)", "Chart", "LineMark", "AreaMark", ".contentTransition(.numericText(value:))",
                     "LazyVGrid(columns: [GridItem(.adaptive(minimum:))])"],
         usedIn: ["Printer tab (live temperatures, fan, speed)", "A print's summary", "Slicing results", "Filament (spools left)"],

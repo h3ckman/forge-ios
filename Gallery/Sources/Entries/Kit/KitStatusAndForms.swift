@@ -15,7 +15,7 @@ extension KitEntries {
         states: [.full],
         controls: [.textLength, .choice("state", "State", PrinterStateBadge.State.allCases.map(\.rawValue), initial: "printing")],
         rules: [32, 35, 38, 39, 42],
-        builtFrom: ["PrinterStateBadge", "PrinterStateSymbol", "Tokens.Color.Printer", ".symbolEffect(.breathe)", ".symbolEffect(.wiggle)",
+        builtFrom: ["PrinterStateBadge", "Label", "LabelStyle", "PrinterStateSymbol", "Tokens.Color.Printer", ".symbolEffect(.breathe)", ".symbolEffect(.wiggle)",
                     ".contentTransition(.symbolEffect(.replace))", ".transition(.symbolEffect(.drawOn))", ".contentTransition(.numericText(value:))",
                     "Capsule"],
         usedIn: ["Printer tab", "Printers list", "Live Activity", "Widgets"],

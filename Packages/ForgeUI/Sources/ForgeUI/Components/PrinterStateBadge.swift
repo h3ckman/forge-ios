@@ -75,12 +75,28 @@ public struct PrinterStateBadge: View {
     }
 
     public var body: some View {
-        let color = Color(state.color)
-        HStack(spacing: Tokens.Spacing.xs) {
+        Label {
+            HStack(spacing: Tokens.Spacing.xs) {
+                (label ?? Text(state.title)).textRole(.button)
+                    .contentTransition(.interpolate)
+                if let detail { detail.textRole(.number).rollingNumber(rolling ?? 0) }
+            }
+        } icon: {
             PrinterStateSymbol(state)
-            (label ?? Text(state.title)).textRole(.button)
-                .contentTransition(.interpolate)
-            if let detail { detail.textRole(.number).rollingNumber(rolling ?? 0) }
+        }
+        .labelStyle(BadgeLabelStyle(color: Color(state.color)))
+    }
+}
+
+/// iOS's `Label`, drawn as a tinted capsule: the icon and title in the color, on the color at
+/// 15%. VoiceOver reads it as one element, the title.
+struct BadgeLabelStyle: LabelStyle {
+    let color: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Tokens.Spacing.xs) {
+            configuration.icon
+            configuration.title
         }
         .font(.forge(Tokens.Typography.callout).weight(.semibold))
         .foregroundStyle(color)
