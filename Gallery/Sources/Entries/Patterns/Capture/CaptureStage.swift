@@ -24,6 +24,7 @@ struct CaptureStage<Content: View>: View {
     var orbits = false
     var coverage = 1.0
     var height: CGFloat = 440
+    var width: CGFloat = 460
     @ViewBuilder let content: (CGSize, CaptureViewpoint) -> Content
     @Environment(\.isGallerySnapshot) private var isSnapshot
 
@@ -40,7 +41,7 @@ struct CaptureStage<Content: View>: View {
                 frame(base)
             }
         }
-        .frame(maxWidth: 460)
+        .frame(maxWidth: width)
         .frame(height: height)
         .captureSurface()
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))

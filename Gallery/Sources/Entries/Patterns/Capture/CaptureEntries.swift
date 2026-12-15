@@ -7,5 +7,6 @@ import SwiftUI
 enum CaptureEntries {
     static let all: [GalleryEntry] = [
         coaching, guideFrame, coverageRing, measurement, pins, boundingBox, countdown, level, focus, badges, looks,
+        shutter, modeSwitch, zoom, hudToggles, hiddenMenus, toolTray,
     ]
 }
