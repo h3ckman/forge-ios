@@ -1,6 +1,6 @@
 # The Gallery
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-14 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
 
 The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them (the **native** entries);
@@ -31,7 +31,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 - **The environment bar** sits in the tab bar's bottom accessory: it shows the current switches ("Dark · Thingforge · AX2") and opens the **Environment** sheet: Appearance, Theme (System or Thingforge), Complexion (Phase 0b), Text size (all twelve), Contrast, Direction, sample Language (English, Long, Pseudo, Arabic), stage Width on iPad, and Motion: a speed slider for our own animations from Slow (five times slower) to twice, with presets, and Reduced (native motion follows the device). Everything applies live to every page and sheet; Reset to Device puts it back. Reduce Transparency and Bold Text come only from the device's Settings.
 - **Browse:** a large "Gallery" with a count, the horizontal menu (All · Native · Components · Patterns · Scenes · Drafts) stuck under the bar, the nested View menu (sort, show as, filter, pinned only, What's New), Pinned, then one section per group with See All. Long-press a card for a larger live preview, Pin, Copy Code and Show Rules.
 - **Search:** scopes (All · Native · Kit · Scenes · Rules), tokens (`group:`, `status:`, `layer:`, `rule:`; type `rule:7` and a space), recent searches and suggestions, results grouped by layer with the matching words highlighted.
-- **The entry page:** the live stage over a backdrop (Plain, Grouped, Photo, Dark Photo, Busy Texture), variants in the horizontal menu, states as tabs, the entry's controls in an inspector (a sheet on iPhone), and Pin, Compare (System beside Thingforge, or Light beside Dark), Replay and Share in the toolbar. The Controls panel's Size section sets an inline entry's control size (mini to extra large), a width and height whose ranges go past sensible on purpose, padding and scroll margins, with Stress to break it and Reset. Whole-screen entries (tab bars, split views, navigation, presentations) show on cards and the stage as a picture drawn in a window of their own, and run live in Full Screen: live inside the Gallery's own navigation, their bars and titles would join the Gallery's and break its navigation. About lists when to use it and when not, its rules as chips, where it's used, what it's built from, how it moves, its code with Copy, its checks and its history.
+- **The entry page:** the live stage over a backdrop (Plain, Grouped, Photo, Dark Photo, Busy Texture), variants in the horizontal menu, states as tabs, the entry's controls in an inspector (a sheet on iPhone), and Pin, Compare (System beside Thingforge, or Light beside Dark), Replay and Share in the toolbar. The Controls panel's Size section sets an inline entry's control size (mini to extra large), a width and height whose ranges go past sensible on purpose, padding and scroll margins, with Stress to break it and Reset. Whole-screen entries (tab bars, split views, navigation, presentations) show on cards and the stage as a picture drawn in a window of their own, and run live in Full Screen: live inside the Gallery's own navigation, their bars and titles would join the Gallery's and break its navigation. Every card is such a picture; while it's drawn, its frame prints itself in (the kit's `PrintingPlaceholder`), and pictures are kept on disk, so the next launch shows them at once ("Performance" below). About lists when to use it and when not, its rules as chips, where it's used, what it's built from, how it moves, its code with Copy, its checks and its history.
 - **What's New** lists the entries added since you last opened the Gallery; the first tip points at the environment bar.
 
 ## The registry
@@ -70,6 +70,40 @@ Run the Gallery's tests alone with the Gallery scheme (its plan is `Gallery.xcte
 xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
 ```
 The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites.
+
+## Performance
+Every card on Browse, Search and See All is a picture of its entry drawn in an offscreen window (`Gallery/Sources/EntryPage/ScreenPicture.swift`, `ScreenRenderer`), since live entries carry navigation stacks of their own. Drawing one costs the main thread, so the renderer works to keep that cost off the screen the person is looking at:
+- **Nothing before the first frame.** A visible window, even one behind the app, is laid out in the same commit as the app's own window; the first card's window used to hold Browse's first frame back by about 220 ms. The renderer now waits for the app's first frame (two display-link ticks) before opening any.
+- **Visible first, and only while needed.** Three windows at once, so their 200 ms waits for layout overlap; the newest request goes first, since the cards the lazy grid made last are the ones on screen; a card that leaves the screen before its turn is dropped, and one cut short mid-draw isn't kept.
+- **Kept.** In memory under a 96 MB budget (`NSCache`, which also lets go under memory pressure), and on disk as HEIC in `Caches/GalleryPictures/<build>/`, keyed by entry, variant, state, control values, sample language, appearance, contrast, bold text, text size, Reduce Motion, direction, the theme's tint, size and scale. `<build>` is the linker's UUID for the Gallery's binary, so a new build never shows an old picture; other builds' folders are removed on launch. Reads run one at a time off the main thread and skip cards that have gone.
+- **Swapped in when still.** While Browse or See All scrolls, new pictures (drawn or from disk) wait until it has been still for 150 ms; pictures already in memory show at once. Drawing during a scroll made it stutter, and a card swapping its placeholder for a picture while the lazy grid moved held the main thread for 2.6 s.
+- **Sized for cards.** Cards draw at 1.5×, the stage at 2×; a picture is framed by the size asked for, not its pixels.
+- **Printing while waiting.** Each card's frame prints itself in (`PrintingPlaceholder`, about 28 pt a layer) until its picture arrives.
+
+### Measuring
+`Gallery/Sources/Shell/GalleryPerformance.swift` marks `OSSignposter` intervals (Instruments' Points of Interest: `Launch`, from the process starting to Browse's first frame; `Render`, each picture drawn; `Scroll`) and logs each number. Launch with `-GalleryMeasureScroll` and Browse scrolls itself to its end at a steady flick (a fifth of a screen every 50 ms, 73 steps), then logs how long it took, when the last card's picture arrived, and its frames over 50 ms. On a booted simulator, with a Release build:
+```bash
+xcrun simctl launch booted app.thingforge.gallery -GalleryMeasureScroll
+```
+```bash
+xcrun simctl spawn booted log show --last 1m --predicate 'subsystem == "app.thingforge.gallery" AND category == "Performance"'
+```
+
+### Numbers
+Release build, iPhone 18 Pro Max simulator (iOS 27.2) on the development Mac, 70 entries, 2026-12-15. Four launches each: the first after installing the build (no pictures on disk), then three more. Times are from the process starting.
+
+| | Before | After |
+|---|---|---|
+| Process start to the app's code (simulator start-up, before `main`) | 1.6–1.8 s | 1.5–1.8 s |
+| `main` to Browse's first frame | 0.64–0.78 s | 0.65–0.71 s (1.04 s on the first launch of a build) |
+| First screen of cards with pictures | 3.3–3.7 s | 3.7 s on the first launch of a build; 2.5–2.7 s after (from disk) |
+| Main thread per picture drawn | 60–95 ms | 30–50 ms |
+| Scroll to the end: time for 73 steps planned at 3.7 s | 6.4–7.1 s | 5.0–5.2 s |
+| Scroll: last card's picture arrived | 7.1–7.9 s | 6.1 s first launch; 5.1–5.3 s after |
+| Scroll: frames over 50 ms / longest | 53–60 / 196–439 ms | 35–45 / 127–255 ms |
+| Pictures drawn during the scroll | 55 (every card passed) | 11, with 44 dropped (first launch); none after |
+
+The blank window at launch is mostly the time before the Gallery's own code runs: on the simulator about 1.6 s passes between the process starting and `main`, with only system frameworks linked, so it's the simulator's start-up and isn't ours to cut (a device is faster). From `main`, Browse draws its first frame in about 0.7 s (the registry takes 5 ms and TipKit's setup returns at once); the cards then print themselves in instead of waiting as blank spinners, and on a second launch their pictures come from disk within half a second. Still to look at with Instruments on a device: the 0.25 s between Browse's body and its first cards appearing, and the frames over 50 ms left during the scroll, which come from laying out each new row of cards.
 
 ## Built to last
 The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars, the adaptive panel, zoom transitions, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, run the Gallery's snapshots on the new iOS beta's simulator and accept, fix or adopt each difference (Phase 0c writes the pass down).

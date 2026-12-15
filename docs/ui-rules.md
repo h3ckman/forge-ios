@@ -1,6 +1,6 @@
 # Thingforge on iOS: the rules
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-14 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
 
 The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colours, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else.
 
@@ -97,7 +97,7 @@ Discarding changes, deleting and stopping a print ask first, with a confirmation
 ## Content
 
 ### 22. Empty, loading and error
-Every content view has all three. Empty states are centred on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
+Every content view has all three. Empty states are centred on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`; in a collection or table, the printing placeholder, rule 46) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
 **Check:** Snapshots of each state.
 
 ### 23. Three button weights
@@ -127,6 +127,10 @@ AI output carries its mark and names its provider, has a Beta capsule where it a
 ### 29. Words from the String Catalog
 No user-facing text is typed into a view except through the String Catalog. Sample data in the Gallery is ours and made up: never Apple's assets and never a real person's details.
 **Check:** Review.
+
+### 46. Collections load by printing in
+While a collection, list, table or chart loads its items, each keeps its place and prints itself in, layer by layer, with ForgeUI's printing placeholder: `.printingPlaceholder(isLoading:)` on an item laid out with sample content, or `PrintingPlaceholder` for an image or tile with no shape yet. The content fades in where the print was. A spinner in place is for one thing loading on its own (a button's action, a single value, a field in a sheet); a load with a known amount uses `ProgressView(value:)`. With Reduce Motion it's the system's still placeholder (rule 39).
+**Check:** Snapshots of the loading state; review with Reduce Motion on.
 
 ## Colour and glass
 
