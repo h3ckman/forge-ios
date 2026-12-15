@@ -9,9 +9,9 @@ import SwiftUI
 // MARK: - Coaching
 
 /// One instruction at a time over the feed, as Object Capture and Measure coach: the next step in
-/// words, with a symbol and an optional reading ("Move closer · 30 cm"). On glass, which turns
-/// solid by itself with Reduce Transparency. Give each hint its own `id` so a new one replaces the
-/// last with a blur, and VoiceOver hears it.
+/// words, with a symbol and an optional reading ("Move closer · 30 cm"). A `Label` in
+/// `CoachingLabelStyle`, on glass, which turns solid by itself with Reduce Transparency. Give each
+/// hint its own `id` so a new one replaces the last with a blur, and VoiceOver hears it.
 public struct CoachingCapsule: View {
     public enum Tone: Sendable {
         /// The next step.
@@ -35,20 +35,37 @@ public struct CoachingCapsule: View {
     }
 
     public var body: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(symbolStyle)
-                    .symbolEffect(.bounce, value: systemImage)
-            }
+        Label {
             VStack(alignment: .leading, spacing: 0) {
                 text.textRole(.body).font(.subheadline.weight(.semibold))
                 if let detail {
                     detail.textRole(.number).font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
-            .multilineTextAlignment(.leading)
+        } icon: {
+            if let systemImage {
+                Image(systemName: systemImage).symbolEffect(.bounce, value: systemImage)
+            }
+        }
+        .labelStyle(.coaching(tone))
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/// A label as a coaching capsule: the icon in the tone's color (caution and done use the status
+/// colors, never the accent), the title beside it, on a glass capsule in the dark.
+public struct CoachingLabelStyle: LabelStyle {
+    private let tone: CoachingCapsule.Tone
+
+    public init(_ tone: CoachingCapsule.Tone = .guide) { self.tone = tone }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            configuration.icon
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(iconStyle)
+            configuration.title
+                .multilineTextAlignment(.leading)
         }
         .padding(.horizontal, Tokens.Spacing.l)
         .padding(.vertical, Tokens.Spacing.s)
@@ -56,16 +73,20 @@ public struct CoachingCapsule: View {
         .glassEffect(.regular, in: .capsule)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.updatesFrequently)
     }
 
-    private var symbolStyle: AnyShapeStyle {
+    private var iconStyle: AnyShapeStyle {
         switch tone {
         case .guide: AnyShapeStyle(.primary)
         case .caution: AnyShapeStyle(Tokens.Color.Status.warning)
         case .done: AnyShapeStyle(Tokens.Color.Status.success)
         }
     }
+}
+
+public extension LabelStyle where Self == CoachingLabelStyle {
+    /// A coaching capsule over a capture feed.
+    static func coaching(_ tone: CoachingCapsule.Tone = .guide) -> CoachingLabelStyle { CoachingLabelStyle(tone) }
 }
 
 // MARK: - Guide frame
@@ -170,10 +191,11 @@ struct GuideCorners: Shape {
 
 // MARK: - Coverage ring
 
-/// How much of the subject the photos cover, around it like Object Capture's dial: one tick per
-/// few degrees, lit where a side has been photographed; thin sides marked with an outer dash and
-/// the caution color; a pointer where the phone is now; and the top as its own small gauge. Lay
-/// it on the desk with `tilted`. VoiceOver reads the total and the thin sides.
+/// How much of the subject the photos cover, around it like Object Capture's dial: a `Gauge` of
+/// the total in `CoverageGaugeStyle`, which shows each side as ticks lit where it's been
+/// photographed, thin sides marked with an outer dash and the caution color, a pointer where the
+/// phone is now, and the top as its own `Gauge`. Lay it on the desk with `tilted`. VoiceOver reads
+/// the gauge: the total and the thin sides.
 ///
 /// Object Capture draws its own dial inside `ObjectCaptureView`, which is used as is there; this
 /// is for the photo-series scan, where we take the pictures.
@@ -184,7 +206,6 @@ public struct CoverageRing: View {
     private let thinBelow: Double
     private let tilted: Bool
     private let summary: Text?
-    @Environment(\.colorSchemeContrast) private var contrast
 
     /// - Parameters:
     ///   - sides: coverage of each side, 0…1, clockwise from the front.
@@ -208,6 +229,55 @@ public struct CoverageRing: View {
     }
 
     public var body: some View {
+        Gauge(value: total) {
+            Text("Coverage", bundle: .module, comment: "Coverage ring: VoiceOver name")
+        } currentValueLabel: {
+            Text(total, format: .percent.precision(.fractionLength(0)))
+        }
+        .gaugeStyle(CoverageGaugeStyle(sides: sides, top: top, heading: heading, thinBelow: thinBelow, tilted: tilted))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Coverage", bundle: .module, comment: "Coverage ring: VoiceOver name"))
+        .accessibilityValue(accessibilityValue)
+    }
+
+    private var accessibilityValue: Text {
+        let percent = Text(total, format: .percent.precision(.fractionLength(0)))
+        guard let summary else { return percent }
+        return Text("\(percent), \(summary)", bundle: .module, comment: "Coverage ring: VoiceOver value, the total then what's thin")
+    }
+}
+
+/// A gauge drawn as a coverage ring: the gauge's value is the total, and the style shows the
+/// breakdown it's made of, side by side.
+public struct CoverageGaugeStyle: GaugeStyle {
+    private let sides: [Double]
+    private let top: Double
+    private let heading: Double?
+    private let thinBelow: Double
+    private let tilted: Bool
+
+    public init(sides: [Double], top: Double, heading: Double? = nil, thinBelow: Double = 0.5, tilted: Bool = false) {
+        self.sides = sides.isEmpty ? [0] : sides
+        self.top = top
+        self.heading = heading
+        self.thinBelow = thinBelow
+        self.tilted = tilted
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        CoverageRingBody(sides: sides, top: top, heading: heading, thinBelow: thinBelow, tilted: tilted)
+    }
+}
+
+private struct CoverageRingBody: View {
+    let sides: [Double]
+    let top: Double
+    let heading: Double?
+    let thinBelow: Double
+    let tilted: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
         ZStack {
             Canvas { context, size in draw(&context, size: size) }
                 .rotation3DEffect(.degrees(tilted ? 62 : 0), axis: (x: 1, y: 0, z: 0), perspective: 0.4)
@@ -223,15 +293,6 @@ public struct CoverageRing: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Coverage", bundle: .module, comment: "Coverage ring: VoiceOver name"))
-        .accessibilityValue(accessibilityValue)
-    }
-
-    private var accessibilityValue: Text {
-        let percent = Text(total, format: .percent.precision(.fractionLength(0)))
-        guard let summary else { return percent }
-        return Text("\(percent), \(summary)", bundle: .module, comment: "Coverage ring: VoiceOver value, the total then what's thin")
     }
 
     private func draw(_ context: inout GraphicsContext, size: CGSize) {
@@ -542,20 +603,15 @@ public struct CaptureCountdown: View {
     }
 
     public var body: some View {
-        ZStack {
-            Circle().stroke(.white.opacity(0.25), lineWidth: Tokens.Spacing.xs)
-            Circle()
-                .trim(from: 0, to: Double(remaining) / Double(total))
-                .stroke(.white, style: StrokeStyle(lineWidth: Tokens.Spacing.xs, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(motion.speed > 0 ? .linear(duration: motion.duration(1)) : nil, value: remaining)
+        Gauge(value: Double(remaining), in: 0...Double(total)) {
+            Text("Timer", bundle: .module, comment: "Capture countdown: VoiceOver name")
+        } currentValueLabel: {
             Text(remaining, format: .number)
-                .textRole(.number)
-                .font(.largeTitle.weight(.bold))
-                .monospacedDigit()
                 .contentTransition(motion.reduced ? .opacity : .numericText(countsDown: true))
                 .paced(value: remaining)
         }
+        .gaugeStyle(CaptureRingGaugeStyle())
+        .animation(motion.speed > 0 ? .linear(duration: motion.duration(1)) : nil, value: remaining)
         .padding(Tokens.Spacing.m)
         .frame(width: side, height: side)
         .glassEffect(.regular, in: .circle)
@@ -565,6 +621,28 @@ public struct CaptureCountdown: View {
         .accessibilityLabel(Text("Timer", bundle: .module, comment: "Capture countdown: VoiceOver name"))
         .accessibilityValue(Text(remaining, format: .number))
         .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/// A gauge drawn as a ring that drains toward zero, its current value large in the middle: the
+/// self-timer, and any count over the feed.
+public struct CaptureRingGaugeStyle: GaugeStyle {
+    private let lineWidth: Double
+
+    public init(lineWidth: Double = Tokens.Spacing.xs) { self.lineWidth = lineWidth }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        ZStack {
+            Circle().stroke(.white.opacity(0.25), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: configuration.value)
+                .stroke(.white, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            configuration.currentValueLabel
+                .textRole(.number)
+                .font(.largeTitle.weight(.bold))
+                .monospacedDigit()
+        }
     }
 }
 
@@ -593,9 +671,41 @@ public struct CaptureLevel: View {
     }
 
     public var body: some View {
-        Canvas { context, size in
+        Gauge(value: min(max(roll, -CaptureLevelGaugeStyle.range), CaptureLevelGaugeStyle.range),
+              in: -CaptureLevelGaugeStyle.range...CaptureLevelGaugeStyle.range) {
+            Text("Level", bundle: .module, comment: "Capture level: VoiceOver name")
+        }
+        .gaugeStyle(CaptureLevelGaugeStyle(pitch: pitch, facingDown: facingDown, tolerance: tolerance))
+        .sensoryFeedback(.impact(weight: .light), trigger: isLevel) { _, level in level }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Level", bundle: .module, comment: "Capture level: VoiceOver name"))
+        .accessibilityValue(isLevel ? Text("Level", bundle: .module, comment: "Capture level: VoiceOver state when level")
+                                    : Text("\(Int(roll.rounded()))°", bundle: .module, comment: "Capture level: degrees from level"))
+    }
+}
+
+/// A gauge of the phone's roll, from -`range` to `range` degrees, drawn as Camera's level: a
+/// horizon line between two fixed marks that joins them in the accent when level, or two crosses
+/// that meet when `facingDown`.
+public struct CaptureLevelGaugeStyle: GaugeStyle {
+    /// The degrees either way the gauge spans.
+    public static let range = 45.0
+    private let pitch: Double
+    private let facingDown: Bool
+    private let tolerance: Double
+
+    public init(pitch: Double = 0, facingDown: Bool = false, tolerance: Double = 1) {
+        self.pitch = pitch
+        self.facingDown = facingDown
+        self.tolerance = tolerance
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        let roll = (configuration.value - 0.5) * 2 * Self.range
+        let level = abs(roll) <= tolerance && (!facingDown || abs(pitch) <= tolerance)
+        return Canvas { context, size in
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let level = isLevel
             let color: GraphicsContext.Shading = level ? .style(.tint) : .color(.white)
             func line(_ path: Path, width: Double) {
                 context.stroke(path, with: .color(.black.opacity(0.4)), style: StrokeStyle(lineWidth: width + 2, lineCap: .round))
@@ -628,12 +738,6 @@ public struct CaptureLevel: View {
                 }
             }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: isLevel) { _, level in level }
-        .allowsHitTesting(false)
-        .accessibilityElement()
-        .accessibilityLabel(Text("Level", bundle: .module, comment: "Capture level: VoiceOver name"))
-        .accessibilityValue(isLevel ? Text("Level", bundle: .module, comment: "Capture level: VoiceOver state when level")
-                                    : Text("\(Int(roll.rounded()))°", bundle: .module, comment: "Capture level: degrees from level"))
     }
 }
 
@@ -724,21 +828,34 @@ public struct CaptureBadge: View {
 
     public var body: some View {
         Label {
-            title.textRole(.caption).monospacedDigit()
+            title
         } icon: {
-            Image(systemName: systemImage)
-                .symbolRenderingMode(.hierarchical)
-                .symbolEffect(.bounce, value: appeared)
+            Image(systemName: systemImage).symbolEffect(.bounce, value: appeared)
+        }
+        .labelStyle(.captureBadge(tone))
+        .onAppear { appeared = true }
+    }
+}
+
+/// A label as a capture badge: symbol and word in a small glass capsule, colored by tone. Use it on
+/// any `Label`: `Label("Macro", systemImage: "camera.macro").labelStyle(.captureBadge(.on))`.
+public struct CaptureBadgeLabelStyle: LabelStyle {
+    private let tone: CaptureBadge.Tone
+
+    public init(_ tone: CaptureBadge.Tone = .info) { self.tone = tone }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Tokens.Spacing.xs) {
+            configuration.icon.symbolRenderingMode(.hierarchical)
+            configuration.title.textRole(.caption).monospacedDigit()
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(style)
-        .labelStyle(.titleAndIcon)
         .lineLimit(1)
         .padding(.horizontal, Tokens.Spacing.s)
         .padding(.vertical, Tokens.Spacing.xs)
         .glassEffect(.regular, in: .capsule)
         .environment(\.colorScheme, .dark)
-        .onAppear { appeared = true }
         .accessibilityElement(children: .combine)
     }
 
@@ -749,4 +866,9 @@ public struct CaptureBadge: View {
         case .on: AnyShapeStyle(.tint)
         }
     }
+}
+
+public extension LabelStyle where Self == CaptureBadgeLabelStyle {
+    /// A small status capsule over a capture feed.
+    static func captureBadge(_ tone: CaptureBadge.Tone = .info) -> CaptureBadgeLabelStyle { CaptureBadgeLabelStyle(tone) }
 }

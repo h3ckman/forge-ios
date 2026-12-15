@@ -15,7 +15,7 @@ extension CaptureEntries {
                    Variant("every-tone", "Every Tone")],
         controls: [.textLength, .captureFeed, .toggle("distance", "Distance reading", true)],
         rules: [48, 33, 35, 39, 41, 42, 44, 45],
-        builtFrom: ["CoachingCapsule", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
+        builtFrom: ["CoachingCapsule", "Label", ".labelStyle(.coaching(_:))", "CoachingLabelStyle", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
                     ".transition(.blurReplace)", ".accessibilityAddTraits(.updatesFrequently)", "Tokens.Color.Status"],
         usedIn: ["Create › Part", "Create › Scan", "Measure"],
         whenToUse: "The one thing the person should do next, while the camera runs: point, move closer, slow down, more light. One at a time, centered near the top, in words with a symbol; a reading (how far to move) on a second line. Map ARKit's tracking reasons and Object Capture's feedback onto it.",
@@ -66,7 +66,7 @@ extension CaptureEntries {
         states: [.full, .empty],
         controls: [.captureFeed, .count("sides", "Sides", 4...12, initial: 8), .count("covered", "Covered (%)", 0...100, initial: 62)],
         rules: [48, 42, 32, 39, 43],
-        builtFrom: ["CoverageRing", "Canvas", "Gauge", ".gaugeStyle(.accessoryCircularCapacity)", ".rotation3DEffect",
+        builtFrom: ["CoverageRing", "Gauge", "CoverageGaugeStyle", ".gaugeStyle(.accessoryCircularCapacity)", "Canvas", ".rotation3DEffect",
                     "Tokens.Color.Status.warning"],
         usedIn: ["Create › Scan (photo series)"],
         whenToUse: "A photo-series scan where we take the pictures: each side lights as it's photographed, thin sides are dashed and marked, the pointer shows where the phone is, and the top has its own gauge. VoiceOver reads the total and what's thin.",
@@ -160,13 +160,16 @@ extension CaptureEntries {
         variants: [Variant("three", "3 Seconds"), Variant("ten", "10 Seconds")],
         controls: [.captureFeed],
         rules: [48, 35, 39, 43],
-        builtFrom: ["CaptureCountdown", ".contentTransition(.numericText(countsDown:))", "Circle().trim(from:to:)",
+        builtFrom: ["CaptureCountdown", "Gauge(value:in:)", "CaptureRingGaugeStyle", ".contentTransition(.numericText(countsDown:))",
                     ".glassEffect(.regular, in: .circle)", ".sensoryFeedback(.selection, trigger:)"],
         usedIn: ["Create › Part (timer)"],
         whenToUse: "Taking a photo with both hands busy or the phone on a stand. Start and Cancel are buttons; the count ticks a haptic each second.",
         whenNotToUse: "Not for waiting on the app (use a progress view).",
         motion: "The number rolls down and the ring drains. With Reduce Motion the number fades; the ring still drains, since it's the information.",
-        snippet: "CaptureCountdown(remaining: seconds, total: 3)",
+        snippet: """
+        CaptureCountdown(remaining: seconds, total: 3)
+        // or any gauge: Gauge(value: left, in: 0...3) { … } currentValueLabel: { … }.gaugeStyle(CaptureRingGaugeStyle())
+        """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         CountdownStage(context: context)
@@ -179,7 +182,7 @@ extension CaptureEntries {
         variants: [Variant("horizon", "Horizon"), Variant("above", "From Above")],
         controls: [.captureFeed, .count("roll", "Tilt (°)", -20...20, initial: 6), .toggle("live", "Phone moving", true)],
         rules: [48, 42, 39],
-        builtFrom: ["CaptureLevel", "Canvas", ".sensoryFeedback(.impact(weight: .light), trigger:)"],
+        builtFrom: ["CaptureLevel", "Gauge(value:in:)", "CaptureLevelGaugeStyle", "Canvas", ".sensoryFeedback(.impact(weight: .light), trigger:)"],
         usedIn: ["Create › Part (photos for measuring)"],
         whenToUse: "Photos that measure from the picture: a level horizon or a phone flat over the part keeps lengths true. Level, the line joins and turns the accent with a tap.",
         whenNotToUse: "Not when ARKit measures in 3D, where tilt doesn't matter.",
@@ -222,16 +225,16 @@ extension CaptureEntries {
         controls: [.textLength, .captureFeed, .toggle("macro", "Macro", true), .toggle("lowLight", "Low light"),
                    .toggle("warm", "Warm phone")],
         rules: [48, 42, 32, 36, 41],
-        builtFrom: ["CaptureBadge", "Label", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
+        builtFrom: ["CaptureBadge", "Label", ".labelStyle(.captureBadge(_:))", "CaptureBadgeLabelStyle", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
                     ".symbolRenderingMode(.hierarchical)", "Tokens.Color.Status.warning"],
         usedIn: ["Create › Part", "Create › Scan"],
         whenToUse: "Quiet facts about the capture at the top edge: where depth comes from and how exact it is, a feature that's on (Macro, in the accent), and conditions worth fixing (low light, warm phone) in the caution color with their own symbol.",
         whenNotToUse: "Not for instructions (coaching) or errors that stop the camera (states).",
         motion: "A badge's symbol bounces once as it arrives and the row reflows. With Reduce Motion they appear at once.",
         snippet: """
-        CaptureBadge(Text("LiDAR ±2 mm"), systemImage: "dot.radiowaves.forward")
-        CaptureBadge(Text("Macro"), systemImage: "camera.macro", tone: .on)
-        CaptureBadge(Text("Low light"), systemImage: "moon.fill", tone: .caution)
+        Label("LiDAR ±2 mm", systemImage: "dot.radiowaves.forward").labelStyle(.captureBadge())
+        Label("Macro", systemImage: "camera.macro").labelStyle(.captureBadge(.on))
+        CaptureBadge(Text("Low light"), systemImage: "moon.fill", tone: .caution)   // bounces in
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
