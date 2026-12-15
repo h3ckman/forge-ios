@@ -98,7 +98,7 @@ Discarding changes, deleting and stopping a print ask first, with a confirmation
 
 ### 22. Empty, loading and error
 Every content view has all three. Empty states are centred on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
-**Check:** Snapshots of each state; in the Gallery, the Environment sheet's Sample data (Empty, Busy) and Offline switches.
+**Check:** Snapshots of each state; in the Gallery, Tune's Sample data (Empty, Busy) and Offline switches.
 
 ### 23. Three button weights
 Filled for the one main action. Tinted for an empty state's action. Grey glass for equal or secondary choices, and text for Not Now under a filled button.

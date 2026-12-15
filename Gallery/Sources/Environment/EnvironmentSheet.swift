@@ -7,8 +7,10 @@ import SwiftUI
 /// rather than pretending.
 struct EnvironmentSheet: View {
     /// The sheet's name wherever the Gallery shows it: the bar, the sheet's title, the tip and
-    /// accessibility labels.
-    nonisolated static let title: LocalizedStringResource = "Environment"
+    /// accessibility labels. It tunes the app live.
+    nonisolated static let title: LocalizedStringResource = "Tune"
+    /// The sheet's symbol, on the bar and the tip.
+    nonisolated static let systemImage = "wrench.adjustable"
 
     @Environment(GallerySettings.self) private var settings
     @Environment(PageControls.self) private var pageControls: PageControls?
@@ -291,8 +293,8 @@ private struct ComplexionPlaceholder: View {
     }
 }
 
-/// Our animations' speed, from Slow to twice, with presets, and Reduced. Shared by the
-/// Environment sheet and Settings › Developer.
+/// Our animations' speed, from Slow to twice, with presets, and Reduced. Shared by
+/// Tune and Settings › Developer.
 struct MotionSpeedControl: View {
     @Binding var speed: Double
     @Binding var reduced: Bool

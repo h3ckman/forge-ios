@@ -2,7 +2,7 @@
 import SwiftUI
 
 extension View {
-    /// Publishes this page's own switches to the top of the Environment sheet, under On This
+    /// Publishes this page's own switches to the top of Tune, under On This
     /// Page, while the page is on screen:
     ///
     /// ```swift

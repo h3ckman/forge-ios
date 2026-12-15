@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The switches in the Environment sheet (its name is `EnvironmentSheet.title`). Everything applies live, to every page, entry and sheet:
+/// The switches in Tune, the sheet the bar opens (its name is `EnvironmentSheet.title`). Everything applies live, to every page, entry and sheet:
 /// SwiftUI's environment for the views, and the window scene's traits for what UIKit draws
 /// (bars, presentations), so the whole app follows. Each switch remembers its value; Reset to
 /// Device puts everything back.
@@ -167,7 +167,7 @@ import SwiftUI
         }
     }
 
-    /// The environment bar's summary, such as "Dark · Thingforge · AX2".
+    /// The Tune bar's summary, such as "Dark · Thingforge · AX2".
     var summary: String {
         var parts: [String] = []
         parts.append(String(localized: appearance.name))
@@ -213,7 +213,7 @@ extension MotionPolicy {
 }
 
 extension DynamicTypeSize {
-    /// Short names for the environment bar and the text size slider.
+    /// Short names for the Tune bar and the text size slider.
     var shortName: String {
         switch self {
         case .xSmall: "XS"
@@ -252,8 +252,8 @@ extension DynamicTypeSize {
 }
 
 extension EnvironmentValues {
-    /// The sample language the Environment sheet picked; entries read it through `EntryContext`.
+    /// The sample language Tune picked; entries read it through `EntryContext`.
     @Entry var sampleLanguage: SampleLanguage = .english
-    /// The stage width the Environment sheet picked.
+    /// The stage width Tune picked.
     @Entry var stageWidth: GallerySettings.StageWidth = .full
 }

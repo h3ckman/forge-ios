@@ -3,7 +3,7 @@ import ForgeUI
 import SwiftUI
 
 /// Foundations: colour, type, spacing and shapes, symbols, motion, haptics and glass, each in
-/// the current environment. Every page follows the environment bar (appearance, theme,
+/// the current environment. Every page follows Tune (appearance, theme,
 /// contrast, text size, motion), so a foundation is always judged as it will be seen.
 struct FoundationsView: View {
     /// A foundation, with its own page.
@@ -67,7 +67,7 @@ struct FoundationsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
-                    Text("iOS's own colors, type, symbols, motion and glass, and Thingforge's tokens on top. Every page follows the environment bar, so you see each one as it will be seen.")
+                    Text("iOS's own colors, type, symbols, motion and glass, and Thingforge's tokens on top. Every page follows \(EnvironmentSheet.title), so you see each one as it will be seen.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     LazyVGrid(columns: columns, alignment: .leading, spacing: Tokens.Spacing.l) {

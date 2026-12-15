@@ -5,7 +5,7 @@ import SwiftUI
 /// controls' values, the sample language and the sample data's conditions. Entries read their
 /// controls through it (`context.flag("badge")`, `context.count("items")`), pass sample words
 /// through `context.text(_:)` and take sample data from it (`context.printers`,
-/// `context.temperature(215)`), so the Environment sheet's switches reach every entry.
+/// `context.temperature(215)`), so Tune's switches reach every entry.
 struct EntryContext: Sendable {
     let entry: String
     let variant: String
@@ -13,7 +13,7 @@ struct EntryContext: Sendable {
     let controls: [EntryControl]
     let values: ControlValues
     let sample: SampleLanguage
-    /// Density, units, region and Offline from the Environment sheet (`\.sampleConditions`).
+    /// Density, units, region and Offline from Tune (`\.sampleConditions`).
     var conditions = SampleConditions()
 
     /// The identifier for a part of the entry, for UI tests: `native.toggle.wifi`.
@@ -121,10 +121,10 @@ extension EntryContext {
         return Int(choice(EntryControl.items.id)) ?? 3
     }
 
-    /// Empty, Typical or Busy, from the Environment sheet.
+    /// Empty, Typical or Busy, from Tune.
     var sampleDensity: SampleDensity { conditions.density }
 
-    /// True when the Environment sheet's Offline switch is on: an entry shows its offline state.
+    /// True when Tune's Offline switch is on: an entry shows its offline state.
     var isOffline: Bool { conditions.offline }
 
     /// The sample printers, sized for the density and offline when Offline is on.

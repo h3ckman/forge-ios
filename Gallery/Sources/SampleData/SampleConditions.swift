@@ -2,7 +2,7 @@
 import Foundation
 import SwiftUI
 
-/// The conditions the sample data is shown under, set in the Environment sheet: how much of it
+/// The conditions the sample data is shown under, set in Tune: how much of it
 /// there is, its units, the region its numbers and dates are formatted for, and whether the
 /// printers are reachable. Entries read it through `EntryContext` (`context.printers`,
 /// `context.temperature(215)`); other views read `\.sampleConditions`.
@@ -136,7 +136,7 @@ enum SampleRegion: String, CaseIterable, Identifiable, Sendable {
 }
 
 extension EnvironmentValues {
-    /// The sample data's conditions from the Environment sheet; entries read them through
+    /// The sample data's conditions from Tune; entries read them through
     /// `EntryContext.conditions`.
     @Entry var sampleConditions = SampleConditions()
 }
