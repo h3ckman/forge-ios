@@ -20,6 +20,7 @@ struct StageView: View {
     /// Opens the entry live, at full height: whole-screen entries run there.
     let openFullScreen: () -> Void
     @Environment(GallerySettings.self) private var settings: GallerySettings?
+    private var complexion: Complexion { settings?.complexion ?? .standard }
     @Environment(TryItPreference.self) private var tryIt: TryItPreference?
 
     @Environment(\.stageWidth) private var stageWidth
@@ -29,10 +30,11 @@ struct StageView: View {
         Group {
             switch compare {
             case .off:
-                stage(tint: settings?.theme.tint, isZoomSource: true)
+                stage(isZoomSource: true)
             case .theme:
-                split(stage(tint: nil, isZoomSource: true).tint(nil), Text("System"),
-                      stage(tint: Color(Tokens.Color.accent), presents: false).tint(Color(Tokens.Color.accent)), Text("Thingforge"))
+                split(stage(isZoomSource: true).forgeTheme(.system, complexion: complexion), Text("System"),
+                      stage(presents: false)
+                          .forgeTheme(.thingforge, complexion: complexion), Text("Thingforge"))
             case .appearance:
                 split(stage(scheme: .light, isZoomSource: true).environment(\.colorScheme, .light), Text("Light"),
                       stage(scheme: .dark, presents: false).environment(\.colorScheme, .dark), Text("Dark"))
@@ -61,12 +63,12 @@ struct StageView: View {
         stage.isFill && sizeClass != .regular
     }
 
-    private func stage(tint: Color? = nil, scheme: ColorScheme? = nil, presents: Bool = true,
+    private func stage(scheme: ColorScheme? = nil, presents: Bool = true,
                        isZoomSource: Bool = false) -> some View {
         ZStack {
             Backdrop(backdrop)
             if entry.stage.isScreen {
-                screen(tint: tint, scheme: scheme, presents: presents)
+                screen(scheme: scheme, presents: presents)
             } else {
                 entry.view(context)
                     .stageSizing(sizing, on: entry.stage)
@@ -85,10 +87,10 @@ struct StageView: View {
 
     /// A whole-screen entry: its picture, and the whole stage a button that runs it live. Try It
     /// sits on the picture as a large glass button, or the corner button in the stage's corner.
-    private func screen(tint: Color?, scheme: ColorScheme?, presents: Bool) -> some View {
+    private func screen(scheme: ColorScheme?, presents: Bool) -> some View {
         let corner = tryIt?.style == .cornerButton
         return Button(action: openFullScreen) {
-            ScreenPicture(entry: entry, context: context, presents: presents, colorScheme: scheme, tint: tint,
+            ScreenPicture(entry: entry, context: context, presents: presents, colorScheme: scheme,
                           size: screenSize)
                 .id(replay)
                 .padding(Tokens.Spacing.m)

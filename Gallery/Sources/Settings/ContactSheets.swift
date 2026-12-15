@@ -92,7 +92,7 @@ struct ContactSheetSection: View {
     private func picture(of entry: GalleryEntry) async -> UIImage? {
         let context = entry.context(variant: entry.defaultVariant, state: entry.defaultState, sample: sample)
         let size = entry.stage.isScreen ? CGSize(width: 393, height: 852) : CGSize(width: 390, height: 292)
-        let tint = settings.theme.tint
+        let tint = settings.tint
         let key = [entry.id, context.variant, context.state.rawValue, "\(context.values)", context.sample.rawValue, "false",
                    "\(colorScheme)", "\(typeSize)", "\(motion.reduced)", "\(direction)", tint.map { "\($0)" } ?? "system",
                    "\(Int(size.width))x\(Int(size.height))@2"].joined(separator: "|")

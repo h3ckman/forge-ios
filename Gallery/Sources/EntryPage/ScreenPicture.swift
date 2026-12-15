@@ -16,7 +16,6 @@ struct ScreenPicture: View {
     let context: EntryContext
     var presents = false
     var colorScheme: ColorScheme?
-    var tint: Color?
     var size = CGSize(width: 393, height: 852)
     /// Pixels per point. Cards are shown at half the picture's width or less, so they ask for less.
     var scale: CGFloat = 2
@@ -27,6 +26,8 @@ struct ScreenPicture: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutDirection) private var direction
     @Environment(\.forgeMotion) private var motion
+    /// The theme and complexion the picture is drawn in: Tune's, or a Compare side's.
+    @Environment(\.forgeTheme) private var theme
     @Environment(TypeLab.self) private var typeLab: TypeLab?
     @State private var drawn: (key: String, image: UIImage)?
 
@@ -64,7 +65,7 @@ struct ScreenPicture: View {
                     .environment(\.layoutDirection, direction)
                     .environment(\.forgeMotion, motion)
                     .environment(\.isGalleryThumbnail, !presents)
-                    .tint(tint)
+                    .forgeTheme(theme.kind, complexion: theme.complexion)
                     .typeLabIfPresent(typeLab))
             }
             if let picture { drawn = (key, picture) }
@@ -77,7 +78,7 @@ struct ScreenPicture: View {
     private var key: String {
         [entry.id, context.variant, context.state.rawValue, "\(context.values)", context.sample.rawValue, "\(presents)",
          "\(colorScheme ?? currentScheme)", "\(contrast)", "\(String(describing: weight))", "\(typeSize)", "\(motion.reduced)",
-         "\(direction)", tintKey, conditionsKey, typeLab?.signature ?? "no-type-lab",
+         "\(direction)", "\(theme.kind.rawValue).\(theme.complexion.id)", conditionsKey, typeLab?.signature ?? "no-type-lab",
          "\(Int(size.width))x\(Int(size.height))@\(scale)"].joined(separator: "|")
     }
 
@@ -87,17 +88,8 @@ struct ScreenPicture: View {
         return [c.density.rawValue, "\(c.length)", "\(c.temperature)", c.region?.identifier ?? "device", "\(c.offline)"]
             .joined(separator: ",")
     }
-
-    /// The tint as its components: a color's description can hold memory addresses, which
-    /// change from launch to launch.
-    private var tintKey: String {
-        guard let tint else { return "system" }
-        var environment = EnvironmentValues()
-        environment.colorScheme = colorScheme ?? currentScheme
-        let resolved = tint.resolve(in: environment)
-        return String(format: "%.3f,%.3f,%.3f,%.3f", resolved.red, resolved.green, resolved.blue, resolved.opacity)
-    }
 }
+
 
 /// Draws views in windows of their own, behind the app's, and keeps the pictures: in memory up
 /// to a budget, and on disk until the app's build changes.

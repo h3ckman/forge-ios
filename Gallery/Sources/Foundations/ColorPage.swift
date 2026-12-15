@@ -63,7 +63,7 @@ extension FoundationsView {
         }
 
         /// The tint the Gallery's theme sets, as UIKit resolves it.
-        private var tint: ThemeTint { ThemeTint(theme: theme) }
+        private var tint: ThemeTint { ThemeTint(theme: theme, complexion: settings?.complexion ?? .standard) }
 
         private var theme: GallerySettings.Theme { settings?.theme ?? .thingforge }
 
@@ -126,11 +126,12 @@ private enum SystemColor: Sendable {
 /// The theme's tint: iOS's own blue for System, Thingforge's accent otherwise.
 private struct ThemeTint {
     let theme: GallerySettings.Theme
+    var complexion: Complexion = .standard
 
     @MainActor func resolved(dark: Bool, increased: Bool) -> RGBA {
         switch theme {
         case .system: RGBA(.tintColor, dark: dark, increased: increased)
-        case .thingforge: RGBA(Tokens.Color.accent.resolved(dark: dark, increasedContrast: increased))
+        case .thingforge: RGBA(complexion.accent.resolved(dark: dark, increasedContrast: increased))
         }
     }
 }
@@ -425,6 +426,13 @@ private struct RatioMark: View {
 private struct ColorDetail: View {
     let role: ColorRole
     let tint: ThemeTint
+
+    /// System, then Thingforge in each complexion.
+    private var tintRows: [(name: String, tint: ThemeTint)] {
+        [(String(localized: GallerySettings.Theme.system.name), ThemeTint(theme: .system))]
+            + Complexion.all.map { ("\(String(localized: GallerySettings.Theme.thingforge.name)) · \(String(localized: $0.name))",
+                                    ThemeTint(theme: .thingforge, complexion: $0)) }
+    }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -458,12 +466,12 @@ private struct ColorDetail: View {
                         }
                     }
                     if case .tint = role.color {
-                        FoundationsView.Block(Text("In each theme"), note: Text("The tint is the theme's hook (rule 31).")) {
-                            ForEach(GallerySettings.Theme.allCases) { theme in
+                        FoundationsView.Block(Text("In each theme"), note: Text("The tint is the theme's hook (rule 31); in the Thingforge theme the complexion picks it.")) {
+                            ForEach(tintRows, id: \.name) { row in
                                 HStack(spacing: Tokens.Spacing.m) {
-                                    Text(theme.name).font(.subheadline.weight(.semibold)).frame(minWidth: 96, alignment: .leading)
+                                    Text(row.name).font(.subheadline.weight(.semibold)).frame(minWidth: 96, alignment: .leading)
                                     ForEach([false, true], id: \.self) { dark in
-                                        let value = ThemeTint(theme: theme).resolved(dark: dark, increased: false)
+                                        let value = row.tint.resolved(dark: dark, increased: false)
                                         Circle().fill(value.color).frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                                             .overlay(Circle().strokeBorder(.separator))
                                         Text(verbatim: value.hex).font(.caption.monospaced())
