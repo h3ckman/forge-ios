@@ -129,13 +129,11 @@ public struct OverlayPanel<Content: View>: View {
 
 /// A short label on a capsule over a picture: opaque so it reads over anything. `fill` is the
 /// capsule's color for a state (Live, Failed), which then says it in words too (rule 42); nil
-/// is a dark capsule for instructions and readings.
+/// is a dark capsule for instructions and readings. It's a `Label` in `OverlayCapsuleLabelStyle`.
 public struct OverlayCapsule: View {
     private let title: Text
     private let systemImage: String?
     private let fill: Color?
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public init(_ title: Text, systemImage: String? = nil, fill: Color? = nil) {
         self.title = title
@@ -144,20 +142,53 @@ public struct OverlayCapsule: View {
     }
 
     public var body: some View {
-        HStack(spacing: Tokens.Spacing.xs) {
+        Label {
+            title.lineLimit(1)
+        } icon: {
             if let systemImage { Image(systemName: systemImage).imageScale(.small) }
-            title.textRole(.caption).lineLimit(1)
         }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.white)
-        .padding(.horizontal, Tokens.Spacing.s)
-        .padding(.vertical, Tokens.Spacing.xs)
-        .background(fill ?? .black.opacity(reduceTransparency || contrast == .increased ? 0.92 : 0.7), in: .capsule)
-        .overlay {
-            if contrast == .increased { Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1) }
-        }
-        .environment(\.colorScheme, .dark)
+        .labelStyle(OverlayCapsuleLabelStyle(fill: fill))
     }
+}
+
+/// A label as a capsule over a picture: white words on an opaque dark capsule, or on `fill` for
+/// a state. Darker with Reduce Transparency and Increase Contrast, which also add an edge.
+public struct OverlayCapsuleLabelStyle: LabelStyle {
+    private let fill: Color?
+
+    public init(fill: Color? = nil) { self.fill = fill }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Capsuled(configuration: configuration, fill: fill)
+    }
+
+    private struct Capsuled: View {
+        let configuration: LabelStyleConfiguration
+        let fill: Color?
+        @Environment(\.colorSchemeContrast) private var contrast
+        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+        var body: some View {
+            HStack(spacing: Tokens.Spacing.xs) {
+                configuration.icon
+                configuration.title.textRole(.caption)
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, Tokens.Spacing.s)
+            .padding(.vertical, Tokens.Spacing.xs)
+            .background(fill ?? .black.opacity(reduceTransparency || contrast == .increased ? 0.92 : 0.7), in: .capsule)
+            .overlay {
+                if contrast == .increased { Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1) }
+            }
+            .environment(\.colorScheme, .dark)
+        }
+    }
+}
+
+public extension LabelStyle where Self == OverlayCapsuleLabelStyle {
+    /// A dark capsule over a picture.
+    static var overlayCapsule: OverlayCapsuleLabelStyle { OverlayCapsuleLabelStyle() }
 }
 
 /// The Live mark on a camera picture: a red capsule that says Live, its dot pulsing while motion
@@ -186,17 +217,18 @@ public struct InstructionCapsule: View {
     }
 
     public var body: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            if let systemImage { Image(systemName: systemImage) }
+        Label {
             text.textRole(.body).multilineTextAlignment(.center)
+        } icon: {
+            if let systemImage { Image(systemName: systemImage) }
         }
+        .labelStyle(.titleAndIcon)
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(.white)
         .padding(.horizontal, Tokens.Spacing.l)
         .padding(.vertical, Tokens.Spacing.s)
         .background(.black.opacity(contrast == .increased ? 0.92 : 0.74), in: .capsule)
         .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .combine)
     }
 }
 

@@ -16,7 +16,7 @@ extension RowsAndStatusPatternEntries {
         rules: [10, 19, 21, 22, 35, 36, 42, 43, 44, 47],
         builtFrom: ["List", "TopResultRow", "StatRow", "ProgressRow", "MediaRow", "IconTileRow", "RankedRow", "StatusRow",
                     "ImageCardRow", ".listCardRow()", "DisclosureGroup", "NavigationLink", ".swipeActions(edge:)", ".contextMenu",
-                    "Sparkline", "PrinterStateBadge", "FlowLayout", ".printingPlaceholder(isLoading:)", "ContentStateView"],
+                    "Sparkline", "PrinterStateBadge", "FlowLayout", "Label + LabelStyle (chips)", ".printingPlaceholder(isLoading:)", "ContentStateView"],
         usedIn: ["Library", "Printer", "Discover", "Settings", "Search"],
         whenToUse: "A list of things people tell apart by more than a name: models by their picture and material, printers by their state, jobs by their progress, results by rank. Pick the one kind that says the most about the thing.",
         whenNotToUse: "Plain settings and values: a LabeledContent row says it with less. A grid of pictures to choose from: use cards. Never mix many kinds in one section; one kind per section reads as a list.",

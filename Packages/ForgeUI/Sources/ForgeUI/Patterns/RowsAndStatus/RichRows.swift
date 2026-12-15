@@ -244,12 +244,8 @@ public struct MediaRow<Thumbnail: View>: View {
                             } icon: {
                                 if let systemImage = chip.systemImage { Image(systemName: systemImage) }
                             }
-                            .labelStyle(ChipLabelStyle(hasIcon: chip.systemImage != nil))
-                            .font(.caption.weight(.medium))
+                            .labelStyle(RowChipLabelStyle())
                             .foregroundStyle(chip.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
-                            .padding(.horizontal, Tokens.Spacing.s)
-                            .padding(.vertical, Tokens.Spacing.xxs)
-                            .background(.fill.tertiary, in: .capsule)
                         }
                     }
                 }
@@ -260,15 +256,15 @@ public struct MediaRow<Thumbnail: View>: View {
     }
 }
 
-private struct ChipLabelStyle: LabelStyle {
-    let hasIcon: Bool
-
+/// iOS's `Label` as a metadata chip: icon tight against the title, in a capsule on the
+/// tertiary fill.
+private struct RowChipLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Tokens.Spacing.xxs) {
-            if hasIcon { configuration.icon }
-            configuration.title
-        }
-        .lineLimit(1)
+        Label(configuration).labelStyle(CompactLabelStyle())
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, Tokens.Spacing.s)
+            .padding(.vertical, Tokens.Spacing.xxs)
+            .background(.fill.tertiary, in: .capsule)
     }
 }
 

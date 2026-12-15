@@ -10,17 +10,16 @@ import SwiftUI
 
 // MARK: - Shutter
 
-/// The one big target on a capture screen. iOS has no shutter control, so this is Camera's
-/// shape drawn from plain circles: a white ring around a white disc that dips under the finger.
+/// The one big target on a capture screen: a `Button` styled as Camera's shutter, so it keeps
+/// the button's behavior, accessibility and Magic Tap.
 ///
-/// - Photo: a tap takes one, with a firm tap of haptics.
-/// - Series: touch and hold to take photos while held, or tap to start and tap to stop (the
-///   button way for the hold); the disc becomes a stop square and the ring fills with progress.
-/// - Busy: the disc dims under the system's spinner, or the ring shows `progress`, and nothing
-///   can be pressed.
-///
-/// VoiceOver activates it like a button, and Magic Tap (two-finger double-tap) does the same
-/// anywhere on the screen.
+/// - Photo (`CaptureShutterStyle`): a tap takes one; the disc dips while pressed, with a firm
+///   tap of haptics.
+/// - Series (`CaptureSeriesShutterStyle`): touch and hold to take photos while held, or tap to
+///   start and tap to stop (the button way for the hold); the disc becomes a stop square and the
+///   ring, a `ProgressView`, fills with progress.
+/// - Busy: the disc dims under the system's spinner, or the ring shows `progress`, and the
+///   button is disabled.
 public struct CaptureShutter: View {
     private enum Mode {
         case photo(() -> Void)
@@ -31,13 +30,7 @@ public struct CaptureShutter: View {
     private let mode: Mode
     private let progress: Double?
     private let isBusy: Bool
-    @State private var pressed = false
-    @State private var holding = false
-    @State private var presses = 0
     @State private var taken = 0
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.forgeMotion) private var motion
-    @ScaledMetric(relativeTo: .title) private var side: Double = Tokens.Size.hitTarget * 1.65
 
     /// A shutter that takes one photo per tap.
     public init(_ title: Text, isBusy: Bool = false, progress: Double? = nil, action: @escaping () -> Void) {
@@ -62,76 +55,44 @@ public struct CaptureShutter: View {
     }
 
     public var body: some View {
-        let ring = max(3, side * 0.055)
-        ZStack {
-            Circle().strokeBorder(.white.opacity(isRunning || isBusy ? 0.35 : 1), lineWidth: ring)
-            if let progress, isRunning || isBusy {
-                Circle()
-                    .inset(by: ring / 2)
-                    .trim(from: 0, to: min(max(progress, 0), 1))
-                    .stroke(.white, style: StrokeStyle(lineWidth: ring, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            RoundedRectangle(cornerRadius: isRunning ? Tokens.Radius.m : side, style: .continuous)
-                .fill(.white.opacity(isBusy || !isEnabled ? 0.4 : 1))
-                .padding(isRunning ? side * 0.3 : ring + side * 0.05)
-                .scaleEffect(pressed && !motion.reduced ? 0.88 : 1)
-            if isBusy && progress == nil {
-                ProgressView().controlSize(.large).tint(.black)
+        Group {
+            switch mode {
+            case .photo(let action):
+                Button {
+                    taken += 1
+                    action()
+                } label: {
+                    label
+                }
+                .buttonStyle(CaptureShutterStyle(progress: progress, isBusy: isBusy))
+            case .series(let running):
+                Button {
+                    running.wrappedValue.toggle()
+                } label: {
+                    label
+                }
+                .buttonStyle(CaptureSeriesShutterStyle(isRunning: running.wrappedValue, progress: progress, isBusy: isBusy) { holding in
+                    running.wrappedValue = holding
+                })
+                .accessibilityValue(isRunning ? Text("Taking photos", bundle: .module, comment: "Shutter: VoiceOver state while a series runs")
+                                              : Text(verbatim: ""))
+                .accessibilityHint(Text("Starts or stops taking photos. You can also touch and hold.", bundle: .module,
+                                        comment: "Shutter: VoiceOver hint for a series"))
             }
         }
-        .frame(width: side, height: side)
-        .contentShape(.circle)
-        .paced(.forge(duration: Tokens.Motion.Duration.quick), value: pressed)
-        .paced(value: isRunning)
-        .gesture(press, isEnabled: isEnabled && !isBusy)
-        .task(id: presses) {
-            guard pressed, case .series(let running) = mode else { return }
-            try? await Task.sleep(for: .seconds(0.35))
-            guard pressed, !Task.isCancelled else { return }
-            holding = true
-            running.wrappedValue = true
-        }
+        .disabled(isBusy)
+        .accessibilityLabel(title)
         .sensoryFeedback(.impact(weight: .heavy), trigger: taken)
         .sensoryFeedback(trigger: isRunning) { _, running in running ? .start : .stop }
-        .environment(\.colorScheme, .dark)
-        .accessibilityElement()
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityValue(isRunning ? Text("Taking photos", bundle: .module, comment: "Shutter: VoiceOver state while a series runs")
-                                      : Text(verbatim: ""))
-        .accessibilityHint(seriesHint)
-        .accessibilityAction { activate() }
         .accessibilityAction(.magicTap) { activate() }
     }
 
-    private var seriesHint: Text {
-        if case .series = mode {
-            return Text("Starts or stops taking photos. You can also touch and hold.", bundle: .module, comment: "Shutter: VoiceOver hint for a series")
-        }
-        return Text(verbatim: "")
-    }
-
-    private var press: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                guard !pressed else { return }
-                pressed = true
-                presses += 1
-            }
-            .onEnded { _ in
-                pressed = false
-                if holding, case .series(let running) = mode {
-                    holding = false
-                    running.wrappedValue = false
-                } else {
-                    activate()
-                }
-            }
+    private var label: some View {
+        Label { title } icon: { Image(systemName: "camera") }
     }
 
     private func activate() {
-        guard isEnabled, !isBusy else { return }
+        guard !isBusy else { return }
         switch mode {
         case .photo(let action):
             taken += 1
@@ -139,6 +100,124 @@ public struct CaptureShutter: View {
         case .series(let running):
             running.wrappedValue.toggle()
         }
+    }
+}
+
+/// Camera's shutter as a button style: a white ring around a white disc that dips while
+/// pressed. The label isn't drawn, so give the button `.accessibilityLabel` (`CaptureShutter`
+/// does). With `progress` the
+/// ring shows it; with `isBusy` the disc dims under the system's spinner.
+public struct CaptureShutterStyle: ButtonStyle {
+    private let progress: Double?
+    private let isBusy: Bool
+
+    public init(progress: Double? = nil, isBusy: Bool = false) {
+        self.progress = progress
+        self.isBusy = isBusy
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        ShutterFace(isPressed: configuration.isPressed, isRunning: false, progress: progress, isBusy: isBusy)
+    }
+}
+
+/// The shutter for a series: a tap triggers the button (start or stop), and touching and holding
+/// calls `onHold(true)`, then `onHold(false)` on release. A primitive style, because a hold is a
+/// second gesture a plain button style can't see; the button's action and accessibility stay.
+public struct CaptureSeriesShutterStyle: PrimitiveButtonStyle {
+    private let isRunning: Bool
+    private let progress: Double?
+    private let isBusy: Bool
+    private let onHold: (Bool) -> Void
+
+    public init(isRunning: Bool, progress: Double? = nil, isBusy: Bool = false, onHold: @escaping (Bool) -> Void) {
+        self.isRunning = isRunning
+        self.progress = progress
+        self.isBusy = isBusy
+        self.onHold = onHold
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        SeriesShutter(configuration: configuration, isRunning: isRunning, progress: progress, isBusy: isBusy, onHold: onHold)
+    }
+}
+
+private struct SeriesShutter: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    let isRunning: Bool
+    let progress: Double?
+    let isBusy: Bool
+    let onHold: (Bool) -> Void
+    @State private var pressed = false
+    @State private var holding = false
+
+    var body: some View {
+        ShutterFace(isPressed: pressed, isRunning: isRunning, progress: progress, isBusy: isBusy)
+            .onTapGesture { configuration.trigger() }
+            .onLongPressGesture(minimumDuration: 0.35) {
+                holding = true
+                onHold(true)
+            } onPressingChanged: { pressing in
+                pressed = pressing
+                if !pressing && holding {
+                    holding = false
+                    onHold(false)
+                }
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { configuration.trigger() }
+    }
+}
+
+/// What both shutter styles draw. The ring is a `ProgressView` in `CaptureRingProgressStyle` while
+/// there's progress to show; the spinner is the system's.
+private struct ShutterFace: View {
+    let isPressed: Bool
+    let isRunning: Bool
+    let progress: Double?
+    let isBusy: Bool
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.forgeMotion) private var motion
+    @ScaledMetric(relativeTo: .title) private var side: Double = Tokens.Size.hitTarget * 1.65
+
+    var body: some View {
+        let ring = max(3, side * 0.055)
+        ZStack {
+            Circle().strokeBorder(.white.opacity(isRunning || isBusy ? 0.35 : 1), lineWidth: ring)
+            if let progress, isRunning || isBusy {
+                ProgressView(value: min(max(progress, 0), 1))
+                    .progressViewStyle(CaptureRingProgressStyle(lineWidth: ring))
+            }
+            RoundedRectangle(cornerRadius: isRunning ? Tokens.Radius.m : side, style: .continuous)
+                .fill(.white.opacity(isBusy || !isEnabled ? 0.4 : 1))
+                .padding(isRunning ? side * 0.3 : ring + side * 0.05)
+                .scaleEffect(isPressed && !motion.reduced ? 0.88 : 1)
+            if isBusy && progress == nil {
+                ProgressView().controlSize(.large).tint(.black)
+            }
+        }
+        .frame(width: side, height: side)
+        .contentShape(.circle)
+        .paced(.forge(duration: Tokens.Motion.Duration.quick), value: isPressed)
+        .paced(value: isRunning)
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .ignore)
+    }
+}
+
+/// A `ProgressView` drawn as a ring that fills clockwise from the top, white over the feed: the
+/// shutter's series and anything else that fills around a circle.
+public struct CaptureRingProgressStyle: ProgressViewStyle {
+    private let lineWidth: Double
+
+    public init(lineWidth: Double = Tokens.Spacing.xs) { self.lineWidth = lineWidth }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Circle()
+            .inset(by: lineWidth / 2)
+            .trim(from: 0, to: configuration.fractionCompleted ?? 0)
+            .stroke(.white, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            .rotationEffect(.degrees(-90))
     }
 }
 
@@ -259,16 +338,14 @@ public struct CaptureMoreMenu<Content: View>: View {
     }
 }
 
-/// The top disclosure, as Camera has it: a chevron on glass that opens a row of secondary
-/// controls (flash, grid, timer…) out of itself and folds them back into it. The chevron and the
-/// row share a `GlassEffectContainer`, so the glass morphs rather than popping; with Reduce
-/// Motion the row appears and leaves at once. Toggles inside take the HUD style.
+/// The top disclosure, as Camera has it: a `DisclosureGroup` in `CaptureDisclosureStyle`, so it
+/// keeps the disclosure's expanded state for VoiceOver. A chevron on glass opens a row of
+/// secondary controls (flash, grid, timer…) out of itself and folds them back into it. Toggles
+/// inside take the HUD style.
 public struct CaptureDisclosure<Content: View>: View {
     private let title: Text
     @Binding private var isExpanded: Bool
     private let content: Content
-    @Namespace private var glass
-    @Environment(\.forgeMotion) private var motion
 
     public init(_ title: Text, isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -277,29 +354,55 @@ public struct CaptureDisclosure<Content: View>: View {
     }
 
     public var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            content
+        } label: {
+            title
+        }
+        .disclosureGroupStyle(CaptureDisclosureStyle())
+    }
+}
+
+/// A disclosure group drawn as Camera's top chevron: the chevron and the row it opens share a
+/// `GlassEffectContainer`, so the glass morphs rather than popping; with Reduce Motion the row
+/// appears and leaves at once. The label is the chevron's accessibility label.
+public struct CaptureDisclosureStyle: DisclosureGroupStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        CaptureDisclosureBody(configuration: configuration)
+    }
+}
+
+private struct CaptureDisclosureBody: View {
+    let configuration: DisclosureGroupStyleConfiguration
+    @Namespace private var glass
+    @Environment(\.forgeMotion) private var motion
+
+    var body: some View {
         GlassEffectContainer(spacing: Tokens.Spacing.m) {
             VStack(spacing: Tokens.Spacing.s) {
                 Button {
-                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { isExpanded.toggle() }
+                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { configuration.isExpanded.toggle() }
                 } label: {
-                    Label { title } icon: { Image(systemName: isExpanded ? "chevron.up" : "chevron.down") }
+                    Label { configuration.label } icon: { Image(systemName: configuration.isExpanded ? "chevron.up" : "chevron.down") }
                         .labelStyle(.iconOnly)
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .glassEffectID("chevron", in: glass)
-                .accessibilityValue(isExpanded ? Text("Expanded", bundle: .module, comment: "Capture disclosure: VoiceOver state")
-                                               : Text("Collapsed", bundle: .module, comment: "Capture disclosure: VoiceOver state"))
-                if isExpanded {
-                    HStack(spacing: Tokens.Spacing.s) { content }
+                .accessibilityValue(configuration.isExpanded ? Text("Expanded", bundle: .module, comment: "Capture disclosure: VoiceOver state")
+                                                             : Text("Collapsed", bundle: .module, comment: "Capture disclosure: VoiceOver state"))
+                if configuration.isExpanded {
+                    HStack(spacing: Tokens.Spacing.s) { configuration.content }
                         .toggleStyle(.hud)
                         .glassEffectID("row", in: glass)
                 }
             }
         }
         .environment(\.colorScheme, .dark)
-        .sensoryFeedback(.selection, trigger: isExpanded)
+        .sensoryFeedback(.selection, trigger: configuration.isExpanded)
     }
 }
 

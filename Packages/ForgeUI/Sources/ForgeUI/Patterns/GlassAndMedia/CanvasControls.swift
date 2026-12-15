@@ -17,15 +17,15 @@ public struct CanvasTool: Identifiable, Sendable, Hashable {
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// A floating glass palette of tools over a canvas (the plate's tools): one glass capsule, the
-/// current tool on a disc of the tint that slides between tools. With a grabber, a drag moves the
-/// palette to the canvas's other side, and an accessibility action does the same.
+/// A floating glass palette of tools over a canvas (the plate's tools): each tool is a glass
+/// circle button, the current one prominent glass in the tint, together in one glass container
+/// so they read as one palette and the prominent glass flows between them. With a grabber, a
+/// drag moves the palette to the canvas's other side, and an accessibility action does the same.
 public struct GlassToolPalette: View {
     private let tools: [CanvasTool]
     @Binding private var selection: String
     private let axis: Axis
     private let dock: Binding<HorizontalEdge>?
-    @Namespace private var marker
     @State private var drag: CGFloat = 0
     @Environment(\.forgeMotion) private var motion
 
@@ -38,32 +38,26 @@ public struct GlassToolPalette: View {
     }
 
     public var body: some View {
-        let stack = axis == .vertical ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.xxs))
-                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.xxs))
-        stack {
-            if dock != nil { grabber }
-            ForEach(tools) { tool in
-                Button { selection = tool.id } label: {
-                    Image(systemName: tool.systemImage)
-                        .symbolVariant(selection == tool.id ? .fill : .none)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(selection == tool.id ? AnyShapeStyle(Color(Tokens.Color.onAccent)) : AnyShapeStyle(.primary))
-                        .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                        .background {
-                            if selection == tool.id {
-                                Circle().fill(.tint).matchedGeometryEffect(id: "marker", in: marker)
-                            }
-                        }
-                        .contentShape(.circle)
+        let stack = axis == .vertical ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.xs))
+                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.xs))
+        GlassEffectContainer(spacing: Tokens.Spacing.l) {
+            stack {
+                if dock != nil { grabber }
+                ForEach(tools) { tool in
+                    let current = selection == tool.id
+                    Button { selection = tool.id } label: {
+                        Label { tool.title } icon: { Image(systemName: tool.systemImage) }
+                            .labelStyle(.iconOnly)
+                            .symbolVariant(current ? .fill : .none)
+                    }
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+                    .toolButtonStyle(current: current)
+                    .accessibilityAddTraits(current ? .isSelected : [])
+                    .help(tool.title)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tool.title)
-                .accessibilityAddTraits(selection == tool.id ? .isSelected : [])
-                .help(tool.title)
             }
         }
-        .padding(Tokens.Spacing.xs)
-        .glassEffect(.regular.interactive(), in: .capsule)
         .offset(x: drag)
         .paced(.forge(), value: selection)
         .sensoryFeedback(.selection, trigger: selection)
@@ -101,8 +95,17 @@ public struct GlassToolPalette: View {
     }
 }
 
-/// Related actions joined into one glass capsule (undo and redo, zoom in and out), each a 44 pt
-/// target. Pass `Button`s with labels; they show as their symbols.
+private extension View {
+    /// Prominent glass for the current tool, glass for the rest.
+    @ViewBuilder func toolButtonStyle(current: Bool) -> some View {
+        if current { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
+    }
+}
+
+/// Related actions joined into one glass capsule (undo and redo, zoom in and out): a native
+/// `ControlGroup`, so VoiceOver and the system treat them as one group, drawn by
+/// `GlassControlGroupStyle`. Pass `Button`s with labels; they show as their symbols, each a
+/// 44 pt target.
 public struct GlassButtonGroup<Content: View>: View {
     private let axis: Axis
     private let content: Content
@@ -113,24 +116,36 @@ public struct GlassButtonGroup<Content: View>: View {
     }
 
     public var body: some View {
+        ControlGroup { content }
+            .controlGroupStyle(GlassControlGroupStyle(axis: axis))
+    }
+}
+
+/// A control group as one interactive glass capsule, its buttons plain and shown as symbols at
+/// least 44 points across.
+public struct GlassControlGroupStyle: ControlGroupStyle {
+    private let axis: Axis
+
+    public init(axis: Axis = .horizontal) { self.axis = axis }
+
+    public func makeBody(configuration: Configuration) -> some View {
         let stack = axis == .vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        stack { content }
-            .labelStyle(.iconOnly)
-            .buttonStyle(GroupedGlassButtonStyle())
+        return stack { configuration.content }
+            .labelStyle(HitTargetIconLabelStyle())
+            .buttonStyle(.plain)
             .padding(Tokens.Spacing.xxs)
             .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
 
-private struct GroupedGlassButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
+/// `.iconOnly` in a 44-point square, so a plain button keeps its target and its label for VoiceOver.
+struct HitTargetIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        Label(configuration)
+            .labelStyle(.iconOnly)
             .font(.body.weight(.medium))
             .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
             .contentShape(.rect)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.5 : 1) : 0.35)
     }
 }
 

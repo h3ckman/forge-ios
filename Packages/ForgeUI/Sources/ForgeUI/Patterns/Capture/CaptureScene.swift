@@ -18,8 +18,8 @@ public extension View {
 // MARK: - Where the camera sits
 
 /// Marks where the live camera sits under a capture screen's overlays, for previews and the
-/// Gallery, which never ask for the camera. A neutral dark field with a dashed frame and a line
-/// saying what goes there, so nobody mistakes it for a picture.
+/// Gallery, which never ask for the camera. A neutral dark field with a dashed frame and the
+/// system's `ContentUnavailableView` saying what goes there, so nobody mistakes it for a picture.
 public struct CameraPlaceholder: View {
     private let title: Text?
     private let detail: Text?
@@ -46,22 +46,17 @@ public struct CameraPlaceholder: View {
             RoundedRectangle(cornerRadius: Tokens.Radius.xl)
                 .strokeBorder(.white.opacity(0.28), style: StrokeStyle(lineWidth: 1.5, dash: [Tokens.Spacing.s, Tokens.Spacing.xs]))
                 .padding(Tokens.Spacing.l)
-            VStack(spacing: Tokens.Spacing.xs) {
-                Image(systemName: "camera.viewfinder")
-                    .font(.largeTitle)
-                    .symbolRenderingMode(.hierarchical)
-                (title ?? Text("The camera sits here", bundle: .module, comment: "Camera placeholder: marks where the live camera goes"))
-                    .textRole(.header)
-                    .font(.headline)
-                (detail ?? Text("The live camera in the app; nothing is recorded here.", bundle: .module,
-                                comment: "Camera placeholder: the line under its title"))
-                    .textRole(.caption)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            ContentUnavailableView {
+                Label {
+                    title ?? Text("The camera sits here", bundle: .module, comment: "Camera placeholder: marks where the live camera goes")
+                } icon: {
+                    Image(systemName: "camera.viewfinder")
+                }
+            } description: {
+                detail ?? Text("The live camera in the app; nothing is recorded here.", bundle: .module,
+                               comment: "Camera placeholder: the line under its title")
             }
-            .multilineTextAlignment(.center)
-            .foregroundStyle(.white.opacity(0.7))
-            .padding(Tokens.Spacing.xxl)
+            .padding(Tokens.Spacing.l)
         }
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)

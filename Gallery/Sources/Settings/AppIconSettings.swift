@@ -55,33 +55,30 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     }
 }
 
-/// Settings › App Icon: a grid of the Gallery's icons, a check on the one in use.
+/// Settings › App Icon: iOS's own inline `Picker`, one row per icon with its picture, so the
+/// check, the selection and VoiceOver's "Selected" are the system's. Choosing one asks iOS to
+/// change the icon; the row shows a spinner until it has.
 struct AppIconSettings: View {
     @Binding var choice: AppIconChoice
     @State private var failure: String?
     @State private var pending: AppIconChoice?
-    @ScaledMetric(relativeTo: .body) private var cardSide = 72.0
-
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: cardSide + Tokens.Spacing.l), spacing: Tokens.Spacing.l, alignment: .top)]
-    }
+    @ScaledMetric(relativeTo: .body) private var iconSide = 60.0
 
     var body: some View {
         Form {
             Section {
-                LazyVGrid(columns: columns, spacing: Tokens.Spacing.l) {
+                Picker(selection: Binding(get: { pending ?? choice }, set: { icon in Task { await choose(icon) } })) {
                     ForEach(AppIconChoice.allCases) { icon in
-                        Button {
-                            Task { await choose(icon) }
-                        } label: {
-                            IconCard(icon: icon, side: cardSide, isCurrent: icon == choice, isPending: icon == pending)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(pending != nil)
-                        .accessibilityIdentifier("settings.appIcon.\(icon.rawValue)")
+                        IconRow(icon: icon, side: iconSide, isPending: icon == pending)
+                            .tag(icon)
+                            .accessibilityIdentifier("settings.appIcon.\(icon.rawValue)")
                     }
+                } label: {
+                    Text("App Icon")
                 }
-                .padding(.vertical, Tokens.Spacing.s)
+                .pickerStyle(.inline)
+                .labelsHidden()
+                .disabled(pending != nil)
             } footer: {
                 if let failure {
                     Text("iOS didn't change the icon: \(failure)")
@@ -134,33 +131,29 @@ struct AppIconSettings: View {
     }
 }
 
-/// One icon: its picture, its name, and a check when it's the one in use.
-private struct IconCard: View {
+/// One icon's row in the picker: its picture, its name and what it shows. The picker draws
+/// the check.
+private struct IconRow: View {
     let icon: AppIconChoice
     let side: Double
-    let isCurrent: Bool
     let isPending: Bool
 
     var body: some View {
-        VStack(spacing: Tokens.Spacing.s) {
+        Label {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(icon.name)
+                Text(icon.summary)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
             AppIconImage(image: icon.preview, side: side)
                 .overlay {
                     if isPending { ProgressView() }
                 }
-            Text(icon.name)
-                .textRole(.caption)
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-            Image(systemName: isCurrent ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
         }
-        .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget)
-        .contentShape(.rect)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(icon.name))
-        .accessibilityValue(Text(icon.summary))
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .labelStyle(.titleAndIcon)
+        .padding(.vertical, Tokens.Spacing.xxs)
     }
 }
 

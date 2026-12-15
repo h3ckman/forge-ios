@@ -97,14 +97,14 @@ private struct IconTemplate: Identifiable {
     ]
 }
 
-/// Settings › App Icon › Templates: pick one to preview it large, or take it into Make Your Own.
+/// Settings › App Icon › Templates: pick one in iOS's own inline `Picker` to preview it
+/// large, or take it into Make Your Own.
 struct IconTemplatesPage: View {
     @State private var selection = IconTemplate.all[0].id
-    @ScaledMetric(relativeTo: .body) private var cardSide = 64.0
+    @ScaledMetric(relativeTo: .body) private var cardSide = 44.0
     @ScaledMetric(relativeTo: .largeTitle) private var previewSide = 128.0
 
     private var selected: IconTemplate { IconTemplate.all.first { $0.id == selection } ?? IconTemplate.all[0] }
-    private var columns: [GridItem] { [GridItem(.adaptive(minimum: cardSide + Tokens.Spacing.l), spacing: Tokens.Spacing.m, alignment: .top)] }
 
     var body: some View {
         Form {
@@ -120,27 +120,22 @@ struct IconTemplatesPage: View {
             }
 
             Section {
-                LazyVGrid(columns: columns, spacing: Tokens.Spacing.l) {
+                Picker(selection: $selection) {
                     ForEach(IconTemplate.all) { template in
-                        Button {
-                            selection = template.id
-                        } label: {
-                            VStack(spacing: Tokens.Spacing.xs) {
-                                IconFrame(design: template.design, side: cardSide)
-                                Text(template.name).textRole(.caption).font(.caption)
-                                Image(systemName: template.id == selection ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(template.id == selection ? AnyShapeStyle(.tint) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
-                            }
-                            .frame(maxWidth: .infinity)
-                            .contentShape(.rect)
+                        Label {
+                            Text(template.name)
+                        } icon: {
+                            IconFrame(design: template.design, side: cardSide).accessibilityHidden(true)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(template.name))
-                        .accessibilityAddTraits(template.id == selection ? .isSelected : [])
+                        .labelStyle(.titleAndIcon)
+                        .tag(template.id)
                         .accessibilityIdentifier("settings.appIcon.template.\(template.id)")
                     }
+                } label: {
+                    Text("Templates")
                 }
-                .padding(.vertical, Tokens.Spacing.s)
+                .pickerStyle(.inline)
+                .labelsHidden()
             } header: {
                 Text("Templates")
             }

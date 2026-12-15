@@ -206,39 +206,20 @@ private struct Onboarding: View {
 
     /// The print step's own content: printers found on the network, as they turn up.
     private var printerSearch: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(found) { printer in
-                Button { pickedPrinter = printer.id } label: {
-                    HStack(spacing: Tokens.Spacing.m) {
-                        IconTile(systemImage: printer.systemImage, color: printer.color, size: .small)
-                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                            Text(context.text(printer.name))
-                            Text(verbatim: printer.connector).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: pickedPrinter == printer.id ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(pickedPrinter == printer.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                            .contentTransition(.symbolEffect(.replace))
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .frame(minHeight: Tokens.Size.hitTarget + Tokens.Spacing.m)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(pickedPrinter == printer.id ? [.isButton, .isSelected] : .isButton)
-                .transition(.opacity)
-                Divider().padding(.leading, Tokens.Spacing.l)
-            }
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            ChoiceList(found.map { printer in
+                ChoiceList<String>.Choice(printer.id, title: Text(context.text(printer.name)),
+                                          detail: Text(verbatim: printer.connector),
+                                          systemImage: printer.systemImage, color: printer.color)
+            }, selection: $pickedPrinter)
             HStack(spacing: Tokens.Spacing.s) {
                 if found.count < 2 { ProgressView() }
                 Text(context.text(found.count < 2 ? "Looking on this network…" : "Found \(found.count) printers"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            .padding(Tokens.Spacing.l)
+            .padding(.horizontal, Tokens.Spacing.s)
         }
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
         .paced(.forge(), value: found.count)
         .task {
             let candidates = [Samples.printers[1], Samples.printers[2]]
@@ -457,19 +438,20 @@ private struct PlateEditorGuide: View {
         .spotlightTarget("tools")
     }
 
+    /// A tool is iOS's own `Toggle` drawn as a glass button: on while it's the current tool.
     private func toolButton(_ id: String, title: String, systemImage: String) -> some View {
-        Button {
+        Toggle(isOn: Binding(get: { tool == id }, set: { on in
+            guard on else { return }
             tool = id
             if id == "move" { move.invalidate(reason: .actionPerformed) }
-        } label: {
+        })) {
             Label(context.text(title), systemImage: systemImage)
                 .labelStyle(.iconOnly)
                 .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
         }
+        .toggleStyle(.button)
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
-        .foregroundStyle(tool == id ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .accessibilityAddTraits(tool == id ? .isSelected : [])
         .accessibilityIdentifier(context.id(id))
     }
 

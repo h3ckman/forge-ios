@@ -45,13 +45,20 @@ struct ArtFoundationPage: View {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: Tokens.Spacing.m)],
                                   spacing: Tokens.Spacing.m) {
                             ForEach(category.motifs) { motif in
-                                Button { withAnimation(.smooth) { featured = motif } } label: {
-                                    tile(ArtRecipe(motif: motif, seed: seed, color: color), name: Text(motif.name),
-                                         selected: motif == featured)
+                                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                                    Button { withAnimation(.smooth) { featured = motif } } label: {
+                                        GeneratedArt(ArtRecipe(motif: motif, seed: seed, color: color))
+                                            .aspectRatio(1.6, contentMode: .fit)
+                                            .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+                                    }
+                                    .buttonStyle(.identityTile(selected: motif == featured, cornerRadius: Tokens.Radius.l))
+                                    .accessibilityLabel(Text(motif.name))
+                                    .accessibilityAddTraits(motif == featured ? .isSelected : [])
+                                    .accessibilityIdentifier("foundations.art.\(motif.rawValue)")
+                                    Text(motif.name)
+                                        .font(.subheadline.weight(motif == featured ? .semibold : .regular))
+                                        .accessibilityHidden(true)
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(motif == featured ? .isSelected : [])
-                                .accessibilityIdentifier("foundations.art.\(motif.rawValue)")
                             }
                         }
                     }
@@ -151,20 +158,6 @@ struct ArtFoundationPage: View {
             }
             content()
         }
-    }
-
-    private func tile(_ recipe: ArtRecipe, name: Text, selected: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-            GeneratedArt(recipe)
-                .aspectRatio(1.6, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Tokens.Radius.l)
-                        .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 3)
-                }
-            name.font(.subheadline.weight(selected ? .semibold : .regular))
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func strip<Item: Hashable>(_ items: [Item], recipe: @escaping (Item) -> ArtRecipe,

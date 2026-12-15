@@ -323,26 +323,19 @@ private struct SpoolPopover: View {
                                closes: "Tap outside on iPad, or Done. On iPhone it's a sheet at a medium detent: swipe it down.")
                 }
                 Section(context.text("Loaded")) {
-                    ForEach(Samples.filaments) { filament in
-                        Button { spool = filament.id } label: {
-                            HStack {
+                    Picker(context.text("Spool"), selection: $spool) {
+                        ForEach(Samples.filaments) { filament in
+                            Label {
+                                Text(context.text(filament.name))
+                                Text(verbatim: "\(filament.material) · \(Int(filament.remaining * 100))%")
+                            } icon: {
                                 Image(systemName: "circle.circle.fill").foregroundStyle(filament.color)
-                                    .accessibilityHidden(true)
-                                VStack(alignment: .leading) {
-                                    Text(context.text(filament.name))
-                                    Text(verbatim: "\(filament.material) · \(Int(filament.remaining * 100))%")
-                                        .font(.footnote).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if filament.id == spool {
-                                    Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold)
-                                }
                             }
-                            .contentShape(.rect)
+                            .tag(filament.id)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(filament.id == spool ? .isSelected : [])
                     }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
                 Section {
                     Button(context.text("Unload Spool…"), systemImage: "eject", role: .destructive) { unloads = true }

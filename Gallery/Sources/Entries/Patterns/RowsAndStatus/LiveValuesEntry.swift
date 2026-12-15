@@ -13,7 +13,7 @@ extension RowsAndStatusPatternEntries {
         states: [.full, .disabled],
         controls: [.toggle("live", "Run", true), .toggle("haptics", "Haptics", true)],
         rules: [35, 38, 39, 40, 42, 43],
-        builtFrom: [".rollingNumber(_:)", ".contentTransition(.numericText(value:))", "ProgressRing", "TemperatureSymbol",
+        builtFrom: [".rollingNumber(_:)", ".contentTransition(.numericText(value:))", "ProgressRing", ".progressViewStyle(.ring())", "TemperatureSymbol", "MetricChip",
                     ".symbolVariableValueMode(.draw)", "Gauge", "ProgressView(value:)", ".symbolEffect(.rotate)",
                     ".targetReachedFeedback(_:)", ".sensoryFeedback(.levelChange)", "MotionPolicy", ".paced(_:value:)"],
         usedIn: ["Printer tab", "Status hero", "Metric chips", "Rich rows", "The print accessory", "Live Activity"],
@@ -246,25 +246,13 @@ private struct ChipsPanel: View {
         .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
     }
 
+    /// The fan spins with its speed (the symbol language), and stops with motion reduced. The
+    /// chip's only symbol is the fan's, so the effect on the chip reaches it alone.
     private var fan: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-            HStack(spacing: Tokens.Spacing.xs) {
-                // The fan spins with its speed (the symbol language), and stops with motion reduced.
-                Image(systemName: "fan.fill")
-                    .foregroundStyle(Color(Tokens.Color.Data.all[1]))
-                    .symbolEffect(.rotate.byLayer, options: .repeat(.continuous).speed(max(print.fan, 0.1) * 2),
-                                  isActive: !motion.reduced && motion.speed > 0 && print.fan > 0.05)
-                    .accessibilityHidden(true)
-                Text(context.text("Fan")).textRole(.caption).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            }
-            Text(RowsAndStatusFormat.percent(print.fan, context)).textRole(.number).font(.title3.weight(.semibold))
-                .rollingNumber(print.fan)
-        }
-        .padding(.horizontal, Tokens.Spacing.m)
-        .padding(.vertical, Tokens.Spacing.s)
-        .frame(minHeight: Tokens.Size.hitTarget, alignment: .leading)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.l))
-        .accessibilityElement(children: .combine)
+        MetricChip(Text(context.text("Fan")), value: Text(RowsAndStatusFormat.percent(print.fan, context)),
+                   systemImage: "fan.fill", tint: Color(Tokens.Color.Data.all[1]), rolling: print.fan)
+            .symbolEffect(.rotate.byLayer, options: .repeat(.continuous).speed(max(print.fan, 0.1) * 2),
+                          isActive: !motion.reduced && motion.speed > 0 && print.fan > 0.05)
     }
 
     private func temperature(_ label: String, _ celsius: Double, target: Double, systemImage: String) -> some View {

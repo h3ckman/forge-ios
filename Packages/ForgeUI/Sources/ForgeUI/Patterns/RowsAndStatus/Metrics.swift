@@ -56,7 +56,8 @@ public struct MetricGauge {
     }
 }
 
-/// A small rounded tile: a symbol and label, a value with its unit, then a trend or a gauge.
+/// A small rounded tile: a symbol and label, a value with its unit, then a trend or a gauge. It's
+/// iOS's `LabeledContent` drawn by `MetricChipStyle`, with the system's accessory `Gauge` styles.
 /// The value rolls in place when `rolling` changes. VoiceOver reads it as one element: the
 /// label, then the value and unit, then the trend.
 public struct MetricChip: View {
@@ -87,28 +88,9 @@ public struct MetricChip: View {
     }
 
     public var body: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                HStack(spacing: Tokens.Spacing.xs) {
-                    if let systemImage {
-                        Image(systemName: systemImage).foregroundStyle(tint ?? .secondary).accessibilityHidden(true)
-                    }
-                    label.textRole(.caption).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                }
-                .lineLimit(1)
-                if gauge?.style != .circular { reading }
-                if let gauge, gauge.style == .linear {
-                    Gauge(value: gauge.value, in: gauge.range) { label }
-                        .gaugeStyle(.accessoryLinearCapacity)
-                        .tint(gauge.gradient.map { AnyShapeStyle(LinearGradient(gradient: $0, startPoint: .leading, endPoint: .trailing)) }
-                              ?? AnyShapeStyle(tint ?? .accentColor))
-                        .labelsHidden()
-                        .accessibilityHidden(true)
-                } else if let trend {
-                    TrendLabel(trend: trend)
-                }
-            }
-            if let gauge, gauge.style == .circular {
+        let circular = gauge?.style == .circular
+        LabeledContent {
+            if let gauge, circular {
                 Gauge(value: gauge.value, in: gauge.range) { label } currentValueLabel: {
                     value.textRole(.number).font(.caption.weight(.semibold)).rollingNumber(rolling ?? gauge.value)
                 }
@@ -117,12 +99,36 @@ public struct MetricChip: View {
                                                                          endAngle: .degrees(270))) }
                       ?? AnyShapeStyle(tint ?? .accentColor))
                 .accessibilityHidden(true)
+            } else {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    reading
+                    if let gauge {
+                        Gauge(value: gauge.value, in: gauge.range) { label }
+                            .gaugeStyle(.accessoryLinearCapacity)
+                            .tint(gauge.gradient.map { AnyShapeStyle(LinearGradient(gradient: $0, startPoint: .leading, endPoint: .trailing)) }
+                                  ?? AnyShapeStyle(tint ?? .accentColor))
+                            .labelsHidden()
+                            .accessibilityHidden(true)
+                    } else if let trend {
+                        TrendLabel(trend: trend)
+                    }
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Label {
+                    label.textRole(.caption).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                } icon: {
+                    if let systemImage {
+                        Image(systemName: systemImage).foregroundStyle(tint ?? .secondary).accessibilityHidden(true)
+                    }
+                }
+                .labelStyle(CompactLabelStyle())
+                .font(.caption)
+                if circular, let trend { TrendLabel(trend: trend) }
             }
         }
-        .padding(.horizontal, Tokens.Spacing.m)
-        .padding(.vertical, Tokens.Spacing.s)
-        .frame(minHeight: Tokens.Size.hitTarget, alignment: .leading)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.l))
+        .labeledContentStyle(MetricChipStyle(side: circular))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue)
@@ -144,23 +150,62 @@ public struct MetricChip: View {
     }
 }
 
-/// A trend's arrow and words.
+/// iOS's `LabeledContent`, drawn as a metric chip: a small rounded tile on the tertiary fill,
+/// its label over its content, or beside it (`side`) when the content is a dial.
+struct MetricChipStyle: LabeledContentStyle {
+    var side = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Group {
+            if side {
+                HStack(spacing: Tokens.Spacing.s) {
+                    configuration.label
+                    configuration.content
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    configuration.label
+                    configuration.content
+                }
+            }
+        }
+        .padding(.horizontal, Tokens.Spacing.m)
+        .padding(.vertical, Tokens.Spacing.s)
+        .frame(minHeight: Tokens.Size.hitTarget, alignment: .leading)
+        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.l))
+    }
+}
+
+/// A `Label` with its icon tight against its title, on one line: chips, trends, small metadata.
+struct CompactLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Tokens.Spacing.xxs) {
+            configuration.icon
+            configuration.title
+        }
+        .lineLimit(1)
+    }
+}
+
+/// A trend's arrow and words, as a `Label`.
 struct TrendLabel: View {
     let trend: MetricTrend
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.xxs) {
-            Image(systemName: trend.direction.systemImage).fontWeight(.semibold).accessibilityHidden(true)
+        Label {
             trend.label?.textRole(.caption)
+        } icon: {
+            Image(systemName: trend.direction.systemImage).fontWeight(.semibold).accessibilityHidden(true)
         }
+        .labelStyle(CompactLabelStyle())
         .font(.caption)
         .foregroundStyle(trend.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
-        .lineLimit(1)
     }
 }
 
 /// A solid tile for a grid on a page: a symbol and label in the tile's color, a big value with
 /// its unit, a trend and a sparkline of its recent values, and a caption ("Updated 2 min ago").
+/// It's iOS's `GroupBox`, its label the tile's title, drawn by `TileGroupBoxStyle`.
 public struct StatTile: View {
     private let label: Text
     private let value: Text
@@ -190,28 +235,29 @@ public struct StatTile: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+        GroupBox {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.xxs) {
+                    value.textRole(.number).font(.title.weight(.semibold)).rollingNumber(rolling ?? 0)
+                    if let unit { unit.textRole(.caption).font(.subheadline.weight(.medium)).foregroundStyle(.secondary) }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                if let trend { TrendLabel(trend: trend) }
+                if history.count > 1 {
+                    Sparkline(history, tint: tint).frame(height: sparklineHeight)
+                }
+                if let caption {
+                    caption.textRole(.caption).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } label: {
             Label { label.textRole(.header) } icon: { Image(systemName: systemImage) }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
                 .lineLimit(1)
-            HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.xxs) {
-                value.textRole(.number).font(.title.weight(.semibold)).rollingNumber(rolling ?? 0)
-                if let unit { unit.textRole(.caption).font(.subheadline.weight(.medium)).foregroundStyle(.secondary) }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            if let trend { TrendLabel(trend: trend) }
-            if history.count > 1 {
-                Sparkline(history, tint: tint).frame(height: sparklineHeight)
-            }
-            if let caption {
-                caption.textRole(.caption).font(.caption).foregroundStyle(.secondary)
-            }
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .groupBoxStyle(TileGroupBoxStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue)
@@ -223,6 +269,21 @@ public struct StatTile: View {
         if let label = trend?.label { spoken = Text("\(spoken), \(label)") }
         if let caption { spoken = Text("\(spoken). \(caption)") }
         return spoken
+    }
+}
+
+/// iOS's `GroupBox` as a solid card on the grouped background: its label over its content,
+/// padded, with the card radius. The system style's fill is for a plain background; this one
+/// sits on grouped pages like the sections around it.
+struct TileGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            configuration.label
+            configuration.content
+        }
+        .padding(Tokens.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
     }
 }
 

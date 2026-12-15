@@ -258,10 +258,10 @@ private struct PrintedRevealStage: View {
                               systemImage: clock.isPlaying ? "pause.fill" : progress >= 1 ? "arrow.counterclockwise" : "play.fill")
                             .labelStyle(.iconOnly)
                             .contentTransition(.symbolEffect(.replace))
-                            .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
+                    .controlSize(.large)
                     .disabled(motion.reduced)
                     .accessibilityIdentifier(context.id("play"))
 

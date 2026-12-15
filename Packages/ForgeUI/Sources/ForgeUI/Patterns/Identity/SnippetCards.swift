@@ -24,6 +24,38 @@ public struct SnippetCard<Content: View>: View {
     }
 }
 
+/// A snippet's lead: `Label`'s icon beside its title, top-aligned, with room for a title and
+/// a line under it. A `LabelStyle`, so the icon and words stay one label to VoiceOver.
+struct SnippetLabelStyle: LabelStyle {
+    var alignment: VerticalAlignment = .top
+    var spacing: Double = Tokens.Spacing.m
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: alignment, spacing: spacing) {
+            configuration.icon
+            configuration.title
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// A big number with its label over it, for the few figures a snippet leads with. A
+/// `LabeledContentStyle`, so each figure is a `LabeledContent` that VoiceOver reads as one.
+struct SnippetMetricStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+            configuration.label
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            configuration.content
+                .textRole(.number)
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// The header of a snippet: the thing's badge in its own color, its name, a line under it, and
 /// an accessory such as a state badge. The badge is decoration; the name says which printer.
 public struct SnippetHeader<Accessory: View>: View {
@@ -48,19 +80,22 @@ public struct SnippetHeader<Accessory: View>: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Spacing.s))
         layout {
-            HStack(spacing: Tokens.Spacing.s) {
-                if let color {
-                    IdentityBadge(color: color, symbol: symbol, size: .small)
-                } else {
-                    Image(systemName: symbol).foregroundStyle(.secondary).imageScale(.large)
-                }
+            Label {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     title.textRole(.header).font(.headline)
                     if let subtitle {
                         subtitle.textRole(.caption).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
+            } icon: {
+                if let color {
+                    IdentityBadge(color: color, symbol: symbol, size: .small)
+                } else {
+                    Image(systemName: symbol).foregroundStyle(.secondary).imageScale(.large)
+                }
             }
+            .labelStyle(SnippetLabelStyle(alignment: .center, spacing: Tokens.Spacing.s))
+            .fixedSize(horizontal: false, vertical: true)
             if !typeSize.isAccessibilitySize { Spacer(minLength: Tokens.Spacing.s) }
             accessory
         }
@@ -257,17 +292,18 @@ public struct ConfirmationSnippet: View {
 
     public var body: some View {
         SnippetCard {
-            HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-                Image(systemName: systemImage)
-                    .font(.title)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isDestructive ? AnyShapeStyle(Color.red) : AnyShapeStyle(.tint))
-                    .accessibilityHidden(true)
+            Label {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     title.textRole(.title).font(.title3.weight(.semibold))
                     message.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
                 }
+            } icon: {
+                Image(systemName: systemImage)
+                    .font(.title)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(isDestructive ? AnyShapeStyle(Color.red) : AnyShapeStyle(.tint))
             }
+            .labelStyle(SnippetLabelStyle())
             HStack(spacing: Tokens.Spacing.xs) {
                 if let color { IdentityDot(color) }
                 printer.font(.subheadline.weight(.medium))
@@ -282,16 +318,16 @@ public struct ConfirmationSnippet: View {
                 }
             }
             if needsAuthentication {
-                Label {
-                    Text("You're away from home, so this asks for Face ID.", bundle: .module)
-                } icon: {
-                    Image(systemName: "faceid")
+                GroupBox {
+                    Label {
+                        Text("You're away from home, so this asks for Face ID.", bundle: .module)
+                    } icon: {
+                        Image(systemName: "faceid")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(Tokens.Spacing.s)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.fill.quaternary, in: .rect(cornerRadius: Tokens.Radius.m))
             }
         }
         .accessibilityElement(children: .combine)
@@ -341,8 +377,7 @@ public struct SearchResultsSnippet: View {
             SnippetCard {
                 ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
                     if index > 0 { Divider() }
-                    HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-                        IconTile(systemImage: result.systemImage, color: result.color, size: results.count == 1 ? .large : .regular)
+                    Label {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                             result.name.textRole(.header).font(.headline)
                             result.source.font(.subheadline).foregroundStyle(.secondary)
@@ -362,7 +397,10 @@ public struct SearchResultsSnippet: View {
                             .font(.caption)
                             .padding(.top, Tokens.Spacing.xxs)
                         }
+                    } icon: {
+                        IconTile(systemImage: result.systemImage, color: result.color, size: results.count == 1 ? .large : .regular)
                     }
+                    .labelStyle(SnippetLabelStyle())
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -394,10 +432,11 @@ public struct MakePartSnippet<Preview: View>: View {
 
     public var body: some View {
         SnippetCard {
-            preview
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: Tokens.Size.thumbnail * 3)
-                .background(.fill.quaternary, in: .rect(cornerRadius: Tokens.Radius.l))
+            GroupBox {
+                preview
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: Tokens.Size.thumbnail * 3)
+            }
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 name.textRole(.title).font(.title3.weight(.semibold))
                 Label { size.monospacedDigit() } icon: { Image(systemName: "ruler") }
@@ -493,13 +532,12 @@ public struct SliceResultSnippet: View {
     }
 
     private func metric(_ value: Text, label: Text, systemImage: String) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+        LabeledContent {
+            value
+        } label: {
             Label { label } icon: { Image(systemName: systemImage) }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            value.textRole(.number).font(.title2.weight(.semibold)).monospacedDigit()
         }
-        .accessibilityElement(children: .combine)
+        .labeledContentStyle(SnippetMetricStyle())
     }
 }
 
@@ -603,13 +641,14 @@ public struct CameraSnippet<Still: View>: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
-                ContentUnavailableView {
-                    Label { Text("No Still from This Camera", bundle: .module) } icon: { Image(systemName: "video.slash") }
-                } description: {
-                    Text("Home cameras only stream live. Open Thingforge for the live view.", bundle: .module)
+                GroupBox {
+                    ContentUnavailableView {
+                        Label { Text("No Still from This Camera", bundle: .module) } icon: { Image(systemName: "video.slash") }
+                    } description: {
+                        Text("Home cameras only stream live. Open Thingforge for the live view.", bundle: .module)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
-                .background(.fill.quaternary, in: .rect(cornerRadius: Tokens.Radius.l))
             }
         }
     }
@@ -649,12 +688,15 @@ public struct FailureSnippet<Evidence: View>: View {
             HStack(alignment: .top, spacing: Tokens.Spacing.s) {
                 evidence
                 if let logLine {
-                    Text(verbatim: logLine)
-                        .font(.caption.monospaced())
-                        .padding(Tokens.Spacing.s)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.m))
-                        .accessibilityLabel(Text("Log: \(logLine)", bundle: .module))
+                    GroupBox {
+                        Text(verbatim: logLine)
+                            .font(.caption.monospaced())
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    } label: {
+                        Label { Text("Log", bundle: .module) } icon: { Image(systemName: "text.alignleft") }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -690,17 +732,18 @@ public struct SnippetMessage: View {
 
     public var body: some View {
         SnippetCard {
-            HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-                Image(systemName: systemImage)
-                    .font(.title)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+            Label {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     title.textRole(.title).font(.headline)
                     message.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
                 }
+            } icon: {
+                Image(systemName: systemImage)
+                    .font(.title)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
             }
+            .labelStyle(SnippetLabelStyle())
             if let action, let perform {
                 Button(action: perform) { action }
                     .actionButton(.secondary, fillsWidth: true)

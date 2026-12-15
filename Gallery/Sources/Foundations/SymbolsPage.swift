@@ -122,9 +122,7 @@ extension FoundationsView {
                         heroDetail(meaning, printer: printer)
                     }
                 }
-                .padding(Tokens.Spacing.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
             }
         }
 
@@ -141,23 +139,11 @@ extension FoundationsView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                 Text(printer.name).textRole(.title).font(.title3.weight(.semibold))
                 PrinterStateBadge(state)
-                Grid(alignment: .leading, horizontalSpacing: Tokens.Spacing.m, verticalSpacing: Tokens.Spacing.xxs) {
-                    GridRow {
-                        Text("Symbol").foregroundStyle(.secondary)
-                        Text(verbatim: meaning.glyph.name).monospaced()
-                    }
-                    GridRow {
-                        Text("Moves").foregroundStyle(.secondary)
-                        Text(meaning.behavior.motionDescription)
-                    }
-                    GridRow {
-                        Text("Reduce Motion").foregroundStyle(.secondary)
-                        Text(meaning.behavior.reducedDescription)
-                    }
-                    GridRow {
-                        Text("Haptic").foregroundStyle(.secondary)
-                        Text(Self.hapticName(state))
-                    }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    LabeledContent { Text(verbatim: meaning.glyph.name).monospaced() } label: { Text("Symbol") }
+                    LabeledContent("Moves", value: meaning.behavior.motionDescription)
+                    LabeledContent("Reduce Motion", value: meaning.behavior.reducedDescription)
+                    LabeledContent { Text(Self.hapticName(state)) } label: { Text("Haptic") }
                 }
                 .font(.footnote)
                 Picker("State", selection: Binding(get: { state }, set: { touring = false; state = $0 })) {
@@ -246,7 +232,7 @@ extension FoundationsView {
                     .padding(.horizontal, Tokens.Spacing.l)
                 VStack(spacing: 0) { rows() }
                     .padding(.horizontal, Tokens.Spacing.l)
-                    .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                    .inSurface(padding: 0)
             }
         }
 
@@ -319,7 +305,7 @@ extension FoundationsView {
                     .padding(Tokens.Spacing.l)
                 }
                 .scrollIndicators(.hidden)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface(padding: 0)
             }
         }
 
@@ -354,8 +340,7 @@ extension FoundationsView {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                .padding(Tokens.Spacing.l)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
             }
         }
 
@@ -417,9 +402,7 @@ extension FoundationsView {
                             .buttonStyle(.borderedProminent)
                     }
                 }
-                .padding(Tokens.Spacing.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
             }
         }
 
@@ -465,22 +448,19 @@ extension FoundationsView {
                     identityRow(IconTile(systemImage: "safari.fill", color: .teal), Text("Discover"), detail: Text("4 sources"))
                 }
                 .padding(.horizontal, Tokens.Spacing.l)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface(padding: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
 
         private func identityRow(_ tile: IconTile, _ title: Text, detail: Text) -> some View {
-            HStack(spacing: Tokens.Spacing.m) {
-                tile
-                title
-                Spacer(minLength: Tokens.Spacing.s)
-                detail.foregroundStyle(.secondary)
-                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            LabeledContent {
+                detail
+            } label: {
+                Label { title } icon: { tile }
             }
             .frame(minHeight: Tokens.Size.hitTarget)
             .padding(.vertical, Tokens.Spacing.xs)
-            .accessibilityElement(children: .combine)
         }
 
         private var actions: some View {
@@ -509,9 +489,7 @@ extension FoundationsView {
                     .opacity(0.6)
                     .accessibilityHidden(true)
                 }
-                .padding(Tokens.Spacing.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -559,9 +537,7 @@ extension FoundationsView {
                     }
                     SymbolLoadCheck()
                 }
-                .padding(Tokens.Spacing.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
             }
         }
 
@@ -617,7 +593,7 @@ private struct VariantsBlock: View {
                 .padding(Tokens.Spacing.l)
             }
             .scrollIndicators(.hidden)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+            .inSurface(padding: 0)
         }
     }
 }
@@ -728,20 +704,20 @@ private struct EffectCard: View {
             }
             Text(effect.use).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
         .accessibilityIdentifier("foundations.symbols.effect.\(effect.id)")
     }
 
     private func column(_ title: Text, @ViewBuilder _ symbol: () -> some View) -> some View {
-        VStack(spacing: Tokens.Spacing.xs) {
+        Label {
+            title.foregroundStyle(.secondary)
+        } icon: {
             symbol()
-                .font(.largeTitle)
                 .foregroundStyle(.tint)
                 .frame(minWidth: Tokens.Size.hitTarget * 1.5, minHeight: Tokens.Size.hitTarget * 1.2)
-            title.font(.caption).foregroundStyle(.secondary)
         }
+        .font(.largeTitle)
+        .labelStyle(.symbolCaption)
         .frame(maxWidth: .infinity)
     }
 

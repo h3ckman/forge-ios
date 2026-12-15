@@ -3,8 +3,9 @@ import PhotosUI
 import SwiftUI
 
 /// The curated colors as a grid of swatches, the selected one ringed, as Reminders picks a
-/// list's color. Each swatch is a button with the color's name, and selection is spoken as well
-/// as shown (rules 42 and 43).
+/// list's color. Each swatch is a `Button` in `IdentitySwatchStyle`, named and marked selected
+/// for VoiceOver (rules 42 and 43). iOS has no grid picker; for one compact row use
+/// `IdentityColorPalette`, which is iOS's own palette picker.
 public struct IdentityColorPicker: View {
     @Binding private var selection: IdentityColor
     @ScaledMetric(relativeTo: .body) private var side = Tokens.Size.hitTarget
@@ -15,23 +16,10 @@ public struct IdentityColorPicker: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: side + Tokens.Spacing.s), spacing: Tokens.Spacing.s)],
                   spacing: Tokens.Spacing.s) {
             ForEach(IdentityColor.allCases) { color in
-                Button {
-                    selection = color
-                } label: {
-                    Circle()
-                        .fill(color.color.gradient)
-                        .padding(Tokens.Spacing.xs)
-                        .overlay {
-                            if selection == color {
-                                Circle().strokeBorder(.secondary, lineWidth: 3)
-                            }
-                        }
-                        .frame(width: side, height: side)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(color.name))
-                .accessibilityAddTraits(selection == color ? .isSelected : [])
+                Button { selection = color } label: { Text(color.name) }
+                    .buttonStyle(IdentitySwatchStyle(color: color, isSelected: selection == color, side: side))
+                    .accessibilityLabel(Text(color.name))
+                    .accessibilityAddTraits(selection == color ? .isSelected : [])
             }
         }
         .sensoryFeedback(.selection, trigger: selection)
@@ -39,7 +27,8 @@ public struct IdentityColorPicker: View {
 }
 
 /// The symbol grid: gray circles with the symbol, and the chosen one filled with the thing's
-/// color, as Reminders picks a list's glyph.
+/// color, as Reminders picks a list's glyph. Each is a `Button` with a `Label` in
+/// `IdentityGlyphStyle`, so VoiceOver and Large Content Viewer get the symbol's name.
 public struct IdentitySymbolPicker: View {
     @Binding private var selection: String
     private let color: IdentityColor
@@ -60,20 +49,11 @@ public struct IdentitySymbolPicker: View {
                 Button {
                     selection = symbol
                 } label: {
-                    Image(systemName: symbol)
-                        .font(.system(size: side * 0.42, weight: .medium))
-                        .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                        .frame(width: side, height: side)
-                        .background(selected ? AnyShapeStyle(color.symbolFill.gradient) : AnyShapeStyle(.fill.tertiary),
-                                    in: .circle)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(PersonalTouch.symbolName(symbol)))
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityShowsLargeContentViewer {
                     Label { Text(PersonalTouch.symbolName(symbol)) } icon: { Image(systemName: symbol) }
                 }
+                .buttonStyle(IdentityGlyphStyle(fill: color.symbolFill, isSelected: selected, side: side))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityShowsLargeContentViewer()
             }
         }
         .sensoryFeedback(.selection, trigger: selection)
@@ -96,27 +76,25 @@ public struct IdentityPresetStrip: View {
             HStack(spacing: Tokens.Spacing.m) {
                 ForEach(presets) { preset in
                     let chosen = preset.touch == selection
-                    Button {
-                        selection = preset.touch
-                    } label: {
-                        VStack(spacing: Tokens.Spacing.xs) {
+                    VStack(spacing: Tokens.Spacing.xs) {
+                        Button {
+                            selection = preset.touch
+                        } label: {
                             IdentityHero(preset.touch)
                                 .frame(width: width, height: width * 0.66)
                                 .clipShape(.rect(cornerRadius: Tokens.Radius.m))
                                 .overlay(alignment: .bottomLeading) {
                                     IdentityBadge(preset.touch, size: .small).padding(Tokens.Spacing.xs)
                                 }
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: Tokens.Radius.m)
-                                        .strokeBorder(chosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 3)
-                                }
-                            Text(preset.name)
-                                .font(.caption)
-                                .foregroundStyle(chosen ? .primary : .secondary)
                         }
+                        .buttonStyle(.identityTile(selected: chosen))
+                        .accessibilityLabel(Text(preset.name))
+                        .accessibilityAddTraits(chosen ? .isSelected : [])
+                        Text(preset.name)
+                            .font(.caption)
+                            .foregroundStyle(chosen ? .primary : .secondary)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
                 }
             }
             .scrollTargetLayout()
@@ -205,20 +183,8 @@ public struct IdentityHeroPicker: View {
                     GeneratedArt(ArtRecipe(motif: motif, seed: recipe.seed, color: touch.color))
                         .frame(height: tileHeight)
                         .clipShape(.rect(cornerRadius: Tokens.Radius.m))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Tokens.Radius.m)
-                                .strokeBorder(chosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 3)
-                        }
-                        .overlay(alignment: .topTrailing) {
-                            if chosen {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .symbolRenderingMode(.palette)
-                                    .foregroundStyle(.white, .tint)
-                                    .padding(Tokens.Spacing.xs)
-                            }
-                        }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.identityTile(selected: chosen))
                 .accessibilityLabel(Text(motif.name))
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }

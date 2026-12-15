@@ -171,14 +171,14 @@ private struct ThingforgeGlyphStage: View {
     }
 
     private func feature(_ symbol: ForgeSymbol, _ color: Color, title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-            IconTile(image: Image(symbol), color: color)
+        Label {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(context.text(title)).font(.headline)
                 Text(context.text(detail)).foregroundStyle(.secondary)
             }
+        } icon: {
+            IconTile(image: Image(symbol), color: color)
         }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Empty state: the app's first word

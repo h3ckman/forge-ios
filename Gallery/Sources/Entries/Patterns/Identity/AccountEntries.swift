@@ -163,9 +163,7 @@ private struct AccountSummary: View {
     let photo: Image?
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.m) {
-            ProfileAvatar(initials: status == .signedOut ? nil : Samples.Account.initials, photo: status == .signedOut ? nil : photo,
-                          color: Samples.Account.color.color, status: status)
+        Label {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(status == .signedOut ? context.text("Not Signed In") : context.text(Samples.Account.name, long: "\(Samples.Account.name), Workshop"))
                     .font(.title3.weight(.semibold))
@@ -174,7 +172,11 @@ private struct AccountSummary: View {
                     .foregroundStyle(status == .error ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
                     .contentTransition(.opacity)
             }
+        } icon: {
+            ProfileAvatar(initials: status == .signedOut ? nil : Samples.Account.initials, photo: status == .signedOut ? nil : photo,
+                          color: Samples.Account.color.color, status: status)
         }
+        .labelStyle(.titleAndIcon)
         .padding(.vertical, Tokens.Spacing.xs)
         .animation(.smooth, value: status)
         .accessibilityElement(children: .combine)

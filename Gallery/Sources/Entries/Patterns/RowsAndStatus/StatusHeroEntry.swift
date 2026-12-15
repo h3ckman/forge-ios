@@ -16,7 +16,7 @@ extension RowsAndStatusPatternEntries {
                    .toggle("live", "Live values", true), .toggle("metrics", "Metric chips", true),
                    .toggle("actions", "Actions", true)],
         rules: [9, 21, 23, 24, 32, 33, 35, 38, 39, 42, 44],
-        builtFrom: ["StatusHero", "ProgressRing", "PrinterStateBadge", "PrinterStateSymbol", "MetricChip", "MetricStrip",
+        builtFrom: ["StatusHero", "ProgressRing", "ProgressView(value:)", ".progressViewStyle(.ring())", "PrinterStateBadge", "PrinterStateSymbol", "MetricChip", "MetricStrip",
                     ".contentTransition(.numericText(value:))", ".sensoryFeedback(trigger:)", "ProgressView(value:)",
                     "Gauge", ".actionButton(_:)", "ViewThatFits", ".confirmationDialog"],
         usedIn: ["Printer tab (the pilot in Phase 1)", "A print's page", "Printers list (Compact)"],

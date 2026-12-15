@@ -108,13 +108,13 @@ public enum CameraState: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// The message over a camera that has no picture to show: its state's symbol, title and line,
-/// and the one action that helps. Compact for tiles, full for the live view.
+/// The message over a camera that has no picture to show: iOS's `ContentUnavailableView` with its
+/// state's symbol, title and line, and the one action that helps. Compact, for tiles, it's the
+/// state's label alone. Always dark, as camera surfaces are.
 public struct CameraStateMessage: View {
     private let state: CameraState
     private let compact: Bool
     private let action: (() -> Void)?
-    @Environment(\.forgeMotion) private var motion
 
     public init(_ state: CameraState, compact: Bool = false, action: (() -> Void)? = nil) {
         self.state = state
@@ -123,34 +123,35 @@ public struct CameraStateMessage: View {
     }
 
     public var body: some View {
-        VStack(spacing: compact ? Tokens.Spacing.xs : Tokens.Spacing.m) {
-            Group {
-                if state == .connecting {
-                    ProgressView().controlSize(compact ? .regular : .large)
-                } else {
-                    Image(systemName: state.systemImage)
-                        .font(compact ? .title3 : .largeTitle)
-                        .symbolRenderingMode(.hierarchical)
-                        .symbolEffect(.bounce, options: .nonRepeating, value: motion.reduced ? nil : state)
-                }
-            }
-            .accessibilityHidden(true)
-            Text(state.title).textRole(.header).font(compact ? .subheadline.weight(.semibold) : .title3.weight(.semibold))
-            if !compact {
-                Text(state.message).textRole(.body).font(.subheadline).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: Tokens.Size.inspectorWidth)
-                if let action, let title = state.actionTitle {
-                    Button(action: action) { Text(title) }
-                        .buttonStyle(.glass)
-                        .controlSize(.large)
+        Group {
+            if compact {
+                Label { Text(state.title).textRole(.header) } icon: { icon }
+                    .font(.subheadline.weight(.semibold))
+                    .padding(Tokens.Spacing.s)
+            } else {
+                ContentUnavailableView {
+                    Label { Text(state.title) } icon: { icon }
+                } description: {
+                    Text(state.message)
+                } actions: {
+                    if let action, let title = state.actionTitle {
+                        Button(action: action) { Text(title) }
+                            .buttonStyle(.glass)
+                            .controlSize(.large)
+                    }
                 }
             }
         }
         .foregroundStyle(.white)
-        .padding(compact ? Tokens.Spacing.s : Tokens.Spacing.xl)
         .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var icon: some View {
+        if state == .connecting {
+            ProgressView()
+        } else {
+            Image(systemName: state.systemImage).symbolRenderingMode(.hierarchical)
+        }
     }
 }
 
