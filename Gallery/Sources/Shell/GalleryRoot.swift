@@ -74,7 +74,10 @@ struct GalleryRoot: View {
                 environmentTip.invalidate(reason: .actionPerformed)
                 showsEnvironment = true
             } label: {
-                AccessoryStatus(systemImage: EnvironmentSheet.systemImage, title: Text(EnvironmentSheet.title),
+                // The outline while every switch matches the device, the fill while one differs, so the
+                // symbol itself says so when Reduce Motion stops its breathing.
+                AccessoryStatus(systemImage: settings.isDevice ? "wrench.adjustable" : EnvironmentSheet.systemImage,
+                                title: Text(EnvironmentSheet.title),
                                 detail: Text(verbatim: settings.summary),
                                 inlineDetail: Text(verbatim: settings.textSize?.shortName ?? String(localized: settings.appearance.name)),
                                 attention: AccessoryStatus.Attention(change: settings.summary.hashValue, ongoing: !settings.isDevice,
