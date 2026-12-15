@@ -9,6 +9,7 @@ enum Registry {
         + ListsAndRowsEntries.all
         + CollectionsAndCardsEntries.all
         + StatusAndDataEntries.all
+        + ChartCompositeEntries.all
         + FormsAndInputEntries.all
         + MenusAndPickersEntries.all
         + PresentationsEntries.all
