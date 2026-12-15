@@ -5,8 +5,10 @@ import TipKit
 /// Forge's tips: the symbol, a short title and message, and a close button, in a few lines,
 /// with an action as one link row under a divider (`docs/ui-rules.md` rule 27). A tip sits
 /// beside or over the thing it explains, so it stays small enough to leave that thing in view.
-struct CompactTipViewStyle: TipViewStyle {
-    func makeBody(configuration: Configuration) -> some View {
+public struct CompactTipViewStyle: TipViewStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             content(configuration)
             if !configuration.actions.isEmpty {
@@ -73,9 +75,15 @@ public extension View {
     /// and symbols and buttons in the app's accent. Apply once at the root. TipKit's own look is
     /// the native default; this one keeps a tip small enough to leave its control in view.
     func forgeTipStyle() -> some View {
-        tipViewStyle(CompactTipViewStyle())
+        tipViewStyle(.compact)
             .tipBackground(Backdrop.groupedSurface)
             .tipCornerRadius(Tokens.Radius.l)
             .tipImageStyle(.tint)
     }
+}
+
+public extension TipViewStyle where Self == CompactTipViewStyle {
+    /// Forge's compact tip: `.tipViewStyle(.compact)`. `forgeTipStyle()` sets it with its background,
+    /// radius and image style.
+    static var compact: CompactTipViewStyle { CompactTipViewStyle() }
 }

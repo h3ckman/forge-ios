@@ -190,34 +190,11 @@ struct StepProgress: View {
         } currentValueLabel: {
             Text("\(index + 1) of \(count)", bundle: .module, comment: "Welcome pager: which step this is, beside the progress row")
         }
-        .progressViewStyle(StepsProgressViewStyle(count: count))
+        .progressViewStyle(.steps(count))
         .paced(.forge(), value: index)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Step \(index + 1) of \(count)", bundle: .module,
                                  comment: "Welcome pager: the progress row, for VoiceOver"))
-    }
-}
-
-/// A progress view as steps: one capsule per step, the done ones in the tint, and the current
-/// value label beside them. The label isn't drawn; it's there for VoiceOver.
-private struct StepsProgressViewStyle: ProgressViewStyle {
-    let count: Int
-
-    func makeBody(configuration: Configuration) -> some View {
-        let filled = Int(((configuration.fractionCompleted ?? 0) * Double(count)).rounded())
-        HStack(spacing: Tokens.Spacing.s) {
-            HStack(spacing: Tokens.Spacing.xs) {
-                ForEach(0..<count, id: \.self) { step in
-                    Capsule()
-                        .fill(step < filled ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
-                        .frame(height: Tokens.Spacing.xs)
-                }
-            }
-            configuration.currentValueLabel
-                .textRole(.number)
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-        }
     }
 }
 

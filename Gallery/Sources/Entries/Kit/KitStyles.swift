@@ -103,16 +103,19 @@ extension KitEntries {
 
     static let buttonStyles = GalleryEntry(
         id: "kit.button-styles", name: "Button Styles",
-        summary: "Tiles you see, rows that behave like a list's, and the shutter.",
+        summary: "Tiles you see, swatches and symbols to pick, rows that behave like a list's, and the shutter.",
         group: .formsAndInput, layer: .component, status: .needsReview,
-        variants: [Variant("tile", "Tile"), Variant("link-row", "Link Row"), Variant("shutter", "Shutter")],
+        variants: [Variant("tile", "Tile"), Variant("swatch", "Swatch"), Variant("glyph", "Glyph"),
+                   Variant("link-row", "Link Row"), Variant("shutter", "Shutter")],
         states: [.full, .disabled],
         controls: [],
         rules: [49, 20, 43],
-        builtFrom: ["Button", "ButtonStyle", "TileButtonStyle", ".buttonStyle(.tile(selected:))", "LinkRowButtonStyle",
-                    ".buttonStyle(.linkRow)", "ShutterButtonStyle", ".buttonStyle(.shutter)"],
-        usedIn: ["Tune's complexions", "Personal touches' presets and art", "What's New's links", "Capture"],
-        whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Link row: a row in a card that opens something. Shutter: the capture action.",
+        builtFrom: ["Button", "ButtonStyle", "TileButtonStyle", ".buttonStyle(.tile(selected:))", "SwatchButtonStyle",
+                    ".buttonStyle(.swatch(_:selected:))", "GlyphButtonStyle", ".buttonStyle(.glyph(fill:selected:))",
+                    "LinkRowButtonStyle", ".buttonStyle(.linkRow)", "ShutterButtonStyle", ".buttonStyle(.shutter)"],
+        usedIn: ["Tune's complexions", "Personal touches' presets, art, colors and symbols", "Filament colors",
+                 "What's New's links", "Capture"],
+        whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Swatch and glyph: a curated grid of colors or symbols. Link row: a row in a card that opens something. Shutter: the capture action.",
         whenNotToUse: "Actions with words: iOS's own .bordered, .borderedProminent, .glass and .glassProminent styles, through the kit's actionButton.",
         motion: "Pressed, each dims or shrinks a little; a chosen tile shows its ring and check at once.",
         snippet: """
@@ -122,6 +125,89 @@ extension KitEntries {
         stage: .inline(minHeight: 240)
     ) { context in
         ButtonStylesStage(context: context)
+    }
+
+    static let hudToggle = GalleryEntry(
+        id: "kit.hud-toggle", name: "HUD Toggle",
+        summary: "Flash, grid and units over a camera: our HUD style beside iOS's own glass toggle.",
+        group: .mediaAndCapture, layer: .component, status: .needsReview,
+        variants: [Variant("compare", "Side by Side"), Variant("hud", "HUD Style"), Variant("native", "iOS's Glass Toggle")],
+        states: [.full, .disabled],
+        controls: [],
+        rules: [49, 48, 30, 43],
+        builtFrom: ["Toggle", "HUDToggleStyle", ".toggleStyle(.hud)", ".toggleStyle(.button)", ".buttonStyle(.glass)",
+                    ".buttonStyle(.glassProminent)", ".symbolVariant(.fill)"],
+        usedIn: ["Capture's HUD", "The live camera"],
+        whenToUse: "A setting you switch on and off over a picture, shown as its symbol: flash, grid, units. On is filled.",
+        whenNotToUse: "Over content that isn't a picture: a toggle in a form, or a toolbar button.",
+        motion: "The symbol swaps to its filled version (replace); the glass is iOS's own.",
+        snippet: "Toggle(\"Flash\", systemImage: \"bolt\", isOn: $flash).toggleStyle(.hud)",
+        stage: .inline(minHeight: 220), backdrop: .cameraFeed
+    ) { context in
+        HUDToggleStage(context: context)
+    }
+
+    static let stepsProgress = GalleryEntry(
+        id: "kit.steps-progress", name: "Steps Progress",
+        summary: "A ProgressView as one capsule per step, for a welcome or a setup wizard.",
+        group: .statusAndData, layer: .component, status: .needsReview,
+        variants: [Variant("standard", "Standard"), Variant("many", "Many Steps")],
+        states: [.full],
+        controls: [.count("step", "Step", 1...8, initial: 2)],
+        rules: [49, 38],
+        builtFrom: ["ProgressView(value:total:)", "ProgressViewStyle", "StepsProgressViewStyle", ".progressViewStyle(.steps(_:))"],
+        usedIn: ["The welcome pager", "Printer setup"],
+        whenToUse: "A flow of a few known steps, to show where you are and how many are left.",
+        whenNotToUse: "Progress with no fixed steps: a bar or a ring. More than about eight steps: say \"Step 3 of 12\" instead.",
+        motion: "The next capsule fills in the tint at the flow's own pace; with Reduce Motion at once.",
+        snippet: "ProgressView(value: 2, total: 5) { } currentValueLabel: { Text(\"2 of 5\") }.progressViewStyle(.steps(5))",
+        stage: .inline(minHeight: 140)
+    ) { context in
+        let total = context.variant == "many" ? 8 : 5
+        let step = min(context.count("step"), total)
+        ProgressView(value: Double(step), total: Double(total)) { } currentValueLabel: {
+            Text("\(step) of \(total)")
+        }
+        .progressViewStyle(.steps(total))
+        .frame(maxWidth: 360)
+    }
+
+    static let metricValues = GalleryEntry(
+        id: "kit.metric-values", name: "Metric Values",
+        summary: "LabeledContent drawn as a metric chip, or as a big figure under its label.",
+        group: .statusAndData, layer: .component, status: .needsReview,
+        variants: [Variant("chips", "Chips"), Variant("figures", "Figures")],
+        states: [.full],
+        controls: [.textLength],
+        rules: [49, 38, 44],
+        builtFrom: ["LabeledContent", "LabeledContentStyle", "MetricChipLabeledContentStyle", ".labeledContentStyle(.metricChip)",
+                    "MetricLabeledContentStyle", ".labeledContentStyle(.metric)"],
+        usedIn: ["Metric chips", "The status hero", "Slice results", "Siri cards"],
+        whenToUse: "Chips: a few live readings in a row (nozzle, bed, speed). Figures: the two or three numbers a card leads with (time, grams, layers).",
+        whenNotToUse: "A value with its own row in a list: plain LabeledContent. A value to compare over time: a chart.",
+        motion: "Values roll in place with numericText; the style adds none.",
+        snippet: """
+        LabeledContent("Nozzle") { Text("215 °C") }.labeledContentStyle(.metricChip)
+        LabeledContent("Time") { Text("1 h 12 min") }.labeledContentStyle(.metric)
+        """,
+        stage: .inline(minHeight: 160)
+    ) { context in
+        if context.variant == "figures" {
+            HStack(alignment: .top, spacing: Tokens.Spacing.xl) {
+                LabeledContent { Text(verbatim: "1 h 12 min") } label: { Text(context.text("Time")) }
+                LabeledContent { Text(verbatim: "38 g") } label: { Text(context.text("Filament", long: "Filament used")) }
+                LabeledContent { Text(verbatim: "214") } label: { Text(context.text("Layers")) }
+            }
+            .labeledContentStyle(.metric)
+        } else {
+            HStack(spacing: Tokens.Spacing.s) {
+                LabeledContent { Text(verbatim: "215 °C") } label: { Label(context.text("Nozzle"), systemImage: "flame") }
+                LabeledContent { Text(verbatim: "60 °C") } label: { Label(context.text("Bed"), systemImage: "square.fill") }
+                LabeledContent { Text(verbatim: "100%") } label: { Label(context.text("Speed", long: "Print speed"), systemImage: "speedometer") }
+            }
+            .font(.subheadline)
+            .labeledContentStyle(.metricChip)
+        }
     }
 
     static let glassControlGroup = GalleryEntry(
@@ -296,6 +382,11 @@ private struct ButtonStylesStage: View {
     let context: EntryContext
     @State private var chosen = 1
 
+    private let swatches: [(name: String, color: Color)] = [("Ember", .orange), ("Steel", .gray), ("Moss", .green),
+                                                            ("Sky", .blue), ("Plum", .purple)]
+    private let glyphs: [(name: String, symbol: String)] = [("Printer", "printer.fill"), ("Cube", "cube.fill"),
+                                                            ("Bolt", "bolt.fill"), ("Star", "star.fill"), ("Leaf", "leaf.fill")]
+
     var body: some View {
         switch context.variant {
         case "link-row":
@@ -309,6 +400,24 @@ private struct ButtonStylesStage: View {
             .inSurface(padding: 0)
             .disabled(context.state == .disabled)
             .frame(maxWidth: 420)
+        case "swatch":
+            HStack(spacing: Tokens.Spacing.s) {
+                ForEach(Array(swatches.enumerated()), id: \.offset) { index, swatch in
+                    Button(context.text(swatch.name)) { chosen = index }
+                        .buttonStyle(.swatch(swatch.color, selected: chosen == index))
+                        .accessibilityAddTraits(chosen == index ? .isSelected : [])
+                }
+            }
+            .disabled(context.state == .disabled)
+        case "glyph":
+            HStack(spacing: Tokens.Spacing.s) {
+                ForEach(Array(glyphs.enumerated()), id: \.offset) { index, glyph in
+                    Button { chosen = index } label: { Label(context.text(glyph.name), systemImage: glyph.symbol) }
+                        .buttonStyle(.glyph(fill: Color(Tokens.Color.Data.all[1]), selected: chosen == index))
+                        .accessibilityAddTraits(chosen == index ? .isSelected : [])
+                }
+            }
+            .disabled(context.state == .disabled)
         case "shutter":
             Button("Take Photo") { }
                 .buttonStyle(.shutter)
@@ -344,5 +453,46 @@ private struct GlassControlGroupStage: View {
         }
         .controlGroupStyle(.glass(axis: context.variant == "vertical" ? .vertical : .horizontal))
         .disabled(context.state == .disabled)
+    }
+}
+
+/// Our HUD style beside iOS's own button toggle in glass, over the camera, to choose between them.
+private struct HUDToggleStage: View {
+    let context: EntryContext
+    @State private var flash = true
+    @State private var grid = false
+    @State private var units = true
+
+    var body: some View {
+        VStack(spacing: Tokens.Spacing.l) {
+            if context.variant != "native" {
+                row(Text("HUD style")) { toggles.toggleStyle(.hud) }
+            }
+            if context.variant != "hud" {
+                row(Text("iOS's glass toggle")) {
+                    toggles
+                        .labelStyle(.iconOnly)
+                        .toggleStyle(.button)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.large)
+                }
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        .disabled(context.state == .disabled)
+    }
+
+    @ViewBuilder private var toggles: some View {
+        Toggle("Flash", systemImage: flash ? "bolt.fill" : "bolt", isOn: $flash)
+        Toggle("Grid", systemImage: grid ? "grid.circle.fill" : "grid", isOn: $grid)
+        Toggle("Millimeters", systemImage: "ruler", isOn: $units)
+    }
+
+    private func row(_ title: Text, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(spacing: Tokens.Spacing.s) {
+            HStack(spacing: Tokens.Spacing.m) { content() }
+            title.font(.caption.weight(.semibold)).foregroundStyle(.white)
+        }
     }
 }

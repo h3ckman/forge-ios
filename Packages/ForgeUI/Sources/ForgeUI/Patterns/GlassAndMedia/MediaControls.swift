@@ -4,33 +4,6 @@ import SwiftUI
 // The hands-on layer over the camera, media and the plate (forge `00-phase-0.md`, "Overlay
 // controls"). Every gesture here has a button or a VoiceOver action that does the same.
 
-/// A switch in a camera's HUD (flash, grid, units) drawn as a glass circle that fills with the
-/// tint, and fills its symbol, while it's on. VoiceOver reads it as a switch, with its state.
-public struct HUDToggleStyle: ToggleStyle {
-    public init() {}
-
-    public func makeBody(configuration: Configuration) -> some View {
-        let button = Button { configuration.isOn.toggle() } label: {
-            configuration.label
-                .labelStyle(.iconOnly)
-                .symbolVariant(configuration.isOn ? .fill : .none)
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-        .toggleTraits(isOn: configuration.isOn)
-        .sensoryFeedback(.selection, trigger: configuration.isOn)
-        return Group {
-            if configuration.isOn { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
-        }
-    }
-}
-
-public extension ToggleStyle where Self == HUDToggleStyle {
-    /// A glass circle over media that fills while it's on.
-    static var hud: HUDToggleStyle { HUDToggleStyle() }
-}
-
 // MARK: - Zoom dial
 
 /// The camera's zoom: stops (0.5×, 1×, 2×) as glass circle buttons you tap, which become a dial when you

@@ -8,6 +8,7 @@ import SwiftUI
 /// - `quiet`: iOS's tertiary fill, for metadata chips in rows and cards.
 /// - `tinted(color)`: a wash of a color behind the label in that color, for a state (a printer
 ///   state's badge).
+/// - `accent`: the same wash in the current tint, for a mark that follows the app's accent.
 /// - `glass`: Liquid Glass, for controls' status over content.
 /// - `darkGlass`: glass drawn dark, for status over a picture or a camera feed (rule 48).
 /// - `scrim(color)`: a solid dark capsule (or `color`) with white words, darker with Reduce
@@ -20,6 +21,7 @@ public struct CapsuleLabelStyle: LabelStyle {
     public enum Fill: Sendable {
         case quiet
         case tinted(Color)
+        case accent
         case glass
         case darkGlass
         case scrim(Color? = nil)
@@ -29,24 +31,31 @@ public struct CapsuleLabelStyle: LabelStyle {
     private let size: ControlSize?
     private let tint: AnyShapeStyle?
     private let tintsTitle: Bool
+    private let showsTitle: Bool
 
     /// - Parameters:
     ///   - tint: Colors the icon, and the title too unless `tintsTitle` is false. `tinted(color)`
-    ///     uses its own color when this is nil.
-    public init(_ fill: Fill = .quiet, size: ControlSize? = nil, tint: AnyShapeStyle? = nil, tintsTitle: Bool = true) {
+    ///     and `accent` use their own color when this is nil.
+    ///   - showsTitle: False draws the icon alone, for a row of marks too narrow for their words;
+    ///     VoiceOver still reads the title.
+    public init(_ fill: Fill = .quiet, size: ControlSize? = nil, tint: AnyShapeStyle? = nil, tintsTitle: Bool = true,
+                showsTitle: Bool = true) {
         self.fill = fill
         self.size = size
         self.tint = tint
         self.tintsTitle = tintsTitle
+        self.showsTitle = showsTitle
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        CapsuleLabel(configuration: configuration, fill: fill, size: size, tint: resolvedTint, tintsTitle: tintsTitle)
+        CapsuleLabel(configuration: configuration, fill: fill, size: size, tint: resolvedTint, tintsTitle: tintsTitle,
+                     showsTitle: showsTitle)
     }
 
     private var resolvedTint: AnyShapeStyle? {
         if let tint { return tint }
         if case .tinted(let color) = fill { return AnyShapeStyle(color) }
+        if case .accent = fill { return AnyShapeStyle(.tint) }
         return nil
     }
 }
@@ -57,6 +66,7 @@ private struct CapsuleLabel: View {
     let size: ControlSize?
     let tint: AnyShapeStyle?
     let tintsTitle: Bool
+    let showsTitle: Bool
     @Environment(\.controlSize) private var environmentSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -69,13 +79,14 @@ private struct CapsuleLabel: View {
             configuration.icon
                 .symbolRenderingMode(.hierarchical)
                 .modifier(Tinted(style: tint))
-            title
+            if showsTitle { title }
         }
         .padding(.horizontal, isLarge ? Tokens.Spacing.l : Tokens.Spacing.s)
         .padding(.vertical, verticalPadding)
         .frame(minHeight: isLarge ? Tokens.Size.hitTarget : nil)
         .modifier(CapsuleFill(fill: fill, contrast: contrast, reduceTransparency: reduceTransparency))
         .accessibilityElement(children: .combine)
+        .modifier(SpokenTitle(title: configuration.title, isDrawn: showsTitle))
     }
 
     @ViewBuilder private var title: some View {
@@ -101,6 +112,16 @@ private struct CapsuleLabel: View {
     }
 }
 
+/// When the title isn't drawn, VoiceOver still reads it in place of the icon's name.
+private struct SpokenTitle: ViewModifier {
+    let title: LabelStyleConfiguration.Title
+    let isDrawn: Bool
+
+    func body(content: Content) -> some View {
+        if isDrawn { content } else { content.accessibilityRepresentation { title } }
+    }
+}
+
 /// A foreground style when there is one; otherwise the label keeps the one it inherits.
 private struct Tinted: ViewModifier {
     let style: AnyShapeStyle?
@@ -121,6 +142,8 @@ private struct CapsuleFill: ViewModifier {
             content.background(.fill.tertiary, in: .capsule)
         case .tinted(let color):
             content.background(color.opacity(StyleMetrics.tintWash), in: .capsule)
+        case .accent:
+            content.background(.tint.opacity(StyleMetrics.tintWash), in: .capsule)
         case .glass:
             content.glassEffect(.regular, in: .capsule)
         case .darkGlass:
@@ -143,10 +166,82 @@ private struct CapsuleFill: ViewModifier {
 public extension LabelStyle where Self == CapsuleLabelStyle {
     /// A label in a capsule: `.labelStyle(.capsule(.glass))`, `.labelStyle(.capsule(.tinted(color)))`.
     static func capsule(_ fill: CapsuleLabelStyle.Fill = .quiet, size: ControlSize? = nil,
-                        tint: AnyShapeStyle? = nil) -> CapsuleLabelStyle {
-        CapsuleLabelStyle(fill, size: size, tint: tint)
+                        tint: AnyShapeStyle? = nil, showsTitle: Bool = true) -> CapsuleLabelStyle {
+        CapsuleLabelStyle(fill, size: size, tint: tint, showsTitle: showsTitle)
     }
 
     /// A dark capsule over a picture, for instructions and readings.
     static var overlayCapsule: CapsuleLabelStyle { CapsuleLabelStyle(.scrim(), size: .small) }
+}
+
+/// A feature: a label with a tile for its icon (What's New, guides, a welcome's list), the tile
+/// beside the words, or above them at the accessibility text sizes, where a row has no room for
+/// both (rule 44).
+public struct FeatureLabelStyle: LabelStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        FeatureLabel(configuration: configuration)
+    }
+
+    private struct FeatureLabel: View {
+        let configuration: LabelStyleConfiguration
+        @Environment(\.dynamicTypeSize) private var typeSize
+
+        var body: some View {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Spacing.l))
+            layout {
+                configuration.icon
+                configuration.title
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+public extension LabelStyle where Self == FeatureLabelStyle {
+    /// A tile beside the words, above them at accessibility sizes: `.labelStyle(.feature)`.
+    static var feature: FeatureLabelStyle { FeatureLabelStyle() }
+}
+
+/// A label with its symbol above its title, centered: a tool picker, a grid of symbols, a
+/// shelf of spools. It restyles SwiftUI's own `Label`, so the label keeps its accessibility (one
+/// element, read by its title) and works inside buttons with any button style. The symbol takes
+/// the surrounding font; the title is a caption unless it sets its own.
+///
+/// ```swift
+/// Button { generate() } label: { Label("Generate", systemImage: "wand.and.stars") }
+///     .labelStyle(.symbolCaption)
+///     .buttonStyle(.glass)
+/// ```
+public struct SymbolCaptionLabelStyle: LabelStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: Tokens.Spacing.xs) {
+            configuration.icon
+                .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
+            configuration.title
+                .font(.caption)
+                .multilineTextAlignment(.center)
+        }
+    }
+}
+
+public extension LabelStyle where Self == SymbolCaptionLabelStyle {
+    /// The symbol above its title, centered.
+    static var symbolCaption: SymbolCaptionLabelStyle { SymbolCaptionLabelStyle() }
+}
+
+#Preview("Symbol and caption") {
+    HStack(spacing: Tokens.Spacing.l) {
+        Label("Nozzle", systemImage: "flame")
+        Label { Text("Spool") } icon: { Image(ForgeSymbol.spool) }
+        Button {} label: { Label("Generate", systemImage: "wand.and.stars") }
+            .buttonStyle(.glass)
+    }
+    .font(.title)
+    .labelStyle(.symbolCaption)
 }

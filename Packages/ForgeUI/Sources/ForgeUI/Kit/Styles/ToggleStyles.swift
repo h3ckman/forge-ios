@@ -86,3 +86,30 @@ public extension View {
                                      : Text("Off", bundle: .module, comment: "A toggle's state, for VoiceOver"))
     }
 }
+
+/// A switch in a camera's HUD (flash, grid, units) drawn as a glass circle that fills with the
+/// tint, and fills its symbol, while it's on. VoiceOver reads it as a switch, with its state.
+public struct HUDToggleStyle: ToggleStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        let button = Button { configuration.isOn.toggle() } label: {
+            configuration.label
+                .labelStyle(.iconOnly)
+                .symbolVariant(configuration.isOn ? .fill : .none)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .toggleTraits(isOn: configuration.isOn)
+        .sensoryFeedback(.selection, trigger: configuration.isOn)
+        return Group {
+            if configuration.isOn { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
+        }
+    }
+}
+
+public extension ToggleStyle where Self == HUDToggleStyle {
+    /// A glass circle over media that fills while it's on.
+    static var hud: HUDToggleStyle { HUDToggleStyle() }
+}

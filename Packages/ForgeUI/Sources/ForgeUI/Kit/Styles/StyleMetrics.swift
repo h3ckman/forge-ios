@@ -23,6 +23,8 @@ public enum StyleMetrics {
     public static let badgeGapWidth = 2.0
     /// The ring around a chosen tile or swatch.
     public static let selectionWidth = 3.0
+    /// The height of one step in a steps progress row.
+    public static let stepHeight = 4.0
     /// An outline that has to stay visible with Increase Contrast.
     public static let contrastOutline = 1.0
 }

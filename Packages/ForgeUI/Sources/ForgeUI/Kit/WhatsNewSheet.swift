@@ -221,37 +221,13 @@ struct FeatureRow: View {
             } icon: {
                 IconTile(systemImage: feature.systemImage, color: feature.color, size: tileSize)
             }
-            .labelStyle(FeatureLabelStyle())
+            .labelStyle(.feature)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let open = feature.open, let openTitle {
                 Button(action: open) { openTitle.textRole(.button) }.actionButton(.secondary)
             }
         }
         .accessibilityElement(children: .contain)
-    }
-}
-
-/// A label with a tile for its icon: the tile beside the words, or above them at the
-/// accessibility text sizes, where a row has no room for both (rule 44).
-private struct FeatureLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        FeatureLabel(configuration: configuration)
-    }
-
-    private struct FeatureLabel: View {
-        let configuration: LabelStyleConfiguration
-        @Environment(\.dynamicTypeSize) private var typeSize
-
-        var body: some View {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Spacing.l))
-            layout {
-                configuration.icon
-                configuration.title
-            }
-            .accessibilityElement(children: .combine)
-        }
     }
 }
 

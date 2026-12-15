@@ -59,3 +59,70 @@ public extension ButtonStyle where Self == LinkRowButtonStyle {
     /// A row in a grouped card that behaves like a list row: `.buttonStyle(.linkRow)`.
     static var linkRow: LinkRowButtonStyle { LinkRowButtonStyle() }
 }
+
+/// A color swatch for a curated set of colors (a printer's color, a filament's): the color in a
+/// circle, ringed when selected, dimmed while pressed. The label isn't drawn; it names the color
+/// for VoiceOver and the Large Content Viewer.
+public struct SwatchButtonStyle: ButtonStyle {
+    private let color: Color
+    private let isSelected: Bool
+    private let side: Double
+
+    public init(_ color: Color, isSelected: Bool, side: Double = Tokens.Size.hitTarget) {
+        self.color = color
+        self.isSelected = isSelected
+        self.side = side
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Circle()
+            .fill(color.gradient)
+            .padding(Tokens.Spacing.xs)
+            .overlay {
+                if isSelected { Circle().strokeBorder(.secondary, lineWidth: StyleMetrics.selectionWidth) }
+            }
+            .frame(width: side, height: side)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.circle)
+    }
+}
+
+public extension ButtonStyle where Self == SwatchButtonStyle {
+    /// A color swatch, ringed when selected: `.buttonStyle(.swatch(color, selected: true))`.
+    static func swatch(_ color: Color, selected: Bool, side: Double = Tokens.Size.hitTarget) -> SwatchButtonStyle {
+        SwatchButtonStyle(color, isSelected: selected, side: side)
+    }
+}
+
+/// A symbol in a gray circle, filled with the thing's color once chosen, for a curated grid of
+/// symbols (a printer's symbol, a list's). The label's icon is drawn; its title is what VoiceOver
+/// and the Large Content Viewer say.
+public struct GlyphButtonStyle: ButtonStyle {
+    private let fill: Color
+    private let isSelected: Bool
+    private let side: Double
+
+    public init(fill: Color, isSelected: Bool, side: Double = Tokens.Size.hitTarget) {
+        self.fill = fill
+        self.isSelected = isSelected
+        self.side = side
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: side * 0.42, weight: .medium))
+            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+            .frame(width: side, height: side)
+            .background(isSelected ? AnyShapeStyle(fill.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.circle)
+    }
+}
+
+public extension ButtonStyle where Self == GlyphButtonStyle {
+    /// A symbol in a circle, filled with `fill` when selected: `.buttonStyle(.glyph(fill: color, selected: true))`.
+    static func glyph(fill: Color, selected: Bool, side: Double = Tokens.Size.hitTarget) -> GlyphButtonStyle {
+        GlyphButtonStyle(fill: fill, isSelected: selected, side: side)
+    }
+}

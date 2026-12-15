@@ -17,7 +17,7 @@ public struct IdentityColorPicker: View {
                   spacing: Tokens.Spacing.s) {
             ForEach(IdentityColor.allCases) { color in
                 Button { selection = color } label: { Text(color.name) }
-                    .buttonStyle(SwatchButtonStyle(color: color, isSelected: selection == color, side: side))
+                    .buttonStyle(.swatch(color.color, selected: selection == color, side: side))
                     .accessibilityLabel(Text(color.name))
                     .accessibilityAddTraits(selection == color ? .isSelected : [])
             }
@@ -51,7 +51,7 @@ public struct IdentitySymbolPicker: View {
                 } label: {
                     Label { Text(PersonalTouch.symbolName(symbol)) } icon: { Image(systemName: symbol) }
                 }
-                .buttonStyle(GlyphButtonStyle(fill: color.symbolFill, isSelected: selected, side: side))
+                .buttonStyle(.glyph(fill: color.symbolFill, selected: selected, side: side))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityShowsLargeContentViewer()
             }

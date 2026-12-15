@@ -9,13 +9,17 @@ import SwiftUI
 public struct SurfaceGroupBoxStyle: GroupBoxStyle {
     private let spacing: Double
     private let padding: Double
+    private let cornerRadius: Double
 
     /// - Parameters:
     ///   - spacing: Between the label and the content.
     ///   - padding: Around both; 0 for rows that pad themselves.
-    public init(spacing: Double = Tokens.Spacing.m, padding: Double = Tokens.Spacing.l) {
+    ///   - cornerRadius: A smaller card's corner, such as a tile in a grid.
+    public init(spacing: Double = Tokens.Spacing.m, padding: Double = Tokens.Spacing.l,
+                cornerRadius: Double = Tokens.Radius.xl) {
         self.spacing = spacing
         self.padding = padding
+        self.cornerRadius = cornerRadius
     }
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -25,7 +29,7 @@ public struct SurfaceGroupBoxStyle: GroupBoxStyle {
         }
         .padding(padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: cornerRadius))
     }
 }
 
@@ -35,15 +39,16 @@ public extension GroupBoxStyle where Self == SurfaceGroupBoxStyle {
     /// The card with rows running to its edges, for content that pads itself.
     static var surfaceRows: SurfaceGroupBoxStyle { SurfaceGroupBoxStyle(padding: 0) }
     /// The card with its own spacing and padding.
-    static func surface(spacing: Double = Tokens.Spacing.m, padding: Double = Tokens.Spacing.l) -> SurfaceGroupBoxStyle {
-        SurfaceGroupBoxStyle(spacing: spacing, padding: padding)
+    static func surface(spacing: Double = Tokens.Spacing.m, padding: Double = Tokens.Spacing.l,
+                        cornerRadius: Double = Tokens.Radius.xl) -> SurfaceGroupBoxStyle {
+        SurfaceGroupBoxStyle(spacing: spacing, padding: padding, cornerRadius: cornerRadius)
     }
 }
 
 public extension View {
     /// Puts this in a `GroupBox` drawn as a solid card (`SurfaceGroupBoxStyle`). `padding` 0 for
     /// rows that pad themselves.
-    func inSurface(padding: Double = Tokens.Spacing.l) -> some View {
-        GroupBox { self }.groupBoxStyle(.surface(padding: padding))
+    func inSurface(padding: Double = Tokens.Spacing.l, cornerRadius: Double = Tokens.Radius.xl) -> some View {
+        GroupBox { self }.groupBoxStyle(.surface(padding: padding, cornerRadius: cornerRadius))
     }
 }

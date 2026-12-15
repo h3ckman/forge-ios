@@ -39,23 +39,6 @@ private struct SnippetLabelStyle: LabelStyle {
     }
 }
 
-/// A big number with its label over it, for the few figures a snippet leads with. A
-/// `LabeledContentStyle`, so each figure is a `LabeledContent` that VoiceOver reads as one.
-private struct SnippetMetricLabeledContentStyle: LabeledContentStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-            configuration.label
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            configuration.content
-                .textRole(.number)
-                .font(.title2.weight(.semibold))
-                .monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// The header of a snippet: the thing's badge in its own color, its name, a line under it, and
 /// an accessory such as a state badge. The badge is decoration; the name says which printer.
 public struct SnippetHeader<Accessory: View>: View {
@@ -537,7 +520,7 @@ public struct SliceResultSnippet: View {
         } label: {
             Label { label } icon: { Image(systemName: systemImage) }
         }
-        .labeledContentStyle(SnippetMetricLabeledContentStyle())
+        .labeledContentStyle(.metric)
     }
 }
 

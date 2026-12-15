@@ -27,6 +27,8 @@ enum Registry {
         + SymbolEntries.all
         + RevealEntries.all
         + CaptureEntries.all
+        + SceneKitPrinterEntries.all
+        + SceneKitCreateEntries.all
         + SceneEntries.all
 
     private static let byID: [String: GalleryEntry] = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }

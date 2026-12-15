@@ -35,15 +35,21 @@ When a control needs another look or behavior, write a style for iOS's own contr
 
 | Style | Short form | For |
 |---|---|---|
-| `CapsuleLabelStyle` | `.labelStyle(.capsule(_:size:tint:))`, `.overlayCapsule`, `.coaching(_:)`, `.captureBadge(_:)` | Badges, chips, marks, readings and instructions: quiet, tinted, glass, dark glass or scrim, sized by `ControlSize` |
+| `CapsuleLabelStyle` | `.labelStyle(.capsule(_:size:tint:showsTitle:))`, `.overlayCapsule`, `.coaching(_:)`, `.captureBadge(_:)` | Badges, chips, marks, readings and instructions: quiet, tinted, accent, glass, dark glass or scrim, sized by `ControlSize` |
+| `FeatureLabelStyle`, `SymbolCaptionLabelStyle` | `.labelStyle(.feature)`, `.labelStyle(.symbolCaption)` | A feature's tile beside its words (What's New, guides); a symbol over its caption (tool pickers, symbol grids) |
 | `RingProgressViewStyle`, `RingGaugeStyle` | `.progressViewStyle(.ring)`, `.gaugeStyle(.ring)` | A value as a ring around its label: progress, a countdown, the shutter's series |
+| `StepsProgressViewStyle` | `.progressViewStyle(.steps(_:))` | Where you are in a welcome or setup wizard |
+| `MetricChipLabeledContentStyle`, `MetricLabeledContentStyle` | `.labeledContentStyle(.metricChip)`, `.labeledContentStyle(.metric)` | Live readings as chips; the big figures a card leads with |
 | `SurfaceGroupBoxStyle` | `.groupBoxStyle(.surface)`, `.inSurface(padding:)` | A solid card on a grouped page |
 | `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
 | `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
+| `SwatchButtonStyle`, `GlyphButtonStyle` | `.buttonStyle(.swatch(_:selected:))`, `.buttonStyle(.glyph(fill:selected:))` | A curated grid of colors or symbols: personal touches, filaments |
 | `LinkRowButtonStyle` | `.buttonStyle(.linkRow)` | A row in a card that behaves like a list row |
 | `GlassControlGroupStyle` | `.controlGroupStyle(.glass)` | Related actions in one glass capsule over a canvas |
-| `ShutterButtonStyle`, `HoldShutterButtonStyle`, `CaptureDisclosureGroupStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.capture`, `.level(…)`, `.coverage(…)` | Capture (in `Patterns/Capture/`) |
-| `HUDToggleStyle` | `.toggleStyle(.hud)` | A toggle in a capture or media HUD |
+| `GlassDisclosureGroupStyle` | `.disclosureGroupStyle(.glass)` | A glass chevron over a picture that opens a row of HUD toggles (Camera's top row) |
+| `CompactTipViewStyle` | `.tipViewStyle(.compact)`, `.forgeTipStyle()` | Every tip, set once at the root |
+| `ShutterButtonStyle`, `HoldShutterButtonStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.level(…)`, `.coverage(…)` | Capture only, so in `Patterns/Capture/` |
+| `HUDToggleStyle` | `.toggleStyle(.hud)` | A toggle in a capture or media HUD (kept or replaced by iOS's glass toggle at checkpoint 0b) |
 
 ## Spacing
 iOS decides most spacing; we decide only what it has no default for ([forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)).

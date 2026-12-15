@@ -322,7 +322,7 @@ public struct CaptureMoreMenu<Content: View>: View {
     }
 }
 
-/// The top disclosure, as Camera has it: a `DisclosureGroup` in `CaptureDisclosureGroupStyle`, so it
+/// The top disclosure, as Camera has it: a `DisclosureGroup` in `GlassDisclosureGroupStyle`, so it
 /// keeps the disclosure's expanded state for VoiceOver. A chevron on glass opens a row of
 /// secondary controls (flash, grid, timer…) out of itself and folds them back into it. Toggles
 /// inside take the HUD style.
@@ -343,50 +343,7 @@ public struct CaptureDisclosure<Content: View>: View {
         } label: {
             title
         }
-        .disclosureGroupStyle(.capture)
-    }
-}
-
-/// A disclosure group drawn as Camera's top chevron: the chevron and the row it opens share a
-/// `GlassEffectContainer`, so the glass morphs rather than popping; with Reduce Motion the row
-/// appears and leaves at once. The label is the chevron's accessibility label.
-public struct CaptureDisclosureGroupStyle: DisclosureGroupStyle {
-    public init() {}
-
-    public func makeBody(configuration: Configuration) -> some View {
-        CaptureDisclosureBody(configuration: configuration)
-    }
-}
-
-private struct CaptureDisclosureBody: View {
-    let configuration: DisclosureGroupStyleConfiguration
-    @Namespace private var glass
-    @Environment(\.forgeMotion) private var motion
-
-    var body: some View {
-        GlassEffectContainer(spacing: Tokens.Spacing.m) {
-            VStack(spacing: Tokens.Spacing.s) {
-                Button {
-                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { configuration.isExpanded.toggle() }
-                } label: {
-                    Label { configuration.label } icon: { Image(systemName: configuration.isExpanded ? "chevron.up" : "chevron.down") }
-                        .labelStyle(.iconOnly)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .glassEffectID("chevron", in: glass)
-                .accessibilityValue(configuration.isExpanded ? Text("Expanded", bundle: .module, comment: "Capture disclosure: VoiceOver state")
-                                                             : Text("Collapsed", bundle: .module, comment: "Capture disclosure: VoiceOver state"))
-                if configuration.isExpanded {
-                    HStack(spacing: Tokens.Spacing.s) { configuration.content }
-                        .toggleStyle(.hud)
-                        .glassEffectID("row", in: glass)
-                }
-            }
-        }
-        .environment(\.colorScheme, .dark)
-        .sensoryFeedback(.selection, trigger: configuration.isExpanded)
+        .disclosureGroupStyle(.glass)
     }
 }
 
@@ -552,9 +509,4 @@ public extension PrimitiveButtonStyle where Self == HoldShutterButtonStyle {
                             onHold: @escaping (Bool) -> Void) -> HoldShutterButtonStyle {
         HoldShutterButtonStyle(isRunning: isRunning, progress: progress, isBusy: isBusy, onHold: onHold)
     }
-}
-
-public extension DisclosureGroupStyle where Self == CaptureDisclosureGroupStyle {
-    /// Camera's top chevron and the row it opens: `.disclosureGroupStyle(.capture)`.
-    static var capture: CaptureDisclosureGroupStyle { CaptureDisclosureGroupStyle() }
 }

@@ -33,32 +33,16 @@ public struct CardMarks: View {
 
     private func mark(_ mark: CardMark, showsTitle: Bool) -> some View {
         Label { mark.title } icon: { Image(systemName: mark.systemImage) }
-            .labelStyle(MarkLabelStyle(showsTitle: showsTitle))
-            .textRole(.caption)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(style(mark.tone))
-            .padding(.horizontal, Tokens.Spacing.xs + Tokens.Spacing.xxs)
-            .padding(.vertical, Tokens.Spacing.xxs)
-            .background(style(mark.tone).opacity(0.12), in: .capsule)
-            .accessibilityElement(children: .combine)
+            .labelStyle(.capsule(fill(mark.tone), size: .mini, tint: mark.tone == .neutral ? AnyShapeStyle(.secondary) : nil,
+                                 showsTitle: showsTitle))
     }
 
-    private func style(_ tone: CardMark.Tone) -> AnyShapeStyle {
+    private func fill(_ tone: CardMark.Tone) -> CapsuleLabelStyle.Fill {
         switch tone {
-        case .neutral: AnyShapeStyle(.secondary)
-        case .accent: AnyShapeStyle(.tint)
-        case .positive: AnyShapeStyle(Tokens.Color.Status.success)
-        case .caution: AnyShapeStyle(Tokens.Color.Status.warning)
-        }
-    }
-
-    private struct MarkLabelStyle: LabelStyle {
-        let showsTitle: Bool
-        func makeBody(configuration: Configuration) -> some View {
-            HStack(spacing: Tokens.Spacing.xxs) {
-                configuration.icon
-                if showsTitle { configuration.title }
-            }
+        case .neutral: .quiet
+        case .accent: .accent
+        case .positive: .tinted(Color(Tokens.Color.Status.success))
+        case .caution: .tinted(Color(Tokens.Color.Status.warning))
         }
     }
 }

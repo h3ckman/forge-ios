@@ -128,7 +128,7 @@ public struct MetricChip: View {
                 if circular, let trend { TrendLabel(trend: trend) }
             }
         }
-        .labeledContentStyle(MetricChipLabeledContentStyle(side: circular))
+        .labeledContentStyle(.metricChip(side: circular))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue)
@@ -147,32 +147,6 @@ public struct MetricChip: View {
         if let unit { spoken = Text("\(spoken) \(unit)") }
         if let label = trend?.label { spoken = Text("\(spoken), \(label)") }
         return spoken
-    }
-}
-
-/// iOS's `LabeledContent`, drawn as a metric chip: a small rounded tile on the tertiary fill,
-/// its label over its content, or beside it (`side`) when the content is a dial.
-private struct MetricChipLabeledContentStyle: LabeledContentStyle {
-    var side = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        Group {
-            if side {
-                HStack(spacing: Tokens.Spacing.s) {
-                    configuration.label
-                    configuration.content
-                }
-            } else {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                    configuration.label
-                    configuration.content
-                }
-            }
-        }
-        .padding(.horizontal, Tokens.Spacing.m)
-        .padding(.vertical, Tokens.Spacing.s)
-        .frame(minHeight: Tokens.Size.hitTarget, alignment: .leading)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.l))
     }
 }
 
