@@ -15,7 +15,7 @@ enum CollectionsAndCardsEntries {
         controls: [.items, .count("columns", "Columns (fixed)", 2...4, initial: 2), .textLength],
         rules: [3, 13, 22, 38],
         builtFrom: ["LazyVGrid", "GridItem(.adaptive(minimum:))", "GridItem(.flexible())", "LazyVGrid(columns:pinnedViews:)",
-                    "Section(content:header:)", "LazyVStack", ".accessibilitySortPriority", "ConcentricRectangle", ".matchedTransitionSource(id:in:)",
+                    "Section(content:header:)", "Layout", "ConcentricRectangle", ".matchedTransitionSource(id:in:)",
                     ".navigationTransition(.zoom(sourceID:in:))"],
         usedIn: ["Projects", "Discover", "Captures"],
         whenToUse: "For things people recognize by their picture: models, captures, catalog results. Adaptive columns fit two on an iPhone and more as the window widens, with no size-class code. Pinned section headers when the grid is grouped, by material or by folder. Two columns of varied heights for pictures that aren't square, like captures.",
@@ -180,17 +180,11 @@ private struct GridStage: View {
     /// Two columns that each stack at their own pace, for pictures of different shapes. VoiceOver
     /// reads the tiles in order, across the columns, not one column and then the other.
     private func masonry(_ items: [ListSampleItem]) -> some View {
-        HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-            ForEach(0..<2, id: \.self) { column in
-                LazyVStack(spacing: Tokens.Spacing.m) {
-                    ForEach(items.filter { $0.id % 2 == column }) { item in
-                        tile(item, aspect: Self.aspects[item.id % Self.aspects.count])
-                            .accessibilitySortPriority(Double(-item.id))
-                    }
-                }
+        MasonryLayout(spacing: Tokens.Spacing.m) {
+            ForEach(items) { item in
+                tile(item, aspect: Self.aspects[item.id % Self.aspects.count])
             }
         }
-        .accessibilityElement(children: .contain)
         .padding(Tokens.Spacing.l)
     }
 
@@ -210,6 +204,35 @@ private struct GridStage: View {
             Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.m, alignment: .top), count: context.count("columns"))
         } else {
             [GridItem(.adaptive(minimum: 150), spacing: Tokens.Spacing.m, alignment: .top)]
+        }
+    }
+}
+
+/// Two columns of varied heights, items alternating between them. One `Layout` rather than a
+/// stack per column, so VoiceOver reads the items in data order; it isn't lazy.
+private struct MasonryLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        return CGSize(width: width, height: frames(for: subviews, width: width).map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, frames(for: subviews, width: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(for subviews: Subviews, width: CGFloat) -> [CGRect] {
+        let columnWidth = (width - spacing) / 2
+        var tops: [CGFloat] = [0, 0]
+        return subviews.indices.map { index in
+            let column = index % 2
+            let height = subviews[index].sizeThatFits(ProposedViewSize(width: columnWidth, height: nil)).height
+            let frame = CGRect(x: CGFloat(column) * (columnWidth + spacing), y: tops[column], width: columnWidth, height: height)
+            tops[column] += height + spacing
+            return frame
         }
     }
 }

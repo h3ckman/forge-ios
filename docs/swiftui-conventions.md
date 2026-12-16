@@ -145,7 +145,7 @@ Apple teaches these from the first lesson. ([Accessibility](https://developer.ap
 - **Every gesture has an accessibility action:** `accessibilityAction(named:)`, `accessibilityAdjustableAction` for a dial or scrubber, `accessibilityZoomAction`, and Magic Tap for the main action.
 - **A control drawn by hand reads as its native twin** with `accessibilityRepresentation`; a toggle drawn from a button adds `toggleTraits(isOn:)`, and a selection style adds `.isSelected`.
 - **Focus moves with `AccessibilityFocusState`** when a tour or overlay changes what matters.
-- **Reading order follows the layout,** so columns built side by side are a `Layout` that places items in order, or set `accessibilitySortPriority`.
+- **Reading order follows the layout,** so columns built side by side are a `Layout` that places items in order. `accessibilitySortPriority` orders siblings in one container only; it can't interleave two lazy stacks.
 - ([accessibilityAdjustableAction(_:)](https://developer.apple.com/documentation/swiftui/view/accessibilityadjustableaction(_:)), [accessibilityRepresentation(representation:)](https://developer.apple.com/documentation/swiftui/view/accessibilityrepresentation(representation:)))
 
 ## Extending SwiftUI
