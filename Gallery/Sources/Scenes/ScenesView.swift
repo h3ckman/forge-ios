@@ -26,7 +26,7 @@ struct ScenesView: View {
                             Button { running = scene } label: {
                                 SceneCard(scene: scene)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.card)
                             .zoomSource(id: scene.id, in: zoom)
                             .accessibilityIdentifier(GalleryID.card(scene.id))
                         }
@@ -53,8 +53,8 @@ struct ScenesView: View {
     }
 }
 
-/// A scene's editorial card: the running scene's picture, its name, one line, and a chip for
-/// each pattern it's built from.
+/// A scene's editorial card, the label of a `.buttonStyle(.card)` button: the running scene's
+/// picture, its name, one line, and a chip for each pattern it's built from.
 private struct SceneCard: View {
     let scene: GalleryEntry
     @Environment(\.sampleLanguage) private var sample
@@ -82,17 +82,15 @@ private struct SceneCard: View {
             }
             .padding(Tokens.Spacing.l)
         }
-        .inSurface(padding: 0)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the scene, running live."))
     }
 }
 
-/// A scene running full screen: its own navigation above a slim strip with Close and Tune, so
-/// the environment can change while it runs. The strip sits under the scene rather than over
-/// it, so it never covers a scene's tab bar, bottom bar or full-width buttons.
+/// A scene running full screen, filling the screen with its own navigation. The Gallery's
+/// floating control sits over it in a corner, with Close and Tune, so the environment can
+/// change while it runs.
 struct SceneRunner: View {
     let scene: GalleryEntry
     let close: () -> Void
@@ -100,49 +98,31 @@ struct SceneRunner: View {
     @Environment(\.sampleLanguage) private var sample
     @Environment(\.sampleConditions) private var conditions
     @State private var showsTune = false
+    @State private var taps = 0
 
     var body: some View {
-        VStack(spacing: 0) {
-            scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
-                                     conditions: conditions))
-                .withoutGalleryAccessory()
-                .environment(\.presentsOnAppear, false)
-            strip
-        }
-        .sheet(isPresented: $showsTune) {
-            EnvironmentSheet()
-        }
-        .accessibilityAction(.escape, close)
-    }
-
-    private var strip: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            GlassEffectContainer {
-                HStack(spacing: Tokens.Spacing.s) {
-                    Button("Close Scene", systemImage: "xmark", action: close)
-                        .accessibilityIdentifier("scene.close")
-                    Button(String(localized: EnvironmentSheet.title), systemImage: settings.isDevice ? "wrench.adjustable"
-                                                                                              : EnvironmentSheet.systemImage) {
-                        showsTune = true
-                    }
-                    .accessibilityIdentifier("scene.tune")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
+        scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
+                                 conditions: conditions))
+            .withoutGalleryAccessory()
+            .environment(\.presentsOnAppear, false)
+            // Any tap on the scene brings the control back, and still reaches the scene.
+            .simultaneousGesture(TapGesture().onEnded { taps += 1 })
+            .overlay {
+                RunnerControl(name: scene.name, close: close, tune: { showsTune = true },
+                              tuneSymbol: settings.isDevice ? "wrench.adjustable" : EnvironmentSheet.systemImage,
+                              reveals: taps, tuneIsOpen: showsTune)
             }
-            Text(scene.name)
-                .textRole(.caption)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .accessibilityHidden(true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.xs)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
+            .sheet(isPresented: $showsTune) {
+                EnvironmentSheet()
+            }
+            // A hardware keyboard's Esc closes the scene. Behind the scene, so it never takes a touch.
+            .background {
+                Button("Close Scene", action: close)
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityAction(.escape, close)
     }
 }

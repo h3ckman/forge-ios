@@ -10,26 +10,25 @@ struct SettingsView: View {
     @State private var icon = AppIconChoice.current
     @State private var account = SampleAccount()
 
+    /// The pages Settings' first page pushes; the account row in `AccountSection` is one.
+    enum Route: Hashable {
+        case account, appearance, appIcon, developer, about
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 AccountSection(account: account)
 
                 Section {
-                    NavigationLink {
-                        AppearanceSettings()
-                    } label: {
-                        SettingsRow("Appearance", systemImage: "circle.lefthalf.filled", color: .blue) {
-                            Text(verbatim: settings.summary)
-                        }
+                    NavigationLink(value: Route.appearance) {
+                        IconTileRow(Text("Appearance"), value: Text(verbatim: settings.summary),
+                                    systemImage: "circle.lefthalf.filled", color: .blue)
+                            .lineLimit(1)
                     }
                     .accessibilityIdentifier("settings.appearance")
-                    NavigationLink {
-                        AppIconSettings(choice: $icon)
-                    } label: {
-                        SettingsRow("App Icon", systemImage: "app.badge", color: .orange) {
-                            Text(icon.name)
-                        }
+                    NavigationLink(value: Route.appIcon) {
+                        IconTileRow(Text("App Icon"), value: Text(icon.name), systemImage: "app.badge", color: .orange)
                     }
                     .accessibilityIdentifier("settings.appIcon")
                 } footer: {
@@ -39,10 +38,8 @@ struct SettingsView: View {
                 TryItSettingsSection()
 
                 Section {
-                    NavigationLink {
-                        DeveloperSettings()
-                    } label: {
-                        SettingsRow("Developer", systemImage: "wrench.and.screwdriver.fill", color: .gray) { EmptyView() }
+                    NavigationLink(value: Route.developer) {
+                        IconTileRow(Text("Developer"), systemImage: "wrench.and.screwdriver.fill", color: .gray)
                     }
                     .accessibilityIdentifier("settings.developer")
                 } footer: {
@@ -50,56 +47,31 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        AboutSettings()
-                    } label: {
-                        SettingsRow("About", systemImage: "info", color: .gray) {
-                            Text(verbatim: AboutSettings.version)
-                        }
+                    NavigationLink(value: Route.about) {
+                        IconTileRow(Text("About"), value: Text(verbatim: AboutSettings.version), systemImage: "info", color: .gray)
                     }
                     .accessibilityIdentifier("settings.about")
                 }
             }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .account: AccountPage(account: account)
+                case .appearance: AppearanceSettings()
+                case .appIcon: AppIconSettings(choice: $icon)
+                case .developer: DeveloperSettings()
+                case .about: AboutSettings()
+                }
+            }
             .navigationTitle("Settings")
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
                 }
             }
         }
     }
 }
 
-/// A Settings row: a full-color tile for what the section is (rule 36), its name, and its
-/// current value when it has one.
-struct SettingsRow<Value: View>: View {
-    let title: LocalizedStringResource
-    let systemImage: String
-    let color: Color
-    @ViewBuilder let value: Value
-
-    init(_ title: LocalizedStringResource, systemImage: String, color: Color, @ViewBuilder value: () -> Value) {
-        self.title = title
-        self.systemImage = systemImage
-        self.color = color
-        self.value = value()
-    }
-
-    var body: some View {
-        LabeledContent {
-            value.lineLimit(1)
-        } label: {
-            Label {
-                Text(title)
-            } icon: {
-                IconTile(systemImage: systemImage, color: color, size: .small)
-            }
-        }
-    }
-}
-
-#Preview("Settings") {
+#Preview("Settings", traits: .galleryStores) {
     SettingsView()
-        .environment(GallerySettings(defaults: UserDefaults(suiteName: "preview.settings")!))
-        .environment(DeveloperOptions())
 }

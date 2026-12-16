@@ -7,7 +7,7 @@ extension FoundationsView {
     /// shapes merging and splitting in a container. Glass is only for the control layer
     /// (rule 33); this page is where it's judged over real content.
     struct GlassPage: View {
-        @Environment(GallerySettings.self) private var settings: GallerySettings?
+        @Environment(\.tintColor) private var tint
         @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
         @Namespace private var shapes
         @State private var gap = Tokens.Spacing.xxl
@@ -52,8 +52,6 @@ extension FoundationsView {
                 }
             }
         }
-
-        private var tint: Color { settings?.tint ?? .blue }
 
         private func panel(_ kind: BackdropKind) -> some View {
             Backdrop(kind)
@@ -134,7 +132,7 @@ extension FoundationsView {
                     }
                     .accessibilityIdentifier("foundations.glass.backdrop")
                 }
-                .inSurface()
+                .inCard()
             }
         }
     }

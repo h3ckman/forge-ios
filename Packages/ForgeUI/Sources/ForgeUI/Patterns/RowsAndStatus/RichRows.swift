@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-// Rich rows, so lists aren't boring (forge `docs/plans/polish/phase-0/gallery.md`, pattern 2).
+// Rich rows, so lists aren't boring (forge `docs/plans/ui-overhaul/phase-0/gallery.md`, pattern 2).
 // Each is a row's content for a `List`: the list draws the row, its separators, selection and
 // chevron, and the screen adds `.swipeActions` and `.contextMenu` to it, which every rich row
 // takes. Artwork is the caller's view, clipped to the row's shape. At accessibility text sizes
@@ -388,9 +388,9 @@ public struct StatusRow<Artwork: View>: View {
     }
 }
 
-/// An image card inside a list: the picture across the top, then the title and a line, on a
-/// solid card (rule 33). Give the row `listCardRow()` so the card stands on the page instead of
-/// inside a row.
+/// An image card inside a list: the picture across the top, then the title and a line. It's plain
+/// content: give the row `listCardRow()`, and put each card in a `Section` of its own, so the list
+/// draws the card's surface and shape.
 public struct ImageCardRow<Picture: View, Footer: View>: View {
     private let title: Text
     private let subtitle: Text?
@@ -420,9 +420,6 @@ public struct ImageCardRow<Picture: View, Footer: View>: View {
             .padding(Tokens.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Backdrop.groupedSurface)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 }
 
@@ -433,12 +430,11 @@ public extension ImageCardRow where Footer == EmptyView {
 }
 
 public extension View {
-    /// Lets a card stand in a list as itself: no row background or separators, and no insets
-    /// beyond the list's own margins, so its edges line up with the sections around it.
+    /// A card as a list row: on the grouped surface, with no insets, so its picture runs to the
+    /// row's edges and the section's shape is the card's.
     func listCardRow() -> some View {
         self
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: Tokens.Spacing.xs, leading: 0, bottom: Tokens.Spacing.xs, trailing: 0))
+            .listRowBackground(Backdrop.groupedSurface)
+            .listRowInsets(EdgeInsets())
     }
 }

@@ -39,7 +39,7 @@ extension FoundationsView {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .inSurface()
+                    .inCard()
 
                     Block(Text("Durations"), note: Text("Tokens.Motion.Duration, with the standard easing.")) {
                         card {
@@ -92,7 +92,7 @@ extension FoundationsView {
 
         private func card(@ViewBuilder _ content: () -> some View) -> some View {
             VStack(spacing: Tokens.Spacing.l) { content() }
-                .inSurface()
+                .inCard()
         }
     }
 
@@ -162,7 +162,7 @@ private struct MotionRow: View {
             HStack(spacing: Tokens.Spacing.m) {
                 if let easing {
                     FoundationsView.EasingCurve(easing: easing)
-                        .stroke(Tokens.Color.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .stroke(.tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                         .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget * 0.75)
                         .accessibilityHidden(true)
                 }
@@ -176,14 +176,14 @@ private struct MotionRow: View {
     private var head: some View {
         Image(systemName: "printer.fill")
             .font(.footnote)
-            .foregroundStyle(Tokens.Color.onAccent)
+            .foregroundStyle(.white)
             .padding(Tokens.Spacing.xs)
-            .background(Tokens.Color.accent, in: .circle)
+            .background(.tint, in: .circle)
             .padding(Tokens.Spacing.xxs)
     }
 
     @ViewBuilder private var track: some View {
-        let bar = Capsule().fill(Tokens.Color.surfaceSecondary).frame(height: Tokens.Spacing.xxl)
+        let bar = Capsule().fill(.fill.tertiary).frame(height: Tokens.Spacing.xxl)
         if reduced {
             bar
                 .overlay(alignment: .leading) { head.opacity(moved ? 0 : 1) }

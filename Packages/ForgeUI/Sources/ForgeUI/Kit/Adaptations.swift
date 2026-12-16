@@ -44,8 +44,9 @@ public extension View {
 
     /// A bar that sticks to the top (or bottom) of a scrolling page, under the navigation bar,
     /// with the scroll edge effect behind it. `spacing` separates it from the page's content when
-    /// the page is scrolled to its edge; a list's first section otherwise touches the bar.
-    func stickyBar<Content: View>(_ edge: VerticalEdge = .top, spacing: CGFloat = Tokens.Spacing.s,
+    /// the page is scrolled to its edge; a list's first section otherwise touches the bar. Nil
+    /// leaves the system's spacing.
+    func stickyBar<Content: View>(_ edge: VerticalEdge = .top, spacing: CGFloat? = Tokens.Spacing.s,
                                   @ViewBuilder _ content: () -> Content) -> some View {
         safeAreaBar(edge: edge, spacing: spacing, content: content)
     }
@@ -63,8 +64,8 @@ public extension View {
         matchedTransitionSource(id: id, in: namespace)
     }
 
-    /// Opens a pushed page or a sheet by zooming out of its source; a cross-fade where zooms
-    /// aren't available.
+    /// Opens a pushed page or a sheet by zooming out of its source; the platform's own
+    /// transition where zooms aren't available (macOS).
     @ViewBuilder func zoomTransition(from id: some Hashable, in namespace: Namespace.ID) -> some View {
         #if os(iOS)
         navigationTransition(.zoom(sourceID: id, in: namespace))
@@ -96,74 +97,113 @@ public extension View {
     }
 }
 
+#if os(iOS)
+public extension ToolbarContent {
+    /// Marks a toolbar item as the source a zoom transition grows from: Add opening its sheet
+    /// out of the + in the bar. The toolbar's counterpart of `View.zoomSource(id:in:)`; pair it
+    /// with `zoomTransition(from:in:)` on the sheet's content. iOS only: macOS has no zoom.
+    func zoomSource(id: some Hashable, in namespace: Namespace.ID) -> some ToolbarContent {
+        matchedTransitionSource(id: id, in: namespace)
+    }
+}
+#endif
+
+/// One structure in every window, so resizing an iPad window keeps the page's state: the column
+/// sits in the trailing safe area when the width is regular, and the sheet shows only when it's
+/// compact.
 private struct AdaptivePanel<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
     let title: Text
     let panel: () -> Panel
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.forgeMotion) private var motion
 
+    // Not `.inspector`: on a page pushed inside a tab's navigation stack, iOS 27.2's inspector
+    // pops the stack in a compact window, and in a regular one keeps the page from pushing or
+    // leaves it blank. When that's fixed, this goes back to `.inspector`.
     func body(content: Content) -> some View {
-        // Not `.inspector`: on a page pushed inside a tab's navigation stack, iOS 27.2's inspector
-        // pops the stack in a compact window, and in a regular one keeps the page from pushing or
-        // leaves it blank. When that's fixed, the regular branch goes back to `.inspector`.
-        if sizeClass == .compact {
-            content.sheet(isPresented: $isPresented) {
+        let isCompact = sizeClass == .compact
+        content
+            .safeAreaInset(edge: .trailing, spacing: 0) {
+                if isPresented && !isCompact {
+                    column.transition(motion.transition(.move(edge: .trailing)))
+                }
+            }
+            .paced(.forge(), value: isPresented, moves: true)
+            .sheet(isPresented: Binding(get: { isPresented && isCompact },
+                                        set: { if !$0 && isCompact { isPresented = false } })) {
                 NavigationStack {
                     panel()
                         .navigationTitle(title)
-                        .navigationBarTitleDisplayModeInline()
+                        .inlineNavigationTitle()
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button { isPresented = false } label: { Label { Text("Done") } icon: { Image(systemName: "checkmark") } }
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(role: .close) { isPresented = false }
                             }
                         }
                 }
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             }
-        } else {
-            HStack(spacing: 0) {
-                content
-                if isPresented {
-                    Divider().ignoresSafeArea()
-                    VStack(spacing: 0) {
-                        HStack {
-                            title.font(.headline).accessibilityAddTraits(.isHeader)
-                            Spacer()
-                            Button { isPresented = false } label: {
-                                Label { Text("Done") } icon: { Image(systemName: "checkmark") }
-                            }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.glass)
-                            .buttonBorderShape(.circle)
-                        }
-                        .padding(.horizontal)
-                        .padding(.vertical, Tokens.Spacing.s)
-                        panel()
-                    }
-                    .frame(width: Tokens.Size.inspectorWidth)
-                    .background(Backdrop.groupedBackground)
-                    .transition(.move(edge: .trailing))
+    }
+
+    private var column: some View {
+        HStack(spacing: 0) {
+            Divider().ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack {
+                    title.font(.headline).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button(role: .close) { isPresented = false }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
                 }
+                .padding(.horizontal)
+                .padding(.vertical, Tokens.Spacing.s)
+                panel()
             }
-            .paced(.forge(), value: isPresented)
+            .frame(width: Tokens.Size.inspectorWidth)
+            .background(Backdrop.groupedBackground)
         }
     }
 }
 
-private extension View {
-    @ViewBuilder func navigationBarTitleDisplayModeInline() -> some View {
+extension View {
+    /// The navigation bar's inline title on iOS.
+    @ViewBuilder func inlineNavigationTitle() -> some View {
         #if os(iOS)
         navigationBarTitleDisplayMode(.inline)
         #else
         self
         #endif
     }
+
+    /// Swiping a sheet down while `asks` confirms with `words` first; before iOS 27 it holds the
+    /// sheet instead.
+    @ViewBuilder func confirmsSwipeToDismiss(_ asks: Bool, words: TaskSheetDiscardWords,
+                                             discarded: @escaping () -> Void) -> some View {
+        if #available(iOS 27, macOS 15, *) {
+            dismissalConfirmationDialog(words.question, shouldPresent: asks) {
+                Button(role: .destructive, action: discarded) { words.discard }
+            }
+        } else {
+            interactiveDismissDisabled(asks)
+        }
+    }
 }
 
 public extension EnvironmentValues {
-    /// The theme's tint as a color, for APIs that take a `Color` rather than a shape style
-    /// (`Glass.tint(_:)`). SwiftUI doesn't expose `.tint` as a color, so the theme sets this
-    /// beside `.tint(_:)`; it's the system accent until then.
-    @Entry var tintColor: Color = .accentColor
+    /// The accent in use as a `Color`, for APIs that take a `Color` rather than a shape style
+    /// (`Glass.tint(_:)`); SwiftUI doesn't expose `.tint` as one. `.appAppearance(_:)` sets it
+    /// with the person's accent; it defaults to the asset catalog's `AccentColor`. It's always a
+    /// concrete color, so it's safe to pass to `.tint(_:)`: `Color.accentColor` is the tint in
+    /// use, and setting the tint to it would make the tint refer to itself.
+    @Entry var tintColor: Color = .assetAccent
+}
+
+public extension Color {
+    /// The app's `AccentColor` from its asset catalog, as a concrete color. Unlike
+    /// `Color.accentColor`, which follows the tint in use, it doesn't change inside a tinted view.
+    static let assetAccent = Color("AccentColor", bundle: .main)
 }

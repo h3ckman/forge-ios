@@ -15,7 +15,7 @@ enum CollectionsAndCardsEntries {
         controls: [.items, .count("columns", "Columns (fixed)", 2...4, initial: 2), .textLength],
         rules: [3, 13, 22, 38],
         builtFrom: ["LazyVGrid", "GridItem(.adaptive(minimum:))", "GridItem(.flexible())", "LazyVGrid(columns:pinnedViews:)",
-                    "Section(content:header:)", "LazyVStack", "ConcentricRectangle", ".matchedTransitionSource(id:in:)",
+                    "Section(content:header:)", "Layout", "ConcentricRectangle", ".matchedTransitionSource(id:in:)",
                     ".navigationTransition(.zoom(sourceID:in:))"],
         usedIn: ["Projects", "Discover", "Captures"],
         whenToUse: "For things people recognize by their picture: models, captures, catalog results. Adaptive columns fit two on an iPhone and more as the window widens, with no size-class code. Pinned section headers when the grid is grouped, by material or by folder. Two columns of varied heights for pictures that aren't square, like captures.",
@@ -99,7 +99,7 @@ enum CollectionsAndCardsEntries {
         states: [.full],
         controls: [.count("width", "Width (pt)", 140...600, initial: 360), .textLength],
         rules: [3, 43, 44],
-        builtFrom: ["ViewThatFits(in: .horizontal)", "HStack", "Grid", "VStack", "Menu", ".labelStyle(.iconOnly)"],
+        builtFrom: ["ViewThatFits(in: .horizontal)", "HStack", "Grid", "VStack", "Group(subviews:transform:)", "Menu", ".labelStyle(.iconOnly)"],
         usedIn: ["Printer header (stats)", "Widgets", "Model detail (actions)"],
         whenToUse: "A row that should stay one row while it fits, then step down: four stats become a two-by-two grid, labeled buttons become icons and then a menu, a long name gives way to a short one. It works at every width and text size without size-class code.",
         whenNotToUse: "Not for choosing a whole page's layout; that follows the window's layout class (rule 3). Never step down to something that drops information without another way to reach it.",
@@ -177,15 +177,12 @@ private struct GridStage: View {
         .padding(.bottom, Tokens.Spacing.l)
     }
 
-    /// Two columns that each stack at their own pace, for pictures of different shapes.
+    /// Two columns that each stack at their own pace, for pictures of different shapes. VoiceOver
+    /// reads the tiles in order, across the columns, not one column and then the other.
     private func masonry(_ items: [ListSampleItem]) -> some View {
-        HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-            ForEach(0..<2, id: \.self) { column in
-                LazyVStack(spacing: Tokens.Spacing.m) {
-                    ForEach(items.filter { $0.id % 2 == column }) { item in
-                        tile(item, aspect: Self.aspects[item.id % Self.aspects.count])
-                    }
-                }
+        MasonryLayout(spacing: Tokens.Spacing.m) {
+            ForEach(items) { item in
+                tile(item, aspect: Self.aspects[item.id % Self.aspects.count])
             }
         }
         .padding(Tokens.Spacing.l)
@@ -207,6 +204,35 @@ private struct GridStage: View {
             Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.m, alignment: .top), count: context.count("columns"))
         } else {
             [GridItem(.adaptive(minimum: 150), spacing: Tokens.Spacing.m, alignment: .top)]
+        }
+    }
+}
+
+/// Two columns of varied heights, items alternating between them. One `Layout` rather than a
+/// stack per column, so VoiceOver reads the items in data order; it isn't lazy.
+private struct MasonryLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        return CGSize(width: width, height: frames(for: subviews, width: width).map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, frames(for: subviews, width: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(for subviews: Subviews, width: CGFloat) -> [CGRect] {
+        let columnWidth = (width - spacing) / 2
+        var tops: [CGFloat] = [0, 0]
+        return subviews.indices.map { index in
+            let column = index % 2
+            let height = subviews[index].sizeThatFits(ProposedViewSize(width: columnWidth, height: nil)).height
+            let frame = CGRect(x: CGFloat(column) * (columnWidth + spacing), y: tops[column], width: columnWidth, height: height)
+            tops[column] += height + spacing
+            return frame
         }
     }
 }
@@ -403,7 +429,7 @@ private struct GridTableStage: View {
             Text(title)
                 .accessibilityAddTraits(.isHeader)
         }
-        .groupBoxStyle(.surface(cornerRadius: Tokens.Radius.l))
+        .groupBoxStyle(.card(cornerRadius: Tokens.Radius.l))
         .frame(maxWidth: 520)
         .redacted(reason: context.state == .loading ? .placeholder : [])
         .accessibilityIdentifier(context.id("table"))
@@ -570,7 +596,7 @@ private struct FitsStage: View {
                 default: stats
                 }
             }
-            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+            .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
             .frame(width: width, alignment: .leading)
             .overlay {
                 RoundedRectangle(cornerRadius: Tokens.Radius.l)
@@ -609,29 +635,24 @@ private struct FitsStage: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var statViews: [AnyView] {
-        [
-            AnyView(stat(context.text("Nozzle"), ListSamples.celsius(printer.nozzle), "flame")),
-            AnyView(stat(context.text("Bed"), ListSamples.celsius(printer.bed), "square.3.layers.3d.bottom.filled")),
-            AnyView(stat(context.text("Left"), ListSamples.duration(printer.minutesLeft ?? 0), "clock")),
-            AnyView(stat(context.text("Layer"), "84/200", "square.stack.3d.up")),
-        ]
+    @ViewBuilder private var statViews: some View {
+        stat(context.text("Nozzle"), ListSamples.celsius(printer.nozzle), "flame")
+        stat(context.text("Bed"), ListSamples.celsius(printer.bed), "square.3.layers.3d.bottom.filled")
+        stat(context.text("Left"), ListSamples.duration(printer.minutesLeft ?? 0), "clock")
+        stat(context.text("Layer"), "84/200", "square.stack.3d.up")
     }
 
     /// One row, then two by two, then a column.
     private var stats: some View {
-        let views = statViews
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: Tokens.Spacing.l) {
-                ForEach(views.indices, id: \.self) { views[$0] }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Tokens.Spacing.l) { statViews }
+            Group(subviews: statViews) { views in
+                Grid(alignment: .leading, horizontalSpacing: Tokens.Spacing.l, verticalSpacing: Tokens.Spacing.m) {
+                    GridRow { views[0]; views[1] }
+                    GridRow { views[2]; views[3] }
+                }
             }
-            Grid(alignment: .leading, horizontalSpacing: Tokens.Spacing.l, verticalSpacing: Tokens.Spacing.m) {
-                GridRow { views[0]; views[1] }
-                GridRow { views[2]; views[3] }
-            }
-            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-                ForEach(views.indices, id: \.self) { views[$0] }
-            }
+            VStack(alignment: .leading, spacing: Tokens.Spacing.m) { statViews }
         }
     }
 

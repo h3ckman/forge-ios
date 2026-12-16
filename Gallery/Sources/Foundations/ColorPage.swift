@@ -24,7 +24,7 @@ extension FoundationsView {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     if shownGroup == "all", !failingOnly {
-                        Block(Text("In this theme"), note: Text("The tint as Tune's Theme and Complexion set it now, and the product colors screens take straight from ForgeTokens: a job's states, printer states, chart series and the heat scale.")) {
+                        Block(Text("In this theme"), note: Text("The tint as Tune's Theme sets it now, and the product colors screens take straight from ForgeTokens: a job's states, printer states, chart series and the heat scale.")) {
                             ThemeRoleStrip()
                         }
                     }
@@ -68,7 +68,7 @@ extension FoundationsView {
         }
 
         /// The tint the Gallery's theme sets, as UIKit resolves it.
-        private var tint: ThemeTint { ThemeTint(theme: theme, complexion: settings?.complexion ?? .ember) }
+        private var tint: ThemeTint { ThemeTint(theme: theme) }
 
         private var theme: GallerySettings.Theme { settings?.theme ?? .thingforge }
 
@@ -129,17 +129,14 @@ private enum SystemColor: Sendable {
 }
 
 /// The tint as the look sets it: iOS's own blue for System; the app's AccentColor (forge's
-/// `color.accent`) for Thingforge, or a complexion candidate's.
+/// `color.accent`) for Thingforge.
 private struct ThemeTint {
     let theme: GallerySettings.Theme
-    var complexion: Complexion = .ember
 
     @MainActor func resolved(dark: Bool, increased: Bool) -> RGBA {
         switch theme {
         case .system: RGBA(.systemBlue, dark: dark, increased: increased)
-        case .thingforge:
-            if let accent = complexion.accent { RGBA(UIColor(accent), dark: dark, increased: increased) }
-            else { RGBA(Tokens.Color.accent.resolved(dark: dark, increasedContrast: increased)) }
+        case .thingforge: RGBA(Tokens.Color.accent.resolved(dark: dark, increasedContrast: increased))
         }
     }
 }
@@ -372,9 +369,7 @@ private struct Swatch: View {
             RatioMark(ratio: role.ratio(dark: scheme == .dark, increased: contrast == .increased, tint: tint),
                       threshold: role.threshold, measuresText: role.kind == .ground)
         }
-        .inSurface(padding: Tokens.Spacing.s)
-        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .inCard(padding: Tokens.Spacing.s)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Shows the color in every appearance."))
     }
@@ -447,11 +442,9 @@ private struct ColorDetail: View {
     let role: ColorRole
     let tint: ThemeTint
 
-    /// System, then Thingforge in each complexion.
+    /// System, then Thingforge.
     private var tintRows: [(name: String, tint: ThemeTint)] {
-        [(String(localized: GallerySettings.Theme.system.name), ThemeTint(theme: .system))]
-            + Complexion.all.map { ("\(String(localized: GallerySettings.Theme.thingforge.name)) · \(String(localized: $0.name))",
-                                    ThemeTint(theme: .thingforge, complexion: $0)) }
+        GallerySettings.Theme.allCases.map { (String(localized: $0.name), ThemeTint(theme: $0)) }
     }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -486,7 +479,7 @@ private struct ColorDetail: View {
                         }
                     }
                     if case .tint = role.color {
-                        FoundationsView.Block(Text("In each theme"), note: Text("The tint is the app's AccentColor; System and the complexion candidates are the Gallery's comparisons.")) {
+                        FoundationsView.Block(Text("In each theme"), note: Text("The tint is the app's AccentColor; System is the Gallery's comparison.")) {
                             ForEach(tintRows, id: \.name) { row in
                                 HStack(spacing: Tokens.Spacing.m) {
                                     Text(row.name).font(.subheadline.weight(.semibold)).frame(minWidth: 96, alignment: .leading)
@@ -506,8 +499,8 @@ private struct ColorDetail: View {
             .navigationTitle(Text(role.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
                 }
             }
         }
@@ -559,7 +552,7 @@ private struct ThemeRoleStrip: View {
                     .frame(height: Tokens.Size.statusDot * 2)
                     .clipShape(.capsule)
             }
-            Text("\(Text(look.theme.name)) · \(Text(look.complexion.name)) · \(Text(look.complexion.density.name)) density")
+            Text(look.theme.name)
                 .font(.caption).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

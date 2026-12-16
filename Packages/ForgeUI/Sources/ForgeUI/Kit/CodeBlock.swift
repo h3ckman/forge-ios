@@ -30,6 +30,8 @@ public struct CodeBlock: View {
                     .padding(Tokens.Spacing.m)
             }
             .scrollIndicators(.hidden)
+            // It scrolls sideways only, so a bar above it never blurs its first line.
+            .scrollEdgeEffectHidden(true, for: .vertical)
             .frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 #if canImport(UIKit)
@@ -45,9 +47,11 @@ public struct CodeBlock: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .font(.subheadline)
+                .frame(minHeight: Tokens.Size.hitTarget)
+                .contentShape(.rect)
             }
             .buttonStyle(.borderless)
-            .padding([.horizontal, .bottom], Tokens.Spacing.m)
+            .padding(.horizontal, Tokens.Spacing.m)
         }
         .background(Backdrop.groupedBackground, in: .rect(cornerRadius: Tokens.Radius.l))
         .sensoryFeedback(.success, trigger: copied)

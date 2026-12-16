@@ -115,8 +115,8 @@ private struct ColorHero: View {
 }
 
 /// A card for a thing with a personal touch: its hero across the top, its badge where the hero
-/// meets the card, then its name, one line, and an accessory such as a state badge. The card is
-/// the system's grouped surface; the touch colors only the hero and the badge, never the text or
+/// meets the card, then its name, one line, and an accessory such as a state badge. It's a
+/// `GroupBox` in the card style; the touch colors only the hero and the badge, never the text or
 /// controls (rule 32).
 public struct IdentityCard<Accessory: View>: View {
     private let touch: PersonalTouch
@@ -136,33 +136,35 @@ public struct IdentityCard<Accessory: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            IdentityHero(touch, photo: photo)
-                .frame(height: heroHeight)
-                .frame(maxWidth: .infinity)
-                .clipShape(ConcentricRectangle())
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                IdentityBadge(touch, size: .regular)
-                    .overlay { Circle().strokeBorder(.background, lineWidth: 3) }
-                    .padding(.top, -Tokens.Size.hitTarget / 2)
-                title
-                    .textRole(.header)
-                    .font(.headline)
-                    .lineLimit(2)
-                if let subtitle {
-                    subtitle
-                        .textRole(.caption)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+        GroupBox {
+            VStack(alignment: .leading, spacing: 0) {
+                IdentityHero(touch, photo: photo)
+                    .frame(height: heroHeight)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(ConcentricRectangle())
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    IdentityBadge(touch, size: .regular)
+                        .overlay { Circle().strokeBorder(.background, lineWidth: 3) }
+                        .padding(.top, -Tokens.Size.hitTarget / 2)
+                    title
+                        .textRole(.header)
+                        .font(.headline)
                         .lineLimit(2)
+                    if let subtitle {
+                        subtitle
+                            .textRole(.caption)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                    accessory
+                        .padding(.top, Tokens.Spacing.xxs)
                 }
-                accessory
-                    .padding(.top, Tokens.Spacing.xxs)
+                .padding(.horizontal, Tokens.Spacing.s)
+                .padding(.bottom, Tokens.Spacing.s)
             }
-            .padding(.horizontal, Tokens.Spacing.s)
-            .padding(.bottom, Tokens.Spacing.s)
         }
-        .cardSurface(padding: 0)
+        .groupBoxStyle(.card(spacing: 0, padding: 0))
         .accessibilityElement(children: .combine)
     }
 }
@@ -185,7 +187,7 @@ public struct IdentityHeroHeader<Overlay: View, Below: View>: View {
     private let overlay: Overlay
     private let below: Below
     @ScaledMetric(relativeTo: .largeTitle) private var heroHeight = 280.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.forgeMotion) private var motion
 
     /// - Parameters:
     ///   - overlay: controls that sit on the hero, at its bottom edge.
@@ -208,7 +210,7 @@ public struct IdentityHeroHeader<Overlay: View, Below: View>: View {
 
     private var hero: some View {
         let height = heroHeight
-        let parallax = !reduceMotion
+        let parallax = !motion.reduced
         return IdentityHero(touch, photo: photo)
             .frame(height: height)
             .frame(maxWidth: .infinity)
@@ -219,7 +221,9 @@ public struct IdentityHeroHeader<Overlay: View, Below: View>: View {
                 Rectangle()
                     .fill(.background)
                     .frame(height: height * 0.32)
-                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                    .mask {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    }
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .bottomTrailing) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 
 /// The printers page with Add Printer: the nested-presentations pattern end to end. + grows the
 /// task sheet out of the bar; printers appear in it as the network answers; choosing one pushes
@@ -147,11 +148,11 @@ private struct AddPrinterSheet: View {
             Form {
                 Section {
                     ForEach(found) { printer in
-                        NavigationLink(value: printer.id) {
+                        NavigationLink(value: ConnectionRoute.found(printer.id)) {
                             IconTileRow(Text(context.text(printer.name)), subtitle: Text(verbatim: "\(printer.host) · \(printer.connector)"),
                                         systemImage: "printer.fill", color: Color(Tokens.Color.Data.series1))
                         }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(motion.transition(.opacity.combined(with: .move(edge: .top))))
                         .accessibilityIdentifier(context.id("found.\(printer.id)"))
                     }
                     if searching {
@@ -170,20 +171,20 @@ private struct AddPrinterSheet: View {
                         : "Found \(found.count) printers. Thingforge asked your Wi-Fi only; nothing left your network."))
                 }
                 Section(context.text("Other Ways")) {
-                    NavigationLink(value: "manual") {
+                    NavigationLink(value: ConnectionRoute.manual) {
                         IconTileRow(Text(context.text("Enter an Address")), subtitle: Text(context.text("Moonraker or OctoPrint")),
                                     systemImage: "network", color: .blue)
                     }
                     .accessibilityIdentifier(context.id("manual"))
-                    NavigationLink(value: "export") {
+                    NavigationLink(value: ConnectionRoute.export) {
                         IconTileRow(Text(context.text("Export Only")), subtitle: Text(context.text("Save G-code and send it yourself")),
                                     systemImage: "square.and.arrow.up", color: .gray)
                     }
                 }
             }
             .paced(value: found.count)
-            .navigationDestination(for: String.self) { id in
-                ConnectionStep(context: context, draft: $draft, source: id, confirm: confirm)
+            .navigationDestination(for: ConnectionRoute.self) { route in
+                ConnectionStep(context: context, draft: $draft, source: route, confirm: confirm)
             }
             .task { await discover() }
         }
@@ -205,13 +206,19 @@ private struct AddPrinterSheet: View {
     }
 }
 
+/// The way into the connection step: a printer found on the network, an address, or export only.
+private enum ConnectionRoute: Hashable {
+    case found(String)
+    case manual
+    case export
+}
+
 /// The pushed step: the printer's name and look, how to reach it, and a test. Its check fills
 /// once the name and address are there.
 private struct ConnectionStep: View {
     let context: EntryContext
     @Binding var draft: PrinterDraft
-    /// A found printer's id, "manual" or "export".
-    let source: String
+    let source: ConnectionRoute
     let confirm: () -> Void
     @State private var test = TestState.untested
     @FocusState private var focus: Field?
@@ -232,26 +239,23 @@ private struct ConnectionStep: View {
                     .submitLabel(.next)
                     .accessibilityIdentifier(context.id("name"))
                 }
-                Menu {
-                    Picker(selection: $draft.color) {
-                        Label(context.text("From the Name"), systemImage: "textformat").tag(IdentityColor?.none)
-                        ForEach(IdentityColor.allCases) { color in
-                            Text(color.name).tag(IdentityColor?.some(color))
-                        }
-                    } label: {
-                        Text(context.text("Color"))
+                Picker(selection: $draft.color) {
+                    Label(context.text("From the Name"), systemImage: "textformat").tag(IdentityColor?.none)
+                    ForEach(IdentityColor.allCases) { color in
+                        Text(color.name).tag(IdentityColor?.some(color))
                     }
-                    .pickerStyle(.inline)
                 } label: {
-                    LabeledContent {
-                        HStack(spacing: Tokens.Spacing.xs) {
-                            IdentityDot(draft.touch.color)
-                            (draft.color == nil ? Text(context.text("From the Name")) : Text(draft.touch.color.name))
-                        }
-                    } label: {
-                        Text(context.text("Color")).foregroundStyle(.primary)
+                    Text(context.text("Color"))
+                } currentValueLabel: {
+                    // A menu picker draws its value as text and a symbol in its tint, so the dot is
+                    // a symbol image that keeps its own color.
+                    Label {
+                        draft.color == nil ? Text(context.text("From the Name")) : Text(draft.touch.color.name)
+                    } icon: {
+                        Image(uiImage: Self.dot(draft.touch.color.color))
                     }
                 }
+                .pickerStyle(.menu)
                 .accessibilityIdentifier(context.id("color-menu"))
             } footer: {
                 Text(context.text("Its color tells it apart in the tab bar, widgets and the Live Activity."))
@@ -311,7 +315,7 @@ private struct ConnectionStep: View {
                 }
             }
         }
-        .navigationTitle(context.text(source == "export" ? "Export Only" : "Connection"))
+        .navigationTitle(context.text(source == .export ? "Export Only" : "Connection"))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: confirm)
@@ -328,17 +332,17 @@ private struct ConnectionStep: View {
     /// Fills the form for the way in that was chosen, unless it's already filled for it.
     private func fill() {
         switch source {
-        case "manual":
+        case .manual:
             guard draft.foundID != nil || draft.connector == .export else { return }
             draft = PrinterDraft()
             focus = .name
-        case "export":
+        case .export:
             guard draft.connector != .export else { return }
             draft = PrinterDraft()
             draft.connector = .export
             focus = .name
-        default:
-            guard draft.foundID != source, let found = Samples.foundPrinters.first(where: { $0.id == source }) else { return }
+        case .found(let id):
+            guard draft.foundID != id, let found = Samples.foundPrinters.first(where: { $0.id == id }) else { return }
             draft = PrinterDraft(found)
         }
     }
@@ -347,5 +351,13 @@ private struct ConnectionStep: View {
         test = .testing
         try? await Task.sleep(for: .seconds(motion.duration(1)))
         test = .reached
+    }
+}
+
+extension ConnectionStep {
+    /// A small filled circle in `color`, drawn in its own color rather than the menu's tint.
+    static func dot(_ color: Color) -> UIImage {
+        let symbol = UIImage(systemName: "circle.fill", withConfiguration: UIImage.SymbolConfiguration(textStyle: .caption1))
+        return symbol?.withTintColor(UIColor(color), renderingMode: .alwaysOriginal) ?? UIImage()
     }
 }

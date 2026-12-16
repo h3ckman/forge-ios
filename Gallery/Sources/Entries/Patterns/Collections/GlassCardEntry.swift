@@ -18,8 +18,9 @@ extension CollectionPatternEntries {
                    .toggle("dim", "Dim the image under it"),
                    .toggle("controls", "Controls on the card", true)],
         rules: [33, 41, 42, 45, 30, 32],
-        builtFrom: ["GlassCard", "GlassCardStyle", ".glassEffect(_:in:)", "Glass.regular", "Glass.clear", "Glass.tint(_:)",
-                    "@Environment(\\.accessibilityReduceTransparency)", "@Environment(\\.colorSchemeContrast)", "LiveMark",
+        builtFrom: ["GroupBox", "GroupBoxStyle", "GlassGroupBoxStyle", ".groupBoxStyle(.glass(_:))", "GlassGroupBoxStyle.solid", "Glass",
+                    ".glassEffect(_:in:)", "Glass.regular", "Glass.clear", "Glass.tint(_:)",
+                    "LiveMark",
                     "PrinterStateBadge", "ProgressView(value:)"],
         usedIn: ["Printer (the live camera)", "Model page (over its render)", "Capture"],
         whenToUse: "Only where a picture fills the page and the card is the controls and status that float over it: a print's status over its live camera, a model's facts over its render. Regular glass by default; clear over calm, darker imagery or with the image dimmed under it; tinted when the color means something, such as the printer's state.",
@@ -28,9 +29,10 @@ extension CollectionPatternEntries {
         snippet: """
         ZStack(alignment: .bottom) {
             CameraView(printer)
-            GlassCard(style: .regular) {
+            GroupBox {
                 PrintStatus(printer)
             }
+            .groupBoxStyle(.glass(.regular))
             .padding()
         }
         """,
@@ -46,7 +48,14 @@ private struct GlassCardStage: View {
     @State private var paused = false
     @Environment(\.tintColor) private var tintColor
 
-    private var style: GlassCardStyle { GlassCardStyle(rawValue: context.variant) ?? .regular }
+    private var style: GlassGroupBoxStyle {
+        switch context.variant {
+        case "clear": .glass(.clear)
+        case "tinted": .glass(.regular.tint(tint.opacity(0.3)))
+        case "solid": .solid
+        default: .glass(.regular)
+        }
+    }
 
     private var printer: Samples.Printer { Samples.printers[0] }
 
@@ -68,7 +77,8 @@ private struct GlassCardStage: View {
                 if context.choice("image") == "Camera" { LiveMark().padding(Tokens.Spacing.l) }
             }
             .overlay(alignment: .bottom) {
-                GlassCard(style: style, tint: tint) { status }
+                GroupBox { status }
+                    .groupBoxStyle(style)
                     .padding(Tokens.Spacing.m)
                     .accessibilityIdentifier(context.id("card"))
             }
@@ -109,7 +119,7 @@ private struct GlassCardStage: View {
                     .textRole(.number).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
             }
             if context.flag("controls") {
-                HStack(spacing: Tokens.Spacing.s) {
+                controlsOnTint(HStack(spacing: Tokens.Spacing.s) {
                     Button(paused ? context.text("Resume") : context.text("Pause"), systemImage: paused ? "play.fill" : "pause.fill") {
                         paused.toggle()
                     }
@@ -117,10 +127,16 @@ private struct GlassCardStage: View {
                     .accessibilityIdentifier(context.id("pause"))
                     Button(context.text("Stop"), systemImage: "stop.fill", role: .destructive) {}
                         .actionButton(.secondary, fillsWidth: true)
-                }
+                })
             }
         }
         .printingPlaceholder(isLoading: context.state == .loading)
         .paced(value: paused)
+    }
+
+    /// On tinted glass the controls take the label color, not the tint they sit on (rule 41).
+    /// Elsewhere they set no tint: an explicit one would fill the bordered buttons with it.
+    @ViewBuilder private func controlsOnTint(_ controls: some View) -> some View {
+        if context.variant == "tinted" { controls.tint(Color.primary) } else { controls }
     }
 }

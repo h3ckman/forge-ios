@@ -19,9 +19,11 @@ extension CollectionPatternEntries {
         controls: [.textLength, .choice("items", "Items", ["0", "1", "3", "8", "50", "500"], initial: "8"),
                    .choice("size", "Card size", ["Compact", "Regular", "Large"], initial: "Regular")],
         rules: [9, 11, 12, 19, 21, 22, 23, 42, 44, 47],
-        builtFrom: ["CollectionBrowser", "CollectionViewMenu", "SortOption", ".selectMode(_:selected:total:title:…)",
-                    "HorizontalMenu", ".stickyBar", ".searchable(text:prompt:)", "FilteredEmptyState", "ModelCard",
-                    "List(selection:)", "EditMode", ".contextMenu(menuItems:preview:)", "ToolbarItemGroup(placement: .bottomBar)",
+        builtFrom: ["CollectionBrowser", "CollectionViewMenu", ".sortOrderTitles(ascending:descending:)",
+                    ".selectMode(_:selected:total:title:…)",
+                    "HorizontalMenu", ".stickyBar", ".searchable(text:prompt:)", "FilteredEmptyState", "ModelCard", "NavigationLink(value:)",
+                    ".buttonStyle(.card)", "List(selection:)", "EditMode", ".navigationDestination(for:)",
+                    ".contextMenu(menuItems:preview:)", "ToolbarItemGroup(placement: .bottomBar)",
                     ".confirmationDialog", ".navigationSubtitle", ".zoomTransition(from:in:)"],
         usedIn: ["Library", "Discover (search results)", "Gallery: Browse and See All"],
         whenToUse: "The whole of one collection people browse, narrow and act on: Library's models, search results, a section's See All. Grid when pictures tell things apart, list when names and details do.",
@@ -29,7 +31,7 @@ extension CollectionPatternEntries {
         motion: "Filters and sort reflow the grid; select mode slides the bottom bar up as the tab bar steps aside, and checks pop onto the cards. Touch and hold lifts a card into its preview; tapping zooms it into its page. With Reduce Motion the grid changes at once and pages cross-fade.",
         snippet: """
         CollectionBrowser(models, layout: layout, selection: $selection, isSelecting: isSelecting,
-                          zoom: zoom, open: { path.append($0.id) }) { model in
+                          zoom: zoom, route: { $0 }) { model in
             ModelCard(…)
         } row: { model in
             ModelRow(model)
@@ -41,6 +43,9 @@ extension CollectionPatternEntries {
         .selectMode($isSelecting, selected: selection.count, total: models.count, title: Text("Library"),
                     selectAll: { … }, deselectAll: { … }) {
             Button("Delete", systemImage: "trash", role: .destructive) { … }
+        }
+        .navigationDestination(for: Model.self) { model in
+            ModelPage(model).zoomTransition(from: model.id, in: zoom)
         }
         """,
         stage: .screen,
@@ -65,7 +70,7 @@ private struct BrowserStage: View {
     @State private var printedBefore = false
     @State private var isSelecting: Bool
     @State private var selection: Set<String>
-    @State private var path: [String] = []
+    @State private var path: [Samples.Model] = []
     @State private var confirmsDelete = false
     @State private var retried = false
     @Namespace private var zoom
@@ -137,8 +142,10 @@ private struct BrowserStage: View {
                 .searchable(text: $query, prompt: Text(context.text("Search Library")))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending, options: sortOptions,
+                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending,
                                            isFiltering: fitsOnly || printedBefore) {
+                            sortOptions
+                        } filters: {
                             Toggle(isOn: $fitsOnly) { Label(context.text("Fits My Printer"), systemImage: "checkmark.circle") }
                             Toggle(isOn: $printedBefore) { Label(context.text("Printed Before"), systemImage: "printer") }
                         }
@@ -164,13 +171,13 @@ private struct BrowserStage: View {
                             Text(context.text("They're removed from Library on all your devices. Files in your projects folder stay."))
                         }
                 }
-                .navigationDestination(for: String.self) { id in
-                    CollectionModelPage(model: library.first { $0.id == id } ?? Samples.models[0], context: context)
-                        .zoomTransition(from: id, in: zoom)
+                .navigationDestination(for: Samples.Model.self) { model in
+                    CollectionModelPage(model: model, context: context)
+                        .zoomTransition(from: model.id, in: zoom)
                 }
                 .onChange(of: isSelecting) { _, selecting in if !selecting { selection = [] } }
-                .paced(value: shown.map(\.id))
-                .paced(value: layout)
+                .paced(value: shown.map(\.id), moves: true)
+                .paced(value: layout, moves: true)
         }
     }
 
@@ -204,13 +211,13 @@ private struct BrowserStage: View {
         } else {
             CollectionBrowser(shown, layout: layout, selection: $selection, isSelecting: isSelecting,
                               minimumWidth: cardSize.minimumWidth, isLoading: context.state == .loading, zoom: zoom,
-                              open: { path.append($0.id) }) { model in
+                              route: { $0 }) { model in
                 SampleCards.model(model, context, size: cardSize)
                     .cardState(context.isOffline ? .offline : .normal)
             } row: { model in
                 BrowserRow(model: model, context: context)
             } menu: { model in
-                CollectionModelMenu(model: model, context: context, open: { path.append(model.id) })
+                CollectionModelMenu(model: model, context: context, open: { path.append(model) })
             } preview: { model in
                 CollectionModelPreview(model: model, context: context)
             }
@@ -219,23 +226,30 @@ private struct BrowserStage: View {
     }
 
     private var filters: some View {
-        HorizontalMenu([HorizontalMenu<String>.Item("all", title: Text(context.text("All")), count: library.count,
-                                                    accessibilityIdentifier: context.id("filter.all"))]
-                       + Self.materials.map { material in
-                           HorizontalMenu<String>.Item(material, title: Text(context.text(material)),
-                                                       count: library.filter { $0.material == material }.count,
-                                                       accessibilityIdentifier: context.id("filter.\(material)"))
-                       },
-                       selection: $material)
+        HorizontalMenu(selection: $material) {
+            Text(context.text("All"))
+                .tag("all")
+                .menuCount(library.count)
+                .accessibilityIdentifier(context.id("filter.all"))
+            ForEach(Self.materials, id: \.self) { material in
+                Text(context.text(material))
+                    .tag(material)
+                    .menuCount(library.filter { $0.material == material }.count)
+                    .accessibilityIdentifier(context.id("filter.\(material)"))
+            }
+        }
     }
 
-    private var sortOptions: [SortOption<BrowserSort>] {
-        [SortOption(.added, title: Text(context.text("Date Added")), systemImage: "calendar",
-                    ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First"))),
-         SortOption(.name, title: Text(context.text("Name")), systemImage: "textformat",
-                    ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A"))),
-         SortOption(.time, title: Text(context.text("Print Time")), systemImage: "clock",
-                    ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))]
+    @ViewBuilder private var sortOptions: some View {
+        Label { Text(context.text("Date Added")) } icon: { Image(systemName: "calendar") }
+            .tag(BrowserSort.added)
+            .sortOrderTitles(ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First")))
+        Label { Text(context.text("Name")) } icon: { Image(systemName: "textformat") }
+            .tag(BrowserSort.name)
+            .sortOrderTitles(ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A")))
+        Label { Text(context.text("Print Time")) } icon: { Image(systemName: "clock") }
+            .tag(BrowserSort.time)
+            .sortOrderTitles(ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))
     }
 }
 

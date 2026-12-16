@@ -12,11 +12,11 @@ enum KitEntries {
         // Lists & rows
         iconTile,
         // Collections & cards
-        previewCard, sectionHeader, shelf, flowLayout,
+        sectionHeader, shelf, flowLayout,
         // Status & data
         printerStateBadge, sliceSummary, codeBlock,
         // Forms & input
-        actionButton, holdToConfirmButton, numberEntry,
+        actionButton, holdToConfirmButton, numberEntry, appearance,
         // Presentations
         whatsNewSheet,
         // Feedback & teaching
@@ -24,6 +24,6 @@ enum KitEntries {
         // Glass & overlays
         backdrop, glassControlGroup,
         // Shared styles (rule 49)
-        capsuleLabel, ring, surface, chipToggle, buttonStyles, hudToggle, stepsProgress, metricValues,
+        capsuleLabel, ring, card, chipToggle, buttonStyles, hudToggle, stepsProgress, metricValues,
     ]
 }

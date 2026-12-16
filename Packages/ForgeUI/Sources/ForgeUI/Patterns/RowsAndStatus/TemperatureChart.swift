@@ -165,7 +165,7 @@ public struct TemperatureChart: View {
                           color: HeatScale.color(at: 0.66), value: Text(verbatim: "60 °C"),
                           targetLabel: Text(verbatim: "Target 60 °C")),
     ])
-    .inSurface()
+    .inCard()
     .padding()
     .background(Backdrop.groupedBackground)
 }

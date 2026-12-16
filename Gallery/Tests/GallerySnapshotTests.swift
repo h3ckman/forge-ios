@@ -25,7 +25,7 @@ import UIKit
             .motionPolicy(speed: 0, reduced: false)
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
-            .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system, complexion: .ember))
+            .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system))
         // An inline entry is drawn the way its stage shows it, with no window around it: the
         // window's safe areas don't apply.
         let view = ZStack {
@@ -46,7 +46,7 @@ import UIKit
     /// width (a form or list fills it edge to edge on iPhone, as on the stage), as tall as it
     /// wants to be, at least its minimum, unless it takes all the height it's offered (a list
     /// or form), when it gets a little more than its minimum.
-    private static func size(of view: some View, for entry: GalleryEntry, in environment: SnapshotEnvironment) -> CGSize {
+    static func size(of view: some View, for entry: GalleryEntry, in environment: SnapshotEnvironment) -> CGSize {
         guard let minimum = entry.stage.minHeight else {
             return environment.ipad ? Snapshot.Layout.expanded.size : Snapshot.Layout.compact.size
         }

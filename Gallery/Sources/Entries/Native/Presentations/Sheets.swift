@@ -8,12 +8,12 @@ extension PresentationsEntries {
         group: .presentations, layer: .native,
         variants: [Variant("task", "Task sheet"), Variant("detents", "Medium & large"),
                    Variant("canvas", "Over a canvas"), Variant("height", "Fitted height"),
-                   Variant("keyboard", "Custom detent with a keyboard"), Variant("scrolls", "Scrolls first, no grabber")],
+                   Variant("keyboard", "Custom detent with a keyboard"), Variant("scrolls", "Scrolls first")],
         states: [.full],
         controls: [.textLength, .toggle("zoom", "Grow from the button", true), .toggle("indicator", "Drag indicator", true),
                    .toggle("behind", "Touch the page behind", true)],
         rules: [8, 15, 16, 17, 18, 21, 24, 38],
-        builtFrom: [".sheet(isPresented:)", ".presentationDetents", ".presentationDragIndicator", "CustomPresentationDetent",
+        builtFrom: [".sheet(isPresented:)", ".presentationDetents", "Picker", ".pickerStyle(.inline)", ".buttonStyle(.plain)", ".presentationDragIndicator", "CustomPresentationDetent",
                     ".presentationContentInteraction(.scrolls)", "@FocusState",
                     ".presentationBackgroundInteraction", "NavigationStack", "Button(role: .close)", "Button(role: .confirm)",
                     ".dismissalConfirmationDialog", ".interactiveDismissDisabled", "zoomSource / zoomTransition (ForgeUI)"],
@@ -56,10 +56,13 @@ private struct SheetsStage: View {
         switch context.variant {
         case "canvas":
             NavigationStack {
-                PresentationsEntries.PlateCanvas(model: Samples.models[0], angle: angle)
-                    .onTapGesture { angle += .degrees(45) }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier(context.id("canvas"))
+                Button {
+                    angle += .degrees(45)
+                } label: {
+                    PresentationsEntries.PlateCanvas(model: Samples.models[0], angle: angle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(context.id("canvas"))
                     .navigationTitle(context.text("Plate"))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -94,9 +97,10 @@ private struct SheetsStage: View {
         }
     }
 
-    /// A sheet whose content scrolls first hides its grabber: dragging scrolls the list.
+    /// A resizable sheet keeps its grabber, also when its content scrolls first: VoiceOver
+    /// resizes the sheet through it.
     private var indicator: Visibility {
-        context.variant == "scrolls" || !context.flag("indicator") ? .hidden : .visible
+        context.flag("indicator") ? .visible : .hidden
     }
 
     private var triggerTitle: String {
@@ -160,6 +164,8 @@ private struct AddPrinterSheet: View {
     @State private var address = ""
     @State private var confirmsDiscard = false
 
+    private enum Step: Hashable { case address }
+
     private var changed: Bool { !name.isEmpty || !address.isEmpty || connector != "Moonraker" }
     private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -177,14 +183,13 @@ private struct AddPrinterSheet: View {
                     Text(context.text("The check fills once the printer has a name."))
                 }
                 Section {
-                    NavigationLink {
-                        AddressStep(context: context, address: $address)
-                    } label: {
+                    NavigationLink(value: Step.address) {
                         LabeledContent(context.text("Address"), value: address.isEmpty ? context.text("Not set") : address)
                     }
                     .accessibilityIdentifier(context.id("address"))
                 }
             }
+            .navigationDestination(for: Step.self) { _ in AddressStep(context: context, address: $address) }
             .navigationTitle(context.text("Add Printer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -233,7 +238,7 @@ private struct AddressStep: View {
     }
 }
 
-/// A browse sheet: large title, X trailing (rule 16), at a medium detent that pulls to large.
+/// A browse sheet: large title, the close button where iOS puts it (rule 16), at a medium detent that pulls to large.
 private struct FilamentSheet: View {
     let context: EntryContext
     @Environment(\.dismiss) private var dismiss
@@ -241,28 +246,29 @@ private struct FilamentSheet: View {
 
     var body: some View {
         NavigationStack {
-            List(Samples.filaments) { filament in
-                Button {
-                    picked = filament.id
-                } label: {
-                    HStack(spacing: Tokens.Spacing.m) {
-                        Circle().fill(filament.color)
-                            .overlay(Circle().strokeBorder(.secondary.opacity(0.4), lineWidth: 1))
-                            .frame(width: Tokens.Size.statusDot * 2.4, height: Tokens.Size.statusDot * 2.4)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                            Text(context.text(filament.name)).foregroundStyle(.primary)
-                            Text("\(context.text(filament.material)) · \(Int(filament.remaining * 100)) %")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+            List {
+                Picker(selection: $picked) {
+                    ForEach(Samples.filaments) { filament in
+                        HStack(spacing: Tokens.Spacing.m) {
+                            Circle().fill(filament.color)
+                                .overlay(Circle().strokeBorder(.secondary.opacity(0.4), lineWidth: 1))
+                                .frame(width: Tokens.Size.statusDot * 2.4, height: Tokens.Size.statusDot * 2.4)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                                Text(context.text(filament.name)).foregroundStyle(.primary)
+                                Text("\(context.text(filament.material)) · \(Int(filament.remaining * 100)) %")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                        Spacer()
-                        if picked == filament.id {
-                            Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel(Text("Selected"))
-                        }
+                        .tag(filament.id)
+                        .accessibilityIdentifier(context.id("filament-\(filament.id)"))
                     }
+                } label: {
+                    Text(context.text("Filament"))
                 }
-                .accessibilityIdentifier(context.id("filament-\(filament.id)"))
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
             .navigationTitle(context.text("Filament"))
             .toolbar {
@@ -284,19 +290,12 @@ private struct PrintSettingsSheet: View {
     @State private var infill = 15.0
     @State private var supports = false
 
+    private enum Step: Hashable { case layerHeight }
+
     var body: some View {
         NavigationStack {
             List {
-                NavigationLink {
-                    Form {
-                        Picker(context.text("Layer height"), selection: $layer) {
-                            ForEach([0.12, 0.16, 0.2, 0.28], id: \.self) { Text("\($0, specifier: "%.2f") mm").tag($0) }
-                        }
-                        .pickerStyle(.inline)
-                    }
-                    .navigationTitle(context.text("Layer height"))
-                    .navigationBarTitleDisplayMode(.inline)
-                } label: {
+                NavigationLink(value: Step.layerHeight) {
                     LabeledContent(context.text("Layer height"), value: "\(layer.formatted()) mm")
                 }
                 .accessibilityIdentifier(context.id("layer"))
@@ -311,15 +310,27 @@ private struct PrintSettingsSheet: View {
                 }
                 .accessibilityIdentifier(context.id("supports"))
             }
+            .navigationDestination(for: Step.self) { _ in layerHeightPage }
             .navigationTitle(context.text("Print Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
             }
         }
+    }
+
+    private var layerHeightPage: some View {
+        Form {
+            Picker(context.text("Layer height"), selection: $layer) {
+                ForEach([0.12, 0.16, 0.2, 0.28], id: \.self) { Text("\($0, specifier: "%.2f") mm").tag($0) }
+            }
+            .pickerStyle(.inline)
+        }
+        .navigationTitle(context.text("Layer height"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -418,8 +429,8 @@ private struct RenameSheet: View {
     }
 }
 
-/// A long list in a sheet: a drag scrolls the list before it resizes the sheet, so there's no
-/// grabber to suggest otherwise.
+/// A long list in a sheet: a drag scrolls the list before it resizes the sheet; the grabber
+/// still resizes it.
 private struct ModelPickerSheet: View {
     let context: EntryContext
     @Environment(\.dismiss) private var dismiss
@@ -437,7 +448,7 @@ private struct ModelPickerSheet: View {
             .navigationTitle(context.text("Choose a Model"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }

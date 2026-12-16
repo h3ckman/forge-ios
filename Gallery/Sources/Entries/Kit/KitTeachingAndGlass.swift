@@ -16,7 +16,7 @@ extension KitEntries {
         controls: [.textLength, .count("features", "Features", 1...6, initial: 3)],
         rules: [15, 24, 36, 39],
         builtFrom: ["WhatsNewSheet", ".sheet", "IconTile", ".safeAreaBar(edge: .bottom)", ".actionButton(.primary, fillsWidth: true)",
-                    ".paced"],
+                    ".paced", "FeatureLabelStyle"],
         usedIn: ["Gallery: What's New in the Gallery", "First launch after an update"],
         whenToUse: "Once, after an update with features worth showing, each with a way to try it.",
         whenNotToUse: "Teaching one control (use a tip), onboarding steps, or news that isn't about the app.",
@@ -62,7 +62,7 @@ extension KitEntries {
         states: [.full],
         controls: [.textLength],
         rules: [27, 30, 43],
-        builtFrom: ["TipView", "Tip", ".forgeTipStyle()", "TipViewStyle", ".tipBackground", "Tip.invalidate(reason:)"],
+        builtFrom: ["TipView", "Tip", ".forgeTipStyle()", "CompactTipViewStyle", "TipViewStyle", ".tipBackground", "Tip.invalidate(reason:)"],
         usedIn: ["Gallery: environment bar (popover tip)", "Create", "Printer tab"],
         whenToUse: "Teaching one control, in place, once: an inline tip in the scrolling content, or a popover tip pointing at it.",
         whenNotToUse: "Anything someone needs in order to use the screen (put it on the screen), or several tips at once: they come one at a time.",
@@ -85,16 +85,16 @@ extension KitEntries {
         states: [.full],
         controls: [.choice("animation", "Animation", ["Standard", "Decelerate", "Accelerate"])],
         rules: [38, 39, 40],
-        builtFrom: ["MotionPolicy", ".motionPolicy(speed:reduced:)", ".paced(_:value:)", "@Environment(\\.forgeMotion)",
+        builtFrom: ["MotionPolicy", ".motionPolicy(speed:reduced:)", ".paced(_:value:moves:)", "@Environment(\\.forgeMotion)",
                     "Animation.forge(duration:easing:)"],
         usedIn: ["Gallery: Tune's Motion speed", "Every kit animation (HorizontalMenu, What's New, the stage's Replay)"],
-        whenToUse: "Every animation of the kit's own: `.paced(.forge(), value:)` instead of `.animation`, and `motion.duration(_:)` for our own timers, so the speed and Reduce Motion reach them. Read `\\.forgeMotion`, never `accessibilityReduceMotion`.",
+        whenToUse: "Every animation of the kit's own: `.paced(.forge(), value:)` instead of `.animation`, with `moves: true` when something moves or scales, and `motion.duration(_:)` for our own timers, so the speed and Reduce Motion reach them. Read `\\.forgeMotion`, never `accessibilityReduceMotion`.",
         whenNotToUse: "System transitions (sheets, navigation, menus): those follow the system on their own.",
         motion: "At 1× it plays the token's timing; Slow is 0.2×, five times slower; 0 finishes at once (`-ForgeMotionSpeed 0` in UI tests). Reduced, or the device's Reduce Motion, makes the change at once, whatever the speed.",
         snippet: """
         chip
             .offset(x: selected ? 0 : 40)
-            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: selected)
+            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: selected, moves: true)
         """,
         stage: .inline(minHeight: 300)
     ) { context in
@@ -216,7 +216,7 @@ private struct FilteredEmptyStage: View {
                         .actionButton(.secondary)
                         .accessibilityIdentifier(context.id("filter-again"))
                 }
-                .inSurface()
+                .inCard()
                 .frame(maxWidth: 480)
             }
         }
@@ -261,10 +261,12 @@ private struct CompactTipStage: View {
             HStack {
                 Text(context.text("Ender 3 Pro")).font(.headline)
                 Spacer()
-                HoldToConfirmButton(Text(context.text("Emergency Stop")), systemImage: "exclamationmark.octagon.fill",
-                                    style: .ring, role: .destructive) {}
+                Button(role: .destructive) {} label: {
+                    Label { Text(context.text("Emergency Stop")) } icon: { Image(systemName: "exclamationmark.octagon.fill") }
+                }
+                .buttonStyle(.holdToConfirm(.ring))
             }
-            .inSurface(padding: Tokens.Spacing.m)
+            .inCard(padding: Tokens.Spacing.m)
             Button("Show the Tip Again", systemImage: "arrow.counterclockwise") {
                 Task { await tip.resetEligibility() }
             }
@@ -286,7 +288,8 @@ private struct MotionPolicyStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.forgeMotion) private var motion
-    @State private var moved = false
+    @State private var start = Date.now
+    @State private var flips = 0
 
     private var easing: CubicBezier {
         switch context.choice("animation") {
@@ -297,31 +300,33 @@ private struct MotionPolicyStage: View {
     }
 
     var body: some View {
+        TimelineView(.animation(minimumInterval: Self.interval, paused: isThumbnail || motion.reduced)) { timeline in
+            let ticks = Int(timeline.date.timeIntervalSince(start) / Self.interval)
+            tracks(moved: !(ticks + flips).isMultiple(of: 2))
+        }
+    }
+
+    private static let interval = 2.6
+
+    private func tracks(moved: Bool) -> some View {
         VStack(spacing: Tokens.Spacing.l) {
             if context.variant == "follows" {
-                track(label: Text("Tune: \(Text(motion.name))"))
+                track(label: Text("Tune: \(Text(motion.name))"), moved: moved)
             } else {
                 ForEach(Self.speeds, id: \.self) { speed in
-                    track(label: Text(MotionPolicy(speed: speed).name))
+                    track(label: Text(MotionPolicy(speed: speed).name), moved: moved)
                         .environment(\.forgeMotion, MotionPolicy(speed: speed, reduced: motion.reduced))
                 }
-                track(label: Text("Reduced")).environment(\.forgeMotion, MotionPolicy(speed: 1, reduced: true))
+                track(label: Text("Reduced"), moved: moved).environment(\.forgeMotion, MotionPolicy(speed: 1, reduced: true))
             }
-            Button(moved ? LocalizedStringKey("Play Back") : LocalizedStringKey("Play"), systemImage: "play.fill") { moved.toggle() }
+            Button(moved ? LocalizedStringKey("Play Back") : LocalizedStringKey("Play"), systemImage: "play.fill") { flips += 1 }
                 .actionButton(.secondary)
                 .accessibilityIdentifier(context.id("play"))
         }
         .frame(maxWidth: 480)
-        .task {
-            guard !isThumbnail else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2.6))
-                moved.toggle()
-            }
-        }
     }
 
-    private func track(label: Text) -> some View {
+    private func track(label: Text, moved: Bool) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             label.font(.subheadline.weight(.semibold))
             PacedTrack(moved: moved, easing: easing)
@@ -336,16 +341,16 @@ private struct PacedTrack: View {
 
     var body: some View {
         Capsule()
-            .fill(Tokens.Color.surfaceSecondary)
+            .fill(.fill.tertiary)
             .frame(height: Tokens.Size.hitTarget * 0.75)
             .overlay(alignment: moved ? .trailing : .leading) {
                 Image(systemName: "printer.fill")
-                    .foregroundStyle(Tokens.Color.onAccent)
+                    .foregroundStyle(.white)
                     .padding(Tokens.Spacing.s)
-                    .background(Tokens.Color.accent, in: .circle)
+                    .background(.tint, in: .circle)
                     .padding(Tokens.Spacing.xxs)
             }
-            .paced(.forge(duration: Tokens.Motion.Duration.slow, easing: easing), value: moved)
+            .paced(.forge(duration: Tokens.Motion.Duration.slow, easing: easing), value: moved, moves: true)
             .accessibilityElement()
             .accessibilityLabel(Text("Print head"))
             .accessibilityValue(moved ? Text("At the end") : Text("At the start"))

@@ -2,8 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-// The kit's collection pieces: icon tiles, preview cards and their marks, section headers,
-// shelves and the flow layout.
+// The kit's collection pieces: icon tiles, section headers, shelves and the flow layout.
 
 extension KitEntries {
     static let iconTile = GalleryEntry(
@@ -25,32 +24,6 @@ extension KitEntries {
         IconTileStage(context: context)
     }
 
-    static let previewCard = GalleryEntry(
-        id: "kit.preview-card", name: "Preview Card",
-        summary: "A solid card with a live, scaled-down preview, a name, one line and its marks.",
-        group: .collectionsAndCards, layer: .component, status: .draft,
-        variants: [Variant("model", "Model"), Variant("live", "Live Control"), Variant("grid", "In a Grid"),
-                   Variant("marks", "Card Marks")],
-        states: [.full, .loading],
-        controls: [.textLength, .toggle("marks", "Show marks", true),
-                   .choice("backdrop", "Preview backdrop", ["Grouped", "Photo", "Dark Photo", "Busy Texture"], initial: "Photo")],
-        rules: [33, 34, 42, 22],
-        builtFrom: ["PreviewCard", "CardMarks", "CardMark", "ScaledPreview", "ConcentricRectangle", ".containerShape"],
-        usedIn: ["Gallery: Browse", "Gallery: Search", "Discover", "Library"],
-        whenToUse: "A grid or shelf of things you open, where seeing the thing itself helps you choose: entries, models, projects.",
-        whenNotToUse: "Dense lists, settings, or anything without a picture worth showing: use a List row.",
-        motion: "The card doesn't move on its own; opening it zooms into its page (the zoom transition wrapper).",
-        snippet: """
-        PreviewCard(title: Text(model.name), summary: Text(model.author),
-                    marks: [CardMark(id: "license", title: Text("CC BY"), systemImage: "c.circle")]) {
-            ModelPreview(model)
-        }
-        """,
-        stage: .inline(minHeight: 360)
-    ) { context in
-        PreviewCardStage(context: context)
-    }
-
     static let sectionHeader = GalleryEntry(
         id: "kit.section-header", name: "Section Header",
         summary: "A section's title, with a count and a trailing action such as See All.",
@@ -60,14 +33,14 @@ extension KitEntries {
         states: [.full],
         controls: [.textLength],
         rules: [35, 43, 44],
-        builtFrom: ["SectionHeader", "Text.font(.title3)", ".accessibilityAddTraits(.isHeader)"],
+        builtFrom: ["SectionHeader", "SeeAllLabel", "NavigationLink(value:)", "Text.font(.title3)", ".accessibilityAddTraits(.isHeader)"],
         usedIn: ["Gallery: Browse (groups)", "Discover", "Library"],
         whenToUse: "Above a shelf or grid on a scrolling page, where a section needs a name and a way to see all of it.",
         whenNotToUse: "Inside a List or Form: use the system's Section header.",
         motion: "None of its own.",
         snippet: """
         SectionHeader(Text("Recent prints"), count: 31) {
-            Button("See All") { … }
+            NavigationLink(value: Route.recentPrints) { SeeAllLabel() }
         }
         """,
         stage: .inline(minHeight: 260)
@@ -108,7 +81,8 @@ extension KitEntries {
         controls: [.textLength, .count("chips", "Chips", 1...30, initial: 9),
                    .choice("spacing", "Spacing", ["XS", "S", "M", "L"], initial: "S")],
         rules: [3, 44, 42],
-        builtFrom: ["Layout", "FlowLayout(spacing:lineSpacing:)", "Toggle.toggleStyle(.button)"],
+        builtFrom: ["Layout", "FlowLayout(spacing:lineSpacing:)", "Toggle.toggleStyle(.chip)", ".labelStyle(.capsule(.quiet))",
+                    ".paced(_:value:moves:)"],
         usedIn: ["Discover (filters)", "Model page (tags)"],
         whenToUse: "A short, open set of chips or tags whose number and length vary: filters, tags, materials.",
         whenNotToUse: "A choice of one from a few: use a Picker. Long lists of options: use a List.",
@@ -116,7 +90,7 @@ extension KitEntries {
         snippet: """
         FlowLayout {
             ForEach(materials) { material in
-                Toggle(material.name, isOn: $selected[material]).toggleStyle(.button)
+                Toggle(material.name, isOn: $selected[material]).toggleStyle(.chip)
             }
         }
         """,
@@ -178,25 +152,20 @@ private struct IconTileStage: View {
                 }
             }
         default:
-            VStack(spacing: 0) {
-                ForEach(Array(Identity.all.prefix(4).enumerated()), id: \.offset) { index, identity in
-                    if index > 0 { Divider().padding(.leading, Tokens.Spacing.l) }
-                    HStack(spacing: Tokens.Spacing.m) {
-                        IconTile(systemImage: identity.systemImage, color: identity.color, size: size)
-                        Text(context.text(identity.title))
-                        Spacer(minLength: Tokens.Spacing.s)
-                        Image(systemName: "chevron.forward")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+            RowsCard {
+                ForEach(Identity.all.prefix(4), id: \.title) { identity in
+                    Button {} label: {
+                        LabeledContent {} label: {
+                            Label {
+                                Text(context.text(identity.title))
+                            } icon: {
+                                IconTile(systemImage: identity.systemImage, color: identity.color, size: size)
+                            }
+                        }
                     }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .padding(.vertical, Tokens.Spacing.s)
-                    .frame(minHeight: Tokens.Size.hitTarget)
-                    .accessibilityElement(children: .combine)
+                    .buttonStyle(.linkRow)
                 }
             }
-            .padding(.vertical, Tokens.Spacing.xs)
-            .inSurface(padding: 0)
             .frame(maxWidth: 480)
         }
     }
@@ -206,90 +175,6 @@ private struct IconTileStage: View {
             IconTile(systemImage: "printer.fill", color: .blue, size: size)
             Text(name).font(.caption).foregroundStyle(.secondary)
         }
-    }
-}
-
-// MARK: - Preview card
-
-private struct PreviewCardStage: View {
-    let context: EntryContext
-
-    var body: some View {
-        Group {
-            switch context.variant {
-            case "marks": marks
-            case "grid":
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Tokens.Spacing.m, alignment: .top)],
-                          spacing: Tokens.Spacing.m) {
-                    ForEach(Samples.models.prefix(4)) { card(for: $0) }
-                }
-            case "live": liveCard.frame(maxWidth: 260)
-            default: card(for: Samples.models[0]).frame(maxWidth: 260)
-            }
-        }
-        .redacted(reason: context.state == .loading ? .placeholder : [])
-    }
-
-    private var backdrop: BackdropKind {
-        switch context.choice("backdrop") {
-        case "Grouped": .grouped
-        case "Dark Photo": .darkPhoto
-        case "Busy Texture": .busyTexture
-        default: .photo
-        }
-    }
-
-    private func modelMarks(_ model: Samples.Model) -> [CardMark] {
-        guard context.flag("marks") else { return [] }
-        return [CardMark(id: "material", title: Text(verbatim: model.material), systemImage: "circle.circle"),
-                CardMark(id: "license", title: Text(verbatim: model.license), systemImage: "c.circle", tone: .accent)]
-    }
-
-    private func card(for model: Samples.Model) -> some View {
-        PreviewCard(title: Text(context.text(model.name)),
-                    summary: Text(context.text("\(model.author) · \(model.minutes) min")),
-                    marks: modelMarks(model), canvas: CGSize(width: 360, height: 270)) {
-            ZStack {
-                Backdrop(backdrop)
-                Image(systemName: model.systemImage)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(Tokens.Spacing.xxxl * 1.5)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(model.color)
-                    .shadow(radius: Tokens.Spacing.s)
-            }
-        }
-        .accessibilityIdentifier(context.id("card.\(model.id)"))
-    }
-
-    /// A card whose preview is a native control, as the Gallery's own cards are.
-    private var liveCard: some View {
-        PreviewCard(title: Text(context.text("Toggle")), summary: Text(context.text("Turns one setting on or off, at once.")),
-                    marks: context.flag("marks")
-                        ? [CardMark(id: "layer", title: Text("Native"), systemImage: "apple.logo"),
-                           CardMark(id: "snapshots", title: Text("Snapshots"), systemImage: "camera.on.rectangle", tone: .positive)]
-                        : []) {
-            ZStack {
-                Backdrop(backdrop)
-                Toggle(isOn: .constant(true)) { Text(context.text("Notifications")) }
-                    .padding(Tokens.Spacing.xxxl)
-            }
-        }
-        .accessibilityIdentifier(context.id("card.live"))
-    }
-
-    private var marks: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            CardMarks([CardMark(id: "neutral", title: Text("Component"), systemImage: "square.on.square")])
-            CardMarks([CardMark(id: "accent", title: Text(verbatim: "CC BY 4.0"), systemImage: "c.circle", tone: .accent)])
-            CardMarks([CardMark(id: "positive", title: Text("Snapshots"), systemImage: "camera.on.rectangle", tone: .positive)])
-            CardMarks([CardMark(id: "caution", title: Text("Draft"), systemImage: "pencil.and.scribble", tone: .caution)])
-            CardMarks([CardMark(id: "a", title: Text("Native"), systemImage: "apple.logo"),
-                       CardMark(id: "b", title: Text("Needs review"), systemImage: "eye.trianglebadge.exclamationmark", tone: .caution),
-                       CardMark(id: "c", title: Text("Snapshots"), systemImage: "camera.on.rectangle", tone: .positive)])
-        }
-        .inSurface()
     }
 }
 
@@ -337,7 +222,7 @@ private struct SectionHeaderStage: View {
             }
         default:
             SectionHeader(title, count: 31) {
-                Button("See All") {}
+                NavigationLink(value: GroupRoute(group: .collectionsAndCards)) { SeeAllLabel() }
                     .accessibilityIdentifier(context.id("see-all"))
             }
         }
@@ -364,7 +249,7 @@ private struct ShelfStage: View {
             if context.variant == "under-header" {
                 SectionHeader(Text(context.text("New in Discover", long: "New and noteworthy models in Discover")),
                               count: items.count) {
-                    Button("See All") {}
+                    NavigationLink(value: GroupRoute(group: .collectionsAndCards)) { SeeAllLabel() }
                 }
                 .padding(.horizontal, Tokens.Spacing.l)
             }
@@ -396,8 +281,7 @@ private struct ShelfStage: View {
                 Text(verbatim: model.license).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
         }
-        .inSurface(padding: Tokens.Spacing.s)
-        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .inCard(padding: Tokens.Spacing.s)
     }
 }
 
@@ -410,7 +294,7 @@ private struct FlowLayoutStage: View {
     private static let materials = ["PLA", "PETG", "ABS", "ASA", "TPU", "Nylon", "PC", "PLA Silk", "PVA", "HIPS",
                                     "PLA-CF", "PETG-CF", "PP", "Wood PLA", "Glow PLA"]
     private static let tags = ["calibration", "functional", "gridfinity", "articulated", "print in place", "no supports",
-                               "vase mode", "multi-color", "desk organiser", "cable management", "toys", "replacement part",
+                               "vase mode", "multi-color", "desk organizer", "cable management", "toys", "replacement part",
                                "household", "workshop", "garden", "kitchen"]
 
     private var spacing: CGFloat {
@@ -430,17 +314,14 @@ private struct FlowLayoutStage: View {
         }
         .frame(maxWidth: 520)
         .disabled(context.state == .disabled)
-        .paced(value: context.count("chips"))
+        .paced(value: context.count("chips"), moves: true)
     }
 
     @ViewBuilder private func chip(_ index: Int) -> some View {
         switch context.variant {
         case "tags":
-            Text(context.text(Self.tags[index % Self.tags.count]))
-                .font(.subheadline)
-                .padding(.horizontal, Tokens.Spacing.m)
-                .padding(.vertical, Tokens.Spacing.xs)
-                .background(Backdrop.groupedSurface, in: .capsule)
+            Label { Text(context.text(Self.tags[index % Self.tags.count])) } icon: { EmptyView() }
+                .labelStyle(.capsule(.quiet))
         case "filament":
             let filament = Samples.filaments[index % Samples.filaments.count]
             Label {
@@ -448,16 +329,12 @@ private struct FlowLayoutStage: View {
             } icon: {
                 Image(systemName: "circle.fill").foregroundStyle(filament.color)
             }
-            .font(.subheadline)
-            .padding(.horizontal, Tokens.Spacing.m)
-            .padding(.vertical, Tokens.Spacing.xs)
-            .background(Backdrop.groupedSurface, in: .capsule)
+            .labelStyle(.capsule(.quiet))
         default:
             Toggle(context.text(Self.materials[index % Self.materials.count]), isOn: Binding(
                 get: { selected.contains(index) },
                 set: { if $0 { selected.insert(index) } else { selected.remove(index) } }))
-                .toggleStyle(.button)
-                .buttonBorderShape(.capsule)
+                .toggleStyle(.chip)
                 .accessibilityIdentifier(context.id("chip.\(index)"))
         }
     }

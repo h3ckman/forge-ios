@@ -20,7 +20,7 @@ extension NavigationEntries {
         Button("Slice Plate", systemImage: "square.stack.3d.up") { slice() }
             .keyboardShortcut("r", modifiers: .command)
         """,
-        stage: .inline(minHeight: 360), backdrop: .grouped
+        stage: .inline(minHeight: 480), backdrop: .grouped
     ) { context in
         KeyboardShortcutsStage(context: context)
     }
@@ -59,21 +59,24 @@ extension NavigationEntries {
         states: [.full],
         controls: [.textLength],
         rules: [3, 44],
-        builtFrom: ["WorkspaceLayout", ".measuresWorkspaceLayout()", "@Environment(\\.workspaceLayout)"],
+        builtFrom: ["NavigationSplitView(columnVisibility:)", ".navigationSplitViewStyle(.balanced)", ".inspector(isPresented:)", ".onChange(of:)",
+                    "WorkspaceLayout", ".measuresWorkspaceLayout()", "@Environment(\\.workspaceLayout)"],
         usedIn: ["Every screen"],
-        whenToUse: "To lay out a page by the width its window has, never by device: a column in compact, list and detail in medium, a sidebar from expanded, and an inspector beside them in large.",
+        whenToUse: "To lay out a page by the width its window has, never by device: a column in compact, list and detail in medium, a sidebar from expanded, and an inspector beside them in large. WorkspaceLayout is Thingforge's own layout class, measured from the window's width; Apple's size class is only compact or regular. The columns are always the system's split view and inspector: the layout class only picks which columns show at first.",
         whenNotToUse: "Never branch on iPhone or iPad: an iPad window can be any of these, and one in Slide Over is compact.",
         motion: "When a window is resized, columns appear and go with the system's own animation; with Reduce Motion they cross-fade.",
         snippet: """
         @Environment(\\.workspaceLayout) private var layout
+        @State private var chosen: NavigationSplitViewVisibility?   // nil follows the layout class
 
-        switch layout {
-        case .compact: ModelList()
-        case .medium: ListAndDetail()
-        case .expanded, .large: SidebarListAndDetail()
-        }
+        NavigationSplitView(columnVisibility: Binding(
+            get: { chosen ?? (layout == .expanded || layout == .large ? .all : .doubleColumn) },
+            set: { chosen = $0 })) { Sidebar() } content: { ModelList() } detail: { ModelDetail() }
+            .navigationSplitViewStyle(.balanced)
+            .inspector(isPresented: .constant(layout == .large)) { PrintSettings() }
+            .onChange(of: layout) { chosen = nil }
         """,
-        stage: .inline(minHeight: 340), backdrop: .grouped
+        stage: .screen, backdrop: .grouped
     ) { context in
         WindowSizesStage(context: context)
     }
@@ -146,34 +149,30 @@ private struct KeyboardShortcutsStage: View {
     }
 
     private var buttons: some View {
-        VStack(spacing: 0) {
-            ForEach(Shortcut.all) { shortcut in
-                Button {
-                    last = shortcut
-                } label: {
-                    HStack(spacing: Tokens.Spacing.m) {
-                        Label(context.text(shortcut.title), systemImage: shortcut.systemImage)
-                        Spacer(minLength: Tokens.Spacing.m)
-                        Text(verbatim: shortcut.glyphs)
-                            .foregroundStyle(.secondary)
-                            .monospaced()
-                            .accessibilityLabel(Text("Shortcut \(shortcut.glyphs)"))
+        List {
+            Section {
+                ForEach(Shortcut.all) { shortcut in
+                    Button {
+                        last = shortcut
+                    } label: {
+                        LabeledContent {
+                            Text(verbatim: shortcut.glyphs)
+                                .monospaced()
+                                .accessibilityLabel(Text("Shortcut \(shortcut.glyphs)"))
+                        } label: {
+                            Label(context.text(shortcut.title), systemImage: shortcut.systemImage)
+                        }
                     }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .frame(minHeight: Tokens.Size.hitTarget)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(shortcut.key, modifiers: shortcut.modifiers)
-                .hoverEffect(.highlight)
-                .accessibilityIdentifier(context.id(shortcut.id))
-                if shortcut.id != Shortcut.all.last?.id {
-                    Divider().padding(.leading, Tokens.Spacing.l)
+                    .foregroundStyle(.primary)
+                    .keyboardShortcut(shortcut.key, modifiers: shortcut.modifiers)
+                    .accessibilityIdentifier(context.id(shortcut.id))
                 }
             }
         }
-        .padding(.vertical, Tokens.Spacing.xs)
-        .inSurface(padding: 0, cornerRadius: Tokens.Radius.l)
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .scrollDisabled(true)
+        .formsStageHeight(420)
     }
 
     private var menu: some View {
@@ -236,7 +235,7 @@ private struct HoverEffectsStage: View {
                     .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
-                .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+                .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                 .contentShape(.hoverEffect, .rect(cornerRadius: Tokens.Radius.l))
             }
             .buttonStyle(.plain)
@@ -337,7 +336,7 @@ private struct WindowSizesStage: View {
         let large = Int(WorkspaceLayout.largeMinWidth)
         switch layout {
         case .compact: return "Under \(medium) pt: one column"
-        case .medium: return "\(medium)–\(expanded - 1) pt: list and detail"
+        case .medium: return "\(medium)–\(expanded - 1) pt: the list over the detail"
         case .expanded: return "\(expanded)–\(large - 1) pt: sidebar, list and detail"
         case .large: return "\(large) pt and wider: and the inspector"
         }
@@ -373,27 +372,56 @@ private struct ProportionalRow: Layout {
     }
 }
 
-/// Library laid out by the layout class it's measured at.
+/// Library in the system's split view and inspector; the layout class it's measured at picks
+/// only which columns show at first.
 private struct SampleWorkspace: View {
     let context: EntryContext
     @Environment(\.workspaceLayout) private var layout
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 64
+    /// What the person changed, until the layout class changes; nil follows the class.
+    @State private var chosenColumns: NavigationSplitViewVisibility?
+    @State private var chosenInspector: Bool?
+    @State private var compactColumn = NavigationSplitViewColumn.content
+
+    // Read from the layout class as it's drawn, not set after it, so the split view never starts
+    // from a narrower class's columns while the canvas is first measured.
+    private var columns: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { chosenColumns ?? (layout == .expanded || layout == .large ? .all : .doubleColumn) },
+                set: { chosenColumns = $0 })
+    }
+
+    private var showsInspector: Binding<Bool> {
+        Binding(get: { chosenInspector ?? (layout == .large) }, set: { chosenInspector = $0 })
+    }
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.m) {
-            if layout == .expanded || layout == .large {
-                sidebar.frame(width: 220)
-            }
-            list.frame(maxWidth: layout == .compact ? .infinity : 300)
-            if layout != .compact {
-                detail
-            }
-            if layout == .large {
-                inspector.frame(width: Tokens.Size.inspectorWidth)
-            }
+        NavigationSplitView(columnVisibility: columns, preferredCompactColumn: $compactColumn) {
+            column(sidebar).navigationSplitViewColumnWidth(220)
+        } content: {
+            column(list).navigationSplitViewColumnWidth(300)
+        } detail: {
+            column(detail)
         }
-        .padding(Tokens.Spacing.m)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Backdrop.groupedBackground)
+        // Columns side by side from the expanded width, as in Mail and Files. At medium widths
+        // iOS still lays the list over a dimmed detail, as Mail does in portrait.
+        .navigationSplitViewStyle(.balanced)
+        .inspector(isPresented: showsInspector) {
+            column(inspector).inspectorColumnWidth(Tokens.Size.inspectorWidth)
+        }
+        // The scaled canvas isn't a window, so it gets the size class a window that wide has.
+        .environment(\.horizontalSizeClass, layout == .compact ? .compact : .regular)
+        .onChange(of: layout) {
+            chosenColumns = nil
+            chosenInspector = nil
+        }
+    }
+
+    private func column(_ panel: some View) -> some View {
+        panel
+            .padding(Tokens.Spacing.m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Backdrop.groupedBackground)
+            .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
     private var sidebar: some View {
@@ -422,7 +450,7 @@ private struct SampleWorkspace: View {
         panel {
             let model = Samples.models[1]
             Image(systemName: model.systemImage)
-                .font(.system(size: 64))
+                .font(.system(size: heroSize))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 200)
                 .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))
@@ -446,6 +474,6 @@ private struct SampleWorkspace: View {
     private func panel(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) { content() }
             .frame(maxHeight: .infinity, alignment: .top)
-            .inSurface()
+            .inCard()
     }
 }

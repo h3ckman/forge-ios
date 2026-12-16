@@ -44,7 +44,7 @@ extension MenusAndPickersEntries {
                     ModelPreview(model)
                 }
             """,
-        stage: .inline(minHeight: 300)
+        stage: .inline(minHeight: 440)
     ) { context in
         ContextMenusStage(context: context)
             .id("\(context.variant).\(context.state.rawValue).\(context.itemCount)")
@@ -60,6 +60,7 @@ private struct ContextMenusStage: View {
     let context: EntryContext
     @State private var items: [ContextModel]
     @State private var pendingDelete: [ContextModel] = []
+    @State private var confirmsDelete = false
     @State private var last: String?
     @State private var selection: Set<String> = []
     @State private var editMode = EditMode.inactive
@@ -101,19 +102,22 @@ private struct ContextMenusStage: View {
                 grid
             }
         }
-        .confirmationDialog(deleteTitle, isPresented: Binding(get: { !pendingDelete.isEmpty },
-                                                              set: { if !$0 { pendingDelete = [] } }),
-                            titleVisibility: .visible) {
+        .confirmationDialog(deleteTitle, isPresented: $confirmsDelete, titleVisibility: .visible,
+                            presenting: pendingDelete) { models in
             Button(context.text("Delete"), role: .destructive) {
-                let ids = Set(pendingDelete.map(\.id))
+                let ids = Set(models.map(\.id))
                 items.removeAll { ids.contains($0.id) }
                 selection.subtract(ids)
-                pendingDelete = []
             }
             Button(context.text("Cancel"), role: .cancel) {}
-        } message: {
+        } message: { _ in
             Text(context.text("The files stay in their folder; Thingforge forgets them."))
         }
+    }
+
+    private func confirmDelete(_ models: [ContextModel]) {
+        pendingDelete = models
+        confirmsDelete = true
     }
 
     private var deleteTitle: String {
@@ -182,7 +186,7 @@ private struct ContextMenusStage: View {
             .disabled(true)
         }
         Section {
-            Button(context.text("Delete Model"), systemImage: "trash", role: .destructive) { pendingDelete = [item] }
+            Button(context.text("Delete Model"), systemImage: "trash", role: .destructive) { confirmDelete([item]) }
         }
     }
 
@@ -222,7 +226,7 @@ private struct ContextMenusStage: View {
                     Button(context.text("Open"), systemImage: "arrow.up.forward.square") { open(picked) }
                     Button(context.text("Rename"), systemImage: "pencil") { last = context.text("Rename") }
                     Section {
-                        Button(context.text("Delete Model"), systemImage: "trash", role: .destructive) { pendingDelete = picked }
+                        Button(context.text("Delete Model"), systemImage: "trash", role: .destructive) { confirmDelete(picked) }
                     }
                 } else {
                     Button(context.text("Open \(picked.count) on the Plate"), systemImage: "square.stack.3d.up") { open(picked) }
@@ -231,7 +235,7 @@ private struct ContextMenusStage: View {
                     }
                     Section {
                         Button(context.text("Delete \(picked.count) Models"), systemImage: "trash", role: .destructive) {
-                            pendingDelete = picked
+                            confirmDelete(picked)
                         }
                     }
                 }
@@ -320,6 +324,7 @@ private struct PrinterContextMenus: View {
     let context: EntryContext
     @State private var last: String?
     @State private var confirming: Samples.Printer?
+    @State private var confirmsCancel = false
 
     private var printers: [Samples.Printer] {
         switch context.state {
@@ -340,32 +345,34 @@ private struct PrinterContextMenus: View {
                         .buttonStyle(.borderedProminent)
                 }
             } else {
-                VStack(spacing: 0) {
-                    ForEach(printers) { printer in
-                        row(printer)
-                            .contextMenu {
-                                menu(printer)
-                            } preview: {
-                                preview(printer)
-                            }
-                            .accessibilityIdentifier(context.id("printer-\(printer.id)"))
-                        if printer.id != printers.last?.id { Divider().padding(.leading, Tokens.Spacing.l) }
+                List {
+                    Section {
+                        ForEach(printers) { printer in
+                            row(printer)
+                                .contextMenu {
+                                    menu(printer)
+                                } preview: {
+                                    preview(printer)
+                                }
+                                .accessibilityIdentifier(context.id("printer-\(printer.id)"))
+                        }
+                        .redacted(reason: context.state == .loading ? .placeholder : [])
+                    } footer: {
+                        Text(last.map { context.text("Chose \($0)") } ?? context.text("Touch and hold a printer."))
                     }
                 }
-                .background(.background, in: .rect(cornerRadius: Tokens.Radius.l))
-                .redacted(reason: context.state == .loading ? .placeholder : [])
-                Text(last.map { context.text("Chose \($0)") } ?? context.text("Touch and hold a printer."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+                .scrollDisabled(true)
+                .formsStageHeight(420)
             }
         }
         .frame(maxWidth: 460)
-        .confirmationDialog(context.text("Cancel the print?"), isPresented: Binding(get: { confirming != nil },
-                                                                                  set: { if !$0 { confirming = nil } }),
-                            titleVisibility: .visible) {
+        .confirmationDialog(context.text("Cancel the print?"), isPresented: $confirmsCancel, titleVisibility: .visible,
+                            presenting: confirming) { _ in
             Button(context.text("Cancel Print"), role: .destructive) { last = context.text("Cancel Print") }
             Button(context.text("Keep Printing"), role: .cancel) {}
-        } message: {
+        } message: { _ in
             Text(context.text("A canceled print can't be resumed."))
         }
     }
@@ -381,13 +388,12 @@ private struct PrinterContextMenus: View {
                 Text(context.text(printer.name))
                 Label(context.text(GlanceStatus.word(state(printer), printer: printer)),
                       systemImage: GlanceStatus.symbol(state(printer)))
+                    .labelStyle(.titleAndIcon)
                     .font(.subheadline)
                     .foregroundStyle(Color(GlanceStatus.color(state(printer))))
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.s)
         .contentShape(.rect)
     }
 
@@ -416,7 +422,10 @@ private struct PrinterContextMenus: View {
         }
         if busy {
             Section {
-                Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) { confirming = printer }
+                Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) {
+                    confirming = printer
+                    confirmsCancel = true
+                }
             }
         }
     }

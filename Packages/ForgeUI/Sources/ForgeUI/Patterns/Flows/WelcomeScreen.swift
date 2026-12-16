@@ -71,7 +71,7 @@ public struct WelcomeScreen<Hero: View>: View {
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaBar(edge: .bottom) {
+        .stickyBar(.bottom, spacing: nil) {
             FlowButtons(primary: FlowAction(continueTitle, action: onContinue), secondary: secondary)
         }
         .onAppear { shown = true }

@@ -337,6 +337,7 @@ private struct ProgressStage: View {
 
 private struct GaugeStage: View {
     let context: EntryContext
+    @Environment(\.tintColor) private var tintColor
     @State private var retrying = false
 
     var body: some View {
@@ -362,6 +363,11 @@ private struct GaugeStage: View {
     }
 
     private var productColors: Bool { context.flag("product-colors") }
+
+    /// A product color (rule 32) when the flag is on; otherwise the accent in use.
+    private func productTint(_ style: some ShapeStyle) -> AnyShapeStyle {
+        productColors ? AnyShapeStyle(style) : AnyShapeStyle(tintColor)
+    }
     private static let heat = Gradient(colors: Tokens.Brand.Temperature.all.map(Color.init))
     private static let spools = Array(Samples.filaments.prefix(4))
     /// With no reading, a gauge rests at its start and its value says it's unknown.
@@ -391,7 +397,7 @@ private struct GaugeStage: View {
                          : context.text("\(filament.material) · Unknown"))
                 }
                 .gaugeStyle(.linearCapacity)
-                .productTint(productColors ? filament.color : nil)
+                .tint(productTint(filament.color))
                 .accessibilityIdentifier(context.id("spool.\(filament.id)"))
             }
         }
@@ -417,7 +423,7 @@ private struct GaugeStage: View {
                 Text("\(Int(limit))")
             }
             .gaugeStyle(.accessoryCircular)
-            .productTint(productColors ? Self.heat : nil)
+            .tint(productTint(Self.heat))
             .accessibilityValue(Text(known ? "\(ListSamples.celsius(Int(value))) of \(ListSamples.celsius(Int(limit)))" : context.text("Unknown")))
             .accessibilityIdentifier(context.id(id))
             Text(name)
@@ -444,7 +450,7 @@ private struct GaugeStage: View {
                 Text(known ? value.formatted(.percent.precision(.fractionLength(0))) : "—")
             }
             .gaugeStyle(.accessoryCircularCapacity)
-            .productTint(productColors ? color : nil)
+            .tint(productTint(color))
             .accessibilityIdentifier(context.id(id))
             Text(caption)
                 .font(.caption)
@@ -475,7 +481,7 @@ private struct GaugeStage: View {
                 Text("\(Int(limit))")
             }
             .gaugeStyle(.accessoryLinear)
-            .productTint(productColors ? Self.heat : nil)
+            .tint(productTint(Self.heat))
             .accessibilityValue(Text(known ? "\(ListSamples.celsius(Int(value))) of \(ListSamples.celsius(Int(limit)))" : context.text("Unknown")))
             .accessibilityIdentifier(context.id(id))
         }
@@ -497,7 +503,7 @@ private struct GaugeStage: View {
                         Text(known ? "\(Int(over))°" : "—")
                     }
                     .gaugeStyle(.accessoryCircular)
-                    .productTint(productColors ? Self.heat : nil)
+                    .tint(productTint(Self.heat))
                     .accessibilityValue(Text(known ? context.text("\(ListSamples.celsius(Int(over))), \(Int(over - limit))° over the limit") : context.text("Unknown")))
                     .accessibilityIdentifier(context.id("over"))
                     Text(context.text("Over"))
@@ -800,26 +806,17 @@ private struct ChartStage: View {
     }
 }
 
-extension View {
-    /// A product color (rule 32) when one is given; otherwise the Gallery's theme tint stays.
-    @ViewBuilder fileprivate func productTint(_ style: (some ShapeStyle)?) -> some View {
-        if let style { tint(style) } else { self }
-    }
-}
-
+/// The axis titles, there or not: the flag decides the labels' content, so the chart keeps its
+/// identity (and its selection) as they come and go.
 private struct AxisLabels: ViewModifier {
     let shown: Bool
     let x: String
     let y: String
 
     func body(content: Content) -> some View {
-        if shown {
-            content
-                .chartXAxisLabel(x, alignment: .center)
-                .chartYAxisLabel(y)
-        } else {
-            content
-        }
+        content
+            .chartXAxisLabel(alignment: .center) { if shown { Text(x) } }
+            .chartYAxisLabel { if shown { Text(y) } }
     }
 }
 
@@ -847,7 +844,7 @@ private struct TimersStage: View {
             default: countdown
             }
         }
-        .inSurface(cornerRadius: Tokens.Radius.l)
+        .inCard(cornerRadius: Tokens.Radius.l)
         .frame(maxWidth: 440 + 2 * Tokens.Spacing.l)
         .accessibilityIdentifier(context.id("times"))
     }

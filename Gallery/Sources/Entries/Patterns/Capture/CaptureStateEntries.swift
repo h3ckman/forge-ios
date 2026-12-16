@@ -173,13 +173,13 @@ private struct StatesStage: View {
             VStack {
                 if !torch {
                     coachingWith(badge: CaptureBadge(Text(context.text("Low light")), systemImage: "moon.fill", tone: .caution), hint: .named("light"))
-                        .transition(.blurReplace)
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 Toggle(isOn: $torch) {
                     Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill")
                 }
-                .toggleStyle(.hud)
+                .toggleStyle(.glass)
                 .symbolEffect(.pulse, options: .repeating, isActive: !motion.reduced && !torch)
                 .padding(Tokens.Spacing.l)
             }
@@ -352,7 +352,7 @@ private struct PermissionPrimerStage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .captureSurface()
-        .animation(.default, value: step)
+        .paced(value: step)
         .onChange(of: context.variant) { step = .primer }
     }
 
@@ -408,7 +408,7 @@ private struct CaptureScreenStage: View {
                 if !measuring {
                     context.coaching(scan ? (photos >= 40 ? .named("done") : .named("walk")) : .named("point"))
                         .id(scan)
-                        .transition(motion.reduced ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 if measuring {
@@ -419,15 +419,17 @@ private struct CaptureScreenStage: View {
                     ZoomDial(zoom: $zoom)
                 }
                 modeSwitch
-                CaptureToolTray(leading: [CaptureTool(id: "import", title: Text(context.text("Import")), systemImage: "photo.on.rectangle") {},
-                                          CaptureTool(id: "measure", title: Text(context.text("Measure")), systemImage: "ruler", isSelected: measuring) {}],
-                                trailing: []) {
+                CaptureToolTray {
                     if scan {
                         CaptureShutter(Text(context.text("Scan")), isRunning: $scanning, progress: Double(photos) / 40,
                                        isBusy: context.state == .loading)
                     } else {
                         CaptureShutter(Text(context.text("Take Photo")), isBusy: context.state == .loading) { photos += 1 }
                     }
+                } leading: {
+                    Button(context.text("Import"), systemImage: "photo.on.rectangle") {}
+                    // The variant decides whether it's measuring, so the tool shows it and stays put.
+                    Toggle(context.text("Measure"), systemImage: "ruler", isOn: .constant(measuring))
                 } extra: {
                     LastCaptureButton(Text(context.text("Photos")), count: photos) {} thumbnail: { CaptureThumbnail() }
                 }
@@ -489,7 +491,7 @@ private struct CaptureScreenStage: View {
                     GlassEffectContainer(spacing: Tokens.Spacing.s) {
                         HStack(spacing: Tokens.Spacing.s) {
                             Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
-                                .toggleStyle(.hud)
+                                .toggleStyle(.glass)
                             CaptureMoreMenu(Text(context.text("More"))) {
                                 Toggle(context.text("Grid"), systemImage: "squareshape.split.3x3", isOn: $grid)
                                 Toggle(context.text("Mesh"), systemImage: "cube.transparent", isOn: $mesh)
@@ -509,12 +511,15 @@ private struct CaptureScreenStage: View {
     }
 
     @ViewBuilder private var modeSwitch: some View {
-        let modes = [CanvasMode("part", title: Text(context.text("Part")), systemImage: "cube"),
-                     CanvasMode("scan", title: Text(context.text("Scan")), systemImage: "view.3d")]
         if context.choice("switch") == "Strip" {
-            CaptureModeStrip(Text(context.text("Mode")), modes: modes, selection: $mode)
+            CaptureModeStrip(Text(context.text("Mode")), selection: $mode) { modes }
         } else {
-            FloatingModeSwitch(Text(context.text("Mode")), modes: modes, selection: $mode)
+            FloatingModeSwitch(Text(context.text("Mode")), selection: $mode) { modes }
         }
+    }
+
+    @ViewBuilder private var modes: some View {
+        Label(context.text("Part"), systemImage: "cube").tag("part")
+        Label(context.text("Scan"), systemImage: "view.3d").tag("scan")
     }
 }

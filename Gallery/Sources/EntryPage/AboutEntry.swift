@@ -71,7 +71,7 @@ struct AboutEntry: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .inSurface()
+        .inCard()
     }
 
     private func section(_ title: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> some View) -> some View {

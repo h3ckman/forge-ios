@@ -31,6 +31,7 @@ struct ScreenPicture: View {
     /// The look the picture is drawn in: Tune's, or a Compare side's.
     @Environment(\.galleryLook) private var look
     @Environment(TypeLab.self) private var typeLab: TypeLab?
+    @Environment(\.screenRenderer) private var renderer
     @State private var drawn: (key: String, image: UIImage)?
 
     var body: some View {
@@ -38,7 +39,7 @@ struct ScreenPicture: View {
         let output = framing.output(for: size)
         // A picture already in memory shows at once, so a card scrolled back into view never
         // prints itself again.
-        let image = drawn?.key == key ? drawn?.image : ScreenRenderer.shared.cached(key)
+        let image = drawn?.key == key ? drawn?.image : renderer?.cached(key)
         // Framed by the size asked for, not the picture's pixels: at 1.5× a width rounds to a
         // whole pixel, and a card whose height moved by a fraction when its picture arrived
         // would lay the lazy grid out again.
@@ -55,12 +56,12 @@ struct ScreenPicture: View {
         .aspectRatio(output.width / output.height, contentMode: .fit)
         .paced(.forge(duration: Tokens.Motion.Duration.standard), value: image == nil)
         .task(id: key) {
-            guard image == nil else { return }
+            guard image == nil, let renderer else { return }
             let focus = PictureFocus()
             let framing = framing
-            let picture = await ScreenRenderer.shared.image(key: key, size: size, output: output, scale: scale,
-                                                            dark: (colorScheme ?? currentScheme) == .dark, presents: presents,
-                                                            region: { framing.region(in: $0, safeTop: $1, focus: focus) }) {
+            let picture = await renderer.image(key: key, size: size, output: output, scale: scale,
+                                               dark: (colorScheme ?? currentScheme) == .dark, tint: look.tint, presents: presents,
+                                               region: { framing.region(in: $0, safeTop: $1, focus: focus) }) {
                 // The backdrop is part of the picture, so a short entry keeps its stage around it.
                 AnyView(ZStack {
                     Backdrop(entry.backdrop)
@@ -145,7 +146,7 @@ struct ScreenPicture: View {
     /// The window is `size`; the picture is `output` (the window's size unless given), showing
     /// `region` of the window (all of it unless given), which is asked once the view is laid out,
     /// with the window's size and its top safe-area inset.
-    func image(key: String, size: CGSize, output: CGSize? = nil, scale: CGFloat, dark: Bool, presents: Bool,
+    func image(key: String, size: CGSize, output: CGSize? = nil, scale: CGFloat, dark: Bool, tint: Color? = nil, presents: Bool,
                region: (@MainActor (CGSize, CGFloat) -> CGRect)? = nil, view: () -> AnyView) async -> UIImage? {
         if let picture = cached(key) { RenderStats.shared.hitMemory(); return picture }
         pending += 1
@@ -159,7 +160,7 @@ struct ScreenPicture: View {
         guard await turn() else { RenderStats.shared.cancel(); return nil }
         defer { finished() }
         if let picture = cached(key) { return picture }
-        guard let picture = await draw(size: size, output: output ?? size, scale: scale, dark: dark, presents: presents,
+        guard let picture = await draw(size: size, output: output ?? size, scale: scale, dark: dark, tint: tint, presents: presents,
                                        region: region, view: view()) else { return nil }
         keep(picture, for: key)
         disk.store(picture, for: key)
@@ -231,7 +232,7 @@ struct ScreenPicture: View {
         }
     }
 
-    private func draw(size: CGSize, output: CGSize, scale: CGFloat, dark: Bool, presents: Bool,
+    private func draw(size: CGSize, output: CGSize, scale: CGFloat, dark: Bool, tint: Color?, presents: Bool,
                       region: (@MainActor (CGSize, CGFloat) -> CGRect)?, view: AnyView) async -> UIImage? {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return nil }
         let signpost = GalleryPerformance.signposter.beginInterval("Render", id: GalleryPerformance.signposter.makeSignpostID())
@@ -242,6 +243,9 @@ struct ScreenPicture: View {
         // Below the app's own window, which covers it: it's drawn, never seen.
         window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue - 1)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
+        // What UIKit draws (an alert's buttons, a sheet's controls) takes the look's accent, as the
+        // app's own windows do through `.appAppearance(_:)`.
+        window.tintColor = tint.map(UIColor.init)
         window.isUserInteractionEnabled = false
         let host = UIHostingController(rootView: view)
         host.traitOverrides.horizontalSizeClass = size.width >= WorkspaceLayout.mediumMinWidth ? .regular : .compact
@@ -325,10 +329,23 @@ private extension View {
 extension View {
     /// Holds back drawing new pictures while this scroll view moves (`ScreenRenderer.scrolled()`).
     func drawsPicturesWhenStill() -> some View {
-        onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { old, new in
-            if abs(new - old) > 0.5 { ScreenRenderer.shared.scrolled() }
+        modifier(DrawsPicturesWhenStill())
+    }
+}
+
+private struct DrawsPicturesWhenStill: ViewModifier {
+    @Environment(\.screenRenderer) private var renderer
+
+    func body(content: Content) -> some View {
+        content.onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { old, new in
+            if abs(new - old) > 0.5 { renderer?.scrolled() }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// The Gallery's one `ScreenRenderer`, set at the app's root.
+    @Entry var screenRenderer: ScreenRenderer? = nil
 }
 
 /// Pictures as HEIC files in Caches, one folder per build of the app, so a second launch draws

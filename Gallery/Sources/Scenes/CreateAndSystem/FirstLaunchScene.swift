@@ -184,6 +184,7 @@ private struct FirstLibraryPage: View {
     let outcome: String?
     let startOver: () -> Void
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.tintColor) private var tintColor
     @State private var tips: TipGroup?
     @State private var shelf = "all"
     @State private var sort = "added"
@@ -229,7 +230,7 @@ private struct FirstLibraryPage: View {
                         KitEntries.ModelRow(model: model, context: context)
                             .swipeActions(edge: .trailing) {
                                 Button { send(model) } label: { Label(context.text("Print"), systemImage: "printer") }
-                                    .tint(.accentColor)
+                                    .tint(tintColor)
                             }
                             .accessibilityAction(named: Text(context.text("Print"))) { send(model) }
                     }
@@ -272,11 +273,11 @@ private struct FirstLibraryPage: View {
 
     private var menuBar: some View {
         HStack(spacing: Tokens.Spacing.s) {
-            HorizontalMenu([
-                .init("all", title: Text(context.text("All"))),
-                .init("models", title: Text(context.text("Models")), systemImage: "cube"),
-                .init("prints", title: Text(context.text("Prints")), systemImage: "printer"),
-            ], selection: $shelf)
+            HorizontalMenu(selection: $shelf) {
+                Text(context.text("All")).tag("all")
+                Label { Text(context.text("Models")) } icon: { Image(systemName: "cube") }.tag("models")
+                Label { Text(context.text("Prints")) } icon: { Image(systemName: "printer") }.tag("prints")
+            }
             Menu {
                 Picker(context.text("Sort By"), selection: $sort) {
                     Label(context.text("Date Added"), systemImage: "calendar").tag("added")

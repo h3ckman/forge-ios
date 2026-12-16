@@ -34,11 +34,13 @@ enum GlanceEntries {
             DynamicIslandExpandedRegion(.trailing) { TimeLeft(state) }
             DynamicIslandExpandedRegion(.bottom) { PrintProgress(state) }
         } compactLeading: {
-            ProgressRing(state.progress)
+            ProgressView(value: state.progress)
+                .progressViewStyle(.circular)
         } compactTrailing: {
             Text(state.progress, format: .percent)
         } minimal: {
-            ProgressRing(state.progress)
+            ProgressView(value: state.progress)
+                .progressViewStyle(.circular)
         }
         """,
         backdrop: .darkPhoto
@@ -185,7 +187,9 @@ private struct ActivityMark: View {
 
     var body: some View {
         ZStack {
-            GlanceRing(progress: look.heating ? 0 : print.progress, color: color, lineWidth: Tokens.Spacing.xxs + 1)
+            ProgressView(value: look.heating ? 0 : print.progress)
+                .progressViewStyle(.glanceRing(lineWidth: Tokens.Spacing.xxs + 1))
+                .tint(color)
             Image(systemName: look.heating ? "flame.fill" : print.phase == .printing ? "printer.fill" : print.phase.systemImage)
                 .font(.caption2)
                 .foregroundStyle(color)

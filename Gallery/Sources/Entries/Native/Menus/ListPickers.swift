@@ -18,13 +18,13 @@ extension MenusAndPickersEntries {
         rules: [20, 22, 25, 42, 43],
         builtFrom: ["Form", "Section(content:header:footer:)", "Picker", ".pickerStyle(.menu)",
                     ".pickerStyle(.navigationLink)", ".pickerStyle(.inline)", "Label(title:icon:) with a subtitle",
-                    "Button", ".accessibilityAddTraits(.isSelected)", "LazyVGrid", ".redacted(reason: .placeholder)"],
+                    "Button", ".buttonStyle(.tile(selected:))", ".inCard(padding:cornerRadius:)", "LazyVGrid", ".redacted(reason: .placeholder)"],
         usedIn: ["Slicing settings", "Printer setup", "Edit Filament", "Plate (material)"],
         whenToUse: """
             Pick the row's style by what the options need (rule 20). A few short options: a menu in the row, \
             its value trailing. Options that need a sentence each: a pushed list, a subtitle under each option \
             and a footer under them. A handful that should stay visible: checkmark rows in their own section. \
-            Options people judge by eye, like materials or infill: picture cards, built from plain buttons, \
+            Options people judge by eye, like materials or infill: picture cards, built from tile-styled buttons, \
             each with a name and a word on what it's for.
             """,
         whenNotToUse: """
@@ -278,8 +278,9 @@ private struct ListPickersStage: View {
     }
 }
 
-/// One filament as a picture card: a plain button whose label is the swatch, the name, the
-/// material and its temperatures, with a ring and a check when chosen.
+/// One filament as a picture card: a card in a tile-styled button, whose label is the swatch,
+/// the name, the material and its temperatures; the tile style rings and checks it when chosen
+/// and tells VoiceOver it's selected.
 private struct MaterialCard: View {
     let context: EntryContext
     let filament: Samples.Filament
@@ -299,17 +300,10 @@ private struct MaterialCard: View {
     var body: some View {
         Button(action: choose) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                HStack(alignment: .top) {
-                    Circle()
-                        .fill(filament.color.gradient)
-                        .strokeBorder(.separator)
-                        .frame(width: Tokens.Size.thumbnail * 0.8, height: Tokens.Size.thumbnail * 0.8)
-                    Spacer(minLength: 0)
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
-                        .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                        .contentTransition(.symbolEffect(.replace))
-                }
+                Circle()
+                    .fill(filament.color.gradient)
+                    .strokeBorder(.separator)
+                    .frame(width: Tokens.Size.thumbnail * 0.8, height: Tokens.Size.thumbnail * 0.8)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     Text(context.text(filament.name))
                         .font(.subheadline.weight(.semibold))
@@ -324,17 +318,11 @@ private struct MaterialCard: View {
                 }
                 .multilineTextAlignment(.leading)
             }
-            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
-            .overlay {
-                RoundedRectangle(cornerRadius: Tokens.Radius.l)
-                    .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: selected ? 2 : 1)
-            }
-            .contentShape(.rect(cornerRadius: Tokens.Radius.l))
+            .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+            .cardEdge(.border)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.tile(selected: selected, cornerRadius: Tokens.Radius.l))
         .animation(motion.resolve(.forge()), value: selected)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(context.id("card-\(filament.id)"))
     }
 }

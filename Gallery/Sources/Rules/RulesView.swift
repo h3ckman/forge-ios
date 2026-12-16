@@ -21,7 +21,7 @@ struct RulesView: View {
                 ForEach(document.topics.filter { topic == "All" || $0.name == topic }) { topic in
                     Section {
                         ForEach(topic.rules) { rule in
-                            NavigationLink(value: rule.number) { RuleRow(rule: rule) }
+                            NavigationLink(value: RuleRoute(number: rule.number)) { RuleRow(rule: rule) }
                                 .accessibilityIdentifier(GalleryID.rule(rule.number))
                         }
                     } header: {
@@ -32,9 +32,10 @@ struct RulesView: View {
             .navigationTitle("Rules")
             .navigationSubtitle(Text("\(document.rules.count) rules · docs/ui-rules.md"))
             .stickyBar {
-                HorizontalMenu([HorizontalMenu.Item("All", title: Text("All"), count: document.rules.count)]
-                               + document.topics.map { HorizontalMenu.Item($0.name, title: Text(verbatim: $0.name), count: $0.rules.count) },
-                               selection: $topic)
+                HorizontalMenu(selection: $topic) {
+                    Text("All").tag("All").menuCount(document.rules.count)
+                    ForEach(document.topics) { Text(verbatim: $0.name).tag($0.name).menuCount($0.rules.count) }
+                }
             }
             .pageControls("Rules") {
                 Picker("Topic", selection: $topic) {
@@ -42,10 +43,22 @@ struct RulesView: View {
                     ForEach(document.topics) { Text(verbatim: $0.name).tag($0.name) }
                 }
             }
-            .navigationDestination(for: Int.self) { number in
-                if let rule = document.rule(number) { RulePage(rule: rule) }
-            }
+            .ruleDestinations()
             .galleryDestinations()
+        }
+    }
+}
+
+/// A navigation value for a rule's page.
+struct RuleRoute: Hashable {
+    let number: Int
+}
+
+extension View {
+    /// The rule pages a stack can push.
+    func ruleDestinations() -> some View {
+        navigationDestination(for: RuleRoute.self) { route in
+            if let rule = RulesDocument.bundled.rule(route.number) { RulePage(rule: rule) }
         }
     }
 }
@@ -149,7 +162,7 @@ struct RuleChip: View {
             }
             .padding(Tokens.Spacing.l)
             .frame(idealWidth: 360)
-            .presentationCompactAdaptation(.popover)
+            .presentationDetents([.medium, .large])
         }
     }
 }

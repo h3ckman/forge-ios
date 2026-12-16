@@ -14,6 +14,9 @@ extension FoundationsView {
         @Environment(TypeLab.self) private var sharedLab: TypeLab?
         @State private var ownLab = TypeLab()
 
+        /// The page is pushed from Foundations, whose stack doesn't know the lab.
+        private enum Route: Hashable { case lab }
+
         private static let sizes = DynamicTypeSize.allCases
 
         private var size: DynamicTypeSize { picked ?? current }
@@ -23,19 +26,16 @@ extension FoundationsView {
         var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
-                    NavigationLink { TypeLabPage(lab: lab) } label: { TypeLabLink(lab: lab) }
+                    NavigationLink(value: Route.lab) { TypeLabLink(lab: lab) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("foundations.type.lab")
                     scrubber
                     Block(Text("Text styles"), note: Text("The system's styles, at \(Text(size.name)). No fixed sizes anywhere (rule 35).")) {
-                        VStack(alignment: .leading, spacing: 0) {
+                        RowsCard {
                             ForEach(AppleTextStyle.allCases, id: \.self) { style in
                                 StyleRow(style: style, size: size, sample: sample)
-                                if style != AppleTextStyle.allCases.last { Divider() }
                             }
                         }
-                        .padding(.horizontal, Tokens.Spacing.l)
-                        .inSurface(padding: 0)
                     }
                     Block(Text("Our type roles"), note: Text("Tokens.Typography: each role is a system style, so it scales the same way. Numbers that change in place use tabular digits.")) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -47,7 +47,7 @@ extension FoundationsView {
                             role("callout", Tokens.Typography.callout, "Floating regions on layer 12")
                             role("caption", Tokens.Typography.caption, "OrcaSlicer 2.5.3")
                         }
-                        .inSurface()
+                        .inCard()
                         .dynamicTypeSize(size)
                     }
                 }
@@ -55,6 +55,7 @@ extension FoundationsView {
                 .frame(maxWidth: 900)
                 .frame(maxWidth: .infinity)
             }
+            .navigationDestination(for: Route.self) { _ in TypeLabPage(lab: lab) }
             .background(Backdrop.groupedBackground)
             .pageControls("Type") {
                 Picker("Sample size", selection: $picked) {
@@ -93,7 +94,7 @@ extension FoundationsView {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            .inSurface()
+            .inCard()
         }
 
         private func role(_ name: String, _ role: TypeRole, _ words: String) -> some View {
@@ -129,7 +130,7 @@ extension FoundationsView {
                                 HStack(spacing: Tokens.Spacing.m) {
                                     Text(verbatim: name).font(.callout.monospaced()).frame(minWidth: Tokens.Size.hitTarget, alignment: .leading)
                                     RoundedRectangle(cornerRadius: Tokens.Radius.s)
-                                        .fill(Tokens.Color.accent)
+                                        .fill(.tint)
                                         .frame(width: value * 4, height: Tokens.Spacing.l)
                                     Text(verbatim: "\(Int(value)) pt").font(.callout).monospacedDigit().foregroundStyle(.secondary)
                                     Spacer(minLength: 0)
@@ -137,7 +138,7 @@ extension FoundationsView {
                                 .accessibilityElement(children: .combine)
                             }
                         }
-                        .inSurface()
+                        .inCard()
                     }
                     Block(Text("Concentric corners"), note: Text("A shape inside a container takes its corner from the container and the gap between them (ConcentricRectangle), so corners never need a fixed radius (rule 13). Change the gap and watch the inner corner follow.")) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -145,11 +146,11 @@ extension FoundationsView {
                                 ForEach(0..<3, id: \.self) { offset in
                                     let gap = Self.steps[min(Int(inset) + offset * 2, Self.steps.count - 1)].1
                                     ConcentricRectangle()
-                                        .fill(Tokens.Color.accent.opacity(0.85))
-                                        .overlay { Text(verbatim: "\(Int(gap))").font(.caption.bold()).foregroundStyle(Tokens.Color.onAccent) }
+                                        .fill(.tint.opacity(0.85))
+                                        .overlay { Text(verbatim: "\(Int(gap))").font(.caption.bold()).foregroundStyle(.white) }
                                         .padding(gap)
                                         .frame(height: 120)
-                                        .background(Tokens.Color.surfaceSecondary, in: .rect(cornerRadius: Tokens.Radius.xl))
+                                        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.xl))
                                         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
                                 }
                             }
@@ -157,20 +158,20 @@ extension FoundationsView {
                             Slider(value: $inset, in: 0...3, step: 1) { Text("Gap") }
                                 .accessibilityIdentifier("foundations.spacing.gap")
                         }
-                        .inSurface()
+                        .inCard()
                     }
                     Block(Text("Our radii"), note: Text("Tokens.Radius, for our own things only. Native controls, bars and sheets keep the system's shapes.")) {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
                             ForEach(Self.radii, id: \.0) { name, value, use in
                                 VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                                     RoundedRectangle(cornerRadius: value)
-                                        .fill(Tokens.Color.surfaceSecondary)
+                                        .fill(.fill.tertiary)
                                         .strokeBorder(Tokens.Color.outline)
                                         .frame(height: 64)
                                     Text(verbatim: "Radius.\(name) · \(Int(value)) pt").font(.subheadline.weight(.semibold))
                                     Text(use).font(.caption).foregroundStyle(.secondary)
                                 }
-                                .inSurface(padding: Tokens.Spacing.s)
+                                .inCard(padding: Tokens.Spacing.s)
                             }
                         }
                     }
@@ -178,8 +179,8 @@ extension FoundationsView {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                             sizeRow("hitTarget", Tokens.Size.hitTarget, "Every control's smallest target (rule 43)") {
                                 RoundedRectangle(cornerRadius: Tokens.Radius.s)
-                                    .strokeBorder(Tokens.Color.accent, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
-                                    .overlay { Image(systemName: "hand.tap").foregroundStyle(Tokens.Color.accent) }
+                                    .strokeBorder(.tint, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                                    .overlay { Image(systemName: "hand.tap").foregroundStyle(.tint) }
                                     .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                             }
                             sizeRow("thumbnail", Tokens.Size.thumbnail, "A row's picture") {
@@ -193,7 +194,7 @@ extension FoundationsView {
                                     .frame(width: Tokens.Size.hitTarget)
                             }
                         }
-                        .inSurface()
+                        .inCard()
                     }
                 }
                 .padding(Tokens.Spacing.l)
@@ -241,7 +242,7 @@ private struct TypeLabLink: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
-        .inSurface()
+        .inCard()
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -258,7 +259,8 @@ private struct TypeLabLink: View {
     }
 }
 
-/// A text style's row: its name, the point size iOS gives it at `size`, and a sample.
+/// A text style's row in its card: its name, the point size iOS gives it at `size`, and a sample. Not a
+/// `LabeledContent`, so it insets itself as the card insets its rows.
 private struct StyleRow: View {
     let style: AppleTextStyle
     let size: DynamicTypeSize
@@ -279,6 +281,7 @@ private struct StyleRow: View {
                 .dynamicTypeSize(size)
         }
         .padding(.vertical, Tokens.Spacing.m)
+        .padding(.horizontal, Tokens.Spacing.l)
         .accessibilityElement(children: .combine)
     }
 

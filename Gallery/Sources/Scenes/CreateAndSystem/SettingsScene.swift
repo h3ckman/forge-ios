@@ -10,12 +10,14 @@ extension CreateAndSystemScenes {
         rules: [8, 10, 20, 21, 25, 26, 30, 35, 36, 43, 44],
         builtFrom: ["Settings Form", "IconTileRow", "IconTile", "NumberEntry", "PrinterStateBadge", "LivePrint", "Form", "Toggle",
                     "Picker(.menu, .inline, .navigationLink, .segmented)", "Stepper", "NavigationLink", "Link",
-                    ".confirmationDialog", "Button(role: .destructive)"],
+                    ".confirmationDialog", "Button(role: .destructive)", ".sheet(isPresented:)", "Button(role: .close)"],
         usedIn: ["Settings"],
-        whenToUse: "To see the settings form as Thingforge's own settings: one idea per section, every toggle explained, each picker the kind its options need, numbers in the units chosen a few rows up, the destructive actions alone near the end, and About last.",
+        whenToUse: "To see the settings form as Thingforge's own settings: one idea per section, every toggle explained, each picker the kind its options need, numbers in the units chosen a few rows up, the destructive actions alone near the end, and About last. The Settings button on each tab root opens it as a sheet, and its X, trailing beside the large title, closes it.",
         whenNotToUse: "Not for a printer's own settings or a slice's: those open from their own pages. Settings opens as a sheet from a toolbar button, never a tab (rule 4).",
         motion: "iOS's own: toggles slide, menus grow from their rows, pushed lists slide in, numbers roll. The printers row's progress rolls as the print runs; with Reduce Motion it holds still.",
         snippet: """
+        .sheet(isPresented: $showsSettings) { SettingsScene() }   // from each tab root's Settings button
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
         Form {
             NavigationLink(value: Page.printers) {
                 IconTileRow(Text("Printers"), subtitle: Text("Ender 3 Pro · Printing · 47%"), value: Text("5"),
@@ -57,8 +59,11 @@ private enum SettingsPage: Hashable {
     case printers, slicer, about
 }
 
-private struct SettingsScene: View {
+/// Thingforge's Settings, the sheet's own view: the shell presents it from a tab root's Settings
+/// button (rule 8), and its X, trailing beside the large title, dismisses it (rule 16).
+struct SettingsScene: View {
     let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
     @State private var settings = SceneSettings()
     @State private var path: [SettingsPage] = []
 
@@ -68,6 +73,13 @@ private struct SettingsScene: View {
                 SettingsForm(context: context, settings: $settings, print: print)
             }
             .navigationTitle(Text(context.text("Settings")))
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityIdentifier(context.id("close"))
+                }
+            }
             .navigationDestination(for: SettingsPage.self) { page in
                 switch page {
                 case .printers: livePrint { print in PrintersPage(context: context, print: print) }

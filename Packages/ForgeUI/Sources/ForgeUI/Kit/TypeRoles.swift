@@ -7,7 +7,7 @@ import AppKit
 #endif
 
 /// What a piece of the kit's text is for. Kit views name each text's role with
-/// `textRole(_:)`, so one type override (the Gallery's Type lab, later a complexion) restyles
+/// `textRole(_:)`, so one type override (the Gallery's Type lab) restyles
 /// every title, header, body, caption, button and number at once, and does nothing when
 /// there's none.
 public enum TextRole: String, CaseIterable, Identifiable, Hashable, Sendable {
@@ -176,7 +176,9 @@ private struct TextRoleModifier: ViewModifier {
 }
 
 /// Weight, width, design and tracking, each set only when the override names it: unset, they
-/// would undo what a container set higher up.
+/// would undo what a container set higher up. `fontWeight(nil)` and its kin reset rather than
+/// inherit, and SwiftUI doesn't expose the inherited value, so each is applied in a branch; the
+/// branch flips only when an override is switched on or off, on text that holds no state.
 private struct FontTraits: ViewModifier {
     let override: TextOverride
 
@@ -304,10 +306,13 @@ private struct FontOverride: ViewModifier {
 #Preview("Text roles") {
     VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
         SectionHeader(Text(verbatim: "Printers"), count: 3)
-        PreviewCard(title: Text(verbatim: "Temperature tower"), summary: Text(verbatim: "PETG, 31 g, about two hours."),
-                    marks: [CardMark(id: "model", title: Text(verbatim: "Model"), systemImage: "cube")]) {
-            Color.orange
+        Button {} label: {
+            ModelCard(title: Text(verbatim: "Temperature tower"), source: Text(verbatim: "PETG, 31 g, about two hours."),
+                      marks: [CardMark(id: "model", title: Text(verbatim: "Model"), systemImage: "cube")]) {
+                Color.orange
+            }
         }
+        .buttonStyle(.card)
         .frame(width: 220)
     }
     .padding()

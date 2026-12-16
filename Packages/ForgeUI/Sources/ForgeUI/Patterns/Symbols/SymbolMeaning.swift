@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// Thingforge's symbol language: each meaning gets one symbol and one behavior, used
-/// everywhere (forge `docs/plans/polish/00-phase-0.md`, "Symbols: Apple's, and ours"). A
+/// everywhere (forge `docs/plans/ui-overhaul/00-phase-0.md`, "Symbols: Apple's, and ours"). A
 /// meaning says which symbol, how it's colored, how it moves, its Reduce Motion version and
 /// its haptic; `MeaningSymbol` draws it.
 ///

@@ -20,8 +20,8 @@ extension IdentityPatternEntries {
                    Variant("tour", "Sign-In Flow", note: "Tap Sign in with Apple: signing in, a first sync, then signed in.")],
         controls: [.toggle("photo", "Avatar photo", true), .textLength],
         rules: accountRules,
-        builtFrom: ["SignInWithAppleButton", ".signInWithAppleButtonStyle", "ProfileAvatar", "Form", "Section", "NavigationLink",
-                    "ProgressView", "Label", ".symbolEffect(.rotate)", ".contentTransition(.opacity)"],
+        builtFrom: ["SignInWithAppleButton", ".signInWithAppleButtonStyle", "ProfileAvatar", "Form", "Section",
+                    "NavigationLink(value:)", ".navigationDestination(for:)", "ProgressView", "Label", ".symbolEffect(.rotate)", ".contentTransition(.opacity)"],
         usedIn: ["Settings", "The Gallery's own Settings"],
         whenToUse: "The first section of Settings: who's signed in and whether their things are in step, in words and in the avatar's badge.",
         whenNotToUse: "Asking someone to sign in before they can use a feature: every feature works signed out (forge D-36).",
@@ -31,13 +31,15 @@ extension IdentityPatternEntries {
             """,
         snippet: """
         Section {
-            NavigationLink { AccountPage() } label: {
+            NavigationLink(value: SettingsPage.account) {
                 HStack {
                     ProfileAvatar(initials: account.initials, photo: account.photo, color: .indigo, status: status)
                     VStack(alignment: .leading) { Text(account.name); Text(statusLine).foregroundStyle(.secondary) }
                 }
             }
         }
+        // at the stack's root:
+        .navigationDestination(for: SettingsPage.self) { _ in AccountPage() }
         """,
         stage: .fill(minHeight: 260), added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -169,7 +171,7 @@ private struct AccountSummary: View {
                     .font(.title3.weight(.semibold))
                 statusLine
                     .font(.subheadline)
-                    .foregroundStyle(status == .error ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(.secondary)
                     .contentTransition(.opacity)
             }
         } icon: {
@@ -178,7 +180,7 @@ private struct AccountSummary: View {
         }
         .labelStyle(.titleAndIcon)
         .padding(.vertical, Tokens.Spacing.xs)
-        .animation(.smooth, value: status)
+        .paced(value: status)
         .accessibilityElement(children: .combine)
     }
 
@@ -188,7 +190,12 @@ private struct AccountSummary: View {
         case .signingIn: Label(context.text("Signing in…"), systemImage: "person.badge.key")
         case .signedIn: Text(context.text("Up to date · Signed in with Apple"))
         case .syncing: Label(context.text("Syncing 12 changes…"), systemImage: "arrow.triangle.2.circlepath")
-        case .error: Label(context.text("Couldn't sync. Tap to see why."), systemImage: "exclamationmark.icloud.fill")
+        case .error:
+            Label {
+                Text(context.text("Couldn't sync. Tap to see why."))
+            } icon: {
+                Image(systemName: "exclamationmark.icloud.fill").foregroundStyle(.red)
+            }
         }
     }
 }
@@ -199,6 +206,9 @@ private struct AccountRowStage: View {
     let context: EntryContext
     @State private var status: AccountStatus
     @State private var photo: Image?
+
+    /// The stage is pushed content: the Gallery's stacks don't know this page.
+    private enum Route: Hashable { case account }
 
     init(context: EntryContext) {
         self.context = context
@@ -219,9 +229,7 @@ private struct AccountRowStage: View {
                         }
                     }
                 } else {
-                    NavigationLink {
-                        Text(context.text("Account"))
-                    } label: {
+                    NavigationLink(value: Route.account) {
                         AccountSummary(context: context, status: status, photo: context.flag("photo") ? photo : nil)
                     }
                     if status == .error {
@@ -236,6 +244,7 @@ private struct AccountRowStage: View {
                 Label(context.text("Appearance"), systemImage: "paintpalette.fill")
             }
         }
+        .navigationDestination(for: Route.self) { _ in Text(context.text("Account")) }
         .task { photo = SampleAvatar.image() }
         .onChange(of: context.variant) { status = context.variant == "tour" ? .signedOut : AccountStatus(variant: context.variant) }
         .formsStageHeight(320)

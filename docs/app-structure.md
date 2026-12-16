@@ -1,10 +1,10 @@
 # App structure: navigation and top-level screens
 
-_Status: built as described below; the navigation rework is decided and being built (2026-12-12): the tab bar, the current-print bar and the iPad sidebar are in ([#137](https://github.com/h3ckman/forge-ios/issues/137)). Screens and flows: [`ios-app.md`](ios-app.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
+_Status: built as described below; the navigation rework is decided and being built (2026-12-12): the tab bar, the current-print bar and the iPad sidebar are in ([#137](https://github.com/h3ckman/forge-ios/issues/137)), and since 2026-12-15 the tab bar is the Gallery's (Search in its own circle, the bar shrinking, the print bar inline; forge-ios [#244](https://github.com/h3ckman/forge-ios/issues/244), PR [#248](https://github.com/h3ckman/forge-ios/pull/248)). Screens and flows: [`ios-app.md`](ios-app.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
 
 ## Where it's going (navigation rework, decided 2026-12-12)
 Decided with Alex after two rounds of mockups (forge D-33 update and D-12 rev 6, forge [#98](https://github.com/h3ckman/forge/pull/98); plan [`plans/navigation-rework.md`](plans/navigation-rework.md); mockups [`mockups/navigation-rework/`](mockups/navigation-rework/README.md)). This page describes today's app below; the build follows the plan's steps.
-- **Tabs:** Discover · Create · **Library** · Printer · **Search**, five equal tabs in one bar. Search is an ordinary `Tab`, not `Tab(role: .search)` (which iOS draws as a separate circle), with its field at the top and **Browse** before typing: categories, sources, your library, the printer, help.
+- **Tabs:** Discover · Create · **Library** · Printer in the bar, and **Search** in its own circle at the trailing end (the Gallery's tab bar, Alex's pick at checkpoint 0a; forge D-33), with its field at the top and **Browse** before typing: categories, sources, your library, the printer, help.
 - **Library** replaces Projects: a grid with *All · Models · Prints · Captures*, *Continue*, project pages led by **Slice**, and where new projects save in its title menu. Nothing about storage is asked at first launch.
 - **The plate** (today's Workspace) is opened from *New Plate*, *Slice*, and Discover's *Open on the Plate*; closing one with changes asks *Keep this plate?*.
 - **Create** has two goals (Part · Scan) and a typing page ([`create.md`](create.md)).
@@ -29,14 +29,18 @@ iPhone (compact)                                   iPad (medium and wider), on L
 │ ┌──────────────────────────┐ │                   │  Thingforge│                            │
 │ │ ◔ Twisted Vase 62 % · 1 h ⏸│ │ ← print bar      │ Printers   │                            │
 │ └──────────────────────────┘ │                   │  Workshop  │                            │
-│ Discover Create Library Printer Search │         │ ⚙︎ Settings │                            │
+│ (Discover … Printer)   ( ⌕ ) │                   │ ⚙︎ Settings │                            │
 └──────────────────────────────┘                   └────────────┴────────────────────────────┘
 ```
+On iPhone, Search is the circle (⌕) at the bar's trailing end. As a page scrolls down, the bar shrinks to the selected tab and the print bar moves inline beside it.
 
-- **SwiftUI `TabView` with the sidebar-adaptable style** (`RootView`): five ordinary tabs, Discover · Create · Library · Printer · Search. Search is `Tab("Search", systemImage: "magnifyingglass", value: .search)` without the search role, so it sits inside the bar. Library's value is still `RootView.Section.projects`. Lay out by window size class, never by device (`forge` `docs/ui-design.md`).
+- **SwiftUI `TabView` with the sidebar-adaptable style** (`RootView`): Discover · Create · Library · Printer, then Search. Library's value is still `RootView.Section.projects`. Lay out by Apple's size class for structure and our layout classes for density, never by device ([`ui-rules.md`](ui-rules.md) rule 3). The bar uses ForgeUI's three tab-bar wrappers (`Kit/Adaptations.swift`), as the Gallery does ([`ui-rules.md`](ui-rules.md) rules 4, 6 and 11):
+  - **Search in its own circle:** `Tab(value: .search, role: .search)` with `searchTabInOwnCircle()` (`tabViewSearchActivation(.searchTabSelection)`), which sets it apart at the bar's trailing end. Its page keeps its field under the title and Browse before anything is typed.
+  - **The bar shrinks as a page scrolls:** `minimizesTabBarOnScroll()` (`tabBarMinimizeBehavior(.onScrollDown)`).
+  - **The print bar is the status accessory:** `statusAccessory(isEnabled:)` (`tabViewBottomAccessory`), below.
 - **iPad:** the top tab bar on every tab but Library; on Library the sidebar (`defaultAdaptableTabBarPlacement`), with Library's sections (Models, Prints, Captures), its folders ("saving here" on the save location) and each saved printer with how far its print is. The extra rows are `TabSection`s kept out of the top bar with `defaultVisibility(.hidden, for: .tabBar)`, which needs `tabViewCustomization`; nothing is customisable. They exist only in regular width and height: a bottom tab bar (iPhone, landscape included) ignores `defaultVisibility` and would show them as tabs. A Library row sets `AppRouter.libraryFilter`; a printer row selects that printer.
 - **Settings** is not a tab: a toolbar button (gear) on each tab's root screen, and the bottom of the iPad sidebar (`tabViewSidebarBottomBar`).
-- **The current-print bar** (`PrintAccessory`, `tabViewBottomAccessory`): the file, a progress ring, progress and time left, Pause or Resume (when the connector can control jobs). A tap opens Printer. Shown only while the selected printer has a job, never on Printer (it would repeat the page), and not while a screen applies `.hidesPrintBar()` (Create's camera page). The tab bar stays visible while scrolling. The bar has a fixed height, so its text stops growing at xxxLarge and a long press shows it full size (the large content viewer); checked at the largest size on the iPhone 17e.
+- **The current-print bar** (`PrintAccessory`, through ForgeUI's `statusAccessory(isEnabled:)`): the file, a progress ring, progress and time left, Pause or Resume (when the connector can control jobs). A tap opens Printer. It sits above the tab bar and moves inline beside it once the bar shrinks, showing the file and Pause only; while hidden it keeps its place, so pages don't jump. Shown only while the selected printer has a job, never on Printer (it would repeat the page), and not while a screen applies `.hidesPrintBar()` (Create's camera page). The bar has a fixed height, so its text stops growing at xxxLarge and a long press shows it full size (the large content viewer); checked at the largest size on the iPhone 17e.
 - **The router** (`AppRouter`): `tab`, `project`, `searchQuery` (opens Search with the query) and `libraryFilter` (`.all`, `.models`, `.prints`, `.captures`, `.folder(id)`; opens Library on it).
 
 | Tab | For | First version (Phase) |
@@ -57,7 +61,7 @@ iPhone (compact)                                   iPad (medium and wider), on L
 - **Sources** (D-33, decided): links and the share sheet → Originals → Featured (`forge` `catalog/featured.json`) → official site APIs only, MyMiniFactory first, then Thingiverse after a hands-on test (`forge` `docs/research/catalogue-apis.md`). No scraping; no site API keys in the app.
 
 ## The Workspace
-Every project opens in the same Workspace: navigator, canvas, inspector; modes Prepare · Preview · Compare · Design · Print. Its layouts per size class are in `forge` `docs/ui-design.md`.
+Every project opens in the same Workspace: navigator, canvas, inspector; modes Prepare · Preview · Compare · Design · Print. Its layouts per layout class are in `forge` `docs/ui-design.md`.
 
 ## On other platforms
-Android uses the same five destinations in Material's navigation suite (bottom bar, rail, or drawer by the same size classes), its own components, and the same words, tokens, and flows (`forge` `docs/platforms.md`).
+Android uses the same five destinations in Material's navigation suite (bottom bar, rail, or drawer by the same layout classes), its own components, and the same words, tokens, and flows (`forge` `docs/platforms.md`).

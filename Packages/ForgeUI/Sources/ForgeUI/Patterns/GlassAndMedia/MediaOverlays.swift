@@ -22,12 +22,12 @@ public enum OverlayTreatment: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .glassControls: "Glass controls"
-        case .materialPanels: "Material panels"
-        case .scrims: "Top and bottom scrims"
-        case .vibrantLabels: "Vibrant labels"
-        case .solidCapsules: "Solid capsules"
-        case .outlinedReticles: "Outlined reticles"
+        case .glassControls: LocalizedStringResource("Glass controls", bundle: .module, comment: "Overlay treatment: name")
+        case .materialPanels: LocalizedStringResource("Material panels", bundle: .module, comment: "Overlay treatment: name")
+        case .scrims: LocalizedStringResource("Top and bottom scrims", bundle: .module, comment: "Overlay treatment: name")
+        case .vibrantLabels: LocalizedStringResource("Vibrant labels", bundle: .module, comment: "Overlay treatment: name")
+        case .solidCapsules: LocalizedStringResource("Solid capsules", bundle: .module, comment: "Overlay treatment: name")
+        case .outlinedReticles: LocalizedStringResource("Outlined reticles", bundle: .module, comment: "Overlay treatment: name")
         }
     }
 
@@ -57,9 +57,9 @@ public enum OverlayMedia: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .camera: "Camera"
-        case .plate: "Plate"
-        case .photo: "Photos"
+        case .camera: LocalizedStringResource("Camera", bundle: .module, comment: "Overlay media: name")
+        case .plate: LocalizedStringResource("Plate", bundle: .module, comment: "Overlay media: name")
+        case .photo: LocalizedStringResource("Photos", bundle: .module, comment: "Overlay media: name")
         }
     }
 
@@ -165,11 +165,11 @@ public struct LiveMark: View {
     }
 }
 
-/// An instruction over the camera or the plate: one short line on a dark capsule, centered.
+/// An instruction over the camera or the plate: one short line, centered, a `Label` in
+/// `CapsuleLabelStyle`'s scrim at the large size.
 public struct InstructionCapsule: View {
     private let text: Text
     private let systemImage: String?
-    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(_ text: Text, systemImage: String? = nil) {
         self.text = text
@@ -182,13 +182,8 @@ public struct InstructionCapsule: View {
         } icon: {
             if let systemImage { Image(systemName: systemImage) }
         }
-        .labelStyle(.titleAndIcon)
+        .labelStyle(CapsuleLabelStyle(.scrim(), size: .large))
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.white)
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.s)
-        .background(.black.opacity(contrast == .increased ? 0.92 : 0.74), in: .capsule)
-        .environment(\.colorScheme, .dark)
     }
 }
 

@@ -224,17 +224,18 @@ public struct PrintersSnippet: View {
 
     public var body: some View {
         SnippetCard {
-            ForEach(Array(printers.enumerated()), id: \.offset) { index, printer in
-                if index > 0 { Divider() }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                    SnippetHeader(title: printer.printer, subtitle: printer.headline, color: printer.color,
-                                  symbol: printer.symbol) {
-                        PrinterStateBadge(printer.state)
-                    }
-                    if let progress = printer.progress, printer.state == .printing || printer.state == .paused {
-                        ProgressView(value: progress)
-                            .tint(Color(printer.state.color))
-                            .accessibilityLabel(Text("Progress", bundle: .module))
+            CardRows(spacing: Tokens.Spacing.m) {
+                ForEach(Array(printers.enumerated()), id: \.offset) { _, printer in
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                        SnippetHeader(title: printer.printer, subtitle: printer.headline, color: printer.color,
+                                      symbol: printer.symbol) {
+                            PrinterStateBadge(printer.state)
+                        }
+                        if let progress = printer.progress, printer.state == .printing || printer.state == .paused {
+                            ProgressView(value: progress)
+                                .tint(Color(printer.state.color))
+                                .accessibilityLabel(Text("Progress", bundle: .module))
+                        }
                     }
                 }
             }
@@ -358,33 +359,32 @@ public struct SearchResultsSnippet: View {
                 .padding(.vertical, Tokens.Spacing.l)
         } else {
             SnippetCard {
-                ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
-                    if index > 0 { Divider() }
-                    Label {
-                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                            result.name.textRole(.header).font(.headline)
-                            result.source.font(.subheadline).foregroundStyle(.secondary)
-                            FlowLayout(spacing: Tokens.Spacing.xs) {
-                                if let fits = result.fits {
-                                    Label { fits } icon: { Image(systemName: "checkmark.seal.fill") }
-                                        .foregroundStyle(.green)
-                                } else {
-                                    Label { Text("Too big for your printers", bundle: .module) } icon: {
-                                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                CardRows(spacing: Tokens.Spacing.m) {
+                    ForEach(results) { result in
+                        Label {
+                            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                                result.name.textRole(.header).font(.headline)
+                                result.source.font(.subheadline).foregroundStyle(.secondary)
+                                FlowLayout(spacing: Tokens.Spacing.xs) {
+                                    if let fits = result.fits {
+                                        Label { fits } icon: { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
+                                    } else {
+                                        Label { Text("Too big for your printers", bundle: .module) } icon: {
+                                            Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundStyle(.orange)
+                                        }
                                     }
-                                    .foregroundStyle(.orange)
+                                    Label { result.license } icon: { Image(systemName: "c.circle") }
                                 }
-                                Label { result.license } icon: { Image(systemName: "c.circle") }
-                                    .foregroundStyle(.secondary)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .padding(.top, Tokens.Spacing.xxs)
                             }
-                            .font(.caption)
-                            .padding(.top, Tokens.Spacing.xxs)
+                        } icon: {
+                            IconTile(systemImage: result.systemImage, color: result.color, size: results.count == 1 ? .large : .regular)
                         }
-                    } icon: {
-                        IconTile(systemImage: result.systemImage, color: result.color, size: results.count == 1 ? .large : .regular)
+                        .labelStyle(SnippetLabelStyle())
+                        .accessibilityElement(children: .combine)
                     }
-                    .labelStyle(SnippetLabelStyle())
-                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -394,22 +394,23 @@ public struct SearchResultsSnippet: View {
 // MARK: - Make a part, slice
 
 /// "Make a 40 mm hook": the generator's result: a preview, its size, the settings it used, and
-/// Open on the Plate. The preview is the app's own render; the button runs an intent.
-public struct MakePartSnippet<Preview: View>: View {
+/// Open on the Plate. The preview is the app's own render. In a snippet the button is a
+/// `Button(intent:)`: a snippet's buttons run App Intents, as a widget's do.
+public struct MakePartSnippet<Preview: View, Action: View>: View {
     private let name: Text
     private let size: Text
     private let settings: [(label: Text, value: Text)]
-    private let open: Text
-    private let action: () -> Void
+    private let action: Action
     private let preview: Preview
 
-    public init(name: Text, size: Text, settings: [(label: Text, value: Text)], open: Text, action: @escaping () -> Void,
+    /// - Parameter action: Open on the Plate, a `Button(intent:)` with a `Label`; the snippet
+    ///   gives it the primary action style.
+    public init(name: Text, size: Text, settings: [(label: Text, value: Text)], @ViewBuilder action: () -> Action,
                 @ViewBuilder preview: () -> Preview) {
         self.name = name
         self.size = size
         self.settings = settings
-        self.open = open
-        self.action = action
+        self.action = action()
         self.preview = preview()
     }
 
@@ -435,11 +436,22 @@ public struct MakePartSnippet<Preview: View>: View {
                 }
             }
             .font(.subheadline)
+            action
+                .actionButton(.primary, fillsWidth: true)
+        }
+    }
+}
+
+public extension MakePartSnippet where Action == Button<Label<Text, Image>> {
+    /// Open on the Plate as a closure, for the app and previews. Siri and Shortcuts need the
+    /// button to run an App Intent: use `init(name:size:settings:action:preview:)` there.
+    init(name: Text, size: Text, settings: [(label: Text, value: Text)], open: Text, action: @escaping () -> Void,
+         @ViewBuilder preview: () -> Preview) {
+        self.init(name: name, size: size, settings: settings, action: {
             Button(action: action) {
                 Label { open } icon: { Image(systemName: "square.on.square.dashed") }
             }
-            .actionButton(.primary, fillsWidth: true)
-        }
+        }, preview: preview)
     }
 }
 
@@ -581,9 +593,8 @@ public struct SpoolsSnippet: View {
                             spool.material
                             if low {
                                 Label { Text("Running low", bundle: .module) } icon: {
-                                    Image(systemName: "exclamationmark.triangle.fill")
+                                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                                 }
-                                .foregroundStyle(.orange)
                             }
                         }
                         .font(.caption)
@@ -697,20 +708,21 @@ public struct FailureSnippet<Evidence: View>: View {
 // MARK: - Errors
 
 /// When Siri can't do it: what's wrong in a sentence and the one thing that helps. Worded for
-/// being read aloud, too.
-public struct SnippetMessage: View {
+/// being read aloud, too. In a snippet the button is a `Button(intent:)`: a snippet's buttons
+/// run App Intents, as a widget's do.
+public struct SnippetMessage<Action: View>: View {
     private let title: Text
     private let message: Text
     private let systemImage: String
-    private let action: Text?
-    private let perform: (() -> Void)?
+    private let action: Action
 
-    public init(title: Text, message: Text, systemImage: String, action: Text? = nil, perform: (() -> Void)? = nil) {
+    /// - Parameter action: the one thing that helps, a `Button(intent:)`; the snippet gives it
+    ///   the secondary action style.
+    public init(title: Text, message: Text, systemImage: String, @ViewBuilder action: () -> Action) {
         self.title = title
         self.message = message
         self.systemImage = systemImage
-        self.action = action
-        self.perform = perform
+        self.action = action()
     }
 
     public var body: some View {
@@ -727,10 +739,25 @@ public struct SnippetMessage: View {
                     .foregroundStyle(.secondary)
             }
             .labelStyle(SnippetLabelStyle())
-            if let action, let perform {
-                Button(action: perform) { action }
-                    .actionButton(.secondary, fillsWidth: true)
-            }
+            action
+                .actionButton(.secondary, fillsWidth: true)
+        }
+    }
+}
+
+public extension SnippetMessage where Action == EmptyView {
+    /// A message with nothing to do about it.
+    init(title: Text, message: Text, systemImage: String) {
+        self.init(title: title, message: message, systemImage: systemImage) { EmptyView() }
+    }
+}
+
+public extension SnippetMessage where Action == Button<Text> {
+    /// The action as a closure, for the app and previews. Siri and Shortcuts need the button to
+    /// run an App Intent: use `init(title:message:systemImage:action:)` with `Button(intent:)` there.
+    init(title: Text, message: Text, systemImage: String, action: Text, perform: @escaping () -> Void) {
+        self.init(title: title, message: message, systemImage: systemImage) {
+            Button(action: perform) { action }
         }
     }
 }

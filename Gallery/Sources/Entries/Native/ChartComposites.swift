@@ -82,7 +82,7 @@ private struct ChartCompositeStage: View {
                 .accessibilityIdentifier(context.id("empty-action"))
         }
         .frame(maxWidth: .infinity)
-        .inSurface()
+        .inCard()
     }
 }
 
@@ -121,7 +121,7 @@ private struct CompositeCard<Content: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
         }
-        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s))
+        .groupBoxStyle(.card(spacing: Tokens.Spacing.s))
         .redacted(reason: loading ? .placeholder : [])
     }
 }
@@ -164,11 +164,10 @@ private struct CompositeLayout<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        if wide {
-            HStack(alignment: .top, spacing: Tokens.Spacing.m) { content }.fixedSize(horizontal: false, vertical: true)
-        } else {
-            VStack(spacing: Tokens.Spacing.m) { content }
-        }
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.m))
+            : AnyLayout(VStackLayout(spacing: Tokens.Spacing.m))
+        layout { content }
+            .fixedSize(horizontal: false, vertical: wide)
     }
 }
 
@@ -255,9 +254,8 @@ private struct FilamentSummary: View {
 
     /// Grams by material from the sample models, colored by each material's spool (rule 32).
     private var slices: [Slice] {
-        let colors: [String: Color] = ["PLA": .orange, "PETG": Color(white: 0.35), "TPU": .cyan, "PLA Silk": .pink, "ASA": .green]
         let totals = Dictionary(grouping: Samples.models, by: \.material).mapValues { $0.reduce(0) { $0 + $1.grams } }
-        return totals.sorted { $0.value > $1.value }.map { Slice(material: $0.key, grams: $0.value, color: colors[$0.key] ?? .gray) }
+        return totals.sorted { $0.value > $1.value }.map { Slice(material: $0.key, grams: $0.value, color: Samples.materialColors[$0.key] ?? .gray) }
     }
 
     private var total: Int { slices.reduce(0) { $0 + $1.grams } }

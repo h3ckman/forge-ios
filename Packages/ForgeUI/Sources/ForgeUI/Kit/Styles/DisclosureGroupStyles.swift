@@ -22,7 +22,7 @@ private struct GlassDisclosureBody: View {
         GlassEffectContainer(spacing: Tokens.Spacing.m) {
             VStack(spacing: Tokens.Spacing.s) {
                 Button {
-                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { configuration.isExpanded.toggle() }
+                    withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) { configuration.isExpanded.toggle() }
                 } label: {
                     Label { configuration.label } icon: { Image(systemName: configuration.isExpanded ? "chevron.up" : "chevron.down") }
                         .labelStyle(.iconOnly)
@@ -35,7 +35,7 @@ private struct GlassDisclosureBody: View {
                                                              : Text("Collapsed", bundle: .module, comment: "Capture disclosure: VoiceOver state"))
                 if configuration.isExpanded {
                     HStack(spacing: Tokens.Spacing.s) { configuration.content }
-                        .toggleStyle(.hud)
+                        .toggleStyle(.glass)
                         .glassEffectID("row", in: glass)
                 }
             }

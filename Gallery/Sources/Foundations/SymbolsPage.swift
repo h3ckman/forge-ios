@@ -122,7 +122,7 @@ extension FoundationsView {
                         heroDetail(meaning, printer: printer)
                     }
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -178,8 +178,8 @@ extension FoundationsView {
                   note: Text("Printer states in their printer colors, values on the heat scale or as layers lighting up, and Create's tools flat in the accent, since they're things you do.")) {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
                     languageSection(Text("Printer states")) {
-                        ForEach(Array(PrinterStateBadge.State.allCases.enumerated()), id: \.element) { index, state in
-                            meaningRow(.printerState(state), last: index == PrinterStateBadge.State.allCases.count - 1)
+                        ForEach(PrinterStateBadge.State.allCases, id: \.self) { state in
+                            meaningRow(.printerState(state))
                         }
                     }
                     languageSection(Text("Values")) {
@@ -207,14 +207,14 @@ extension FoundationsView {
                             .pickerStyle(.menu)
                             .accessibilityIdentifier("foundations.symbols.filament")
                         }
-                        meaningRow(.progress(progress), detail: Text(progress, format: .percent.precision(.fractionLength(0))), last: true) {
+                        meaningRow(.progress(progress), detail: Text(progress, format: .percent.precision(.fractionLength(0)))) {
                             Slider(value: $progress, in: 0...1) { Text("Print progress") }
                                 .accessibilityIdentifier("foundations.symbols.progress")
                         }
                     }
                     languageSection(Text("Create")) {
-                        ForEach(Array(SymbolMeaning.CreateTool.allCases.enumerated()), id: \.element) { index, tool in
-                            meaningRow(.create(tool), last: index == SymbolMeaning.CreateTool.allCases.count - 1) {
+                        ForEach(SymbolMeaning.CreateTool.allCases, id: \.self) { tool in
+                            meaningRow(.create(tool)) {
                                 Button("Use", systemImage: "hand.tap") { beat += 1 }
                                     .labelStyle(.iconOnly)
                                     .buttonStyle(.bordered)
@@ -230,42 +230,39 @@ extension FoundationsView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                 title.textRole(.header).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
                     .padding(.horizontal, Tokens.Spacing.l)
-                VStack(spacing: 0) { rows() }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .inSurface(padding: 0)
+                RowsCard { rows() }
             }
         }
 
-        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil, last: Bool = false) -> some View {
-            meaningRow(meaning, detail: detail, last: last) { EmptyView() }
+        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil) -> some View {
+            meaningRow(meaning, detail: detail) { EmptyView() }
         }
 
-        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil, last: Bool = false,
+        /// A row in the card: not a `LabeledContent`, so it insets itself as the card insets its rows.
+        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil,
                                 @ViewBuilder control: () -> some View) -> some View {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
                 : AnyLayout(HStackLayout(spacing: Tokens.Spacing.l))
-            return VStack(spacing: 0) {
-                layout {
-                    MeaningSymbol(meaning, trigger: beat)
-                        .font(.title)
-                        .frame(minWidth: Tokens.Size.hitTarget * 1.2, minHeight: Tokens.Size.hitTarget)
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                        HStack(spacing: Tokens.Spacing.s) {
-                            Text(meaning.title).font(.headline)
-                            if let detail { detail.font(.subheadline).monospacedDigit().foregroundStyle(.secondary) }
-                        }
-                        Text(verbatim: meaning.glyph.name).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        Text("\(meaning.behavior.motionDescription) · Reduce Motion: \(meaning.behavior.reducedDescription)")
-                            .font(.caption).foregroundStyle(.secondary)
+            return layout {
+                MeaningSymbol(meaning, trigger: beat)
+                    .font(.title)
+                    .frame(minWidth: Tokens.Size.hitTarget * 1.2, minHeight: Tokens.Size.hitTarget)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    HStack(spacing: Tokens.Spacing.s) {
+                        Text(meaning.title).font(.headline)
+                        if let detail { detail.font(.subheadline).monospacedDigit().foregroundStyle(.secondary) }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    control()
-                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : Tokens.Size.hitTarget * 4.5)
+                    Text(verbatim: meaning.glyph.name).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    Text("\(meaning.behavior.motionDescription) · Reduce Motion: \(meaning.behavior.reducedDescription)")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .padding(.vertical, Tokens.Spacing.s)
-                if !last { Divider() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                control()
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : Tokens.Size.hitTarget * 4.5)
             }
+            .padding(.vertical, Tokens.Spacing.s)
+            .padding(.horizontal, Tokens.Spacing.l)
         }
 
         // MARK: Rendering modes
@@ -305,7 +302,7 @@ extension FoundationsView {
                     .padding(Tokens.Spacing.l)
                 }
                 .scrollIndicators(.hidden)
-                .inSurface(padding: 0)
+                .inCard(padding: 0)
             }
         }
 
@@ -345,7 +342,7 @@ extension FoundationsView {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -407,7 +404,7 @@ extension FoundationsView {
                             .buttonStyle(.borderedProminent)
                     }
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -438,22 +435,13 @@ extension FoundationsView {
         }
 
         private var identities: some View {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                Label("Things: full color", systemImage: "checkmark.circle.fill")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                VStack(spacing: 0) {
-                    identityRow(IconTile(systemImage: "printer.fill", color: .blue), Text(verbatim: Samples.printers[0].name),
-                                detail: Text(verbatim: Samples.printers[0].connector))
-                    Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
-                    identityRow(IconTile(image: Image(ForgeSymbol.spool), color: .orange), Text("Filament"),
-                                detail: Text("\(Samples.filaments.count) spools"))
-                    Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
-                    identityRow(IconTile(systemImage: "cable.connector", color: .indigo), Text("Connectors"), detail: Text("Moonraker"))
-                    Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
-                    identityRow(IconTile(systemImage: "safari.fill", color: .teal), Text("Discover"), detail: Text("4 sources"))
-                }
-                .padding(.horizontal, Tokens.Spacing.l)
-                .inSurface(padding: 0)
+            RowsCard(Text("Things: full color")) {
+                identityRow(IconTile(systemImage: "printer.fill", color: .blue), Text(verbatim: Samples.printers[0].name),
+                            detail: Text(verbatim: Samples.printers[0].connector))
+                identityRow(IconTile(image: Image(ForgeSymbol.spool), color: .orange), Text("Filament"),
+                            detail: Text("\(Samples.filaments.count) spools"))
+                identityRow(IconTile(systemImage: "cable.connector", color: .indigo), Text("Connectors"), detail: Text("Moonraker"))
+                identityRow(IconTile(systemImage: "safari.fill", color: .teal), Text("Discover"), detail: Text("4 sources"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -464,7 +452,6 @@ extension FoundationsView {
             } label: {
                 Label { title } icon: { tile }
             }
-            .frame(minHeight: Tokens.Size.hitTarget)
             .padding(.vertical, Tokens.Spacing.xs)
         }
 
@@ -494,7 +481,7 @@ extension FoundationsView {
                     .opacity(0.6)
                     .accessibilityHidden(true)
                 }
-                .inSurface()
+                .inCard()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -542,7 +529,7 @@ extension FoundationsView {
                     }
                     SymbolLoadCheck()
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -598,7 +585,7 @@ private struct VariantsBlock: View {
                 .padding(Tokens.Spacing.l)
             }
             .scrollIndicators(.hidden)
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
         }
     }
 }
@@ -709,7 +696,7 @@ private struct EffectCard: View {
             }
             Text(effect.use).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
-        .inSurface()
+        .inCard()
         .accessibilityIdentifier("foundations.symbols.effect.\(effect.id)")
     }
 

@@ -142,7 +142,7 @@ extension NavigationEntries {
 
         var body: some View {
             NavigationStack {
-                content
+                searchField(content)
                     .navigationTitle(Text(context.text(tab.title)))
                     .navigationBarTitleDisplayMode(.large)
                     .toolbar {
@@ -164,7 +164,7 @@ extension NavigationEntries {
                 case .library: LibraryList(context: context, count: options.libraryCount,
                                            hint: options.minimizesOnScroll ? Self.minimizeHint : nil)
                 case .printer: PrinterList(context: context, failedPrint: options.printerBadge)
-                case .search: SearchHome(context: context).searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+                case .search: SearchHome(context: context)
                 }
             }
         }
@@ -199,7 +199,37 @@ extension NavigationEntries {
                 } description: {
                     Text(context.text("Find models, printers, prints and settings."))
                 }
-                .searchable(text: $query)
+            }
+        }
+
+        /// A plain Search tab carries its own field. In its own circle, the tab view's field is
+        /// the search tab's, so the page adds none.
+        @ViewBuilder private func searchField(_ page: some View) -> some View {
+            if tab == .search && !options.searchInCircle {
+                page.searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+            } else {
+                page
+            }
+        }
+    }
+
+    /// Where a link in the shell's lists goes. Each list is its stack's root, here and on the
+    /// other navigation stages, so each one declares the destination.
+    fileprivate enum ShellRoute: Hashable {
+        case model(Samples.Model)
+        case printer(Samples.Printer)
+        case create(String)
+    }
+
+    private struct ShellDestination: View {
+        let route: ShellRoute
+        let context: EntryContext
+
+        var body: some View {
+            switch route {
+            case .model(let model): ModelDetail(model: model, context: context)
+            case .printer(let printer): PrinterDetail(printer: printer, context: context)
+            case .create(let title): Text(context.text(title)).navigationTitle(Text(context.text(title)))
             }
         }
     }
@@ -228,7 +258,7 @@ extension NavigationEntries {
                 }
                 Section {
                     ForEach(Samples.models.dropFirst(4)) { model in
-                        NavigationLink { ModelDetail(model: model, context: context) } label: {
+                        NavigationLink(value: ShellRoute.model(model)) {
                             ModelRow(model: model, context: context)
                         }
                     }
@@ -236,6 +266,7 @@ extension NavigationEntries {
                     Text(context.text("New this week"))
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -280,7 +311,7 @@ extension NavigationEntries {
                 if showsDrafts {
                     Section {
                         ForEach(Samples.models.suffix(2)) { model in
-                            NavigationLink { ModelDetail(model: model, context: context) } label: {
+                            NavigationLink(value: ShellRoute.model(model)) {
                                 ModelRow(model: model, context: context)
                             }
                         }
@@ -289,6 +320,7 @@ extension NavigationEntries {
                     }
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -300,9 +332,7 @@ extension NavigationEntries {
         let context: EntryContext
 
         var body: some View {
-            NavigationLink {
-                Text(context.text(title)).navigationTitle(Text(context.text(title)))
-            } label: {
+            NavigationLink(value: ShellRoute.create(title)) {
                 HStack(spacing: Tokens.Spacing.m) {
                     IconTile(systemImage: systemImage, color: color)
                     VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
@@ -336,7 +366,7 @@ extension NavigationEntries {
                 Section {
                     ForEach(0..<count, id: \.self) { index in
                         let model = Samples.models[index % Samples.models.count]
-                        NavigationLink { ModelDetail(model: model, context: context) } label: {
+                        NavigationLink(value: ShellRoute.model(model)) {
                             ModelRow(model: model, context: context,
                                      suffix: index < Samples.models.count ? nil : " \(index / Samples.models.count + 1)")
                         }
@@ -345,6 +375,7 @@ extension NavigationEntries {
                     Text(context.text("Recent"))
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -369,7 +400,7 @@ extension NavigationEntries {
                 }
                 Section {
                     ForEach(Samples.printers) { printer in
-                        NavigationLink { PrinterDetail(printer: printer, context: context) } label: {
+                        NavigationLink(value: ShellRoute.printer(printer)) {
                             PrinterRow(printer: printer, context: context)
                         }
                     }
@@ -377,6 +408,7 @@ extension NavigationEntries {
                     Text(context.text("Printers"))
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -444,12 +476,13 @@ extension NavigationEntries {
         let context: EntryContext
         /// The title when it isn't the model's name, such as a long one for the Text control.
         var title: String?
+        @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 72.0
 
         var body: some View {
             List {
                 Section {
                     Image(systemName: model.systemImage)
-                        .font(.system(size: 72))
+                        .font(.system(size: heroSize))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 180)
                         .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))

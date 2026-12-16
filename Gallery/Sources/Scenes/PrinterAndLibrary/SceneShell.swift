@@ -5,7 +5,8 @@ import SwiftUI
 /// Thingforge's tabs, as the scenes show them: Discover, Create, Library and Printer in the
 /// floating tab bar with Search in its own circle (D-33, rule 4), a sidebar on iPad. One live
 /// print runs through all of it: the Printer tab shows it, and the other tabs carry it in the
-/// tab bar's accessory, which zooms open into the live camera (rule 6).
+/// tab bar's accessory, which zooms open into the live camera (rule 6). Each tab root has a
+/// Settings button that opens Settings as a sheet (rules 4 and 8).
 struct SceneShell: View {
     enum Destination: Hashable {
         case discover, create, library, printer, search
@@ -19,6 +20,7 @@ struct SceneShell: View {
     @State private var printerID = Samples.printers[0].id
     @State private var query = ""
     @State private var showsLive = false
+    @State private var showsSettings = false
     @Namespace private var zoom
 
     init(context: EntryContext, tab: Destination, openModel: String? = nil) {
@@ -56,6 +58,8 @@ struct SceneShell: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+        .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory(isEnabled: livePrinter != nil && tab != .printer && !session.isStopped) {
             Button { showsLive = true } label: {
@@ -73,6 +77,40 @@ struct SceneShell: View {
             GlassMediaLiveView(context: context, cameras: context.glassMediaCameras.filter { $0.printer == livePrinter?.name },
                                close: { showsLive = false })
                 .zoomTransition(from: "accessory", in: zoom)
+        }
+        .sheet(isPresented: $showsSettings) {
+            SettingsScene(context: context)
+        }
+        .environment(\.showSceneSettings, ShowSettingsAction { showsSettings = true })
+    }
+}
+
+extension EnvironmentValues {
+    /// Opens Thingforge's Settings from a tab root's toolbar (`settingsButton(_:isHidden:)`).
+    @Entry var showSceneSettings = ShowSettingsAction {}
+}
+
+extension View {
+    /// The Settings button every tab root carries at the leading end of its toolbar (rule 4);
+    /// the shell opens Settings as a sheet (rule 8). Hidden while the page is selecting.
+    func settingsButton(_ context: EntryContext, isHidden: Bool = false) -> some View {
+        modifier(SettingsButton(context: context, isHidden: isHidden))
+    }
+}
+
+private struct SettingsButton: ViewModifier {
+    let context: EntryContext
+    let isHidden: Bool
+    @Environment(\.showSceneSettings) private var showSettings
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if !isHidden {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(context.text("Settings"), systemImage: "gearshape") { showSettings() }
+                        .accessibilityIdentifier(context.id("settings"))
+                }
+            }
         }
     }
 }
@@ -101,36 +139,81 @@ private struct PrintAccessory: View {
     }
 }
 
-/// The Create tab: the ways to make something, as rows that would each open their editor.
+/// The Create tab: the ways to make something. Each row opens its editor as a full-screen cover
+/// that zooms out of the row and closes with its X (rule 7).
 private struct CreatePage: View {
     let context: EntryContext
+    @State private var editor: Editor?
+    @Namespace private var zoom
+
+    private enum Editor: String, Identifiable {
+        case plate, capture, part
+        var id: String { rawValue }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    row("New Plate", detail: "Arrange models and slice them", systemImage: "square.stack.3d.up.fill", color: .blue)
-                    row("Capture an Object", detail: "Scan it with the camera", systemImage: "camera.viewfinder", color: .pink)
-                    row("Make a Part", detail: "Hooks, boxes, brackets, from a few numbers", systemImage: "wand.and.sparkles",
+                    row(.plate, "New Plate", detail: "Arrange models and slice them", systemImage: "square.stack.3d.up.fill",
+                        color: .blue)
+                    row(.capture, "Capture an Object", detail: "Scan it with the camera", systemImage: "camera.viewfinder",
+                        color: .pink)
+                    row(.part, "Make a Part", detail: "Hooks, boxes, brackets, from a few numbers", systemImage: "wand.and.sparkles",
                         color: .purple)
                 }
             }
             .navigationTitle(context.text("Create"))
+            .settingsButton(context)
+        }
+        .fullScreenCover(item: $editor) { editor in
+            cover(editor)
+                .zoomTransition(from: editor.id, in: zoom)
         }
     }
 
-    private func row(_ title: String, detail: String, systemImage: String, color: Color) -> some View {
-        NavigationLink {
-            ContentUnavailableView(context.text(title), systemImage: systemImage,
-                                   description: Text(context.text("Its editor is a scene of its own in the Gallery.")))
-                .navigationTitle(context.text(title))
-        } label: {
+    @ViewBuilder private func cover(_ editor: Editor) -> some View {
+        switch editor {
+        case .plate: NavigationStack { ScenePlateEditor(context: context) }
+        case .capture: CaptureScanScene(context: context)
+        case .part: EditorPlaceholder(context: context, title: "Make a Part", systemImage: "wand.and.sparkles")
+        }
+    }
+
+    private func row(_ editor: Editor, _ title: String, detail: String, systemImage: String, color: Color) -> some View {
+        Button { self.editor = editor } label: {
             IconTileRow(Text(context.text(title)), subtitle: Text(context.text(detail)), systemImage: systemImage, color: color)
+        }
+        .tint(.primary)
+        .zoomSource(id: editor.id, in: zoom)
+        .accessibilityIdentifier(context.id("create.\(editor.id)"))
+    }
+}
+
+/// An editor the scenes don't build yet, in its cover with its X.
+private struct EditorPlaceholder: View {
+    let context: EntryContext
+    let title: String
+    let systemImage: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ContentUnavailableView(context.text(title), systemImage: systemImage,
+                                   description: Text(context.text("The part maker isn't a scene in the Gallery yet.")))
+                .navigationTitle(context.text(title))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .close) { dismiss() }
+                    }
+                }
         }
     }
 }
 
 /// The Search tab: models and printers matching what's typed, or suggestions before anything is.
+/// The field is the tab view's, which the search tab runs.
 private struct SceneSearchPage: View {
     let context: EntryContext
     @Binding var query: String
@@ -176,8 +259,7 @@ private struct SceneSearchPage: View {
                 }
             }
             .navigationTitle(context.text("Search"))
-            // On the page rather than the tab view, so the other tabs' bars don't carry a field.
-            .searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+            .settingsButton(context)
         }
     }
 }

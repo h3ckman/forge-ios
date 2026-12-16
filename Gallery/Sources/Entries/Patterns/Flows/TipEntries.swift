@@ -126,13 +126,16 @@ private struct SaveProfileTip: Tip {
 private struct TipsStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.tintColor) private var tintColor
     @State private var group: TipGroup?
     @State private var shelf = "all"
     @State private var sort = "added"
-    @State private var showsNozzle = false
+    @State private var path: [Route] = []
     @State private var slices = 0
     @State private var saved = false
     @State private var printed: String?
+
+    private enum Route: Hashable { case nozzle }
 
     // MARK: Tips, in the sample language
 
@@ -169,9 +172,9 @@ private struct TipsStage: View {
     // MARK: Body
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             page
-                .navigationDestination(isPresented: $showsNozzle) { NozzlePage(context: context) }
+                .navigationDestination(for: Route.self) { _ in NozzlePage(context: context) }
                 .stickyBar(.bottom) { resetBar }
         }
         .tipLook(context.choice("look"))
@@ -260,7 +263,7 @@ private struct TipsStage: View {
                     KitEntries.ModelRow(model: model, context: context)
                         .swipeActions(edge: .trailing) {
                             Button { didPrint(model) } label: { Label(context.text("Print"), systemImage: "printer") }
-                                .tint(.accentColor)
+                                .tint(tintColor)
                         }
                         .accessibilityAction(named: Text(context.text("Print"))) { didPrint(model) }
                 }
@@ -270,11 +273,11 @@ private struct TipsStage: View {
         .navigationTitle(context.text("Library"))
         .stickyBar {
             HStack(spacing: Tokens.Spacing.s) {
-                HorizontalMenu([
-                    .init("all", title: Text(context.text("All"))),
-                    .init("models", title: Text(context.text("Models")), systemImage: "cube"),
-                    .init("prints", title: Text(context.text("Prints")), systemImage: "printer"),
-                ], selection: $shelf)
+                HorizontalMenu(selection: $shelf) {
+                    Text(context.text("All")).tag("all")
+                    Label { Text(context.text("Models")) } icon: { Image(systemName: "cube") }.tag("models")
+                    Label { Text(context.text("Prints")) } icon: { Image(systemName: "printer") }.tag("prints")
+                }
                 Menu {
                     Picker(context.text("Sort By"), selection: $sort) {
                         Label(context.text("Date Added"), systemImage: "calendar").tag("added")
@@ -335,7 +338,7 @@ private struct TipsStage: View {
             }
             TipView(nozzle) { action in
                 if action.id == "check" {
-                    showsNozzle = true
+                    path.append(.nozzle)
                     nozzle.invalidate(reason: .actionPerformed)
                 }
             }
@@ -345,7 +348,7 @@ private struct TipsStage: View {
             Section(context.text("Maintenance")) {
                 LabeledContent(context.text("Nozzle"), value: context.text("412 h · 0.4 mm brass"))
                 LabeledContent(context.text("Belts"), value: context.text("Tensioned 3 weeks ago"))
-                NavigationLink(context.text("Nozzle")) { NozzlePage(context: context) }
+                NavigationLink(context.text("Nozzle"), value: Route.nozzle)
             }
             rulesSection
         }

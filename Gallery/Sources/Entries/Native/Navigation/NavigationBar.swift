@@ -74,26 +74,24 @@ private struct LargeTitle: View {
 /// A pushed page: an inline title, and Back as a circle (rule 18).
 private struct InlineTitle: View {
     let context: EntryContext
-    @State private var path = [Samples.models[1].id]
+    @State private var path = [Samples.models[1]]
 
     var body: some View {
         NavigationStack(path: $path) {
             List(Samples.models) { model in
-                NavigationLink(value: model.id) {
+                NavigationLink(value: model) {
                     NavigationEntries.ModelRow(model: model, context: context)
                 }
             }
             .navigationTitle(Text(context.text("Library")))
-            .navigationDestination(for: String.self) { id in
-                if let model = Samples.models.first(where: { $0.id == id }) {
-                    NavigationEntries.ModelDetail(model: model, context: context,
-                                                  title: context.text(model.name, long: "\(model.name), printed in \(model.material)"))
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button("Share", systemImage: "square.and.arrow.up") {}
-                            }
+            .navigationDestination(for: Samples.Model.self) { model in
+                NavigationEntries.ModelDetail(model: model, context: context,
+                                              title: context.text(model.name, long: "\(model.name), printed in \(model.material)"))
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Share", systemImage: "square.and.arrow.up") {}
                         }
-                }
+                    }
             }
         }
         .accessibilityIdentifier(context.id("stack"))

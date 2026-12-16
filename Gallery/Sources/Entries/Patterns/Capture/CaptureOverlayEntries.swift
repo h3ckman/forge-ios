@@ -16,7 +16,7 @@ extension CaptureEntries {
         controls: [.textLength, .captureFeed, .toggle("distance", "Distance reading", true)],
         rules: [48, 33, 35, 39, 41, 42, 44, 45],
         builtFrom: ["CoachingCapsule", "Label", ".labelStyle(.coaching(_:))", "CapsuleLabelStyle", ".glassEffect(.regular, in: .capsule)", ".symbolEffect(.bounce, value:)",
-                    ".transition(.blurReplace)", ".accessibilityAddTraits(.updatesFrequently)", "Tokens.Color.Status"],
+                    ".transition(.blurReplace)", "MotionPolicy.transition(_:)", ".accessibilityAddTraits(.updatesFrequently)", "Tokens.Color.Status"],
         usedIn: ["Create › Part", "Create › Scan", "Measure"],
         whenToUse: "The one thing the person should do next, while the camera runs: point, move closer, slow down, more light. One at a time, centered near the top, in words with a symbol; a reading (how far to move) on a second line. Map ARKit's tracking reasons and Object Capture's feedback onto it.",
         whenNotToUse: "Not for errors that stop the camera (use a capture state), for settings, or for two hints at once. Never over Object Capture's own view, which coaches itself.",
@@ -25,7 +25,7 @@ extension CaptureEntries {
         CoachingCapsule(Text("Move closer"), detail: Text("About 30 cm away"),
                         systemImage: "arrow.down.forward.and.arrow.up.backward")
             .id(hint)
-            .transition(.blurReplace)
+            .transition(motion.transition(AnyTransition(.blurReplace)))
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -201,8 +201,8 @@ extension CaptureEntries {
                    Variant("subject", "Subject Held")],
         controls: [.captureFeed],
         rules: [48, 42, 43, 39],
-        builtFrom: ["FocusExposureOverlay", "CaptureFocusMark", ".exposureAdjusted(_:)", ".onLongPressGesture",
-                    ".accessibilityAction(named:)", ".sensoryFeedback"],
+        builtFrom: ["FocusExposureOverlay", "CaptureFocusMark", ".exposureAdjusted(_:)", ".onLongPressGesture", "Toggle",
+                    ".toggleStyle(.button)", ".buttonStyle(.glass)", ".accessibilityAction(named:)"],
         usedIn: ["Create › Part"],
         whenToUse: "Letting the person choose what's sharp and how bright, as Camera does; locking both for a series of measurements; showing that focus is following the part.",
         whenNotToUse: "Not under Object Capture, which manages its own focus.",
@@ -301,7 +301,7 @@ private struct CoachingStage: View {
                 } else {
                     context.coaching(shown(current))
                         .id(current.id)
-                        .transition(motion.reduced ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
             }
             .padding(Tokens.Spacing.l)
@@ -355,7 +355,7 @@ private struct GuideFrameStage: View {
                                                                     : Text(context.text("Storage bin", long: "Storage bin, 2 × 1")))
                     .frame(width: target.width, height: target.height)
                     .position(x: target.midX, y: target.midY)
-                    .paced(.forge(duration: Tokens.Motion.Duration.slow), value: phase)
+                    .paced(.forge(duration: Tokens.Motion.Duration.slow), value: phase, moves: true)
             }
         }
         .task(id: context.variant) {
@@ -581,9 +581,9 @@ private struct CountdownStage: View {
                 remaining = left - 1
             } else {
                 remaining = nil
-                withAnimation(motion.reduced ? nil : .easeOut(duration: Tokens.Motion.Duration.quick)) { flashes += 1 }
+                withAnimation(motion.resolve(.easeOut(duration: Tokens.Motion.Duration.quick))) { flashes += 1 }
                 try? await Task.sleep(for: .seconds(Tokens.Motion.Duration.quick))
-                withAnimation(motion.reduced ? nil : .easeIn(duration: Tokens.Motion.Duration.standard)) { flashes += 1 }
+                withAnimation(motion.resolve(.easeIn(duration: Tokens.Motion.Duration.standard))) { flashes += 1 }
             }
         }
         .sensoryFeedback(.impact(weight: .heavy), trigger: flashes) { _, new in !new.isMultiple(of: 2) }
@@ -640,13 +640,14 @@ private struct FocusStage: View {
                         .frame(width: Tokens.Size.hitTarget * 1.6, height: Tokens.Size.hitTarget * 1.6)
                         .position(point)
                         .allowsHitTesting(false)
-                    Group {
-                        let button = Button(locked ? context.text("Unlock") : context.text("Lock Focus"),
-                                            systemImage: locked ? "lock.open" : "lock") { locked.toggle() }
-                        if locked { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
-                    }
-                    .controlSize(.large)
-                    .padding(Tokens.Spacing.l)
+                    // Words, as Camera says its lock; white at rest, the tint only while locked (rule 48).
+                    Toggle(isOn: $locked) { Label(context.text("Lock Focus"), systemImage: locked ? "lock.fill" : "lock") }
+                        .toggleStyle(.button)
+                        .buttonStyle(.glass)
+                        .labelStyle(.titleAndIcon)
+                        .foregroundStyle(locked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
+                        .contentTransition(.symbolEffect(.replace))
+                        .padding(Tokens.Spacing.l)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
             case "subject":
@@ -670,7 +671,6 @@ private struct FocusStage: View {
             }
         }
         .exposureAdjusted(context.variant == "tap" ? exposure : 0)
-        .sensoryFeedback(.impact(weight: .medium), trigger: locked) { _, new in new }
     }
 }
 
@@ -678,6 +678,7 @@ private struct FocusStage: View {
 
 private struct BadgesStage: View {
     let context: EntryContext
+    @Environment(\.forgeMotion) private var motion
 
     var body: some View {
         CaptureStage(context: context, condition: context.flag("lowLight") ? .dim : .daylight) { size, view in
@@ -699,16 +700,16 @@ private struct BadgesStage: View {
                         CaptureBadge(Text(context.captureTolerance(2)), systemImage: "dot.radiowaves.forward")
                         if context.flag("macro") {
                             CaptureBadge(Text(context.text("Macro")), systemImage: "camera.macro", tone: .on)
-                                .transition(.blurReplace)
+                                .transition(motion.transition(AnyTransition(.blurReplace)))
                         }
                         if context.flag("lowLight") {
                             CaptureBadge(Text(context.text("Low light")), systemImage: "moon.fill", tone: .caution)
-                                .transition(.blurReplace)
+                                .transition(motion.transition(AnyTransition(.blurReplace)))
                         }
                         if context.flag("warm") {
                             CaptureBadge(Text(context.text("Warm phone", long: "Phone is warm: the mesh is off")),
                                          systemImage: "thermometer.high", tone: .caution)
-                                .transition(.blurReplace)
+                                .transition(motion.transition(AnyTransition(.blurReplace)))
                         }
                     }
                     .padding(Tokens.Spacing.m)

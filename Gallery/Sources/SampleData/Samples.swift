@@ -97,6 +97,10 @@ enum Samples {
         Filament(id: "asa-green", name: "Fern Green", material: "ASA", color: .green, remaining: 0.55, nozzle: 250, bed: 100),
     ]
 
+    /// Each material's color in charts, after its spool, light enough to read on a dark card (rule 32).
+    static let materialColors: [String: Color] = ["PLA": .orange, "PETG": Color(white: 0.35), "TPU": .cyan, "PLA Silk": .pink,
+                                                  "ASA": .green]
+
     static let prints: [Print] = [
         Print(id: "p1", model: "Benchy", printer: "Ender 3 Pro", outcome: .done, minutes: 52, date: "2026-12-13"),
         Print(id: "p2", model: "Gridfinity bin", printer: "Workshop Voron", outcome: .done, minutes: 96, date: "2026-12-12"),

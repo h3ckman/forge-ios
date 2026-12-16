@@ -7,8 +7,8 @@ import SwiftUI
 ///
 /// iOS has no control that truncates text and offers the rest (rule 49), so it's a `Text` with
 /// a line limit and a borderless `Button`. It measures the text at full length beside the cut one
-/// to know whether anything is hidden. VoiceOver reads the whole text at once, so More is for
-/// eyes only.
+/// to know whether anything is hidden. VoiceOver reads the whole text at once; More stays a
+/// button, 44 points tall, for Voice Control, Switch Control and Full Keyboard Access.
 public struct ExpandableText: View {
     private let text: Text
     private let lineLimit: Int
@@ -45,12 +45,13 @@ public struct ExpandableText: View {
                 .accessibilityLabel(text)
             if isTruncated || (isExpanded && less != nil) {
                 Button {
-                    withAnimation(motion.resolve(.forge())) { isExpanded.toggle() }
+                    withAnimation(motion.resolveMovement(.forge())) { isExpanded.toggle() }
                 } label: {
                     (isExpanded ? (less ?? more) : more).fontWeight(.semibold)
+                        .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget, alignment: .leading)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityHidden(true)
             }
         }
     }

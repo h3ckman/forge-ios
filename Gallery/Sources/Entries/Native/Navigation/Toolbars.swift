@@ -14,14 +14,17 @@ extension NavigationEntries {
         controls: [.textLength],
         rules: [7, 12, 23, 33],
         builtFrom: [".toolbar", "ToolbarItem(placement: .bottomBar)", "ToolbarItemGroup", "ToolbarSpacer",
-                    "ToolbarOverflowMenu", ".visibilityPriority", "ToolbarItem(placement: .keyboard)",
+                    "ToolbarItemGroup(placement: .secondaryAction)", "ToolbarOverflowMenu", ".visibilityPriority", "ToolbarItem(placement: .keyboard)",
                     ".toolbarMinimizationBehavior"],
         usedIn: ["Library's select mode", "The live printer", "The plate editor", "Printer settings"],
-        whenToUse: "For the page's own actions: the most used at the top trailing, the ones that act on a selection at the bottom, and a Done or unit above the keyboard while a field is being edited.",
+        whenToUse: "For the page's own actions: the most used at the top trailing, the less used in the secondary placement, which iOS gathers into its own More menu, the ones that act on a selection at the bottom, and a Done or unit above the keyboard while a field is being edited.",
         whenNotToUse: "Not for navigation between places (the tab bar) or for long forms of settings (a sheet). Don't fill the bar: let the system move the least used into its overflow menu.",
-        motion: "Items group into glass capsules; a prominent action takes the tint. Scrolling down shrinks the bars; with Reduce Motion they fade instead of morphing.",
+        motion: "Items group into glass capsules; a prominent action takes the tint. Scrolling down shrinks the navigation bar; with Reduce Motion they fade instead of morphing.",
         snippet: """
         .toolbar {
+            ToolbarItemGroup(placement: .secondaryAction) {
+                Button("Open in Fluidd", systemImage: "arrow.up.right.square") { … }
+            }
             ToolbarItemGroup(placement: .bottomBar) {
                 Button("Share", systemImage: "square.and.arrow.up") { … }
                 Button("Move", systemImage: "folder") { … }
@@ -99,7 +102,8 @@ private struct TopAndBottom: View {
     }
 }
 
-/// The live printer: its actions grouped in capsules with spacers between the groups.
+/// The live printer: its actions grouped in capsules with spacers between the groups, and the
+/// less used ones in the system's More menu.
 private struct Grouped: View {
     let context: EntryContext
     @State private var showsGrid = true
@@ -112,12 +116,9 @@ private struct Grouped: View {
                         Button(context.text("Pause"), systemImage: "pause.fill") {}
                         Button(context.text("Camera"), systemImage: "video") {}
                     }
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu(context.text("More"), systemImage: "ellipsis") {
-                            Button(context.text("Open in Fluidd"), systemImage: "arrow.up.right.square") {}
-                            Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) {}
-                        }
+                    ToolbarItemGroup(placement: .secondaryAction) {
+                        Button(context.text("Open in Fluidd"), systemImage: "arrow.up.right.square") {}
+                        Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) {}
                     }
                     ToolbarItemGroup(placement: .bottomBar) {
                         Button(context.text("Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
@@ -227,14 +228,14 @@ private struct KeyboardBar: View {
     }
 }
 
-/// A long list whose bars shrink as it scrolls down and come back at the top.
+/// A long list whose navigation bar shrinks as it scrolls down and comes back at the top.
 private struct Minimizing: View {
     let context: EntryContext
 
     var body: some View {
         NavigationStack {
             NavigationEntries.LibraryList(context: context, count: 50,
-                                          hint: "Scroll down: the title and bottom bars shrink out of the way. Scroll back to the top to bring them back.")
+                                          hint: "Scroll down: the title bar shrinks out of the way. Scroll back to the top to bring it back.")
                 .navigationTitle(Text(context.text("Library")))
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -249,7 +250,7 @@ private struct Minimizing: View {
                             .buttonStyle(.glassProminent)
                     }
                 }
-                .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar, .bottomBar)
+                .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
                 .disabled(context.state == .disabled)
                 .accessibilityIdentifier(context.id("list"))
         }

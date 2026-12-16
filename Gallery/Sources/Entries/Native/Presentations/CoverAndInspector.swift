@@ -37,7 +37,7 @@ extension PresentationsEntries {
         controls: [.textLength],
         rules: [3, 15, 22, 25, 33],
         builtFrom: [".inspector(isPresented:)", ".inspectorColumnWidth(min:ideal:max:)", ".presentationDetents",
-                    ".presentationBackgroundInteraction", "Form", "Section(isExpanded:)", "ContentUnavailableView", "adaptivePanel (ForgeUI)"],
+                    ".presentationBackgroundInteraction", "Form", "DisclosureGroup(_:isExpanded:content:)", "ContentUnavailableView", "adaptivePanel (ForgeUI)"],
         usedIn: ["The plate", "The Gallery's Controls"],
         whenToUse: "Editing the selected model, print or printer beside the content in wide windows, while the content stays in view.",
         whenNotToUse: "A task with an end (a sheet), or navigation (a split view's columns).",
@@ -273,19 +273,27 @@ private struct InspectorStage: View {
                     ForEach(["PLA", "PETG", "TPU", "ASA"], id: \.self) { Text(context.text($0)).tag($0) }
                 }
             }
-            Section(context.text("Placement"), isExpanded: $placementOpen) {
-                LabeledContent(context.text("X")) { Text("\(Int(x)) mm").monospacedDigit() }
-                Slider(value: $x, in: 0...220) { Text(context.text("X")) }
-                LabeledContent(context.text("Y")) { Text("\(Int(y)) mm").monospacedDigit() }
-                Slider(value: $y, in: 0...220) { Text(context.text("Y")) }
-                Picker(context.text("Rotation"), selection: $rotation) {
-                    ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
+            Section {
+                DisclosureGroup(context.text("Placement"), isExpanded: $placementOpen) {
+                    LabeledContent(context.text("X")) { Text("\(Int(x)) mm").monospacedDigit() }
+                        .accessibilityHidden(true)
+                    Slider(value: $x, in: 0...220) { Text(context.text("X")) }
+                        .accessibilityValue(Text("\(Int(x)) millimeters"))
+                    LabeledContent(context.text("Y")) { Text("\(Int(y)) mm").monospacedDigit() }
+                        .accessibilityHidden(true)
+                    Slider(value: $y, in: 0...220) { Text(context.text("Y")) }
+                        .accessibilityValue(Text("\(Int(y)) millimeters"))
+                    Picker(context.text("Rotation"), selection: $rotation) {
+                        ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
             }
             Section(context.text("Size")) {
                 LabeledContent(context.text("Scale")) { Text("\(Int(scale)) %").monospacedDigit() }
+                    .accessibilityHidden(true)
                 Slider(value: $scale, in: 50...150, step: 5) { Text(context.text("Scale")) }
+                    .accessibilityValue(Text(scale / 100, format: .percent))
                     .accessibilityIdentifier(context.id("scale"))
                 Stepper(value: $copies, in: 1...12) {
                     LabeledContent(context.text("Copies"), value: "\(copies)")
@@ -300,8 +308,10 @@ private struct InspectorStage: View {
             } footer: {
                 Text(context.text("Supports hold up overhangs. A brim helps the first layer stick."))
             }
-            Section(context.text("Notes"), isExpanded: $notesOpen) {
-                TextField(context.text("Notes"), text: $notes, prompt: Text(context.text("For this plate only")), axis: .vertical)
+            Section {
+                DisclosureGroup(context.text("Notes"), isExpanded: $notesOpen) {
+                    TextField(context.text("Notes"), text: $notes, prompt: Text(context.text("For this plate only")), axis: .vertical)
+                }
             }
         }
         .navigationTitle(context.text("Inspector"))
@@ -323,7 +333,9 @@ private struct InspectorStage: View {
                 LabeledContent(context.text("Scale")) {
                     Text("\(Int(scale)) %").monospacedDigit()
                 }
+                .accessibilityHidden(true)
                 Slider(value: $scale, in: 50...150, step: 5) { Text(context.text("Scale")) }
+                    .accessibilityValue(Text(scale / 100, format: .percent))
                     .accessibilityIdentifier(context.id("scale"))
                 Stepper(value: $copies, in: 1...12) {
                     LabeledContent(context.text("Copies"), value: "\(copies)")

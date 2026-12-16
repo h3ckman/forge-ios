@@ -35,7 +35,7 @@ extension MenusAndPickersEntries {
             the one or two actions a page is for, which belong on screen as buttons.
             """,
         motion: """
-            The button's glass grows into the menu on a spring without dimming the page, and shrinks back into \
+            The menu grows out of its button on a spring without dimming the page, and shrinks back into \
             it on a choice or a tap outside; a submenu slides in over its parent. With Reduce Motion the menu \
             fades in place.
             """,
@@ -162,7 +162,7 @@ private struct MenusStage: View {
         } label: {
             moreLabel(context.text("Printer Actions"))
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
         .accessibilityIdentifier(context.id("printer-actions"))
         .confirmationDialog(context.text("Cancel the print?"), isPresented: $confirming, titleVisibility: .visible) {
@@ -233,7 +233,7 @@ private struct MenusStage: View {
         } label: {
             moreLabel(context.text("Sort and Filter"), systemImage: "line.3.horizontal.decrease")
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
         .accessibilityIdentifier(context.id("sort-filter"))
     }
@@ -317,7 +317,7 @@ private struct MenusStage: View {
             } label: {
                 moreLabel(context.text("Add"), systemImage: "plus")
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
             .buttonBorderShape(.circle)
             .accessibilityIdentifier(context.id("add"))
         }
@@ -360,7 +360,7 @@ private struct MenusStage: View {
                 } label: {
                     moreLabel(context.text("More"))
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
                 .accessibilityIdentifier(context.id("more"))
                 .confirmationDialog(context.text("Delete Benchy?"), isPresented: $confirming, titleVisibility: .visible) {

@@ -33,6 +33,7 @@ public struct ProfileAvatar: View {
     private let color: Color
     private let status: AccountStatus
     @ScaledMetric private var side: Double
+    @Environment(\.forgeMotion) private var motion
 
     /// - Parameters:
     ///   - initials: nil draws the signed-out person symbol.
@@ -70,7 +71,7 @@ public struct ProfileAvatar: View {
         .frame(width: side, height: side)
         .clipShape(.circle)
         .overlay(alignment: .bottomTrailing) { badge }
-        .animation(.smooth, value: status)
+        .paced(value: status)
         .accessibilityHidden(true)
     }
 
@@ -80,11 +81,11 @@ public struct ProfileAvatar: View {
             Image(systemName: symbol)
                 .font(.system(size: side * 0.17, weight: .bold))
                 .foregroundStyle(.white)
-                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !isError)
+                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !isError && !motion.reduced)
                 .frame(width: side * 0.34, height: side * 0.34)
                 .background(isError ? AnyShapeStyle(Color.red) : AnyShapeStyle(.tint), in: .circle)
                 .overlay { Circle().strokeBorder(.background, lineWidth: max(2, side * 0.04)) }
-                .transition(.scale.combined(with: .opacity))
+                .transition(motion.transition(.scale.combined(with: .opacity)))
         }
     }
 }
@@ -154,7 +155,7 @@ public struct CatalogSiteRow: View {
                 Image(systemName: "globe")
             }
         }
-        .animation(.smooth, value: connection)
+        .paced(value: connection)
     }
 
     @ViewBuilder private var status: some View {

@@ -5,6 +5,8 @@ import SwiftUI
 /// Settings › About: the build, what the registry holds, the rules page it bundles, licenses,
 /// and the Gallery's guide on GitHub.
 struct AboutSettings: View {
+    private enum Route: Hashable { case licenses }
+
     private static let guide = URL(string: "https://github.com/h3ckman/forge-ios/blob/main/docs/gallery.md")!
 
     var body: some View {
@@ -42,9 +44,7 @@ struct AboutSettings: View {
             }
 
             Section {
-                NavigationLink {
-                    LicensesView()
-                } label: {
+                NavigationLink(value: Route.licenses) {
                     Text("Licenses")
                 }
                 .accessibilityIdentifier("settings.about.licenses")
@@ -60,6 +60,7 @@ struct AboutSettings: View {
                 Text("The guide, docs/gallery.md, opens in your browser.")
             }
         }
+        .navigationDestination(for: Route.self) { _ in LicensesView() }
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
     }
