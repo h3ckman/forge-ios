@@ -48,7 +48,7 @@ Made with [`tools/contact-sheets/`](../../tools/contact-sheets/README.md) at com
    | Window sizes as the system split view and inspector | fixed (whole-screen); matrix-only gap, see above |
    | Sheets' X by title style (rule 16), the adaptive panel, `ImageCardRow`'s clip | pass after the close-button fix |
    | VoiceOver: hold-to-confirm, the series shutter, selection traits, swatches, progress and symbol labels, `MediaCard`'s action, masonry order, the large content viewer, Tips' actions | pass or fixed |
-   | Accessibility sizes: fixed-minimum grids, `FlowLayout`, `NumberEntry`, fixed-height stages, card grids, `TemperatureChart`, `CollectionSamples` | pass or fixed |
+   | Accessibility sizes, for these items only: fixed-minimum grids, `FlowLayout`, `NumberEntry`, fixed-height stages, card grids, `TemperatureChart`, `CollectionSamples` | pass or fixed; other entries break at the largest size (below) |
    | 44 pt targets: menu circles, `FlowAction`, More, Copy | pass or fixed |
    | `Section(isExpanded:)` in a `Form`; `Slider`'s value label | fixed (`DisclosureGroup`); answered (it speaks the raw value, so entries keep their own) |
    | Theme switch changes only the color; appearance reaches sheets, popovers, alerts and the share sheet; Grayscale | pass; the share sheet shows no accent (system UI) |
@@ -71,6 +71,7 @@ Made with [`tools/contact-sheets/`](../../tools/contact-sheets/README.md) at com
 | The floating scene control as native `Menu` content in a corner container, right after the baseline | [#295](https://github.com/h3ckman/forge-ios/issues/295) |
 | Snapshot suites report how many cases they compared, so a crash can't cut the matrix short unnoticed; text-only changes can pass under the 2 % tolerance | [#296](https://github.com/h3ckman/forge-ios/issues/296) |
 | The matrix draws Window sizes without its sidebar at Expanded and Large; the live pictures show a white band above the windows | a follow-up issue |
+| The largest-text sheets show layout breaks in about 20 entries: Live Values' Heat and Cool and Capsule Label's Dark glass and Scrim wrap a letter to a line, Status Hero's ring tiles overlap, Symbol Language's labels are cut, "Not connected" is clipped, and more; some frames look like harness artefacts (sheets not taking the AX5 size, Quick Look blank, some iPad presentations). The conventions lead's scan lists them | a follow-up issue |
 | The snapshot window sets no `tintColor`, so UIKit-drawn controls in System-theme pictures may take the app's accent (`TestSupport/Snapshot.swift`); that column may need re-rendering | under test in [#260](https://github.com/h3ckman/forge-ios/issues/260) |
 | Declare which entries change at the accessibility sizes on the entry, as `branchesAtRegularWidth` is, for the contact sheets | `tools/contact-sheets/` |
 | Snapshot timing under load: alerts presented late failed three cases once | [`docs/snapshot-tests.md`](../snapshot-tests.md) |
