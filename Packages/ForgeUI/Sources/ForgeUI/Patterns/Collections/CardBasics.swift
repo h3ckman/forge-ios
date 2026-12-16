@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-// What every content card shares: its sizes, its solid surface, its states (loading, selected,
-// disabled, error, offline), the pinned mark, and the link that zooms it into its page. Cards
-// are solid; glass stays on the control layer (`docs/ui-rules.md` rule 33).
+// What every card shares: its sizes and edges, read from the environment by both card styles
+// (`.groupBoxStyle(.card)`, `.buttonStyle(.card)`); its solid surface; its states (loading,
+// selected, disabled, error, offline); the pinned mark; and the link that zooms it into its page.
+// Cards are solid; glass stays on the control layer (`docs/ui-rules.md` rule 33).
 
 /// How big a card is drawn, and the narrowest column it fits in a grid.
 public enum CardSize: String, CaseIterable, Identifiable, Sendable {
@@ -58,6 +59,59 @@ public enum CardSize: String, CaseIterable, Identifiable, Sendable {
     var titleLines: Int { self == .compact ? 1 : 2 }
 }
 
+/// What sets a card apart from the page it sits on.
+public enum CardEdge: String, CaseIterable, Identifiable, Sendable {
+    /// The card's own color only.
+    case none
+    /// A hairline in the system's separator color, which follows Increase Contrast.
+    case border
+    /// A soft shadow under the card; it doesn't show on a black page in Dark.
+    case shadow
+    /// The hairline and a fainter shadow.
+    case borderAndShadow
+
+    public var id: String { rawValue }
+
+    public var name: LocalizedStringResource {
+        switch self {
+        case .none: "None"
+        case .border: "Border"
+        case .shadow: "Shadow"
+        case .borderAndShadow: "Border and Shadow"
+        }
+    }
+
+    var hasBorder: Bool { self == .border || self == .borderAndShadow }
+
+    var shadowOpacity: Double {
+        switch self {
+        case .none, .border: 0
+        case .shadow: 0.08
+        case .borderAndShadow: 0.06
+        }
+    }
+}
+
+public extension EnvironmentValues {
+    /// The size of the cards inside, as `controlSize` is for controls.
+    @Entry var cardSize: CardSize = .regular
+    /// What sets the cards inside apart from their page.
+    @Entry var cardEdge: CardEdge = .none
+}
+
+public extension View {
+    /// Sets the size of the cards inside: how a kind lays out its art and words, and how far a
+    /// card group box pads its content.
+    func cardSize(_ size: CardSize) -> some View {
+        environment(\.cardSize, size)
+    }
+
+    /// Sets what sets the cards inside apart from their page: nothing, a hairline, a shadow or both.
+    func cardEdge(_ edge: CardEdge) -> some View {
+        environment(\.cardEdge, edge)
+    }
+}
+
 /// A state a card can be in besides plain: each shows in a symbol or words as well as color
 /// (rule 42).
 public enum CardState: String, CaseIterable, Identifiable, Sendable {
@@ -72,9 +126,11 @@ public extension View {
         modifier(CardSurface(padding: padding))
     }
 
-    /// Shows a card's state. Loading prints the card's own shapes in (rule 47); selected rings
-    /// it in the tint with a check; disabled dims it; error and offline dim its content and say
-    /// so, error with Retry when `retry` is given. `message` replaces the state's own words.
+    /// Shows a card's state through iOS's own values where it has one: loading is
+    /// `.redacted(reason: .placeholder)`, which the card styles print in (rule 47); disabled is
+    /// `.disabled(true)`, which they dim. Selected rings it in the tint with a check; error and
+    /// offline dim its content and say so, error with Retry when `retry` is given. `message`
+    /// replaces the state's own words.
     func cardState(_ state: CardState, message: Text? = nil, retry: (() -> Void)? = nil) -> some View {
         modifier(CardStateModifier(state: state, message: message, retry: retry))
     }
@@ -120,9 +176,47 @@ private struct CardSurface: ViewModifier {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
-            .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
-            .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+            .cardBackground(cornerRadius: Tokens.Radius.xl)
+    }
+}
+
+extension View {
+    /// The card both card styles draw: the page's `backgroundStyle` when it sets one, the grouped
+    /// surface otherwise; clipped to its corners; its edge; and its loading and disabled looks.
+    func cardBackground(cornerRadius: Double) -> some View {
+        modifier(CardBackground(cornerRadius: cornerRadius))
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    let cornerRadius: Double
+    @Environment(\.cardEdge) private var edge
+    @Environment(\.backgroundStyle) private var pageSurface
+    @Environment(\.redactionReasons) private var redactionReasons
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.displayScale) private var displayScale
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let isLoading = redactionReasons.contains(.placeholder)
+        // A loading card is disabled too, so it can't be opened; it prints in rather than dims.
+        let dims = !isEnabled && !isLoading
+        content
+            .background(pageSurface ?? AnyShapeStyle(Backdrop.groupedSurface), in: shape)
+            .clipShape(shape)
+            .printingPlaceholder(isLoading: isLoading, in: shape)
+            .saturation(dims ? 0 : 1)
+            .opacity(dims ? 0.45 : 1)
+            .overlay {
+                if edge.hasBorder { shape.strokeBorder(.separator, lineWidth: 1 / displayScale) }
+            }
+            // Outside the clip, so it falls beyond the card.
+            .shadow(color: .black.opacity(edge.shadowOpacity), radius: edge == .none || edge == .border ? 0 : edge == .shadow ? 12 : 8,
+                    y: edge == .shadow ? 4 : 2)
+            .containerShape(shape)
+            .contentShape(shape)
+            .contentShape(.contextMenuPreview, shape)
+            .contentShape(.hoverEffect, shape)
     }
 }
 
@@ -136,13 +230,11 @@ private struct CardStateModifier: ViewModifier {
         case .normal:
             content
         case .loading:
-            content.printingPlaceholder(isLoading: true, in: .rect(cornerRadius: Tokens.Radius.xl))
+            content.redacted(reason: .placeholder)
         case .selected:
             content.selectionMark(isSelecting: true, isSelected: true)
         case .disabled:
             content
-                .saturation(0)
-                .opacity(0.45)
                 .disabled(true)
                 .accessibilityAddTraits(.isStaticText)
         case .error:

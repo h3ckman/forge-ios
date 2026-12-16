@@ -206,7 +206,7 @@ private struct SliceSummaryStage: View {
         } label: {
             Text(context.text("Benchy"))
         }
-        .groupBoxStyle(.surface)
+        .groupBoxStyle(.card)
         .frame(maxWidth: 480)
         .redacted(reason: context.state == .loading ? .placeholder : [])
         .accessibilityIdentifier(context.id("summary"))
@@ -360,7 +360,7 @@ private struct NumberEntryStage: View {
                 NumberEntry(Text(context.text("Nozzle")), value: $nozzle, in: 0...300, step: 5, unit: "°C")
             }
         }
-        .inSurface()
+        .inCard()
         .frame(maxWidth: 480)
         .disabled(context.state == .disabled)
         .accessibilityIdentifier(context.id("entry"))

@@ -143,7 +143,7 @@ private struct TopicCard: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(3, reservesSpace: true)
         }
-        .inSurface(padding: Tokens.Spacing.s)
+        .inCard(padding: Tokens.Spacing.s)
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)

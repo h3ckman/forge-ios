@@ -173,7 +173,7 @@ private struct KeyboardShortcutsStage: View {
             }
         }
         .padding(.vertical, Tokens.Spacing.xs)
-        .inSurface(padding: 0, cornerRadius: Tokens.Radius.l)
+        .inCard(padding: 0, cornerRadius: Tokens.Radius.l)
     }
 
     private var menu: some View {
@@ -236,7 +236,7 @@ private struct HoverEffectsStage: View {
                     .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
-                .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+                .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                 .contentShape(.hoverEffect, .rect(cornerRadius: Tokens.Radius.l))
             }
             .buttonStyle(.plain)
@@ -446,6 +446,6 @@ private struct SampleWorkspace: View {
     private func panel(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) { content() }
             .frame(maxHeight: .infinity, alignment: .top)
-            .inSurface()
+            .inCard()
     }
 }

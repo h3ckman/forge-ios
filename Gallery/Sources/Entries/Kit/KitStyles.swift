@@ -55,27 +55,35 @@ extension KitEntries {
         RingStage(context: context)
     }
 
-    static let surface = GalleryEntry(
-        id: "kit.surface", name: "Surface",
-        summary: "A GroupBox as a solid card on a grouped page.",
+    static let card = GalleryEntry(
+        id: "kit.card", name: "Card",
+        summary: "Apple's two containers as cards: a GroupBox that shows something, a link or button that opens it.",
         group: .collectionsAndCards, layer: .component, status: .needsReview,
-        variants: [Variant("card", "Card"), Variant("label", "With a Label"), Variant("rows", "Rows to the Edges")],
-        states: [.full],
+        variants: [Variant("shows", "Shows Something"), Variant("opens", "Opens Something"), Variant("rows", "Rows to the Edges"),
+                   Variant("border", "Border"), Variant("shadow", "Shadow"), Variant("border-shadow", "Border and Shadow"),
+                   Variant("selecting", "Selecting")],
+        states: [.full, .loading, .disabled, .error],
         controls: [.textLength],
-        rules: [49, 33, 31],
-        builtFrom: ["GroupBox", "GroupBoxStyle", "SurfaceGroupBoxStyle", ".groupBoxStyle(.surface)", ".inSurface(padding:)",
-                    "Backdrop.groupedSurface"],
-        usedIn: ["Gallery: Foundations and About", "Intro cards", "Stat tiles"],
-        whenToUse: "A block of content on a grouped page that isn't a list: a stat, an explanation, a demo. Content cards are solid (rule 33).",
+        rules: [50, 49, 33, 42, 47],
+        builtFrom: ["GroupBox", ".groupBoxStyle(.card)", "NavigationLink", "Button", ".buttonStyle(.card)", ".cardEdge(_:)",
+                    ".cardSize(_:)", ".backgroundStyle(_:)", ".redacted(reason: .placeholder)", ".disabled(_:)"],
+        usedIn: ["Gallery: Browse, Foundations and About", "Card kinds", "Intro cards", "Stat tiles"],
+        whenToUse: "A block of content on a page that isn't a list: a GroupBox when it only shows something, a link or button when it opens something. Content cards are solid (rule 33).",
         whenNotToUse: "Rows of settings or data: use a List or Form section. Controls over content: use glass.",
-        motion: "None of its own.",
+        motion: "A card that opens something shrinks a little while pressed and zooms into its page.",
         snippet: """
         GroupBox("Nozzle") { … }
-            .groupBoxStyle(.surface)
+            .groupBoxStyle(.card)
+
+        NavigationLink(value: model) { ModelCard(…) }
+            .buttonStyle(.card)
+
+        Grid { … }
+            .cardEdge(.border)
         """,
-        stage: .inline(minHeight: 260)
+        stage: .inline(minHeight: 300)
     ) { context in
-        SurfaceStage(context: context)
+        CardStage(context: context)
     }
 
     static let chipToggle = GalleryEntry(
@@ -324,31 +332,81 @@ private struct RingStage: View {
     }
 }
 
-private struct SurfaceStage: View {
+private struct CardStage: View {
     let context: EntryContext
 
     var body: some View {
-        switch context.variant {
-        case "label":
-            GroupBox {
-                Text(context.text("The nozzle is at 215 °C.", long: "The nozzle reached its target of 215 °C and holds it within a degree."))
-            } label: {
-                Label(context.text("Nozzle"), systemImage: "flame.fill")
-            }
-            .groupBoxStyle(.surface)
-        case "rows":
-            VStack(spacing: 0) {
-                ForEach(["Ender 3 Pro", "Voron 2.4", "Prusa MK4"], id: \.self) { name in
-                    LabeledContent(context.text(name), value: context.text("Ready"))
-                        .padding(Tokens.Spacing.l)
-                    if name != "Prusa MK4" { Divider().padding(.leading, Tokens.Spacing.l) }
+        Group {
+            switch context.variant {
+            case "opens":
+                opens
+            case "rows":
+                rows
+            case "border", "shadow", "border-shadow":
+                HStack(alignment: .top, spacing: Tokens.Spacing.m) {
+                    shows
+                    opens
                 }
+                .cardEdge(context.variant == "border" ? .border : context.variant == "shadow" ? .shadow : .borderAndShadow)
+            case "selecting":
+                HStack(alignment: .top, spacing: Tokens.Spacing.m) {
+                    opens.selectionMark(isSelecting: true, isSelected: true)
+                    opens.selectionMark(isSelecting: true, isSelected: false)
+                }
+            default:
+                shows
             }
-            .inSurface(padding: 0)
-        default:
-            Text(context.text("A block of content on a grouped page.", long: "A block of content on a grouped page: a stat, an explanation, a demo, solid rather than glass."))
-                .inSurface()
         }
+        .cardState(state)
+        .frame(maxWidth: 420)
+    }
+
+    private var state: CardState {
+        switch context.state {
+        case .loading: .loading
+        case .disabled: .disabled
+        case .error: .error
+        default: .normal
+        }
+    }
+
+    private var shows: some View {
+        GroupBox {
+            Text(context.text("The nozzle is at 215 °C.", long: "The nozzle reached its target of 215 °C and holds it within a degree."))
+        } label: {
+            Label(context.text("Nozzle"), systemImage: "flame.fill")
+        }
+        .groupBoxStyle(.card)
+    }
+
+    private var opens: some View {
+        Button {} label: {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                Rectangle().fill(Color.orange.gradient)
+                    .aspectRatio(4 / 3, contentMode: .fit)
+                    .overlay { Image(systemName: "cube.fill").font(.largeTitle).foregroundStyle(.white) }
+                    .clipShape(ConcentricRectangle())
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    Text(context.text("Benchy")).font(.headline)
+                    Text(context.text("Printables", long: "From Printables, by CreativeTools")).font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, Tokens.Spacing.xs)
+            }
+            .padding(Tokens.Spacing.s)
+        }
+        .buttonStyle(.card)
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(["Ender 3 Pro", "Voron 2.4", "Prusa MK4"], id: \.self) { name in
+                LabeledContent(context.text(name), value: context.text("Ready"))
+                    .padding(Tokens.Spacing.l)
+                if name != "Prusa MK4" { Divider().padding(.leading, Tokens.Spacing.l) }
+            }
+        }
+        .inCard(padding: 0)
     }
 }
 
@@ -397,7 +455,7 @@ private struct ButtonStylesStage: View {
                 Button { } label: { Label("Open the Guide", systemImage: "arrow.up.forward.app") }
                     .buttonStyle(.linkRow)
             }
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
             .disabled(context.state == .disabled)
             .frame(maxWidth: 420)
         case "swatch":

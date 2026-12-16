@@ -571,7 +571,7 @@ private struct AccessoryLiveViewStage: View {
                             }
                             Spacer()
                         }
-                        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+                        .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                     }
                 }
                 .padding(Tokens.Spacing.l)

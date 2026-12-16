@@ -24,6 +24,6 @@ enum KitEntries {
         // Glass & overlays
         backdrop, glassControlGroup,
         // Shared styles (rule 49)
-        capsuleLabel, ring, surface, chipToggle, buttonStyles, hudToggle, stepsProgress, metricValues,
+        capsuleLabel, ring, card, chipToggle, buttonStyles, hudToggle, stepsProgress, metricValues,
     ]
 }

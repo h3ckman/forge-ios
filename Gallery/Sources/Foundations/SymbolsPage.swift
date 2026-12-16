@@ -122,7 +122,7 @@ extension FoundationsView {
                         heroDetail(meaning, printer: printer)
                     }
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -232,7 +232,7 @@ extension FoundationsView {
                     .padding(.horizontal, Tokens.Spacing.l)
                 VStack(spacing: 0) { rows() }
                     .padding(.horizontal, Tokens.Spacing.l)
-                    .inSurface(padding: 0)
+                    .inCard(padding: 0)
             }
         }
 
@@ -305,7 +305,7 @@ extension FoundationsView {
                     .padding(Tokens.Spacing.l)
                 }
                 .scrollIndicators(.hidden)
-                .inSurface(padding: 0)
+                .inCard(padding: 0)
             }
         }
 
@@ -345,7 +345,7 @@ extension FoundationsView {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -407,7 +407,7 @@ extension FoundationsView {
                             .buttonStyle(.borderedProminent)
                     }
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -453,7 +453,7 @@ extension FoundationsView {
                     identityRow(IconTile(systemImage: "safari.fill", color: .teal), Text("Discover"), detail: Text("4 sources"))
                 }
                 .padding(.horizontal, Tokens.Spacing.l)
-                .inSurface(padding: 0)
+                .inCard(padding: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -494,7 +494,7 @@ extension FoundationsView {
                     .opacity(0.6)
                     .accessibilityHidden(true)
                 }
-                .inSurface()
+                .inCard()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -542,7 +542,7 @@ extension FoundationsView {
                     }
                     SymbolLoadCheck()
                 }
-                .inSurface()
+                .inCard()
             }
         }
 
@@ -598,7 +598,7 @@ private struct VariantsBlock: View {
                 .padding(Tokens.Spacing.l)
             }
             .scrollIndicators(.hidden)
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
         }
     }
 }
@@ -709,7 +709,7 @@ private struct EffectCard: View {
             }
             Text(effect.use).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
-        .inSurface()
+        .inCard()
         .accessibilityIdentifier("foundations.symbols.effect.\(effect.id)")
     }
 

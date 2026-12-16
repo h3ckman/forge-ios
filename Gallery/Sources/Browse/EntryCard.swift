@@ -34,7 +34,7 @@ struct EntryCollection: View {
                     }
                 }
             }
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
         }
     }
 }

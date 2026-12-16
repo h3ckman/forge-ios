@@ -186,7 +186,7 @@ private struct TypeLabSample: View {
                     .accessibilityIdentifier("typelab.sample.open")
             }
         }
-        .inSurface()
+        .inCard()
         .textOverrides(lab.roles, all: lab.all)
         .paced(.forge(), value: lab.scope)
         .paced(.forge(), value: paused)
@@ -242,7 +242,7 @@ private struct TypeLabRoles: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.l)
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
             .textOverrides(lab.roles, all: lab.all)
         }
     }

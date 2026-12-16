@@ -324,7 +324,7 @@ private struct MaterialCard: View {
                 }
                 .multilineTextAlignment(.leading)
             }
-            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+            .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
             .overlay {
                 RoundedRectangle(cornerRadius: Tokens.Radius.l)
                     .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: selected ? 2 : 1)

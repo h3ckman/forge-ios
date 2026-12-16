@@ -168,7 +168,7 @@ struct TrendLabel: View {
 
 /// A solid tile for a grid on a page: a symbol and label in the tile's color, a big value with
 /// its unit, a trend and a sparkline of its recent values, and a caption ("Updated 2 min ago").
-/// It's iOS's `GroupBox`, its label the tile's title, drawn as a surface (`SurfaceGroupBoxStyle`).
+/// It's iOS's `GroupBox`, its label the tile's title, drawn as a surface (`CardGroupBoxStyle`).
 public struct StatTile: View {
     private let label: Text
     private let value: Text
@@ -220,7 +220,7 @@ public struct StatTile: View {
                 .foregroundStyle(tint)
                 .lineLimit(1)
         }
-        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s))
+        .groupBoxStyle(.card(spacing: Tokens.Spacing.s))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue)

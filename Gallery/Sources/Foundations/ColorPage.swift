@@ -372,7 +372,7 @@ private struct Swatch: View {
             RatioMark(ratio: role.ratio(dark: scheme == .dark, increased: contrast == .increased, tint: tint),
                       threshold: role.threshold, measuresText: role.kind == .ground)
         }
-        .inSurface(padding: Tokens.Spacing.s)
+        .inCard(padding: Tokens.Spacing.s)
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)

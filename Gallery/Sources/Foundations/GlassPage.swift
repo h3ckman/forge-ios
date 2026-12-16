@@ -134,7 +134,7 @@ extension FoundationsView {
                     }
                     .accessibilityIdentifier("foundations.glass.backdrop")
                 }
-                .inSurface()
+                .inCard()
             }
         }
     }

@@ -180,7 +180,7 @@ struct PrinterDashboardPage: View {
         } label: {
             Label(context.text("Temperatures · Last Minute"), systemImage: "thermometer.medium")
         }
-        .groupBoxStyle(.surface())
+        .groupBoxStyle(.card())
         .accessibilityIdentifier(context.id("temperatures"))
     }
 

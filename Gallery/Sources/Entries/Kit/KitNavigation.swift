@@ -237,7 +237,7 @@ private struct HorizontalMenuStage: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .inSurface(padding: Tokens.Spacing.m)
+        .inCard(padding: Tokens.Spacing.m)
     }
 
     private var results: some View {
@@ -348,7 +348,7 @@ private struct AnchorSectionView: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                 content
             }
-            .inSurface()
+            .inCard()
         }
     }
 
@@ -542,7 +542,7 @@ private struct AdaptationsStage: View {
                         KitEntries.ModelRow(model: Samples.models[(index + kind * 3) % Samples.models.count], context: context)
                     }
                 }
-                .inSurface(padding: Tokens.Spacing.m)
+                .inCard(padding: Tokens.Spacing.m)
                 .id(kind)
                 .transition(.opacity)
             }
@@ -596,7 +596,7 @@ private struct AdaptationsStage: View {
                                 .clipShape(ConcentricRectangle())
                             Text(context.text(model.name)).font(.headline).lineLimit(2)
                         }
-                        .inSurface(padding: Tokens.Spacing.s)
+                        .inCard(padding: Tokens.Spacing.s)
                         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
                     }
                     .buttonStyle(.plain)
