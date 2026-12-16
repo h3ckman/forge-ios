@@ -2,5 +2,4 @@
 # Only files .gitignore already ignores are copied.
 Config/Signing.local.xcconfig
 *.local.xcconfig
-.claude/settings.local.json
 .env
