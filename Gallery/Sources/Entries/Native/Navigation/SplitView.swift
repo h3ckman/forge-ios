@@ -193,31 +193,38 @@ private struct ThreeColumns: View {
 
 /// The app's tabs as a sidebar with sections on iPad, and a tab bar on iPhone.
 private struct AdaptableTabs: View {
+    enum Destination: Hashable {
+        case tab(NavigationEntries.ShellTab)
+        case folder(String)
+        case printer(Samples.Printer.ID)
+    }
+
     let context: EntryContext
-    @State private var selection = "library"
+    @State private var selection: Destination = .tab(.library)
+    @State private var query = ""
     private let folders = [("minis", "Minis", "figure.stand"), ("household", "Household", "house"),
                            ("workshop", "Workshop", "wrench.and.screwdriver")]
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab(context.text("Discover"), systemImage: "sparkles", value: "discover") {
+            Tab(context.text("Discover"), systemImage: "sparkles", value: Destination.tab(.discover)) {
                 page(.discover)
             }
-            Tab(context.text("Create"), systemImage: "cube", value: "create") {
+            Tab(context.text("Create"), systemImage: "cube", value: Destination.tab(.create)) {
                 page(.create)
             }
-            Tab(context.text("Library"), systemImage: "books.vertical", value: "library") {
+            Tab(context.text("Library"), systemImage: "books.vertical", value: Destination.tab(.library)) {
                 page(.library)
             }
-            Tab(context.text("Printer"), systemImage: "printer", value: "printer") {
+            Tab(context.text("Printer"), systemImage: "printer", value: Destination.tab(.printer)) {
                 page(.printer)
             }
-            Tab(value: "search", role: .search) {
+            Tab(value: Destination.tab(.search), role: .search) {
                 page(.search)
             }
             TabSection {
                 ForEach(folders, id: \.0) { folder in
-                    Tab(context.text(folder.1), systemImage: folder.2, value: "folder.\(folder.0)") {
+                    Tab(context.text(folder.1), systemImage: folder.2, value: Destination.folder(folder.0)) {
                         NavigationStack {
                             NavigationEntries.LibraryList(context: context, count: context.state == .empty ? 0 : 4)
                                 .navigationTitle(Text(context.text(folder.1)))
@@ -235,7 +242,7 @@ private struct AdaptableTabs: View {
             if context.state != .empty {
                 TabSection {
                     ForEach(Samples.printers.prefix(3)) { printer in
-                        Tab(context.text(printer.name), systemImage: "printer", value: "printer.\(printer.id)") {
+                        Tab(context.text(printer.name), systemImage: "printer", value: Destination.printer(printer.id)) {
                             NavigationStack {
                                 NavigationEntries.PrinterDetail(printer: printer, context: context)
                             }
@@ -248,6 +255,8 @@ private struct AdaptableTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .searchable(text: $query, prompt: Text(context.text("Models, printers, filament")))
+        .searchTabInOwnCircle()
         .tabViewSidebarBottomBar {
             Button(context.text("Settings"), systemImage: "gearshape") {}
         }

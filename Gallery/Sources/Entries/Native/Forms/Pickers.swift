@@ -286,7 +286,7 @@ private struct PickersStage: View {
                         .labelStyle(.iconOnly)
                         .frame(width: Tokens.Size.hitTarget * 0.75, height: Tokens.Size.hitTarget * 0.75)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
                 .accessibilityIdentifier(context.id("filament"))
             }

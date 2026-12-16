@@ -384,7 +384,7 @@ private struct FocusVariant: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(context.text("Save"), systemImage: "checkmark") {
+                    Button(role: .confirm) {
                         focus = nil
                         saved = true
                     }
