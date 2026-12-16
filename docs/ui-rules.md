@@ -75,7 +75,7 @@ A sheet may push pages inside its own navigation, but never presents a second sh
 **Check:** Review; the interaction tests (0d).
 
 ### 16. The sheet's top bar
-A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title and closes with `Button(role: .close)` with no placement, so iOS places its X; the HIG puts Cancel and Close on the leading edge. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
+Where the close X goes follows the title style, as Apple's current apps do. A sheet with a large title: X trailing. A sheet with an inline title, and a task sheet: X leading, a centered title, and the check trailing. A page pushed inside a sheet: the back circle leading, X trailing. Where Apple's own apps vary, a variation is allowed, but one flow stays consistent. The X is always `Button(role: .close)` in a `ToolbarItem` with its placement written out: `.topBarTrailing` for trailing, `.cancellationAction` for leading. Apple's guidance is loose here, so we follow it in principle (Alex, 2026-12-16; [HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [ButtonRole.close](https://developer.apple.com/documentation/swiftui/buttonrole/close)).
 **Check:** Review.
 
 ### 17. The check stays gray
