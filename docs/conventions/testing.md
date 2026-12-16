@@ -1,5 +1,7 @@
 # How we test
 
+**Status:** Current · **Updated:** 2026-12-16 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+
 The rules for tests in forge-ios: which framework, what a test fakes, snapshots and test plans, lint tests, previews, and the commands that run them. How a snapshot is drawn and which sizes a screen records is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md); the Gallery's matrix is [`ui/gallery.md`](../ui/gallery.md). Cite these rules as `TEST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
 ## Frameworks and fakes

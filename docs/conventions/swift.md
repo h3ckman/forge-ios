@@ -1,5 +1,7 @@
 # How we write Swift
 
+**Status:** Current · **Updated:** 2026-12-16 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+
 The rules for every `.swift` file and `Package.swift` in forge-ios: concurrency, where state lives, strings and accessibility ids. How SwiftUI views are written is [`swiftui.md`](swiftui.md); what people see is [`ui.md`](ui.md). Cite these rules as `SWIFT-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
 ## Concurrency
