@@ -41,7 +41,7 @@ When a control needs another look or behavior, write a style for iOS's own contr
 | `StepsProgressViewStyle` | `.progressViewStyle(.steps(_:))` | Where you are in a welcome or setup wizard |
 | `MetricChipLabeledContentStyle`, `MetricLabeledContentStyle` | `.labeledContentStyle(.metricChip)`, `.labeledContentStyle(.metric)` | Live readings as chips; the big figures a card leads with |
 | `CardGroupBoxStyle`, `TappableCardButtonStyle` | `.groupBoxStyle(.card)`, `.cardRows`, `.inCard(padding:)`; `.buttonStyle(.card)` | Cards: one that shows something, one that opens something (below) |
-| `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_:)` taking Apple's `Glass` (`.glass(.regular.tint(c))`) | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast by itself |
+| `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_ glass: Glass)` taking Apple's `Glass` (`.glass(.regular.tint(c.opacity(0.45)))`); `GlassGroupBoxStyle.solid` only for the Gallery's comparison | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast by itself |
 | `CardRowLabeledContentStyle` | `.labeledContentStyle(.cardRow)`, `.cardLinkRow` | A row inside a card (a `RowsCard`); rows on a page that can be a `List` go in a `List` (rule 51) |
 | `LinkRowButtonStyle` | `.buttonStyle(.linkRow)` | A row in a card that behaves like a list row |
 | `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
@@ -54,7 +54,7 @@ When a control needs another look or behavior, write a style for iOS's own contr
 | `GlassToggleStyle` | `.toggleStyle(.glass)` | Toggles in a capture or media HUD: iOS's own `Toggle` (`.toggleStyle(.button)`) in a circular glass button, tinted glass and the symbol's fill while on, with a selection haptic |
 
 ## What gets wrapped (rule 13)
-Liquid Glass (`glassEffect`, `GlassEffectContainer`, the `.glass` button styles), `ConcentricRectangle`, the close and confirm roles and `backgroundExtensionEffect` are the platform's core API: screens and the kit use them directly. Only a workaround or an `#available` branch sits behind a wrapper of ours, one per API, in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, `stickyBar`, the adaptive panel, zoom transitions). A wrapper says in its doc comment which iOS change it covers.
+Liquid Glass (`glassEffect`, `GlassEffectContainer`, the `.glass` button styles), `ConcentricRectangle`, the close and confirm roles and `backgroundExtensionEffect` are the platform's core API: screens and the kit use them directly. Only a workaround or an `#available` branch sits behind a wrapper of ours, one per API, in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, `stickyBar`, the adaptive panel, zoom transitions and a toolbar item's zoom source). A wrapper says in its doc comment which iOS change it covers.
 
 ## Cards (rules 50 and 33)
 A card is a look on one of Apple's two containers, never a container of ours ([`swiftui-conventions.md`](swiftui-conventions.md#cards), Gallery entry `kit.card`):
@@ -69,14 +69,14 @@ A card is a look on one of Apple's two containers, never a container of ours ([`
 iOS decides most spacing; we decide only what it has no default for ([forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)).
 - **Lists and forms:** their own insets, section gaps, row heights and rounded sections. Never pad a `List` or `Form` or set its content margins. Hide its background (`.scrollContentBackground(.hidden)`) only where it sits on a backdrop of ours, like the Gallery's `.fill` stage, so its sections show on that backdrop.
 - **Page margins:** a scrolling page of our own (cards, a stage, About) uses the system's default padding, `.padding(.horizontal)` and `.padding(.vertical)`, never a token: it's iOS's standard margin (16 pt on iPhone today), it lines our content up with a list's rows, and it follows iOS if that changes. A horizontal scroll view's `contentMargins`, which has no default, takes `Tokens.Spacing.l`, the same 16 pt.
-- **Bars:** toolbars, tab bars, sheets and popovers keep the system's spacing. `stickyBar` puts `Tokens.Spacing.s` between the bar and the page's content (`safeAreaBar(spacing:)`), so a list's first section doesn't touch a horizontal menu; screens add no padding of their own around a sticky bar.
+- **Bars:** toolbars, tab bars, sheets and popovers keep the system's spacing. `stickyBar` puts `Tokens.Spacing.s` between the bar and the page's content (`safeAreaBar(spacing:)`), so a list's first section doesn't touch a horizontal menu (`spacing: nil` takes the system's own); screens add no padding of their own around a sticky bar.
 - **Ours, from tokens:** between a page's blocks (a stage, its variants, its states, About) `Tokens.Spacing.l`; between Browse's sections `xxl`; between cards in a grid `m`; inside a card `l`; a caption under what it explains `s` (iOS has no default gap for a `VStack` of blocks or a card grid that matches these).
 
 ## Tokens in SwiftUI
 `import ForgeUI` re-exports `ForgeTokens`.
 - **Numbers:** `Tokens.Spacing.l`, `Tokens.Radius.l`, and `Tokens.Size.hitTarget` go straight into `padding`, `spacing`, and frames.
 - **Colors:** colors are shape styles that follow light, dark, and increased contrast, as in `.foregroundStyle(Tokens.Color.Printer.heating)`. The app's color is the tint, never named: `.tint`, or the kit's `tintColor` where an API needs a `Color` ([TintShapeStyle](https://developer.apple.com/documentation/swiftui/tintshapestyle), rule 30). Tokens give product colors (printer and job states, heat, filament, G-code) and never copies of iOS's system colors, which stay dynamic (`.secondary`, the fills, the grouped backgrounds). `Tokens.Brand` (bronze, steel, the ember line, the temperature scale) is for later features; no screen uses it yet.
-- **Type and motion:** `Font.forge(Tokens.Typography.numeric)` and `Animation.forge(duration:easing:)`.
+- **Type and motion:** `Font.forge(Tokens.Typography.numeric)`; `Animation.forge()` is a spring (`.smooth(duration:)`), and `Animation.forge(duration:easing:)` keeps a token's curve where nothing interrupts it.
 - **Layout:** `WorkspaceLayout` reads the breakpoints of our layout classes from `Tokens.Layout`. They decide density inside a column; Apple's size class (compact or regular) decides structure ([`ui-rules.md`](ui-rules.md) rule 3).
 - **Regenerating:** after a token change is committed in forge, run `swift run --package-path Packages/ForgeTokens forge-tokens`.
 
