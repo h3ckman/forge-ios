@@ -10,9 +10,10 @@ extension CreateAndSystemScenes {
         rules: [48, 33, 3, 7, 30, 32, 39, 42, 43],
         builtFrom: ["Capture Screen", "Overlays on Media", "CaptureFeed", "MediaScrim", "CoachingCapsule", "CoverageRing",
                     "GuideFrame", "CaptureBadge", "CaptureMoreMenu", ".toggleStyle(.glass)", "FloatingModeSwitch", "CaptureToolTray",
-                    "CaptureShutter", "LastCaptureButton", "CaptureTopBar", "CaptureGrid", ".captureSurface()", "TimelineView"],
+                    "CaptureShutter", "LastCaptureButton", "CaptureTopBar", "CaptureGrid", ".captureSurface()", "TimelineView",
+                    "Button(role: .close)", ".fullScreenCover(item:)"],
         usedIn: ["Create: scanning and measuring a part"],
-        whenToUse: "To watch a scan go from start to finish: the frame finds the bin and locks, the scan starts, the phone walks around it while the dial fills side by side, the coaching changes as it goes, and the last side finishes it.",
+        whenToUse: "To watch a scan go from start to finish: the frame finds the bin and locks, the scan starts, the phone walks around it while the dial fills side by side, the coaching changes as it goes, and the last side finishes it. It opens from Create as a full-screen cover and closes with its X (rule 7).",
         whenNotToUse: "Not Object Capture's own screen, which draws its dial inside `ObjectCaptureView` and is used as it is. The feed is our drawn desk, never a real camera.",
         motion: "The phone drifts in the hand and walks around the bin while scanning; the dial's ticks light as each side is covered; a new instruction replaces the last with a blur. With Reduce Motion the view steps around the bin a photo at a time and instructions swap in place.",
         snippet: """
@@ -30,9 +31,11 @@ extension CreateAndSystemScenes {
     }
 }
 
-/// A photo-series scan of the storage bin, from finding it to the last side.
-private struct CaptureScanScene: View {
+/// A photo-series scan of the storage bin, from finding it to the last side. It runs as a
+/// full-screen cover (rule 7), and its X dismisses the cover.
+struct CaptureScanScene: View {
     let context: EntryContext
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.isGallerySnapshot) private var isSnapshot
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -140,7 +143,7 @@ private struct CaptureScanScene: View {
             topBar
             context.coaching(hint)
                 .id(hint.id)
-                .transition(motion.reduced ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                .transition(motion.transition(AnyTransition(.blurReplace)))
             Spacer(minLength: 0)
             if done, scan {
                 Button(context.text("Finish Scan"), systemImage: "checkmark") { restart() }
@@ -171,10 +174,17 @@ private struct CaptureScanScene: View {
 
     private var topBar: some View {
         CaptureTopBar {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                CaptureBadge(Text(context.captureTolerance(2)), systemImage: "dot.radiowaves.forward")
-                if hint.id == "slow" {
-                    CaptureBadge(Text(context.text("Moving fast")), systemImage: "hare.fill", tone: .caution)
+            HStack(alignment: .top, spacing: Tokens.Spacing.s) {
+                Button(role: .close) { dismiss() }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+                    .accessibilityIdentifier(context.id("close"))
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    CaptureBadge(Text(context.captureTolerance(2)), systemImage: "dot.radiowaves.forward")
+                    if hint.id == "slow" {
+                        CaptureBadge(Text(context.text("Moving fast")), systemImage: "hare.fill", tone: .caution)
+                    }
                 }
             }
         } controls: {

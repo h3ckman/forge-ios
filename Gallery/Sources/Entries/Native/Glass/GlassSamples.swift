@@ -121,20 +121,49 @@ struct GlanceSamplePrint {
     var nozzleText: String { "\(printer.nozzle) °C" }
 }
 
-/// A progress ring for the Glance drawings: a track and an arc, in the state's color.
-struct GlanceRing: View {
-    let progress: Double
-    let color: Color
+/// `ProgressView(value:)` drawn as the Glance drawings' ring: a track and an arc in the tint, at
+/// any size. The system's `.circular` style keeps its own size, so it can't stand in for the
+/// island's mark or StandBy's ring at theirs. VoiceOver reads it as the system's progress view.
+struct GlanceRingProgressViewStyle: ProgressViewStyle {
     var lineWidth: CGFloat = Tokens.Spacing.xs
 
-    var body: some View {
-        ZStack {
-            Circle().stroke(color.opacity(0.25), lineWidth: lineWidth)
+    func makeBody(configuration: Configuration) -> some View {
+        let fraction = configuration.fractionCompleted ?? 0
+        return ZStack {
+            Circle().stroke(.tint.opacity(0.25), lineWidth: lineWidth)
             Circle()
-                .trim(from: 0, to: progress)
-                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .trim(from: 0, to: fraction)
+                .stroke(.tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
         .padding(lineWidth / 2)
+        .accessibilityRepresentation {
+            ProgressView(value: fraction).progressViewStyle(.linear)
+        }
+    }
+}
+
+extension ProgressViewStyle where Self == GlanceRingProgressViewStyle {
+    static func glanceRing(lineWidth: CGFloat = Tokens.Spacing.xs) -> Self { Self(lineWidth: lineWidth) }
+}
+
+extension View {
+    /// Words over a photo or the camera on a dark scrim capsule, which reads over any picture, as
+    /// Camera's zoom stops sit in dark circles (rule 33). Darker with Reduce Transparency or
+    /// Increase Contrast.
+    func mediaScrim() -> some View {
+        modifier(ScrimCapsule())
+    }
+}
+
+private struct ScrimCapsule: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let solid = reduceTransparency || contrast == .increased
+        content
+            .background(.black.opacity(solid ? StyleMetrics.scrimOpacityHigh : StyleMetrics.scrimOpacity), in: .capsule)
+            .environment(\.colorScheme, .dark)
     }
 }

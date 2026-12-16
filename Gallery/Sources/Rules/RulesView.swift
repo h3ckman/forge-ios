@@ -162,7 +162,7 @@ struct RuleChip: View {
             }
             .padding(Tokens.Spacing.l)
             .frame(idealWidth: 360)
-            .presentationCompactAdaptation(.popover)
+            .presentationDetents([.medium, .large])
         }
     }
 }
