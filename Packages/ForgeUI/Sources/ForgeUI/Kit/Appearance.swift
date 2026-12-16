@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// What the person chose for the app's look. A nil field means the app's own: the asset
+/// catalog's AccentColor, and the device's light or dark setting.
+public struct AppAppearance: Hashable, Sendable {
+    public var accent: Color?
+    public var colorScheme: ColorScheme?
+
+    public init(accent: Color? = nil, colorScheme: ColorScheme? = nil) {
+        self.accent = accent
+        self.colorScheme = colorScheme
+    }
+
+    /// The app's own accent, in the device's light or dark.
+    public static let system = AppAppearance()
+}
+
+public extension View {
+    /// Applies an appearance to this view, everything it presents, and what UIKit draws for it
+    /// (rule 53). It sets values and never changes the view's identity, so switching keeps every
+    /// stack, scroll position and state. Wrap the change in `withAnimation`, or bind the picker
+    /// with `.animation()`, so SwiftUI's colors crossfade; what UIKit draws switches at once.
+    ///
+    /// Apply it once, at the scene's root: it also sets the windows' tint and light or dark,
+    /// so alerts, sheets and popovers follow.
+    func appAppearance(_ appearance: AppAppearance) -> some View {
+        modifier(AppAppearanceModifier(appearance: appearance))
+    }
+}
+
+private struct AppAppearanceModifier: ViewModifier {
+    let appearance: AppAppearance
+
+    func body(content: Content) -> some View {
+        content
+            .tint(appearance.accent)
+            .preferredColorScheme(appearance.colorScheme)
+            .environment(\.tintColor, appearance.accent ?? .accentColor)
+            .onChange(of: appearance, initial: true) { _, new in WindowAppearance.apply(new) }
+    }
+}
+
+/// The part of an appearance SwiftUI's environment doesn't reach: UIKit's own chrome reads the
+/// window's `tintColor`, and a presentation's light or dark comes from the scene's traits.
+enum WindowAppearance {
+    @MainActor static func apply(_ appearance: AppAppearance) {
+        #if canImport(UIKit)
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.tintColor = appearance.accent.map(UIColor.init) }
+            if let colorScheme = appearance.colorScheme {
+                scene.traitOverrides.userInterfaceStyle = colorScheme == .dark ? .dark : .light
+            } else if scene.traitOverrides.contains(UITraitUserInterfaceStyle.self) {
+                scene.traitOverrides.remove(UITraitUserInterfaceStyle.self)
+            }
+        }
+        #endif
+    }
+}
