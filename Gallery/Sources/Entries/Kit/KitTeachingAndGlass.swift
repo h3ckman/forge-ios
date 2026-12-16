@@ -216,7 +216,7 @@ private struct FilteredEmptyStage: View {
                         .actionButton(.secondary)
                         .accessibilityIdentifier(context.id("filter-again"))
                 }
-                .inSurface()
+                .inCard()
                 .frame(maxWidth: 480)
             }
         }
@@ -264,7 +264,7 @@ private struct CompactTipStage: View {
                 HoldToConfirmButton(Text(context.text("Emergency Stop")), systemImage: "exclamationmark.octagon.fill",
                                     style: .ring, role: .destructive) {}
             }
-            .inSurface(padding: Tokens.Spacing.m)
+            .inCard(padding: Tokens.Spacing.m)
             Button("Show the Tip Again", systemImage: "arrow.counterclockwise") {
                 Task { await tip.resetEligibility() }
             }

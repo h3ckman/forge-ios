@@ -90,7 +90,7 @@ private struct PrintingPlaceholderStage: View {
             Text(context.text("Calibration cube", long: "Calibration cube with engraved axis letters")).font(.headline)
             Text(context.text("20 mm · PLA · 42 min")).font(.subheadline).foregroundStyle(.secondary)
         }
-        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+        .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .frame(width: 240)
         .printingPlaceholder(isLoading: loading, in: .rect(cornerRadius: Tokens.Radius.l), layers: layers, progress: progress)
         .accessibilityIdentifier(context.id("card"))
@@ -124,7 +124,7 @@ private struct PrintingPlaceholderStage: View {
                 if index < Self.printers.count - 1 { Divider().padding(.leading, Tokens.Spacing.m) }
             }
         }
-        .inSurface(padding: 0, cornerRadius: Tokens.Radius.l)
+        .inCard(padding: 0, cornerRadius: Tokens.Radius.l)
         .clipShape(.rect(cornerRadius: Tokens.Radius.l))
         .accessibilityIdentifier(context.id("rows"))
     }
@@ -168,7 +168,7 @@ private struct PrintingPlaceholderStage: View {
         } label: {
             Text(context.text("Print hours this week"))
         }
-        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s, padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l))
+        .groupBoxStyle(.card(spacing: Tokens.Spacing.s, padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l))
         .printingPlaceholder(isLoading: loading, in: .rect(cornerRadius: Tokens.Radius.l), layers: layers, progress: progress)
         .accessibilityIdentifier(context.id("chart"))
     }

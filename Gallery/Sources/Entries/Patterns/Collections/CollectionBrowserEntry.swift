@@ -20,7 +20,7 @@ extension CollectionPatternEntries {
                    .choice("size", "Card size", ["Compact", "Regular", "Large"], initial: "Regular")],
         rules: [9, 11, 12, 19, 21, 22, 23, 42, 44, 47],
         builtFrom: ["CollectionBrowser", "CollectionViewMenu", "SortOption", ".selectMode(_:selected:total:title:…)",
-                    "HorizontalMenu", ".stickyBar", ".searchable(text:prompt:)", "FilteredEmptyState", "ModelCard",
+                    "HorizontalMenu", ".stickyBar", ".searchable(text:prompt:)", "FilteredEmptyState", "ModelCard", ".buttonStyle(.card)",
                     "List(selection:)", "EditMode", ".contextMenu(menuItems:preview:)", "ToolbarItemGroup(placement: .bottomBar)",
                     ".confirmationDialog", ".navigationSubtitle", ".zoomTransition(from:in:)"],
         usedIn: ["Library", "Discover (search results)", "Gallery: Browse and See All"],

@@ -186,7 +186,7 @@ private struct StateCard: View {
                 .contentTransition(.interpolate)
                 .frame(maxWidth: .infinity)
         }
-        .inSurface(padding: Tokens.Spacing.xl)
+        .inCard(padding: Tokens.Spacing.xl)
         .accessibilityElement(children: .combine)
     }
 }
@@ -214,7 +214,7 @@ private struct EveryState: View {
                             .lineLimit(3, reservesSpace: true)
                     }
                     .frame(maxWidth: .infinity)
-                    .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+                    .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                     .contentShape(.rect(cornerRadius: Tokens.Radius.l))
                 }
                 .buttonStyle(.plain)
@@ -254,7 +254,7 @@ private struct Together: View {
                       rolling: print.progress) {
                 IconTile(systemImage: Samples.printers[0].systemImage, color: Samples.printers[0].color)
             }
-            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+            .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
             HStack {
                 PrinterStateBadge(state)
                 Spacer()
@@ -293,7 +293,7 @@ private struct HapticsList: View {
         }
         .padding(.horizontal, Tokens.Spacing.l)
         .padding(.vertical, Tokens.Spacing.s)
-        .inSurface(padding: 0)
+        .inCard(padding: 0)
     }
 
     private func feedbackName(_ state: PrinterState) -> String {

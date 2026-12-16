@@ -75,7 +75,7 @@ private struct TemperatureChartStage: View {
                 TemperatureChart(series(nil))
             }
         }
-        .inSurface()
+        .inCard()
         .frame(maxWidth: Tokens.Layout.Width.medium)
     }
 

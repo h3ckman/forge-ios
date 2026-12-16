@@ -81,12 +81,12 @@ struct FoundationsView: View {
                     LazyVGrid(columns: columns, alignment: .leading, spacing: Tokens.Spacing.l) {
                         ForEach(Topic.allCases) { topic in
                             NavigationLink(value: topic) { TopicCard(topic: topic) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.card)
                                 .accessibilityIdentifier("foundations.\(topic.rawValue)")
                         }
                     }
                 }
-                .padding(Tokens.Spacing.l)
+                .padding()
                 .frame(maxWidth: 1100)
                 .frame(maxWidth: .infinity)
             }
@@ -122,7 +122,8 @@ struct FoundationsView: View {
     }
 }
 
-/// A foundation's card: a live miniature of the page, its tile, name and one line.
+/// A foundation's card, the label of its link: a live miniature of the page, its tile, name and
+/// one line.
 private struct TopicCard: View {
     let topic: FoundationsView.Topic
 
@@ -143,9 +144,7 @@ private struct TopicCard: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(3, reservesSpace: true)
         }
-        .inSurface(padding: Tokens.Spacing.s)
-        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .padding(Tokens.Spacing.s)
         .accessibilityElement(children: .combine)
     }
 }

@@ -16,20 +16,28 @@ extension CollectionPatternEntries {
         controls: [.textLength, .choice("size", "Size", CardSize.choices, initial: "Regular"),
                    .toggle("selected", "Selected"), .toggle("pinned", "Pinned")],
         rules: [12, 22, 33, 34, 36, 42, 44, 47],
-        builtFrom: ["ModelCard", "PrinterCard", "EditorialCard", "StatCard", "ActionCard", "MediaCard", "RowsCard", "CardRow",
-                    "SummaryCard", ".cardSurface()", ".cardState(_:)", ".pinnedMark(_:)", "ConcentricRectangle", "PrinterStateBadge",
+        builtFrom: ["ModelCard", "PrinterCard", "EditorialCard", "StatCard", "ActionCard", "MediaCard", "RowsCard", "SummaryCard",
+                    "GroupBox", ".groupBoxStyle(.card)", ".buttonStyle(.card)", ".cardSize(_:)", "LabeledContent",
+                    ".labeledContentStyle(.cardRow)", ".cardState(_:)", ".pinnedMark(_:)", "ConcentricRectangle", "PrinterStateBadge",
                     "CardMarks", "Chart", "BarMark", "RuleMark", "SliceSummary", ".buttonStyle(.glass)"],
         usedIn: ["Discover", "Library", "Printer", "Search", "Gallery: Browse"],
         whenToUse: "Things people pick by sight or check at a glance: a model by its picture, a printer by its camera and state, a story by its art, a number with its history. A rows card groups a few facts on a page that isn't a list; a summary card sums up a result with its actions.",
         whenNotToUse: "Long lists read by name, settings and anything people scan in a column: use List rows. Never glass for a content card (rule 33); the glass card is a separate, deliberate study. Not for a single action alone on a page: use a button.",
         motion: "Cards don't move on their own; loading prints them in layer by layer (rule 47), a pin pops in, and opening one zooms into its page. With Reduce Motion the print is the system's still placeholder and the pin appears at once.",
         snippet: """
-        ModelCard(title: Text(model.name), source: Text(model.author),
-                  fit: (.fits, printer: Text(printer.name)), marks: [license]) {
-            ModelThumbnail(model)
+        NavigationLink(value: model) {
+            ModelCard(title: Text(model.name), source: Text(model.author),
+                      fit: (.fits, printer: Text(printer.name)), marks: [license]) {
+                ModelThumbnail(model)
+            }
         }
+        .buttonStyle(.card)
         .cardState(isLoading ? .loading : .normal)
         .pinnedMark(isPinned)
+
+        RowsCard(Text("Temperatures"), systemImage: "thermometer.medium", color: .orange) {
+            LabeledContent("Nozzle", value: nozzle, format: .measurement(width: .abbreviated))
+        }
         """,
         stage: .inline(minHeight: 380),
         added: "2026-12-15", changed: "2026-12-15"
@@ -47,7 +55,7 @@ extension CollectionPatternEntries {
         states: [.full],
         controls: [.textLength, .choice("kind", "Kind", SampleCards.Kind.allCases.map(\.rawValue))],
         rules: [3, 13, 33, 35, 44],
-        builtFrom: ["CardSize", "CardSize.minimumWidth", "LazyVGrid", "GridItem(.adaptive(minimum:))", "ViewThatFits",
+        builtFrom: ["CardSize", ".cardSize(_:)", "CardSize.minimumWidth", "LazyVGrid", "GridItem(.adaptive(minimum:))", "ViewThatFits",
                     "@Environment(\\.dynamicTypeSize)"],
         usedIn: ["Discover", "Library", "Search", "Printer (several printers)"],
         whenToUse: "Compact in dense grids and shelves of rows; regular for the main grid; large for a featured row; wide where one thing leads a section on iPad; full bleed for the top story or a printer's camera.",
@@ -55,8 +63,12 @@ extension CollectionPatternEntries {
         motion: "None of their own; grids reflow when the window resizes.",
         snippet: """
         LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth))]) {
-            ForEach(models) { ModelCard(…, size: .regular) { … } }
+            ForEach(models) { model in
+                NavigationLink(value: model) { ModelCard(…) { … } }
+                    .buttonStyle(.card)
+            }
         }
+        .cardSize(.regular)
         """,
         stage: .inline(minHeight: 560),
         added: "2026-12-15", changed: "2026-12-15"
@@ -82,9 +94,11 @@ extension CollectionPatternEntries {
         whenNotToUse: "Not color alone: each state carries a symbol or words (rule 42). Don't hide a card that failed to load; keep its place and say so.",
         motion: "Loading prints the card in and fades the content in where the print was; Retry prints it again. The pin and the selection check pop in. With Reduce Motion the print is still and the marks appear at once.",
         snippet: """
-        ModelCard(…)
+        NavigationLink(value: model) { ModelCard(…) }
+            .buttonStyle(.card)
             .cardState(.error, retry: { await reload() })
-        PrinterCard(…)
+        NavigationLink(value: printer) { PrinterCard(…) }
+            .buttonStyle(.card)
             .cardState(isReachable ? .normal : .offline)
         """,
         stage: .inline(minHeight: 340),
@@ -121,9 +135,9 @@ private struct CardKindsStage: View {
         switch context.variant {
         case "printer":
             let printer = context.printers.first ?? Samples.printers[0]
-            decorated(SampleCards.printer(printer, context, size: size)).frame(maxWidth: max(size.stageWidth, 260))
+            decorated(SampleCards.opening(SampleCards.printer(printer, context, size: size))).frame(maxWidth: max(size.stageWidth, 260))
         case "editorial":
-            decorated(SampleCards.editorial(Samples.editorialStories[0], context, size: size)).frame(maxWidth: max(size.stageWidth, 260))
+            decorated(SampleCards.opening(SampleCards.editorial(Samples.editorialStories[0], context, size: size))).frame(maxWidth: max(size.stageWidth, 260))
         case "stat":
             decorated(SampleCards.stat(context)).frame(maxWidth: 340)
         case "action":
@@ -142,7 +156,7 @@ private struct CardKindsStage: View {
             .frame(maxWidth: 360)
             .paced(value: actionDismissed)
         case "media":
-            decorated(SampleCards.media(Samples.models[1], context, size: size) { playing.toggle() })
+            decorated(SampleCards.opening(SampleCards.media(Samples.models[1], context, size: size) { playing.toggle() }))
                 .overlay(alignment: .bottom) {
                     if playing {
                         Label(context.text("Playing"), systemImage: "play.fill")
@@ -161,8 +175,8 @@ private struct CardKindsStage: View {
         default:
             let pair = size == .compact || size == .regular
             HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-                decorated(SampleCards.model(Samples.models[0], context, size: size))
-                if pair { decorated(SampleCards.model(Samples.models[7], context, size: size), pinnable: false) }
+                decorated(SampleCards.opening(SampleCards.model(Samples.models[0], context, size: size)))
+                if pair { decorated(SampleCards.opening(SampleCards.model(Samples.models[7], context, size: size)), pinnable: false) }
             }
             .frame(maxWidth: pair ? size.stageWidth * 2 + Tokens.Spacing.m : size.stageWidth)
         }
@@ -192,7 +206,7 @@ private struct CardSizesStage: View {
     }
 
     private func card(_ index: Int, _ size: CardSize) -> some View {
-        SampleCards.card(kind, index: index, context, size: size)
+        SampleCards.opening(SampleCards.card(kind, index: index, context, size: size))
     }
 
     private func grid(_ size: CardSize, count: Int, from start: Int = 0) -> some View {
@@ -292,10 +306,10 @@ private struct CardStatesStage: View {
         VStack(spacing: Tokens.Spacing.m) {
             layout {
                 if compare {
-                    SampleCards.card(kind, index: 0, context, size: size)
+                    SampleCards.opening(SampleCards.card(kind, index: 0, context, size: size))
                         .overlay(alignment: .bottom) { caption(context.text("Plain")) }
                 }
-                SampleCards.card(kind, index: 0, context, size: size, longName: context.variant == "long")
+                SampleCards.opening(SampleCards.card(kind, index: 0, context, size: size, longName: context.variant == "long"))
                     .cardState(state, message: message, retry: onRetry)
                     .pinnedMark(context.variant == "pinned" && pinned)
                     .overlay(alignment: .bottom) { caption(context.text(stateName)) }

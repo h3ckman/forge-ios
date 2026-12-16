@@ -184,7 +184,7 @@ private struct MotionRecipeCard: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
             recipe
         }
-        .inSurface()
+        .inCard()
     }
 }
 
@@ -318,7 +318,7 @@ private struct ModelCardList: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .inSurface(padding: Tokens.Spacing.m)
+        .inCard(padding: Tokens.Spacing.m)
     }
 }
 
@@ -480,7 +480,7 @@ private struct ZoomModelCard: View {
             .padding(Tokens.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .inSurface(padding: 0)
+        .inCard(padding: 0)
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
@@ -516,7 +516,7 @@ private struct ZoomModelPage: View {
                     Divider()
                     LabeledContent(context.text("License"), value: model.license)
                 }
-                .inSurface()
+                .inCard()
                 Button { } label: { Label(context.text("Print…"), systemImage: "printer") }
                     .actionButton(.primary, fillsWidth: true)
                     .accessibilityIdentifier(context.id("print"))
@@ -560,7 +560,7 @@ private struct ZoomPrinterCard: View {
                     .accessibilityLabel(Text(context.text("Progress")))
             }
         }
-        .inSurface()
+        .inCard()
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
     }

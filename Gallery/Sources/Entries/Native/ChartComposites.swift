@@ -82,7 +82,7 @@ private struct ChartCompositeStage: View {
                 .accessibilityIdentifier(context.id("empty-action"))
         }
         .frame(maxWidth: .infinity)
-        .inSurface()
+        .inCard()
     }
 }
 
@@ -121,7 +121,7 @@ private struct CompositeCard<Content: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
         }
-        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s))
+        .groupBoxStyle(.card(spacing: Tokens.Spacing.s))
         .redacted(reason: loading ? .placeholder : [])
     }
 }

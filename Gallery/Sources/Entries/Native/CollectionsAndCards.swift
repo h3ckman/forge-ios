@@ -403,7 +403,7 @@ private struct GridTableStage: View {
             Text(title)
                 .accessibilityAddTraits(.isHeader)
         }
-        .groupBoxStyle(.surface(cornerRadius: Tokens.Radius.l))
+        .groupBoxStyle(.card(cornerRadius: Tokens.Radius.l))
         .frame(maxWidth: 520)
         .redacted(reason: context.state == .loading ? .placeholder : [])
         .accessibilityIdentifier(context.id("table"))
@@ -570,7 +570,7 @@ private struct FitsStage: View {
                 default: stats
                 }
             }
-            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+            .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
             .frame(width: width, alignment: .leading)
             .overlay {
                 RoundedRectangle(cornerRadius: Tokens.Radius.l)

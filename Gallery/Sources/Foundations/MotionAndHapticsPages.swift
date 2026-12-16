@@ -39,7 +39,7 @@ extension FoundationsView {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .inSurface()
+                    .inCard()
 
                     Block(Text("Durations"), note: Text("Tokens.Motion.Duration, with the standard easing.")) {
                         card {
@@ -92,7 +92,7 @@ extension FoundationsView {
 
         private func card(@ViewBuilder _ content: () -> some View) -> some View {
             VStack(spacing: Tokens.Spacing.l) { content() }
-                .inSurface()
+                .inCard()
         }
     }
 

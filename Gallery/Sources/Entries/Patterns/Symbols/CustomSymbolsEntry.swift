@@ -151,7 +151,7 @@ private struct CustomSymbolsStage: View {
                 tileRow(.spool, .yellow, title: context.text("Filament"), detail: context.text(context.filaments.first?.name ?? "None"))
             }
             .padding(.horizontal, Tokens.Spacing.l)
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
         }
     }
 

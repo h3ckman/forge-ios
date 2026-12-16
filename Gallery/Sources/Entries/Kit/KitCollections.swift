@@ -2,8 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-// The kit's collection pieces: icon tiles, preview cards and their marks, section headers,
-// shelves and the flow layout.
+// The kit's collection pieces: icon tiles, section headers, shelves and the flow layout.
 
 extension KitEntries {
     static let iconTile = GalleryEntry(
@@ -23,32 +22,6 @@ extension KitEntries {
         stage: .inline(minHeight: 260)
     ) { context in
         IconTileStage(context: context)
-    }
-
-    static let previewCard = GalleryEntry(
-        id: "kit.preview-card", name: "Preview Card",
-        summary: "A solid card with a live, scaled-down preview, a name, one line and its marks.",
-        group: .collectionsAndCards, layer: .component, status: .draft,
-        variants: [Variant("model", "Model"), Variant("live", "Live Control"), Variant("grid", "In a Grid"),
-                   Variant("marks", "Card Marks")],
-        states: [.full, .loading],
-        controls: [.textLength, .toggle("marks", "Show marks", true),
-                   .choice("backdrop", "Preview backdrop", ["Grouped", "Photo", "Dark Photo", "Busy Texture"], initial: "Photo")],
-        rules: [33, 34, 42, 22],
-        builtFrom: ["PreviewCard", "CardMarks", "CardMark", "ScaledPreview", "ConcentricRectangle", ".containerShape"],
-        usedIn: ["Gallery: Browse", "Gallery: Search", "Discover", "Library"],
-        whenToUse: "A grid or shelf of things you open, where seeing the thing itself helps you choose: entries, models, projects.",
-        whenNotToUse: "Dense lists, settings, or anything without a picture worth showing: use a List row.",
-        motion: "The card doesn't move on its own; opening it zooms into its page (the zoom transition wrapper).",
-        snippet: """
-        PreviewCard(title: Text(model.name), summary: Text(model.author),
-                    marks: [CardMark(id: "license", title: Text("CC BY"), systemImage: "c.circle")]) {
-            ModelPreview(model)
-        }
-        """,
-        stage: .inline(minHeight: 360)
-    ) { context in
-        PreviewCardStage(context: context)
     }
 
     static let sectionHeader = GalleryEntry(
@@ -196,7 +169,7 @@ private struct IconTileStage: View {
                 }
             }
             .padding(.vertical, Tokens.Spacing.xs)
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
             .frame(maxWidth: 480)
         }
     }
@@ -206,90 +179,6 @@ private struct IconTileStage: View {
             IconTile(systemImage: "printer.fill", color: .blue, size: size)
             Text(name).font(.caption).foregroundStyle(.secondary)
         }
-    }
-}
-
-// MARK: - Preview card
-
-private struct PreviewCardStage: View {
-    let context: EntryContext
-
-    var body: some View {
-        Group {
-            switch context.variant {
-            case "marks": marks
-            case "grid":
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Tokens.Spacing.m, alignment: .top)],
-                          spacing: Tokens.Spacing.m) {
-                    ForEach(Samples.models.prefix(4)) { card(for: $0) }
-                }
-            case "live": liveCard.frame(maxWidth: 260)
-            default: card(for: Samples.models[0]).frame(maxWidth: 260)
-            }
-        }
-        .redacted(reason: context.state == .loading ? .placeholder : [])
-    }
-
-    private var backdrop: BackdropKind {
-        switch context.choice("backdrop") {
-        case "Grouped": .grouped
-        case "Dark Photo": .darkPhoto
-        case "Busy Texture": .busyTexture
-        default: .photo
-        }
-    }
-
-    private func modelMarks(_ model: Samples.Model) -> [CardMark] {
-        guard context.flag("marks") else { return [] }
-        return [CardMark(id: "material", title: Text(verbatim: model.material), systemImage: "circle.circle"),
-                CardMark(id: "license", title: Text(verbatim: model.license), systemImage: "c.circle", tone: .accent)]
-    }
-
-    private func card(for model: Samples.Model) -> some View {
-        PreviewCard(title: Text(context.text(model.name)),
-                    summary: Text(context.text("\(model.author) · \(model.minutes) min")),
-                    marks: modelMarks(model), canvas: CGSize(width: 360, height: 270)) {
-            ZStack {
-                Backdrop(backdrop)
-                Image(systemName: model.systemImage)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(Tokens.Spacing.xxxl * 1.5)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(model.color)
-                    .shadow(radius: Tokens.Spacing.s)
-            }
-        }
-        .accessibilityIdentifier(context.id("card.\(model.id)"))
-    }
-
-    /// A card whose preview is a native control, as the Gallery's own cards are.
-    private var liveCard: some View {
-        PreviewCard(title: Text(context.text("Toggle")), summary: Text(context.text("Turns one setting on or off, at once.")),
-                    marks: context.flag("marks")
-                        ? [CardMark(id: "layer", title: Text("Native"), systemImage: "apple.logo"),
-                           CardMark(id: "snapshots", title: Text("Snapshots"), systemImage: "camera.on.rectangle", tone: .positive)]
-                        : []) {
-            ZStack {
-                Backdrop(backdrop)
-                Toggle(isOn: .constant(true)) { Text(context.text("Notifications")) }
-                    .padding(Tokens.Spacing.xxxl)
-            }
-        }
-        .accessibilityIdentifier(context.id("card.live"))
-    }
-
-    private var marks: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            CardMarks([CardMark(id: "neutral", title: Text("Component"), systemImage: "square.on.square")])
-            CardMarks([CardMark(id: "accent", title: Text(verbatim: "CC BY 4.0"), systemImage: "c.circle", tone: .accent)])
-            CardMarks([CardMark(id: "positive", title: Text("Snapshots"), systemImage: "camera.on.rectangle", tone: .positive)])
-            CardMarks([CardMark(id: "caution", title: Text("Draft"), systemImage: "pencil.and.scribble", tone: .caution)])
-            CardMarks([CardMark(id: "a", title: Text("Native"), systemImage: "apple.logo"),
-                       CardMark(id: "b", title: Text("Needs review"), systemImage: "eye.trianglebadge.exclamationmark", tone: .caution),
-                       CardMark(id: "c", title: Text("Snapshots"), systemImage: "camera.on.rectangle", tone: .positive)])
-        }
-        .inSurface()
     }
 }
 
@@ -396,7 +285,7 @@ private struct ShelfStage: View {
                 Text(verbatim: model.license).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
         }
-        .inSurface(padding: Tokens.Spacing.s)
+        .inCard(padding: Tokens.Spacing.s)
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 }

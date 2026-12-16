@@ -847,7 +847,7 @@ private struct TimersStage: View {
             default: countdown
             }
         }
-        .inSurface(cornerRadius: Tokens.Radius.l)
+        .inCard(cornerRadius: Tokens.Radius.l)
         .frame(maxWidth: 440 + 2 * Tokens.Spacing.l)
         .accessibilityIdentifier(context.id("times"))
     }

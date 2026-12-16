@@ -8,7 +8,7 @@ import SwiftUI
 ///
 /// Use it where a page is empty or new and one action fills it: the Printer tab with no
 /// printer, Create the first time. A tip teaches one control (rule 27); a spotlight shows where
-/// things are (rule 46). It's iOS's own `GroupBox` drawn as a surface (`SurfaceGroupBoxStyle`), and its X is a
+/// things are (rule 46). It's iOS's own `GroupBox` drawn as a surface (`CardGroupBoxStyle`), and its X is a
 /// `Button(role: .close)`.
 public struct IntroCard: View {
     private let title: Text
@@ -92,7 +92,7 @@ public struct IntroCard: View {
                 }
             }
         }
-        .groupBoxStyle(.surface(spacing: Tokens.Spacing.l))
+        .groupBoxStyle(.card(spacing: Tokens.Spacing.l))
         .accessibilityElement(children: .contain)
     }
 }

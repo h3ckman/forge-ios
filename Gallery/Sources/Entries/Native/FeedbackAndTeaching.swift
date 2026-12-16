@@ -628,7 +628,7 @@ private struct PlaceholdersStage: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+                    .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                 }
             }
             .padding(Tokens.Spacing.l)

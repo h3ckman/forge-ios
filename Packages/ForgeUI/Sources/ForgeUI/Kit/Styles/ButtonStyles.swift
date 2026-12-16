@@ -41,6 +41,42 @@ public extension ButtonStyle where Self == TileButtonStyle {
     }
 }
 
+/// A card that opens something (rule 50): put it on a `NavigationLink` or `Button` whose label is
+/// the card's content. The label sits on the card's solid surface with the edge and size set by
+/// `cardEdge(_:)` and `cardSize(_:)`; the label sets its own width and padding (the kit's card
+/// kinds fill the width they're given). It shrinks a little while pressed, lifts under a pointer,
+/// and gives a context menu's preview and a zoom transition the card's shape.
+public struct TappableCardButtonStyle: ButtonStyle {
+    private let cornerRadius: Double
+
+    public init(cornerRadius: Double = Tokens.Radius.xl) {
+        self.cornerRadius = cornerRadius
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .cardBackground(cornerRadius: cornerRadius)
+            .cardHoverEffect()
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .paced(.forge(duration: Tokens.Motion.Duration.quick), value: configuration.isPressed)
+    }
+}
+
+private extension View {
+    @ViewBuilder func cardHoverEffect() -> some View {
+        #if os(iOS) || os(visionOS)
+        hoverEffect(.lift)
+        #else
+        self
+        #endif
+    }
+}
+
+public extension ButtonStyle where Self == TappableCardButtonStyle {
+    /// A card that opens something: `.buttonStyle(.card)` on a link or button.
+    static var card: TappableCardButtonStyle { TappableCardButtonStyle() }
+}
+
 /// A row in a grouped card, the way a list row behaves: full width, at least 44 points tall, and
 /// highlighted with iOS's fill while it's pressed.
 public struct LinkRowButtonStyle: ButtonStyle {

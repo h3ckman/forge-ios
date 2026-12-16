@@ -3,8 +3,8 @@ import ForgeUI
 import SwiftUI
 
 /// Browse: a large "Gallery" with a subtitle that counts what's there; the horizontal menu
-/// stuck under the bar; the nested View menu, which also sizes the grid and frames its
-/// pictures; Pinned; then one section per group.
+/// stuck under the bar; the nested View menu, which also sizes the grid, frames its pictures
+/// and sets the page's look; Pinned; then one section per group, as cards or as a list.
 struct BrowseView: View {
     @Environment(GalleryLibrary.self) private var library
     @Environment(GalleryRouter.self) private var router
@@ -15,47 +15,27 @@ struct BrowseView: View {
         @Bindable var router = router
         let visible = library.visible(Registry.all)
         NavigationStack(path: $router.browsePath) {
-            ScrollView {
-                if visible.isEmpty {
-                    FilteredEmptyState(title: Text("No Entries"),
-                                       filters: library.activeFilters.map { Text($0) },
-                                       clearTitle: Text("Clear Filters")) {
-                        library.clearFilters()
-                    }
-                    .padding(.top, Tokens.Spacing.xxxl)
+            Group {
+                if library.arrangement == .list && !visible.isEmpty {
+                    BrowseList(entries: visible)
                 } else {
-                    LazyVStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
-                        let pins = visible.filter { library.isPinned($0.id) }
-                        if !pins.isEmpty && !library.pinnedOnly {
-                            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-                                SectionHeader(Text("Pinned"), count: pins.count)
-                                    .padding(.horizontal, Tokens.Spacing.l)
-                                Shelf(pins, columns: grid?.columns ?? 2) { entry in
-                                    NavigationLink(value: EntryRoute(id: entry.id)) { EntryCard(entry: entry) }
-                                        .buttonStyle(.plain)
-                                        .entryContextMenu(entry)
-                                }
-                                .contentMargins(.horizontal, Tokens.Spacing.l, for: .scrollContent)
+                    ScrollView {
+                        if visible.isEmpty {
+                            FilteredEmptyState(title: Text("No Entries"),
+                                               filters: library.activeFilters.map { Text($0) },
+                                               clearTitle: Text("Clear Filters")) {
+                                library.clearFilters()
                             }
-                        }
-                        if library.sort == .group {
-                            ForEach(EntryGroup.allCases) { group in
-                                let entries = visible.filter { $0.group == group }
-                                if !entries.isEmpty {
-                                    GroupSection(group: group, entries: entries)
-                                }
-                            }
+                            .padding(.top, Tokens.Spacing.xxxl)
                         } else {
-                            EntryCollection(entries: visible)
-                                .padding(.horizontal, Tokens.Spacing.l)
+                            BrowseCards(entries: visible)
                         }
                     }
-                    .padding(.vertical)
                 }
             }
             .measuresBrowse()
             .drawsPicturesWhenStill()
-            .background(Backdrop.groupedBackground)
+            .browsePage()
             .navigationTitle("Gallery")
             .navigationSubtitle(subtitle)
             .stickyBar {
@@ -79,11 +59,86 @@ struct BrowseView: View {
         }
     }
 
-    @Environment(\.browseGrid) private var grid
-
     private var subtitle: Text {
         let drafts = Registry.all.filter { $0.status == .draft }.count
         return Text("\(Registry.all.count) entries · \(drafts) drafts")
+    }
+}
+
+/// Browse as cards: the Pinned shelf, then a section per group or one collection.
+private struct BrowseCards: View {
+    let entries: [GalleryEntry]
+    @Environment(GalleryLibrary.self) private var library
+    @Environment(\.browseGrid) private var grid
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
+            let pins = entries.filter { library.isPinned($0.id) }
+            if !pins.isEmpty && !library.pinnedOnly {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                    SectionHeader(Text("Pinned"), count: pins.count)
+                        .padding(.horizontal, Tokens.Spacing.l)
+                    Shelf(pins, columns: grid?.columns ?? 2) { entry in
+                        NavigationLink(value: EntryRoute(id: entry.id)) { EntryCard(entry: entry) }
+                            .buttonStyle(.card)
+                            .entryContextMenu(entry)
+                    }
+                    .contentMargins(.horizontal, Tokens.Spacing.l, for: .scrollContent)
+                }
+            }
+            if library.sort == .group {
+                ForEach(EntryGroup.allCases) { group in
+                    let inGroup = entries.filter { $0.group == group }
+                    if !inGroup.isEmpty {
+                        GroupSection(group: group, entries: inGroup)
+                    }
+                }
+            } else {
+                EntryCollection(entries: entries)
+                    .padding(.horizontal, Tokens.Spacing.l)
+            }
+        }
+        .padding(.vertical)
+    }
+}
+
+/// Browse as a list: Pinned, then a section per group with its count and See All, or one section.
+private struct BrowseList: View {
+    let entries: [GalleryEntry]
+    @Environment(GalleryLibrary.self) private var library
+    @Environment(\.browseGrid) private var grid
+
+    var body: some View {
+        List {
+            let pins = entries.filter { library.isPinned($0.id) }
+            if !pins.isEmpty && !library.pinnedOnly {
+                Section {
+                    EntryRows(entries: pins)
+                } header: {
+                    Text("\(Text("Pinned")) · \(pins.count)")
+                }
+            }
+            if library.sort == .group {
+                ForEach(EntryGroup.allCases) { group in
+                    let inGroup = entries.filter { $0.group == group }
+                    if !inGroup.isEmpty {
+                        Section {
+                            EntryRows(entries: Array(inGroup.prefix(grid?.sectionLength ?? 6)))
+                        } header: {
+                            HStack {
+                                Text("\(Text(group.name)) · \(inGroup.count)")
+                                Spacer()
+                                NavigationLink(value: GroupRoute(group: group)) { Text("See All") }
+                                    .accessibilityIdentifier("browse.seeAll.\(group.rawValue)")
+                            }
+                        }
+                    }
+                }
+            } else {
+                Section { EntryRows(entries: entries) }
+            }
+        }
+        .scrollContentBackground(.hidden)
     }
 }
 
@@ -191,6 +246,25 @@ private struct ViewMenu: View {
 
             Divider()
             Button("What's New", systemImage: "sparkles") { openWhatsNew() }
+
+            Section("Appearance") {
+                Picker(selection: $library.cardEdge) {
+                    ForEach(CardEdge.allCases) { edge in
+                        Label { Text(edge.name) } icon: { Image(systemName: edge.systemImage) }.tag(edge)
+                    }
+                } label: {
+                    Label("Card Style", systemImage: "rectangle.on.rectangle")
+                }
+                .pickerStyle(.menu)
+                Picker(selection: $library.background) {
+                    ForEach(GalleryLibrary.Background.allCases) { background in
+                        Label { Text(background.name) } icon: { Image(systemName: background.systemImage) }.tag(background)
+                    }
+                } label: {
+                    Label("Background", systemImage: "square.fill.on.square")
+                }
+                .pickerStyle(.menu)
+            }
         } label: {
             Label("View", systemImage: "ellipsis")
         }
@@ -207,19 +281,28 @@ struct GroupPage: View {
 
     var body: some View {
         let entries = library.visible(Registry.entries(in: group))
-        ScrollView {
-            if entries.isEmpty {
-                FilteredEmptyState(title: Text("No Entries"), filters: library.activeFilters.map { Text($0) },
-                                   clearTitle: Text("Clear Filters")) { library.clearFilters() }
-                    .padding(.top, Tokens.Spacing.xxxl)
+        Group {
+            if library.arrangement == .list && !entries.isEmpty {
+                List {
+                    Section { EntryRows(entries: entries) }
+                }
+                .scrollContentBackground(.hidden)
             } else {
-                EntryCollection(entries: entries)
-                    .padding(Tokens.Spacing.l)
+                ScrollView {
+                    if entries.isEmpty {
+                        FilteredEmptyState(title: Text("No Entries"), filters: library.activeFilters.map { Text($0) },
+                                           clearTitle: Text("Clear Filters")) { library.clearFilters() }
+                            .padding(.top, Tokens.Spacing.xxxl)
+                    } else {
+                        EntryCollection(entries: entries)
+                            .padding(Tokens.Spacing.l)
+                    }
+                }
             }
         }
         .browseGrid()
         .drawsPicturesWhenStill()
-        .background(Backdrop.groupedBackground)
+        .browsePage()
         .navigationTitle(Text(group.name))
         .navigationSubtitle(Text("\(entries.count) entries"))
     }

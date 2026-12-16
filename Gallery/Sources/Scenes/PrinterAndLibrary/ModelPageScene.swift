@@ -190,7 +190,7 @@ struct SceneModelPage: View {
                     licenseLabel(terms)
                 }
             }
-            .inSurface(padding: Tokens.Spacing.m)
+            .inCard(padding: Tokens.Spacing.m)
         }
         .accessibilityIdentifier(context.id("license"))
     }
@@ -222,7 +222,7 @@ struct SceneModelPage: View {
                     if index < files.count - 1 { Divider().padding(.leading, Tokens.Spacing.m) }
                 }
             }
-            .inSurface(padding: 0)
+            .inCard(padding: 0)
         }
         .accessibilityIdentifier(context.id("files"))
     }

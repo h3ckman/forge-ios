@@ -265,7 +265,7 @@ where Data.Element: Identifiable {
                     gridCell(element)
                 }
             }
-            .padding(.horizontal, Tokens.Spacing.l)
+            .padding(.horizontal)
             .padding(.vertical, Tokens.Spacing.s)
         }
     }
@@ -274,9 +274,10 @@ where Data.Element: Identifiable {
         Button {
             tap(element)
         } label: {
-            card(element).cardState(isLoading ? .loading : .normal)
+            card(element)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
+        .cardState(isLoading ? .loading : .normal)
         .selectionMark(isSelecting: isSelecting, isSelected: selection.contains(element.id))
         .modifier(ZoomSource(id: element.id, namespace: zoom))
         .modifier(ItemMenu(isEnabled: !isSelecting && !isLoading, menu: { menu(element) }, preview: { preview(element) }))

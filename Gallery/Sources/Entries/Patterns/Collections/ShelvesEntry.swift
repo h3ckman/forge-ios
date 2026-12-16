@@ -20,7 +20,7 @@ extension CollectionPatternEntries {
                    .choice("paging", "New this week pages", ["Free", "One at a Time"])],
         rules: [3, 9, 22, 35, 38, 39, 43, 44, 47],
         builtFrom: ["ShelfSection", "Shelf(_:columns:rows:peeks:paging:)", "SectionHeader", "SectionTitleLink", "SeeAllLabel",
-                    "CardLink", ".zoomSource(id:in:)", ".zoomTransition(from:in:)", ".scrollTargetBehavior(.viewAligned(limitBehavior:))",
+                    "CardLink", ".buttonStyle(.card)", ".cardSize(_:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)", ".scrollTargetBehavior(.viewAligned(limitBehavior:))",
                     ".containerRelativeFrame(_:count:span:spacing:)", ".scrollTransition", "NavigationStack(path:)"],
         usedIn: ["Discover", "Library (home)", "Create (templates)"],
         whenToUse: "A page that samples several collections: a few of each in a shelf, with See All to the rest. A featured shelf of big cards moves one at a time; a shelf of rows packs a ranked list; a subtitle says why a section is there.",
@@ -120,8 +120,9 @@ private struct ShelvesStage: View {
         ShelfSection(Text(context.text("Featured")), Samples.editorialStories, columns: wide ? 2 : 1, peeks: peeks,
                      paging: .byOne) { story in
             CardLink(value: ShelfRoute.story(story.id), zoomIn: zoom) {
-                SampleCards.editorial(story, context, size: .fullBleed).cardState(isLoading ? .loading : .normal)
+                SampleCards.editorial(story, context, size: .fullBleed)
             }
+            .cardState(isLoading ? .loading : .normal)
         }
         .accessibilityIdentifier(context.id("featured"))
     }
@@ -131,8 +132,9 @@ private struct ShelvesStage: View {
                      models, columns: wide ? 4 : 2, peeks: peeks, paging: paging,
                      seeAll: { path.append(.section("new")) }) { model in
             CardLink(value: ShelfRoute.model(model.id), zoomIn: zoom) {
-                SampleCards.model(model, context).cardState(isLoading ? .loading : .normal)
+                SampleCards.model(model, context)
             }
+            .cardState(isLoading ? .loading : .normal)
         }
         .accessibilityIdentifier(context.id("new"))
     }
@@ -144,18 +146,21 @@ private struct ShelvesStage: View {
                             count: fitting.count, fitting, columns: wide ? 6 : 3, peeks: peeks, headerStyle: .titleLink,
                             seeAll: { path.append(.section("fits")) }) { model in
             CardLink(value: ShelfRoute.model(model.id), zoomIn: zoom) {
-                SampleCards.model(model, context, size: .compact).cardState(isLoading ? .loading : .normal)
+                SampleCards.model(model, context, size: .compact)
             }
+            .cardState(isLoading ? .loading : .normal)
         }
     }
 
     private var mostPrinted: some View {
         ShelfSection(Text(context.text("Most printed")), count: models.count, Array(models.enumerated().map(RankedModel.init)),
                      columns: wide ? 2 : 1, rows: 3, peeks: peeks, seeAll: { path.append(.section("popular")) }) { ranked in
-            CardLink(value: ShelfRoute.model(ranked.model.id), zoomIn: zoom) {
+            NavigationLink(value: ShelfRoute.model(ranked.model.id)) {
                 RankedRow(ranked: ranked, context: context)
                     .printingPlaceholder(isLoading: isLoading)
             }
+            .buttonStyle(.plain)
+            .zoomSource(id: ShelfRoute.model(ranked.model.id), in: zoom)
         }
         .accessibilityIdentifier(context.id("most-printed"))
     }
@@ -164,15 +169,17 @@ private struct ShelvesStage: View {
         ShelfSection(Text(context.text("Quick prints")), subtitle: Text(context.text("Under an hour")),
                      models, columns: wide ? 5 : 3, rows: rows, peeks: peeks) { model in
             CardLink(value: ShelfRoute.model(model.id), zoomIn: zoom) {
-                SampleCards.model(model, context, size: .compact).cardState(isLoading ? .loading : .normal)
+                SampleCards.model(model, context, size: .compact)
             }
+            .cardState(isLoading ? .loading : .normal)
         }
     }
 
     private var timelapses: some View {
         ShelfSection(Text(context.text("From the community")), subtitle: Text(context.text("Timelapses of these models printing")),
                      Array(models.prefix(6)), columns: wide ? 3 : 1, peeks: true) { model in
-            SampleCards.media(model, context).cardState(isLoading ? .loading : .normal)
+            SampleCards.opening(SampleCards.media(model, context))
+                .cardState(isLoading ? .loading : .normal)
         }
     }
 
@@ -248,7 +255,7 @@ private struct HeaderStyles: View {
                 .padding(.horizontal, Tokens.Spacing.l)
             header().padding(.horizontal, Tokens.Spacing.l)
             Shelf(models, columns: 3, peeks: true) { model in
-                SampleCards.model(model, context, size: .compact)
+                SampleCards.opening(SampleCards.model(model, context, size: .compact))
             }
             .contentMargins(.horizontal, Tokens.Spacing.l, for: .scrollContent)
         }
