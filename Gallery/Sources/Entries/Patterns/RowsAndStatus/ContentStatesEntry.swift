@@ -36,7 +36,7 @@ extension RowsAndStatusPatternEntries {
         //        .failed(message, details: Text(error.localizedDescription)),
         //        .offline(.offline(retry: reload)), .denied(message)
         """,
-        stage: .fill(minHeight: 520),
+        stage: .screen,
         added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         ContentStatesStage(context: context)

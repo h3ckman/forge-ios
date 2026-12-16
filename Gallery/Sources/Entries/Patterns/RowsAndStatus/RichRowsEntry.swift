@@ -33,7 +33,7 @@ extension RowsAndStatusPatternEntries {
             .contextMenu { … }
         }
         """,
-        stage: .fill(minHeight: 420),
+        stage: .screen,
         added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         RichRowsStage(context: context)
