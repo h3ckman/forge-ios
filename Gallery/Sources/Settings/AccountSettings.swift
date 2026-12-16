@@ -33,9 +33,7 @@ struct AccountSection: View {
     var body: some View {
         Section {
             if account.isSignedIn {
-                NavigationLink {
-                    AccountPage(account: account)
-                } label: {
+                NavigationLink(value: SettingsView.Route.account) {
                     HStack(spacing: Tokens.Spacing.m) {
                         AccountAvatar(initials: account.initials, size: .regular)
                         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
@@ -122,7 +120,7 @@ private struct AccountAvatar: View {
 }
 
 /// Settings › Account: the sample's details, its one setting, and Sign Out.
-private struct AccountPage: View {
+struct AccountPage: View {
     @Bindable var account: SampleAccount
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsSignOut = false

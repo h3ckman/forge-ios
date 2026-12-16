@@ -203,7 +203,7 @@ private struct OverlayCanvas: View {
                             .overlay { Rectangle().strokeBorder(.red, lineWidth: 1) }
                             .overlay(alignment: .topLeading) {
                                 Text(verbatim: "\(Int(element.frame.width.rounded()))×\(Int(element.frame.height.rounded()))")
-                                    .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                                    .font(.caption2.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 2)
                                     .background(.red)

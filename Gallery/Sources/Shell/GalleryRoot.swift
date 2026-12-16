@@ -18,7 +18,7 @@ struct GalleryRoot: View {
     @State private var selection = Destination.browse
     @State private var showsEnvironment = false
     @State private var showsSettings = false
-    @State private var whatsNew: [GalleryEntry] = []
+    @State private var whatsNew: PendingWhatsNew?
     @State private var router = GalleryRouter()
     @State private var search = SearchState()
     @State private var pageControls = PageControls()
@@ -101,12 +101,12 @@ struct GalleryRoot: View {
                 .environment(\.windowSizeClass, sizeClass)
         }
         .developerOverlays()
-        .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {
-            WhatsNewInGallery(entries: whatsNew) { entry in
-                whatsNew = []
+        .sheet(item: $whatsNew) { pending in
+            WhatsNewInGallery(entries: pending.entries) { entry in
+                whatsNew = nil
                 router.open(entry, in: &selection)
             } done: {
-                whatsNew = []
+                whatsNew = nil
             }
             .interactiveDismissDisabled()
         }
@@ -114,7 +114,7 @@ struct GalleryRoot: View {
         .environment(pageControls)
         .environment(\.openSettings, OpenSettingsAction { showsSettings = true })
         .environment(search)
-        .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
+        .onChange(of: router.whatsNewRequests) { whatsNew = PendingWhatsNew(WhatsNewInGallery.latest(since: nil)) }
         .onAppear {
             if let entry = GalleryRouter.launchEntry.flatMap(Registry.entry) {
                 router.open(entry, in: &selection)
@@ -122,13 +122,24 @@ struct GalleryRoot: View {
                 EnvironmentTip.whatsNewClosed = true
                 return
             }
-            whatsNew = WhatsNewInGallery.entries(since: library.lastOpened)
+            whatsNew = PendingWhatsNew(WhatsNewInGallery.entries(since: library.lastOpened))
             library.markOpened()
-            if whatsNew.isEmpty { EnvironmentTip.whatsNewClosed = true }
+            if whatsNew == nil { EnvironmentTip.whatsNewClosed = true }
         }
-        .onChange(of: whatsNew.isEmpty) { _, closed in
+        .onChange(of: whatsNew == nil) { _, closed in
             if closed { EnvironmentTip.whatsNewClosed = true }
         }
+    }
+}
+
+/// The entries What's New shows; there is none when nothing is new.
+private struct PendingWhatsNew: Identifiable {
+    let entries: [GalleryEntry]
+    var id: [String] { entries.map(\.id) }
+
+    init?(_ entries: [GalleryEntry]) {
+        guard !entries.isEmpty else { return nil }
+        self.entries = entries
     }
 }
 

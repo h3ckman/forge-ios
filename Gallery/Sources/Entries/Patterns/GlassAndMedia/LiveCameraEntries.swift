@@ -20,11 +20,13 @@ extension GlassMediaPatternEntries {
         whenNotToUse: "The live view itself (full screen, with controls), or a model's photo (use a card). A camera without a picture keeps its tile and says why, with the one action that helps; never hide it.",
         motion: "The live view zooms out of the tile and shrinks back into it, iOS's own zoom transition; the Live dot pulses; a still crossfades to the next. With Reduce Motion the view fades in and the dot holds still.",
         snippet: """
-        CameraTile(name: Text(camera.name), source: .appleHome, state: .live) {
-            CameraFeedView(camera)
+        Button { open = camera } label: {
+            CameraTile(name: Text(camera.name), source: .appleHome, state: .live) {
+                CameraFeedView(camera)
+            }
         }
+        .buttonStyle(.plain)
         .zoomSource(id: camera.id, in: namespace)
-        .onTapGesture { open = camera }
         """,
         stage: .inline(minHeight: 300), backdrop: .grouped,
         added: "2026-12-15", changed: "2026-12-15"

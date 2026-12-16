@@ -20,7 +20,8 @@ extension FlowPatternEntries {
             .textLength,
         ],
         rules: [8, 15, 16, 17, 18, 19, 20, 21, 43],
-        builtFrom: [".sheet", "TaskSheet", "NavigationStack", ".navigationDestination(isPresented:)", "Menu", "Picker in a Menu",
+        builtFrom: [".sheet", "TaskSheet", "NavigationStack", "NavigationLink(value:)", ".navigationDestination(for:)",
+                    ".navigationDestination(isPresented:)", "Menu", "Picker in a Menu",
                     ".pickerStyle(.menu)", ".pickerStyle(.inline)", ".adaptivePopover(isPresented:compact:)",
                     ".presentationCompactAdaptation", ".confirmationDialog", ".alert", ".dismissalConfirmationDialog",
                     ".zoomSource / .zoomTransition"],
@@ -45,7 +46,8 @@ extension FlowPatternEntries {
         snippet: """
             .sheet(isPresented: $prints) {
                 TaskSheet(title: Text("Print"), hasChanges: changed, discardWords: words, onConfirm: send) {
-                    Form { … NavigationLink("Slicing Settings") { SettingsStep() } }
+                    Form { … NavigationLink("Slicing Settings", value: Step.settings) }
+                        .navigationDestination(for: Step.self) { _ in SettingsStep() }
                 }
             }
             // in the step:
@@ -148,6 +150,8 @@ private struct PrintSheet: View {
     @State private var showsStep: Bool
     @State private var settings = PrintSettings()
 
+    private enum Step: Hashable { case settings }
+
     init(context: EntryContext, sent: @escaping (String) -> Void) {
         self.context = context
         self.sent = sent
@@ -181,15 +185,16 @@ private struct PrintSheet: View {
                     }
                 }
                 Section {
-                    NavigationLink {
-                        SettingsStep(context: context, settings: $settings)
-                    } label: {
+                    NavigationLink(value: Step.settings) {
                         LabeledContent(context.text("Slicing Settings"), value: context.text(settings.quality))
                     }
                     .accessibilityIdentifier(context.id("settings"))
                 } footer: {
                     Text(context.text("Pushes inside this sheet: never a second sheet over it."))
                 }
+            }
+            .navigationDestination(for: Step.self) { _ in
+                SettingsStep(context: context, settings: $settings)
             }
             .navigationDestination(isPresented: $showsStep) {
                 SettingsStep(context: context, settings: $settings)

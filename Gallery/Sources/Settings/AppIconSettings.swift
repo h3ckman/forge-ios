@@ -64,6 +64,8 @@ struct AppIconSettings: View {
     @State private var pending: AppIconChoice?
     @ScaledMetric(relativeTo: .body) private var iconSide = 60.0
 
+    private enum Route: Hashable { case templates, maker }
+
     var body: some View {
         Form {
             Section {
@@ -88,15 +90,11 @@ struct AppIconSettings: View {
             }
 
             Section {
-                NavigationLink {
-                    IconTemplatesPage()
-                } label: {
+                NavigationLink(value: Route.templates) {
                     Label("Templates", systemImage: "square.grid.3x3.square")
                 }
                 .accessibilityIdentifier("settings.appIcon.templates")
-                NavigationLink {
-                    IconMakerPage()
-                } label: {
+                NavigationLink(value: Route.maker) {
                     Label("Make Your Own", systemImage: "paintpalette")
                 }
                 .accessibilityIdentifier("settings.appIcon.maker")
@@ -104,6 +102,12 @@ struct AppIconSettings: View {
                 Text("More Icons")
             } footer: {
                 Text("Templates and Make Your Own try other grounds and block colors. iOS shows only icons built into the app, so a design becomes one as a row in forge's icon tool.")
+            }
+        }
+        .navigationDestination(for: Route.self) { route in
+            switch route {
+            case .templates: IconTemplatesPage()
+            case .maker: IconMakerPage()
             }
         }
         .navigationTitle("App Icon")

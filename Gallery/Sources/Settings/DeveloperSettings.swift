@@ -9,6 +9,8 @@ struct DeveloperSettings: View {
     @Environment(GallerySettings.self) private var settings
     @Environment(DeveloperOptions.self) private var developer
 
+    private enum Route: Hashable { case layoutChecks, firstLaunch, contactSheets }
+
     var body: some View {
         @Bindable var settings = settings
         @Bindable var developer = developer
@@ -41,21 +43,15 @@ struct DeveloperSettings: View {
             }
 
             Section {
-                NavigationLink {
-                    DeveloperSubpage(title: "Layout Checks") { LayoutCheckSections() }
-                } label: {
+                NavigationLink(value: Route.layoutChecks) {
                     Label("Layout Checks", systemImage: "text.alignright")
                 }
                 .accessibilityIdentifier("settings.developer.layoutChecks")
-                NavigationLink {
-                    DeveloperSubpage(title: "First Launch") { FirstLaunchSection() }
-                } label: {
+                NavigationLink(value: Route.firstLaunch) {
                     Label("First Launch", systemImage: "sparkles")
                 }
                 .accessibilityIdentifier("settings.developer.firstLaunch")
-                NavigationLink {
-                    DeveloperSubpage(title: "Contact Sheets") { ContactSheetSection() }
-                } label: {
+                NavigationLink(value: Route.contactSheets) {
                     Label("Contact Sheets", systemImage: "photo.on.rectangle.angled")
                 }
                 .accessibilityIdentifier("settings.developer.contactSheetsPage")
@@ -63,6 +59,13 @@ struct DeveloperSettings: View {
                 Text("More")
             } footer: {
                 Text("Right to left, pseudo-language and registry ids; resets for tips and What's New; contact sheets of every group.")
+            }
+        }
+        .navigationDestination(for: Route.self) { route in
+            switch route {
+            case .layoutChecks: DeveloperSubpage(title: "Layout Checks") { LayoutCheckSections() }
+            case .firstLaunch: DeveloperSubpage(title: "First Launch") { FirstLaunchSection() }
+            case .contactSheets: DeveloperSubpage(title: "Contact Sheets") { ContactSheetSection() }
             }
         }
         .navigationTitle("Developer")
@@ -122,23 +125,21 @@ private struct LayoutCheckSections: View {
 
 /// Settings › Developer › First Launch: resets for what the Gallery shows once.
 private struct FirstLaunchSection: View {
-    @State private var tipsReset = UserDefaults.standard.bool(forKey: "resetTipsOnLaunch")
-    @State private var whatsNewReset = UserDefaults.standard.string(forKey: "lastOpened") == nil
+    @AppStorage("resetTipsOnLaunch") private var resetTipsOnLaunch = false
+    @AppStorage("lastOpened") private var lastOpened: String?
 
     var body: some View {
         Section {
             Button("Reset Tips", systemImage: "lightbulb") {
-                UserDefaults.standard.set(true, forKey: "resetTipsOnLaunch")
+                resetTipsOnLaunch = true
                 Task { await EnvironmentTip().resetEligibility() }
-                tipsReset = true
             }
-            .disabled(tipsReset)
+            .disabled(resetTipsOnLaunch)
             .accessibilityIdentifier("settings.developer.resetTips")
             Button("Reset What's New", systemImage: "sparkles") {
-                UserDefaults.standard.removeObject(forKey: "lastOpened")
-                whatsNewReset = true
+                lastOpened = nil
             }
-            .disabled(whatsNewReset)
+            .disabled(lastOpened == nil)
             .accessibilityIdentifier("settings.developer.resetWhatsNew")
         } header: {
             Text("First Launch")
