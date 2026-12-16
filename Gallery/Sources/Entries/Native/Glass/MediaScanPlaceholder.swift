@@ -135,6 +135,7 @@ private struct ObjectCaptureSample: View {
         VStack(spacing: Tokens.Spacing.l) {
             HStack {
                 Button(role: .close) {}
+                    .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
