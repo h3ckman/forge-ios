@@ -12,7 +12,7 @@ The rules for forge-ios, for people and agents. [`AGENTS.md`](AGENTS.md) is the 
 | `TEST` | [`docs/conventions/testing.md`](docs/conventions/testing.md) | tests, snapshots, test plans |
 | `DOC` | [`docs/conventions/docs.md`](docs/conventions/docs.md), with forge's shared [doc rules](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md) | any `.md` file |
 
-Packages, their kinds and licenses: [`Packages/README.md`](Packages/README.md). Mockups: [`docs/mockups/README.md`](docs/mockups/README.md).
+Packages, their kinds and licenses: [`Packages/README.md`](Packages/README.md). Mockups: [`docs/mockups/README.md`](docs/mockups/README.md). A prefix alone means this repo's rulebook; another repo's rules are cited with its name first: "forge DOC-n", as with "forge D-46".
 
 ## Repos and architecture
 
