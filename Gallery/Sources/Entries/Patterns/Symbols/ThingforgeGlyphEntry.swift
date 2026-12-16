@@ -42,6 +42,7 @@ extension SymbolEntries {
 private struct ThingforgeGlyphStage: View {
     let context: EntryContext
     @Environment(\.forgeMotion) private var motion
+    @Environment(\.tintColor) private var tintColor
     @Environment(\.isGallerySnapshot) private var isSnapshot
     @Environment(\.isGalleryThumbnail) private var isThumbnail
 
@@ -149,7 +150,7 @@ private struct ThingforgeGlyphStage: View {
 
     private var whatsNew: some View {
         WhatsNewSheet(title: Text(context.text("What's New in Thingforge")), subtitle: Text(context.text("Version 1.2")),
-                      hero: .init(image: Image(ForgeSymbol.thingforge), color: .accentColor),
+                      hero: .init(image: Image(ForgeSymbol.thingforge), color: tintColor),
                       features: context.state == .empty ? [] : [
                           feature("layers", .layers, .orange, title: "Live Layers",
                                   detail: "Watch a print climb, layer by layer, from the Lock Screen."),

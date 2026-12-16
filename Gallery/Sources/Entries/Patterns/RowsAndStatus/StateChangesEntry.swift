@@ -135,6 +135,7 @@ private struct Journey: View {
     let haptics: Bool
     let step: () -> Void
     let jump: (Int) -> Void
+    @Environment(\.tintColor) private var tintColor
 
     var body: some View {
         VStack(spacing: Tokens.Spacing.xl) {
@@ -154,7 +155,7 @@ private struct Journey: View {
                             }
                         }
                         .buttonStyle(.bordered)
-                        .tint(candidate == state ? Color(candidate.color) : nil)
+                        .tint(candidate == state ? Color(candidate.color) : tintColor)
                         .controlSize(.small)
                         .accessibilityAddTraits(candidate == state ? .isSelected : [])
                     }

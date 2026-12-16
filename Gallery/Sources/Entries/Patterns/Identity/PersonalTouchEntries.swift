@@ -169,7 +169,7 @@ private struct IdentityEditorStage: View {
     @State private var photo: Image?
     @State private var draftName = ""
     @State private var draft: PersonalTouch
-    @State private var draftPhoto: Image?
+    @State private var photoDraft = PhotoDraft()
     @State private var followsName = true
     @State private var saving = false
 
@@ -211,12 +211,12 @@ private struct IdentityEditorStage: View {
         }
         .sheet(isPresented: $editing) {
             TaskSheet(title: Text(context.text("Look")), isValid: !draftName.trimmingCharacters(in: .whitespaces).isEmpty,
-                      hasChanges: draft != touch || draftName != name || context.variant == "new",
+                      hasChanges: draft != touch || draftName != name || photoDraft.isEdited || context.variant == "new",
                       isSaving: saving || context.state == .loading,
                       discardWords: .init(question: Text(context.text("Discard this look?")), discard: Text(context.text("Discard")),
                                           keepEditing: Text(context.text("Keep Editing"))),
                       onConfirm: save) {
-                PersonalTouchEditor(name: $draftName, touch: $draft, photo: $draftPhoto, followsName: $followsName,
+                PersonalTouchEditor(name: $draftName, touch: $draft, photo: $photoDraft.image, followsName: $followsName,
                                     namePrompt: Text(context.text("Printer Name")))
             }
             .presentationDetents(context.choice("detents") == "Medium and Large" ? [.medium, .large] : [.large])
@@ -227,7 +227,7 @@ private struct IdentityEditorStage: View {
     private func open() {
         draftName = name
         draft = touch
-        draftPhoto = photo
+        photoDraft = PhotoDraft(image: photo)
         followsName = context.variant == "new"
         editing = true
     }
@@ -238,7 +238,7 @@ private struct IdentityEditorStage: View {
             try? await Task.sleep(for: .milliseconds(600))
             name = draftName
             touch = draft
-            photo = draftPhoto
+            photo = photoDraft.image
             saving = false
             editing = false
         }
@@ -479,6 +479,15 @@ private struct HeroHeaderStage: View {
     }
 }
 
+/// The photo being edited. `Image` isn't `Equatable`, so the draft notes that it was changed,
+/// which tells the sheet there's something to save or discard.
+private struct PhotoDraft {
+    var image: Image? { didSet { isEdited = true } }
+    private(set) var isEdited = false
+
+    init(image: Image? = nil) { self.image = image }
+}
+
 private struct PrinterPage: View {
     let context: EntryContext
     let printer: Samples.Printer
@@ -487,7 +496,7 @@ private struct PrinterPage: View {
     @State private var editing = false
     @State private var name = ""
     @State private var draft = PersonalTouch.suggested(for: "")
-    @State private var draftPhoto: Image?
+    @State private var photoDraft = PhotoDraft()
     @State private var followsName = false
 
     init(context: EntryContext, printer: Samples.Printer, touch: PersonalTouch, photo: Image?) {
@@ -553,11 +562,11 @@ private struct PrinterPage: View {
             }
         }
         .sheet(isPresented: $editing) {
-            TaskSheet(title: Text(context.text("Look")), hasChanges: draft != touch,
+            TaskSheet(title: Text(context.text("Look")), hasChanges: draft != touch || photoDraft.isEdited,
                       discardWords: .init(question: Text(context.text("Discard this look?")), discard: Text(context.text("Discard")),
                                           keepEditing: Text(context.text("Keep Editing"))),
-                      onConfirm: { touch = draft; photo = draftPhoto; editing = false }) {
-                PersonalTouchEditor(name: $name, touch: $draft, photo: $draftPhoto, followsName: $followsName,
+                      onConfirm: { touch = draft; photo = photoDraft.image; editing = false }) {
+                PersonalTouchEditor(name: $name, touch: $draft, photo: $photoDraft.image, followsName: $followsName,
                                     namePrompt: Text(context.text("Printer Name")))
             }
         }
@@ -566,7 +575,7 @@ private struct PrinterPage: View {
     private func open() {
         name = context.text(printer.name)
         draft = touch
-        draftPhoto = photo
+        photoDraft = PhotoDraft(image: photo)
         followsName = false
         editing = true
     }
