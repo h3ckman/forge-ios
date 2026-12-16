@@ -68,6 +68,7 @@ private struct ScanPlaceholderStage: View {
                                       long: "This iPhone has no LiDAR camera, so it can't capture objects. Import photos of a scan made on another device, or a finished model."))
                 } actions: {
                     Button(context.text("Import from Files"), systemImage: "folder") {}
+                        .foregroundStyle(.white)
                         .buttonStyle(.glass)
                         .accessibilityIdentifier(context.id("import"))
                 }
@@ -136,6 +137,7 @@ private struct ObjectCaptureSample: View {
             HStack {
                 Button(role: .close) {}
                     .labelStyle(.iconOnly)
+                    .foregroundStyle(.white)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
@@ -223,7 +225,9 @@ private struct ObjectCaptureSample: View {
             if prominent {
                 Button(context.text(title), action: perform).buttonStyle(.glassProminent)
             } else {
-                Button(context.text(title), action: perform).buttonStyle(.glass)
+                Button(context.text(title), action: perform)
+                    .foregroundStyle(.white)
+                    .buttonStyle(.glass)
             }
         }
         .controlSize(.large)
@@ -295,6 +299,7 @@ private struct DocumentCameraSample: View {
                     flash.toggle()
                 }
                 .labelStyle(.iconOnly)
+                .foregroundStyle(flash ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .contentTransition(.symbolEffect(.replace))
@@ -303,6 +308,7 @@ private struct DocumentCameraSample: View {
                     .buttonStyle(.glass)
                     .accessibilityIdentifier(context.id("auto"))
             }
+            .foregroundStyle(.white)
             .controlSize(.large)
             CoachingCapsule(context: context,
                             text: context.text(auto ? "Hold steady. Capturing when the page is still" : "Line up the page, then take the photo"),
@@ -432,6 +438,7 @@ private struct BuildingModelSample: View {
                 .accessibilityIdentifier(context.id("privacy"))
             Spacer()
             Button(context.text("Cancel")) {}
+                .foregroundStyle(.white)
                 .buttonStyle(.glass)
                 .controlSize(.large)
                 .accessibilityIdentifier(context.id("cancel"))

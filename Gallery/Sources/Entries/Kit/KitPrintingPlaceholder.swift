@@ -125,6 +125,9 @@ private struct PrintingPlaceholderStage: View {
                     }
                 }
                 .printingPlaceholder(isLoading: loading, in: .rect, layers: layers, progress: progress)
+                // Two lines beside a 44 pt tile: taller than a card row, so it keeps an inset
+                // from the dividers.
+                .padding(.vertical, Tokens.Spacing.xs)
             }
         }
         .accessibilityIdentifier(context.id("rows"))

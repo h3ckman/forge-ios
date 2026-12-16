@@ -173,7 +173,6 @@ private struct KeyboardShortcutsStage: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .scrollDisabled(true)
-        .contentMargins(.horizontal, 0, for: .scrollContent)
         .formsStageHeight(420)
     }
 

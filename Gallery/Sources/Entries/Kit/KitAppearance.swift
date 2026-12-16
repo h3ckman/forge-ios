@@ -28,7 +28,7 @@ extension KitEntries {
         Picker("Accent", selection: $settings.accent.animation()) { … }
         Picker("Appearance", selection: $settings.mode.animation()) { … }.pickerStyle(.segmented)
         """,
-        stage: .fill(minHeight: 520), backdrop: .plain, added: "2026-12-16", changed: "2026-12-16"
+        stage: .fill(minHeight: 640), backdrop: .grouped, added: "2026-12-16", changed: "2026-12-16"
     ) { context in
         AppearanceStage(context: context)
     }

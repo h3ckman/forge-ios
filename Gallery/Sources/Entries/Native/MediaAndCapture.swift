@@ -479,6 +479,7 @@ private struct CameraPlaceholderStage: View {
                                       long: "This device has no camera that can scan objects. Import photos you've taken, or a finished model, instead."))
                 } actions: {
                     Button(context.text("Import from Files"), systemImage: "folder") {}
+                        .foregroundStyle(.white)
                         .buttonStyle(.glass)
                         .accessibilityIdentifier(context.id("import"))
                 }
@@ -617,6 +618,7 @@ private struct CameraControls: View {
                 Button(context.text(flash ? "Flash on" : "Flash off"), systemImage: flash ? "bolt.fill" : "bolt.slash.fill") {
                     flash.toggle()
                 }
+                .foregroundStyle(flash ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
                 .contentTransition(.symbolEffect(.replace))
                 .accessibilityIdentifier(context.id("flash"))
                 Button(context.text("Grid"), systemImage: "grid") {}
@@ -624,6 +626,7 @@ private struct CameraControls: View {
             }
             .labelStyle(.iconOnly)
             .font(.title3)
+            .foregroundStyle(.white)
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
             .controlSize(.large)
@@ -686,6 +689,7 @@ private struct CameraControls: View {
                 Button(context.text("Switch camera"), systemImage: "arrow.triangle.2.circlepath") {}
                     .labelStyle(.iconOnly)
                     .font(.title3)
+                    .foregroundStyle(.white)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)

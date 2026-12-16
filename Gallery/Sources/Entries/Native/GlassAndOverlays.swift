@@ -231,6 +231,7 @@ private struct GlassSliceButton: View {
             Button {} label: {
                 HStack(spacing: Tokens.Spacing.s) {
                     ProgressView()
+                        .tint(.white)
                     Text(context.text("Slicing · 42 %", long: "Slicing for Ender 3 Pro · 42 %")).monospacedDigit()
                 }
             }
