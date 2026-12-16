@@ -367,6 +367,7 @@ private struct StateNotice: View {
 
 private struct PinnedMark: ViewModifier {
     let isPinned: Bool
+    @Environment(\.forgeMotion) private var motion
 
     func body(content: Content) -> some View {
         content
@@ -379,7 +380,7 @@ private struct PinnedMark: ViewModifier {
                         .background(.tint, in: .circle)
                         .overlay { Circle().strokeBorder(Backdrop.groupedSurface, lineWidth: StyleMetrics.badgeGapWidth) }
                         .padding(Tokens.Spacing.m)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(motion.reduced ? .opacity : .scale.combined(with: .opacity))
                         .accessibilityLabel(Text("Pinned", bundle: .module, comment: "A card kept at the top"))
                 }
             }
@@ -390,6 +391,7 @@ private struct PinnedMark: ViewModifier {
 private struct SelectionMarkModifier: ViewModifier {
     let isSelecting: Bool
     let isSelected: Bool
+    @Environment(\.forgeMotion) private var motion
 
     func body(content: Content) -> some View {
         content
@@ -409,7 +411,7 @@ private struct SelectionMarkModifier: ViewModifier {
                         .shadow(color: .black.opacity(0.35), radius: Tokens.Spacing.xxs)
                         .contentTransition(.symbolEffect(.replace))
                         .padding(Tokens.Spacing.m)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(motion.reduced ? .opacity : .scale.combined(with: .opacity))
                         .accessibilityHidden(true)
                 }
             }

@@ -305,10 +305,22 @@ struct NoteRow: View {
 
 extension View {
     /// Rises and fades in after the parts before it, once, as a flow first shows (00-phase-0's
-    /// "Moments"); all at once with Reduce Motion.
+    /// "Moments"); with Reduce Motion it only fades.
     func revealed(_ shown: Bool, order: Int) -> some View {
-        opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : Tokens.Spacing.l)
+        modifier(Revealed(shown: shown, order: order))
+    }
+}
+
+/// With Reduce Motion it fades in place, without the rise.
+private struct Revealed: ViewModifier {
+    let shown: Bool
+    let order: Int
+    @Environment(\.forgeMotion) private var motion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || motion.reduced ? 0 : Tokens.Spacing.l)
             .paced(.forge(duration: Tokens.Motion.Duration.slow).delay(Double(order) * Tokens.Motion.Duration.quick / 2),
                    value: shown)
     }
