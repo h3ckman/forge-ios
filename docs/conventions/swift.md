@@ -1,3 +1,8 @@
+---
+paths:
+  - "**/*.swift"
+---
+
 # How we write Swift
 
 **Status:** Current · **Updated:** 2026-12-16 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)

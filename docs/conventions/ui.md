@@ -1,3 +1,14 @@
+---
+paths:
+  - "App/Sources/**"
+  - "Gallery/Sources/**"
+  - "Extensions/**"
+  - "Packages/ForgeUI/Sources/**"
+  - "Packages/LiveActivityShared/Sources/**"
+  - "Packages/{ModelViewer,CaptureKit}/Sources/**"
+  - "Packages/ForgeTokens/Sources/ForgeTokens/**"
+---
+
 # Thingforge on iOS: the rules
 
 **Status:** Current ([#233](https://github.com/h3ckman/forge-ios/issues/233), [#260](https://github.com/h3ckman/forge-ios/issues/260)) · **Updated:** 2026-12-16 · **Part of:** forge D-63
