@@ -152,7 +152,7 @@ import UIKit
 
     /// Dismisses what `controller` presents, without animating, and waits until it's gone: a
     /// presentation still arriving is let finish first, since UIKit ignores a dismissal then.
-    private static func dismissPresentations(from controller: UIViewController) async throws {
+    static func dismissPresentations(from controller: UIViewController) async throws {
         for _ in 0..<presentationFrames {
             guard controller.presentedViewController != nil else { return }
             let moving = presented(from: controller).contains {

@@ -24,6 +24,14 @@ private let contactSheetsOut: URL? = ProcessInfo.processInfo.environment["CONTAC
         let entry: String
         let environment: SnapshotEnvironment
         var testDescription: String { "\(entry)--\(environment.name)" }
+
+        /// The file the picture is written to: the matrix's naming, in the default variant and state.
+        var fileName: String {
+            let entry = Registry.entry(entry)
+            let variant = entry?.defaultVariant.id ?? ""
+            let state = entry?.defaultState.rawValue ?? ""
+            return "\(self.entry)--\(variant)--\(state)--\(environment.name).png"
+        }
     }
 
     nonisolated static let iPadDark = SnapshotEnvironment(name: "ipad-dark", ipad: true, dark: true)
@@ -58,7 +66,14 @@ private let contactSheetsOut: URL? = ProcessInfo.processInfo.environment["CONTAC
                 "layer": "\(entry.layer)",
             ]
         }
-        let data = try JSONSerialization.data(withJSONObject: entries, options: [.prettyPrinted, .sortedKeys])
+        // The commit the pictures come from (`CONTACT_SHEETS_COMMIT`) and every file this run
+        // draws, so the sheets can refuse a stale or partial folder.
+        let document: [String: Any] = [
+            "commit": ProcessInfo.processInfo.environment["CONTACT_SHEETS_COMMIT"] ?? "",
+            "entries": entries,
+            "files": Self.pictures.map(\.fileName),
+        ]
+        let data = try JSONSerialization.data(withJSONObject: document, options: [.prettyPrinted, .sortedKeys])
         try data.write(to: out.appendingPathComponent("manifest.json"))
     }
 
@@ -83,7 +98,6 @@ private let contactSheetsOut: URL? = ProcessInfo.processInfo.environment["CONTAC
         let image = try await Snapshot.render(view, size: GallerySnapshotTests.size(of: content, for: entry, in: environment),
                                               regular: environment.ipad, dark: environment.dark, scale: 1)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        let name = "\(entry.id)--\(entry.defaultVariant.id)--\(entry.defaultState.rawValue)--\(environment.name).png"
-        try #require(image.pngData()).write(to: out.appendingPathComponent(name))
+        try #require(image.pngData()).write(to: out.appendingPathComponent(picture.fileName))
     }
 }

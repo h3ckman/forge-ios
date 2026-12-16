@@ -73,6 +73,9 @@
       "skippedTests" : {
         "suites" : [
           {
+            "name" : "GalleryRenderTests"
+          },
+          {
             "name" : "GallerySnapshotTests"
           }
         ]

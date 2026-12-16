@@ -35,6 +35,10 @@ import UIKit
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: Snapshot.Layout.compact.size)
         let host = UIHostingController(rootView: view)
+        // A presentation an earlier case left behind goes first, as in `Snapshot.render`.
+        for leftover in scene.windows where leftover !== window {
+            if let root = leftover.rootViewController { try await Snapshot.dismissPresentations(from: root) }
+        }
         window.rootViewController = host
         window.isHidden = false
         defer {
@@ -44,8 +48,8 @@ import UIKit
         host.view.layoutIfNeeded()
         // Presentations asked for on appear arrive a frame or two later; their content draws too.
         try await Snapshot.frames(4)
-        host.presentedViewController?.dismiss(animated: false)
-        try await Snapshot.frames(1)
+        // Waits for one still arriving to leave, which `dismiss(animated: false)` alone doesn't.
+        try await Snapshot.dismissPresentations(from: host)
     }
 }
 

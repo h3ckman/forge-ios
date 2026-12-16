@@ -337,7 +337,7 @@ private struct WindowSizesStage: View {
         let large = Int(WorkspaceLayout.largeMinWidth)
         switch layout {
         case .compact: return "Under \(medium) pt: one column"
-        case .medium: return "\(medium)–\(expanded - 1) pt: list and detail"
+        case .medium: return "\(medium)–\(expanded - 1) pt: the list over the detail"
         case .expanded: return "\(expanded)–\(large - 1) pt: sidebar, list and detail"
         case .large: return "\(large) pt and wider: and the inspector"
         }
@@ -391,8 +391,8 @@ private struct SampleWorkspace: View {
         } detail: {
             column(detail)
         }
-        // Columns side by side, as in Mail and Files: the automatic style lays a column over a
-        // dimmed detail at these widths.
+        // Columns side by side from the expanded width, as in Mail and Files. At medium widths
+        // iOS still lays the list over a dimmed detail, as Mail does in portrait.
         .navigationSplitViewStyle(.balanced)
         .inspector(isPresented: $showsInspector) {
             column(inspector).inspectorColumnWidth(Tokens.Size.inspectorWidth)

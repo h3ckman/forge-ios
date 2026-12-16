@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Contact sheets of the Gallery and the app, for a design baseline report.
 
-One sheet per Gallery section: each entry's default variant and state on iPhone in Light (the
-System theme) and Dark, and on iPad in Light and Dark, with a second sheet at the largest text
-size for the entries whose layout changes there. One sheet of the app's screens. Each frame is
-labeled under it: entry, variant, class and appearance.
+One sheet per Gallery section, one row per entry: its default variant and state on iPhone in
+Light (the System theme) and Dark, and on iPad in Light and Dark (the Thingforge theme), with a
+second sheet at the largest text size for the entries whose layout changes there. One sheet of
+the app's screens. Each frame is labeled under it: entry, variant, class, appearance and theme.
 
 The pictures are the committed snapshot references, plus what the matrix doesn't commit, which
 `ContactSheetRenderTests` draws into a folder first (see README.md). Those are marked "rendered
@@ -29,12 +29,12 @@ RENDERED_NOTE = "rendered for the report, not a test reference"
 
 # (file suffix, column label); the committed matrix draws the first three.
 COLUMNS = [
-    ("iphone-light-system", "iPhone · Light (System theme)"),
-    ("iphone-dark", "iPhone · Dark"),
-    ("ipad-light", "iPad · Light"),
-    ("ipad-dark", "iPad · Dark"),
+    ("iphone-light-system", "iPhone · Light · System theme"),
+    ("iphone-dark", "iPhone · Dark · Thingforge theme"),
+    ("ipad-light", "iPad · Light · Thingforge theme"),
+    ("ipad-dark", "iPad · Dark · Thingforge theme"),
 ]
-ACCESSIBILITY = ("iphone-ax5", "iPhone · AX5 text")
+ACCESSIBILITY = ("iphone-ax5", "iPhone · Light · Thingforge theme · AX5 text")
 
 
 def slug(text: str) -> str:
@@ -77,14 +77,21 @@ def frame(picture: Path, label: str, out: Path, width: int) -> Path:
     return out
 
 
-def sheet(frames: list[Path], title: str, columns: int, out: Path, quality: int) -> None:
-    """Frames in rows of `columns`, under a title, as a JPEG."""
+def blank(out: Path, width: int, ipad: bool) -> Path:
+    """An empty frame where an entry has no picture for a column (an iPhone-only entry on iPad)."""
+    size = f"{width * 2 if ipad else width}x40"
+    subprocess.run(["magick", "-size", size, "xc:white", "-bordercolor", "white", "-border", "8", str(out)], check=True)
+    return out
+
+
+def sheet(rows_of_frames: list[list[Path]], title: str, out: Path, quality: int) -> None:
+    """One row per list of frames, under a title, as a JPEG."""
     rows = []
     work = out.with_suffix("")
     work.mkdir(parents=True, exist_ok=True)
-    for start in range(0, len(frames), columns):
-        row = work / f"row-{start // columns:03}.png"
-        subprocess.run(["magick", *map(str, frames[start:start + columns]), "-gravity", "north", "-background", "white",
+    for index, frames in enumerate(rows_of_frames):
+        row = work / f"row-{index:03}.png"
+        subprocess.run(["magick", *map(str, frames), "-gravity", "north", "-background", "white",
                         "+append", str(row)], check=True)
         rows.append(row)
     subprocess.run(
@@ -96,13 +103,35 @@ def sheet(frames: list[Path], title: str, columns: int, out: Path, quality: int)
     shutil.rmtree(work)
 
 
-def picture_for(entry: dict, suffix: str, rendered: Path) -> tuple[Path | None, bool]:
+def picture_for(entry: dict, suffix: str, rendered: Path, files: set[str]) -> tuple[Path | None, bool]:
+    """The committed reference, else the picture the render test was to draw, else none."""
     name = f"{entry['id']}--{entry['variant']}--{entry['state']}--{suffix}.png"
     if (GALLERY_REFERENCES / name).exists():
         return GALLERY_REFERENCES / name, False
-    if (rendered / name).exists():
+    if name in files:
         return rendered / name, True
     return None, False
+
+
+def git(*arguments: str) -> str:
+    return subprocess.run(["git", "-C", str(ROOT), *arguments], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def check_inputs(manifest: dict, rendered: Path) -> None:
+    """Refuses sheets that wouldn't match the commit: changed references, or a rendered folder
+    from another commit, short of a picture, or holding stale ones."""
+    changed = git("status", "--porcelain", "--", "Gallery/Tests/Snapshots", "App/Tests/Snapshots")
+    if changed:
+        sys.exit(f"The snapshot references have uncommitted changes; commit or discard them first:\n{changed}")
+    head = git("rev-parse", "HEAD")
+    if manifest.get("commit") != head:
+        sys.exit(f"The rendered pictures are from {manifest.get('commit') or 'an unknown commit'}, not HEAD ({head}). Render them again.")
+    expected = set(manifest["files"])
+    present = {p.name for p in rendered.glob("*.png")}
+    if missing := sorted(expected - present):
+        sys.exit(f"{len(missing)} rendered pictures are missing, such as {missing[0]}. Render them again.")
+    if stale := sorted(present - expected):
+        sys.exit(f"{len(stale)} pictures in {rendered} aren't from this run, such as {stale[0]}. Render into an empty folder.")
 
 
 def main() -> int:
@@ -114,39 +143,46 @@ def main() -> int:
     args = parser.parse_args()
 
     manifest = json.loads((args.rendered / "manifest.json").read_text())
+    check_inputs(manifest, args.rendered)
+    files = set(manifest["files"])
     branching = branching_entries()
     args.out.mkdir(parents=True, exist_ok=True)
     work = args.out / "frames"
     work.mkdir(exist_ok=True)
 
     sections: dict[str, list[dict]] = {}
-    for entry in sorted(manifest, key=lambda e: int(e["sectionOrder"])):
+    for entry in sorted(manifest["entries"], key=lambda e: int(e["sectionOrder"])):
         sections.setdefault(entry["section"], []).append(entry)
 
     for index, (section, entries) in enumerate(sections.items(), start=1):
-        frames, accessibility = [], []
+        rows, accessibility = [], []
         for entry in entries:
+            row = []
             for suffix, column in COLUMNS:
-                picture, rendered = picture_for(entry, suffix, args.rendered)
+                picture, rendered = picture_for(entry, suffix, args.rendered, files)
                 if picture is None:
+                    row.append(blank(work / f"{entry['id']}--{suffix}--blank.png", args.width, "ipad" in suffix))
                     continue
                 label = f"{entry['name']} · {entry['variantName']} · {column}" + (f"\n{RENDERED_NOTE}" if rendered else "")
-                frames.append(frame(picture, label, work / f"{entry['id']}--{suffix}.png", args.width))
+                row.append(frame(picture, label, work / f"{entry['id']}--{suffix}.png", args.width))
+            rows.append(row)
             if entry["id"] in branching:
-                picture, _ = picture_for(entry, ACCESSIBILITY[0], args.rendered)
+                picture, _ = picture_for(entry, ACCESSIBILITY[0], args.rendered, files)
                 if picture is not None:
                     label = f"{entry['name']} · {entry['variantName']} · {ACCESSIBILITY[1]}\n{RENDERED_NOTE}"
                     accessibility.append(frame(picture, label, work / f"{entry['id']}--ax.png", args.width))
-        sheet(frames, f"{section}: light and dark, iPhone and iPad", len(COLUMNS),
+        sheet(rows, f"{section}: light and dark, iPhone and iPad, one entry a row",
               args.out / f"{index:02}-{slug(section)}.jpg", args.quality)
         if accessibility:
-            sheet(accessibility, f"{section}: the largest text size, where the layout changes", 4,
+            sheet([accessibility[i:i + 4] for i in range(0, len(accessibility), 4)],
+                  f"{section}: the largest text size, where the layout changes",
                   args.out / f"{index:02}-{slug(section)}-ax5.jpg", args.quality)
 
     app = sorted(APP_REFERENCES.glob("*.png"))
     app = [p for p in app if not p.name.endswith(".failed.png")]
     frames = [frame(p, p.stem, work / f"app--{p.name}", args.width) for p in app]
-    sheet(frames, "The app's screens (committed references)", 6, args.out / f"{len(sections) + 1:02}-app.jpg", args.quality)
+    sheet([frames[i:i + 6] for i in range(0, len(frames), 6)], "The app's screens (committed references)",
+          args.out / f"{len(sections) + 1:02}-app.jpg", args.quality)
 
     shutil.rmtree(work)
     total = sum(p.stat().st_size for p in args.out.glob("*.jpg"))
