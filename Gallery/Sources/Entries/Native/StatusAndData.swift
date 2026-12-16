@@ -337,6 +337,7 @@ private struct ProgressStage: View {
 
 private struct GaugeStage: View {
     let context: EntryContext
+    @Environment(\.tintColor) private var tintColor
     @State private var retrying = false
 
     var body: some View {
@@ -362,6 +363,11 @@ private struct GaugeStage: View {
     }
 
     private var productColors: Bool { context.flag("product-colors") }
+
+    /// A product color (rule 32) when the flag is on; otherwise the accent in use.
+    private func productTint(_ style: some ShapeStyle) -> AnyShapeStyle {
+        productColors ? AnyShapeStyle(style) : AnyShapeStyle(tintColor)
+    }
     private static let heat = Gradient(colors: Tokens.Brand.Temperature.all.map(Color.init))
     private static let spools = Array(Samples.filaments.prefix(4))
     /// With no reading, a gauge rests at its start and its value says it's unknown.
@@ -391,7 +397,7 @@ private struct GaugeStage: View {
                          : context.text("\(filament.material) · Unknown"))
                 }
                 .gaugeStyle(.linearCapacity)
-                .tint(productColors ? filament.color : nil)
+                .tint(productTint(filament.color))
                 .accessibilityIdentifier(context.id("spool.\(filament.id)"))
             }
         }
@@ -417,7 +423,7 @@ private struct GaugeStage: View {
                 Text("\(Int(limit))")
             }
             .gaugeStyle(.accessoryCircular)
-            .tint(productColors ? Self.heat : nil)
+            .tint(productTint(Self.heat))
             .accessibilityValue(Text(known ? "\(ListSamples.celsius(Int(value))) of \(ListSamples.celsius(Int(limit)))" : context.text("Unknown")))
             .accessibilityIdentifier(context.id(id))
             Text(name)
@@ -444,7 +450,7 @@ private struct GaugeStage: View {
                 Text(known ? value.formatted(.percent.precision(.fractionLength(0))) : "—")
             }
             .gaugeStyle(.accessoryCircularCapacity)
-            .tint(productColors ? color : nil)
+            .tint(productTint(color))
             .accessibilityIdentifier(context.id(id))
             Text(caption)
                 .font(.caption)
@@ -475,7 +481,7 @@ private struct GaugeStage: View {
                 Text("\(Int(limit))")
             }
             .gaugeStyle(.accessoryLinear)
-            .tint(productColors ? Self.heat : nil)
+            .tint(productTint(Self.heat))
             .accessibilityValue(Text(known ? "\(ListSamples.celsius(Int(value))) of \(ListSamples.celsius(Int(limit)))" : context.text("Unknown")))
             .accessibilityIdentifier(context.id(id))
         }
@@ -497,7 +503,7 @@ private struct GaugeStage: View {
                         Text(known ? "\(Int(over))°" : "—")
                     }
                     .gaugeStyle(.accessoryCircular)
-                    .tint(productColors ? Self.heat : nil)
+                    .tint(productTint(Self.heat))
                     .accessibilityValue(Text(known ? context.text("\(ListSamples.celsius(Int(over))), \(Int(over - limit))° over the limit") : context.text("Unknown")))
                     .accessibilityIdentifier(context.id("over"))
                     Text(context.text("Over"))

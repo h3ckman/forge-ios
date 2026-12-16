@@ -49,7 +49,8 @@ private struct SteppersStage: View {
     @State private var copies = 3
     @State private var nozzle = 215.0
     @State private var zOffset = -0.12
-    @State private var bed: Double = 60
+    @State private var bed: Double? = 60
+    private var bedStep: Double { Double(context.count("step")) }
 
     var body: some View {
         Form {
@@ -107,9 +108,13 @@ private struct SteppersStage: View {
                     .accessibilityIdentifier(context.id("bed-field"))
                 Text(verbatim: "°C")
                     .accessibilityHidden(true)
-                Stepper(context.text("Bed"), value: $bed, in: 0...120, step: Double(context.count("step")))
+                Stepper(context.text("Bed")) {
+                    bed = min((bed ?? 0) + bedStep, 120)
+                } onDecrement: {
+                    bed = max((bed ?? 0) - bedStep, 0)
+                }
                     .labelsHidden()
-                    .accessibilityValue(Text("\(Int(bed)) °C"))
+                    .accessibilityValue(Text("\(Int(bed ?? 0)) °C"))
                     .accessibilityIdentifier(context.id("bed-stepper"))
             }
         }
