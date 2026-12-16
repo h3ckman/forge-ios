@@ -39,11 +39,14 @@ struct BrowseView: View {
             .navigationTitle("Gallery")
             .navigationSubtitle(subtitle)
             .stickyBar {
-                HorizontalMenu(GalleryLibrary.Shelf.allCases.map { shelf in
-                    HorizontalMenu.Item(shelf, title: Text(shelf.name),
-                                        count: Registry.all.filter(shelf.contains).count,
-                                        accessibilityIdentifier: "browse.shelf.\(shelf.rawValue)")
-                }, selection: $library.shelf)
+                HorizontalMenu(selection: $library.shelf) {
+                    ForEach(GalleryLibrary.Shelf.allCases) { shelf in
+                        Text(shelf.name)
+                            .tag(shelf)
+                            .menuCount(Registry.all.filter(shelf.contains).count)
+                            .accessibilityIdentifier("browse.shelf.\(shelf.rawValue)")
+                    }
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

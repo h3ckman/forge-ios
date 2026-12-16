@@ -106,11 +106,11 @@ private struct WelcomeStage: View {
             .navigationTitle(context.text("Library"))
             .stickyBar {
                 HStack(spacing: 0) {
-                    HorizontalMenu([
-                        .init("all", title: Text(context.text("All"))),
-                        .init("models", title: Text(context.text("Models")), systemImage: "cube"),
-                        .init("prints", title: Text(context.text("Prints")), systemImage: "printer"),
-                    ], selection: $shelf)
+                    HorizontalMenu(selection: $shelf) {
+                        Text(context.text("All")).tag("all")
+                        Label { Text(context.text("Models")) } icon: { Image(systemName: "cube") }.tag("models")
+                        Label { Text(context.text("Prints")) } icon: { Image(systemName: "printer") }.tag("prints")
+                    }
                     Button { } label: {
                         Label(context.text("Filter"), systemImage: "line.3.horizontal.decrease")
                             .labelStyle(.iconOnly)

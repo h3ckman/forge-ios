@@ -128,11 +128,15 @@ private struct TypeLabScopeMenu: View {
     @Bindable var lab: TypeLab
 
     var body: some View {
-        HorizontalMenu(TypeLab.Scope.everyScope.map { scope in
-            let count = lab.override(for: scope).count
-            return HorizontalMenu<TypeLab.Scope>.Item(scope, title: Text(scope.name), systemImage: scope.systemImage, count: count > 0 ? count : nil,
-                         accessibilityIdentifier: "typelab.scope.\(scope.id)")
-        }, selection: $lab.scope)
+        HorizontalMenu(selection: $lab.scope) {
+            ForEach(TypeLab.Scope.everyScope, id: \.self) { scope in
+                let count = lab.override(for: scope).count
+                Label { Text(scope.name) } icon: { Image(systemName: scope.systemImage) }
+                    .tag(scope)
+                    .menuCount(count > 0 ? count : nil)
+                    .accessibilityIdentifier("typelab.scope.\(scope.id)")
+            }
+        }
         .typeAsDesigned()
     }
 }

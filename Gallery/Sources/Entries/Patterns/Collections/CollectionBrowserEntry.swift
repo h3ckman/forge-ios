@@ -19,7 +19,8 @@ extension CollectionPatternEntries {
         controls: [.textLength, .choice("items", "Items", ["0", "1", "3", "8", "50", "500"], initial: "8"),
                    .choice("size", "Card size", ["Compact", "Regular", "Large"], initial: "Regular")],
         rules: [9, 11, 12, 19, 21, 22, 23, 42, 44, 47],
-        builtFrom: ["CollectionBrowser", "CollectionViewMenu", "SortOption", ".selectMode(_:selected:total:title:…)",
+        builtFrom: ["CollectionBrowser", "CollectionViewMenu", ".sortOrderTitles(ascending:descending:)",
+                    ".selectMode(_:selected:total:title:…)",
                     "HorizontalMenu", ".stickyBar", ".searchable(text:prompt:)", "FilteredEmptyState", "ModelCard", "NavigationLink(value:)",
                     ".buttonStyle(.card)", "List(selection:)", "EditMode", ".navigationDestination(for:)",
                     ".contextMenu(menuItems:preview:)", "ToolbarItemGroup(placement: .bottomBar)",
@@ -141,8 +142,10 @@ private struct BrowserStage: View {
                 .searchable(text: $query, prompt: Text(context.text("Search Library")))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending, options: sortOptions,
+                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending,
                                            isFiltering: fitsOnly || printedBefore) {
+                            sortOptions
+                        } filters: {
                             Toggle(isOn: $fitsOnly) { Label(context.text("Fits My Printer"), systemImage: "checkmark.circle") }
                             Toggle(isOn: $printedBefore) { Label(context.text("Printed Before"), systemImage: "printer") }
                         }
@@ -223,23 +226,30 @@ private struct BrowserStage: View {
     }
 
     private var filters: some View {
-        HorizontalMenu([HorizontalMenu<String>.Item("all", title: Text(context.text("All")), count: library.count,
-                                                    accessibilityIdentifier: context.id("filter.all"))]
-                       + Self.materials.map { material in
-                           HorizontalMenu<String>.Item(material, title: Text(context.text(material)),
-                                                       count: library.filter { $0.material == material }.count,
-                                                       accessibilityIdentifier: context.id("filter.\(material)"))
-                       },
-                       selection: $material)
+        HorizontalMenu(selection: $material) {
+            Text(context.text("All"))
+                .tag("all")
+                .menuCount(library.count)
+                .accessibilityIdentifier(context.id("filter.all"))
+            ForEach(Self.materials, id: \.self) { material in
+                Text(context.text(material))
+                    .tag(material)
+                    .menuCount(library.filter { $0.material == material }.count)
+                    .accessibilityIdentifier(context.id("filter.\(material)"))
+            }
+        }
     }
 
-    private var sortOptions: [SortOption<BrowserSort>] {
-        [SortOption(.added, title: Text(context.text("Date Added")), systemImage: "calendar",
-                    ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First"))),
-         SortOption(.name, title: Text(context.text("Name")), systemImage: "textformat",
-                    ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A"))),
-         SortOption(.time, title: Text(context.text("Print Time")), systemImage: "clock",
-                    ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))]
+    @ViewBuilder private var sortOptions: some View {
+        Label { Text(context.text("Date Added")) } icon: { Image(systemName: "calendar") }
+            .tag(BrowserSort.added)
+            .sortOrderTitles(ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First")))
+        Label { Text(context.text("Name")) } icon: { Image(systemName: "textformat") }
+            .tag(BrowserSort.name)
+            .sortOrderTitles(ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A")))
+        Label { Text(context.text("Print Time")) } icon: { Image(systemName: "clock") }
+            .tag(BrowserSort.time)
+            .sortOrderTitles(ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))
     }
 }
 

@@ -27,41 +27,26 @@ public enum CollectionLayout: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// One way to sort a collection, with the words for each direction ("Newest First").
-public struct SortOption<Value: Hashable>: Identifiable {
-    public let value: Value
-    public let title: Text
-    public let systemImage: String
-    public let ascending: Text
-    public let descending: Text
-    public var id: Value { value }
-
-    public init(_ value: Value, title: Text, systemImage: String, ascending: Text, descending: Text) {
-        self.value = value
-        self.title = title
-        self.systemImage = systemImage
-        self.ascending = ascending
-        self.descending = descending
-    }
-}
-
 /// The View menu in a collection's toolbar, nested as in Files and Photos: Show As (grid or
 /// list), Sort By with the current sort as its subtitle, the order in the sort's own words,
 /// and a Filter submenu. Its symbol fills while a filter is on (rule 42).
-public struct CollectionViewMenu<Sort: Hashable, Filters: View>: View {
+///
+/// The sorts are a `Picker`'s content, as `SortPicker` takes them: each a `Label` with a `.tag`
+/// and `.sortOrderTitles(ascending:descending:)`.
+public struct CollectionViewMenu<Sort: Hashable, Options: View, Filters: View>: View {
     @Binding private var layout: CollectionLayout
     @Binding private var sort: Sort
     @Binding private var ascending: Bool
-    private let options: [SortOption<Sort>]
+    private let options: Options
     private let isFiltering: Bool
     private let filters: Filters
 
-    public init(layout: Binding<CollectionLayout>, sort: Binding<Sort>, ascending: Binding<Bool>, options: [SortOption<Sort>],
-                isFiltering: Bool = false, @ViewBuilder filters: () -> Filters) {
+    public init(layout: Binding<CollectionLayout>, sort: Binding<Sort>, ascending: Binding<Bool>, isFiltering: Bool = false,
+                @ViewBuilder options: () -> Options, @ViewBuilder filters: () -> Filters) {
         _layout = layout
         _sort = sort
         _ascending = ascending
-        self.options = options
+        self.options = options()
         self.isFiltering = isFiltering
         self.filters = filters()
     }
@@ -78,9 +63,7 @@ public struct CollectionViewMenu<Sort: Hashable, Filters: View>: View {
             .pickerStyle(.palette)
 
             Picker(selection: $sort) {
-                ForEach(options) { option in
-                    Label { option.title } icon: { Image(systemName: option.systemImage) }.tag(option.value)
-                }
+                options
             } label: {
                 Label { Text("Sort By", bundle: .module, comment: "View menu: how the collection is sorted") } icon: {
                     Image(systemName: "arrow.up.arrow.down")
@@ -88,14 +71,8 @@ public struct CollectionViewMenu<Sort: Hashable, Filters: View>: View {
             }
             .pickerStyle(.menu)
 
-            if let current = options.first(where: { $0.value == sort }) {
-                Picker(selection: $ascending) {
-                    current.ascending.tag(true)
-                    current.descending.tag(false)
-                } label: {
-                    Text("Order", bundle: .module, comment: "View menu: the sort's direction")
-                }
-                .pickerStyle(.inline)
+            SortOrderPicker(options: options, field: sort, ascending: $ascending) {
+                Text("Order", bundle: .module, comment: "View menu: the sort's direction")
             }
 
             if Filters.self != EmptyView.self {
@@ -116,7 +93,8 @@ public struct CollectionViewMenu<Sort: Hashable, Filters: View>: View {
 }
 
 public extension CollectionViewMenu where Filters == EmptyView {
-    init(layout: Binding<CollectionLayout>, sort: Binding<Sort>, ascending: Binding<Bool>, options: [SortOption<Sort>]) {
+    init(layout: Binding<CollectionLayout>, sort: Binding<Sort>, ascending: Binding<Bool>,
+         @ViewBuilder options: () -> Options) {
         self.init(layout: layout, sort: sort, ascending: ascending, options: options) { EmptyView() }
     }
 }

@@ -23,8 +23,8 @@ extension KitEntries {
         states: [.full, .disabled],
         controls: [.textLength, .count("chips", "Chips", 2...8, initial: 5)],
         rules: [1, 2, 13, 33, 38, 39, 42, 43],
-        builtFrom: ["HorizontalMenu", "AnchoredSections", "ScrollView(.horizontal)", "GlassEffectContainer",
-                    ".glassEffect(.regular.interactive(), in: .capsule)", "matchedGeometryEffect", "ScrollViewReader",
+        builtFrom: ["HorizontalMenu", "AnchoredSections", "ForEach(subviews:)", "ContainerValues", "ScrollView(.horizontal)",
+                    "GlassEffectContainer", ".glassEffect(.regular.interactive(), in: .capsule)", "matchedGeometryEffect", "ScrollViewReader",
                     ".scrollPosition(id:anchor:)", ".sensoryFeedback(.selection)", ".stickyBar", ".crossFades(on:)",
                     ".tabsPickerStyle()", ".contentTransition(.numericText)"],
         usedIn: ["Gallery: Browse, entry page (variants), Rules, Type lab", "Library", "Discover", "Search", "Printer history",
@@ -45,14 +45,20 @@ extension KitEntries {
             the highlight moves and the page changes at once.
             """,
         snippet: """
-            HorizontalMenu([
-                .init("all", title: Text("All"), count: 128),
-                .init("models", title: Text("Models"), systemImage: "cube", count: 84),
-            ], selection: $shelf)
+            HorizontalMenu(selection: $shelf) {
+                Text("All").tag("all").menuCount(128)
+                Label("Models", systemImage: "cube").tag("models").menuCount(84)
+            }
             // filters:
-            HorizontalMenu(materials, selection: $chosen, all: .init(title: Text("All"), count: 63))
+            HorizontalMenu(selection: $chosen) {
+                ForEach(materials, id: \\.self) { Text(verbatim: $0).tag($0) }
+            } all: {
+                Text("All").menuCount(63)
+            }
             // anchors:
-            AnchoredSections(sections) { id in ModelSection(id) }
+            AnchoredSections {
+                ForEach(sections) { Label($0.title, systemImage: $0.symbol).tag($0.id) }
+            } section: { id in ModelSection(id) }
             """,
         stage: .inline(minHeight: 420), changed: "2026-12-15"
     ) { context in
@@ -205,20 +211,28 @@ private struct HorizontalMenuStage: View {
     }
 
     private var menu: some View {
-        HorizontalMenu(items, selection: $selection)
+        HorizontalMenu(selection: $selection) { items }
             .accessibilityIdentifier(context.id("menu"))
     }
 
     private var categories: [MenuCategory] { Array(MenuCategory.all.prefix(context.count("chips"))) }
 
-    private var items: [HorizontalMenu<String>.Item] {
+    @ViewBuilder private var items: some View {
         let symbols = context.variant != "text"
         let counts = context.variant == "counts" || context.variant == "sticky"
-        return categories.map { category in
-            HorizontalMenu<String>.Item(category.id, title: Text(context.text(category.title, long: category.long)),
-                                        systemImage: symbols ? category.systemImage : nil,
-                                        count: counts ? category.count : nil,
-                                        accessibilityIdentifier: context.id(category.id))
+        ForEach(categories) { category in
+            Group {
+                if symbols {
+                    Label { Text(context.text(category.title, long: category.long)) } icon: {
+                        Image(systemName: category.systemImage)
+                    }
+                } else {
+                    Text(context.text(category.title, long: category.long))
+                }
+            }
+            .tag(category.id)
+            .menuCount(counts ? category.count : nil)
+            .accessibilityIdentifier(context.id(category.id))
         }
     }
 
@@ -265,12 +279,18 @@ private struct HorizontalMenuStage: View {
     private var filtered: some View {
         let shown = Samples.models.filter { filters.isEmpty || filters.contains($0.material) }
         return VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-            HorizontalMenu(Self.materials.map { material in
-                HorizontalMenu<String>.Item(material, title: Text(verbatim: material),
-                                            count: Samples.models.filter { $0.material == material }.count,
-                                            accessibilityIdentifier: context.id(material.lowercased()))
-            }, selection: $filters, all: .init(title: Text(context.text("All")), count: Samples.models.count,
-                                               accessibilityIdentifier: context.id("all")))
+            HorizontalMenu(selection: $filters) {
+                ForEach(Self.materials, id: \.self) { material in
+                    Text(verbatim: material)
+                        .tag(material)
+                        .menuCount(Samples.models.filter { $0.material == material }.count)
+                        .accessibilityIdentifier(context.id(material.lowercased()))
+                }
+            } all: {
+                Text(context.text("All"))
+                    .menuCount(Samples.models.count)
+                    .accessibilityIdentifier(context.id("all"))
+            }
             .accessibilityIdentifier(context.id("filters"))
             Text(context.text("\(shown.count) of \(Samples.models.count) models"))
                 .textRole(.caption)
@@ -287,10 +307,13 @@ private struct HorizontalMenuStage: View {
 
     private var anchors: some View {
         let model = Samples.models[0]
-        return AnchoredSections(AnchorSection.all.map { section in
-            HorizontalMenu<String>.Item(section.id, title: Text(context.text(section.title)), systemImage: section.systemImage,
-                                        accessibilityIdentifier: context.id(section.id))
-        }) { id in
+        return AnchoredSections {
+            ForEach(AnchorSection.all) { section in
+                Label { Text(context.text(section.title)) } icon: { Image(systemName: section.systemImage) }
+                    .tag(section.id)
+                    .accessibilityIdentifier(context.id(section.id))
+            }
+        } section: { (id: String) in
             AnchorSectionView(section: AnchorSection.all.first { $0.id == id } ?? AnchorSection.all[0], model: model,
                               context: context)
         }

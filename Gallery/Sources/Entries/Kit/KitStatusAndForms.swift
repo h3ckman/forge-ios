@@ -229,10 +229,10 @@ private struct CodeBlockStage: View {
             """
         default:
             """
-            HorizontalMenu([
-                .init("all", title: Text("All"), count: 128),
-                .init("models", title: Text("Models"), systemImage: "cube", count: 84),
-            ], selection: $selection)
+            HorizontalMenu(selection: $selection) {
+                Text("All").tag("all").menuCount(128)
+                Label("Models", systemImage: "cube").tag("models").menuCount(84)
+            }
             """
         }
     }

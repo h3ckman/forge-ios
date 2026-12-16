@@ -5,40 +5,27 @@ import SwiftUI
 /// circle that fills when it's chosen, so the choice never rests on color alone (rules 36 and
 /// 42). One answer or several. Onboarding asks "What do you want to do?" with it, and the
 /// answers decide which steps follow.
-public struct ChoiceList<ID: Hashable & Sendable>: View {
-    public struct Choice: Identifiable {
-        public let id: ID
-        public let title: Text
-        public let detail: Text?
-        public let systemImage: String
-        public let color: Color
-
-        public init(_ id: ID, title: Text, detail: Text? = nil, systemImage: String, color: Color) {
-            self.id = id
-            self.title = title
-            self.detail = detail
-            self.systemImage = systemImage
-            self.color = color
-        }
-    }
-
+///
+/// Like a `Picker`, it takes the answers as content, each a `ChoiceLabel` (or any `Label`) with
+/// a `.tag` of the selection's type; an answer with no tag is shown but can't be chosen.
+public struct ChoiceList<ID: Hashable & Sendable, Content: View>: View {
     private enum Mode {
         case one(Binding<ID?>)
         case several(Binding<Set<ID>>)
     }
 
-    private let choices: [Choice]
+    private let content: Content
     private let mode: Mode
 
     /// Several answers: each card toggles.
-    public init(_ choices: [Choice], selection: Binding<Set<ID>>) {
-        self.choices = choices
+    public init(selection: Binding<Set<ID>>, @ViewBuilder content: () -> Content) {
+        self.content = content()
         mode = .several(selection)
     }
 
     /// One answer: choosing a card clears the others.
-    public init(_ choices: [Choice], selection: Binding<ID?>) {
-        self.choices = choices
+    public init(selection: Binding<ID?>, @ViewBuilder content: () -> Content) {
+        self.content = content()
         mode = .one(selection)
     }
 
@@ -51,8 +38,9 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
 
     public var body: some View {
         VStack(spacing: Tokens.Spacing.s) {
-            ForEach(choices) { choice in
-                card(choice, isChosen: chosen.contains(choice.id))
+            ForEach(subviews: content) { answer in
+                let id = answer.containerValues.tag(for: ID.self)
+                card(answer, id: id, isChosen: id.map(chosen.contains) ?? false)
             }
         }
         .paced(.forge(duration: Tokens.Motion.Duration.quick), value: chosen)
@@ -61,23 +49,13 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
 
     /// Each answer is iOS's own `Toggle`, drawn as a card by `ChoiceCardToggleStyle`. With one
     /// answer, turning the chosen card off does nothing; choosing another moves the answer.
-    private func card(_ choice: Choice, isChosen: Bool) -> some View {
+    private func card(_ answer: Subview, id: ID?, isChosen: Bool) -> some View {
         let isSeveral: Bool
         if case .several = mode { isSeveral = true } else { isSeveral = false }
         return Toggle(isOn: Binding(get: { isChosen }, set: { on in
-            if on != isChosen, on || isSeveral { toggle(choice.id) }
+            if let id, on != isChosen, on || isSeveral { toggle(id) }
         })) {
-            Label {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                    choice.title.textRole(.header).font(.headline)
-                    if let detail = choice.detail {
-                        detail.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            } icon: {
-                IconTile(systemImage: choice.systemImage, color: choice.color)
-            }
+            answer
         }
         .toggleStyle(ChoiceCardToggleStyle(readsAsToggle: isSeveral))
     }
@@ -92,6 +70,35 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
             } else {
                 selection.wrappedValue.insert(id)
             }
+        }
+    }
+}
+
+/// An answer in a `ChoiceList`: a full-color tile, a title and a line under it.
+public struct ChoiceLabel: View {
+    private let title: Text
+    private let detail: Text?
+    private let systemImage: String
+    private let color: Color
+
+    public init(_ title: Text, detail: Text? = nil, systemImage: String, color: Color) {
+        self.title = title
+        self.detail = detail
+        self.systemImage = systemImage
+        self.color = color
+    }
+
+    public var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                title.textRole(.header).font(.headline)
+                if let detail {
+                    detail.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } icon: {
+            IconTile(systemImage: systemImage, color: color)
         }
     }
 }
@@ -142,12 +149,14 @@ private struct ChoiceLabelStyle: LabelStyle {
 
 #Preview("Choices") {
     @Previewable @State var chosen: Set<String> = ["print"]
-    ChoiceList([
-        .init("print", title: Text(verbatim: "Print"), detail: Text(verbatim: "Send models to my printer."),
-              systemImage: "printer.fill", color: .orange),
-        .init("scan", title: Text(verbatim: "Scan"), detail: Text(verbatim: "Turn objects into models."),
-              systemImage: "camera.viewfinder", color: .blue),
-    ], selection: $chosen)
+    ChoiceList(selection: $chosen) {
+        ChoiceLabel(Text(verbatim: "Print"), detail: Text(verbatim: "Send models to my printer."),
+                    systemImage: "printer.fill", color: .orange)
+            .tag("print")
+        ChoiceLabel(Text(verbatim: "Scan"), detail: Text(verbatim: "Turn objects into models."),
+                    systemImage: "camera.viewfinder", color: .blue)
+            .tag("scan")
+    }
     .padding()
 }
 
