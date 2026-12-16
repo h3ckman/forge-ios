@@ -98,19 +98,16 @@ struct SceneRunner: View {
     @Environment(\.sampleLanguage) private var sample
     @Environment(\.sampleConditions) private var conditions
     @State private var showsTune = false
-    @State private var taps = 0
 
     var body: some View {
         scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
                                  conditions: conditions))
             .withoutGalleryAccessory()
             .environment(\.presentsOnAppear, false)
-            // Any tap on the scene brings the control back, and still reaches the scene.
-            .simultaneousGesture(TapGesture().onEnded { taps += 1 })
             .overlay {
-                RunnerControl(name: scene.name, close: close, tune: { showsTune = true },
-                              tuneSymbol: settings.isDevice ? "wrench.adjustable" : EnvironmentSheet.systemImage,
-                              reveals: taps, tuneIsOpen: showsTune)
+                RunnerControlHost(name: scene.name, settings: settings, tuneIsOpen: showsTune,
+                                  close: close, tune: { showsTune = true })
+                    .accessibilitySortPriority(1)
             }
             .sheet(isPresented: $showsTune) {
                 EnvironmentSheet()
