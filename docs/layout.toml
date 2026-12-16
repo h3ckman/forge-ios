@@ -6,7 +6,7 @@ folders = ["guides", "mockups", "plans", "reports"]
 assets = ["docs/mockups", "docs/reports/ai", "docs/store/screenshots", "docs/store/privacy"]
 
 # Checks named here fail; the rest warn.
-fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "sibling", "rule",
+fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "docpath", "sibling", "rule",
         "rules-index", "cap", "front-door", "frozen"]
 
 [exempt]
