@@ -8,7 +8,7 @@ import SwiftUI
 struct BrowseView: View {
     @Environment(GalleryLibrary.self) private var library
     @Environment(GalleryRouter.self) private var router
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.showSettings) private var showSettings
 
     var body: some View {
         @Bindable var library = library
@@ -47,7 +47,7 @@ struct BrowseView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Settings", systemImage: "gearshape") { openSettings() }
+                    Button("Settings", systemImage: "gearshape") { showSettings() }
                         .accessibilityIdentifier("browse.settings")
                 }
                 ToolbarItem(placement: .primaryAction) {

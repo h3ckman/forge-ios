@@ -327,7 +327,8 @@ extension IdentityPatternEntries {
         states: [.full, .empty],
         controls: [SiriLook.control, .textLength],
         rules: [32, 36, 42, 44],
-        builtFrom: ["IndexedEntity", "CSSearchableItemAttributeSet", "IdentityBadge", "IconTile", "LabeledContent"],
+        builtFrom: ["IndexedEntity", "CSSearchableItemAttributeSet", "IdentityBadge", "IconTile", "LabeledContent",
+                    "Group(subviews:transform:)"],
         usedIn: ["Spotlight", "Siri suggestions"],
         whenToUse: "Checking what each indexed item says before it reaches Spotlight: the thumbnail is the printer's badge in its color, or the model's tile.",
         whenNotToUse: "Spotlight draws its own rows; this shows our data, not Spotlight's interface.",
@@ -610,40 +611,51 @@ private struct SpotlightItems: View {
                 ContentUnavailableView(context.text("Nothing Indexed Yet"), systemImage: "magnifyingglass",
                                        description: Text(context.text("Printers, models and projects appear in Spotlight once they're added.")))
             } else {
-                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                    if index > 0 { Divider() }
-                    HStack(spacing: Tokens.Spacing.m) {
-                        row.thumbnail
-                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                            Text(row.title).font(.headline)
-                            Text(row.detail).font(.subheadline).foregroundStyle(.secondary)
-                        }
+                Group(subviews: rows) { subviews in
+                    ForEach(subviews) { subview in
+                        if subview.id != subviews.first?.id { Divider() }
+                        subview
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
         }
     }
 
-    private var rows: [(thumbnail: AnyView, title: String, detail: String)] {
+    private static let projects: [(name: String, detail: String, symbol: String, color: Color)] = [
+        ("Desk organizer", "3 plates · sliced yesterday", "tray.2.fill", .teal),
+        ("Dragon miniatures", "12 models · Desk P1S", "theatermasks.fill", .purple),
+        ("Workshop fixes", "5 models · 2 printed", "wrench.and.screwdriver.fill", .orange),
+    ]
+
+    @ViewBuilder private var rows: some View {
         switch context.variant {
         case "models":
-            Samples.models.prefix(4).map { model in
-                (AnyView(IconTile(systemImage: model.systemImage, color: model.color)), context.text(model.name),
-                 context.text("\(model.material) · \(model.grams) g · \(model.license)"))
+            ForEach(Samples.models.prefix(4)) { model in
+                row(IconTile(systemImage: model.systemImage, color: model.color), title: context.text(model.name),
+                    detail: context.text("\(model.material) · \(model.grams) g · \(model.license)"))
             }
         case "projects":
-            [("Desk organizer", "3 plates · sliced yesterday", "tray.2.fill", Color.teal),
-             ("Dragon miniatures", "12 models · Desk P1S", "theatermasks.fill", Color.purple),
-             ("Workshop fixes", "5 models · 2 printed", "wrench.and.screwdriver.fill", Color.orange)].map { name, detail, symbol, color in
-                (AnyView(IconTile(systemImage: symbol, color: color)), context.text(name), context.text(detail))
+            ForEach(Self.projects, id: \.name) { project in
+                row(IconTile(systemImage: project.symbol, color: project.color), title: context.text(project.name),
+                    detail: context.text(project.detail))
             }
         default:
-            Samples.printers.prefix(4).map { printer in
-                (AnyView(IdentityBadge(Samples.touch(for: printer), size: .regular)), context.text(printer.name),
-                 context.text("\(printer.badgeState.title) · \(printer.model)"))
+            ForEach(Samples.printers.prefix(4)) { printer in
+                row(IdentityBadge(Samples.touch(for: printer), size: .regular), title: context.text(printer.name),
+                    detail: context.text("\(printer.badgeState.title) · \(printer.model)"))
             }
         }
+    }
+
+    private func row(_ thumbnail: some View, title: String, detail: String) -> some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            thumbnail
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

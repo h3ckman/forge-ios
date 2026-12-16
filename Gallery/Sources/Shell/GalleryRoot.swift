@@ -31,21 +31,20 @@ struct GalleryRoot: View {
                 BrowseView()
             }
             // The groups are a sidebar's shortcut on iPad; a phone's bar keeps the five tabs.
-            if sizeClass == .regular {
-                TabSection("Groups") {
-                    ForEach(EntryGroup.allCases) { group in
-                        Tab(value: Destination.group(group)) {
-                            NavigationStack {
-                                GroupPage(group: group)
-                                    .galleryDestinations()
-                            }
-                        } label: {
-                            Label { Text(group.name) } icon: { Image(systemName: group.systemImage) }
+            TabSection("Groups") {
+                ForEach(EntryGroup.allCases) { group in
+                    Tab(value: Destination.group(group)) {
+                        NavigationStack {
+                            GroupPage(group: group)
+                                .galleryDestinations()
                         }
-                        .tabPlacement(.sidebarOnly)
+                    } label: {
+                        Label { Text(group.name) } icon: { Image(systemName: group.systemImage) }
                     }
+                    .tabPlacement(.sidebarOnly)
                 }
             }
+            .hidden(sizeClass != .regular)
             Tab("Scenes", systemImage: "theatermasks", value: Destination.scenes) {
                 ScenesView()
             }
@@ -112,8 +111,15 @@ struct GalleryRoot: View {
         }
         .environment(router)
         .environment(pageControls)
-        .environment(\.openSettings, OpenSettingsAction { showsSettings = true })
+        .environment(\.showSettings, ShowSettingsAction { showsSettings = true })
         .environment(search)
+        .onChange(of: sizeClass, initial: true) { _, sizeClass in
+            // A compact window has no group tabs: show the open group on Browse instead.
+            if sizeClass != .regular, case .group(let group) = selection {
+                selection = .browse
+                router.browsePath.append(GroupRoute(group: group))
+            }
+        }
         .onChange(of: router.whatsNewRequests) { whatsNew = PendingWhatsNew(WhatsNewInGallery.latest(since: nil)) }
         .onAppear {
             if let entry = GalleryRouter.launchEntry.flatMap(Registry.entry) {
@@ -166,12 +172,12 @@ private struct PendingWhatsNew: Identifiable {
 }
 
 extension EnvironmentValues {
-    /// Opens the Gallery's Settings (the gear in Browse's toolbar).
-    @Entry var openSettings: OpenSettingsAction = OpenSettingsAction {}
+    /// Shows the Gallery's Settings (the gear in Browse's toolbar).
+    @Entry var showSettings: ShowSettingsAction = ShowSettingsAction {}
 }
 
-/// Opens Settings; equatable so the environment doesn't redraw for a new closure.
-struct OpenSettingsAction: Equatable {
+/// Shows Settings; equatable so the environment doesn't redraw for a new closure.
+struct ShowSettingsAction: Equatable {
     let action: @MainActor () -> Void
     init(_ action: @escaping @MainActor () -> Void) { self.action = action }
     @MainActor func callAsFunction() { action() }

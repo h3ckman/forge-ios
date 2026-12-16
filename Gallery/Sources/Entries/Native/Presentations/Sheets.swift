@@ -8,12 +8,12 @@ extension PresentationsEntries {
         group: .presentations, layer: .native,
         variants: [Variant("task", "Task sheet"), Variant("detents", "Medium & large"),
                    Variant("canvas", "Over a canvas"), Variant("height", "Fitted height"),
-                   Variant("keyboard", "Custom detent with a keyboard"), Variant("scrolls", "Scrolls first, no grabber")],
+                   Variant("keyboard", "Custom detent with a keyboard"), Variant("scrolls", "Scrolls first")],
         states: [.full],
         controls: [.textLength, .toggle("zoom", "Grow from the button", true), .toggle("indicator", "Drag indicator", true),
                    .toggle("behind", "Touch the page behind", true)],
         rules: [8, 15, 16, 17, 18, 21, 24, 38],
-        builtFrom: [".sheet(isPresented:)", ".presentationDetents", ".presentationDragIndicator", "CustomPresentationDetent",
+        builtFrom: [".sheet(isPresented:)", ".presentationDetents", "Picker", ".pickerStyle(.inline)", ".buttonStyle(.plain)", ".presentationDragIndicator", "CustomPresentationDetent",
                     ".presentationContentInteraction(.scrolls)", "@FocusState",
                     ".presentationBackgroundInteraction", "NavigationStack", "Button(role: .close)", "Button(role: .confirm)",
                     ".dismissalConfirmationDialog", ".interactiveDismissDisabled", "zoomSource / zoomTransition (ForgeUI)"],
@@ -56,10 +56,13 @@ private struct SheetsStage: View {
         switch context.variant {
         case "canvas":
             NavigationStack {
-                PresentationsEntries.PlateCanvas(model: Samples.models[0], angle: angle)
-                    .onTapGesture { angle += .degrees(45) }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier(context.id("canvas"))
+                Button {
+                    angle += .degrees(45)
+                } label: {
+                    PresentationsEntries.PlateCanvas(model: Samples.models[0], angle: angle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(context.id("canvas"))
                     .navigationTitle(context.text("Plate"))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -94,9 +97,10 @@ private struct SheetsStage: View {
         }
     }
 
-    /// A sheet whose content scrolls first hides its grabber: dragging scrolls the list.
+    /// A resizable sheet keeps its grabber, also when its content scrolls first: VoiceOver
+    /// resizes the sheet through it.
     private var indicator: Visibility {
-        context.variant == "scrolls" || !context.flag("indicator") ? .hidden : .visible
+        context.flag("indicator") ? .visible : .hidden
     }
 
     private var triggerTitle: String {
@@ -242,32 +246,33 @@ private struct FilamentSheet: View {
 
     var body: some View {
         NavigationStack {
-            List(Samples.filaments) { filament in
-                Button {
-                    picked = filament.id
-                } label: {
-                    HStack(spacing: Tokens.Spacing.m) {
-                        Circle().fill(filament.color)
-                            .overlay(Circle().strokeBorder(.secondary.opacity(0.4), lineWidth: 1))
-                            .frame(width: Tokens.Size.statusDot * 2.4, height: Tokens.Size.statusDot * 2.4)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                            Text(context.text(filament.name)).foregroundStyle(.primary)
-                            Text("\(context.text(filament.material)) · \(Int(filament.remaining * 100)) %")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+            List {
+                Picker(selection: $picked) {
+                    ForEach(Samples.filaments) { filament in
+                        HStack(spacing: Tokens.Spacing.m) {
+                            Circle().fill(filament.color)
+                                .overlay(Circle().strokeBorder(.secondary.opacity(0.4), lineWidth: 1))
+                                .frame(width: Tokens.Size.statusDot * 2.4, height: Tokens.Size.statusDot * 2.4)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                                Text(context.text(filament.name)).foregroundStyle(.primary)
+                                Text("\(context.text(filament.material)) · \(Int(filament.remaining * 100)) %")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                        Spacer()
-                        if picked == filament.id {
-                            Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel(Text("Selected"))
-                        }
+                        .tag(filament.id)
+                        .accessibilityIdentifier(context.id("filament-\(filament.id)"))
                     }
+                } label: {
+                    Text(context.text("Filament"))
                 }
-                .accessibilityIdentifier(context.id("filament-\(filament.id)"))
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
             .navigationTitle(context.text("Filament"))
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
@@ -309,7 +314,7 @@ private struct PrintSettingsSheet: View {
             .navigationTitle(context.text("Print Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
@@ -424,8 +429,8 @@ private struct RenameSheet: View {
     }
 }
 
-/// A long list in a sheet: a drag scrolls the list before it resizes the sheet, so there's no
-/// grabber to suggest otherwise.
+/// A long list in a sheet: a drag scrolls the list before it resizes the sheet; the grabber
+/// still resizes it.
 private struct ModelPickerSheet: View {
     let context: EntryContext
     @Environment(\.dismiss) private var dismiss
@@ -443,7 +448,7 @@ private struct ModelPickerSheet: View {
             .navigationTitle(context.text("Choose a Model"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }

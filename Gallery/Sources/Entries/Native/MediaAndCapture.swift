@@ -49,7 +49,7 @@ enum MediaAndCaptureEntries {
         rules: [1, 7, 22, 24, 26, 33, 43],
         builtFrom: [".buttonStyle(.glass)", ".buttonBorderShape(.circle)", ".glassEffect(.clear.interactive(), in: .circle)",
                     "GlassEffectContainer", ".sensoryFeedback(_:trigger:)", "ContentUnavailableView",
-                    ".safeAreaInset(edge: .bottom)", ".buttonStyle(.borderedProminent)"],
+                    ".stickyBar(.bottom) (ForgeUI, on .safeAreaBar)", ".buttonStyle(.borderedProminent)"],
         usedIn: ["Capture", "Scan", "Measure"],
         whenToUse: "Capture screens: the camera fills the screen and every control floats over it in glass, with one short instruction in a capsule. The shutter is the one big target; modes sit in a strip above it.",
         whenNotToUse: "Not for showing a finished photo or the printer's camera, which are content. Never ask for the camera before the person reaches this screen and knows why: Before Asking says what it's for and what stays on the device, then iOS asks (rule 26). When it's off, say so with the same privacy line and a way to Settings; with no camera at all, offer import instead.",
@@ -515,7 +515,7 @@ private struct CameraPermissionPrimer: View {
             .padding(Tokens.Spacing.xl)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
+        .stickyBar(.bottom) {
             VStack(spacing: Tokens.Spacing.s) {
                 Button {} label: {
                     Text(context.text("Continue")).frame(maxWidth: .infinity)

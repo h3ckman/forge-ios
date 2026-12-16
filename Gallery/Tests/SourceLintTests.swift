@@ -52,6 +52,16 @@ struct LintPattern {
                     fix: "`.topBarLeading` (docs/swiftui-conventions.md)"),
         LintPattern(id: ".navigationBarTrailing", regex: #"\.navigationBarTrailing\b"#, rule: "C6",
                     fix: "`.topBarTrailing` (docs/swiftui-conventions.md)"),
+        LintPattern(id: ".toolbar(_:for:)", regex: #"\.toolbar\(\.(hidden|visible|automatic), *for:"#, rule: "C6",
+                    fix: "`.toolbarVisibility(_:for:)` (docs/swiftui-conventions.md)"),
+        LintPattern(id: ".mask(_:)", regex: #"\.mask\((?!alignment:)"#, rule: "C6",
+                    fix: "`.mask(alignment:_:)` (docs/swiftui-conventions.md)"),
+        LintPattern(id: ".system(_:design:)", regex: #"\.system\(\.[A-Za-z]+, *design: *\.[A-Za-z]+\)"#, rule: "C6",
+                    fix: "`.system(_:design:weight:)` (docs/swiftui-conventions.md)"),
+        LintPattern(id: "PreviewProvider", regex: #"\bPreviewProvider\b"#, rule: "C6",
+                    fix: "`#Preview` (docs/swiftui-conventions.md)"),
+        LintPattern(id: "ObservableObject", regex: #"\bObservableObject\b"#, rule: "C6",
+                    fix: "`@Observable` (docs/swiftui-conventions.md)"),
     ]
 
     static let literals: [LintPattern] = [

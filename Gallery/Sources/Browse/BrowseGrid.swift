@@ -164,8 +164,10 @@ private struct BrowsePage: ViewModifier {
                         Backdrop.groupedBackground
                         // The app's tint, fading out by a third of the way down.
                         Rectangle().fill(.tint).opacity(0.18)
-                            .mask(LinearGradient(colors: [.black, .clear], startPoint: .top,
-                                                 endPoint: UnitPoint(x: 0.5, y: 0.35)))
+                            .mask(alignment: .center) {
+                                LinearGradient(colors: [.black, .clear], startPoint: .top,
+                                               endPoint: UnitPoint(x: 0.5, y: 0.35))
+                            }
                     }
                     .ignoresSafeArea()
                 }
