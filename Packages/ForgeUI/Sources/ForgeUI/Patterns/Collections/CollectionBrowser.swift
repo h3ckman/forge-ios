@@ -205,7 +205,7 @@ private struct SelectMode<Actions: View>: ViewModifier {
 /// context menu with a larger preview. Give it `zoom` and the item's page can zoom out of its
 /// card (`zoomTransition(from: item.id, in: zoom)` on the destination). Pair it with
 /// `selectMode`, which binds the edit mode the list's selection follows. While `isLoading`, each
-/// item prints itself in (rule 47); lay it out with sample items.
+/// item prints itself in (rule 47) and can't be opened; lay it out with sample items.
 public struct CollectionBrowser<Data: RandomAccessCollection, Route: Hashable, Card: View, Row: View, MenuItems: View,
                                 Preview: View>: View
 where Data.Element: Identifiable {
@@ -308,6 +308,7 @@ where Data.Element: Identifiable {
                 .printingPlaceholder(isLoading: isLoading)
                 .modifier(ZoomSource(id: element.id, namespace: zoom))
                 .modifier(ItemMenu(isEnabled: !isSelecting && !isLoading, menu: { menu(element) }, preview: { preview(element) }))
+                .disabled(isLoading)
             }
         }
     }
