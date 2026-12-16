@@ -50,17 +50,26 @@ Alex, 2026-12-16:
 | Strict rules with tracked debt | `@unchecked Sendable` names its lock, queue or reason in a comment (15 sites don't yet); views don't use `.shared` (15 app view files do). One issue each |
 | Stale plans | Five close with Outcomes; `snapshot-testing-library.md` stays a draft |
 | The mockups skill's stale lines | Left for forge's `12-cleanup`, which retires the skill (the sandbox can't write `.claude/skills/`) |
-| Comment-only path edits in `App/` | In: 17 comment lines. Alex confirms |
 | `CLAUDE.md` and `AGENTS.md` | This plan lets `Engineer · Front door` write them; Alex reviews the PR |
 
-**Still open with Alex:** the `App/` comments above, and any change to the defaults. Neither blocks the work: `Engineer · Code paths` edits the `App/` comments last, in their own commit, so they can be dropped.
+**Also decided (Alex, 2026-12-16, "Yes, include them"):** the comment-only doc-path edits in `App/` (17 lines) are in, with proof that the diff touches only comments.
+
+**Folded in (Alex, 2026-12-16):** a roles kit in forge, so the roles outlive this effort. It's in the same forge PR; see *forge and forge-android*.
+
+**Still open with Alex:** only a change to a default above, if he wants one.
 
 ## Base and branches
 
 - **#303** is `docs/agent-docs` into `feat/ui-overhaul`, and it's this effort's integration branch. It's at `feat/ui-overhaul` `4e871c2` (#304 merged in), plus this plan.
 - Every engineer cuts a branch from it, pushes to that branch, and the manager merges it in. Nothing merges into `feat/ui-overhaul` except #303, and the director merges it.
 - **No open branch** in forge-ios owns a file this work touches (checked 2026-12-16 with `gh pr list` and the open-branch script). forge is at `main` `d7d28d1`, with #178 raising the doc limit to about 1000 lines and the check's warning to 700.
-- **Merge order:** forge's PR, then #303 straight after (so forge-ios's links into forge resolve), then forge-android's one-line fix.
+- **Merge order:**
+  1. forge's PR, once Alex has approved the roles kit;
+  2. Alex runs `./tools/claude/install.sh`, and the director confirms `install.sh --check`;
+  3. #303, so forge-ios's links into forge resolve;
+  4. forge-android's one-line fix.
+
+  From then on, children start through the `start-child` skill.
 - **CI:** PRs into `feat/ui-overhaul` run no App workflow (#253). The checks are local and listed under *Verification*.
 
 ## The team
@@ -71,7 +80,7 @@ Every session runs at Medium effort, in its own worktree, and its brief opens wi
 |---|---|---|
 | Director | `Thingforge · Director` | Sets direction with Alex, grants build slots across efforts, reviews and merges the PRs, makes the forge-android fix |
 | Manager | `Manager · Agent docs` | Owns this plan and #303, writes the briefs, starts the children, merges their branches, routes reviews, tracks #297, reports to the director |
-| Engineer | `Engineer · Moves`, `· Front door`, `· Docs content`, `· Code paths`, `· forge rules` | Builds one deliverable on files it alone owns, runs its checks, reports to the manager |
+| Engineer | `Engineer · Moves`, `· Front door`, `· Docs content`, `· Code paths`, `· forge rules`, `· Roles kit` | Builds one deliverable on files it alone owns, runs its checks, reports to the manager |
 | Verifier | `Verifier · Agent docs` | Runs every check below on the combined branch; reports pass or fail with evidence; fixes nothing |
 | Reviewer | `Reviewer · Conventions` (standing), `Reviewer · Agent docs` (fresh) | Reviews diffs, not reports; sends ok or numbered must-fixes at a SHA |
 
@@ -81,16 +90,17 @@ Only `Engineer · Code paths` and the Verifier build, one at a time; the manager
 
 | # | Step | Who | State |
 |---|---|---|---|
-| 1 | Every `git mv` in one commit, no content change; merged into #303 at once | `Engineer · Moves` | not started |
+| 1 | The 18 `git mv`s plus relative link-target rewrites, in one commit (the pre-commit hook fails on any broken link); merged into #303 at once | `Engineer · Moves` | not started |
 | 2a | `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `README.md`, `CONTRIBUTING.md`, `Packages/README.md`, `conventions/swift.md`, `testing.md`, the debt issues | `Engineer · Front door` | not started |
 | 2b | Everything else under `docs/`: links after the moves, the map, `conventions/docs.md`, the trims, the split, the closed plans, citations | `Engineer · Docs content` | not started |
 | 2c | The project, the Gallery's rules engine and parser test, CI, tools, comment paths; the builds | `Engineer · Code paths` | not started |
-| 2d | forge: shared doc rules to `docs/conventions/docs.md`, D-46, paths, Roles in the session rules | `Engineer · forge rules` | not started |
+| 2d | forge: first the Roles table, naming rule and defaults in the session rules, pushed alone; then the shared doc rules to `docs/conventions/docs.md`, D-46, the paths | `Engineer · forge rules` | not started |
+| 2e | forge, from 2d's roles commit: role agents, the `start-child` skill and its templates, `child-handback`, the install layer, `claude-config.md`, D-64; merged into 2d's branch | `Engineer · Roles kit` | not started |
 | 3 | Merge 2a, 2b, 2c into #303 in that order; trivial conflicts only | manager | not started |
-| 4 | Verify; review in parallel (the independent reviewer, the conventions lead, the director) | Verifier, Reviewers | not started |
+| 4 | Verify; review in parallel: the independent reviewer (#303 and the forge PR), the conventions lead, Alex (the roles kit), the director | Verifier, Reviewers, Alex | not started |
 | 5 | Must-fixes to their owners; re-verify; #303 ready at the approved SHA | owners, Verifier, manager | not started |
 
-Steps 2a–2d run in parallel, all from step 1's commit, so nobody edits a path that's about to move. A step ends with its branch pushed: that's the refresh point. The manager fetches, re-runs the open-branch check, and stops if the base moved under it.
+Steps 2a–2d run in parallel. 2a–2c start from step 1's commit, so nobody edits a path that's about to move. 2e starts from 2d's roles commit. A step ends with its branch pushed: that's the refresh point. The manager fetches, re-runs the open-branch check, and stops if the base moved under it.
 
 ## The target tree
 
@@ -245,7 +255,16 @@ When the page moves:
   - the doc rules live in `docs/conventions/docs.md`;
   - `AGENTS.md`, `CONVENTIONS.md` and `docs/conventions/` join the layout table.
 - **Every moved forge-ios path** is updated in forge's kept-current docs and active plans. In `16-docs-pass.md`, L76–85 get the new folders, and L81 becomes "`features/workspace.md`: renamed `features/plate.md`". Frozen reports and `plans/done/` get link-target fixes only.
-- **The Roles table and the naming rule** go into `tools/claude/rules/coordinating-sessions.md`. `./tools/claude/test.sh` passes. Alex runs the install after the merge.
+- **Roles first.** Its first commit, pushed alone, puts the Roles table, the role-first naming rule and the per-role defaults (model and effort) into `tools/claude/rules/coordinating-sessions.md`.
+
+`Engineer · Roles kit` builds on that commit, in forge's `tools/claude/`, on files of its own:
+- **read-only agents** for reviewer, researcher and verifier, with no `Edit`, `Write` or `NotebookEdit`;
+- **a `start-child` skill** that titles a child, fills its role's brief template, saves the brief, sets the model and effort, and starts the session or proposes a card;
+- **`child-handback`,** taught what each role hands back;
+- **the install layer:** `install.sh`, `--check` and `test.sh` for agents;
+- **the docs:** `claude-config.md` and a D-64 update.
+
+Its branch merges into the forge PR's head, and Alex reviews it himself. Hooks, the settings fragment, permission modes and the check files don't change.
 
 forge-android's one-line fix (`docs/app-structure.md` L3) is the director's.
 
@@ -266,9 +285,13 @@ The Verifier runs every check on the combined branch and reports each with its c
    - `actionlint` passes on the changed workflows.
    - Every `app.yml` path filter names files that exist (`git ls-files`).
    - The app-size workflow's doc path exists.
-5. **Claude rules:** `./tools/claude/test.sh` passes in forge, and `install.sh --check` matches after Alex installs.
+5. **Claude rules and the roles kit:**
+   - `./tools/claude/test.sh` passes in forge, with its new agents case.
+   - Every agent parses, with no edit tools and a valid model.
+   - `start-child`'s dry run is right for every role.
+   - `install.sh --check` matches after Alex installs.
 6. **The front door:**
-   - A fresh session's `/context` lists `AGENTS.md`.
+   - `@AGENTS.md` sits on its own line outside any code block (the static check). The live `/context` check is the director's, in the first session Alex starts after the merge.
    - The sizes hold.
    - No rule's text appears in two places.
 7. **Tidiness:** each touched doc's headings, status line and links are consistent. The independent reviewer judges this too.
@@ -287,7 +310,7 @@ git diff -U0 -- '*.swift' | rg '^[+-][^+-]' | rg -v '^[+-]\s*(//|///|\*)'    # c
 ## How we'll know it's done
 
 - [ ] Every check under *Verification* passes, with its output in the PR.
-- [ ] `Reviewer · Agent docs`, `Reviewer · Conventions` and the director approved #303 at one SHA.
-- [ ] forge's PR and #303 merged in that order, and forge-android's fix is in.
+- [ ] `Reviewer · Agent docs`, `Reviewer · Conventions` and the director approved #303 at one SHA; Alex approved the roles kit.
+- [ ] forge's PR merged, Alex installed it, #303 merged, and forge-android's fix is in.
 - [ ] The debt issues are open: `@unchecked Sendable` comments, `.shared` in views, the Gallery's lowerCamel ids.
 - [ ] #297 closes with its outcome.
