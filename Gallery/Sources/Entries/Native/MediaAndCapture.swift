@@ -91,7 +91,7 @@ private struct MediaPlaceholdersStage: View {
             }
             MediaCaption(context: context)
         }
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: 0)
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
         .frame(maxWidth: Tokens.Spacing.xxxl * 8)
     }

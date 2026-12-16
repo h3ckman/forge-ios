@@ -1,0 +1,59 @@
+{
+  "colors" : [
+    {
+      "color" : {
+        "color-space" : "srgb",
+        "components" : {
+          "red" : "0.8784",
+          "green" : "0.3255",
+          "blue" : "0.1059",
+          "alpha" : "1.0000"
+        }
+      },
+      "idiom" : "universal"
+    },
+    {
+      "appearances" : [ { "appearance" : "luminosity", "value" : "dark" } ],
+      "color" : {
+        "color-space" : "srgb",
+        "components" : {
+          "red" : "1.0000",
+          "green" : "0.4157",
+          "blue" : "0.1804",
+          "alpha" : "1.0000"
+        }
+      },
+      "idiom" : "universal"
+    },
+    {
+      "appearances" : [ { "appearance" : "contrast", "value" : "high" } ],
+      "color" : {
+        "color-space" : "srgb",
+        "components" : {
+          "red" : "0.7020",
+          "green" : "0.2392",
+          "blue" : "0.0431",
+          "alpha" : "1.0000"
+        }
+      },
+      "idiom" : "universal"
+    },
+    {
+      "appearances" : [ { "appearance" : "luminosity", "value" : "dark" }, { "appearance" : "contrast", "value" : "high" } ],
+      "color" : {
+        "color-space" : "srgb",
+        "components" : {
+          "red" : "1.0000",
+          "green" : "0.5804",
+          "blue" : "0.4000",
+          "alpha" : "1.0000"
+        }
+      },
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "forge-tokens",
+    "version" : 1
+  }
+}

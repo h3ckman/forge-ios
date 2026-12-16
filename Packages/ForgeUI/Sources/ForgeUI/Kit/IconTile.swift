@@ -7,12 +7,18 @@ import SwiftUI
 public struct IconTile: View {
     public enum Size: Sendable { case small, regular, large }
 
-    private let systemImage: String
+    private let image: Image
     private let color: Color
     @ScaledMetric private var side: Double
 
     public init(systemImage: String, color: Color, size: Size = .regular) {
-        self.systemImage = systemImage
+        self.init(image: Image(systemName: systemImage), color: color, size: size)
+    }
+
+    /// A tile for a symbol that isn't an SF Symbol by name, such as one of ours
+    /// (`Image(ForgeSymbol.spool)`).
+    public init(image: Image, color: Color, size: Size = .regular) {
+        self.image = image
         self.color = color
         switch size {
         case .small: _side = ScaledMetric(wrappedValue: 28, relativeTo: .body)
@@ -22,7 +28,7 @@ public struct IconTile: View {
     }
 
     public var body: some View {
-        Image(systemName: systemImage)
+        image
             .font(.system(size: side * 0.5, weight: .semibold))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(.white)

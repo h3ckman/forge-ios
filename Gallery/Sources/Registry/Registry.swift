@@ -19,6 +19,17 @@ enum Registry {
         + MediaAndCaptureEntries.all
         + GlanceEntries.all
         + KitEntries.all
+        + FlowPatternEntries.all
+        + RowsAndStatusPatternEntries.all
+        + CollectionPatternEntries.all
+        + GlassMediaPatternEntries.all
+        + IdentityPatternEntries.all
+        + SymbolEntries.all
+        + RevealEntries.all
+        + CaptureEntries.all
+        + SceneKitPrinterEntries.all
+        + SceneKitCreateEntries.all
+        + SceneEntries.all
 
     private static let byID: [String: GalleryEntry] = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
 

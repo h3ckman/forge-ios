@@ -20,9 +20,12 @@ import UIKit
         let content = entry.view(context).onStage(entry.stage)
             .environment(\.presentsOnAppear, true)
             .environment(\.isGallerySnapshot, true)
+            // Our own animations land at once, so a picture never catches a placeholder printing
+            // in or rows rising in partway; iOS's own motion is the transaction's, which is off.
+            .motionPolicy(speed: 0, reduced: false)
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
-            .tint(environment.thingforge ? Color(Tokens.Color.accent) : nil)
+            .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system, complexion: .ember))
         // An inline entry is drawn the way its stage shows it, with no window around it: the
         // window's safe areas don't apply.
         let view = ZStack {
@@ -99,10 +102,11 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
     var testDescription: String { name }
 
     /// The cases a run draws: the whole matrix, or with `GALLERY_SNAPSHOT_ONLY` (entry ids,
-    /// comma-separated; set it for a run as `TEST_RUNNER_GALLERY_SNAPSHOT_ONLY`) only those
-    /// entries' cases, in matrix order.
+    /// comma-separated; the Gallery test plan passes the build setting of that name, and an empty
+    /// one means the whole matrix) only those entries' cases, in matrix order.
     static var all: [SnapshotCase] {
-        let only = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        let ids = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        let only = ids?.isEmpty == false ? ids : nil
         return matrix().filter { only?.contains($0.entry) ?? true }
     }
 

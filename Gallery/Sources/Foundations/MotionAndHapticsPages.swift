@@ -39,8 +39,7 @@ extension FoundationsView {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(Tokens.Spacing.l)
-                    .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                    .inSurface()
 
                     Block(Text("Durations"), note: Text("Tokens.Motion.Duration, with the standard easing.")) {
                         card {
@@ -67,20 +66,10 @@ extension FoundationsView {
                             }
                         }
                     }
-                    Block(Text("The printed icon"), note: Text("Thingforge's icon drawn as if it were being printed, layer by layer, with sliders for its settings. It's being designed in the printed-icon study (h3ckman/forge#144) and arrives here in Phase 0b.")) {
+                    Block(Text("The printed reveal"), note: Text("Any view printed bead by bead behind a moving hot end; for the Thingforge icon, its own layers: the anvil printed, the glow following the nozzle, the reflection and spark arriving with the strike. Its entry, Printed Reveal, has every setting as a control.")) {
                         card {
-                            HStack(spacing: Tokens.Spacing.m) {
-                                Image(systemName: "square.3.layers.3d.down.right")
-                                    .font(.title)
-                                    .foregroundStyle(.tertiary)
-                                    .accessibilityHidden(true)
-                                Text("Coming in Phase 0b: the reveal, its speed and layer controls, and its Reduce Motion version.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("foundations.motion.printedIcon")
+                            PrintedRevealMotionSection(reduced: showsReduced, playAll: playAll)
+                                .accessibilityIdentifier("foundations.motion.printedReveal")
                         }
                     }
                 }
@@ -103,8 +92,7 @@ extension FoundationsView {
 
         private func card(@ViewBuilder _ content: () -> some View) -> some View {
             VStack(spacing: Tokens.Spacing.l) { content() }
-                .padding(Tokens.Spacing.l)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
         }
     }
 

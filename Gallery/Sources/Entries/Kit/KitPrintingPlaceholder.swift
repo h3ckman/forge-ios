@@ -90,8 +90,7 @@ private struct PrintingPlaceholderStage: View {
             Text(context.text("Calibration cube", long: "Calibration cube with engraved axis letters")).font(.headline)
             Text(context.text("20 mm · PLA · 42 min")).font(.subheadline).foregroundStyle(.secondary)
         }
-        .padding(Tokens.Spacing.m)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .frame(width: 240)
         .printingPlaceholder(isLoading: loading, in: .rect(cornerRadius: Tokens.Radius.l), layers: layers, progress: progress)
         .accessibilityIdentifier(context.id("card"))
@@ -125,7 +124,7 @@ private struct PrintingPlaceholderStage: View {
                 if index < Self.printers.count - 1 { Divider().padding(.leading, Tokens.Spacing.m) }
             }
         }
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .inSurface(padding: 0, cornerRadius: Tokens.Radius.l)
         .clipShape(.rect(cornerRadius: Tokens.Radius.l))
         .accessibilityIdentifier(context.id("rows"))
     }
@@ -161,15 +160,15 @@ private struct PrintingPlaceholderStage: View {
     ]
 
     private var chart: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            Text(context.text("Print hours this week")).font(.headline)
+        GroupBox {
             Chart(Self.hours, id: \.day) { day in
                 BarMark(x: .value("Day", day.day), y: .value("Hours", day.hours))
             }
             .frame(height: 180)
+        } label: {
+            Text(context.text("Print hours this week"))
         }
-        .padding(Tokens.Spacing.m)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s, padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l))
         .printingPlaceholder(isLoading: loading, in: .rect(cornerRadius: Tokens.Radius.l), layers: layers, progress: progress)
         .accessibilityIdentifier(context.id("chart"))
     }

@@ -230,8 +230,7 @@ private struct SampleCard: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(Tokens.Spacing.m)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .accessibilityElement(children: .combine)
     }
 }
@@ -735,8 +734,7 @@ private struct ShadowsStage: View {
             Spacer()
             Text(verbatim: "radius \(Int(radius))").font(.caption.monospaced()).foregroundStyle(.secondary)
         }
-        .padding(Tokens.Spacing.m)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .shadow(color: .black.opacity(radius > 0 ? 0.2 : 0), radius: radius, y: y)
     }
 
@@ -867,9 +865,8 @@ private struct ScrollTransitionsStage: View {
                             Text(context.text(model.name)).font(.headline)
                             Text(verbatim: model.license).font(.caption).foregroundStyle(.secondary)
                         }
-                        .padding(Tokens.Spacing.l)
-                        .frame(width: 180, height: 200, alignment: .leading)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface()
+                        .frame(width: 180, height: 200)
                         .accessibilityElement(children: .combine)
                         .scrollTransition(configuration, axis: .horizontal) { content, phase in
                             content

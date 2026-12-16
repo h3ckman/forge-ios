@@ -64,6 +64,10 @@ Compose Apple's parts and copy none of Apple's sizes: no bar heights, insets or 
 Apple's design resources license allows its UI kits only for mock-ups, and forbids copying and derivative works. Nothing from them goes into git: no renders, no component or color-variable names, no measured values. Our values come from the SDK, the public HIG, or our own design, and say which.
 **Check:** Review.
 
+### 49. Extend a native control before building one
+When a control needs another look or behavior, keep iOS's own control and change it through its style protocol (`ButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or its modifiers, as `CompactTipViewStyle` restyles TipKit's tip: roles, states, keyboard, pointer and accessibility stay iOS's. Build from scratch only when neither can do it, and say why in its doc comment. Name a style `<What><Kind>Style` with a short form (`.buttonStyle(.shutter)`, `.toggleStyle(.chip)`). A style screens use is public, lives in ForgeUI `Kit/Styles/` (or its pattern family's folder when only that family uses it) and has a Gallery entry; a style that's how one component draws itself is private to it. One style per look: variation goes in parameters, not new types. A toggle style drawn from a `Button` tells VoiceOver it's a toggle with `toggleTraits(isOn:)`.
+**Check:** Review; the registry check that every public style has an entry (0c).
+
 ## Presentation
 
 ### 15. One sheet at a time
@@ -139,11 +143,11 @@ While a collection, list, table or chart loads its items, each keeps its place a
 ## Color and glass
 
 ### 30. One accent
-The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions.
+The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions. The tint is the app's AccentColor from its asset catalog, which leaves switches green; kit code never sets a tint.
 **Check:** The contrast check (0c); review.
 
 ### 31. Roles, not values
-Colors come from roles or the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds). The System theme points every role at iOS's own color. A theme sets only its hooks: the tint, the accent as text, and what sits on the tint.
+Colors come from the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds), the app's AccentColor from its asset catalog (forge's `color.accent`), and product colors straight from ForgeTokens (printer and job states, chart series, `HeatScale`). There's no theme object: iOS does the theming. The Gallery's System and complexion comparisons stay in the Gallery.
 **Check:** The no-literals lint (0c).
 
 ### 32. Product colors stay apart
@@ -157,6 +161,10 @@ Bars, tab bars, toolbars, menus, sheets and floating controls are Liquid Glass, 
 ### 34. Identity from type and art
 Thingforge's character comes from type, art and our own colors, not from restyled chrome. The ground is true black in Dark, and cards are solid.
 **Check:** Review.
+
+### 48. Capture surfaces are dark
+A camera screen's control layer is always dark (ForgeUI's `captureSurface()`), whatever the app's appearance, as Camera and Measure are. The feed is evidence and stays neutral: never tinted, filtered or themed. The accent marks only what's selected or locked (the chosen mode, a toggle that's on, a locked focus or frame, a selected reading); everything else over the feed is white with a dark halo, or on glass. Data colors stay apart (rule 32): depth uses the heat scale and warnings the status colors, and a rough reading is dashed and says ± (rule 42). The shutter and capture targets keep their size at every density, and a printer's personal color never reaches capture.
+**Check:** Review over a camera feed; the capture entries' snapshots in Light, where they stay dark.
 
 ## Type and symbols
 

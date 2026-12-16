@@ -140,6 +140,16 @@ public enum SwiftGenerator {
             return ("Double", number(value))
         case "typography":
             return ("TypeRole", try typeRole(token))
+        case "fontFamily":
+            // DTCG allows one name or a list in order of preference; the first is the one asked for.
+            guard let family = token.value.string ?? token.value.array?.first?.string, !family.isEmpty else {
+                throw TokenError(path, "a fontFamily is a name or a list of names")
+            }
+            return ("String", "\"\(family)\"")
+        case "fontWeight":
+            if let value = token.value.number, (1...1000).contains(value) { return ("Double", number(value)) }
+            if let name = token.value.string, let value = Self.fontWeights[name] { return ("Double", number(value)) }
+            throw TokenError(path, "a fontWeight is 1…1000 or one of DTCG's names")
         default:
             throw TokenError(path, "type \(token.type ?? "nil") isn't supported by forge-tokens")
         }
@@ -180,6 +190,13 @@ public enum SwiftGenerator {
         return "TypeRole(appleStyle: .\(apple), materialStyle: \"\(material)\", size: \(number(points)), "
             + "weight: \(Int(weight)), lineHeight: \(number(lineHeight)), tabularNumbers: \(tabular))"
     }
+
+    /// DTCG's font weight names (format 2025.10, 8.4).
+    private static let fontWeights: [String: Double] = [
+        "thin": 100, "hairline": 100, "extra-light": 200, "ultra-light": 200, "light": 300, "normal": 400,
+        "regular": 400, "book": 400, "medium": 500, "semi-bold": 600, "demi-bold": 600, "bold": 700,
+        "extra-bold": 800, "ultra-bold": 800, "black": 900, "heavy": 900, "extra-black": 950, "ultra-black": 950,
+    ]
 
     private static let appleStyles: Set<String> = [
         "largeTitle", "title", "title2", "title3", "headline", "subheadline", "body", "callout", "footnote", "caption", "caption2",

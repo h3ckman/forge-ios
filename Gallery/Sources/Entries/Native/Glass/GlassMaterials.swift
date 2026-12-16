@@ -160,8 +160,7 @@ private struct MaterialCaption: View {
                     .symbolRenderingMode(.multicolor)
                 Spacer()
             }
-            .padding(Tokens.Spacing.m)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         }
     }
 }

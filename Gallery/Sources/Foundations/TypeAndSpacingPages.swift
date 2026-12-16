@@ -35,7 +35,7 @@ extension FoundationsView {
                             }
                         }
                         .padding(.horizontal, Tokens.Spacing.l)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface(padding: 0)
                     }
                     Block(Text("Our type roles"), note: Text("Tokens.Typography: each role is a system style, so it scales the same way. Numbers that change in place use tabular digits.")) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -47,9 +47,7 @@ extension FoundationsView {
                             role("callout", Tokens.Typography.callout, "Floating regions on layer 12")
                             role("caption", Tokens.Typography.caption, "OrcaSlicer 2.5.3")
                         }
-                        .padding(Tokens.Spacing.l)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface()
                         .dynamicTypeSize(size)
                     }
                 }
@@ -95,8 +93,7 @@ extension FoundationsView {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            .padding(Tokens.Spacing.l)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+            .inSurface()
         }
 
         private func role(_ name: String, _ role: TypeRole, _ words: String) -> some View {
@@ -140,8 +137,7 @@ extension FoundationsView {
                                 .accessibilityElement(children: .combine)
                             }
                         }
-                        .padding(Tokens.Spacing.l)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface()
                     }
                     Block(Text("Concentric corners"), note: Text("A shape inside a container takes its corner from the container and the gap between them (ConcentricRectangle), so corners never need a fixed radius (rule 13). Change the gap and watch the inner corner follow.")) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -161,8 +157,7 @@ extension FoundationsView {
                             Slider(value: $inset, in: 0...3, step: 1) { Text("Gap") }
                                 .accessibilityIdentifier("foundations.spacing.gap")
                         }
-                        .padding(Tokens.Spacing.l)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface()
                     }
                     Block(Text("Our radii"), note: Text("Tokens.Radius, for our own things only. Native controls, bars and sheets keep the system's shapes.")) {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
@@ -175,8 +170,7 @@ extension FoundationsView {
                                     Text(verbatim: "Radius.\(name) · \(Int(value)) pt").font(.subheadline.weight(.semibold))
                                     Text(use).font(.caption).foregroundStyle(.secondary)
                                 }
-                                .padding(Tokens.Spacing.s)
-                                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                                .inSurface(padding: Tokens.Spacing.s)
                             }
                         }
                     }
@@ -199,8 +193,7 @@ extension FoundationsView {
                                     .frame(width: Tokens.Size.hitTarget)
                             }
                         }
-                        .padding(Tokens.Spacing.l)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface()
                     }
                 }
                 .padding(Tokens.Spacing.l)
@@ -248,8 +241,7 @@ private struct TypeLabLink: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface()
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

@@ -25,6 +25,32 @@ The specs (purpose, parts, behavior, states, accessibility) live in forge `desig
 - **Not for:** one thing loading on its own (a spinner in place), or progress with a value to show (`ProgressView(value:)`).
 - **Used in:** the Gallery's cards, rows and Search results while their pictures draw, and a whole-screen entry's stage.
 
+## Styles: extending iOS's own controls (rule 49)
+When a control needs another look or behavior, write a style for iOS's own control rather than a new control. The control keeps its role, states, keyboard, pointer and accessibility; only its look changes. `CompactTipViewStyle` (TipKit's tip, restyled) is the model.
+- **Name** a style `<What><Kind>Style` and give it a short form in an `extension <Kind>Style where Self == …`, the way Apple does: `ShutterButtonStyle` is `.buttonStyle(.shutter)`.
+- **Public or private:** a style screens use is `public`, in `Packages/ForgeUI/Sources/ForgeUI/Kit/Styles/` (one file per kind) or in its pattern family's folder when only that family uses it, and has a Gallery entry. A style that's only how one component draws itself is `private` to that component.
+- **One style per look:** variation goes in parameters, such as a fill or `ControlSize`, never in another type.
+- **Shared values** the styles repeat (the tint wash, the scrim, ring and selection widths) are in `StyleMetrics`; spacing stays `Tokens.Spacing`.
+- **Toggles:** a `ToggleStyle` drawn from a `Button` calls `toggleTraits(isOn:)`, so VoiceOver hears a toggle and its state the same way in every style.
+
+| Style | Short form | For |
+|---|---|---|
+| `CapsuleLabelStyle` | `.labelStyle(.capsule(_:size:tint:showsTitle:))`, `.overlayCapsule`, `.coaching(_:)`, `.captureBadge(_:)` | Badges, chips, marks, readings and instructions: quiet, tinted, accent, glass, dark glass or scrim, sized by `ControlSize` |
+| `FeatureLabelStyle`, `SymbolCaptionLabelStyle` | `.labelStyle(.feature)`, `.labelStyle(.symbolCaption)` | A feature's tile beside its words (What's New, guides); a symbol over its caption (tool pickers, symbol grids) |
+| `RingProgressViewStyle`, `RingGaugeStyle` | `.progressViewStyle(.ring)`, `.gaugeStyle(.ring)` | A value as a ring around its label: progress, a countdown, the shutter's series |
+| `StepsProgressViewStyle` | `.progressViewStyle(.steps(_:))` | Where you are in a welcome or setup wizard |
+| `MetricChipLabeledContentStyle`, `MetricLabeledContentStyle` | `.labeledContentStyle(.metricChip)`, `.labeledContentStyle(.metric)` | Live readings as chips; the big figures a card leads with |
+| `SurfaceGroupBoxStyle` | `.groupBoxStyle(.surface)`, `.inSurface(padding:)` | A solid card on a grouped page |
+| `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
+| `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
+| `SwatchButtonStyle`, `GlyphButtonStyle` | `.buttonStyle(.swatch(_:selected:))`, `.buttonStyle(.glyph(fill:selected:))` | A curated grid of colors or symbols: personal touches, filaments |
+| `LinkRowButtonStyle` | `.buttonStyle(.linkRow)` | A row in a card that behaves like a list row |
+| `GlassControlGroupStyle` | `.controlGroupStyle(.glass)` | Related actions in one glass capsule over a canvas |
+| `GlassDisclosureGroupStyle` | `.disclosureGroupStyle(.glass)` | A glass chevron over a picture that opens a row of HUD toggles (Camera's top row) |
+| `CompactTipViewStyle` | `.tipViewStyle(.compact)`, `.forgeTipStyle()` | Every tip, set once at the root |
+| `ShutterButtonStyle`, `HoldShutterButtonStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.level(…)`, `.coverage(…)` | Capture only, so in `Patterns/Capture/` |
+| `HUDToggleStyle` | `.toggleStyle(.hud)` | A toggle in a capture or media HUD (kept or replaced by iOS's glass toggle at checkpoint 0b) |
+
 ## Spacing
 iOS decides most spacing; we decide only what it has no default for ([forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)).
 - **Lists and forms:** their own insets, section gaps, row heights and rounded sections. Never pad a `List` or `Form` or set its content margins. Hide its background (`.scrollContentBackground(.hidden)`) only where it sits on a backdrop of ours, like the Gallery's `.fill` stage, so its sections show on that backdrop.
@@ -65,7 +91,7 @@ Native code beside the screens that use them ([forge-ios#223](https://github.com
 - **Help:** Markdown pages in `App/Resources/Help/` (a folder in the app's resources), one per `HelpTopic`; the first `# ` heading is the title, and `forge-help://topic` links open another page. `HelpView(page)` renders one, `HelpLibraryView()` lists them with search (Settings › Help), and Search lists and searches them. Any screen opens one with `@Environment(\.openHelp)`: `openHelp(.printers)` presents it in a sheet. `.helpSheet()` sets the action at the root and at the root of full-screen covers (the Workspace).
 
 ### The first user paths
-- **First-launch welcome:** `WelcomeView`, one screen, once (`welcomeOnFirstLaunch`; plan [`plans/done/first-launch.md`](plans/done/first-launch.md), [#196](https://github.com/h3ckman/forge-ios/issues/196)): the app's icon (`AppMark` in `App/Sources/Assets.xcassets`), "Welcome to Thingforge", three rows (Discover, Create, Slice and print), the privacy line with Learn more, and Continue. `welcomeSheet` presents it full screen at compact width and as a form sheet at regular width; only its button closes it, and closing sets `WelcomeView.hasBeenSeen`, which the tour's tips wait for. It asks nothing (forge D-49, 2026-12-13): AI is offered the first time Create would use it (`localModelPrompt`), the printer from the Printer tab's empty state, tips stay on until Settings › Help › Show tips; nothing about storage (D-12 rev 6) and no permission. Settings › Help reopens it, with Done for its button.
+- **First-launch welcome:** `WelcomeView`, one screen, once (`welcomeOnFirstLaunch`; plan [`plans/done/first-launch.md`](plans/done/first-launch.md), [#196](https://github.com/h3ckman/forge-ios/issues/196)): the app's icon (`AppMark` in `App/Sources/Assets.xcassets`), "Welcome to Thingforge", three rows (Discover, Create, Slice and print), the privacy line with Learn more, and Continue. `welcomeSheet` presents it full screen at compact width and as a form sheet at regular width; only its button closes it, and closing sets `WelcomeView.hasBeenSeen`, which the tour's tips wait for. It asks nothing (forge D-49, 2026-12-13): AI is offered the first time Create would use it (`localModelPrompt`), the printer from the Printer tab's empty state, tips stay on until Settings › Help › Show tips; nothing about storage (D-12 rev 6) and no permission. Settings › Help reopens it, with Done for its button. Its rebuild uses ForgeUI's `WelcomeScreen` (`Patterns/Flows/`, Gallery entry `kit.welcome-screen`): `PrintedMark` as the hero, playing once, with `WhatsNewSheet`'s feature rows and note, Continue at the bottom, and an optional quieter choice under it.
 - **Tour:** `TourStartTip` (Discover) after the welcome; `TourPrinterTip` once a printer is set up too.
 - **Discover and Search:** `DiscoverSignInTip` while sites are offered and none is signed in (`docs/discover.md`).
 - **Printer:** no tip when discovery finds nothing: Add a printer's own *No printers found* section explains zeroconf every time, with Moonraker's docs and the help page (#27); `PrinterHealthTip` in the health card the first time it finds something.

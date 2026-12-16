@@ -47,15 +47,15 @@ struct EnvironmentSheet: View {
                     }
                     .accessibilityIdentifier("environment.theme")
                 } footer: {
-                    Text("System shows each control as iOS draws it. Thingforge sets only the tint, for now; the full theme comes in Phase 0b.")
+                    Text("Thingforge is the app as it ships: ember as the asset catalog's accent color and iOS's own colors for the rest. System shows each control in iOS's own blue. Switches stay green in both.")
                 }
 
                 Section {
-                    ComplexionPlaceholder()
+                    ComplexionPicker(selection: $settings.complexion)
                 } header: {
                     Text("Complexion")
                 } footer: {
-                    Text("The candidates arrive in Phase 0b, as preview cards here, until one is chosen.")
+                    Text("Candidate looks, in the Gallery only: a tint (in the Thingforge theme), type and density. Ember is the app as it is. One is picked at checkpoint 0b, and its values become forge tokens.")
                 }
 
                 Section {
@@ -217,19 +217,65 @@ private struct TextSizeSlider: View {
     }
 }
 
-/// Phase 0b's complexions: three outlined cards that say they're coming.
-private struct ComplexionPlaceholder: View {
+/// The complexion candidates as picture cards (rule 20: visual options), each drawn in itself:
+/// its tint, its type and its density.
+struct ComplexionPicker: View {
+    @Binding var selection: Complexion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            ForEach(0..<3, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: Tokens.Radius.m)
-                    .strokeBorder(.separator, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .frame(height: 56)
-                    .overlay { Image(systemName: "swatchpalette").foregroundStyle(.tertiary) }
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.s))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.s))
+        layout {
+            ForEach(Complexion.all) { complexion in
+                Button { selection = complexion } label: {
+                    ComplexionCard(complexion: complexion)
+                }
+                .buttonStyle(.tile(selected: complexion == selection, cornerRadius: Tokens.Radius.l))
+                .tint(complexion.accent ?? .accentColor)
+                .accessibilityIdentifier("environment.complexion.\(complexion.id)")
+                .accessibilityAddTraits(complexion == selection ? .isSelected : [])
+                .accessibilityHint(Text(complexion.summary))
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel(Text("Complexions arrive in Phase 0b"))
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+/// One complexion, previewing itself: a title and a number in its type, its tint, and three
+/// bars spaced at its density. The picker draws the selection (`TileButtonStyle`).
+struct ComplexionCard: View {
+    let complexion: Complexion
+
+    var body: some View {
+        let accent = complexion.accent ?? .accentColor
+        let gap = complexion.density.gap
+        VStack(alignment: .leading, spacing: gap) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Aa").textRole(.title).font(.title2)
+                Spacer(minLength: 0)
+                Text(verbatim: "215°").textRole(.number).font(.headline).monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Text(complexion.name).textRole(.header).font(.headline)
+            VStack(alignment: .leading, spacing: gap / 2) {
+                ForEach(0..<3, id: \.self) { row in
+                    Capsule().fill(row == 0 ? AnyShapeStyle(accent) : AnyShapeStyle(.quaternary))
+                        .frame(width: row == 0 ? 44 : (row == 1 ? 64 : 52), height: 5)
+                }
+            }
+        }
+        .lineLimit(1)
+        .padding(gap + Tokens.Spacing.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Backdrop.groupedBackground, in: .rect(cornerRadius: Tokens.Radius.l))
+        .overlay {
+            RoundedRectangle(cornerRadius: Tokens.Radius.l).strokeBorder(.separator, lineWidth: StyleMetrics.contrastOutline)
+        }
+        .textOverrides(complexion.type)
+        .tint(accent)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(complexion.name))
     }
 }
 
