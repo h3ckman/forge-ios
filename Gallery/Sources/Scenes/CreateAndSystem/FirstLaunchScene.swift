@@ -184,6 +184,7 @@ private struct FirstLibraryPage: View {
     let outcome: String?
     let startOver: () -> Void
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.tintColor) private var tintColor
     @State private var tips: TipGroup?
     @State private var shelf = "all"
     @State private var sort = "added"
@@ -229,7 +230,7 @@ private struct FirstLibraryPage: View {
                         KitEntries.ModelRow(model: model, context: context)
                             .swipeActions(edge: .trailing) {
                                 Button { send(model) } label: { Label(context.text("Print"), systemImage: "printer") }
-                                    .tint(.accentColor)
+                                    .tint(tintColor)
                             }
                             .accessibilityAction(named: Text(context.text("Print"))) { send(model) }
                     }

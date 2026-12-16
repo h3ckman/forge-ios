@@ -38,6 +38,7 @@ import TipKit
                     .environment(developer)
                     .environment(typeLab)
                     .environment(tryIt)
+                    .environment(\.screenRenderer, .shared)
                     .typeLab(typeLab)
                     .galleryEnvironment(settings)
             }

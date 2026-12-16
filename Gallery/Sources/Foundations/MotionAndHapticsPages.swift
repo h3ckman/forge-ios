@@ -162,7 +162,7 @@ private struct MotionRow: View {
             HStack(spacing: Tokens.Spacing.m) {
                 if let easing {
                     FoundationsView.EasingCurve(easing: easing)
-                        .stroke(Tokens.Color.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .stroke(.tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                         .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget * 0.75)
                         .accessibilityHidden(true)
                 }
@@ -178,7 +178,7 @@ private struct MotionRow: View {
             .font(.footnote)
             .foregroundStyle(Tokens.Color.onAccent)
             .padding(Tokens.Spacing.xs)
-            .background(Tokens.Color.accent, in: .circle)
+            .background(.tint, in: .circle)
             .padding(Tokens.Spacing.xxs)
     }
 
