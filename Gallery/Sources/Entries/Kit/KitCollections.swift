@@ -33,14 +33,14 @@ extension KitEntries {
         states: [.full],
         controls: [.textLength],
         rules: [35, 43, 44],
-        builtFrom: ["SectionHeader", "Text.font(.title3)", ".accessibilityAddTraits(.isHeader)"],
+        builtFrom: ["SectionHeader", "SeeAllLabel", "NavigationLink(value:)", "Text.font(.title3)", ".accessibilityAddTraits(.isHeader)"],
         usedIn: ["Gallery: Browse (groups)", "Discover", "Library"],
         whenToUse: "Above a shelf or grid on a scrolling page, where a section needs a name and a way to see all of it.",
         whenNotToUse: "Inside a List or Form: use the system's Section header.",
         motion: "None of its own.",
         snippet: """
         SectionHeader(Text("Recent prints"), count: 31) {
-            Button("See All") { … }
+            NavigationLink(value: Route.recentPrints) { SeeAllLabel() }
         }
         """,
         stage: .inline(minHeight: 260)
@@ -81,7 +81,8 @@ extension KitEntries {
         controls: [.textLength, .count("chips", "Chips", 1...30, initial: 9),
                    .choice("spacing", "Spacing", ["XS", "S", "M", "L"], initial: "S")],
         rules: [3, 44, 42],
-        builtFrom: ["Layout", "FlowLayout(spacing:lineSpacing:)", "Toggle.toggleStyle(.button)"],
+        builtFrom: ["Layout", "FlowLayout(spacing:lineSpacing:)", "Toggle.toggleStyle(.chip)", ".labelStyle(.capsule(.quiet))",
+                    ".paced(_:value:moves:)"],
         usedIn: ["Discover (filters)", "Model page (tags)"],
         whenToUse: "A short, open set of chips or tags whose number and length vary: filters, tags, materials.",
         whenNotToUse: "A choice of one from a few: use a Picker. Long lists of options: use a List.",
@@ -89,7 +90,7 @@ extension KitEntries {
         snippet: """
         FlowLayout {
             ForEach(materials) { material in
-                Toggle(material.name, isOn: $selected[material]).toggleStyle(.button)
+                Toggle(material.name, isOn: $selected[material]).toggleStyle(.chip)
             }
         }
         """,
@@ -151,25 +152,20 @@ private struct IconTileStage: View {
                 }
             }
         default:
-            VStack(spacing: 0) {
-                ForEach(Array(Identity.all.prefix(4).enumerated()), id: \.offset) { index, identity in
-                    if index > 0 { Divider().padding(.leading, Tokens.Spacing.l) }
-                    HStack(spacing: Tokens.Spacing.m) {
-                        IconTile(systemImage: identity.systemImage, color: identity.color, size: size)
-                        Text(context.text(identity.title))
-                        Spacer(minLength: Tokens.Spacing.s)
-                        Image(systemName: "chevron.forward")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+            RowsCard {
+                ForEach(Identity.all.prefix(4), id: \.title) { identity in
+                    Button {} label: {
+                        LabeledContent {} label: {
+                            Label {
+                                Text(context.text(identity.title))
+                            } icon: {
+                                IconTile(systemImage: identity.systemImage, color: identity.color, size: size)
+                            }
+                        }
                     }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .padding(.vertical, Tokens.Spacing.s)
-                    .frame(minHeight: Tokens.Size.hitTarget)
-                    .accessibilityElement(children: .combine)
+                    .buttonStyle(.linkRow)
                 }
             }
-            .padding(.vertical, Tokens.Spacing.xs)
-            .inCard(padding: 0)
             .frame(maxWidth: 480)
         }
     }
@@ -226,7 +222,7 @@ private struct SectionHeaderStage: View {
             }
         default:
             SectionHeader(title, count: 31) {
-                Button("See All") {}
+                NavigationLink(value: GroupRoute(group: .collectionsAndCards)) { SeeAllLabel() }
                     .accessibilityIdentifier(context.id("see-all"))
             }
         }
@@ -253,7 +249,7 @@ private struct ShelfStage: View {
             if context.variant == "under-header" {
                 SectionHeader(Text(context.text("New in Discover", long: "New and noteworthy models in Discover")),
                               count: items.count) {
-                    Button("See All") {}
+                    NavigationLink(value: GroupRoute(group: .collectionsAndCards)) { SeeAllLabel() }
                 }
                 .padding(.horizontal, Tokens.Spacing.l)
             }
@@ -318,17 +314,14 @@ private struct FlowLayoutStage: View {
         }
         .frame(maxWidth: 520)
         .disabled(context.state == .disabled)
-        .paced(value: context.count("chips"))
+        .paced(value: context.count("chips"), moves: true)
     }
 
     @ViewBuilder private func chip(_ index: Int) -> some View {
         switch context.variant {
         case "tags":
-            Text(context.text(Self.tags[index % Self.tags.count]))
-                .font(.subheadline)
-                .padding(.horizontal, Tokens.Spacing.m)
-                .padding(.vertical, Tokens.Spacing.xs)
-                .background(Backdrop.groupedSurface, in: .capsule)
+            Label { Text(context.text(Self.tags[index % Self.tags.count])) } icon: { EmptyView() }
+                .labelStyle(.capsule(.quiet))
         case "filament":
             let filament = Samples.filaments[index % Samples.filaments.count]
             Label {
@@ -336,16 +329,12 @@ private struct FlowLayoutStage: View {
             } icon: {
                 Image(systemName: "circle.fill").foregroundStyle(filament.color)
             }
-            .font(.subheadline)
-            .padding(.horizontal, Tokens.Spacing.m)
-            .padding(.vertical, Tokens.Spacing.xs)
-            .background(Backdrop.groupedSurface, in: .capsule)
+            .labelStyle(.capsule(.quiet))
         default:
             Toggle(context.text(Self.materials[index % Self.materials.count]), isOn: Binding(
                 get: { selected.contains(index) },
                 set: { if $0 { selected.insert(index) } else { selected.remove(index) } }))
-                .toggleStyle(.button)
-                .buttonBorderShape(.capsule)
+                .toggleStyle(.chip)
                 .accessibilityIdentifier(context.id("chip.\(index)"))
         }
     }

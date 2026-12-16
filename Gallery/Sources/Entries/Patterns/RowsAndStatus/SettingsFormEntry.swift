@@ -16,7 +16,8 @@ extension RowsAndStatusPatternEntries {
         builtFrom: ["Form", "Section { } header: { } footer: { }", "Toggle", "Picker", ".pickerStyle(.menu)", ".pickerStyle(.inline)",
                     ".pickerStyle(.navigationLink)", ".pickerStyle(.segmented)", "Stepper", "Slider", "NumberEntry",
                     "TextField(value:format:)", "LabeledContent", "IconTile", "IconTileRow", "NavigationLink",
-                    "Button(role: .destructive)", ".confirmationDialog", "ProgressView", "Measurement"],
+                    "Button(role: .destructive)", ".confirmationDialog", "ProgressView", "Measurement", ".rollingNumber(_:)",
+                    "Link(destination:)"],
         usedIn: ["Settings", "Printer settings", "Slice settings"],
         whenToUse: "Settings people change now and then: a grouped Form, one idea per section, every toggle explained, each picker the kind its options need (rule 20), numbers in the units the person chose, destructive actions alone at the end, and About last.",
         whenNotToUse: "Settings that belong to a task in progress (slicing a plate): put them in the task's sheet or inspector. A form someone must complete to continue: use a task sheet with its check. Never a toggle for an action that runs once.",
@@ -168,12 +169,16 @@ private struct TileLabel: View {
 private struct SourcedValue: View {
     let context: EntryContext
     let value: String
+    /// The count `value` shows, so its digits roll when it changes; nil for words such as a version.
+    var number: Double?
 
     var body: some View {
         if context.state == .loading {
             ProgressView().controlSize(.small)
+        } else if let number {
+            Text(value).rollingNumber(number)
         } else {
-            Text(value).contentTransition(.numericText())
+            Text(value)
         }
     }
 }
@@ -246,14 +251,16 @@ private struct AppSettingsForm: View {
             Section {
                 NavigationLink(value: SettingsPage.printers) {
                     LabeledContent {
-                        SourcedValue(context: context, value: context.number(Double(context.printers.count)))
+                        SourcedValue(context: context, value: context.number(Double(context.printers.count)),
+                                     number: Double(context.printers.count))
                     } label: {
                         TileLabel(context: context, title: "Printers", systemImage: "printer.fill", color: .blue)
                     }
                 }
                 NavigationLink(value: SettingsPage.filament) {
                     LabeledContent {
-                        SourcedValue(context: context, value: context.text("\(context.filaments.count) spools"))
+                        SourcedValue(context: context, value: context.text("\(context.filaments.count) spools"),
+                                     number: Double(context.filaments.count))
                     } label: {
                         TileLabel(context: context, title: "Filament", systemImage: "circle.circle.fill", color: .orange)
                     }
@@ -327,7 +334,7 @@ private struct AppSettingsForm: View {
                             in: context.temperatureRange(0...120), step: 5, unit: context.unitTemperature)
                 Stepper(value: $model.historyDays, in: 7...365, step: 7) {
                     LabeledContent(context.text("Keep history"), value: context.text("\(model.historyDays) days"))
-                        .contentTransition(.numericText(value: Double(model.historyDays)))
+                        .rollingNumber(Double(model.historyDays))
                 }
             } header: {
                 Text(context.text("Printing"))
@@ -366,7 +373,10 @@ private struct AppSettingsForm: View {
 private struct PrinterSettingsForm: View {
     let context: EntryContext
     @Binding var model: SettingsSample
+    @Environment(\.forgeMotion) private var motion
     private var printer: Samples.Printer { Samples.printers[0] }
+    /// A stand-in for the printer's own Fluidd address.
+    private static let fluiddURL = URL(string: "https://example.com/fluidd")!
 
     var body: some View {
         Form {
@@ -420,8 +430,7 @@ private struct PrinterSettingsForm: View {
                 .pickerStyle(.menu)
                 Stepper(value: $model.zOffset, in: -0.5...0.5, step: 0.01) {
                     LabeledContent(context.text("Z offset"), value: context.length(model.zOffset, fractionDigits: 2))
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: model.zOffset))
+                        .rollingNumber(model.zOffset)
                 }
             } header: {
                 Text(context.text("Preheat and First Layer"))
@@ -430,7 +439,7 @@ private struct PrinterSettingsForm: View {
             }
 
             Section {
-                Toggle(isOn: $model.showsCamera.animation()) {
+                Toggle(isOn: $model.showsCamera.animation(motion.resolve(.forge()))) {
                     Text(context.text("Show camera"))
                     Text(context.text("The printer's webcam on its page and in the Live Activity."))
                 }
@@ -458,9 +467,10 @@ private struct PrinterSettingsForm: View {
                 LabeledContent(context.text("Moonraker")) { SourcedValue(context: context, value: "v0.9.3") }
                 LabeledContent(context.text("Build volume"),
                                value: "\(context.length(220, fractionDigits: 0)) × \(context.length(220, fractionDigits: 0)) × \(context.length(250, fractionDigits: 0))")
-                Button {} label: {
+                Link(destination: Self.fluiddURL) {
                     LabeledContent {
                         Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
                     } label: {
                         Text(context.text("Open Fluidd")).foregroundStyle(.tint)
                     }
@@ -564,6 +574,7 @@ private struct PickersForm: View {
 private struct TogglesForm: View {
     let context: EntryContext
     @Binding var model: SettingsSample
+    @Environment(\.forgeMotion) private var motion
 
     var body: some View {
         Form {
@@ -578,7 +589,7 @@ private struct TogglesForm: View {
                     Text(context.text("Supports"))
                     Text(context.text("Only where overhangs are steeper than 50°."))
                 }
-                Toggle(isOn: $model.brim.animation()) {
+                Toggle(isOn: $model.brim.animation(motion.resolve(.forge()))) {
                     Text(context.text("Brim"))
                     Text(context.text("A flat skirt that holds tall, thin parts to the bed."))
                 }
@@ -673,11 +684,11 @@ private struct NumbersForm: View {
             Section {
                 Stepper(value: $model.copies, in: 1...16) {
                     LabeledContent(context.text("Copies"), value: context.number(Double(model.copies)))
-                        .contentTransition(.numericText(value: Double(model.copies)))
+                        .rollingNumber(Double(model.copies))
                 }
                 Stepper(value: $model.walls, in: 1...8) {
                     LabeledContent(context.text("Walls"), value: context.text(model.walls == 1 ? "1 wall" : "\(model.walls) walls"))
-                        .contentTransition(.numericText(value: Double(model.walls)))
+                        .rollingNumber(Double(model.walls))
                 }
             } header: {
                 Text(context.text("Steppers"))

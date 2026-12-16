@@ -15,7 +15,7 @@ extension KitEntries {
         states: [.full],
         controls: [.textLength],
         rules: [49, 32, 33, 42, 45],
-        builtFrom: ["Label", "LabelStyle", "CapsuleLabelStyle", ".labelStyle(.capsule(_:size:tint:))", "ControlSize",
+        builtFrom: ["Label", "LabelStyle", "CapsuleLabelStyle", ".labelStyle(.capsule(_:))", ".controlSize(_:)", ".tint(_:)",
                     ".glassEffect(.regular, in: .capsule)", ".fill.tertiary"],
         usedIn: ["Printer state badges", "Rows' metadata chips", "Capture badges and coaching", "Overlays on pictures"],
         whenToUse: "A word and a symbol that mark something: a state, a reading, a feature that's on, an instruction over a picture. Pick the fill for where it sits: quiet in rows, tinted for a state, glass over controls, dark glass or a scrim over pictures.",
@@ -23,7 +23,9 @@ extension KitEntries {
         motion: "None of its own; the icon can carry a symbol effect. A new label replaces the old with the caller's transition.",
         snippet: """
         Label("Printing", systemImage: "printer.fill")
-            .labelStyle(.capsule(.tinted(Color(Tokens.Color.Printer.printing))))
+            .labelStyle(.capsule(.accent))
+            .tint(Color(Tokens.Color.Printer.printing))
+            .controlSize(.small)
         Label("Macro", systemImage: "camera.macro").labelStyle(.captureBadge(.on))
         """,
         stage: .inline(minHeight: 260)
@@ -94,15 +96,18 @@ extension KitEntries {
         states: [.full, .disabled],
         controls: [.textLength],
         rules: [49, 30, 42, 43],
-        builtFrom: ["Toggle", "ToggleStyle", "ChipToggleStyle", ".toggleStyle(.chip)", ".toggleStyle(.chip(sliding:))",
+        builtFrom: ["Toggle", "ToggleStyle", "ChipToggleStyle", ".toggleStyle(.chip)", "HorizontalMenu(selection:)", ".toggleStyle(.chip(sliding:))",
                     ".toggleTraits(isOn:)", ".glassEffect(.regular.interactive(), in: .capsule)", "matchedGeometryEffect"],
         usedIn: ["Horizontal menu", "Library and Discover filters"],
-        whenToUse: "Filters you switch on and off, or one choice among a few shown at once, in a row under a title.",
+        whenToUse: "Filters you switch on and off, in a row under a title. One choice among a few is a selection, not toggles: `HorizontalMenu(selection:)`, which draws its chips in this style with a sliding highlight.",
         whenNotToUse: "Two to four fixed choices that switch the page: a segmented Picker. A setting: a Toggle as a switch.",
         motion: "A filter's highlight fades in; one choice's highlight slides between chips. The words turn the tint and semibold. With Reduce Motion the highlight moves at once.",
         snippet: """
         Toggle("PLA", isOn: $pla).toggleStyle(.chip)
-        Toggle("All", isOn: …).toggleStyle(.chip(sliding: namespace))
+        HorizontalMenu(selection: $kind) {
+            Text("Models").tag(Kind.models)
+            Text("Prints").tag(Kind.prints)
+        }
         """,
         stage: .inline(minHeight: 200)
     ) { context in
@@ -201,22 +206,7 @@ extension KitEntries {
         """,
         stage: .inline(minHeight: 160)
     ) { context in
-        if context.variant == "figures" {
-            HStack(alignment: .top, spacing: Tokens.Spacing.xl) {
-                LabeledContent { Text(verbatim: "1 h 12 min") } label: { Text(context.text("Time")) }
-                LabeledContent { Text(verbatim: "38 g") } label: { Text(context.text("Filament", long: "Filament used")) }
-                LabeledContent { Text(verbatim: "214") } label: { Text(context.text("Layers")) }
-            }
-            .labeledContentStyle(.metric)
-        } else {
-            HStack(spacing: Tokens.Spacing.s) {
-                LabeledContent { Text(verbatim: "215 °C") } label: { Label(context.text("Nozzle"), systemImage: "flame") }
-                LabeledContent { Text(verbatim: "60 °C") } label: { Label(context.text("Bed"), systemImage: "square.fill") }
-                LabeledContent { Text(verbatim: "100%") } label: { Label(context.text("Speed", long: "Print speed"), systemImage: "speedometer") }
-            }
-            .font(.subheadline)
-            .labeledContentStyle(.metricChip)
-        }
+        LabeledContentStylesStage(context: context)
     }
 
     static let glassControlGroup = GalleryEntry(
@@ -257,13 +247,14 @@ private struct CapsuleLabelStage: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                 ForEach([ControlSize.mini, .small, .regular, .large], id: \.self) { size in
                     Label(context.text("PLA · 215 °C", long: "PLA at 215 °C, bed 60 °C"), systemImage: "flame.fill")
-                        .labelStyle(.capsule(.quiet, size: size))
+                        .labelStyle(.capsule(.quiet))
+                        .controlSize(size)
                 }
             }
         case "in-use":
             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                 PrinterStateBadge(.printing, detail: Text(verbatim: "42%"))
-                Label(context.text("0.2 mm"), systemImage: "square.3.layers.3d").labelStyle(.capsule(.quiet, size: .mini))
+                Label(context.text("0.2 mm"), systemImage: "square.3.layers.3d").labelStyle(.capsule(.quiet)).controlSize(.mini)
                 Label(context.text("Macro"), systemImage: "camera.macro").labelStyle(.captureBadge(.on))
                     .padding(Tokens.Spacing.s).background(.black, in: .rect(cornerRadius: Tokens.Radius.m))
             }
@@ -278,19 +269,54 @@ private struct CapsuleLabelStage: View {
             }
         default:
             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-                Label(context.text("Quiet"), systemImage: "tag").labelStyle(.capsule(.quiet, size: .small))
+                Label(context.text("Quiet"), systemImage: "tag").labelStyle(.capsule(.quiet))
                 Label(context.text("Tinted"), systemImage: "printer.fill")
-                    .labelStyle(.capsule(.tinted(Color(Tokens.Color.Printer.printing)), size: .small))
-                Label(context.text("Glass"), systemImage: "drop").labelStyle(.capsule(.glass, size: .small))
+                    .labelStyle(.capsule(.accent))
+                    .tint(Color(Tokens.Color.Printer.printing))
+                Label(context.text("Glass"), systemImage: "drop").labelStyle(.capsule(.glass))
                 ZStack {
                     Backdrop(.darkPhoto).frame(height: 96).clipShape(.rect(cornerRadius: Tokens.Radius.m))
                     HStack(spacing: Tokens.Spacing.s) {
-                        Label(context.text("Dark glass"), systemImage: "camera").labelStyle(.capsule(.darkGlass, size: .small))
-                        Label(context.text("Scrim"), systemImage: "text.bubble").labelStyle(.capsule(.scrim(), size: .small))
+                        Label(context.text("Dark glass"), systemImage: "camera").labelStyle(.capsule(.darkGlass))
+                        Label(context.text("Scrim"), systemImage: "text.bubble").labelStyle(.capsule(.scrim()))
                     }
                 }
             }
+            .controlSize(.small)
         }
+    }
+}
+
+/// The metrics sit side by side, and stack at the accessibility text sizes, where three in a
+/// row would truncate (rule 44).
+private struct LabeledContentStylesStage: View {
+    let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if context.variant == "figures" {
+            layout(spacing: Tokens.Spacing.xl) {
+                LabeledContent { Text(verbatim: "1 h 12 min") } label: { Text(context.text("Time")) }
+                LabeledContent { Text(verbatim: "38 g") } label: { Text(context.text("Filament", long: "Filament used")) }
+                LabeledContent { Text(verbatim: "214") } label: { Text(context.text("Layers")) }
+            }
+            .labeledContentStyle(.metric)
+        } else {
+            layout(spacing: Tokens.Spacing.s) {
+                LabeledContent { Text(verbatim: "215 °C") } label: { Label(context.text("Nozzle"), systemImage: "flame") }
+                LabeledContent { Text(verbatim: "60 °C") } label: { Label(context.text("Bed"), systemImage: "square.fill") }
+                LabeledContent { Text(verbatim: "100%") } label: { Label(context.text("Speed", long: "Print speed"), systemImage: "speedometer") }
+            }
+            .font(.subheadline)
+            .labeledContentStyle(.metricChip)
+        }
+    }
+
+    private func layout<Content: View>(spacing: Double, @ViewBuilder content: () -> Content) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: spacing))
+        return layout(content)
     }
 }
 
@@ -315,7 +341,8 @@ private struct RingStage: View {
         case "sizes":
             HStack(spacing: Tokens.Spacing.xl) {
                 ForEach([60.0, 100, 160], id: \.self) { side in
-                    ProgressRing(value: value)
+                    ProgressView(value: value)
+                        .progressViewStyle(.ring)
                         .frame(width: side, height: side)
                 }
             }
@@ -400,14 +427,11 @@ private struct CardStage: View {
     }
 
     private var rows: some View {
-        VStack(spacing: 0) {
+        RowsCard {
             ForEach(["Ender 3 Pro", "Voron 2.4", "Prusa MK4"], id: \.self) { name in
                 LabeledContent(context.text(name), value: context.text("Ready"))
-                    .padding(Tokens.Spacing.l)
-                if name != "Prusa MK4" { Divider().padding(.leading, Tokens.Spacing.l) }
             }
         }
-        .inCard(padding: 0)
     }
 }
 
@@ -415,14 +439,14 @@ private struct ChipToggleStage: View {
     let context: EntryContext
     @State private var filters: Set<String> = ["PLA"]
     @State private var choice = "All"
-    @Namespace private var chips
 
     var body: some View {
         HStack(spacing: Tokens.Spacing.s) {
             if context.variant == "single" {
-                ForEach(["All", "Models", "Prints"], id: \.self) { name in
-                    Toggle(context.text(name), isOn: Binding(get: { choice == name }, set: { if $0 { choice = name } }))
-                        .toggleStyle(.chip(sliding: chips))
+                HorizontalMenu(selection: $choice) {
+                    ForEach(["All", "Models", "Prints"], id: \.self) { name in
+                        Text(context.text(name)).tag(name)
+                    }
                 }
             } else {
                 ForEach(["PLA", "PETG", "TPU"], id: \.self) { name in

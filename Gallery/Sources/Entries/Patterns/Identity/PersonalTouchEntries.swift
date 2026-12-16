@@ -88,7 +88,7 @@ extension IdentityPatternEntries {
         controls: [.toggle("art", "Hero art", true), .textLength],
         rules: [30] + touchRules,
         builtFrom: ["IdentityCard", "IdentityBadge", "IdentityDot", "PrinterStateBadge", ".contextMenu", "IdentityColorPalette", "LazyVGrid", "List", "ProgressView",
-                    "ContentUnavailableView", ".redacted(reason: .placeholder)"],
+                    "RowsCard", "LabeledContent", "ContentUnavailableView", ".redacted(reason: .placeholder)"],
         usedIn: ["Printer tab with several printers", "Printer widget", "The print Live Activity", "Search results"],
         whenToUse: "Anywhere two printers could be confused: each wears its own color beside its name and state, so a glance tells them apart. Touch and hold a card to recolor it from iOS's own palette picker.",
         whenNotToUse: "As a state: printer states keep their own colors and symbols (rule 32), and the identity color never replaces them.",
@@ -113,7 +113,7 @@ extension IdentityPatternEntries {
         controls: [.textLength, .toggle("edit", "Edit Look button", true)],
         rules: [7, 33, 39, 45] + touchRules,
         builtFrom: ["IdentityHeroHeader", ".backgroundExtensionEffect()", ".visualEffect", "NavigationStack", "ScrollView",
-                    ".buttonStyle(.glass)", "ToolbarItemGroup(placement: .secondaryAction)", "PrinterStateBadge", "MetricChip", "TabView(.page)"],
+                    ".buttonStyle(.glass)", "ToolbarItemGroup(placement: .secondaryAction)", "PrinterStateBadge", "MetricChip", "RowsCard", "TabView(.page)"],
         usedIn: ["A printer's page", "A project's page (later)"],
         whenToUse: "The top of the page about one thing someone has named. The hero is content; glass sits only on the controls over it (rule 33).",
         whenNotToUse: "Lists and pages about many things, which stay plain. Never put the printer's name on the hero: it sits on the page's own background for contrast.",
@@ -146,7 +146,7 @@ extension IdentityPatternEntries {
         states: [.full, .empty],
         controls: [.textLength],
         rules: touchRules,
-        builtFrom: ["PersonalTouch.suggested(for:)", "IdentityHero", "IdentityBadge", "TextField", "LazyVGrid", ".animation(.smooth, value:)"],
+        builtFrom: ["PersonalTouch.suggested(for:)", "IdentityHero", "IdentityBadge", "TextField", "LazyVGrid", ".paced(value:)"],
         usedIn: ["Adding a printer", "Printers found on the network"],
         whenToUse: "Every printer before anyone picks a look: the same name always gives the same look (a stable hash, not Swift's seeded one), so it never changes on its own.",
         whenNotToUse: "Once the person has picked something: their choice is saved and the name no longer leads.",
@@ -169,7 +169,7 @@ private struct IdentityEditorStage: View {
     @State private var photo: Image?
     @State private var draftName = ""
     @State private var draft: PersonalTouch
-    @State private var draftPhoto: Image?
+    @State private var photoDraft = PhotoDraft()
     @State private var followsName = true
     @State private var saving = false
 
@@ -211,12 +211,12 @@ private struct IdentityEditorStage: View {
         }
         .sheet(isPresented: $editing) {
             TaskSheet(title: Text(context.text("Look")), isValid: !draftName.trimmingCharacters(in: .whitespaces).isEmpty,
-                      hasChanges: draft != touch || draftName != name || context.variant == "new",
+                      hasChanges: draft != touch || draftName != name || photoDraft.isEdited || context.variant == "new",
                       isSaving: saving || context.state == .loading,
                       discardWords: .init(question: Text(context.text("Discard this look?")), discard: Text(context.text("Discard")),
                                           keepEditing: Text(context.text("Keep Editing"))),
                       onConfirm: save) {
-                PersonalTouchEditor(name: $draftName, touch: $draft, photo: $draftPhoto, followsName: $followsName,
+                PersonalTouchEditor(name: $draftName, touch: $draft, photo: $photoDraft.image, followsName: $followsName,
                                     namePrompt: Text(context.text("Printer Name")))
             }
             .presentationDetents(context.choice("detents") == "Medium and Large" ? [.medium, .large] : [.large])
@@ -227,7 +227,7 @@ private struct IdentityEditorStage: View {
     private func open() {
         draftName = name
         draft = touch
-        draftPhoto = photo
+        photoDraft = PhotoDraft(image: photo)
         followsName = context.variant == "new"
         editing = true
     }
@@ -238,7 +238,7 @@ private struct IdentityEditorStage: View {
             try? await Task.sleep(for: .milliseconds(600))
             name = draftName
             touch = draft
-            photo = draftPhoto
+            photo = photoDraft.image
             saving = false
             editing = false
         }
@@ -273,7 +273,7 @@ private struct IdentityPickersStage: View {
                         .frame(width: Tokens.Size.thumbnail * 2, height: Tokens.Size.thumbnail * 1.25)
                         .clipShape(.rect(cornerRadius: Tokens.Radius.m))
                 }
-                .animation(.smooth, value: touch)
+                .paced(value: touch)
             }
             Section {
                 switch context.variant {
@@ -290,8 +290,11 @@ private struct IdentityPickersStage: View {
                         IdentityColorPalette(Text(context.text("Color")), selection: $touch.identityColor)
                     } label: {
                         LabeledContent(context.text("Color")) {
-                            Label { Text(touch.identityColor.name) } icon: { Image(systemName: "circle.fill") }
-                                .foregroundStyle(touch.color.color)
+                            Label {
+                                Text(touch.identityColor.name).foregroundStyle(.secondary)
+                            } icon: {
+                                Image(systemName: "circle.fill").foregroundStyle(touch.color.color)
+                            }
                         }
                     }
                     .accessibilityIdentifier(context.id("palette-menu"))
@@ -379,23 +382,22 @@ private struct IdentityInUseStage: View {
     }
 
     private var rows: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(printers.enumerated()), id: \.element.id) { index, printer in
-                if index > 0 { Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.l * 2) }
-                HStack(spacing: Tokens.Spacing.m) {
-                    IdentityBadge(touch(printer))
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                        Text(context.text(printer.name)).font(.headline)
-                        Text(context.text(printer.job ?? printer.model)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: Tokens.Spacing.s)
+        RowsCard {
+            ForEach(printers) { printer in
+                LabeledContent {
                     PrinterStateBadge(printer.badgeState)
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                            Text(context.text(printer.name)).font(.headline)
+                            Text(context.text(printer.job ?? printer.model)).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        IdentityBadge(touch(printer))
+                    }
                 }
-                .padding(Tokens.Spacing.l)
-                .accessibilityElement(children: .combine)
             }
         }
-        .background(.background.secondary, in: .rect(cornerRadius: Tokens.Radius.l))
     }
 
     /// The rows our widget and Live Activity draw: color dot, name, state and progress, so two
@@ -472,33 +474,43 @@ private struct HeroHeaderStage: View {
             }
             PrinterPage(context: context, printer: printer, touch: touch,
                         photo: context.variant == "photo" ? SamplePhoto.image() : nil)
+                .id(context.variant)
         }
     }
+}
+
+/// The photo being edited. `Image` isn't `Equatable`, so the draft notes that it was changed,
+/// which tells the sheet there's something to save or discard.
+private struct PhotoDraft {
+    var image: Image? { didSet { isEdited = true } }
+    private(set) var isEdited = false
+
+    init(image: Image? = nil) { self.image = image }
 }
 
 private struct PrinterPage: View {
     let context: EntryContext
     let printer: Samples.Printer
     @State var touch: PersonalTouch
-    let photo: Image?
+    @State private var photo: Image?
     @State private var editing = false
     @State private var name = ""
     @State private var draft = PersonalTouch.suggested(for: "")
-    @State private var draftPhoto: Image?
+    @State private var photoDraft = PhotoDraft()
     @State private var followsName = false
 
     init(context: EntryContext, printer: Samples.Printer, touch: PersonalTouch, photo: Image?) {
         self.context = context
         self.printer = printer
         _touch = State(initialValue: touch)
-        self.photo = photo
+        _photo = State(initialValue: photo)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
-                    IdentityHeroHeader(touch, photo: draftPhoto ?? photo) {
+                    IdentityHeroHeader(touch, photo: photo) {
                         if context.flag("edit") {
                             Button(context.text("Edit Look"), systemImage: "paintbrush.pointed") { open() }
                                 .buttonStyle(.glass)
@@ -525,18 +537,13 @@ private struct PrinterPage: View {
                                    tint: Color.secondary)
                     }
                     .padding(.horizontal, Tokens.Spacing.l)
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                        Text(context.text("Recent Prints")).font(.title3.bold())
+                    RowsCard(Text(context.text("Recent Prints"))) {
                         ForEach(Samples.prints.prefix(4)) { print in
-                            HStack {
+                            LabeledContent {
+                                Text(context.date(print.date))
+                            } label: {
                                 Label(context.text(print.model), systemImage: print.outcome == .done ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Text(context.date(print.date)).foregroundStyle(.secondary)
                             }
-                            .font(.subheadline)
-                            .padding(.vertical, Tokens.Spacing.xs)
-                            Divider()
                         }
                     }
                     .padding(.horizontal, Tokens.Spacing.l)
@@ -555,11 +562,11 @@ private struct PrinterPage: View {
             }
         }
         .sheet(isPresented: $editing) {
-            TaskSheet(title: Text(context.text("Look")), hasChanges: draft != touch,
+            TaskSheet(title: Text(context.text("Look")), hasChanges: draft != touch || photoDraft.isEdited,
                       discardWords: .init(question: Text(context.text("Discard this look?")), discard: Text(context.text("Discard")),
                                           keepEditing: Text(context.text("Keep Editing"))),
-                      onConfirm: { touch = draft; editing = false }) {
-                PersonalTouchEditor(name: $name, touch: $draft, photo: $draftPhoto, followsName: $followsName,
+                      onConfirm: { touch = draft; photo = photoDraft.image; editing = false }) {
+                PersonalTouchEditor(name: $name, touch: $draft, photo: $photoDraft.image, followsName: $followsName,
                                     namePrompt: Text(context.text("Printer Name")))
             }
         }
@@ -568,6 +575,7 @@ private struct PrinterPage: View {
     private func open() {
         name = context.text(printer.name)
         draft = touch
+        photoDraft = PhotoDraft(image: photo)
         followsName = false
         editing = true
     }
@@ -615,7 +623,7 @@ private struct FromNameStage: View {
                                 .offset(y: Tokens.Spacing.xxl)
                         }
                         .padding(.bottom, Tokens.Spacing.xxl)
-                        .animation(.smooth, value: touch)
+                        .paced(value: touch)
                     TextField(context.text("Printer Name"), text: $name)
                         .font(.title2.weight(.semibold))
                         .multilineTextAlignment(.center)
