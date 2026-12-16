@@ -272,7 +272,7 @@ private struct FilamentSheet: View {
             }
             .navigationTitle(context.text("Filament"))
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
@@ -314,7 +314,7 @@ private struct PrintSettingsSheet: View {
             .navigationTitle(context.text("Print Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
@@ -448,7 +448,7 @@ private struct ModelPickerSheet: View {
             .navigationTitle(context.text("Choose a Model"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
