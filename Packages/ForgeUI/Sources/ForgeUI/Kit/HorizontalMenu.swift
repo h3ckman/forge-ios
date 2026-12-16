@@ -155,6 +155,28 @@ public struct HorizontalMenu<ID: Hashable & Sendable, Content: View, All: View>:
             }
         }
         .toggleStyle(isFilter ? .chip : .chip(sliding: chips))
+        .modifier(ChipRole(readsAsToggle: isFilter && action != nil, isChoosable: action != nil))
+    }
+}
+
+/// What a chip is to VoiceOver, Voice Control and Switch Control. A filter is the toggle it is.
+/// One choice among several is a button marked selected, as a segmented control's segments
+/// read, since turning the chosen one off does nothing. An option with no tag is only text.
+/// Fixed for a chip's life, so the branch never changes its identity.
+private struct ChipRole: ViewModifier {
+    let readsAsToggle: Bool
+    let isChoosable: Bool
+
+    func body(content: Content) -> some View {
+        if readsAsToggle {
+            content
+        } else {
+            content
+                .accessibilityRemoveTraits(isChoosable ? .isToggle : [.isToggle, .isButton])
+                .accessibilityAddTraits(isChoosable ? [] : .isStaticText)
+                .accessibilityValue(Text(verbatim: ""))
+                .accessibilityRespondsToUserInteraction(isChoosable)
+        }
     }
 }
 
