@@ -59,7 +59,7 @@ extension NavigationEntries {
         states: [.full],
         controls: [.textLength],
         rules: [3, 44],
-        builtFrom: ["NavigationSplitView(columnVisibility:)", ".inspector(isPresented:)", ".onChange(of:initial:)",
+        builtFrom: ["NavigationSplitView(columnVisibility:)", ".navigationSplitViewStyle(.balanced)", ".inspector(isPresented:)", ".onChange(of:initial:)",
                     "WorkspaceLayout", ".measuresWorkspaceLayout()", "@Environment(\\.workspaceLayout)"],
         usedIn: ["Every screen"],
         whenToUse: "To lay out a page by the width its window has, never by device: a column in compact, list and detail in medium, a sidebar from expanded, and an inspector beside them in large. WorkspaceLayout is Thingforge's own layout class, measured from the window's width; Apple's size class is only compact or regular. The columns are always the system's split view and inspector: the layout class only picks which columns show at first.",
@@ -391,6 +391,9 @@ private struct SampleWorkspace: View {
         } detail: {
             column(detail)
         }
+        // Columns side by side, as in Mail and Files: the automatic style lays a column over a
+        // dimmed detail at these widths.
+        .navigationSplitViewStyle(.balanced)
         .inspector(isPresented: $showsInspector) {
             column(inspector).inspectorColumnWidth(Tokens.Size.inspectorWidth)
         }
