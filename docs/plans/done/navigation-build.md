@@ -1,11 +1,13 @@
 # Plan: building the navigation rework ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** In progress: round 3 is in and is the reference; the work is split into nine parallel sessions (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** done (2026-12-16) · **Updated:** 2026-12-16
 
-**Goal:** the app matches the decided design (forge D-33 update, D-12 rev 6, D-45 update; forge [#98](https://github.com/h3ckman/forge/pull/98)) and the mockups in [`mockups/navigation-rework/`](../mockups/navigation-rework/README.md): Library in place of Projects, Search as an ordinary fifth tab with Browse, the plate's front doors; then, after round 3, Create and Discover's model page; the camera work under its own plan. The design and the reasons are in [`navigation-rework.md`](navigation-rework.md); this plan is how the code gets there.
+**Outcome:** Built in #152–#162 and #226: five tabs, Library, Search, and Create's two goals, matching mockup round 3. What's left is forge's UI overhaul.
+
+**Goal:** the app matches the decided design (forge D-33 update, D-12 rev 6, D-45 update; forge [#98](https://github.com/h3ckman/forge/pull/98)) and the mockups in [`mockups/navigation-rework/`](../../mockups/navigation-rework/README.md): Library in place of Projects, Search as an ordinary fifth tab with Browse, the plate's front doors; then, after round 3, Create and Discover's model page; the camera work under its own plan. The design and the reasons are in [`navigation-rework.md`](navigation-rework.md); this plan is how the code gets there.
 
 ## Sessions (Alex: as many in parallel as the files allow)
-Round 3 ([`mockups/navigation-rework/round-3/`](../mockups/navigation-rework/README.md), notes under each frame; check in [`reports/2026-12-12-mockups-round-3.md`](../reports/2026-12-12-mockups-round-3.md)) is the reference. Each session has its own worktree, issue and PR, owns the files listed, and talks to the others only through the interfaces below. Sections A–D further down describe what each piece contains.
+Round 3 ([`mockups/navigation-rework/round-3/`](../../mockups/navigation-rework/README.md), notes under each frame; check in [`reports/2026-12-12-mockups-round-3.md`](../../reports/2026-12-12-mockups-round-3.md)) is the reference. Each session has its own worktree, issue and PR, owns the files listed, and talks to the others only through the interfaces below. Sections A–D further down describe what each piece contains.
 
 | Session | Builds | Owns | Waits on |
 |---|---|---|---|
@@ -19,7 +21,7 @@ Round 3 ([`mockups/navigation-rework/round-3/`](../mockups/navigation-rework/REA
 | **D1 · Discover home** | The varied order, short shelves per source, the NASA shelf lower, the sign-in card, *Browse by Category* opening Search, *Continue* in place of *Recent projects* | `Discover/DiscoverView.swift`, `DiscoverModel.swift`, the home's card files | B1's router fields |
 | **D2 · Model page** | Actions first, *Open on the Plate* with the size chooser, *Add to Library*, one link out, licence line, formatted descriptions (Markdown and HTML), files, the on-device render for models without a picture; iPad two columns | `Discover/CatalogItemView.swift`, `CatalogActions.swift`, new model-page files | nothing |
 
-Later: **E · Camera and depth**, planned in [`create-camera.md`](create-camera.md) (an engine split first, then four sessions in parallel); it starts when C is done: (the mesh and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review before building), with device checks.
+Later: **E · Camera and depth**, planned in [`create-camera.md`](../create-camera.md) (an engine split first, then four sessions in parallel); it starts when C is done: (the mesh and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review before building), with device checks.
 
 **Interfaces between sessions** (whoever lands second rebases; each is a few lines):
 - **Storage (A1):** `ProjectsStore.folders: [LibraryFolder]` (`id`, `url`, `name`, `isAppFolder`, `isSaveLocation`), `saveLocation: ProjectLocation`, `addFolder(_ url: URL, saveHere: Bool) async`, `setSaveLocation(_ id: LibraryFolder.ID)`, `removeFolder(_ id:)`; each `Project` knows its folder. Writers call `ProjectsStore.shared.saveLocation`. A1 also provides the first-save note as a view any saver can show.
@@ -65,7 +67,7 @@ Mockups: round 2, Flow 2 (2.1–2.7), Flow 7 (7.1, 7.2, 7.5–7.7), Flow 8 (8.1�
 **Saving, said once**
 - Every save shows where it goes (*Save to: Thingforge ▾*, choosable), and the first save ever shows the one-time note with the iCloud offer above. The mockups' copy ("Saved to iCloud Drive › Thingforge") predates this decision; the words here win.
 
-**The welcome** — since replaced by the one-screen welcome ([`done/first-launch.md`](done/first-launch.md), [#196](https://github.com/h3ckman/forge-ios/issues/196))
+**The welcome** — since replaced by the one-screen welcome ([`done/first-launch.md`](first-launch.md), [#196](https://github.com/h3ckman/forge-ios/issues/196))
 - Drop the *Where projects live* step from `welcome.json`; the summary's storage line becomes "New projects save to … Change that from Library's title, any time."
 - Reword `tour.projects` and `help/projects-folder.md` for Library and added folders.
 
@@ -109,7 +111,7 @@ Mockups: round 2, Flow 1 (1.1–1.3), Flow 3 (3.1–3.3, 3.5; not 3.4).
 | 1 | Round 3 imported and checked | forge-ios#119 | done |
 | 2 | Sessions A1, A2, A3, A4, B1, B2, C, D1, D2 in parallel | one each | starting |
 | 3 | Merge #120 (this plan, the mockups) and forge#98 (the decisions) | forge-ios#119, forge#97 | waiting for Alex |
-| 4 | E · Camera and depth: [`create-camera.md`](create-camera.md) | forge-ios#142 | planned; starts after C |
+| 4 | E · Camera and depth: [`create-camera.md`](../create-camera.md) | forge-ios#142 | planned; starts after C |
 
 ## How we'll know it's done
 - A fresh install asks nothing about storage; its first save says where it went; adding a folder asks once and Library shows its projects.

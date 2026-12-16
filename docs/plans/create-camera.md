@@ -4,7 +4,7 @@
 
 **Goal:** Create's camera shows what it sees in depth and uses the iPhone's camera fully. A light mesh over what's been seen, the object in focus outlined with a 3D box and a live size, depth kept with every photo, macro and lens switching for small parts, Camera Control, tap to focus, and a review before building a model. Every number keeps its source and tolerance (D-45's fused dimensions), and nothing leaves the device (D-24).
 
-Decided in the navigation rework: forge D-45's 2026-12-12 update, [`navigation-rework.md`](navigation-rework.md) §7 (research, APIs, what each buys), mockups round 3 Flows 5, 6 and 9 ([`mockups/navigation-rework/round-3/`](../mockups/navigation-rework/README.md)). This plan is how it gets built. It follows session C of [`navigation-build.md`](navigation-build.md), which leaves the camera page's layout ready (four rows, *PART · SCAN*, full screen) without any of this.
+Decided in the navigation rework: forge D-45's 2026-12-12 update, [`navigation-rework.md`](done/navigation-rework.md) §7 (research, APIs, what each buys), mockups round 3 Flows 5, 6 and 9 ([`mockups/navigation-rework/round-3/`](../mockups/navigation-rework/README.md)). This plan is how it gets built. It follows session C of [`navigation-build.md`](done/navigation-build.md), which leaves the camera page's layout ready (four rows, *PART · SCAN*, full screen) without any of this.
 
 ## The constraint that shapes it: three camera engines, one at a time
 | Engine | Gives | Doesn't give | Used for |

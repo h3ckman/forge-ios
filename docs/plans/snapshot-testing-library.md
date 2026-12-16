@@ -1,12 +1,12 @@
 # Plan: Snapshot tests on swift-snapshot-testing, all in ([h3ckman/forge-ios#209](https://github.com/h3ckman/forge-ios/issues/209))
 
-**Status:** draft (2026-12-13), the direction agreed with Alex, not started · **Updated:** 2026-12-13
+**Status:** draft (2026-12-13), the direction agreed with Alex, not started · **Updated:** 2026-12-16
 
 **Goal:** the snapshot tests use the iOS standard, Point-Free's [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing), for drawing as well as comparing and recording, so we stand on a convention every iOS developer and tool knows instead of keeping our own. Where the library falls short for this app, we fix it with the library itself: its own options and extension points first, then a change offered upstream, then a fork we own. Snapshots catch at least what they catch today, and a run is no slower than today's (about 72 s for the `Forge` plan).
 
 **Why, and why it's safe to own:** it's the de facto standard (about 4,400 stars, maintained, and tools such as Prefire build on it). It's MIT: we may use it in a paid app, fork it, change it and keep the fork for good, keeping its copyright notice (forge D-23, D-38). It's a test dependency, so it never ships in the app. If it's abandoned or blocks us, the fork goes under `third_party/` with its licence.
 
-**What the trial showed** ([#202](https://github.com/h3ckman/forge-ios/issues/202), [`snapshot-tests.md`](../ui/snapshot-tests.md), "swift-snapshot-testing, as tried"): drawn by the library with only a size and traits, Library had no safe area and no Liquid Glass (toolbar buttons and search field missing). Drawn in the key window, the glass came back but not the safe area, and the app's window was resized. Its only wait is a timed pause, and it draws right after one layout pass. Our drawing with its comparing matched today's references byte for byte. These are the problems to solve, not reasons to stay off it.
+**What the trial showed** (version 1.19.7 on Library's snapshots, [#202](https://github.com/h3ckman/forge-ios/issues/202)): drawn by the library with only a size and traits, Library had no safe area and no Liquid Glass (toolbar buttons and search field missing). Drawn in the key window, the glass came back but not the safe area, and the app's window was resized. Its only wait is a timed pause, and it draws right after one layout pass: faster (0.15 s for the three empty-Library pictures against 0.9 s) because it waits for nothing, which is also why it misses what appears a frame later. Our drawing with its comparing matched today's references byte for byte; it was faster only because it compares PNG bytes before decoding, which `Snapshot.assert` now does too. These are the problems to solve, not reasons to stay off it.
 
 ## Steps, in order
 | # | Step | Issue | State |
