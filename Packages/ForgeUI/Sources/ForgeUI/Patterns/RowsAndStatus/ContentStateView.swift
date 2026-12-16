@@ -79,10 +79,9 @@ public enum ContentPhase {
 /// spinner in place, so nothing moves when it arrives), and otherwise a
 /// `ContentUnavailableView` with the one action that helps, as a tinted button (rule 23).
 /// Failures offer Retry and their details; a denied permission offers Open Settings. Phases
-/// cross-fade, at once with motion reduced.
+/// cross-fade, quickly with motion reduced.
 public struct ContentStateView<Content: View, Placeholder: View>: View {
-    /// Where the message sits: centered on a tab's root, at the top in a sheet (rule 22).
-    public enum Placement: Sendable { case centered, top }
+    public typealias Placement = ContentStatePlacement
 
     private let phase: ContentPhase
     private let placement: Placement
@@ -172,11 +171,7 @@ public struct ContentStateView<Content: View, Placeholder: View>: View {
             }
             if details != nil {
                 Button {
-                    if let animation = motion.resolve(.forge()) {
-                        withAnimation(animation) { showsDetails.toggle() }
-                    } else {
-                        showsDetails.toggle()
-                    }
+                    withAnimation(motion.resolveMovement(.forge())) { showsDetails.toggle() }
                 } label: {
                     Text(showsDetails ? Self.hideDetailsTitle : Self.showDetailsTitle).textRole(.button)
                 }
@@ -208,6 +203,10 @@ public struct ContentStateView<Content: View, Placeholder: View>: View {
         String(localized: "Hide Details", bundle: .module, comment: "Error state: hides the technical details")
     }
 }
+
+/// Where a `ContentStateView`'s message sits: centered on a tab's root, at the top in a sheet
+/// (rule 22).
+public enum ContentStatePlacement: Sendable { case centered, top }
 
 public extension ContentStateView where Placeholder == EmptyView {
     /// A content view whose loading is a spinner in place.

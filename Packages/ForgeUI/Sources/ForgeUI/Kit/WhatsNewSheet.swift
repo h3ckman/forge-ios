@@ -175,7 +175,7 @@ struct HeroArt: View {
     @State private var start = Date.now
     @State private var bounces = 0
 
-    private var moves: Bool { motion.resolve(.forge()) != nil }
+    private var moves: Bool { motion.resolveMovement(.forge()) != nil }
 
     var body: some View {
         Group {

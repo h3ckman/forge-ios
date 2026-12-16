@@ -10,7 +10,7 @@ import SwiftUI
 /// - **Filters** (`selection: Binding<Set<ID>>, all:`): chips that toggle, each chosen one with
 ///   a check, and All first, chosen while nothing else is; choosing All clears the rest.
 /// - **Anchors:** `AnchoredSections` puts it over a long page, where it jumps to a section and
-///   follows the scroll.
+///   follows the scroll. Only a tap plays the selection haptic and centers its chip.
 ///
 /// Put it under the navigation bar with `stickyBar` so it stays as the page scrolls. Where the
 /// options are few and short, `tabsPickerStyle()` on a `Picker` is the native choice. A chosen
@@ -35,20 +35,7 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
         }
     }
 
-    /// The first chip of a filter row, chosen while no filter is: choosing it clears them.
-    public struct All {
-        public let title: Text
-        public let systemImage: String?
-        public let count: Int?
-        public let accessibilityIdentifier: String?
-
-        public init(title: Text, systemImage: String? = nil, count: Int? = nil, accessibilityIdentifier: String? = nil) {
-            self.title = title
-            self.systemImage = systemImage
-            self.count = count
-            self.accessibilityIdentifier = accessibilityIdentifier
-        }
-    }
+    public typealias All = HorizontalMenuAllItem
 
     private enum Mode {
         case one(Binding<ID>)
@@ -63,6 +50,8 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
     private let items: [Item]
     private let mode: Mode
     @Namespace private var chips
+    @State private var taps = 0
+    @State private var tapped: ID?
     @Environment(\.forgeMotion) private var motion
 
     /// One chip selected at a time.
@@ -109,11 +98,17 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
             .scrollClipDisabled()
             .onChange(of: chosen) { _, new in
                 guard case .one = mode, let id = new.first else { return }
-                withAnimation(motion.resolve(.forge())) { proxy.scrollTo(ChipID.item(id), anchor: .center) }
+                // A tapped chip comes to the center; one chosen from outside, such as by
+                // `AnchoredSections` following the scroll, is only kept in view.
+                let wasTapped = id == tapped
+                tapped = nil
+                withAnimation(motion.resolveMovement(.forge())) {
+                    proxy.scrollTo(ChipID.item(id), anchor: wasTapped ? .center : nil)
+                }
             }
         }
         .paced(.forge(), value: chosen)
-        .sensoryFeedback(.selection, trigger: chosen)
+        .sensoryFeedback(.selection, trigger: taps)
     }
 
     private func chip(_ item: Item) -> some View {
@@ -124,6 +119,7 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
                     identifier: item.accessibilityIdentifier) {
             switch mode {
             case .one(let selection):
+                tapped = item.id
                 selection.wrappedValue = item.id
             case .filters(let selection, _):
                 if selection.wrappedValue.contains(item.id) {
@@ -142,13 +138,16 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
         let isFilter: Bool
         if case .filters = mode { isFilter = true } else { isFilter = false }
         return Toggle(isOn: Binding(get: { isChosen }, set: { on in
-            if on != isChosen, on || isFilter { action() }
+            if on != isChosen, on || isFilter {
+                taps += 1
+                action()
+            }
         })) {
             HStack(spacing: Tokens.Spacing.xs) {
                 if showsCheck, isChosen {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.bold))
-                        .transition(.opacity.combined(with: .scale))
+                        .transition(motion.transition(.opacity.combined(with: .scale)))
                 } else if let symbol = systemImage {
                     Image(systemName: symbol)
                 }
@@ -164,6 +163,21 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
         }
         .toggleStyle(isFilter ? .chip : .chip(sliding: chips))
         .accessibilityIdentifier(identifier ?? "")
+    }
+}
+
+/// The first chip of a filter row, chosen while no filter is: choosing it clears them.
+public struct HorizontalMenuAllItem {
+    public let title: Text
+    public let systemImage: String?
+    public let count: Int?
+    public let accessibilityIdentifier: String?
+
+    public init(title: Text, systemImage: String? = nil, count: Int? = nil, accessibilityIdentifier: String? = nil) {
+        self.title = title
+        self.systemImage = systemImage
+        self.count = count
+        self.accessibilityIdentifier = accessibilityIdentifier
     }
 }
 

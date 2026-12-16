@@ -32,7 +32,7 @@ public struct ZoomDial: View {
     public var body: some View {
         ZStack(alignment: .bottom) {
             if turning {
-                dial.transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
+                dial.transition(motion.transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom))))
             } else {
                 buttons.transition(.opacity)
             }
@@ -93,7 +93,7 @@ public struct ZoomDial: View {
                 ForEach(stops, id: \.self) { stop in
                     let current = stop == currentStop
                     Button {
-                        withAnimation(motion.resolve(.forge())) { zoom = stop }
+                        withAnimation(motion.resolveMovement(.forge())) { zoom = stop }
                     } label: {
                         Text(current ? label(zoom) : label(stop).replacingOccurrences(of: "×", with: ""))
                             .textRole(.number)
@@ -195,7 +195,7 @@ public struct FocusExposureOverlay: View {
                     marks
                         .position(x: focus.x * proxy.size.width, y: focus.y * proxy.size.height)
                         .opacity(resting ? 0.45 : 1)
-                        .transition(.scale(scale: 1.4).combined(with: .opacity))
+                        .transition(motion.transition(.scale(scale: 1.4).combined(with: .opacity)))
                 }
             }
             .gesture(DragGesture(minimumDistance: 0)
@@ -210,7 +210,9 @@ public struct FocusExposureOverlay: View {
                 }
                 .onEnded { value in
                     if dragStart == nil {
-                        withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.quick))) {
+                        // A first focus fades in; moving one already shown is movement.
+                        let quick = Animation.forge(duration: Tokens.Motion.Duration.quick)
+                        withAnimation(focus == nil ? motion.resolve(quick) : motion.resolveMovement(quick)) {
                             focus = UnitPoint(x: value.location.x / max(1, proxy.size.width), y: value.location.y / max(1, proxy.size.height))
                             exposure = 0
                         }
@@ -225,7 +227,7 @@ public struct FocusExposureOverlay: View {
             try? await Task.sleep(for: .seconds(max(1, motion.duration(2))))
             withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { resting = true }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: abs(exposure) < 0.05)
+        .sensoryFeedback(.impact(weight: .light), trigger: abs(exposure) < 0.05) { _, new in new }
         .sensoryFeedback(.selection, trigger: touches)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Exposure", bundle: .module, comment: "Focus and exposure: VoiceOver name"))
@@ -281,7 +283,8 @@ public extension View {
 
 /// A timeline over media, for a time-lapse or a camera's recent history: a strip of thumbnails
 /// under a playhead, the frame under the playhead enlarged above it with its time, and Live at
-/// the end for a live camera. Drag along the strip to scrub; VoiceOver steps a frame at a time.
+/// the end for a live camera, each its own glass side by side in one container. Drag along the
+/// strip to scrub; VoiceOver steps a frame at a time.
 public struct ThumbnailScrubber<Thumbnail: View>: View {
     @Binding private var position: Double
     private let count: Int
@@ -307,26 +310,30 @@ public struct ThumbnailScrubber<Thumbnail: View>: View {
     private var atLive: Bool { isLive && position > 0.995 }
 
     public var body: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            strip
-            if isLive {
-                Button { withAnimation(motion.resolve(.forge())) { position = 1 } } label: {
-                    if atLive {
-                        LiveMark()
-                    } else {
-                        Label { Text("Go Live", bundle: .module, comment: "Scrubber: jump back to the live picture") }
-                            icon: { Image(systemName: "forward.end.fill") }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.capsule)
-                .disabled(atLive)
+        GlassEffectContainer(spacing: Tokens.Spacing.l) {
+            HStack(spacing: Tokens.Spacing.s) {
+                strip
+                    .padding(Tokens.Spacing.s)
+                    .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.xl))
+                if isLive { liveButton }
             }
         }
-        .padding(Tokens.Spacing.s)
-        .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.xl))
         .sensoryFeedback(.selection, trigger: index)
+    }
+
+    private var liveButton: some View {
+        Button { withAnimation(motion.resolveMovement(.forge())) { position = 1 } } label: {
+            if atLive {
+                LiveMark()
+            } else {
+                Label { Text("Go Live", bundle: .module, comment: "Scrubber: jump back to the live picture") }
+                    icon: { Image(systemName: "forward.end.fill") }
+                    .labelStyle(.iconOnly)
+            }
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .disabled(atLive)
     }
 
     private var strip: some View {
@@ -358,7 +365,7 @@ public struct ThumbnailScrubber<Thumbnail: View>: View {
                     }
                     .position(x: min(max(x, Tokens.Size.thumbnail * 1.2), width - Tokens.Size.thumbnail * 1.2),
                               y: -Tokens.Size.thumbnail * 1.2)
-                    .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .bottom)))
+                    .transition(motion.transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .bottom))))
                     .allowsHitTesting(false)
                 }
             }

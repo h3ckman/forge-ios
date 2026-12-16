@@ -2,7 +2,8 @@
 import SwiftUI
 
 /// A progress view as steps, for a welcome or a setup wizard: one capsule per step, the done ones
-/// in the tint, and the current value label beside them.
+/// in the tint, and the current value label beside them. The label isn't drawn; VoiceOver reads
+/// it before the current value label.
 public struct StepsProgressViewStyle: ProgressViewStyle {
     private let count: Int
 
@@ -22,6 +23,11 @@ public struct StepsProgressViewStyle: ProgressViewStyle {
                 .textRole(.number)
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel { label in
+            configuration.label
+            label
         }
     }
 }

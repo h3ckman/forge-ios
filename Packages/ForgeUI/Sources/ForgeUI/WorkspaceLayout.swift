@@ -26,16 +26,9 @@ public enum WorkspaceLayout: String, Sendable, CaseIterable {
     public static func isCompactHeight(_ height: CGFloat) -> Bool { height < compactHeight }
 }
 
-private struct WorkspaceLayoutKey: EnvironmentKey {
-    static let defaultValue: WorkspaceLayout = .compact
-}
-
 public extension EnvironmentValues {
     /// The current window's layout class, set by `.measuresWorkspaceLayout()` at the root.
-    var workspaceLayout: WorkspaceLayout {
-        get { self[WorkspaceLayoutKey.self] }
-        set { self[WorkspaceLayoutKey.self] = newValue }
-    }
+    @Entry var workspaceLayout: WorkspaceLayout = .compact
 }
 
 public extension View {

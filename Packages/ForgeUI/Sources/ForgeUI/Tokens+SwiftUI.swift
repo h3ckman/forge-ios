@@ -76,10 +76,14 @@ public extension AppleTextStyle {
 }
 
 public extension Animation {
-    /// A timing curve from the motion tokens. Leave animation out when Reduce Motion is on,
-    /// unless it carries meaning (a hold-to-confirm fill).
-    static func forge(duration: Double = Tokens.Motion.Duration.standard,
-                      easing: CubicBezier = Tokens.Motion.Easing.standard) -> Animation {
+    /// A spring as long as the motion token, with no bounce: interrupted, it keeps its velocity.
+    static func forge(duration: Double = Tokens.Motion.Duration.standard) -> Animation {
+        .smooth(duration: duration)
+    }
+
+    /// A timing curve from the motion tokens, for motion nothing interrupts (a reveal, a timed
+    /// fill).
+    static func forge(duration: Double = Tokens.Motion.Duration.standard, easing: CubicBezier) -> Animation {
         .timingCurve(easing.x1, easing.y1, easing.x2, easing.y2, duration: duration)
     }
 }

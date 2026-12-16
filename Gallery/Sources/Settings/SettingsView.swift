@@ -72,8 +72,6 @@ struct SettingsView: View {
     }
 }
 
-#Preview("Settings") {
+#Preview("Settings", traits: .galleryStores) {
     SettingsView()
-        .environment(GallerySettings(defaults: UserDefaults(suiteName: "preview.settings")!))
-        .environment(DeveloperOptions())
 }

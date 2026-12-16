@@ -187,7 +187,7 @@ public struct IdentityHeroHeader<Overlay: View, Below: View>: View {
     private let overlay: Overlay
     private let below: Below
     @ScaledMetric(relativeTo: .largeTitle) private var heroHeight = 280.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.forgeMotion) private var motion
 
     /// - Parameters:
     ///   - overlay: controls that sit on the hero, at its bottom edge.
@@ -210,7 +210,7 @@ public struct IdentityHeroHeader<Overlay: View, Below: View>: View {
 
     private var hero: some View {
         let height = heroHeight
-        let parallax = !reduceMotion
+        let parallax = !motion.reduced
         return IdentityHero(touch, photo: photo)
             .frame(height: height)
             .frame(maxWidth: .infinity)
@@ -221,7 +221,9 @@ public struct IdentityHeroHeader<Overlay: View, Below: View>: View {
                 Rectangle()
                     .fill(.background)
                     .frame(height: height * 0.32)
-                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                    .mask {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    }
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .bottomTrailing) {

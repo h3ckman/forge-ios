@@ -65,6 +65,9 @@ public struct AccessoryStatus: View {
         .frame(maxHeight: .infinity)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityShowsLargeContentViewer {
+            Label { title } icon: { Image(systemName: systemImage) }
+        }
     }
 
     private var symbol: some View {
@@ -76,11 +79,16 @@ public struct AccessoryStatus: View {
             .symbolEffect(.wiggle, options: effectOptions.repeat(.periodic(delay: 1.2)), isActive: plays && attention.pointing)
             .overlay {
                 if let progress {
-                    Circle().trim(from: 0, to: progress).stroke(.tint, lineWidth: 2).rotationEffect(.degrees(-90))
-                        .padding(-Tokens.Spacing.xs)
+                    // The detail says how far, so the ring stays out of VoiceOver.
+                    ProgressView(value: min(max(progress, 0), 1))
+                        .progressViewStyle(.ring(lineWidth: Self.ringWidth, track: false))
+                        .padding(-(Tokens.Spacing.xs + Self.ringWidth / 2))
+                        .accessibilityHidden(true)
                 }
             }
     }
+
+    private static let ringWidth: Double = 2
 
     private var plays: Bool { !motion.reduced && motion.speed > 0 }
 

@@ -804,9 +804,6 @@
     "Symbol" : {
 
     },
-    "Taking photos" : {
-      "comment" : "Shutter: VoiceOver state while a series runs"
-    },
     "Tap the picture to focus; drag up or down to brighten or darken it." : {
       "comment" : "Focus and exposure: VoiceOver hint"
     },

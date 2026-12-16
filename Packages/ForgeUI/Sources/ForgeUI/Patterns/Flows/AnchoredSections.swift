@@ -5,7 +5,8 @@ import SwiftUI
 /// jumps to its section, and as the page scrolls the highlight follows the section at the top.
 /// Both run through the scroll view's own position (`scrollPosition(id:)`), so the jump is the
 /// system's scroll and nothing is tied to scrolling beyond it (`docs/ui-rules.md` rule 38). The
-/// jump is instant with Reduce Motion (rule 39).
+/// jump is quick with Reduce Motion (rule 39). Following the scroll is silent: the menu plays its
+/// haptic only for a tap.
 ///
 /// Use it on a page people read through and come back to: a model's details, a printer's
 /// settings, the Gallery's rules. A page that switches between different content uses
@@ -44,7 +45,7 @@ public struct AnchoredSections<ID: Hashable & Sendable, Section: View>: View {
                 HorizontalMenu(items, selection: Binding {
                     position ?? first.id
                 } set: { id in
-                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { position = id }
+                    withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) { position = id }
                 })
             }
         }
@@ -53,7 +54,7 @@ public struct AnchoredSections<ID: Hashable & Sendable, Section: View>: View {
 
 public extension View {
     /// Cross-fades this view when `value` changes, at the kit's pace: the page under a
-    /// horizontal menu as its chip changes. Changes in place with Reduce Motion (rule 39).
+    /// horizontal menu as its chip changes. A quicker fade with Reduce Motion (rule 39).
     func crossFades<V: Hashable>(on value: V) -> some View {
         modifier(CrossFade(value: value))
     }

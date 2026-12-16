@@ -10,7 +10,9 @@ import SwiftUI
 
 /// One instruction at a time over the feed, as Object Capture and Measure coach: the next step in
 /// words, with a symbol and an optional reading ("Move closer · 30 cm"). A `Label` in
-/// the coaching capsule style (`CapsuleLabelStyle`), on glass, which turns solid by itself with Reduce Transparency. Give each
+/// `.labelStyle(.coaching(tone))`, on glass, which turns solid by itself with Reduce Transparency.
+/// Over the style it adds the reading on a second line, a bounce when the symbol changes, and
+/// tells VoiceOver it updates often; for a plain hint, the label style alone is enough. Give each
 /// hint its own `id` so a new one replaces the last with a blur, and VoiceOver hears it.
 public struct CoachingCapsule: View {
     public enum Tone: Sendable {
@@ -72,33 +74,38 @@ extension CoachingCapsule.Tone {
 
 // MARK: - Guide frame
 
-/// "Put the part here": corner brackets around where the subject should sit. Searching, the
-/// brackets breathe; aligned, they settle on the subject; locked, they close in, turn the accent
-/// and show a check, so the change is in the shape and a symbol, not only the color (rule 42).
 /// The camera's rule-of-thirds grid, two lines each way in faint white over the picture, as the
 /// Camera app draws it when Grid is on. It fills the space it's given and takes no touches.
 public struct CaptureGrid: View {
     public init() {}
 
     public var body: some View {
-        GeometryReader { proxy in
-            Path { path in
-                let size = proxy.size
-                for third in 1...2 {
-                    let x = size.width * Double(third) / 3, y = size.height * Double(third) / 3
-                    path.move(to: CGPoint(x: x, y: 0))
-                    path.addLine(to: CGPoint(x: x, y: size.height))
-                    path.move(to: CGPoint(x: 0, y: y))
-                    path.addLine(to: CGPoint(x: size.width, y: y))
-                }
-            }
+        ThirdsGrid()
             .stroke(.white.opacity(StyleMetrics.guideLineOpacity), lineWidth: StyleMetrics.guideLineWidth)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
+/// Two lines each way, dividing the rect into thirds.
+private struct ThirdsGrid: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for third in 1...2 {
+            let x = rect.minX + rect.width * Double(third) / 3, y = rect.minY + rect.height * Double(third) / 3
+            path.move(to: CGPoint(x: x, y: rect.minY))
+            path.addLine(to: CGPoint(x: x, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.minX, y: y))
+            path.addLine(to: CGPoint(x: rect.maxX, y: y))
+        }
+        return path
+    }
+}
+
+/// "Put the part here": corner brackets around where the subject should sit. Searching, the
+/// brackets breathe, unless motion is reduced; aligned, they settle on the subject; locked, they
+/// close in, turn the accent and show a check, so the change is in the shape and a symbol, not
+/// only the color (rule 42).
 public struct GuideFrame: View {
     public enum Phase: Sendable, Equatable {
         case searching, aligned, locked
@@ -108,7 +115,9 @@ public struct GuideFrame: View {
     private let label: Text?
     @Environment(\.forgeMotion) private var motion
     @Environment(\.colorSchemeContrast) private var contrast
-    @State private var breathe = false
+
+    /// Seconds for one breath in and out, as designed.
+    private static let breath = 2.4
 
     public init(phase: Phase, label: Text? = nil) {
         self.phase = phase
@@ -118,16 +127,20 @@ public struct GuideFrame: View {
     public var body: some View {
         let line = contrast == .increased ? 3.5 : 2.5
         let corners = GuideCorners(arm: phase == .locked ? 0.42 : 0.2)
-        ZStack {
-            if phase == .searching {
-                RoundedRectangle(cornerRadius: Tokens.Radius.l)
-                    .strokeBorder(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [Tokens.Spacing.xs, Tokens.Spacing.xs]))
+        let breathes = phase == .searching && !motion.reduced && motion.speed > 0
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !breathes)) { timeline in
+            ZStack {
+                if phase == .searching {
+                    RoundedRectangle(cornerRadius: Tokens.Radius.l)
+                        .strokeBorder(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [Tokens.Spacing.xs, Tokens.Spacing.xs]))
+                }
+                corners.stroke(.black.opacity(contrast == .increased ? 0.7 : 0.4), style: StrokeStyle(lineWidth: line + 2.5, lineCap: .round, lineJoin: .round))
+                corners.stroke(phase == .locked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white),
+                               style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
             }
-            corners.stroke(.black.opacity(contrast == .increased ? 0.7 : 0.4), style: StrokeStyle(lineWidth: line + 2.5, lineCap: .round, lineJoin: .round))
-            corners.stroke(phase == .locked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white),
-                           style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
+            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: phase, moves: true)
+            .scaleEffect(breathes ? breathScale(at: timeline.date) : 1)
         }
-        .scaleEffect(phase == .searching && breathe ? 1.04 : 1)
         .overlay(alignment: .top) {
             if phase == .locked || label != nil {
                 HStack(spacing: Tokens.Spacing.xs) {
@@ -147,8 +160,6 @@ public struct GuideFrame: View {
         }
         .paced(.forge(duration: Tokens.Motion.Duration.slow), value: phase)
         .sensoryFeedback(.success, trigger: phase == .locked) { _, locked in locked }
-        .onAppear { startBreathing() }
-        .onChange(of: phase) { startBreathing() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Guide frame", bundle: .module, comment: "Guide frame: VoiceOver name"))
         .accessibilityValue(phaseText)
@@ -162,13 +173,10 @@ public struct GuideFrame: View {
         }
     }
 
-    private func startBreathing() {
-        guard phase == .searching, let animation = motion.resolve(.forge(duration: 1.2).repeatForever(autoreverses: true)) else {
-            breathe = false
-            return
-        }
-        breathe = false
-        withAnimation(animation) { breathe = true }
+    /// 1 to 1.04 and back, eased like a breath, once every `breath` seconds at the motion's speed.
+    private func breathScale(at date: Date) -> Double {
+        let cycle = date.timeIntervalSinceReferenceDate / motion.duration(Self.breath)
+        return 1 + 0.02 * (1 - cos(cycle * 2 * .pi))
     }
 }
 
@@ -281,6 +289,7 @@ private struct CoverageRingBody: View {
     let thinBelow: Double
     let tilted: Bool
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.forgeMotion) private var motion
 
     var body: some View {
         ZStack {
@@ -298,6 +307,7 @@ private struct CoverageRingBody: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .environment(\.colorScheme, .dark)
+        .transaction(value: tilted) { [reduced = motion.reduced] in if reduced { $0.animation = nil } }
     }
 
     private func draw(_ context: inout GraphicsContext, size: CGSize) {
@@ -452,6 +462,7 @@ public struct CapturePinsOverlay: View {
     private let pins: [CapturePin]
     @Binding private var selection: String?
     private let rise: Double
+    @Environment(\.forgeMotion) private var motion
 
     /// - Parameter rise: how far above its anchor a label sits, in points.
     public init(pins: [CapturePin], selection: Binding<String?>, rise: Double = Tokens.Size.hitTarget * 1.3) {
@@ -487,7 +498,7 @@ public struct CapturePinsOverlay: View {
                             .font(.caption.weight(.semibold))
                         if selected, let detail = pin.detail {
                             detail.textRole(.caption).font(.caption2).foregroundStyle(.secondary)
-                                .transition(.blurReplace)
+                                .transition(motion.transition(AnyTransition(.blurReplace)))
                         }
                     }
                     .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
@@ -504,7 +515,7 @@ public struct CapturePinsOverlay: View {
             }
         }
         .environment(\.colorScheme, .dark)
-        .paced(value: selection)
+        .paced(value: selection, moves: true)
         .sensoryFeedback(.selection, trigger: selection)
     }
 
@@ -739,6 +750,7 @@ public struct CaptureFocusMark: View {
     private let state: Phase
     private let label: Text?
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.forgeMotion) private var motion
 
     public init(_ state: Phase, label: Text? = nil) {
         self.state = state
@@ -759,7 +771,7 @@ public struct CaptureFocusMark: View {
                     Rectangle().stroke(.black.opacity(0.4), lineWidth: width + 2)
                     Rectangle().stroke(style, lineWidth: width)
                 }
-                .scaleEffect(state == .focusing ? 1 : 0.92)
+                .scaleEffect(state == .focusing || motion.reduced ? 1 : 0.92)
             }
         }
         .overlay(alignment: .top) {
@@ -787,8 +799,9 @@ public struct CaptureFocusMark: View {
 
 /// A small status on the feed: Macro, LiDAR ±2 mm, Low Light, Warm Phone. A symbol and a word on
 /// glass; caution in the caution color and its own symbol; a feature that's on (Macro) in the
-/// accent, since it's a choice the person can turn off (rule 48). The symbol bounces once when
-/// the badge appears.
+/// accent, since it's a choice the person can turn off (rule 48). A `Label` in
+/// `.labelStyle(.captureBadge(tone))`; over the style it adds a bounce of the symbol when the
+/// badge appears.
 public struct CaptureBadge: View {
     public enum Tone: Sendable {
         /// A plain reading: the depth source and its tolerance.

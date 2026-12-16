@@ -18,9 +18,9 @@ extension CollectionPatternEntries {
                    .toggle("dim", "Dim the image under it"),
                    .toggle("controls", "Controls on the card", true)],
         rules: [33, 41, 42, 45, 30, 32],
-        builtFrom: ["GroupBox", "GroupBoxStyle", "GlassGroupBoxStyle", ".groupBoxStyle(.glass(_:tint:))", "GlassCardKind",
+        builtFrom: ["GroupBox", "GroupBoxStyle", "GlassGroupBoxStyle", ".groupBoxStyle(.glass(_:))", "GlassGroupBoxStyle.solid", "Glass",
                     ".glassEffect(_:in:)", "Glass.regular", "Glass.clear", "Glass.tint(_:)",
-                    "@Environment(\\.accessibilityReduceTransparency)", "@Environment(\\.colorSchemeContrast)", "LiveMark",
+                    "LiveMark",
                     "PrinterStateBadge", "ProgressView(value:)"],
         usedIn: ["Printer (the live camera)", "Model page (over its render)", "Capture"],
         whenToUse: "Only where a picture fills the page and the card is the controls and status that float over it: a print's status over its live camera, a model's facts over its render. Regular glass by default; clear over calm, darker imagery or with the image dimmed under it; tinted when the color means something, such as the printer's state.",
@@ -48,7 +48,14 @@ private struct GlassCardStage: View {
     @State private var paused = false
     @Environment(\.tintColor) private var tintColor
 
-    private var kind: GlassCardKind { GlassCardKind(rawValue: context.variant) ?? .regular }
+    private var style: GlassGroupBoxStyle {
+        switch context.variant {
+        case "clear": .glass(.clear)
+        case "tinted": .glass(.regular.tint(tint.opacity(0.45)))
+        case "solid": .solid
+        default: .glass(.regular)
+        }
+    }
 
     private var printer: Samples.Printer { Samples.printers[0] }
 
@@ -71,7 +78,7 @@ private struct GlassCardStage: View {
             }
             .overlay(alignment: .bottom) {
                 GroupBox { status }
-                    .groupBoxStyle(.glass(kind, tint: tint))
+                    .groupBoxStyle(style)
                     .padding(Tokens.Spacing.m)
                     .accessibilityIdentifier(context.id("card"))
             }

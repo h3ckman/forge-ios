@@ -140,7 +140,7 @@ extension CaptureEntries {
         controls: [.textLength, .captureFeed, .count("photos", "Photos taken", 0...60, initial: 3)],
         rules: [48, 30, 36, 43, 44, 3],
         builtFrom: ["CaptureToolTray", "CaptureTool", "CaptureShutter", "LastCaptureButton", ".buttonStyle(.glass)",
-                    ".buttonStyle(.glassProminent)", "GlassEffectContainer", ".accessibilityShowsLargeContentViewer()"],
+                    ".buttonStyle(.glass(_:))", "Glass.tint(_:)", "GlassEffectContainer", ".accessibilityShowsLargeContentViewer()"],
         usedIn: ["Create"],
         whenToUse: "The bottom of a capture screen: the shutter centered, the last capture at the start, and the goal's tools as labeled glass circles (D-45: Import, Measure, then the goal's own). The tool in use fills with the accent.",
         whenNotToUse: "Not for more than two tools a side; the rest go in More.",
