@@ -2,7 +2,7 @@
 
 **Status:** to do with Alex at the printer ([h3ckman/forge-ios#22](https://github.com/h3ckman/forge-ios/issues/22)) · **Updated:** 2026-12-11
 
-The beta's printing flow (saved printers, discovery, the preflight, Upload and print; [#18](https://github.com/h3ckman/forge-ios/issues/18), [#19](https://github.com/h3ckman/forge-ios/issues/19), [#27](https://github.com/h3ckman/forge-ios/issues/27)) is tested on PrinterKit's Moonraker mock, its recorded sessions and fake printers in the app's tests and snapshots ([`ios-app.md`](ios-app.md), Printer tab). Nothing in those tests reaches a printer. These are the checks only the real Klipper printer can answer. Claude never runs the steps that move the printer or start a print: Alex does them, at the printer (forge `CLAUDE.md`, D-17).
+The beta's printing flow (saved printers, discovery, the preflight, Upload and print; [#18](https://github.com/h3ckman/forge-ios/issues/18), [#19](https://github.com/h3ckman/forge-ios/issues/19), [#27](https://github.com/h3ckman/forge-ios/issues/27)) is tested on PrinterKit's Moonraker mock, its recorded sessions and fake printers in the app's tests and snapshots ([`ios-app.md`](../app/overview.md), Printer tab). Nothing in those tests reaches a printer. These are the checks only the real Klipper printer can answer. Claude never runs the steps that move the printer or start a print: Alex does them, at the printer (forge `CLAUDE.md`, D-17).
 
 ## Without moving anything
 1. **Discovery with zeroconf off.** Settings › Printers › Add a printer. After about 6 s, *No printers found* appears with the Moonraker docs link and the help page; entering `forge-pi.local` (or the IP) under *Moonraker* saves the printer and the Printer tab connects.

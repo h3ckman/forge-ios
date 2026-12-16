@@ -9,7 +9,7 @@ Thanks for looking. Thingforge is early, personal, open-source work, and help is
 - Before a larger change, open an issue (or comment on one) so we can agree on the shape first. Every piece of work has an issue; reference it in your commits (`Refs h3ckman/forge-ios#N`).
 
 ## How the code is organised
-Read [`CLAUDE.md`](CLAUDE.md) (it's the short guide for people too), [`docs/ios-app.md`](docs/ios-app.md) and [`Packages/README.md`](Packages/README.md). The plan for every Thingforge repo, including the decisions (`D-nn`), lives in [h3ckman/forge](https://github.com/h3ckman/forge/tree/main/docs). Slicing changes belong in [SlicerKit](https://github.com/h3ckman/SlicerKit), not here.
+Read [`CLAUDE.md`](CLAUDE.md) (it's the short guide for people too), [`docs/ios-app.md`](docs/app/overview.md) and [`Packages/README.md`](Packages/README.md). The plan for every Thingforge repo, including the decisions (`D-nn`), lives in [h3ckman/forge](https://github.com/h3ckman/forge/tree/main/docs). Slicing changes belong in [SlicerKit](https://github.com/h3ckman/SlicerKit), not here.
 
 To build: clone, copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID (simulator builds work without it), open `Forge.xcodeproj`, and run. Files you add under `App/Sources` or `App/Tests` join their target on their own.
 
@@ -18,7 +18,7 @@ Before you open a pull request: the `Forge` scheme's tests pass (⌘U), the port
 ## Licence and the CLA
 This repo is **AGPL-3.0-only**; the packages with their own `LICENSE` (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`) are **MPL-2.0** and must never contain AGPL-derived code (forge D-23). Check the licence of any dependency, snippet, asset, or model before adding it.
 
-**Outside contributions to this repo need a contributor licence agreement (CLA)** (forge D-23, D-38). You keep the copyright in your work; the CLA lets the project offer the app's own code under other terms later, for example to keep it on the App Store ([`docs/app-store-compliance.md`](docs/app-store-compliance.md)). The text is the **Forge CLA**, [`CLA.md` in h3ckman/forge](https://github.com/h3ckman/forge/blob/main/CLA.md): a licence grant, no assignment, one signature for every covered project. It's a draft until a lawyer has read it, and the signing bot (CLA Assistant Lite) is switched on before the first outside pull request can be merged; until then, please open an issue before sending code. (Libraries such as SlicerKit use a DCO sign-off instead of a CLA.)
+**Outside contributions to this repo need a contributor licence agreement (CLA)** (forge D-23, D-38). You keep the copyright in your work; the CLA lets the project offer the app's own code under other terms later, for example to keep it on the App Store ([`docs/app-store-compliance.md`](docs/store/compliance.md)). The text is the **Forge CLA**, [`CLA.md` in h3ckman/forge](https://github.com/h3ckman/forge/blob/main/CLA.md): a licence grant, no assignment, one signature for every covered project. It's a draft until a lawyer has read it, and the signing bot (CLA Assistant Lite) is switched on before the first outside pull request can be merged; until then, please open an issue before sending code. (Libraries such as SlicerKit use a DCO sign-off instead of a CLA.)
 
 ## Conduct
 Be kind and specific. Disagree about code, not people.

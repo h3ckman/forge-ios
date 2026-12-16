@@ -2,17 +2,17 @@
 
 **Status:** built, 2026-12-12 ([h3ckman/forge-ios#115](https://github.com/h3ckman/forge-ios/issues/115)); first real reports wait for TestFlight builds on devices · Decision: forge [D-60](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-60-problem-reports-on-the-device.md)
 
-When Thingforge quits unexpectedly, stops responding, keeps the processor busy, writes too much or opens slowly, iOS hands it a MetricKit report, usually at the next launch. Thingforge keeps the report **on the device** with what the app was doing, shows it in **Settings › Help › Problem reports**, and sends it **only when the person chooses** (forge D-24). Nothing goes automatically, so the App Store label stays *Data Not Collected* ([`store/privacy-label.md`](store/privacy-label.md)). No third-party SDK.
+When Thingforge quits unexpectedly, stops responding, keeps the processor busy, writes too much or opens slowly, iOS hands it a MetricKit report, usually at the next launch. Thingforge keeps the report **on the device** with what the app was doing, shows it in **Settings › Help › Problem reports**, and sends it **only when the person chooses** (forge D-24). Nothing goes automatically, so the App Store label stays *Data Not Collected* ([`store/privacy-label.md`](../store/privacy-label.md)). No third-party SDK.
 
 ## Pieces
 
 | Piece | Where | What |
 |---|---|---|
-| `Diagnostics` package | [`Packages/Diagnostics`](../Packages/Diagnostics) (MPL-2.0, no dependencies) | MetricKit's crash, hang, CPU, disk-write and launch diagnostics and the daily metrics as our own `Sendable` types; the subscriber; the context; the store with retention; signatures and summaries; signposts. Everything but MetricKit, `os` and dyld is Foundation only and is tested on Linux too |
-| `ProblemReports` | [`App/Sources/ProblemReports`](../App/Sources/ProblemReports) | Starts the subscriber at launch, keeps the context current, the screens, the after-crash offer |
-| The file people send | [`spec/problem-report.schema.json`](../spec/problem-report.schema.json), example in [`spec/examples/problem-report.json`](../spec/examples/problem-report.json) | One report: the diagnostic with MetricKit's whole JSON, signature, summary, context |
-| Scripts | [`tools/diagnostics`](../tools/diagnostics/README.md) | `symbolicate.py` (atos with the build's dSYMs, matched by UUID) and `report_issue.py` (a received report → a new or updated issue, by signature) |
-| dSYMs | the Tester release workflow | Each tester build's dSYMs zip and UUID list on its `ios-v` release ([`guides/testflight.md`](guides/testflight.md)) |
+| `Diagnostics` package | [`Packages/Diagnostics`](../../Packages/Diagnostics) (MPL-2.0, no dependencies) | MetricKit's crash, hang, CPU, disk-write and launch diagnostics and the daily metrics as our own `Sendable` types; the subscriber; the context; the store with retention; signatures and summaries; signposts. Everything but MetricKit, `os` and dyld is Foundation only and is tested on Linux too |
+| `ProblemReports` | [`App/Sources/ProblemReports`](../../App/Sources/ProblemReports) | Starts the subscriber at launch, keeps the context current, the screens, the after-crash offer |
+| The file people send | [`spec/problem-report.schema.json`](../../spec/problem-report.schema.json), example in [`spec/examples/problem-report.json`](../../spec/examples/problem-report.json) | One report: the diagnostic with MetricKit's whole JSON, signature, summary, context |
+| Scripts | [`tools/diagnostics`](../../tools/diagnostics/README.md) | `symbolicate.py` (atos with the build's dSYMs, matched by UUID) and `report_issue.py` (a received report → a new or updated issue, by signature) |
+| dSYMs | the Tester release workflow | Each tester build's dSYMs zip and UUID list on its `ios-v` release ([`guides/testflight.md`](../guides/testflight.md)) |
 
 ## How a report travels
 1. **Launch:** `ProblemReports.shared.start()` is the first line of `ForgeApp.init`. It only registers with `MXMetricManager`; reading the app's binary UUIDs, the engine version and the stored reports waits for a utility-priority task.
@@ -31,7 +31,7 @@ Settings › Help › **Problem reports** (always there, with or without tips, p
 - Standard `Form`, `NavigationLink`, `ShareLink`, `confirmationDialog`; snapshot-tested at compact, expanded and compact with accessibility text (`App/Tests/ProblemReportsTests.swift`, `Snapshots/problem-reports-*`).
 
 ## What the context may hold
-Versions, the build, the app's binary UUIDs and names, the hardware model identifier, the OS version, and fixed tags written as literals in [`ReportContextTags.swift`](../App/Sources/ProblemReports/ReportContextTags.swift) (the Library tab is `library`; reports from earlier versions say `projects`, shown as Library too). **Never** file, project or printer names, addresses, keys or typed text. The types enforce it: tags are `StaticString`s checked against `[a-z0-9._-]`, and the free-text setters only take versions (one to three numbers, so no IP address), model identifiers and OS versions in their usual shapes. `ContextTests` (package) feeds every setter names, paths, addresses and keys; `ProblemReportsTests.contextPrivacy` (app) checks the recorded file after a session with a named printer.
+Versions, the build, the app's binary UUIDs and names, the hardware model identifier, the OS version, and fixed tags written as literals in [`ReportContextTags.swift`](../../App/Sources/ProblemReports/ReportContextTags.swift) (the Library tab is `library`; reports from earlier versions say `projects`, shown as Library too). **Never** file, project or printer names, addresses, keys or typed text. The types enforce it: tags are `StaticString`s checked against `[a-z0-9._-]`, and the free-text setters only take versions (one to three numbers, so no IP address), model identifiers and OS versions in their usual shapes. `ContextTests` (package) feeds every setter names, paths, addresses and keys; `ProblemReportsTests.contextPrivacy` (app) checks the recorded file after a session with a named printer.
 
 MetricKit's own JSON can hold an Objective-C exception's message, which an Apple framework writes; the person sees the whole raw report before sending.
 
@@ -39,7 +39,7 @@ MetricKit's own JSON can hold an Objective-C exception's message, which an Apple
 `Signposts.begin("slice.run", .slicing)` and friends call `mxSignpost`, which is an ordinary signpost on a MetricKit log handle: Instruments and `xctrace` show it, and the daily metrics carry its count, durations, CPU and memory. Marked so far: `launch.setup`, `slice.run`, `profiles.load`, `printer.connect`, `catalogue.home`. The names follow forge D-54's `area.stage` style; when PerfKit's `PerfTrace` exists, `Signposts` becomes its MetricKit sink.
 
 ## Testing it
-- `swift test` in `Packages/Diagnostics` (also on Linux in the Portable packages workflow): decoding against our simulated payload for current iOS, a damaged payload, and Meter's real and simulated ones ([`third_party/meter`](../Packages/Diagnostics/Tests/DiagnosticsTests/Fixtures/third_party/meter/README.md)); formats; privacy; the timeline; retention; signatures (checked against the Python script's values); summaries; metrics.
+- `swift test` in `Packages/Diagnostics` (also on Linux in the Portable packages workflow): decoding against our simulated payload for current iOS, a damaged payload, and Meter's real and simulated ones ([`third_party/meter`](../../Packages/Diagnostics/Tests/DiagnosticsTests/Fixtures/third_party/meter/README.md)); formats; privacy; the timeline; retention; signatures (checked against the Python script's values); summaries; metrics.
 - `python3 -m unittest discover -s tools/diagnostics`.
 - In the app: Settings › Developer › **Add Sample Problem Reports**; or run from Xcode on a device and use **Debug › Simulate MetricKit Payloads** (simulated payloads are never offered after a crash). Real reports come only from a device, a launch after the problem.
 

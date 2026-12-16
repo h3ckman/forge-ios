@@ -17,7 +17,7 @@
   - Plus 76 hand-drawn card surfaces in the Gallery, about 90 opacity literals in ForgeUI, and spacing tokens used as line widths.
 
 ## The pattern
-This becomes rule 49 in [`ui-rules.md`](../../ui-rules.md) and a section in [`components.md`](../../components.md).
+This becomes rule 49 in [`ui-rules.md`](../../conventions/ui.md) and a section in [`components.md`](../../ui/components.md).
 
 1. **Extend first.** When a control needs another look or behavior, write a style for iOS's own control (`ButtonStyle`, `PrimitiveButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or use its modifiers. Build a control from scratch only when neither can do it, and say why in its doc comment. `CompactTipViewStyle` is the model.
 2. **Name it like Apple:** `<What><Kind>Style`, such as `ShutterButtonStyle`, `ChipToggleStyle` or `RingGaugeStyle`. Give it a short form in an `extension <Kind>Style where Self == …`: `.buttonStyle(.shutter)`, `.toggleStyle(.chip)`, `.gaugeStyle(.ring)`.
