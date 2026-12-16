@@ -77,7 +77,7 @@ extension NavigationEntries {
                 showsInspector = layout == .large
             }
         """,
-        stage: .inline(minHeight: 340), backdrop: .grouped
+        stage: .screen, backdrop: .grouped
     ) { context in
         WindowSizesStage(context: context)
     }
