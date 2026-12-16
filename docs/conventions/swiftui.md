@@ -1,3 +1,10 @@
+---
+paths:
+  - "{App,Gallery}/Sources/**/*.swift"
+  - "Extensions/**/*.swift"
+  - "Packages/{ForgeUI,ModelViewer,CaptureKit,LiveActivityShared}/Sources/**/*.swift"
+---
+
 # How we write SwiftUI
 
 **Status:** Current ([#245](https://github.com/h3ckman/forge-ios/issues/245), [#260](https://github.com/h3ckman/forge-ios/issues/260)) · **Updated:** 2026-12-16 · **Part of:** forge D-63; the research behind it is forge `docs/research/apple-tutorials.md`

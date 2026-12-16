@@ -1,3 +1,8 @@
+---
+paths:
+  - "**/*.md"
+---
+
 # forge-ios: the doc rules
 
 **Status:** Current · **Updated:** 2026-12-16

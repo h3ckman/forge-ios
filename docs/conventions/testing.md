@@ -1,3 +1,11 @@
+---
+paths:
+  - "**/Tests/**"
+  - "App/UITests/**"
+  - "TestSupport/**"
+  - "*.xctestplan"
+---
+
 # How we test
 
 **Status:** Current · **Updated:** 2026-12-16 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
