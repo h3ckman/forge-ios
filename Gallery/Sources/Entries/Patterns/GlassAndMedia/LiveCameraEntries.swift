@@ -179,7 +179,7 @@ struct GlassMediaLiveView: View {
     @State private var flipped = false
     @State private var paused = false
     @State private var confirmsCancel = false
-    @State private var flash = false
+    @State private var flashes = 0
     @State private var snapshots = 0
     @State private var shared: Image?
     @Environment(\.forgeMotion) private var motion
@@ -216,7 +216,16 @@ struct GlassMediaLiveView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                if flash { Color.white.ignoresSafeArea().allowsHitTesting(false) }
+                Color.white
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .keyframeAnimator(initialValue: 0.0, trigger: flashes) { white, opacity in
+                        white.opacity(opacity)
+                    } keyframes: { _ in
+                        MoveKeyframe(1)
+                        LinearKeyframe(0, duration: motion.duration(Tokens.Motion.Duration.slow))
+                    }
             }
             .safeAreaInset(edge: .bottom) {
                 if showsPrintControls { printControls.padding(Tokens.Spacing.m) }
@@ -311,8 +320,7 @@ struct GlassMediaLiveView: View {
     private func snapshot() {
         snapshots += 1
         guard !motion.reduced else { return }
-        flash = true
-        withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { flash = false }
+        flashes += 1
     }
 
     @MainActor private static func render(_ camera: Samples.Camera?) -> Image? {
