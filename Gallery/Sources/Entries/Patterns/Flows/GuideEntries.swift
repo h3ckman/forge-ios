@@ -43,7 +43,14 @@ extension FlowPatternEntries {
         snippet: """
             WelcomePager(pages: pages(for: goals), position: $page, backTitle: Text("Back"), nextTitle: Text("Next"),
                          doneTitle: Text("Get Started"), skipTitle: Text("Set Up Later")) { finish() } extra: { id in
-                if id == "goals" { ChoiceList(goalChoices, selection: $goals) }
+                if id == "goals" {
+                    ChoiceList(selection: $goals) {
+                        ChoiceLabel(Text("Print"), detail: Text("Send models to my printer."),
+                                    systemImage: "printer.fill", color: .orange).tag("print")
+                        ChoiceLabel(Text("Scan"), detail: Text("Turn objects into models."),
+                                    systemImage: "camera.viewfinder", color: .blue).tag("scan")
+                    }
+                }
             }
             IntroCard(title: Text("Add Your Printer"), systemImage: "printer.fill", color: .orange,
                       primary: FlowAction(Text("Set Up a Printer"), systemImage: "plus") { adds = true })
@@ -179,10 +186,13 @@ private struct Onboarding: View {
     @ViewBuilder private func extra(_ id: String) -> some View {
         switch id {
         case "goals":
-            ChoiceList(Samples.Flows.goals.map { goal in
-                ChoiceList<String>.Choice(goal.id, title: Text(context.text(goal.title)), detail: Text(context.text(goal.detail)),
-                                          systemImage: goal.systemImage, color: goal.color)
-            }, selection: $goals)
+            ChoiceList(selection: $goals) {
+                ForEach(Samples.Flows.goals) { goal in
+                    ChoiceLabel(Text(context.text(goal.title)), detail: Text(context.text(goal.detail)),
+                                systemImage: goal.systemImage, color: goal.color)
+                        .tag(goal.id)
+                }
+            }
         case "step-print":
             printerSearch
         case "step-discover":
@@ -206,11 +216,13 @@ private struct Onboarding: View {
     /// The print step's own content: printers found on the network, as they turn up.
     private var printerSearch: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            ChoiceList(found.map { printer in
-                ChoiceList<String>.Choice(printer.id, title: Text(context.text(printer.name)),
-                                          detail: Text(verbatim: printer.connector),
-                                          systemImage: printer.systemImage, color: printer.color)
-            }, selection: $pickedPrinter)
+            ChoiceList(selection: $pickedPrinter) {
+                ForEach(found) { printer in
+                    ChoiceLabel(Text(context.text(printer.name)), detail: Text(verbatim: printer.connector),
+                                systemImage: printer.systemImage, color: printer.color)
+                        .tag(printer.id)
+                }
+            }
             HStack(spacing: Tokens.Spacing.s) {
                 if found.count < 2 { ProgressView() }
                 Text(context.text(found.count < 2 ? "Looking on this network…" : "Found \(found.count) printers"))

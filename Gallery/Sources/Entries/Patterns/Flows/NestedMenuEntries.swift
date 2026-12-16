@@ -41,7 +41,11 @@ extension FlowPatternEntries {
             """,
         snippet: """
             Menu {
-                SortPicker(Text("Sort By"), options: sorts, field: $sort, ascending: $ascending)
+                SortPicker(Text("Sort By"), field: $sort, ascending: $ascending) {
+                    Label("Date Added", systemImage: "calendar").tag(Sort.added)
+                        .sortOrderTitles(ascending: Text("Oldest First"), descending: Text("Newest First"))
+                    …
+                }
                 Picker("Show As", selection: $layout) { … }.pickerStyle(.inline)
             } label: { Label("View", systemImage: "ellipsis") }
             Menu { ForEach(materials) { Toggle($0, isOn: …) } } label: {
@@ -177,18 +181,21 @@ private struct NestedMenuStage: View {
         .accessibilityIdentifier(context.id("filter"))
     }
 
+    private func sortField(_ field: SortField, _ title: String, systemImage: String,
+                           ascending: String, descending: String) -> some View {
+        Label { Text(context.text(title)) } icon: { Image(systemName: systemImage) }
+            .tag(field)
+            .sortOrderTitles(ascending: Text(context.text(ascending)), descending: Text(context.text(descending)))
+    }
+
     private var viewMenu: some View {
         Menu {
-            SortPicker(Text(context.text("Sort By")), options: [
-                .init(SortField.added, title: Text(context.text("Date Added")), systemImage: "calendar",
-                      ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First"))),
-                .init(SortField.name, title: Text(context.text("Name")), systemImage: "textformat",
-                      ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A"))),
-                .init(SortField.time, title: Text(context.text("Print Time")), systemImage: "clock",
-                      ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First"))),
-                .init(SortField.weight, title: Text(context.text("Weight")), systemImage: "scalemass",
-                      ascending: Text(context.text("Lightest First")), descending: Text(context.text("Heaviest First"))),
-            ], field: $sort, ascending: $ascending)
+            SortPicker(Text(context.text("Sort By")), field: $sort, ascending: $ascending) {
+                sortField(.added, "Date Added", systemImage: "calendar", ascending: "Oldest First", descending: "Newest First")
+                sortField(.name, "Name", systemImage: "textformat", ascending: "A to Z", descending: "Z to A")
+                sortField(.time, "Print Time", systemImage: "clock", ascending: "Shortest First", descending: "Longest First")
+                sortField(.weight, "Weight", systemImage: "scalemass", ascending: "Lightest First", descending: "Heaviest First")
+            }
             Picker(selection: $layout) {
                 Label(context.text("List"), systemImage: "list.bullet").tag(ShowAs.list)
                 Label(context.text("Grid"), systemImage: "square.grid.2x2").tag(ShowAs.grid)

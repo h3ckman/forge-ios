@@ -1,29 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// A tool on a canvas palette, as plain values.
-public struct CanvasTool: Identifiable, Sendable, Hashable {
-    public let id: String
-    public let title: Text
-    public let systemImage: String
-
-    public init(id: String, title: Text, systemImage: String) {
-        self.id = id
-        self.title = title
-        self.systemImage = systemImage
-    }
-
-    public static func == (a: CanvasTool, b: CanvasTool) -> Bool { a.id == b.id }
-    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
-}
-
 /// A floating glass palette of tools over a canvas (the plate's tools): each tool is a glass
 /// circle button, the current one's glass tinted, together in one glass container so they read
 /// as one palette. With a grabber, a
 /// drag moves the palette to the canvas's other side, and an accessibility action does the same.
-public struct GlassToolPalette: View {
-    private let tools: [CanvasTool]
-    @Binding private var selection: String
+///
+/// Like a `Picker`, it takes the tools as content, each a `Label` with a `.tag` of the
+/// selection's type; the palette shows their symbols. Give each its `.help` for the pointer.
+public struct GlassToolPalette<ID: Hashable & Sendable, Content: View>: View {
+    private let content: Content
+    @Binding private var selection: ID
     private let axis: Axis
     private let dock: Binding<HorizontalEdge>?
     @State private var drag: CGFloat = 0
@@ -31,8 +18,9 @@ public struct GlassToolPalette: View {
     @Environment(\.tintColor) private var tintColor
 
     /// - Parameter dock: the side the palette sits on; give it to show the grabber that moves it.
-    public init(tools: [CanvasTool], selection: Binding<String>, axis: Axis = .vertical, dock: Binding<HorizontalEdge>? = nil) {
-        self.tools = tools
+    public init(selection: Binding<ID>, axis: Axis = .vertical, dock: Binding<HorizontalEdge>? = nil,
+                @ViewBuilder content: () -> Content) {
+        self.content = content()
         _selection = selection
         self.axis = axis
         self.dock = dock
@@ -44,10 +32,11 @@ public struct GlassToolPalette: View {
         GlassEffectContainer(spacing: Tokens.Spacing.l) {
             stack {
                 if dock != nil { grabber }
-                ForEach(tools) { tool in
-                    let current = selection == tool.id
-                    Button { selection = tool.id } label: {
-                        Label { tool.title } icon: { Image(systemName: tool.systemImage) }
+                ForEach(subviews: content) { tool in
+                    let id = tool.containerValues.tag(for: ID.self)
+                    let current = id == selection
+                    Button { if let id { selection = id } } label: {
+                        tool
                             .labelStyle(.iconOnly)
                             .symbolVariant(current ? .fill : .none)
                     }
@@ -56,7 +45,6 @@ public struct GlassToolPalette: View {
                     .foregroundStyle(current ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                     .buttonStyle(.glass(current ? .regular.tint(tintColor).interactive() : .regular.interactive()))
                     .accessibilityAddTraits(current ? .isSelected : [])
-                    .help(tool.title)
                 }
             }
         }
@@ -116,45 +104,24 @@ public struct GlassButtonGroup<Content: View>: View {
     }
 }
 
-/// A mode, as plain values, for `FloatingModeSwitch`.
-public struct CanvasMode<Value: Hashable & Sendable>: Identifiable, Sendable {
-    public let value: Value
-    public let title: Text
-    public let systemImage: String
-    public var id: Value { value }
-
-    public init(_ value: Value, title: Text, systemImage: String) {
-        self.value = value
-        self.title = title
-        self.systemImage = systemImage
-    }
-}
-
 /// A segmented control floating over a canvas as its mode switch (Arrange, Paint, Preview): the
 /// system's segmented picker on a glass capsule, so it reads over anything the canvas shows.
-public struct FloatingModeSwitch<Value: Hashable & Sendable>: View {
+/// Its content is the picker's: each mode a `Label` with a `.tag`; give the labels
+/// `.labelStyle(.iconOnly)` for symbols alone where room is short.
+public struct FloatingModeSwitch<Value: Hashable & Sendable, Content: View>: View {
     private let title: Text
-    private let modes: [CanvasMode<Value>]
+    private let content: Content
     @Binding private var selection: Value
-    private let showsTitles: Bool
 
-    /// - Parameter showsTitles: words and symbols, or symbols alone where room is short.
-    public init(_ title: Text, modes: [CanvasMode<Value>], selection: Binding<Value>, showsTitles: Bool = true) {
+    public init(_ title: Text, selection: Binding<Value>, @ViewBuilder content: () -> Content) {
         self.title = title
-        self.modes = modes
+        self.content = content()
         _selection = selection
-        self.showsTitles = showsTitles
     }
 
     public var body: some View {
         Picker(selection: $selection) {
-            ForEach(modes) { mode in
-                Group {
-                    if showsTitles { Label { mode.title } icon: { Image(systemName: mode.systemImage) } }
-                    else { Label { mode.title } icon: { Image(systemName: mode.systemImage) }.labelStyle(.iconOnly) }
-                }
-                .tag(mode.value)
-            }
+            content
         } label: { title }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -302,17 +269,19 @@ public struct LayerScrubber: View {
     @Previewable @State var dock = HorizontalEdge.leading
     BuildPlate()
         .overlay(alignment: dock == .leading ? .leading : .trailing) {
-            GlassToolPalette(tools: [CanvasTool(id: "move", title: Text(verbatim: "Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right"),
-                                     CanvasTool(id: "rotate", title: Text(verbatim: "Rotate"), systemImage: "rotate.3d"),
-                                     CanvasTool(id: "scale", title: Text(verbatim: "Scale"), systemImage: "arrow.up.left.and.arrow.down.right")],
-                             selection: $tool, dock: $dock)
-                .padding()
+            GlassToolPalette(selection: $tool, dock: $dock) {
+                Label { Text(verbatim: "Move") } icon: { Image(systemName: "arrow.up.and.down.and.arrow.left.and.right") }.tag("move")
+                Label { Text(verbatim: "Rotate") } icon: { Image(systemName: "rotate.3d") }.tag("rotate")
+                Label { Text(verbatim: "Scale") } icon: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.tag("scale")
+            }
+            .padding()
         }
         .overlay(alignment: .top) {
-            FloatingModeSwitch(Text(verbatim: "Mode"), modes: [CanvasMode(0, title: Text(verbatim: "Arrange"), systemImage: "square.on.square"),
-                                                               CanvasMode(1, title: Text(verbatim: "Preview"), systemImage: "eye")],
-                               selection: $mode)
-                .padding()
+            FloatingModeSwitch(Text(verbatim: "Mode"), selection: $mode) {
+                Label { Text(verbatim: "Arrange") } icon: { Image(systemName: "square.on.square") }.tag(0)
+                Label { Text(verbatim: "Preview") } icon: { Image(systemName: "eye") }.tag(1)
+            }
+            .padding()
         }
         .overlay(alignment: .bottom) {
             LayerScrubber(layer: $layer, layers: 300, marks: [180]) { Text(verbatim: "Layer \($0)") }.padding()

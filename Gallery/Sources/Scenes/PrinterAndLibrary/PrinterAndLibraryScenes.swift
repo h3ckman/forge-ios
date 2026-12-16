@@ -52,7 +52,7 @@ enum PrinterAndLibraryScenes {
         snippet: """
         CollectionBrowser(items, layout: layout, selection: $selection, isSelecting: isSelecting, zoom: zoom,
                           route: { $0 }) { card($0) } row: { row($0) } menu: { menu($0) } preview: { … }
-            .stickyBar { HorizontalMenu(kinds, selection: $kind) }
+            .stickyBar { HorizontalMenu(selection: $kind) { kinds } }
             .selectMode($isSelecting, selected: selection.count, total: items.count, title: Text("Library"), …) {
                 ShareLink(item: names) { … }
                 Button("Delete", systemImage: "trash", role: .destructive) { confirmsDelete = true }

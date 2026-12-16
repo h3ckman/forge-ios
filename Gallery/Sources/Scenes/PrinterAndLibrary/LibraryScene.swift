@@ -57,7 +57,7 @@ struct LibraryPage: View {
                 .searchable(text: $query, prompt: Text(context.text("Search Library")))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending, options: sortOptions)
+                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending) { sortOptions }
                             .accessibilityIdentifier(context.id("view-menu"))
                     }
                 }
@@ -142,20 +142,26 @@ struct LibraryPage: View {
     }
 
     private var kinds: some View {
-        HorizontalMenu(LibraryItem.Kind.allCases.map { kind in
-            HorizontalMenu<LibraryItem.Kind>.Item(kind, title: Text(context.text(kind.title)), systemImage: kind.systemImage,
-                                                  count: kind == .all ? items.count : items.filter { $0.kind == kind }.count,
-                                                  accessibilityIdentifier: context.id("kind.\(kind.rawValue)"))
-        }, selection: $kind)
+        HorizontalMenu(selection: $kind) {
+            ForEach(LibraryItem.Kind.allCases, id: \.self) { kind in
+                Label { Text(context.text(kind.title)) } icon: { Image(systemName: kind.systemImage) }
+                    .tag(kind)
+                    .menuCount(kind == .all ? items.count : items.filter { $0.kind == kind }.count)
+                    .accessibilityIdentifier(context.id("kind.\(kind.rawValue)"))
+            }
+        }
     }
 
-    private var sortOptions: [SortOption<LibrarySort>] {
-        [SortOption(.added, title: Text(context.text("Date Added")), systemImage: "calendar",
-                    ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First"))),
-         SortOption(.name, title: Text(context.text("Name")), systemImage: "textformat",
-                    ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A"))),
-         SortOption(.time, title: Text(context.text("Print Time")), systemImage: "clock",
-                    ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))]
+    @ViewBuilder private var sortOptions: some View {
+        Label { Text(context.text("Date Added")) } icon: { Image(systemName: "calendar") }
+            .tag(LibrarySort.added)
+            .sortOrderTitles(ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First")))
+        Label { Text(context.text("Name")) } icon: { Image(systemName: "textformat") }
+            .tag(LibrarySort.name)
+            .sortOrderTitles(ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A")))
+        Label { Text(context.text("Print Time")) } icon: { Image(systemName: "clock") }
+            .tag(LibrarySort.time)
+            .sortOrderTitles(ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))
     }
 
     // MARK: Items

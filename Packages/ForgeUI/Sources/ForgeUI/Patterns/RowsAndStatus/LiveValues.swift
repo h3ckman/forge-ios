@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-// Live values (forge `docs/plans/polish/00-phase-0.md`, "Motion"): temperatures, times and
+// Live values (forge `docs/plans/ui-overhaul/00-phase-0.md`, "Motion"): temperatures, times and
 // progress roll in place, and rings fill smoothly. Each reads `\.forgeMotion`, so with motion
 // reduced a new value fades in quickly instead (rule 39).
 

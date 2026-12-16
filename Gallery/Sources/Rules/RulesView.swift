@@ -32,9 +32,10 @@ struct RulesView: View {
             .navigationTitle("Rules")
             .navigationSubtitle(Text("\(document.rules.count) rules · docs/ui-rules.md"))
             .stickyBar {
-                HorizontalMenu([HorizontalMenu.Item("All", title: Text("All"), count: document.rules.count)]
-                               + document.topics.map { HorizontalMenu.Item($0.name, title: Text(verbatim: $0.name), count: $0.rules.count) },
-                               selection: $topic)
+                HorizontalMenu(selection: $topic) {
+                    Text("All").tag("All").menuCount(document.rules.count)
+                    ForEach(document.topics) { Text(verbatim: $0.name).tag($0.name).menuCount($0.rules.count) }
+                }
             }
             .pageControls("Rules") {
                 Picker("Topic", selection: $topic) {

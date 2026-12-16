@@ -192,15 +192,15 @@ private struct CaptureScanScene: View {
     }
 
     private var modeSwitch: some View {
-        FloatingModeSwitch(Text(context.text("Mode")), modes: [
-            CanvasMode("part", title: Text(context.text("Part")), systemImage: "cube"),
-            CanvasMode("scan", title: Text(context.text("Scan")), systemImage: "view.3d"),
-        ], selection: $mode)
+        FloatingModeSwitch(Text(context.text("Mode")), selection: $mode) {
+            Label(context.text("Part"), systemImage: "cube").tag("part")
+            Label(context.text("Scan"), systemImage: "view.3d").tag("scan")
+        }
     }
 
     /// The shutter alone in the middle, the photos at the trailing end (below it in a column).
     private func tray(axis: Axis) -> some View {
-        CaptureToolTray(leading: [], trailing: [], axis: axis) {
+        CaptureToolTray(axis: axis) {
             if scan {
                 CaptureShutter(Text(context.text(done ? "Scan Again" : "Scan")), isRunning: $scanning, progress: coverage)
                     .accessibilityIdentifier(context.id("shutter"))

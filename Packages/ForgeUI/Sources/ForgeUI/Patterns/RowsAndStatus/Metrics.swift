@@ -3,7 +3,7 @@ import Charts
 import SwiftUI
 
 // Metric chips and stat tiles: small rounded tiles with a value, its unit, a label and a trend,
-// in a scrolling row or a grid (forge `docs/plans/polish/phase-0/gallery.md`, pattern 8). The
+// in a scrolling row or a grid (forge `docs/plans/ui-overhaul/phase-0/gallery.md`, pattern 8). The
 // chip is the small one, for a status card or a strip under a title; the tile is a solid card
 // of its own with a chart of recent values, for a grid on a page or a card of its own.
 

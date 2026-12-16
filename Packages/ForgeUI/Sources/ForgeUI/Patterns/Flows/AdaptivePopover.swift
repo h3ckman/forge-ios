@@ -64,69 +64,41 @@ public struct FilterMenuLabel: View {
 /// A sort for a menu: the field as a picker, a submenu that shows its value or a section of
 /// checkmarks, and the order as a second picker in the field's own words ("Newest First",
 /// "A to Z"), as Photos and Files do (rule 20).
-public struct SortPicker<Field: Hashable & Sendable>: View {
-    public struct Option: Identifiable {
-        public let id: Field
-        public let title: Text
-        public let systemImage: String?
-        /// The order's words for this field: ascending, then descending.
-        public let ascending: Text
-        public let descending: Text
-
-        public init(_ id: Field, title: Text, systemImage: String? = nil, ascending: Text, descending: Text) {
-            self.id = id
-            self.title = title
-            self.systemImage = systemImage
-            self.ascending = ascending
-            self.descending = descending
-        }
-    }
-
+///
+/// Its options are a `Picker`'s content: each field a `Label` (or `Text`) with a `.tag`, and
+/// `.sortOrderTitles(ascending:descending:)` for the order's words.
+public struct SortPicker<Field: Hashable & Sendable, Options: View>: View {
     private let title: Text
     private let systemImage: String
-    private let options: [Option]
+    private let options: Options
     @Binding private var field: Field
     @Binding private var ascending: Bool
     private let isSubmenu: Bool
 
     /// - Parameter isSubmenu: the fields as a submenu that shows its value (`pickerStyle(.menu)`),
     ///   or inline as a section of checkmarks.
-    public init(_ title: Text, systemImage: String = "arrow.up.arrow.down", options: [Option], field: Binding<Field>,
-                ascending: Binding<Bool>, isSubmenu: Bool = true) {
+    public init(_ title: Text, systemImage: String = "arrow.up.arrow.down", field: Binding<Field>,
+                ascending: Binding<Bool>, isSubmenu: Bool = true, @ViewBuilder options: () -> Options) {
         self.title = title
         self.systemImage = systemImage
-        self.options = options
+        self.options = options()
         _field = field
         _ascending = ascending
         self.isSubmenu = isSubmenu
     }
 
-    private var current: Option? { options.first { $0.id == field } }
-
     public var body: some View {
         Section {
             fields
-            if let current {
-                Picker(selection: $ascending) {
-                    current.ascending.tag(true)
-                    current.descending.tag(false)
-                } label: {
-                    Label { title } icon: { Image(systemName: systemImage) }
-                }
-                .pickerStyle(.inline)
+            SortOrderPicker(options: options, field: field, ascending: $ascending) {
+                Label { title } icon: { Image(systemName: systemImage) }
             }
         }
     }
 
     @ViewBuilder private var fields: some View {
         let picker = Picker(selection: $field) {
-            ForEach(options) { option in
-                if let symbol = option.systemImage {
-                    Label { option.title } icon: { Image(systemName: symbol) }.tag(option.id)
-                } else {
-                    option.title.tag(option.id)
-                }
-            }
+            options
         } label: {
             Label { title } icon: { Image(systemName: systemImage) }
         }
@@ -135,5 +107,45 @@ public struct SortPicker<Field: Hashable & Sendable>: View {
         } else {
             picker.pickerStyle(.inline)
         }
+    }
+}
+
+/// A sort's order in its current field's own words, as an inline picker; nothing while that
+/// field has no `sortOrderTitles`. `SortPicker` and `CollectionViewMenu` share it.
+struct SortOrderPicker<Field: Hashable, Options: View, PickerLabel: View>: View {
+    let options: Options
+    let field: Field
+    @Binding var ascending: Bool
+    @ViewBuilder let label: PickerLabel
+
+    var body: some View {
+        Group(subviews: options) { fields in
+            if let titles = fields.first(where: { $0.containerValues.tag(for: Field.self) == field })?.containerValues.sortOrderTitles {
+                Picker(selection: $ascending) {
+                    titles.ascending.tag(true)
+                    titles.descending.tag(false)
+                } label: {
+                    label
+                }
+                .pickerStyle(.inline)
+            }
+        }
+    }
+}
+
+struct SortOrderTitles {
+    let ascending: Text
+    let descending: Text
+}
+
+extension ContainerValues {
+    @Entry var sortOrderTitles: SortOrderTitles? = nil
+}
+
+public extension View {
+    /// A sort field's words for its two orders, ascending then descending ("Oldest First",
+    /// "Newest First"), read by `SortPicker` and `CollectionViewMenu`.
+    func sortOrderTitles(ascending: Text, descending: Text) -> some View {
+        containerValue(\.sortOrderTitles, SortOrderTitles(ascending: ascending, descending: descending))
     }
 }

@@ -26,8 +26,11 @@ extension GlassMediaPatternEntries {
         snippet: """
         canvas
             .overlay(alignment: .leading) {
-                GlassToolPalette(tools: tools, selection: $tool, dock: $dock)
-                    .padding()
+                GlassToolPalette(selection: $tool, dock: $dock) {
+                    Label("Move", systemImage: "arrow.up.and.down.and.arrow.left.and.right").tag(Tool.move)
+                    Label("Rotate", systemImage: "rotate.3d").tag(Tool.rotate)
+                }
+                .padding()
             }
             .overlay(alignment: .topTrailing) {
                 GlassButtonGroup {
@@ -58,10 +61,14 @@ extension GlassMediaPatternEntries {
         motion: "The segment's highlight slides as iOS draws it, and the canvas cross-fades to the new mode with a selection haptic. A first-run hint shows the swipe until it's used. With Reduce Motion the canvas changes at once.",
         snippet: """
         canvas
-            .swipesBetweenModes(modes.map(\\.value), selection: $mode)
+            .swipesBetweenModes(Mode.allCases, selection: $mode)
             .overlay(alignment: .top) {
-                FloatingModeSwitch(Text("Mode"), modes: modes, selection: $mode)
-                    .padding()
+                FloatingModeSwitch(Text("Mode"), selection: $mode) {
+                    Label("Arrange", systemImage: "square.on.square.dashed").tag(Mode.arrange)
+                    Label("Paint", systemImage: "paintbrush.pointed").tag(Mode.paint)
+                    Label("Preview", systemImage: "square.3.layers.3d.down.right").tag(Mode.preview)
+                }
+                .padding()
             }
         """,
         stage: .inline(minHeight: 460), backdrop: .grouped,
@@ -186,12 +193,21 @@ extension GlassMediaPatternEntries {
 
 extension EntryContext {
     /// The plate's tools, in the order the palette shows them.
-    var glassMediaPlateTools: [CanvasTool] {
-        [CanvasTool(id: "select", title: Text(text("Select")), systemImage: "cursorarrow"),
-         CanvasTool(id: "move", title: Text(text("Move")), systemImage: TransformTool.move.systemImage),
-         CanvasTool(id: "rotate", title: Text(text("Rotate")), systemImage: TransformTool.rotate.systemImage),
-         CanvasTool(id: "scale", title: Text(text("Scale")), systemImage: TransformTool.scale.systemImage),
-         CanvasTool(id: "cut", title: Text(text("Cut")), systemImage: "scissors")]
+    var glassMediaPlateTools: [(id: String, title: String, systemImage: String)] {
+        [("select", text("Select"), "cursorarrow"),
+         ("move", text("Move"), TransformTool.move.systemImage),
+         ("rotate", text("Rotate"), TransformTool.rotate.systemImage),
+         ("scale", text("Scale"), TransformTool.scale.systemImage),
+         ("cut", text("Cut"), "scissors")]
+    }
+
+    /// The plate's tools as a `GlassToolPalette`'s content: each a label tagged with its id.
+    func glassMediaPlateToolLabels(where include: (String) -> Bool = { _ in true }) -> some View {
+        ForEach(glassMediaPlateTools.filter { include($0.id) }, id: \.id) { tool in
+            Label(tool.title, systemImage: tool.systemImage)
+                .tag(tool.id)
+                .help(tool.title)
+        }
     }
 
     /// The options a tool brings to the tool strip.
@@ -295,13 +311,13 @@ private struct FloatingGlassControlsStage: View {
     // A vertical palette with a grabber; undo and redo in their own group.
     private var palette: some View {
         ZStack {
-            GlassToolPalette(tools: context.glassMediaPlateTools, selection: $tool, dock: $dock)
+            GlassToolPalette(selection: $tool, dock: $dock) { context.glassMediaPlateToolLabels() }
                 .padding(Tokens.Spacing.m)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: dock == .leading ? .leading : .trailing)
             undoRedo
                 .padding(Tokens.Spacing.m)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: dock == .leading ? .topTrailing : .topLeading)
-            (context.glassMediaPlateTools.first { $0.id == tool }?.title ?? Text(verbatim: ""))
+            Text(verbatim: context.glassMediaPlateTools.first { $0.id == tool }?.title ?? "")
                 .textRole(.caption)
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, Tokens.Spacing.m)
@@ -376,7 +392,7 @@ private struct FloatingGlassControlsStage: View {
                         .glassEffectID("\(tool).\(option.id)", in: glass)
                     }
                 }
-                GlassToolPalette(tools: context.glassMediaPlateTools, selection: $tool, axis: .horizontal)
+                GlassToolPalette(selection: $tool, axis: .horizontal) { context.glassMediaPlateToolLabels() }
                     .glassEffectID("palette", in: glass)
             }
         }
@@ -426,15 +442,15 @@ private struct FloatingModeSwitchStage: View {
         _mode = State(initialValue: context.variant == "viewer" ? "solid" : "arrange")
     }
 
-    private var modes: [CanvasMode<String>] {
+    private var modes: [(id: String, title: String, systemImage: String)] {
         if context.variant == "viewer" {
-            return [CanvasMode("solid", title: Text(context.text("Solid")), systemImage: "cube.fill"),
-                    CanvasMode("layers", title: Text(context.text("Layers")), systemImage: "square.stack.3d.up"),
-                    CanvasMode("xray", title: Text(context.text("X-Ray")), systemImage: "cube.transparent")]
+            return [("solid", context.text("Solid"), "cube.fill"),
+                    ("layers", context.text("Layers"), "square.stack.3d.up"),
+                    ("xray", context.text("X-Ray"), "cube.transparent")]
         }
-        return [CanvasMode("arrange", title: Text(context.text("Arrange")), systemImage: "square.on.square.dashed"),
-                CanvasMode("paint", title: Text(context.text("Paint")), systemImage: "paintbrush.pointed"),
-                CanvasMode("preview", title: Text(context.text("Preview")), systemImage: "square.3.layers.3d.down.right")]
+        return [("arrange", context.text("Arrange"), "square.on.square.dashed"),
+                ("paint", context.text("Paint"), "paintbrush.pointed"),
+                ("preview", context.text("Preview"), "square.3.layers.3d.down.right")]
     }
 
     private var atBottom: Bool { context.choice("position") == "Bottom" }
@@ -442,10 +458,21 @@ private struct FloatingModeSwitchStage: View {
     var body: some View {
         ZStack { canvas.id(mode).transition(.opacity) }
             .paced(.forge(), value: mode)
-            .swipesBetweenModes(context.flag("swipe") ? modes.map(\.value) : [], selection: $mode)
+            .swipesBetweenModes(context.flag("swipe") ? modes.map(\.id) : [], selection: $mode)
             .overlay(alignment: atBottom ? .bottom : .top) {
-                FloatingModeSwitch(Text("Mode"), modes: modes, selection: $mode, showsTitles: context.variant != "symbols")
-                    .padding(Tokens.Spacing.m)
+                FloatingModeSwitch(Text("Mode"), selection: $mode) {
+                    ForEach(modes, id: \.id) { mode in
+                        Group {
+                            if context.variant == "symbols" {
+                                Label(mode.title, systemImage: mode.systemImage).labelStyle(.iconOnly)
+                            } else {
+                                Label(mode.title, systemImage: mode.systemImage)
+                            }
+                        }
+                        .tag(mode.id)
+                    }
+                }
+                .padding(Tokens.Spacing.m)
                     .accessibilityIdentifier(context.id("switch"))
             }
             .overlay(alignment: atBottom ? .top : .bottom) {
@@ -458,7 +485,7 @@ private struct FloatingModeSwitchStage: View {
             .canvasWindow(height: 420)
             .disabled(context.state == .disabled)
             .onChange(of: mode) { withAnimation(.forge()) { swiped = true } }
-            .onChange(of: context.variant) { mode = modes[0].value }
+            .onChange(of: context.variant) { mode = modes[0].id }
     }
 
     @ViewBuilder private var canvas: some View {
@@ -577,9 +604,6 @@ private struct TransformHandlesStage: View {
         return [TransformTool(rawValue: tool) ?? .move]
     }
 
-    private var paletteTools: [CanvasTool] {
-        context.glassMediaPlateTools.filter { TransformTool(rawValue: $0.id) != nil }
-    }
 
     var body: some View {
         ZStack {
@@ -591,7 +615,10 @@ private struct TransformHandlesStage: View {
         }
         .overlay(alignment: .leading) {
             if context.variant == "palette" {
-                GlassToolPalette(tools: paletteTools, selection: $tool).padding(Tokens.Spacing.m)
+                GlassToolPalette(selection: $tool) {
+                    context.glassMediaPlateToolLabels { TransformTool(rawValue: $0) != nil }
+                }
+                .padding(Tokens.Spacing.m)
             }
         }
         .overlay(alignment: .topTrailing) {

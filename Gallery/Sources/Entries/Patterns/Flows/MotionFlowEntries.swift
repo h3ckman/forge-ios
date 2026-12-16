@@ -38,7 +38,9 @@ extension FlowPatternEntries {
             the haptic stays.
             """,
         snippet: """
-            HorizontalMenu(shelves, selection: $shelf)
+            HorizontalMenu(selection: $shelf) {
+                ForEach(shelves) { Label($0.title, systemImage: $0.symbol).tag($0.id) }
+            }
             ShelfRows(shelf)
                 .crossFades(on: shelf)
             """,
@@ -227,17 +229,24 @@ private struct ChipSelectionStage: View {
                 .accessibilityIdentifier(context.id("tabs"))
                 shelfCard
             case "filters":
-                HorizontalMenu(materialItems, selection: $materials,
-                               all: .init(title: Text(context.text("All")), count: Samples.models.count,
-                                          accessibilityIdentifier: context.id("all")))
-                    .accessibilityIdentifier(context.id("filters"))
+                HorizontalMenu(selection: $materials) {
+                    materialItems
+                } all: {
+                    Text(context.text("All"))
+                        .menuCount(Samples.models.count)
+                        .accessibilityIdentifier(context.id("all"))
+                }
+                .accessibilityIdentifier(context.id("filters"))
                 filteredCard
             default:
-                HorizontalMenu(shelves.map { shelf in
-                    HorizontalMenu<String>.Item(shelf.id, title: Text(context.text(shelf.title, long: shelf.long)),
-                                                systemImage: shelf.systemImage, count: shelf.models.count,
-                                                accessibilityIdentifier: context.id(shelf.id))
-                }, selection: $shelf)
+                HorizontalMenu(selection: $shelf) {
+                    ForEach(shelves) { shelf in
+                        Label { Text(context.text(shelf.title, long: shelf.long)) } icon: { Image(systemName: shelf.systemImage) }
+                            .tag(shelf.id)
+                            .menuCount(shelf.models.count)
+                            .accessibilityIdentifier(context.id(shelf.id))
+                    }
+                }
                 .accessibilityIdentifier(context.id("chips"))
                 shelfCard
             }
@@ -280,11 +289,12 @@ private struct ChipSelectionStage: View {
 
     private static let materialNames = ["PLA", "PETG", "TPU", "PLA Silk"]
 
-    private var materialItems: [HorizontalMenu<String>.Item] {
-        Self.materialNames.map { name in
-            HorizontalMenu<String>.Item(name, title: Text(verbatim: name),
-                                        count: Samples.models.filter { $0.material == name }.count,
-                                        accessibilityIdentifier: context.id(name.lowercased()))
+    private var materialItems: some View {
+        ForEach(Self.materialNames, id: \.self) { name in
+            Text(verbatim: name)
+                .tag(name)
+                .menuCount(Samples.models.filter { $0.material == name }.count)
+                .accessibilityIdentifier(context.id(name.lowercased()))
         }
     }
 

@@ -59,7 +59,7 @@ import Testing
         }
     }
 
-    /// The spec's native table (forge `docs/plans/polish/phase-0/gallery.md`, "Native entries (0a)").
+    /// The spec's native table (forge `docs/plans/ui-overhaul/phase-0/gallery.md`, "Native entries (0a)").
     @Test(arguments: [
         "native.tab-bar", "native.tab-bar-choice", "native.split-view", "native.navigation-bar", "native.toolbars", "native.search",
         "native.keyboard-shortcuts", "native.hover-effects", "native.window-sizes",

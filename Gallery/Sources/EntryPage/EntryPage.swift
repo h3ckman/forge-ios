@@ -81,11 +81,19 @@ struct EntryPage: View {
                     }
                 }
                 if entry.variants.count > 1 {
-                    HorizontalMenu(entry.variants.map { variant in
-                        HorizontalMenu.Item(variant.id, title: Text(variant.name),
-                                            systemImage: variant.onlyPlatform.map { $0 == .iPad ? "ipad" : "iphone" },
-                                            accessibilityIdentifier: GalleryID.variant(entry.id, variant.id))
-                    }, selection: $variant)
+                    HorizontalMenu(selection: $variant) {
+                        ForEach(entry.variants) { variant in
+                            Group {
+                                if let platform = variant.onlyPlatform {
+                                    Label { Text(variant.name) } icon: { Image(systemName: platform == .iPad ? "ipad" : "iphone") }
+                                } else {
+                                    Text(variant.name)
+                                }
+                            }
+                            .tag(variant.id)
+                            .accessibilityIdentifier(GalleryID.variant(entry.id, variant.id))
+                        }
+                    }
                 }
                 if entry.states.count > 1 {
                     Picker("State", selection: $state) {

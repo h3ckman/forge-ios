@@ -26,7 +26,7 @@ extension CreateAndSystemScenes {
             BuildPlate(parts: parts, selection: selection)
             TransformHandles(part: $parts[selected], tools: tools) { part, tool in readout(part, tool) }
         }
-        .overlay(alignment: .leading) { GlassToolPalette(tools: tools, selection: $tool, dock: $dock) }
+        .overlay(alignment: .leading) { GlassToolPalette(selection: $tool, dock: $dock) { toolLabels } }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
             ToolbarItemGroup(placement: .bottomBar) { undoButton; redoButton }
@@ -128,7 +128,7 @@ private struct PlateEditor: View {
     var body: some View {
         canvas
             .overlay(alignment: dock == .leading ? .leading : .trailing) {
-                GlassToolPalette(tools: context.glassMediaPlateTools, selection: $tool, dock: $dock)
+                GlassToolPalette(selection: $tool, dock: $dock) { context.glassMediaPlateToolLabels() }
                     .padding(Tokens.Spacing.m)
             }
             .overlay(alignment: dock == .leading ? .topTrailing : .topLeading) {

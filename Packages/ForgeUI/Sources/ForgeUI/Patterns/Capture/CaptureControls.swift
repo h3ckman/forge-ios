@@ -210,43 +210,31 @@ private struct ShutterFace: View {
 /// centered and in the accent. Tap a mode, swipe the strip, or swipe the feed
 /// (`swipesBetweenModes`). The other way to switch modes is `FloatingModeSwitch`, the segmented
 /// control on glass; checkpoint 0b picks one.
-public struct CaptureModeStrip<Value: Hashable & Sendable>: View {
+///
+/// It takes the modes as `FloatingModeSwitch` does: each a `Label` with a `.tag`, shown as its
+/// words alone. A mode with no tag isn't shown, since the strip can't settle on it.
+public struct CaptureModeStrip<Value: Hashable & Sendable, Content: View>: View {
     private let title: Text
-    private let modes: [CanvasMode<Value>]
+    private let content: Content
     @Binding private var selection: Value
     @State private var scrolled: Value?
     @State private var width = 0.0
     @Environment(\.forgeMotion) private var motion
     @ScaledMetric(relativeTo: .footnote) private var itemWidth: Double = Tokens.Size.hitTarget * 2
 
-    public init(_ title: Text, modes: [CanvasMode<Value>], selection: Binding<Value>) {
+    public init(_ title: Text, selection: Binding<Value>, @ViewBuilder content: () -> Content) {
         self.title = title
-        self.modes = modes
+        self.content = content()
         _selection = selection
     }
 
     public var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 0) {
-                ForEach(modes) { mode in
-                    let selected = mode.value == selection
-                    Button {
-                        withAnimation(motion.resolveMovement(.forge())) { scrolled = mode.value }
-                    } label: {
-                        mode.title
-                            .textRole(.button)
-                            .font(.footnote.weight(selected ? .bold : .semibold))
-                            .textCase(.uppercase)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.white.opacity(0.85)))
-                            .shadow(color: .black.opacity(0.5), radius: 2)
-                            .frame(width: itemWidth, height: Tokens.Size.hitTarget)
-                            .contentShape(.rect)
+                ForEach(subviews: content) { mode in
+                    if let value = mode.containerValues.tag(for: Value.self) {
+                        item(mode, value: value)
                     }
-                    .buttonStyle(.plain)
-                    .id(mode.value)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             .scrollTargetLayout()
@@ -272,6 +260,30 @@ public struct CaptureModeStrip<Value: Hashable & Sendable>: View {
         .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+
+    /// A mode as its words, in the accent while it's chosen; a tap scrolls it to the center,
+    /// which chooses it.
+    private func item(_ mode: Subview, value: Value) -> some View {
+        let selected = value == selection
+        return Button {
+            withAnimation(motion.resolveMovement(.forge())) { scrolled = value }
+        } label: {
+            mode
+                .labelStyle(.titleOnly)
+                .textRole(.button)
+                .font(.footnote.weight(selected ? .bold : .semibold))
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.white.opacity(0.85)))
+                .shadow(color: .black.opacity(0.5), radius: 2)
+                .frame(width: itemWidth, height: Tokens.Size.hitTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .id(value)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -379,43 +391,32 @@ public struct CaptureDisclosure<Content: View>: View {
 
 // MARK: - Tool tray
 
-/// A tool beside the shutter: Import, Measure, Flip, the goal's own tools.
-public struct CaptureTool: Identifiable {
-    public let id: String
-    public let title: Text
-    public let systemImage: String
-    public let isSelected: Bool
-    public let action: () -> Void
-
-    public init(id: String, title: Text, systemImage: String, isSelected: Bool = false, action: @escaping () -> Void) {
-        self.id = id
-        self.title = title
-        self.systemImage = systemImage
-        self.isSelected = isSelected
-        self.action = action
-    }
-}
-
 /// The row at the bottom of a capture screen: up to two tools each side of the shutter, as
 /// labeled glass circles (Magnifier's), the selected one's glass tinted with the accent. In landscape or
 /// on iPad beside the feed, a column (`axis: .vertical`). At accessibility text sizes the words
 /// under the circles go, and VoiceOver and Large Content Viewer still read them.
-public struct CaptureToolTray<Shutter: View, Extra: View>: View {
-    private let leading: [CaptureTool]
-    private let trailing: [CaptureTool]
+///
+/// Each tool is the caller's own control with a `Label`: a `Button` for a tool that acts (Import,
+/// Flip), a `Toggle` for one that's on or off (Measure), the tray drawing it as its circle.
+public struct CaptureToolTray<Shutter: View, Leading: View, Trailing: View, Extra: View>: View {
     private let axis: Axis
     private let shutter: Shutter
+    private let leading: Leading
+    private let trailing: Trailing
     private let extra: Extra
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.tintColor) private var tintColor
 
-    /// - Parameter extra: a view at the very start, such as `LastCaptureButton`.
-    public init(leading: [CaptureTool], trailing: [CaptureTool], axis: Axis = .horizontal,
-                @ViewBuilder shutter: () -> Shutter, @ViewBuilder extra: () -> Extra = { EmptyView() }) {
-        self.leading = Array(leading.prefix(2))
-        self.trailing = Array(trailing.prefix(2))
+    /// - Parameters:
+    ///   - leading: the tools before the shutter, two at most.
+    ///   - trailing: the tools after it, two at most.
+    ///   - extra: a view at the very start, such as `LastCaptureButton`.
+    public init(axis: Axis = .horizontal, @ViewBuilder shutter: () -> Shutter,
+                @ViewBuilder leading: () -> Leading = { EmptyView() },
+                @ViewBuilder trailing: () -> Trailing = { EmptyView() },
+                @ViewBuilder extra: () -> Extra = { EmptyView() }) {
         self.axis = axis
         self.shutter = shutter()
+        self.leading = leading()
+        self.trailing = trailing()
         self.extra = extra()
     }
 
@@ -425,41 +426,70 @@ public struct CaptureToolTray<Shutter: View, Extra: View>: View {
         GlassEffectContainer(spacing: Tokens.Spacing.s) {
             layout {
                 extra
-                ForEach(leading) { tool($0) }
+                tools(leading)
                 Spacer(minLength: Tokens.Spacing.s)
                 shutter
                 Spacer(minLength: Tokens.Spacing.s)
-                ForEach(trailing) { tool($0) }
+                tools(trailing)
             }
         }
         .environment(\.colorScheme, .dark)
     }
 
-    private func tool(_ tool: CaptureTool) -> some View {
+    private func tools(_ content: some View) -> some View {
+        Group(subviews: content) { tools in
+            ForEach(tools.prefix(2)) { $0 }
+        }
+        .buttonStyle(CaptureToolButtonStyle())
+        .toggleStyle(CaptureToolToggleStyle())
+    }
+}
+
+/// A tool in the tray that acts: iOS's glass button as a circle, its words under it.
+private struct CaptureToolButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        CaptureToolFace(label: configuration.label, isOn: false) {
+            Button(configuration)
+        }
+    }
+}
+
+/// A tool in the tray that's on or off: iOS's button toggle in the same circle, its glass tinted
+/// with the accent while it's on.
+private struct CaptureToolToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        CaptureToolFace(label: configuration.label, isOn: configuration.isOn) {
+            Toggle(configuration).toggleStyle(.button)
+        }
+    }
+}
+
+private struct CaptureToolFace<ToolLabel: View, Control: View>: View {
+    let label: ToolLabel
+    let isOn: Bool
+    @ViewBuilder let control: Control
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.tintColor) private var tintColor
+
+    var body: some View {
         VStack(spacing: Tokens.Spacing.xxs) {
-            button(tool)
-                .foregroundStyle(tool.isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .buttonStyle(.glass(tool.isSelected ? .regular.tint(tintColor).interactive() : .regular.interactive()))
+            control
+                .labelStyle(.iconOnly)
+                .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .buttonStyle(.glass(isOn ? .regular.tint(tintColor).interactive() : .regular.interactive()))
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
-                .accessibilityAddTraits(tool.isSelected ? .isSelected : [])
+                .accessibilityShowsLargeContentViewer()
             if !typeSize.isAccessibilitySize {
-                tool.title
+                label
+                    .labelStyle(.titleOnly)
                     .textRole(.caption)
                     .font(.caption2.weight(.medium))
                     .lineLimit(1)
-                    .foregroundStyle(tool.isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .accessibilityHidden(true)
             }
         }
-    }
-
-    private func button(_ tool: CaptureTool) -> some View {
-        Button(action: tool.action) {
-            Label { tool.title } icon: { Image(systemName: tool.systemImage) }
-                .labelStyle(.iconOnly)
-        }
-        .accessibilityShowsLargeContentViewer()
     }
 }
 

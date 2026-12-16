@@ -48,9 +48,12 @@ extension CaptureEntries {
         whenNotToUse: "Not for settings of the current mode (they go in More or the disclosure). Never both on one screen.",
         motion: "The selection slides (segmented) or the strip snaps to center; the coaching under it replaces itself. With Reduce Motion the selection changes at once.",
         snippet: """
-        FloatingModeSwitch(Text("Mode"), modes: modes, selection: $goal)
-        CaptureModeStrip(Text("Mode"), modes: modes, selection: $goal)
-        feed.swipesBetweenModes(modes.map(\\.value), selection: $goal)
+        FloatingModeSwitch(Text("Mode"), selection: $goal) {
+            Label("Part", systemImage: "cube").tag(Goal.part)
+            Label("Scan", systemImage: "view.3d").tag(Goal.scan)
+        }
+        CaptureModeStrip(Text("Mode"), selection: $goal) { … }
+        feed.swipesBetweenModes(Goal.allCases, selection: $goal)
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -139,15 +142,21 @@ extension CaptureEntries {
         states: [.full, .disabled],
         controls: [.textLength, .captureFeed, .count("photos", "Photos taken", 0...60, initial: 3)],
         rules: [48, 30, 36, 43, 44, 3],
-        builtFrom: ["CaptureToolTray", "CaptureTool", "CaptureShutter", "LastCaptureButton", ".buttonStyle(.glass)",
-                    ".buttonStyle(.glass(_:))", "Glass.tint(_:)", "GlassEffectContainer", ".accessibilityShowsLargeContentViewer()"],
+        builtFrom: ["CaptureToolTray", "CaptureShutter", "LastCaptureButton", "Button", "Toggle", ".toggleStyle(.button)",
+                    ".buttonStyle(.glass(_:))", "Glass.tint(_:)", "GlassEffectContainer", "Group(subviews:)",
+                    ".accessibilityShowsLargeContentViewer()"],
         usedIn: ["Create"],
         whenToUse: "The bottom of a capture screen: the shutter centered, the last capture at the start, and the goal's tools as labeled glass circles (D-45: Import, Measure, then the goal's own). The tool in use fills with the accent.",
         whenNotToUse: "Not for more than two tools a side; the rest go in More.",
         motion: "Tools fill when chosen; the photo count rolls. With Reduce Motion they change at once.",
         snippet: """
-        CaptureToolTray(leading: [importTool, measureTool], trailing: [caliperTool]) {
+        CaptureToolTray {
             CaptureShutter(Text("Take Photo")) { takePhoto() }
+        } leading: {
+            Button("Import", systemImage: "photo.on.rectangle") { importPhotos() }
+            Toggle("Measure", systemImage: "ruler", isOn: $measuring)
+        } trailing: {
+            Toggle("Caliper", systemImage: "textformat.123", isOn: $readsCaliper)
         } extra: {
             LastCaptureButton(Text("Photos"), count: photos.count) { review() } thumbnail: { latest }
         }
@@ -226,14 +235,21 @@ private struct ShutterStage: View {
 // MARK: - Mode switch
 
 /// The sample modes: Create's two goals, or four tools.
-private func captureModes(_ context: EntryContext) -> [CanvasMode<String>] {
-    var modes = [CanvasMode("part", title: Text(context.text("Part")), systemImage: "cube"),
-                 CanvasMode("scan", title: Text(context.text("Scan")), systemImage: "view.3d")]
+private func captureModes(_ context: EntryContext) -> [(id: String, title: String, systemImage: String)] {
+    var modes: [(id: String, title: String, systemImage: String)] = [("part", context.text("Part"), "cube"),
+                                                                     ("scan", context.text("Scan"), "view.3d")]
     if context.choice("modes") == "Four Tools" {
-        modes += [CanvasMode("measure", title: Text(context.text("Measure")), systemImage: "ruler"),
-                  CanvasMode("caliper", title: Text(context.text("Caliper")), systemImage: "textformat.123")]
+        modes += [("measure", context.text("Measure"), "ruler"),
+                  ("caliper", context.text("Caliper"), "textformat.123")]
     }
     return modes
+}
+
+/// The sample modes as a mode switch's content.
+private func captureModeLabels(_ context: EntryContext) -> some View {
+    ForEach(captureModes(context), id: \.id) { mode in
+        Label(mode.title, systemImage: mode.systemImage).tag(mode.id)
+    }
 }
 
 private func modeHint(_ mode: String) -> CaptureHint {
@@ -253,7 +269,6 @@ private struct ModeSwitchStage: View {
     @Environment(\.forgeMotion) private var motion
 
     var body: some View {
-        let modes = captureModes(context)
         CaptureStage(context: context, overlay: mode == "scan" ? .mesh(.quiet) : .none) { size, view in
             VStack(spacing: Tokens.Spacing.m) {
                 context.coaching(modeHint(mode))
@@ -261,9 +276,9 @@ private struct ModeSwitchStage: View {
                     .transition(motion.reduced ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 Spacer()
                 if context.variant == "strip" {
-                    CaptureModeStrip(Text(context.text("Mode")), modes: modes, selection: $mode)
+                    CaptureModeStrip(Text(context.text("Mode")), selection: $mode) { captureModeLabels(context) }
                 } else {
-                    FloatingModeSwitch(Text(context.text("Mode")), modes: modes, selection: $mode, showsTitles: true)
+                    FloatingModeSwitch(Text(context.text("Mode")), selection: $mode) { captureModeLabels(context) }
                         .environment(\.colorScheme, .dark)
                 }
                 CaptureShutter(Text(context.text(mode == "scan" ? "Scan" : "Take Photo"))) {}
@@ -271,7 +286,7 @@ private struct ModeSwitchStage: View {
             .padding(.vertical, Tokens.Spacing.l)
             .paced(value: mode)
         }
-        .swipesBetweenModes(modes.map(\.value), selection: $mode)
+        .swipesBetweenModes(captureModes(context).map(\.id), selection: $mode)
         .onChange(of: context.choice("modes")) { mode = "part" }
     }
 }
@@ -426,7 +441,7 @@ private struct HiddenMenusStage: View {
                     }
                 }
                 Spacer()
-                FloatingModeSwitch(Text(context.text("Mode")), modes: captureModes(context), selection: $mode)
+                FloatingModeSwitch(Text(context.text("Mode")), selection: $mode) { captureModeLabels(context) }
                     .environment(\.colorScheme, .dark)
                     .contextMenu { modeOptions }
             }
@@ -503,11 +518,22 @@ private struct ToolTrayStage: View {
         let landscape = context.variant == "landscape"
         CaptureStage(context: context, overlay: context.variant == "scan" ? .mesh(.quiet) : .none,
                      height: landscape ? 340 : 480, width: landscape ? 620 : 460) { size, view in
-            let tray = CaptureToolTray(leading: leading, trailing: trailing, axis: landscape ? .vertical : .horizontal) {
+            let tray = CaptureToolTray(axis: landscape ? .vertical : .horizontal) {
                 if context.variant == "scan" {
                     CaptureShutter(Text(context.text("Scan")), isRunning: $scanning, progress: Double(count % 40) / 40)
                 } else {
                     CaptureShutter(Text(context.text("Take Photo"))) { photos = count + 1 }
+                }
+            } leading: {
+                toolToggle("import", "Import", systemImage: "photo.on.rectangle")
+                toolToggle("measure", "Measure", systemImage: "ruler")
+            } trailing: {
+                if context.variant == "scan" {
+                    toolToggle("flip", "Flip", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+                    toolToggle("review", "Review", systemImage: "view.3d")
+                } else {
+                    toolToggle("caliper", "Caliper", systemImage: "textformat.123")
+                    toolToggle("depth", "Depth", systemImage: "square.stack.3d.down.right")
                 }
             } extra: {
                 LastCaptureButton(Text(context.text("Photos")), count: count) {} thumbnail: { CaptureThumbnail(yaw: Double(count) * 12) }
@@ -531,18 +557,10 @@ private struct ToolTrayStage: View {
         }
     }
 
-    private var leading: [CaptureTool] {
-        [CaptureTool(id: "import", title: Text(context.text("Import")), systemImage: "photo.on.rectangle", isSelected: tool == "import") { tool = "import" },
-         CaptureTool(id: "measure", title: Text(context.text("Measure")), systemImage: "ruler", isSelected: tool == "measure") { tool = "measure" }]
-    }
-
-    private var trailing: [CaptureTool] {
-        if context.variant == "scan" {
-            return [CaptureTool(id: "flip", title: Text(context.text("Flip")), systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
-                                isSelected: tool == "flip") { tool = "flip" },
-                    CaptureTool(id: "review", title: Text(context.text("Review")), systemImage: "view.3d", isSelected: tool == "review") { tool = "review" }]
+    /// One tool in use at a time: choosing a tool turns it on and the one before it off.
+    private func toolToggle(_ id: String, _ title: String, systemImage: String) -> some View {
+        Toggle(isOn: Binding(get: { tool == id }, set: { if $0 { tool = id } })) {
+            Label(context.text(title), systemImage: systemImage)
         }
-        return [CaptureTool(id: "caliper", title: Text(context.text("Caliper")), systemImage: "textformat.123", isSelected: tool == "caliper") { tool = "caliper" },
-                CaptureTool(id: "depth", title: Text(context.text("Depth")), systemImage: "square.stack.3d.down.right", isSelected: tool == "depth") { tool = "depth" }]
     }
 }
