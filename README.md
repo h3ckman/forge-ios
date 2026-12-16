@@ -8,13 +8,13 @@ Built first for a Creality Ender 3 Pro running Klipper. The whole project in one
 
 ## Tabs
 
-**Discover · Create · Projects · Printer**, plus Search. Settings opens from a toolbar button. A tab bar on iPhone, a sidebar on iPad. Details: [`docs/app-structure.md`](docs/app-structure.md).
+**Discover · Create · Library · Printer**, plus Search in its own circle. Settings opens from a toolbar button. A tab bar on iPhone; on iPad the tabs adapt to a sidebar. Details: [`docs/app/navigation.md`](docs/app/navigation.md).
 
 | Tab | For |
 |---|---|
 | Discover | Finding something to print: Featured, Thingforge Originals, Saved, import from a link |
 | Create | Making something: import, scan, describe a part |
-| Projects | Your projects folder in iCloud Drive: iterations, slices, print records |
+| Library | Your models, prints and captures, in the folders you choose: iterations, slices, print records |
 | Printer | Live status, webcam, controls, tunes, files: whatever your printer's connection allows |
 
 **Use as much or as little as you want.** Each tab works on its own: only browse models, only scan, only slice, only control the printer, or any mix. No printer is needed to start. Printers connect through connectors (forge D-39): export to Files, an SD card or AirDrop for any printer; Moonraker for printers that ship with Klipper or any Klipper + Moonraker setup; OctoPrint; PrusaLink, Elegoo and Bambu (LAN Developer Mode) later. A Raspberry Pi with Klipper (`forge/infra/pi`) is an upgrade, not a requirement.
@@ -40,4 +40,4 @@ This app depends on published releases of SlicerKit through Swift Package Manage
 - Optional: a printer the app can reach (Moonraker, OctoPrint for the public beta; or none, and export the G-code). `forge/infra/pi` turns a Marlin printer into a Klipper printer on a Raspberry Pi
 
 ## License
-[AGPL-3.0](LICENSE): the app links slicing engines built on libslic3r. The packages that may be used outside the app (`ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`) are MPL-2.0, each with its own `LICENSE` ([`Packages/README.md`](Packages/README.md)). The Thingforge and Forge names and the Thingforge icon aren't licensed. Details: D-23 in `forge/docs/decisions/`. App Store and TestFlight builds: [`docs/app-store-compliance.md`](docs/app-store-compliance.md). Contributing (CLA): [`CONTRIBUTING.md`](CONTRIBUTING.md).
+[AGPL-3.0](LICENSE): the app links slicing engines built on libslic3r. Packages that may be used outside the app are MPL-2.0, each with its own `LICENSE`: the list is in [`Packages/README.md`](Packages/README.md). The Thingforge and Forge names and the Thingforge icon aren't licensed. Details: D-23 in `forge/docs/decisions/`. App Store and TestFlight builds: [`docs/store/compliance.md`](docs/store/compliance.md). Contributing (CLA): [`CONTRIBUTING.md`](CONTRIBUTING.md). The rules for the code: [`CONVENTIONS.md`](CONVENTIONS.md).

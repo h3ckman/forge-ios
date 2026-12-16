@@ -16,7 +16,7 @@ Only Alex runs it: shipping the app to anyone needs him (forge `CLAUDE.md`). Unt
 |---|---|---|
 | Secrets, version and notes | `ubuntu-latest` | [`tools/testflight/preflight.sh`](../../tools/testflight/preflight.sh) checks the secrets and that `MARKETING_VERSION` has no `ios-v` release yet. It then assembles the notes since the last `ios-v` tag with forge's `tools/release/notes.py`: release notes, App Store "What's New" and TestFlight "What to Test" |
 | Archive, sign and upload | `APP_RUNNER` variable, else `xcode-27` | `xcodebuild archive` (Release, `generic/platform=iOS`, build number = the workflow's run number) with `-allowProvisioningUpdates` and the API key, so Xcode registers missing App IDs and makes or fetches certificates and profiles. Then `-exportArchive` with [`tools/testflight/ExportOptions.plist`](../../tools/testflight/ExportOptions.plist) (`app-store-connect`, automatic signing) and `xcrun altool --upload-app`. The key lives in the job's temp folder and is deleted at the end |
-| GitHub release and What to Test | `ubuntu-latest` | `gh release create ios-v<version> --prerelease` with the notes, `whats-new.txt`, `what-to-test.txt`, and the build's dSYMs (`Thingforge-<version>-<build>-dSYMs.zip` and its UUID list, kept by the archive job), which [`tools/diagnostics/symbolicate.py`](../../tools/diagnostics/README.md) uses for problem reports ([`problem-reports.md`](../problem-reports.md)). [`tools/testflight/asc.py`](../../tools/testflight/asc.py) then waits (up to 35 minutes) for App Store Connect to process the build and sets its What to Test. If processing takes longer, the job warns and you paste `what-to-test.txt` from the release by hand |
+| GitHub release and What to Test | `ubuntu-latest` | `gh release create ios-v<version> --prerelease` with the notes, `whats-new.txt`, `what-to-test.txt`, and the build's dSYMs (`Thingforge-<version>-<build>-dSYMs.zip` and its UUID list, kept by the archive job), which [`tools/diagnostics/symbolicate.py`](../../tools/diagnostics/README.md) uses for problem reports ([`problem-reports.md`](../app/problem-reports.md)). [`tools/testflight/asc.py`](../../tools/testflight/asc.py) then waits (up to 35 minutes) for App Store Connect to process the build and sets its What to Test. If processing takes longer, the job warns and you paste `what-to-test.txt` from the release by hand |
 
 The build number is the workflow's run number, so it rises on every run (skipped runs included) and the file keeps its name. One `ios-v` release per version: bump `MARKETING_VERSION` in `Config/Base.xcconfig` (in a PR) before the next tester build. Local builds are unaffected: they keep `Signing.local.xcconfig`'s team and prefix.
 
@@ -151,7 +151,7 @@ Open [appstoreconnect.apple.com](https://appstoreconnect.apple.com) and sign in 
 |---|---|---|
 | `ITSAppUsesNonExemptEncryption = NO` in the app's `Info.plist` (plan step 6, store-readiness session) | `App/Info.plist` on `main` | The build stops at **Missing Compliance** in TestFlight until you answer once (part E5) |
 | Privacy answers and the privacy policy URL (plan step 6) | App Store Connect › **App Privacy** | Fine for internal testing; needed before external testing |
-| The Licenses screen with each engine's `NOTICE.md` ([`app-store-compliance.md`](../app-store-compliance.md)) | the app | Fine for you alone; needed before anyone else tests |
+| The Licenses screen with each engine's `NOTICE.md` ([`store/compliance.md`](../store/compliance.md)) | the app | Fine for you alone; needed before anyone else tests |
 
 Check the first one from a terminal; it prints `false` once it's merged:
 
@@ -236,7 +236,7 @@ Apple emails you when processing starts and when it's done ("has completed proce
 - marked *Pre-release*, tagged `ios-v0.1.0`;
 - with `whats-new.txt` and `what-to-test.txt` attached.
 
-The tag is the build's source for the AGPL ([`app-store-compliance.md`](../app-store-compliance.md)).
+The tag is the build's source for the AGPL ([`store/compliance.md`](../store/compliance.md)).
 
 ### E4. Check the build in App Store Connect
 1. **Apps** › Thingforge › **TestFlight** › **iOS** builds: version **0.1.0**, build **N**.

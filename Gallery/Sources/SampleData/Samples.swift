@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The Gallery's sample data: made up, and ours (`docs/ui-rules.md` rule 29). Printers, models,
+/// The Gallery's sample data: made up, and ours (`docs/conventions/ui.md` rule 29). Printers, models,
 /// prints and filaments, enough for any entry to look like Thingforge. Names pass through
 /// `EntryContext.text(_:)` where an entry shows them, so the Language switch reaches them, and
 /// the lists come sized for the Sample data switch and offline for Offline through

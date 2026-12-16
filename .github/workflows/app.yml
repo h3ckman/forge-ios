@@ -58,7 +58,7 @@ jobs:
               - "App/**"
               - "Gallery/**"
               - "TestSupport/**"
-              - "docs/ui-rules.md"
+              - "docs/conventions/ui.md"
               - "Extensions/**"
               - "Packages/**"
               - "Config/**"
@@ -80,7 +80,7 @@ jobs:
           predicate-quantifier: every
           filters: |
             ui:
-              - "{App/Sources/**,TestSupport/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Gallery/**,docs/ui-rules.md,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
+              - "{App/Sources/**,TestSupport/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Gallery/**,docs/conventions/ui.md,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
               - "!App/Sources/Slicing/**"
               - "!App/Sources/Intents/**"
               - "!App/Sources/**/*Store.swift"

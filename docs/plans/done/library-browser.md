@@ -6,7 +6,7 @@
 
 **Goal:** Library browses the person's folders the way the Files app does (real subfolders, projects, loose files, a path back up) with today's thumbnails, and tapping a file opens it in its 3D view. One view option flattens a folder into today's grid when that's what the person wants. Get Info keeps today's project page within reach.
 
-**Why:** Alex, 2026-12-13: adding a parent folder dumps every model into one grid, with no way to browse subfolders, and a tap on a file opens an in-between page instead of the model. The navigation rework ([`navigation-rework.md`](../navigation-rework.md) §4) flattened Library; this brings browsing back without losing the previews.
+**Why:** Alex, 2026-12-13: adding a parent folder dumps every model into one grid, with no way to browse subfolders, and a tap on a file opens an in-between page instead of the model. The navigation rework ([`navigation-rework.md`](navigation-rework.md) §4) flattened Library; this brings browsing back without losing the previews.
 
 ## What's there (verified 2026-12-13)
 - `ProjectScanner` already builds the real tree: groups → projects → loose files, project-part folders (`v1`, `stl`, `slices`…) folded into their project, code checkouts hidden, 10 levels. The UI throws it away: `LibraryContents.items` uses `allProjects` + `allLooseFiles`, and `ProjectsStore.merge` puts every folder's groups side by side under one root.

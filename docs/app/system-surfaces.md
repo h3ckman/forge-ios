@@ -10,7 +10,7 @@ Where Forge shows up outside its own screens while a print runs, from forge's [`
 - **`PrintMonitor`** feeds the detector and the Live Activity from every snapshot. A failed or cancelled print waits up to 20 s for the printer doctor's checks after the end (forge D-50), and uses its story and next step as the notification body and the activity's last message.
 
 ## The current-print bar (in the app)
-Inside the app the print shows in the bar above the tab bar (`App/Sources/System/PrintAccessory.swift`, [#137](https://github.com/h3ckman/forge-ios/issues/137)): the same `PrinterStore` as the Live Activity, the file, a progress ring, progress and time left, and Pause or Resume when the connector has `JobControlling`. A tap opens Printer. It shows only while the selected printer has a job, hides on Printer itself, and hides while a screen applies `.hidesPrintBar()`; the rules are `PrintBarVisibility`, tested with the demo printer printing and idle. Layout: [`app-structure.md`](app-structure.md).
+Inside the app the print shows in the bar above the tab bar (`App/Sources/System/PrintAccessory.swift`, [#137](https://github.com/h3ckman/forge-ios/issues/137)): the same `PrinterStore` as the Live Activity, the file, a progress ring, progress and time left, and Pause or Resume when the connector has `JobControlling`. A tap opens Printer. It shows only while the selected printer has a job, hides on Printer itself, and hides while a screen applies `.hidesPrintBar()`; the rules are `PrintBarVisibility`, tested with the demo printer printing and idle. Layout: [`app/navigation.md`](navigation.md).
 
 ## Notifications
 - Kinds: finished, stopped by an error, cancelled, paused, first layer done. Each is a switch in Settings › Notifications (on by default; `notifications.print.<kind>` in the app's defaults).
@@ -25,7 +25,7 @@ Inside the app the print shows in the bar above the tab bar (`App/Sources/System
 
 ### Remote updates, later (the seam)
 - `PrintActivityController.relay` takes an `any PrintActivityPushRelay`. With one set, activities are requested with `pushType: .token`; the relay receives each activity's **update token** (with its printer and file) and the app's **push-to-start token** as they change. Nothing implements it yet; it would come with the hub's notification service and its opt-in setting.
-- The push payload is `PrintActivityState` JSON as `aps.content-state`: [`spec/print-activity-state.schema.json`](../spec/print-activity-state.schema.json), example in `spec/examples/`. Times are Unix seconds (not Apple's 2001 reference dates), so a sender in any language writes plain numbers. Final phases go with `"event": "end"`; push-to-start adds `"event": "start"`, `"attributes-type": "PrintActivityAttributes"` and `"attributes": {"info": {"printerName": …, "file": …}}`.
+- The push payload is `PrintActivityState` JSON as `aps.content-state`: [`spec/print-activity-state.schema.json`](../../spec/print-activity-state.schema.json), example in `spec/examples/`. Times are Unix seconds (not Apple's 2001 reference dates), so a sender in any language writes plain numbers. Final phases go with `"event": "end"`; push-to-start adds `"event": "start"`, `"attributes-type": "PrintActivityAttributes"` and `"attributes": {"info": {"printerName": …, "file": …}}`.
 - Remote pushes also need the `aps-environment` entitlement and an APNs key on the sender's side (forge D-13; a paid developer membership). Not added yet.
 
 ## App Intents (forge D-51)

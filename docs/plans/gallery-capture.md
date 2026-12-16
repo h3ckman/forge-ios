@@ -1,6 +1,6 @@
 # Plan: camera, depth and AR in the Gallery and the kit ([h3ckman/forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233))
 
-**Status:** Active: Alex settled the decisions on 2026-12-15, and 0b's pieces are built for checkpoint 0b · **Updated:** 2026-12-15 · **Part of:** forge's polish pass: [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/00-phase-0.md) (0b's patterns, overlay study and Capture scene) and [05 Create](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/05-create.md); builds on [`create-camera.md`](create-camera.md) and the [Gallery](../gallery.md)
+**Status:** Active: Alex settled the decisions on 2026-12-15, and 0b's pieces are built for checkpoint 0b · **Updated:** 2026-12-15 · **Part of:** forge's polish pass: [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/00-phase-0.md) (0b's patterns, overlay study and Capture scene) and [05 Create](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/05-create.md); builds on [`create-camera.md`](create-camera.md) and the [Gallery](../ui/gallery.md)
 
 **Goal:** every piece a camera screen is made of (overlays over the feed, controls over the overlays, the states a camera can be in, and how a theme reaches it) is a kit piece with a Gallery entry. The Gallery shows them over a marked placeholder where the camera sits, or over a feed generated in code, so they work in the Simulator and in snapshots; there's no live camera in the Gallery yet (Alex, 2026-12-15). Create's camera is then rebuilt from those pieces in its polish wave.
 
@@ -157,7 +157,7 @@ A complexion sets color, type and density (0b). Over a camera it reaches less, o
 - **Density:** it changes spacing in sheets and panels, never the size of capture targets or the shutter.
 - **Personal touches** (a printer's color and art) never reach capture.
 
-These are rule 48 in [`ui-rules.md`](../ui-rules.md), "Capture surfaces are dark", which every capture entry cites.
+These are rule 48 in [`conventions/ui.md`](../conventions/ui.md), "Capture surfaces are dark", which every capture entry cites.
 
 ## 3. How the Gallery shows them
 ### Feeds: a placeholder and a generated scene
@@ -201,7 +201,7 @@ There's no Capture lab target and no CaptureKit dependency for now (Alex, 2026-1
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Alex reads this plan and settles the decisions below | [#233](https://github.com/h3ckman/forge-ios/issues/233) | done (2026-12-15) |
-| 2 | 0b: the capture rule in `ui-rules.md` (rule 48), the generated desk feed and the camera placeholder | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
+| 2 | 0b: the capture rule in `conventions/ui.md` (rule 48), the generated desk feed and the camera placeholder | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
 | 3 | 0b: the overlay pieces and the mesh and depth looks, as kit entries | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
 | 4 | 0b: the control pieces, both mode switches and both hidden-menu reveals | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
 | 5 | 0b: the capture states, the camera permission primer and the capture screen | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
@@ -232,7 +232,7 @@ Titles only; each is opened when its step starts (track-work).
 - In the Gallery, in the Simulator, every piece in §2 marked 0b has an entry with its variants and states over the generated feed, and their snapshots are recorded.
 - Alex has picked the mode switch and the hidden-menu reveal at checkpoint 0b, and the loser is removed.
 - Scene 8 runs the capture flow on the generated feed, with the overlay study's treatment.
-- `ui-rules.md` has the capture rule (48), and the capture entries cite it.
+- `conventions/ui.md` has the capture rule (48), and the capture entries cite it.
 - The Gallery still depends only on ForgeUI and ForgeTokens.
 - Create's camera is built only from these pieces (05's done list).
 

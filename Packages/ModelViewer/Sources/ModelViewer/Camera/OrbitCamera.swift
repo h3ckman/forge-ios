@@ -2,7 +2,7 @@
 //
 // Licensed MPL-2.0 (not the package's AGPL) so SlicerKit's GCodeKitUI can reuse it and the
 // plate canvas and the G-code preview move the same way. Foundation and simd only.
-// Conventions: forge-ios docs/workspace.md, "Camera".
+// Conventions: forge-ios docs/features/workspace.md, "Camera".
 import Foundation
 import simd
 

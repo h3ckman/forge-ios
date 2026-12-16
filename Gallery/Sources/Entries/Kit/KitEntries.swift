@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The kit's own components (ForgeUI), each with its Gallery entry (`docs/gallery.md`). The
+/// The kit's own components (ForgeUI), each with its Gallery entry (`docs/ui/gallery.md`). The
 /// entries are declared in this folder, a file per kind of piece, and gathered here in
 /// Browse's group order.
 enum KitEntries {

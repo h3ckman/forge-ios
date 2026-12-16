@@ -7,7 +7,7 @@ import SwiftUI
 struct AboutSettings: View {
     private enum Route: Hashable { case licenses }
 
-    private static let guide = URL(string: "https://github.com/h3ckman/forge-ios/blob/main/docs/gallery.md")!
+    private static let guide = URL(string: "https://github.com/h3ckman/forge-ios/blob/main/docs/ui/gallery.md")!
 
     var body: some View {
         Form {
@@ -40,7 +40,7 @@ struct AboutSettings: View {
             } header: {
                 Text("Rules")
             } footer: {
-                Text("The rules page, docs/ui-rules.md, as it was bundled into this build.")
+                Text("The rules page, docs/conventions/ui.md, as it was bundled into this build.")
             }
 
             Section {
@@ -57,7 +57,7 @@ struct AboutSettings: View {
                 }
                 .accessibilityIdentifier("settings.about.guide")
             } footer: {
-                Text("The guide, docs/gallery.md, opens in your browser.")
+                Text("The guide, docs/ui/gallery.md, opens in your browser.")
             }
         }
         .navigationDestination(for: Route.self) { _ in LicensesView() }
@@ -75,7 +75,7 @@ struct AboutSettings: View {
 
     /// The rules page's `**Updated:**` date, read from the bundled file.
     static let rulesUpdated: String? = {
-        guard let url = Bundle.main.url(forResource: "ui-rules", withExtension: "md"),
+        guard let url = Bundle.main.url(forResource: "ui", withExtension: "md"),
               let text = try? String(contentsOf: url, encoding: .utf8),
               let match = text.firstMatch(of: /\*\*Updated:\*\*\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/) else { return nil }
         return String(match.1)

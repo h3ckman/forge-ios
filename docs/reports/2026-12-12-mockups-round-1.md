@@ -1,6 +1,6 @@
 # Mockups, round 1: Create, Discover and Library ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-_Status: reviewed, round 2 asked for, 2026-12-12. Brief: [`plans/navigation-rework-mockups.md`](../plans/navigation-rework-mockups.md); plan: [`plans/navigation-rework.md`](../plans/navigation-rework.md)._
+_Status: reviewed, round 2 asked for, 2026-12-12. Brief: [`plans/navigation-rework-mockups.md`](../plans/done/navigation-rework-mockups.md); plan: [`plans/navigation-rework.md`](../plans/done/navigation-rework.md)._
 
 The first batch from the design model: Flows 5, 10 and 2 (35 frames, iPhone and iPad). Alex: "not quite what I want yet", and he doesn't like Search sitting apart from the tab bar. The frames are kept here as contact sheets of the PDFs; the HTML export of the same round is imported as plain HTML in [`mockups/navigation-rework/round-1/`](../mockups/navigation-rework/README.md). Below are the review and the asks for round 2; the "Round 2" list at the end is written to be handed straight back to the design model.
 

@@ -192,7 +192,7 @@ def build_report(app, link_map, config):
                     problems.append(f"{rel}: a dSYM inside the app")
                     continue
                 if rel.endswith(MODEL_SUFFIXES):
-                    problems.append(f"{rel}: model weights belong in the Background Assets download, never the bundle (docs/ai.md)")
+                    problems.append(f"{rel}: model weights belong in the Background Assets download, never the bundle (docs/features/ai.md)")
                     continue
                 with open(path, "rb") as f:
                     data = f.read()
@@ -273,7 +273,7 @@ def markdown(report, base, config, verdict):
     for name in sorted(set(bc) - set(report["components"])):
         out.append(f"| ~~{name}~~ | 0 MB ({'−'}{bc[name]['download'][0] / MB:.1f}) | | |")
     out.append("")
-    out.append("Download is the bundle zipped, as Apple's App Thinning report counts it; the worst case keeps executable code uncompressed, as FairPlay encryption leaves it. The App Store Connect figure is the final word. How this is measured: `docs/app-size.md`.")
+    out.append("Download is the bundle zipped, as Apple's App Thinning report counts it; the worst case keeps executable code uncompressed, as FairPlay encryption leaves it. The App Store Connect figure is the final word. How this is measured: `docs/app/size.md`.")
     out.append("")
     out.append("</details>")
     return "\n".join(out) + "\n"
@@ -311,7 +311,7 @@ def main():
         print(f"::error title=App size::{msg}")
         notes.append(f"**Past the limit.** {msg}")
     elif worst > config["budget_mb"] * MB:
-        msg = f"Worst-case download {mb(worst)} is past the {config['budget_mb']} MB budget (docs/app-size.md)."
+        msg = f"Worst-case download {mb(worst)} is past the {config['budget_mb']} MB budget (docs/app/size.md)."
         print(f"::warning title=App size::{msg}")
         notes.append(f"**Past the budget.** {msg}")
     if base:

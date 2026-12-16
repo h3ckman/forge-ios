@@ -1,10 +1,12 @@
 # Plan: tabs and navigation, reworked ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** Draft, iterating with Alex: mockups round 1 reviewed, round 2 asked for (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** done (2026-12-16) · **Updated:** 2026-12-16
+
+**Outcome:** Built in #152–#162: five tabs, Library, Search, and Create's two goals; mockup round 3 is the reference. What's left is forge's UI overhaul. What lasts: [`app/navigation.md`](../../app/navigation.md).
 
 **Goal:** every tab has one job a person can say in a sentence; slicing and models have a clear home; nothing asks for setup before it's needed (D-36); Search finds anything and browses everything; Create keeps its camera, shows less at once, works without the camera for people who only type, and uses the iPhone's depth and lenses fully. App code changes only once Alex picks options; the describe field fix goes first, on its own (step 3).
 
-Screenshots (demo mode and a fresh install, iPhone 18 Pro Max and iPad Air 13", iOS 27.2 simulators): [`reports/2026-12-12-navigation-audit/`](../reports/2026-12-12-navigation-audit/). The brief for the mockup round is [`navigation-rework-mockups.md`](navigation-rework-mockups.md).
+Screenshots (demo mode and a fresh install, iPhone 18 Pro Max and iPad Air 13", iOS 27.2 simulators): [`reports/2026-12-12-navigation-audit/`](../../reports/2026-12-12-navigation-audit/). The brief for the mockup round is [`navigation-rework-mockups.md`](navigation-rework-mockups.md).
 
 ## Decided so far (Alex, 2026-12-12)
 - **Projects becomes Library.**
@@ -56,7 +58,7 @@ Tabs: **Discover · Create · Projects · Printer**, plus **Search** (`Tab(role:
 **Recommendation: A**, with the plate's front doors: *New Plate* in Library's toolbar and Create's Import menu; *Continue on the plate* as Library's first row when a plate is open or was closed unsaved; *Slice* on every model and capture. In the UI the editor is **the plate** ("Open on the plate"), so "Workspace" stops meaning two things. Closing a plate with changes asks *Keep this plate?* (Keep · Discard), and a kept plate shows under *Continue*.
 
 ## 4. Library, and where things are saved
-**Library's layout (to mock up):** a grid of things with thumbnails (Quick Look thumbnails exist, [`files-and-ar.md`](../files-and-ar.md)), sorted by last touched; a segmented filter *All · Models · Prints · Captures*; group by project as a view option. A project page leads with its model and a big *Slice* button, then *Prints* (slice records in words: "3 h 12 m · 12 g · 0.20 mm · Ender 3", with *Print again*), then *Captures*; folder names only under *Show in Files*. Discover's *Recent projects* becomes *Continue* and opens Library; *Saved* stays in Discover (catalogue bookmarks).
+**Library's layout (to mock up):** a grid of things with thumbnails (Quick Look thumbnails exist, [`files-and-ar.md`](../../app/files-and-ar.md)), sorted by last touched; a segmented filter *All · Models · Prints · Captures*; group by project as a view option. A project page leads with its model and a big *Slice* button, then *Prints* (slice records in words: "3 h 12 m · 12 g · 0.20 mm · Ender 3", with *Print again*), then *Captures*; folder names only under *Show in Files*. Discover's *Recent projects* becomes *Continue* and opens Library; *Saved* stays in Discover (catalogue bookmarks).
 
 **Saving, transparent and the person's choice (Alex's answer):**
 - **First launch asks nothing.** New projects go to *On My iPhone › Thingforge*; the welcome loses its *Where projects live* step. The note after the first save offers *iCloud Drive* in one tap (decided 2026-12-12, D-12 rev 6).
@@ -197,7 +199,7 @@ It ties the live depth (§7.1) to the end of the scan: the same box and coverage
 | ProRAW | Object Capture and `PhotogrammetrySession` want HEIC/JPEG; RAW costs memory | no |
 
 ## 8. The describe field: why it's spotty, fixed first
-Reproduced on both simulators ([Hybrid panel](../reports/2026-12-12-navigation-audit/iphone-hybrid-panel.png), [typing](../reports/2026-12-12-navigation-audit/iphone-hybrid-typing.png), [iPad typing](../reports/2026-12-12-navigation-audit/ipad-hybrid-typing.png)). Five causes:
+Reproduced on both simulators ([Hybrid panel](../../reports/2026-12-12-navigation-audit/iphone-hybrid-panel.png), [typing](../../reports/2026-12-12-navigation-audit/iphone-hybrid-typing.png), [iPad typing](../../reports/2026-12-12-navigation-audit/ipad-hybrid-typing.png)). Five causes:
 1. **The bar over the camera is a button, not a field, and does something different per mode.** `ModeSummaryBar` (`CreateModes.swift:207`): in Describe it opens `DescribeChat`, which focuses its field (`CreateModes.swift:530`); in Hybrid it calls `openPanel()` (`CreateView.swift:244–248`, `266`), where the real field is the *second* section and isn't focused (`CaptureDetails.swift:22–26`). In Measure, Scan and Custom there's no field at all.
 2. **The rows above the field change while you type.** The mode section sits above the description (`CreateView.swift:86–87`); `ModeSection.hybrid` (`CreateModes.swift:333`) swaps a one-line hint for *Suggest a template* and up to five prompts on the first character, and `CaptureSession.prompts` (`CaptureSession.swift:58`) recomputes them on every keystroke. The field jumps about 170 pt, the sheet grows to large, and rows reshuffle mid-sentence ("Width?" became "Hole diameter?").
 3. **On iPad the keyboard lifts the camera controls** into the middle of the camera (y ≈ 1125 → 773 pt): the overlay `VStack` (`CreateView.swift:219–227`) doesn't ignore the keyboard safe area.
@@ -215,7 +217,7 @@ Not reproduced: compact height (a phone on its side).
 - **forge D-36:** unchanged; the welcome loses the folder step and Create stops asking for the camera before it's used.
 - **forge D-49:** the welcome's steps, `tour.projects` and help page *Where projects live* reworded.
 - **forge D-26 (device floor):** the depth overlay's cost on A17 Pro / M1, after the device check.
-- Docs: forge `docs/ui-design.md`; here `app-structure.md`, `create.md`, `ios-app.md`, `discover.md`; Android's five destinations follow the names.
+- Docs: forge `docs/ui-design.md`; here `app/navigation.md`, `create.md`, `app/overview.md`, `discover.md`; Android's five destinations follow the names.
 
 ## 10. Open questions for Alex
 Settled: the tab bar (A, with Library and the plate's entry points), Search inside the bar, two goals, the tab bar on the camera page. Taken as the default in the round-2 mockups and to confirm while building: saving from Library's title menu and on every save; the typing page first until the camera is used; ember as the tint; the mesh and the object box together, the mesh light on the part.
@@ -226,19 +228,19 @@ The build is planned in [`navigation-build.md`](navigation-build.md) (steps 4–
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Audit, screenshots, diagnosis, this plan | forge-ios#119 | done |
-| 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md): round 1 (Flows 5, 10, 2) reviewed in [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md), round 2 (every flow) in [`reports/2026-12-12-mockups-round-2.md`](../reports/2026-12-12-mockups-round-2.md); Alex picks; decisions updated in forge | forge-ios#119 | in progress |
+| 2 | Mockups of the flows in [`navigation-rework-mockups.md`](navigation-rework-mockups.md): round 1 (Flows 5, 10, 2) reviewed in [`reports/2026-12-12-mockups-round-1.md`](../../reports/2026-12-12-mockups-round-1.md), round 2 (every flow) in [`reports/2026-12-12-mockups-round-2.md`](../../reports/2026-12-12-mockups-round-2.md); Alex picks; decisions updated in forge | forge-ios#119 | in progress |
 | 2a | Mockups kept as HTML in the repo: [`mockups-in-repo.md`](mockups-in-repo.md) | forge-ios#129 | in progress (rounds 1 and 2 imported) |
-| 2b | Mockups round 3, **the last round for now**: the asks in [`reports/2026-12-12-mockups-round-2.md`](../reports/2026-12-12-mockups-round-2.md) | forge-ios#119 | asked for |
+| 2b | Mockups round 3, **the last round for now**: the asks in [`reports/2026-12-12-mockups-round-2.md`](../../reports/2026-12-12-mockups-round-2.md) | forge-ios#119 | asked for |
 | 3 (done first) | The describe field fix | forge-ios#122, PR [#126](https://github.com/h3ckman/forge-ios/pull/126) | in review |
 | 4 | Library: grid, filters, plate entry points, saving (§4); folder step out of the welcome | to open | not started |
 | 5 | Search: Browse page, wider results, scoped search with *Search everywhere* (§6), with the catalogue session | to open | not started |
 | 5a | Discover's order, the sign-in card, and the model page (§6a), with the catalogue session | to open | not started |
 | 6 | Create: goals, typing page, states, full screen (§5) | to open | not started |
-| 7a | A shorter first launch: one welcome screen, choices asked where they're needed (Flow 8): [`done/first-launch.md`](done/first-launch.md) | forge-ios#196 | done |
+| 7a | A shorter first launch: one welcome screen, choices asked where they're needed (Flow 8): [`done/first-launch.md`](first-launch.md) | forge-ios#196 | done |
 | 7 | Camera: depth overlay and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review (§7); its own plan when it starts | to open | not started |
 
 ## How we'll know it's done
-- Each tab's job sentence is on its root screen's empty state and in `app-structure.md`.
+- Each tab's job sentence is on its root screen's empty state and in `app/navigation.md`.
 - From a fresh install, *slice an STL from Files* takes no setup step and at most three taps to the plate.
 - In every Create state, on iPhone and iPad, tapping the describe field puts the cursor in it and typing moves nothing above it; snapshots at every layout class (D-25).
 - First run with every welcome step skipped can save a capture and slice it, and the save says where it went (D-36).

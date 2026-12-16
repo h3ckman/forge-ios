@@ -32,7 +32,7 @@ public struct ContentMessage {
     }
 }
 
-/// Where a content view is in getting its content (`docs/ui-rules.md` rule 22).
+/// Where a content view is in getting its content (`docs/conventions/ui.md` rule 22).
 public enum ContentPhase {
     /// How loading looks.
     public enum Loading: String, CaseIterable, Sendable {

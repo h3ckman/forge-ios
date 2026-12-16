@@ -29,6 +29,6 @@ The welcome was five screens. Now it is one: the app's icon, three rows, the pri
 ## What to change
 | Proposal | Where it lands |
 |---|---|
-| One welcome screen; setup asked where it's needed | forge D-49 (2026-12-13 update), [`components.md`](../components.md) |
+| One welcome screen; setup asked where it's needed | forge D-49 (2026-12-13 update), [`components.md`](../ui/components.md) |
 | Hero steps with `rows` | forge `design/app-guides/README.md`, `design/components/walkthrough-sheet.md` |
 | Look at the form sheet on a real iPad | next device checkpoint |

@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// A full-color icon tile: a white symbol on a colored square, for things with an identity
-/// (settings sections, printers, materials, sources; `docs/ui-rules.md` rule 36). Its size
+/// (settings sections, printers, materials, sources; `docs/conventions/ui.md` rule 36). Its size
 /// follows Dynamic Type, and its corners are concentric with the tile.
 public struct IconTile: View {
     public enum Size: Sendable { case small, regular, large }

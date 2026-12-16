@@ -1,12 +1,12 @@
 # Thingforge on iOS: the rules
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); cards and lists in Phase 0c, [#245](https://github.com/h3ckman/forge-ios/issues/245); checked against Apple in [#260](https://github.com/h3ckman/forge-ios/issues/260), fixed in [#265](https://github.com/h3ckman/forge-ios/issues/265); read in spirit, rule 52) · **Updated:** 2026-12-16 · **Part of:** forge D-63 and forge `docs/plans/ui-overhaul/00-phase-0.md`
+**Status:** Current ([#233](https://github.com/h3ckman/forge-ios/issues/233), [#260](https://github.com/h3ckman/forge-ios/issues/260)) · **Updated:** 2026-12-16 · **Part of:** forge D-63
 
-The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else, and a rule that rests on a HIG page links it; a rule with no Apple source behind it says it's our own. How the SwiftUI behind these rules is written, with Apple's references, is [`swiftui-conventions.md`](swiftui-conventions.md).
+The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else, and a rule that rests on a HIG page links it; a rule with no Apple source behind it says it's our own. How the SwiftUI behind these rules is written, with Apple's references, is [`conventions/swiftui.md`](swiftui.md).
 
 **How strictly to read them:** Apple's guidance is always weighed, and it's read for its intent. Where Apple is exact (how a control is built, what an API is documented to do, the accessibility minimums), these rules are exact too. Where Apple is loose, or its own apps do a thing more than one way, a rule gives a default and the variations Apple's apps allow, and a screen chooses within them. A richer view than Apple ships is welcome when it's built the way SwiftUI intends and looks and behaves like iOS. Rule 52 says how.
 
-This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](gallery.md)). Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
+This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](../ui/gallery.md)). Cite a rule as UI-n. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
 
 ## Structure
 
@@ -59,7 +59,7 @@ In select mode the title becomes the count, and the bottom actions wake when som
 **Check:** Review.
 
 ### 13. Built to last
-Compose Apple's parts and copy none of Apple's sizes: no bar heights or insets in our tokens, and containers size themselves. Outer shapes take our radius tokens; anything inside a container is concentric (`ConcentricRectangle`). Liquid Glass and iOS 26's button roles are the platform's core API and are used directly; only workarounds and `#available` branches sit behind one small wrapper of ours, in ForgeUI's `Kit/Adaptations.swift`. Nothing reaches into UIKit's view hierarchy or uses private API. Hard deprecations fail the build in ForgeUI and the Gallery; most of Apple's are soft, which the compiler doesn't flag, so the spelling lint catches those ([`swiftui-conventions.md`](swiftui-conventions.md#spellings)). Our own rule.
+Compose Apple's parts and copy none of Apple's sizes: no bar heights or insets in our tokens, and containers size themselves. Outer shapes take our radius tokens; anything inside a container is concentric (`ConcentricRectangle`). Liquid Glass and iOS 26's button roles are the platform's core API and are used directly; only workarounds and `#available` branches sit behind one small wrapper of ours, in ForgeUI's `Kit/Adaptations.swift`. Nothing reaches into UIKit's view hierarchy or uses private API. Hard deprecations fail the build in ForgeUI and the Gallery; most of Apple's are soft, which the compiler doesn't flag, so the spelling lint catches those ([`conventions/swiftui.md`](swiftui.md#spellings)). Our own rule.
 **Check:** The build (hard deprecations are errors); the spelling lint, `SourceLintTests`; the yearly pass on each new iOS beta, from the Gallery's snapshots.
 
 ### 14. Apple's kit stays private
@@ -161,7 +161,7 @@ While something loads, every item keeps its place and the content arrives where 
 **Check:** Snapshots of the loading state; review with Reduce Motion on; the Gallery's loading entry.
 
 ### 50. Cards
-A card is a look on one of Apple's two containers, never a container of ours: our own rule, as Apple has no card container and its one card API is tvOS's `CardButtonStyle`. A card that only shows something is a `GroupBox` with ForgeUI's card style (`.groupBoxStyle(.card)`); a card that opens something is a `NavigationLink` or `Button` with its card button style (`.buttonStyle(.card)`), so it keeps the system's press, focus, pointer and accessibility. Both take their edge and size from the environment, set once on the container that holds them (our own rule, modeled on `controlSize`). A card is solid (rule 33). Inside a `List` row a card is plain content, and the row gives it its color (`.listRowBackground`). How it's written: [`swiftui-conventions.md`](swiftui-conventions.md#cards).
+A card is a look on one of Apple's two containers, never a container of ours: our own rule, as Apple has no card container and its one card API is tvOS's `CardButtonStyle`. A card that only shows something is a `GroupBox` with ForgeUI's card style (`.groupBoxStyle(.card)`); a card that opens something is a `NavigationLink` or `Button` with its card button style (`.buttonStyle(.card)`), so it keeps the system's press, focus, pointer and accessibility. Both take their edge and size from the environment, set once on the container that holds them (our own rule, modeled on `controlSize`). A card is solid (rule 33). Inside a `List` row a card is plain content, and the row gives it its color (`.listRowBackground`). How it's written: [`conventions/swiftui.md`](swiftui.md#cards).
 **Check:** Review; the `kit.card` entry's snapshots.
 
 ### 51. A list is a List
@@ -241,7 +241,7 @@ Text is at least 4.5:1 on its ground in Light and Dark, and 3:1 at 18 points and
 
 ### 42. Color is never the only cue
 A state shown in color also shows in a symbol, a shape or words. ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility))
-**Check:** Review, with the Gallery's Color vision switch (Grayscale) and the device's Color Filters ([`gallery.md`](gallery.md#tune)).
+**Check:** Review, with the Gallery's Color vision switch (Grayscale) and the device's Color Filters ([`gallery.md`](../ui/gallery.md#tune)).
 
 ### 43. Labels and targets
 Every control has a VoiceOver label and a target of at least 44 points. ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility))

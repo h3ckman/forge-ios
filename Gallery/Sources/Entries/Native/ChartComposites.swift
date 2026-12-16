@@ -4,7 +4,7 @@ import ForgeUI
 import SwiftUI
 
 /// How Swift Charts combine with gauges, numbers and lists into the summaries an app shows
-/// (`docs/gallery.md`). Each variant is one composite; the last is outside Thingforge, to
+/// (`docs/ui/gallery.md`). Each variant is one composite; the last is outside Thingforge, to
 /// show the pattern isn't ours alone.
 enum ChartCompositeEntries {
     static let all: [GalleryEntry] = [chartComposites]

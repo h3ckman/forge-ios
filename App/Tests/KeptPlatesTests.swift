@@ -181,7 +181,7 @@ import simd
     }
 }
 
-/// *Keep this plate?* over the Workspace, and *Continue* (`docs/snapshot-tests.md`).
+/// *Keep this plate?* over the Workspace, and *Continue* (`docs/ui/snapshot-tests.md`).
 @Suite("Kept plate snapshots", .serialized) @MainActor struct KeptPlateSnapshotTests {
     @Test(arguments: Snapshot.Layout.screen)
     func keepPrompt(_ layout: Snapshot.Layout) async throws {

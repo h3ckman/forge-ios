@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// What goes in the tab bar's bottom accessory: a symbol, a title and a detail above the full
-/// bar, and the symbol with a short detail inline beside the minimized bar (`docs/ui-rules.md`
+/// bar, and the symbol with a short detail inline beside the minimized bar (`docs/conventions/ui.md`
 /// rule 6). Wrap it in a `Button` that opens its live page; the system draws the glass.
 public struct AccessoryStatus: View {
     /// How the symbol draws attention: it wiggles once when `change` changes, breathes while
