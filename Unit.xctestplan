@@ -74,6 +74,9 @@
         "suites" : [
           {
             "name" : "GallerySnapshotTests"
+          },
+          {
+            "name" : "RunnerControlSnapshotTests"
           }
         ]
       },
