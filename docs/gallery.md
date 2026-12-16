@@ -1,0 +1,194 @@
+# The Gallery
+
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
+
+The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
+- iOS's own controls, as Apple ships them (the **native** entries);
+- our kit: components and patterns in `Packages/ForgeUI` (the **kit** entries);
+- from Phase 0b, **scenes** that combine them with live sample data;
+- the **foundations**: color, type, spacing and shapes, symbols, motion, haptics, glass.
+
+It's where a session looks before it builds a screen, where Alex reviews the look, and where the tests get their cases. It shows the code that ships, so there's one source of truth. The rules every entry follows are [`ui-rules.md`](ui-rules.md), bundled into the app and shown on its Rules tab.
+
+## Kit first
+A screen is built only from kit pieces (rule 2). When it needs something the kit lacks:
+1. **Look** for it in the Gallery.
+2. **Add it to the kit first:** in `Packages/ForgeUI/Sources/ForgeUI/Kit/`, taking plain values (never app models), then a Gallery entry with sample data, its variants, every state, the rules it follows and its snapshots.
+3. **Build** the screen from kit pieces, with no one-off styling.
+4. **Review:** the PR shows the Gallery's snapshot differences and the screen's images.
+
+## Running it
+- **Simulator:** open `Forge.xcodeproj`, pick the **Gallery** scheme and any iPhone or iPad simulator, and Run. Or from a terminal:
+  ```bash
+  xcodebuild -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' build
+  ```
+  It depends only on ForgeUI and ForgeTokens, so it builds without SlicerKit's engine.
+- **Metal toolchain:** the shader entries compile a `.metal` file, which needs Apple's Metal toolchain, a separate download since Xcode 26. Run `xcodebuild -downloadComponent MetalToolchain` once; CI's macOS jobs do the same. Claude's sandbox can't see the downloaded toolchain, so build the Gallery from a terminal tab there.
+- **iPhone or iPad:** the Gallery signs with the same gitignored `Config/Signing.local.xcconfig` as the app (copy the `.example` and set your Team ID). Its bundle id is `$(FORGE_BUNDLE_PREFIX).gallery`, so a free personal team spends one more App ID on it. Pick your device in Xcode's run destination and Run.
+- It needs no printer, account, network or app data: its sample data is inside it, made up and ours.
+
+## What's in it
+- **The shell:** Browse · Scenes · Foundations · Rules, and Search in its own circle (`Tab(role: .search)` on a searchable `TabView` with ForgeUI's `searchTabInOwnCircle()`; in iOS 27 the search tab otherwise sits in the capsule). On iPad the tabs become a sidebar (`.sidebarAdaptable`) that lists Browse's groups. On iPhone the bar minimizes as you scroll.
+- **The Tune bar** sits in the tab bar's bottom accessory: it shows the switches that differ from the device ("Dark · Thingforge · AX2 · °F · Busy") and opens **Tune**, the sheet that tunes the app live, with the page's own switches on top ([below](#tune)). Its wrench wiggles once when a switch changes, breathes while anything differs from the device, and wiggles while the first tip points at it (ForgeUI's `AccessoryStatus.Attention`), all at the Gallery's motion speed and still when motion is reduced.
+- **Browse:** a large "Gallery" with a count, the horizontal menu (All · Native · Components · Patterns · Scenes · Drafts) stuck under the bar, the nested View menu (sort, show as, filter, pinned only, What's New), Pinned, then one section per group with See All. Long-press a card for a larger live preview, Pin, Copy Code and Show Rules.
+- **Search:** scopes (All · Native · Kit · Scenes · Rules), tokens (`group:`, `status:`, `layer:`, `rule:`; type `rule:7` and a space), recent searches and suggestions, results grouped by layer with the matching words highlighted.
+- **The entry page:** the live stage over a backdrop (Plain, Grouped, Photo, Dark Photo, Busy Texture), variants in the horizontal menu (an iPad- or iPhone-only variant shows the device's symbol, and a variant's note sits under the stage), states as tabs, the entry's controls in a column on the trailing side on iPad (a sheet on iPhone), and Replay and Controls in the toolbar, with Pin, Compare (System beside Thingforge, or Light beside Dark), Share, the backdrop and Try It in its More menu, so the title keeps its room on iPhone and nothing important overflows beside iPad's floating tab bar. A one-time tip (`EntryToolbarTip`) explains the toolbar. The Controls panel's Size section sets an inline entry's control size (mini to extra large), a width and height whose ranges go past sensible on purpose, padding and scroll margins, with Stress to break it and Reset; it also picks the backdrop. Forms and lists fill the stage edge to edge on iPhone (`.fill`), with iOS's own section insets and rounded corners over the grouped backdrop. About lists when to use it and when not, its rules as chips, where it's used, what it's built from, how it moves, its code with Copy, its checks and its history.
+- **Try It:** whole-screen entries (tab bars, split views, navigation, presentations) show on cards and the stage as a picture drawn in a window of their own: live inside the Gallery's own navigation, their bars and titles would join the Gallery's and break its navigation. A large glass **Try It** button sits on the picture, and the whole stage runs the entry live in a sheet at full height (page-sized on iPad), growing out of the stage with a zoom transition (`zoomSource`/`zoomTransition`) and shrinking back on close. The sheet's grabber, a swipe down or Escape closes it, so no button of the Gallery's sits over the entry's own bars. `TryItPreference` (in the environment, stored in `UserDefaults`) offers three ways: Try It (the default), Corner button (a small glass button in the stage's corner), or Open directly (opening the entry from a card runs it in Full Screen at once, sliding up; closing it shows the entry page), and a Zoom from the stage switch. `TryItSettingsSection` shows both in Settings.
+- **What's New** lists the entries added since you last opened the Gallery; the first tip points at the Tune bar.
+
+## Tune
+The Tune bar opens it, from every tab. Its name and symbol are two constants beside each other, `EnvironmentSheet.title` ("Tune") and `EnvironmentSheet.systemImage` (`wrench.adjustable.fill`): the bar, the sheet's title, the first tip and the accessibility labels all read them, so a rename or a new symbol is one line in the app (and this page). A possible refinement: the outline `wrench.adjustable` while everything matches the device and the fill only while a setting differs, so the symbol itself says something changed even when Reduce Motion stops its breathing (one `.symbolVariant(.fill)` on that state). Its files are in `Gallery/Sources/Environment/`.
+
+Every switch applies live to every page, entry and sheet, remembers its value (`UserDefaults`, `environment.<name>`), shows in the bar's summary when it differs from the device, and goes back with **Reset to Device**. SwiftUI's environment carries most of them; Contrast, Text size, Direction and Appearance also go on the window scenes' trait overrides so the bars and presentations UIKit draws follow (`ApplyEnvironment.swift`).
+
+| Switch | Values | What it changes |
+|---|---|---|
+| Appearance | Light · Dark · Device | The color scheme. |
+| Theme | System · Thingforge | The tint, for now (the full themes come in 0b). |
+| Complexion | Phase 0b | Placeholder cards. |
+| Text size | Device, or any of the twelve | Dynamic Type, in SwiftUI and UIKit. |
+| Contrast | Device · Standard · Increased | Increased Contrast. |
+| Direction | Device · Left to right · Right to left | The layout direction; Arabic sample text flips it on its own. |
+| Language | English · Long · Pseudo · Arabic | Sample words only (`context.text`), never the Gallery's chrome. |
+| Width | Full · Compact · Regular (iPad) | The stage's width, to see an entry's narrower layouts. |
+| Sample data | Empty · Typical · Busy | How much sample data there is: none, as written, or more than fits (24 printers, 60 models), with longer names. |
+| Offline | On · Off | Every sample printer unreachable, so entries show their offline state. |
+| Length | mm · in | Lengths entries show through `context.length(_:)`. |
+| Temperature | °C · °F | Temperatures entries show through `context.temperature(_:)`. |
+| Region formats | Device · United States · United Kingdom · Germany · India | `\.locale`: numbers, dates and times (12- or 24-hour, day or month first, decimal comma, lakh grouping), apart from the sample language. Each region is English-language, so the Gallery's words never change. |
+| Color vision | None · Grayscale · Protanopia · Deuteranopia · Tritanopia | The whole window, as someone with that deficiency sees it (Machado, Oliveira and Fernandes 2009 at full severity; Rec. 709 luminance for grayscale), to check that color is never the only cue (rule 42). |
+| Motion | Speed (Slow to 2×) · Reduced | Our own animations; native motion follows the device. |
+
+Reduce Transparency and Bold Text come only from the device's Settings, and the sheet says so.
+
+Color vision goes through SwiftUI's color matrix filter (`_colorMatrix`, the filter behind `grayscale(_:)` and `hueRotation(_:)`), not a Metal `colorEffect`: a shader over the window draws every UIKit-backed view (lists, bars, text fields) as a yellow placeholder, and a `.metal` file would make Xcode's separately downloaded Metal Toolchain a build requirement. The matrix filter is a Core Animation filter, so it reaches those views; it works on encoded sRGB, which approximates the linear-RGB model closely enough to judge pairings. Sheets presented by entries and the keyboard aren't filtered, being windows and presentations of their own; Tune filters itself.
+
+### How entries read them
+Entries take everything from their `EntryContext`, so the snapshot tests, which build contexts with the defaults, never depend on the sheet:
+- `context.text(_:long:)`: the sample language, and Long text under Busy until the Text control is changed.
+- `context.sampleDensity` and `context.itemCount`: the Items control follows the density until it's changed (none for Empty, 50 for Busy, the control's default for Typical).
+- `context.printers`, `context.models`, `context.filaments`, `context.prints`: `Samples`' lists sized for the density, the printers offline under Offline (`Samples.printers(_:)` and its siblings). Use them instead of `Samples.printers` where an entry lists sample data.
+- `context.isOffline`: show the entry's offline state.
+- `context.temperature(215)`, `context.length(0.2)`, `context.number(_:)`, `context.date("2026-12-12")`: values in the chosen units and region, formatted with `Measurement` and format styles.
+
+Views that aren't entries (the foundations, the sheet itself) read `\.sampleConditions`; anything formatted with a format style follows `\.locale` by itself.
+
+### On This Page
+The top of the sheet holds the switches of the page you're on. A page publishes them with `.pageControls`, while it's on screen:
+```swift
+.pageControls("Glass") {
+    Picker("Backdrop", selection: $backdrop) { ForEach(BackdropKind.allCases) { Text($0.name).tag($0) } }
+    Toggle("Together", isOn: $together)
+}
+```
+The controls are drawn in the sheet's form, bound to the page's own state, and change the page live (`PageControls.swift`: an `@Observable` registry in the environment, written to on appear and disappear). The page that appeared last wins, so a pushed page hides its parent's switches until it's popped; a page that publishes nothing leaves the section out.
+
+| Page | On This Page |
+|---|---|
+| Foundations › Color | Roles (a group or All) · Below the pass mark only |
+| Foundations › Type | Sample size (Current Size or any of the twelve) |
+| Foundations › Spacing and Shapes | Concentric gap |
+| Foundations › Symbols | Play All · Fan speed · Variable value · Variable mode |
+| Foundations › Motion | Show the Reduce Motion versions · Play All |
+| Foundations › Glass | Backdrop · Together · Unite the first two · Gap |
+| Rules | Topic |
+
+The entry page's backdrop and size controls belong there too. In `EntryPage`'s body, beside its other modifiers:
+```swift
+.pageControls(entry.name) {
+    Picker("Backdrop", selection: $backdrop) {
+        ForEach(BackdropKind.allCases) { Text($0.name).tag($0) }
+    }
+    if !entry.stage.isScreen {
+        Picker("Control size", selection: $sizing.size) {
+            ForEach(StageSizing.Size.allCases) { Text($0.name).tag($0) }
+        }
+        Button("Stress", systemImage: "bolt") { sizing = .stress }
+        Button("Reset Size", systemImage: "arrow.counterclockwise") { sizing = StageSizing() }
+            .disabled(sizing.isDesigned)
+    }
+}
+```
+
+## The registry
+`Gallery/Sources/Registry/` holds the one list. Each entry is declared once, as a `GalleryEntry` in its group's file under `Gallery/Sources/Entries/` (native entries in `Native/<Group>.swift`, kit entries in `Kit/`), and `Registry.all` gathers the groups. An entry declares:
+- `id` (`native.toggles`, `kit.horizontal-menu`; stable forever), `name`, one-line `summary`, `group`, `layer`, `status`, `platforms`;
+- its `variants` and `states` (the first of each is the default, shown on its card);
+- its `controls` (`EntryControl`: toggles, choices, counts, and the shared Text length and Items);
+- the `rules` it follows (numbers in `ui-rules.md`), what it's `builtFrom`, the app screens it's `usedIn`;
+- `whenToUse`, `whenNotToUse`, `motion` (how it appears and leaves, and its Reduce Motion version), and a code `snippet`;
+- its `stage` (`.inline(minHeight:)` for a control, padded and centered; `.fill(minHeight:)` for a `Form` or `List`, unpadded, edge to edge on iPhone, its scroll background hidden; `.screen` for a whole screen or anything that presents) and default `backdrop`;
+- a variant's `platforms` (one platform's variant is drawn in that platform's window on either device and snapshotted in its environment) and `note` (a line under the stage for what the variant can't show by itself);
+- the `view`, built from an `EntryContext`: the variant, the state, the controls' values, the sample language and the sample data's conditions (`SampleConditions`: density, units, region, Offline). Sample words go through `context.text("…")` so the Language switch reaches them, sample data comes from `context.printers` and its siblings, and measurements from `context.temperature(_:)` and `context.length(_:)` ([the sheet's switches](#how-entries-read-them)); identifiers come from `context.id("part")`.
+
+Browse, Search, the entry pages, the snapshot matrix and the accessibility identifiers (`GalleryID`) are generated from this list; Phase 0c adds the accessibility audits and UI tests the same way.
+
+## Adding an entry
+1. Native: add a `static let` `GalleryEntry` to its group's file in `Gallery/Sources/Entries/Native/` and put it in the group's `all`. A family that would crowd its group's file gets a file and an enum of its own, added to `Registry.all` beside its group (`Effects.swift` and `ChartComposites.swift`; an effect's Metal shaders sit in a folder beside it). Kit: add the piece to `Packages/ForgeUI/Sources/ForgeUI/Kit/` first, then its entry in `Gallery/Sources/Entries/Kit/`.
+2. Draw it as a `private struct` view taking the `EntryContext`. A native entry is never restyled beyond what the theme sets (rule 1): never set its tint, fonts or colors. A form or list uses `stage: .fill` and gets its height on the stage from `formsStageHeight(_:)`; leave its insets and background to iOS.
+3. Something that presents (a sheet, alert, popover) uses `stage: .screen`, keeps a button on the stage that presents it, and also presents on appearing when `\.presentsOnAppear` is true (the stage and snapshots, not cards).
+4. Cite at least one rule. Run the Gallery's tests: `RegistryTests` checks ids, rules, variants and states; the snapshot suite records the new entry's pictures on its first run. Look at each and commit them.
+
+## The matrix
+`GallerySnapshotTests` draws every native and kit entry from the registry, with the shared helper in `TestSupport/Snapshot.swift` ([`snapshot-tests.md`](snapshot-tests.md)):
+
+| Environment | Name | Draws |
+|---|---|---|
+| iPhone, Light, System theme | `iphone-light-system` | The default variant and state, then every other variant and every other state |
+| iPhone, Dark, Thingforge | `iphone-dark` | The default variant and state |
+| iPad, Light, Thingforge | `ipad-light` | The default variant and state of entries whose layout branches at the regular width; every picture of iPad-only entries and variants |
+
+Each picture is kept only where it can catch something the others can't (Alex, 2026-12-15). An entry goes on iPad when its layout branches at the regular width, marked `branchesAtRegularWidth: true` in the registry: a size-class or `workspaceLayout` branch, a split view, sidebar or inspector, or a presentation that adapts (a sheet that's a form sheet on iPad, a popover that's a sheet on iPhone). Everything else draws the same at both widths, so its iPhone pictures cover it. `accessibility3` text and Increased Contrast aren't committed: Phase 0c draws them on demand. `GallerySnapshotReferenceTests` fails on any reference the matrix doesn't draw, so a removed entry, variant or state takes its pictures with it; it runs in the `Unit` plan too.
+
+iPad-only entries take the iPad environment for their variants and states, and a variant for one platform takes that platform's (Split view's column variants are iPad-only, its On iPhone variant iPhone-only). A variant whose first frame UIKit animates on its own is left out with `snapshotted: false` and a comment saying why: Tab bar's Minimized, which opens on Library while the tab bar's selection slides there from the first tab, and the inline and compact Photos pickers, which iOS's Photos process fills in on its own schedule. For the same reason the Files importer isn't presented under the tests: its snapshots show the page. Before drawing, the helper waits until what an entry presents has arrived and nothing in the window is still animating (an alert's dimming and the page's dimmed tint finish after its transition), and a little longer while nothing is presented yet, since a slow runner can start a presentation late. A whole-screen entry draws at the device's window size; any other entry at its stage's size (`onStage(_:)`: an inline entry padded, a filling one with its scroll background hidden), as tall as it wants to be. The matrix draws at 1× (the app's references are 2×), to keep its hundreds of pictures small. Entries that would focus a field on appearing don't under the tests (`\.isGallerySnapshot`), since a keyboard can't be drawn into a snapshot. References are `Gallery/Tests/Snapshots/<entry>--<variant>--<state>--<environment>.png`, recorded on the iPhone 18 Pro Max simulator like the app's. The full text-size and complexion sweeps are drawn on demand and not committed (Phase 0c).
+
+Run the Gallery's tests alone with the Gallery scheme (its plan is `Gallery.xctestplan`):
+```bash
+xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+```
+To draw only some entries, in matrix order, name them (`TEST_RUNNER_` passes the variable to the tests):
+```bash
+TEST_RUNNER_GALLERY_SNAPSHOT_ONLY=native.popover,native.alerts xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+```
+The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites.
+
+## Performance
+Every card on Browse, Search and See All is a picture of its entry drawn in an offscreen window (`Gallery/Sources/EntryPage/ScreenPicture.swift`, `ScreenRenderer`), since live entries carry navigation stacks of their own. Drawing one costs the main thread, so the renderer works to keep that cost off the screen the person is looking at:
+- **Nothing before the first frame.** A visible window, even one behind the app, is laid out in the same commit as the app's own window; the first card's window used to hold Browse's first frame back by about 220 ms. The renderer now waits for the app's first frame (two display-link ticks) before opening any.
+- **Visible first, and only while needed.** Three windows at once, so their 200 ms waits for layout overlap; the newest request goes first, since the cards the lazy grid made last are the ones on screen; a card that leaves the screen before its turn is dropped, and one cut short mid-draw isn't kept.
+- **Kept.** In memory under a 96 MB budget (`NSCache`, which also lets go under memory pressure), and on disk as HEIC in `Caches/GalleryPictures/<build>/`, keyed by entry, variant, state, control values, sample language, appearance, contrast, bold text, text size, Reduce Motion, direction, the theme's tint, size and scale. `<build>` is the linker's UUID for the Gallery's binary, so a new build never shows an old picture; other builds' folders are removed on launch. Reads run one at a time off the main thread and skip cards that have gone.
+- **Swapped in when still.** While Browse or See All scrolls, new pictures (drawn or from disk) wait until it has been still for 150 ms; pictures already in memory show at once. Drawing during a scroll made it stutter, and a card swapping its placeholder for a picture while the lazy grid moved held the main thread for 2.6 s.
+- **Sized for cards.** Cards draw at 1.5×, the stage at 2×; a picture is framed by the size asked for, not its pixels.
+- **Printing while waiting.** Each card's frame prints itself in (`PrintingPlaceholder`, about 28 pt a layer) until its picture arrives.
+
+### Measuring
+`Gallery/Sources/Shell/GalleryPerformance.swift` marks `OSSignposter` intervals (Instruments' Points of Interest: `Launch`, from the process starting to Browse's first frame; `Render`, each picture drawn; `Scroll`) and logs each number. Launch with `-GalleryMeasureScroll` and Browse scrolls itself to its end at a steady flick (a fifth of a screen every 50 ms, 73 steps), then logs how long it took, when the last card's picture arrived, and its frames over 50 ms. On a booted simulator, with a Release build:
+```bash
+xcrun simctl launch booted app.thingforge.gallery -GalleryMeasureScroll
+```
+```bash
+xcrun simctl spawn booted log show --last 1m --predicate 'subsystem == "app.thingforge.gallery" AND category == "Performance"'
+```
+
+### Numbers
+Release build, iPhone 18 Pro Max simulator (iOS 27.2) on the development Mac, 70 entries, 2026-12-15. Four launches each: the first after installing the build (no pictures on disk), then three more. Times are from the process starting.
+
+| | Before | After |
+|---|---|---|
+| Process start to the app's code (simulator start-up, before `main`) | 1.6–1.8 s | 1.5–1.8 s |
+| `main` to Browse's first frame | 0.64–0.78 s | 0.65–0.71 s (1.04 s on the first launch of a build) |
+| First screen of cards with pictures | 3.3–3.7 s | 3.7 s on the first launch of a build; 2.5–2.7 s after (from disk) |
+| Main thread per picture drawn | 60–95 ms | 30–50 ms |
+| Scroll to the end: time for 73 steps planned at 3.7 s | 6.4–7.1 s | 5.0–5.2 s |
+| Scroll: last card's picture arrived | 7.1–7.9 s | 6.1 s first launch; 5.1–5.3 s after |
+| Scroll: frames over 50 ms / longest | 53–60 / 196–439 ms | 35–45 / 127–255 ms |
+| Pictures drawn during the scroll | 55 (every card passed) | 11, with 44 dropped (first launch); none after |
+
+The blank window at launch is mostly the time before the Gallery's own code runs: on the simulator about 1.6 s passes between the process starting and `main`, with only system frameworks linked, so it's the simulator's start-up and isn't ours to cut (a device is faster). From `main`, Browse draws its first frame in about 0.7 s (the registry takes 5 ms and TipKit's setup returns at once); the cards then print themselves in instead of waiting as blank spinners, and on a second launch their pictures come from disk within half a second. Still to look at with Instruments on a device: the 0.25 s between Browse's body and its first cards appearing, and the frames over 50 ms left during the scroll, which come from laying out each new row of cards.
+
+## Built to last
+The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, run the Gallery's snapshots on the new iOS beta's simulator and accept, fix or adopt each difference (Phase 0c writes the pass down).
+
+## What comes next
+- **0b:** the System and Thingforge themes and two or three complexions as switches; the sixteen starter pattern families; the nine scenes; the symbol language and our custom symbols; the overlay study. Camera pieces (overlays, controls, states and camera backdrops) follow [`plans/gallery-capture.md`](plans/gallery-capture.md), with live capture in a separate Capture lab target so the Gallery keeps to ForgeUI and ForgeTokens.
+- **0c:** accessibility audits, contrast and stress checks, and interaction tests generated from the registry; contact sheets on demand; a fast Gallery CI job.

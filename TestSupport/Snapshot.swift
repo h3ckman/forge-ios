@@ -9,8 +9,9 @@ import UIKit
 /// (`docs/snapshot-tests.md`). The view is hosted in a window of its own on the app's scene, so
 /// lists, split views, inspectors, toolbars and sheets render; its data is in place before it's
 /// drawn and SwiftUI's animations are off, so the picture is the first frame after appearing
-/// and nothing waits on the clock. References live in `Snapshots/` next to this file; a missing one is recorded
-/// on the first run (commit it), a changed one fails and leaves `<name>.failed.png` beside it.
+/// and nothing waits on the clock. References live in `Snapshots/` beside the test file that asserts them; a
+/// missing one is recorded on the first run (commit it), a changed one fails and leaves `<name>.failed.png`
+/// beside it. The app's tests and the Gallery's share this file (`TestSupport/`).
 @MainActor enum Snapshot {
     /// A window to draw a screen in: its size, size classes, layout class, text size and
     /// appearance. Which ones a screen snapshots is `docs/snapshot-tests.md`, "Which sizes".
@@ -23,6 +24,7 @@ import UIKit
         let layout: WorkspaceLayout
         var accessibilityText = false
         var dark = false
+        var increasedContrast = false
         var testDescription: String { name }
 
         static let compact = Layout(name: "compact", size: CGSize(width: 393, height: 852), regular: false, layout: .compact)
@@ -49,6 +51,7 @@ import UIKit
             .environment(\.workspaceLayout, layout.layout)
             .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
         return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
+                                increasedContrast: layout.increasedContrast,
                                 scrolledToEnd: scrolledToEnd, until: ready, then: step)
     }
 
@@ -60,7 +63,8 @@ import UIKit
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                       scrolledToEnd: Bool = false, timeout: Duration = .seconds(5),
+                       increasedContrast: Bool = false, scale: CGFloat = 2, scrolledToEnd: Bool = false,
+                       timeout: Duration = .seconds(5),
                        until ready: @MainActor () -> Bool = { true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -82,6 +86,12 @@ import UIKit
         host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
         host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
+        if increasedContrast { host.traitOverrides.accessibilityContrast = .high }
+        // A presentation an earlier picture left behind (a popover still arriving when its case
+        // ended) goes first, so nothing of it is mid-dismissal while this one draws.
+        for leftover in scene.windows where leftover !== window {
+            if let root = leftover.rootViewController { try await dismissPresentations(from: root) }
+        }
         window.rootViewController = host
         window.isHidden = false
         defer {
@@ -93,7 +103,7 @@ import UIKit
         // Appearing takes a few frames even without animations: the first lays the view out,
         // the next ones present what it presents (sheets, inspectors) and run its `onAppear`.
         try await frames(3)
-        await presentations(from: host)
+        try await presentations(from: host, in: window)
         if !ready() {
             let deadline = ContinuousClock.now + timeout
             while !ready() && ContinuousClock.now < deadline { try await frames(1) }
@@ -102,26 +112,79 @@ import UIKit
         if scrolledToEnd { try await scrollToEnd(in: window) }
         if let step { try await step(window); try await frames(2) }
         // 2× rather than the simulator's 3×: under half the pixels to encode, store and compare,
-        // and still sharp enough to catch a moved hairline.
+        // and still sharp enough to catch a moved hairline. The Gallery's matrix, hundreds of
+        // pictures, draws at 1×.
         let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
-        format.scale = 2
-        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+        format.scale = scale
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        // Dismissed here, where it can be waited for: UIKit ignores a dismissal while the
+        // presentation is still arriving, and `defer` can't wait.
+        try await dismissPresentations(from: host)
+        return image
+    }
+
+    /// At most this many frames for a presentation to arrive or leave: about two seconds at 60 Hz,
+    /// longer on a slow machine, whose frames are longer too.
+    private static let presentationFrames = 120
+    /// Frames in a row with nothing arriving or leaving before a presentation counts as done:
+    /// SwiftUI asks UIKit to present a frame or two after `onAppear`, later on a slow runner.
+    private static let settledFrames = 6
+    /// The same, while nothing is presented yet: a slow runner can take longer than
+    /// `settledFrames` to start a presentation asked for on appear.
+    private static let settledFramesBeforeAny = 15
+
+    /// Waits for what `controller` presents (alerts, dialogs, popovers, sheets) to finish
+    /// arriving, all the way up the chain: UIKit animates them whatever SwiftUI's transaction
+    /// says, and a slow machine starts the animation late, so a coordinator may not exist yet
+    /// when the wait begins. An alert's transition ends before its dimming and the page's tint
+    /// have finished fading, so the window's layers must be still too. Done once the chain has
+    /// stayed put, with nothing animating, for `settledFrames` frames.
+    private static func presentations(from controller: UIViewController, in window: UIWindow) async throws {
+        var settled = 0
+        var last: [ObjectIdentifier] = []
+        for _ in 0..<presentationFrames {
+            let chain = presented(from: controller)
+            let moving = chain.contains { $0.isBeingPresented || $0.isBeingDismissed || $0.transitionCoordinator != nil }
+                || isAnimating(window.layer)
+            let ids = chain.map(ObjectIdentifier.init)
+            settled = moving || ids != last ? 0 : settled + 1
+            last = ids
+            if settled >= (chain.isEmpty ? settledFramesBeforeAny : settledFrames) { return }
+            try await frames(1)
         }
     }
 
-    /// Waits for what `controller` presents (alerts, dialogs, sheets) to finish arriving: UIKit
-    /// animates alerts whatever SwiftUI's transaction says.
-    private static func presentations(from controller: UIViewController) async {
-        var presented = controller.presentedViewController
-        while let shown = presented {
-            if let coordinator = shown.transitionCoordinator {
-                await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-                    coordinator.animate(alongsideTransition: nil) { _ in done.resume() }
-                }
+    /// Dismisses what `controller` presents, without animating, and waits until it's gone: a
+    /// presentation still arriving is let finish first, since UIKit ignores a dismissal then.
+    private static func dismissPresentations(from controller: UIViewController) async throws {
+        for _ in 0..<presentationFrames {
+            guard controller.presentedViewController != nil else { return }
+            let moving = presented(from: controller).contains {
+                $0.isBeingPresented || $0.isBeingDismissed || $0.transitionCoordinator != nil
             }
-            presented = shown.presentedViewController
+            if !moving { controller.dismiss(animated: false) }
+            try await frames(1)
         }
+    }
+
+    /// Whether a layer under `layer` is running an animation that ends: a spinner's endless one
+    /// never settles, so it doesn't count.
+    private static func isAnimating(_ layer: CALayer) -> Bool {
+        let ending = layer.animationKeys()?.contains { key in
+            guard let animation = layer.animation(forKey: key) else { return false }
+            return animation.repeatCount < .greatestFiniteMagnitude && animation.repeatDuration < .greatestFiniteMagnitude
+        } ?? false
+        return ending || (layer.sublayers?.contains(where: isAnimating) ?? false)
+    }
+
+    /// The controllers presented from `controller`, bottom first.
+    private static func presented(from controller: UIViewController) -> [UIViewController] {
+        var chain: [UIViewController] = []
+        var next = controller.presentedViewController
+        while let shown = next { chain.append(shown); next = shown.presentedViewController }
+        return chain
     }
 
     /// Waits for the screen's next `count` frames.
@@ -154,14 +217,18 @@ import UIKit
 
     // MARK: Comparing
 
-    nonisolated static let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Snapshots")
+    /// `Snapshots/` beside the test file `file`.
+    nonisolated static func directory(for file: StaticString) -> URL {
+        URL(fileURLWithPath: "\(file)").deletingLastPathComponent().appendingPathComponent("Snapshots")
+    }
 
-    /// Compares `image` with `Snapshots/<name>.png`; more than `tolerance` of the pixels
-    /// differing noticeably fails.
-    static func assert(_ image: UIImage, named name: String, tolerance: Double = 0.02) throws {
+    /// Compares `image` with `Snapshots/<name>.png` beside the calling test file; more than
+    /// `tolerance` of the pixels differing noticeably fails.
+    static func assert(_ image: UIImage, named name: String, tolerance: Double = 0.02, file: StaticString = #filePath) throws {
         let png = try #require(image.pngData())
-        let reference = directory.appendingPathComponent("\(name).png")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let folder = directory(for: file)
+        let reference = folder.appendingPathComponent("\(name).png")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         guard let recorded = try? Data(contentsOf: reference), let old = UIImage(data: recorded) else {
             try png.write(to: reference)
             print("Recorded snapshot \(reference.path)")
@@ -171,7 +238,7 @@ import UIKit
         if recorded == png { return }
         let difference = Self.difference(old, image)
         if difference > tolerance {
-            let failed = directory.appendingPathComponent("\(name).failed.png")
+            let failed = folder.appendingPathComponent("\(name).failed.png")
             try png.write(to: failed)
             Issue.record("\(name) differs from its reference by \(Int(difference * 100)) % of pixels; see \(failed.lastPathComponent)")
         }

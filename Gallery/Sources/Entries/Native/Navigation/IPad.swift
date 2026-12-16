@@ -1,0 +1,453 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import SwiftUI
+
+extension NavigationEntries {
+    static let keyboardShortcuts = GalleryEntry(
+        id: "native.keyboard-shortcuts", name: "Keyboard shortcuts and the menu bar",
+        summary: "The commands people reach for most, a key press away on iPad.",
+        group: .navigation, layer: .native, platforms: [.iPad],
+        variants: [Variant("buttons", "On Buttons"), Variant("menu", "In a Menu")],
+        states: [.full, .disabled],
+        controls: [.textLength],
+        rules: [3, 43],
+        builtFrom: [".keyboardShortcut(_:modifiers:)", "Button", "Menu", "CommandMenu (in the app's scene)"],
+        usedIn: ["Create", "Library", "The live printer", "Search"],
+        whenToUse: "For the frequent commands of a page, with the shortcuts people know from the Mac (⌘F, ⌘N, ⌘,). The same commands go in the app's menu bar, so they can be found there and by holding ⌘.",
+        whenNotToUse: "Not as the only way to do something, and never for actions that move the printer or start a print without the preflight sheet.",
+        motion: "None of its own: a shortcut does what tapping the button does. Holding ⌘ shows the system's shortcut list.",
+        snippet: """
+        Button("Slice Plate", systemImage: "square.stack.3d.up") { slice() }
+            .keyboardShortcut("r", modifiers: .command)
+        """,
+        stage: .inline(minHeight: 360), backdrop: .grouped
+    ) { context in
+        KeyboardShortcutsStage(context: context)
+    }
+
+    static let hoverEffects = GalleryEntry(
+        id: "native.hover-effects", name: "Pointer hover effects",
+        summary: "How a tile answers the pointer on iPad with a trackpad or mouse.",
+        group: .navigation, layer: .native, platforms: [.iPad],
+        variants: [Variant("side-by-side", "Side by Side"), Variant("highlight", "Highlight"),
+                   Variant("lift", "Lift"), Variant("automatic", "Automatic")],
+        states: [.full],
+        controls: [.textLength],
+        rules: [3, 38, 43],
+        builtFrom: [".hoverEffect(.highlight)", ".hoverEffect(.lift)", ".hoverEffect(.automatic)",
+                    ".contentShape(.hoverEffect, _:)"],
+        usedIn: ["Library's grid", "Discover's cards", "The Gallery's cards"],
+        whenToUse: "On custom tappable tiles and cards, so the pointer shows what it will hit. Highlight for tiles in a grid, lift for cards that stand on their own; system controls already have theirs.",
+        whenNotToUse: "Not on system controls (they bring their own), and not on content that does nothing when clicked.",
+        motion: "Highlight morphs the pointer into a glow behind the tile; lift raises it with a shadow and a slight scale. Both follow the system's Reduce Motion.",
+        snippet: """
+        ModelTile(model)
+            .contentShape(.hoverEffect, .rect(cornerRadius: radius))
+            .hoverEffect(.lift)
+        """,
+        stage: .inline(minHeight: 300), backdrop: .grouped
+    ) { context in
+        HoverEffectsStage(context: context)
+    }
+
+    static let windowSizes = GalleryEntry(
+        id: "native.window-sizes", name: "Window sizes",
+        summary: "One page at the four layout classes an iPad window can take.",
+        group: .navigation, layer: .native, platforms: [.iPad],
+        variants: [Variant("all", "All Four"), Variant("compact", "Compact"), Variant("medium", "Medium"),
+                   Variant("expanded", "Expanded"), Variant("large", "Large")],
+        states: [.full],
+        controls: [.textLength],
+        rules: [3, 44],
+        builtFrom: ["WorkspaceLayout", ".measuresWorkspaceLayout()", "@Environment(\\.workspaceLayout)"],
+        usedIn: ["Every screen"],
+        whenToUse: "To lay out a page by the width its window has, never by device: a column in compact, list and detail in medium, a sidebar from expanded, and an inspector beside them in large.",
+        whenNotToUse: "Never branch on iPhone or iPad: an iPad window can be any of these, and one in Slide Over is compact.",
+        motion: "When a window is resized, columns appear and go with the system's own animation; with Reduce Motion they cross-fade.",
+        snippet: """
+        @Environment(\\.workspaceLayout) private var layout
+
+        switch layout {
+        case .compact: ModelList()
+        case .medium: ListAndDetail()
+        case .expanded, .large: SidebarListAndDetail()
+        }
+        """,
+        stage: .inline(minHeight: 340), backdrop: .grouped
+    ) { context in
+        WindowSizesStage(context: context)
+    }
+}
+
+// MARK: - Keyboard shortcuts
+
+private struct Shortcut: Identifiable {
+    let id: String
+    let title: String
+    let systemImage: String
+    let key: KeyEquivalent
+    let modifiers: EventModifiers
+    /// The key as it's printed on the keyboard.
+    let keyName: String
+
+    /// The shortcut as the menus write it: ⌃⌥⇧⌘ and the key.
+    var glyphs: String {
+        var glyphs = ""
+        if modifiers.contains(.control) { glyphs += "⌃" }
+        if modifiers.contains(.option) { glyphs += "⌥" }
+        if modifiers.contains(.shift) { glyphs += "⇧" }
+        if modifiers.contains(.command) { glyphs += "⌘" }
+        return glyphs + keyName
+    }
+
+    static let all = [
+        Shortcut(id: "scan", title: "New Scan", systemImage: "camera.viewfinder", key: "n", modifiers: [.command, .shift], keyName: "N"),
+        Shortcut(id: "import", title: "Import File…", systemImage: "square.and.arrow.down", key: "o", modifiers: .command, keyName: "O"),
+        Shortcut(id: "slice", title: "Slice Plate", systemImage: "square.stack.3d.up", key: "r", modifiers: .command, keyName: "R"),
+        Shortcut(id: "camera", title: "Show Camera", systemImage: "video", key: "k", modifiers: [.command, .option], keyName: "K"),
+        Shortcut(id: "find", title: "Find", systemImage: "magnifyingglass", key: "f", modifiers: .command, keyName: "F"),
+        Shortcut(id: "settings", title: "Settings…", systemImage: "gearshape", key: ",", modifiers: .command, keyName: ","),
+    ]
+}
+
+private struct KeyboardShortcutsStage: View {
+    let context: EntryContext
+    @State private var last: Shortcut?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            if context.variant == "menu" {
+                menu
+            } else {
+                buttons
+            }
+            Group {
+                if let last {
+                    Label {
+                        Text("Ran \(context.text(last.title)) (\(last.glyphs))")
+                    } icon: {
+                        Image(systemName: "keyboard")
+                    }
+                    .contentTransition(.opacity)
+                } else {
+                    Label {
+                        Text("With a keyboard attached, press a shortcut or hold ⌘ to see them all. In the app they also sit in the menu bar, from the scene's `CommandMenu`.")
+                    } icon: {
+                        Image(systemName: "info.circle")
+                    }
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: 420)
+        .disabled(context.state == .disabled)
+        .animation(.forge(), value: last?.id)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 0) {
+            ForEach(Shortcut.all) { shortcut in
+                Button {
+                    last = shortcut
+                } label: {
+                    HStack(spacing: Tokens.Spacing.m) {
+                        Label(context.text(shortcut.title), systemImage: shortcut.systemImage)
+                        Spacer(minLength: Tokens.Spacing.m)
+                        Text(verbatim: shortcut.glyphs)
+                            .foregroundStyle(.secondary)
+                            .monospaced()
+                            .accessibilityLabel(Text("Shortcut \(shortcut.glyphs)"))
+                    }
+                    .padding(.horizontal, Tokens.Spacing.l)
+                    .frame(minHeight: Tokens.Size.hitTarget)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(shortcut.key, modifiers: shortcut.modifiers)
+                .hoverEffect(.highlight)
+                .accessibilityIdentifier(context.id(shortcut.id))
+                if shortcut.id != Shortcut.all.last?.id {
+                    Divider().padding(.leading, Tokens.Spacing.l)
+                }
+            }
+        }
+        .padding(.vertical, Tokens.Spacing.xs)
+        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+    }
+
+    private var menu: some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            Menu {
+                Section(context.text("Printer")) {
+                    ForEach(Shortcut.all) { shortcut in
+                        Button(context.text(shortcut.title), systemImage: shortcut.systemImage) { last = shortcut }
+                            .keyboardShortcut(shortcut.key, modifiers: shortcut.modifiers)
+                    }
+                }
+            } label: {
+                Label(context.text("Printer"), systemImage: "printer")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier(context.id("menu"))
+            Text("Open the menu: each item shows its shortcut at the trailing edge, drawn by the system.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: - Hover effects
+
+private struct HoverEffectsStage: View {
+    let context: EntryContext
+
+    private let columns = [GridItem(.adaptive(minimum: 120, maximum: 180), spacing: Tokens.Spacing.m)]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            LazyVGrid(columns: columns, spacing: Tokens.Spacing.m) {
+                if context.variant == "side-by-side" {
+                    tile(Samples.models[0], effect: "highlight", caption: ".highlight")
+                    tile(Samples.models[2], effect: "lift", caption: ".lift")
+                    tile(Samples.models[3], effect: "automatic", caption: ".automatic")
+                } else {
+                    ForEach(Samples.models.prefix(3)) { model in
+                        tile(model, effect: context.variant, caption: nil)
+                    }
+                }
+            }
+            Label("Move the pointer over a tile, with a trackpad or mouse on iPad.", systemImage: "cursorarrow.rays")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: 600)
+    }
+
+    private func tile(_ model: Samples.Model, effect: String, caption: String?) -> some View {
+        VStack(spacing: Tokens.Spacing.s) {
+            Button {} label: {
+                VStack(spacing: Tokens.Spacing.s) {
+                    IconTile(systemImage: model.systemImage, color: model.color, size: .large)
+                    VStack(spacing: Tokens.Spacing.xxs) {
+                        Text(context.text(model.name)).font(.subheadline.weight(.semibold))
+                        Text(context.text(model.material)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center)
+                }
+                .padding(Tokens.Spacing.m)
+                .frame(maxWidth: .infinity)
+                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+                .contentShape(.hoverEffect, .rect(cornerRadius: Tokens.Radius.l))
+            }
+            .buttonStyle(.plain)
+            .modifier(Hover(effect: effect))
+            .accessibilityIdentifier(context.id("tile-\(model.id)"))
+            if let caption {
+                Text(verbatim: caption).font(.caption.monospaced()).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct Hover: ViewModifier {
+    let effect: String
+
+    func body(content: Content) -> some View {
+        switch effect {
+        case "highlight": content.hoverEffect(.highlight)
+        case "lift": content.hoverEffect(.lift)
+        default: content.hoverEffect(.automatic)
+        }
+    }
+}
+
+// MARK: - Window sizes
+
+private struct WindowSizesStage: View {
+    let context: EntryContext
+    @State private var width: CGFloat = 0
+
+    /// A width inside each class, from the layout tokens.
+    private static func canvasWidth(_ layout: WorkspaceLayout) -> CGFloat {
+        switch layout {
+        case .compact: WorkspaceLayout.mediumMinWidth * 0.65
+        case .medium: (WorkspaceLayout.mediumMinWidth + WorkspaceLayout.expandedMinWidth) / 2
+        case .expanded: (WorkspaceLayout.expandedMinWidth + WorkspaceLayout.largeMinWidth) / 2
+        case .large: WorkspaceLayout.largeMinWidth * 1.15
+        }
+    }
+
+    private static let canvasHeight: CGFloat = 720
+
+    var body: some View {
+        if let layout = WorkspaceLayout(rawValue: context.variant) {
+            window(layout)
+                .frame(maxWidth: layout == .compact ? 320 : .infinity)
+        } else {
+            // One row at one scale where there's room; two rows of two below the medium width.
+            Group {
+                if width >= WorkspaceLayout.mediumMinWidth {
+                    row(WorkspaceLayout.allCases)
+                } else {
+                    VStack(spacing: Tokens.Spacing.l) {
+                        row([.compact, .medium])
+                        row([.expanded, .large])
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        }
+    }
+
+    private func row(_ layouts: [WorkspaceLayout]) -> some View {
+        ProportionalRow(weights: layouts.map(Self.canvasWidth), spacing: Tokens.Spacing.m) {
+            ForEach(layouts, id: \.self) { layout in
+                window(layout)
+            }
+        }
+    }
+
+    private func window(_ layout: WorkspaceLayout) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+            ScaledPreview(canvas: CGSize(width: Self.canvasWidth(layout), height: Self.canvasHeight)) {
+                SampleWorkspace(context: context).measuresWorkspaceLayout()
+            }
+            .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+            .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.m).strokeBorder(.separator, lineWidth: 1) }
+            Text(name(layout)).font(.caption.weight(.semibold))
+            Text(range(layout)).font(.caption2).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(context.id(layout.rawValue))
+    }
+
+    private func name(_ layout: WorkspaceLayout) -> LocalizedStringResource {
+        switch layout {
+        case .compact: "Compact"
+        case .medium: "Medium"
+        case .expanded: "Expanded"
+        case .large: "Large"
+        }
+    }
+
+    private func range(_ layout: WorkspaceLayout) -> LocalizedStringResource {
+        let medium = Int(WorkspaceLayout.mediumMinWidth)
+        let expanded = Int(WorkspaceLayout.expandedMinWidth)
+        let large = Int(WorkspaceLayout.largeMinWidth)
+        switch layout {
+        case .compact: return "Under \(medium) pt: one column"
+        case .medium: return "\(medium)–\(expanded - 1) pt: list and detail"
+        case .expanded: return "\(expanded)–\(large - 1) pt: sidebar, list and detail"
+        case .large: return "\(large) pt and wider: and the inspector"
+        }
+    }
+}
+
+/// Lays its views out in a row, each as wide as its weight's share of the row, so windows of
+/// different widths are drawn at one scale.
+private struct ProportionalRow: Layout {
+    let weights: [CGFloat]
+    let spacing: CGFloat
+
+    private func widths(for width: CGFloat, count: Int) -> [CGFloat] {
+        let total = weights.prefix(count).reduce(0, +)
+        let available = max(0, width - spacing * CGFloat(max(0, count - 1)))
+        return weights.prefix(count).map { total > 0 ? available * $0 / total : 0 }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 640
+        let widths = widths(for: width, count: subviews.count)
+        let height = zip(subviews, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths(for: bounds.width, count: subviews.count)) {
+            subview.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(width: width, height: nil))
+            x += width + spacing
+        }
+    }
+}
+
+/// Library laid out by the layout class it's measured at.
+private struct SampleWorkspace: View {
+    let context: EntryContext
+    @Environment(\.workspaceLayout) private var layout
+
+    var body: some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            if layout == .expanded || layout == .large {
+                sidebar.frame(width: 220)
+            }
+            list.frame(maxWidth: layout == .compact ? .infinity : 300)
+            if layout != .compact {
+                detail
+            }
+            if layout == .large {
+                inspector.frame(width: Tokens.Size.inspectorWidth)
+            }
+        }
+        .padding(Tokens.Spacing.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Backdrop.groupedBackground)
+    }
+
+    private var sidebar: some View {
+        panel {
+            ForEach(NavigationEntries.ShellTab.allCases) { tab in
+                Label(context.text(tab.title), systemImage: tab.systemImage)
+                    .foregroundStyle(tab == .library ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            }
+            Text(context.text("Folders")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(.top, Tokens.Spacing.s)
+            Label(context.text("Minis"), systemImage: "figure.stand")
+            Label(context.text("Household"), systemImage: "house")
+        }
+    }
+
+    private var list: some View {
+        panel {
+            Text(context.text("Library")).font(.largeTitle.bold())
+            ForEach(Samples.models.prefix(7)) { model in
+                NavigationEntries.ModelRow(model: model, context: context)
+            }
+        }
+    }
+
+    private var detail: some View {
+        panel {
+            let model = Samples.models[1]
+            Image(systemName: model.systemImage)
+                .font(.system(size: 64))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 200)
+                .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))
+            Text(context.text(model.name)).font(.title.bold())
+            Text(context.text("\(model.author) · \(model.license)")).foregroundStyle(.secondary)
+            LabeledContent(context.text("Material"), value: context.text(model.material))
+            LabeledContent(context.text("Print time"), value: NavigationEntries.duration(model.minutes))
+        }
+    }
+
+    private var inspector: some View {
+        panel {
+            Text(context.text("Print settings")).font(.headline)
+            LabeledContent(context.text("Printer"), value: context.text("Ender 3 Pro"))
+            LabeledContent(context.text("Layer height"), value: "0.20 mm")
+            LabeledContent(context.text("Infill"), value: "15%")
+            LabeledContent(context.text("Supports"), value: context.text("Off"))
+        }
+    }
+
+    private func panel(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) { content() }
+            .padding(Tokens.Spacing.l)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+    }
+}

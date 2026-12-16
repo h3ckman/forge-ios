@@ -30,7 +30,7 @@ struct PreviewGallery<Content: View>: View {
     }
 }
 
-/// A labelled cell in a preview gallery.
+/// A labeled cell in a preview gallery.
 struct PreviewCell<Content: View>: View {
     var title: String
     @ViewBuilder var content: Content

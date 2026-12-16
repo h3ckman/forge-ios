@@ -43,6 +43,8 @@
 		F11E5A000000000000000023 /* ForgeThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A000000000000000017 /* ForgeThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F11E5A000000000000000039 /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000003A /* ProjectStore */; };
 		F11E5A000000000000000038 /* ForgeShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A00000000000000002C /* ForgeShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9A11E7000000000000000015 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = 9A11E7000000000000000014 /* ForgeUI */; };
+		9A11E7000000000000000016 /* ui-rules.md in Resources */ = {isa = PBXBuildFile; fileRef = 9A11E7000000000000000003 /* ui-rules.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -88,6 +90,13 @@
 			remoteGlobalIDString = F11E5A000000000000000032;
 			remoteInfo = ForgeShare;
 		};
+		9A11E7000000000000000025 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0290201C0E580E7A86156E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9A11E7000000000000000010;
+			remoteInfo = Gallery;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -132,6 +141,9 @@
 		F11E5A000000000000000002 /* ForgePreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForgePreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11E5A000000000000000017 /* ForgeThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForgeThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11E5A00000000000000002C /* ForgeShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForgeShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A11E7000000000000000003 /* ui-rules.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "ui-rules.md"; path = "docs/ui-rules.md"; sourceTree = SOURCE_ROOT; };
+		9A11E7000000000000000005 /* Gallery.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gallery.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A11E7000000000000000006 /* GalleryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GalleryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -205,6 +217,33 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
+		9A11E7000000000000000001 /* Sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		9A11E7000000000000000002 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		9A11E7000000000000000004 /* TestSupport */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = TestSupport;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -273,6 +312,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9A11E7000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A11E7000000000000000015 /* ForgeUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -313,6 +360,8 @@
 				F11E5A000000000000000017 /* ForgeThumbnail.appex */,
 				F11E5A00000000000000002C /* ForgeShare.appex */,
 				5F0A1E000000000000000001 /* ForgeWidgets.appex */,
+				9A11E7000000000000000005 /* Gallery.app */,
+				9A11E7000000000000000006 /* GalleryTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -334,6 +383,8 @@
 			isa = PBXGroup;
 			children = (
 				968268F7E8CB560D44E4ED2D /* App */,
+				9A11E7000000000000000007 /* Gallery */,
+				9A11E7000000000000000004 /* TestSupport */,
 				3C5B6DF222138155A0543C02 /* Config */,
 				5F0A1E000000000000000003 /* Extensions */,
 				0DF8B87A395804CDC56C4DE0 /* Packages */,
@@ -376,6 +427,16 @@
 				F11E5A00000000000000002D /* Sources */,
 			);
 			path = Share;
+			sourceTree = "<group>";
+		};
+		9A11E7000000000000000007 /* Gallery */ = {
+			isa = PBXGroup;
+			children = (
+				9A11E7000000000000000001 /* Sources */,
+				9A11E7000000000000000002 /* Tests */,
+				9A11E7000000000000000003 /* ui-rules.md */,
+			);
+			path = Gallery;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -466,6 +527,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				EE8EEC569A371691216C7EDF /* Tests */,
+				9A11E7000000000000000004 /* TestSupport */,
 			);
 			name = ForgeTests;
 			packageProductDependencies = (
@@ -574,6 +636,52 @@
 			productReference = F11E5A00000000000000002C /* ForgeShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		9A11E7000000000000000010 /* Gallery */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A11E7000000000000000017 /* Build configuration list for PBXNativeTarget "Gallery" */;
+			buildPhases = (
+				9A11E7000000000000000011 /* Sources */,
+				9A11E7000000000000000012 /* Resources */,
+				9A11E7000000000000000013 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9A11E7000000000000000001 /* Sources */,
+			);
+			name = Gallery;
+			packageProductDependencies = (
+				9A11E7000000000000000014 /* ForgeUI */,
+			);
+			productName = Gallery;
+			productReference = 9A11E7000000000000000005 /* Gallery.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9A11E7000000000000000020 /* GalleryTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A11E7000000000000000026 /* Build configuration list for PBXNativeTarget "GalleryTests" */;
+			buildPhases = (
+				9A11E7000000000000000021 /* Sources */,
+				9A11E7000000000000000022 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9A11E7000000000000000024 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				9A11E7000000000000000002 /* Tests */,
+				9A11E7000000000000000004 /* TestSupport */,
+			);
+			name = GalleryTests;
+			packageProductDependencies = (
+			);
+			productName = GalleryTests;
+			productReference = 9A11E7000000000000000006 /* GalleryTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -621,6 +729,8 @@
 				F11E5A00000000000000001D /* ForgeThumbnail */,
 				F11E5A000000000000000032 /* ForgeShare */,
 				5F0A1E000000000000000004 /* ForgeWidgets */,
+				9A11E7000000000000000010 /* Gallery */,
+				9A11E7000000000000000020 /* GalleryTests */,
 			);
 		};
 /* End PBXProject section */
@@ -671,6 +781,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F11E5A000000000000000031 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A11E7000000000000000016 /* ui-rules.md in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000022 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -752,6 +877,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9A11E7000000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000021 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -784,6 +923,11 @@
 			isa = PBXTargetDependency;
 			target = F11E5A000000000000000032 /* ForgeShare */;
 			targetProxy = F11E5A000000000000000036 /* PBXContainerItemProxy */;
+		};
+		9A11E7000000000000000024 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9A11E7000000000000000010 /* Gallery */;
+			targetProxy = 9A11E7000000000000000025 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1129,6 +1273,84 @@
 			};
 			name = Release;
 		};
+		9A11E7000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Gallery;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Gallery;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Werror DeprecatedDeclaration";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		9A11E7000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Gallery;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Gallery;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Werror DeprecatedDeclaration";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		9A11E7000000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery.tests";
+				SDKROOT = iphoneos;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gallery.app/Gallery";
+			};
+			name = Debug;
+		};
+		9A11E7000000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery.tests";
+				SDKROOT = iphoneos;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gallery.app/Gallery";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1200,6 +1422,24 @@
 			buildConfigurations = (
 				F11E5A000000000000000033 /* Debug */,
 				F11E5A000000000000000034 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9A11E7000000000000000017 /* Build configuration list for PBXNativeTarget "Gallery" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9A11E7000000000000000018 /* Debug */,
+				9A11E7000000000000000019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9A11E7000000000000000026 /* Build configuration list for PBXNativeTarget "GalleryTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9A11E7000000000000000027 /* Debug */,
+				9A11E7000000000000000028 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -1397,6 +1637,11 @@
 		F11E5A00000000000000003A /* ProjectStore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ProjectStore;
+		};
+		9A11E7000000000000000014 /* ForgeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F7CFCB93210E10A1050FC9B7 /* XCLocalSwiftPackageReference "Packages/ForgeUI" */;
+			productName = ForgeUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

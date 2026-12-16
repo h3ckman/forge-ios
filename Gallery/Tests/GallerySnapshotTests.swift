@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import SwiftUI
+import Testing
+import UIKit
+@testable import Gallery
+
+/// The snapshot matrix, generated from the registry (`docs/gallery.md`, "The matrix"): every
+/// native and kit entry's default variant on iPhone in Light with the System theme and in Dark,
+/// and on iPad where its layout branches at the regular width; then each of its other variants
+/// and states once, on iPhone in Light with the System theme (on iPad for an iPad-only variant).
+/// References are `Snapshots/<entry>--<variant>--<state>--<environment>.png`.
+@Suite("Gallery snapshots", .serialized) @MainActor struct GallerySnapshotTests {
+    @Test(arguments: SnapshotCase.all)
+    func entry(_ snapshot: SnapshotCase) async throws {
+        let entry = try #require(Registry.entry(snapshot.entry))
+        let variant = try #require(entry.variants.first { $0.id == snapshot.variant })
+        let context = entry.context(variant: variant, state: snapshot.state)
+        let environment = snapshot.environment
+        let content = entry.view(context).onStage(entry.stage)
+            .environment(\.presentsOnAppear, true)
+            .environment(\.isGallerySnapshot, true)
+            .environment(\.dynamicTypeSize, environment.textSize)
+            .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
+            .tint(environment.thingforge ? Color(Tokens.Color.accent) : nil)
+        // An inline entry is drawn the way its stage shows it, with no window around it: the
+        // window's safe areas don't apply.
+        let view = ZStack {
+            Backdrop(entry.backdrop)
+            content
+        }
+        .ignoresSafeArea(entry.stage.isScreen ? [] : .all)
+
+        // Measured without the backdrop, which takes whatever height it's offered.
+        let size = Self.size(of: content, for: entry, in: environment)
+        // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
+        let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
+                                              increasedContrast: environment.increasedContrast, scale: 1)
+        try Snapshot.assert(image, named: snapshot.name)
+    }
+
+    /// A whole-screen entry gets the device's window; anything else its stage: the window's
+    /// width (a form or list fills it edge to edge on iPhone, as on the stage), as tall as it
+    /// wants to be, at least its minimum, unless it takes all the height it's offered (a list
+    /// or form), when it gets a little more than its minimum.
+    private static func size(of view: some View, for entry: GalleryEntry, in environment: SnapshotEnvironment) -> CGSize {
+        guard let minimum = entry.stage.minHeight else {
+            return environment.ipad ? Snapshot.Layout.expanded.size : Snapshot.Layout.compact.size
+        }
+        let width = environment.ipad ? Snapshot.Layout.medium.size.width : Snapshot.Layout.compact.size.width
+        let offered = 3000.0
+        let fitted = UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: offered)).height
+        let floor = environment.textSize.isAccessibilitySize ? minimum * 1.6 : minimum
+        let height = fitted >= offered - 1 ? floor : max(floor, fitted.rounded(.up))
+        return CGSize(width: width, height: min(height, Snapshot.Layout.compact.size.height * 1.5))
+    }
+}
+
+/// Every reference is a picture the matrix draws: a reference left behind by a removed entry,
+/// variant or state, or by a trim of the matrix, fails here instead of sitting in the repo. A
+/// suite of its own, so the `Unit` plan, which skips the matrix, still runs it.
+@Suite("Gallery snapshot references") @MainActor struct GallerySnapshotReferenceTests {
+    @Test func everyReferenceIsDrawn() throws {
+        let drawn = Set(SnapshotCase.matrix().map { "\($0.name).png" })
+        let references = try FileManager.default.contentsOfDirectory(atPath: Snapshot.directory(for: #filePath).path)
+            .filter { $0.hasSuffix(".png") && !$0.hasSuffix(".failed.png") }
+        let orphans = references.filter { !drawn.contains($0) }.sorted()
+        #expect(orphans.isEmpty, "references no case draws: \(orphans.joined(separator: ", "))")
+    }
+}
+
+/// One of the matrix's environments.
+struct SnapshotEnvironment: Sendable {
+    let name: String
+    var ipad = false
+    var dark = false
+    var thingforge = true
+    var textSize = DynamicTypeSize.large
+    var increasedContrast = false
+
+    static let iPhoneLightSystem = SnapshotEnvironment(name: "iphone-light-system", thingforge: false)
+    static let iPhoneDark = SnapshotEnvironment(name: "iphone-dark", dark: true)
+    static let iPadLight = SnapshotEnvironment(name: "ipad-light", ipad: true)
+
+    /// The committed matrix's environments, in matrix order.
+    static let committed: [SnapshotEnvironment] = [.iPhoneLightSystem, .iPhoneDark, .iPadLight]
+
+    var platform: Platform { ipad ? .iPad : .iPhone }
+}
+
+/// One picture in the matrix.
+struct SnapshotCase: CustomTestStringConvertible, Sendable {
+    let entry: String
+    let variant: String
+    let state: EntryState
+    let environment: SnapshotEnvironment
+
+    var name: String { "\(entry)--\(variant)--\(state.rawValue)--\(environment.name)" }
+    var testDescription: String { name }
+
+    /// The cases a run draws: the whole matrix, or with `GALLERY_SNAPSHOT_ONLY` (entry ids,
+    /// comma-separated; set it for a run as `TEST_RUNNER_GALLERY_SNAPSHOT_ONLY`) only those
+    /// entries' cases, in matrix order.
+    static var all: [SnapshotCase] {
+        let only = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        return matrix().filter { only?.contains($0.entry) ?? true }
+    }
+
+    /// Every case, from the registry: the default variant and state on iPhone in Light with the
+    /// System theme and in Dark, and on iPad when the entry branches at the regular width or isn't
+    /// on iPhone; then every other variant and state once, in the first of those environments
+    /// the variant runs in.
+    static func matrix() -> [SnapshotCase] {
+        Registry.snapshotted.flatMap { entry -> [SnapshotCase] in
+            let runs = { (variant: Variant) in
+                SnapshotEnvironment.committed.filter {
+                    entry.platforms.contains($0.platform) && variant.platforms.contains($0.platform)
+                }
+            }
+            let platforms = runs(entry.defaultVariant)
+            let onIPhone = platforms.contains { $0.platform == .iPhone }
+            let main = platforms.filter { !$0.ipad || entry.branchesAtRegularWidth || !onIPhone }.map {
+                SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: entry.defaultState, environment: $0)
+            }
+            let first = platforms.first ?? .iPadLight
+            let variants = entry.variants.dropFirst().filter(\.snapshotted).map {
+                SnapshotCase(entry: entry.id, variant: $0.id, state: entry.defaultState, environment: runs($0).first ?? first)
+            }
+            let states = entry.states.dropFirst().map {
+                SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: $0, environment: first)
+            }
+            return main + variants + states
+        }
+    }
+}

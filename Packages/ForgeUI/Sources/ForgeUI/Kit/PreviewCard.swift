@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+
+/// A small mark on a card: what kind of thing it is, its status, or a check.
+public struct CardMark: Identifiable, Sendable {
+    public enum Tone: Sendable { case neutral, accent, positive, caution }
+
+    public let id: String
+    public let title: Text
+    public let systemImage: String
+    public let tone: Tone
+
+    public init(id: String, title: Text, systemImage: String, tone: Tone = .neutral) {
+        self.id = id
+        self.title = title
+        self.systemImage = systemImage
+        self.tone = tone
+    }
+}
+
+/// A row of card marks: symbol and short word, colored by tone and never by color alone
+/// (`docs/ui-rules.md` rule 42).
+public struct CardMarks: View {
+    private let marks: [CardMark]
+    public init(_ marks: [CardMark]) { self.marks = marks }
+
+    public var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Tokens.Spacing.xs) { ForEach(marks) { mark($0, showsTitle: true) } }
+            HStack(spacing: Tokens.Spacing.xs) { ForEach(marks) { mark($0, showsTitle: false) } }
+        }
+    }
+
+    private func mark(_ mark: CardMark, showsTitle: Bool) -> some View {
+        Label { mark.title } icon: { Image(systemName: mark.systemImage) }
+            .labelStyle(MarkLabelStyle(showsTitle: showsTitle))
+            .textRole(.caption)
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(style(mark.tone))
+            .padding(.horizontal, Tokens.Spacing.xs + Tokens.Spacing.xxs)
+            .padding(.vertical, Tokens.Spacing.xxs)
+            .background(style(mark.tone).opacity(0.12), in: .capsule)
+            .accessibilityElement(children: .combine)
+    }
+
+    private func style(_ tone: CardMark.Tone) -> AnyShapeStyle {
+        switch tone {
+        case .neutral: AnyShapeStyle(.secondary)
+        case .accent: AnyShapeStyle(.tint)
+        case .positive: AnyShapeStyle(Tokens.Color.Status.success)
+        case .caution: AnyShapeStyle(Tokens.Color.Status.warning)
+        }
+    }
+
+    private struct MarkLabelStyle: LabelStyle {
+        let showsTitle: Bool
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: Tokens.Spacing.xxs) {
+                configuration.icon
+                if showsTitle { configuration.title }
+            }
+        }
+    }
+}
+
+/// A card with a live preview of something, its name, one line, and its marks. The preview
+/// is drawn at `canvas` size and scaled down to the card, so it's the real view, not a
+/// picture, and doesn't take touches. The card itself is solid (rule 33).
+public struct PreviewCard<Preview: View>: View {
+    private let title: Text
+    private let summary: Text
+    private let marks: [CardMark]
+    private let canvas: CGSize
+    private let preview: Preview
+
+    public init(title: Text, summary: Text, marks: [CardMark] = [], canvas: CGSize = CGSize(width: 360, height: 270),
+                @ViewBuilder preview: () -> Preview) {
+        self.title = title
+        self.summary = summary
+        self.marks = marks
+        self.canvas = canvas
+        self.preview = preview()
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            ScaledPreview(canvas: canvas) { preview }
+                .clipShape(ConcentricRectangle())
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                title.textRole(.header).font(.headline).lineLimit(2)
+                summary.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+            }
+            if !marks.isEmpty { CardMarks(marks) }
+        }
+        .padding(Tokens.Spacing.s)
+        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A view drawn at a fixed size and scaled to fit the width it's given, keeping its proportions.
+public struct ScaledPreview<Content: View>: View {
+    private let canvas: CGSize
+    private let content: Content
+
+    public init(canvas: CGSize, @ViewBuilder content: () -> Content) {
+        self.canvas = canvas
+        self.content = content()
+    }
+
+    public var body: some View {
+        Color.clear
+            .aspectRatio(canvas.width / canvas.height, contentMode: .fit)
+            .overlay(alignment: .topLeading) {
+                GeometryReader { proxy in
+                    content
+                        .frame(width: canvas.width, height: canvas.height)
+                        .scaleEffect(proxy.size.width / canvas.width, anchor: .topLeading)
+                }
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+#Preview("Preview cards") {
+    ScrollView {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160))], spacing: Tokens.Spacing.l) {
+            ForEach(BackdropKind.allCases) { kind in
+                PreviewCard(title: Text(verbatim: "Toggle"), summary: Text(verbatim: "Turns one setting on or off."),
+                            marks: [CardMark(id: "native", title: Text(verbatim: "Native"), systemImage: "apple.logo"),
+                                    CardMark(id: "settled", title: Text(verbatim: "Settled"), systemImage: "checkmark.seal", tone: .positive)]) {
+                    ZStack {
+                        Backdrop(kind)
+                        Toggle(isOn: .constant(true)) { Text(verbatim: "Wi-Fi") }.padding(40)
+                    }
+                }
+            }
+        }
+        .padding()
+    }
+    .background(Backdrop.groupedBackground)
+}
