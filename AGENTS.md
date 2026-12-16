@@ -9,7 +9,7 @@ Thingforge for iPhone and iPad: SwiftUI, Xcode 27, iOS 27, Swift 6. This file is
    - any Swift: [`docs/conventions/swift.md`](docs/conventions/swift.md);
    - tests: [`docs/conventions/testing.md`](docs/conventions/testing.md);
    - docs: [`docs/conventions/docs.md`](docs/conventions/docs.md).
-3. Find a doc: `rg -l <term> docs`, then the map in [`docs/README.md`](docs/README.md).
+3. Find a doc as `CONV-27` says, starting from the map in [`docs/README.md`](docs/README.md).
 4. Your task's issue and its plan in [`docs/plans/`](docs/plans/README.md), or forge's.
 
 ## Hard rules

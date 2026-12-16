@@ -66,6 +66,10 @@ One package (the portable ones also run on Linux in CI):
 swift test --package-path Packages/<Name>
 ```
 
-The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-commit hook runs, `--all` for every file.
+The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-commit hook runs, `--all` for every file. Turn the hook on once per clone (Claude Code's session start does it for you):
+
+```bash
+git config core.hooksPath .githooks
+```
 
 `ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md). Which CI jobs run when: [`CONVENTIONS.md`](../../CONVENTIONS.md), *Git, issues and pull requests*.
