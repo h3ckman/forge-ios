@@ -234,7 +234,7 @@ private struct AddressStep: View {
     }
 }
 
-/// A browse sheet: large title, X trailing (rule 16), at a medium detent that pulls to large.
+/// A browse sheet: large title, the close button where iOS puts it (rule 16), at a medium detent that pulls to large.
 private struct FilamentSheet: View {
     let context: EntryContext
     @Environment(\.dismiss) private var dismiss
@@ -267,7 +267,7 @@ private struct FilamentSheet: View {
             }
             .navigationTitle(context.text("Filament"))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
@@ -309,7 +309,7 @@ private struct PrintSettingsSheet: View {
             .navigationTitle(context.text("Print Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
@@ -443,7 +443,7 @@ private struct ModelPickerSheet: View {
             .navigationTitle(context.text("Choose a Model"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
