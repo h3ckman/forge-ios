@@ -1,4 +1,4 @@
-# iOS app spec
+# The app
 
 _Target: iOS 27 on iPhone 18 Pro and iPad (designed together, D-25), Xcode 27, Swift 6. Status: kept current; each section says what's built and what's later. Adaptive layouts: `../forge/docs/ui-design.md`; what later platforms share: `../forge/docs/platforms.md`._
 

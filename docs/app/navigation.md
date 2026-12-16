@@ -1,4 +1,4 @@
-# App structure: navigation and top-level screens
+# Navigation
 
 _Status: built as described below, from the navigation rework ([`plans/done/navigation-rework.md`](../plans/done/navigation-rework.md)): the tab bar, the current-print bar and the iPad sidebar ([#137](https://github.com/h3ckman/forge-ios/issues/137)); since 2026-12-15 the tab bar is the Gallery's (Search in its own circle, the bar shrinking, the print bar inline; forge-ios [#244](https://github.com/h3ckman/forge-ios/issues/244), PR [#248](https://github.com/h3ckman/forge-ios/pull/248)). Screens and flows: [`app/overview.md`](overview.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
 
