@@ -1,6 +1,6 @@
 # The Gallery
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); Phase 0b in progress, [forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/ui-overhaul/00-phase-0.md` and its spec `phase-0/gallery.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); Phase 0b, [forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-16 · **Part of:** forge D-63, forge `docs/plans/ui-overhaul/00-phase-0.md` and its spec `phase-0/gallery.md`
 
 The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them (the **native** entries);
