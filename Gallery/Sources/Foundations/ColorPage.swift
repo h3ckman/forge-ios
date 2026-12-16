@@ -501,9 +501,7 @@ private struct ColorDetail: View {
             .navigationTitle(Text(role.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
+                Button(role: .close) { dismiss() }
             }
         }
         .presentationDetents([.medium, .large])

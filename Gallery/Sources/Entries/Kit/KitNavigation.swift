@@ -493,9 +493,7 @@ private struct LivePrintSheet: View {
             .navigationTitle(Text(context.text("Ender 3 Pro")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
+                Button(role: .close) { dismiss() }
             }
         }
         .presentationDetents([.medium, .large])
@@ -655,9 +653,7 @@ private struct ZoomedModel: View {
             }
             .navigationTitle(Text(context.text(model.name)))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
+                Button(role: .close) { dismiss() }
             }
         }
     }

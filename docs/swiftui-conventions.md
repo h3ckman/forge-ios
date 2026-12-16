@@ -54,7 +54,7 @@ SwiftUI has no card container; a card is a look on one of two native containers 
 
 ## Data flow
 - **One source of truth per value:** `@State private` where it's owned, `@Binding` for a child that writes, a plain `let` for one that only reads. ([Managing data flow between views](https://developer.apple.com/tutorials/app-dev-training/managing-data-flow-between-views))
-- **Reference models are `@Observable` classes,** owned by `@State` in their owner, handed down with `.environment(_:)` and read with `@Environment(Model.self)`; children write through `@Bindable`. ([Making classes observable](https://developer.apple.com/tutorials/app-dev-training/making-classes-observable), [Managing model data in your app](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app))
+- **Reference models are `@Observable` classes,** owned by `@State` in their owner, handed down with `.environment(_:)` and read with `@Environment(Model.self)`; children write through `@Bindable`. Never `ObservableObject`, `@StateObject` or `@Published`: Apple doesn't deprecate them, so this is our rule, and a review catches it. ([Making classes observable](https://developer.apple.com/tutorials/app-dev-training/making-classes-observable), [Managing model data in your app](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app))
 - **Views never reach for `.shared`.** The app's shared stores are passed in once at the root (`.environment(AppRouter.shared)`); App Intents, notifications and background work keep using `.shared` (decision C4).
 - **Options are environment values,** read by the styles that need them, not parameters threaded through every view. ([Entry()](https://developer.apple.com/documentation/swiftui/entry()))
 
@@ -73,7 +73,7 @@ Apple teaches these from the first lesson. ([Accessibility](https://developer.ap
 - **Text scales and layouts reflow;** contrast is at least 4.5:1 in Light and Dark (rules 41, 44).
 
 ## Spellings
-Apple's documentation marks these deprecated. Never write the left column; the Gallery's source lint (`SourceLintTests`) fails on them. Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
+Apple's docs mark these deprecated; most are soft deprecations the compiler doesn't flag, so the spelling lint (`SourceLintTests`) catches them, not the build. Never write the left column. Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
 
 | Never | Write |
 |---|---|
@@ -81,7 +81,7 @@ Apple's documentation marks these deprecated. Never write the left column; the G
 | `cornerRadius(_:)` | [`clipShape(_:style:)`](https://developer.apple.com/documentation/swiftui/view/clipshape(_:style:)), or `.background(_, in: .rect(cornerRadius:))` |
 | `Section(header:)` | [`Section("…")`](https://developer.apple.com/documentation/swiftui/section) or `Section { … } header: { … }` |
 | `.navigationBarLeading`, `.navigationBarTrailing` | [`.topBarLeading`, `.topBarTrailing`](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/topbartrailing) |
-| `PreviewProvider`, `ObservableObject` | `#Preview`, `@Observable` |
+| `PreviewProvider` | `#Preview` |
 
 ## Apple's references
 **Tutorials**
