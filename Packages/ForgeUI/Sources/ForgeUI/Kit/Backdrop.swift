@@ -42,6 +42,15 @@ public struct Backdrop: View {
         #endif
     }
 
+    /// The system's color for a card on a plain background: solid (rule 33).
+    public static var plainSurface: Color {
+        #if canImport(UIKit)
+        Color(uiColor: .secondarySystemBackground)
+        #else
+        Color(nsColor: .controlBackgroundColor)
+        #endif
+    }
+
     /// The system's color for a card or grouped row on a grouped background: solid (rule 33).
     public static var groupedSurface: Color {
         #if canImport(UIKit)

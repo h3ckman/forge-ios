@@ -2,45 +2,45 @@
 import ForgeUI
 import SwiftUI
 
-/// Entries as cards in a grid, or as rows with thumbnails, as the View menu says. The grid's
-/// cards per row come from `\.browseGrid`; every card in a row is the same size.
+/// Entries as cards in a grid. The grid's cards per row come from `\.browseGrid`; every card in
+/// a row is the same size. List mode is `EntryRows` in a `List`.
 struct EntryCollection: View {
     let entries: [GalleryEntry]
-    @Environment(GalleryLibrary.self) private var library
     @Environment(\.browseGrid) private var grid
 
     var body: some View {
-        if library.arrangement == .grid {
-            if let grid {
-                LazyVGrid(columns: grid.gridItems, alignment: .leading, spacing: grid.spacing) {
-                    ForEach(entries) { entry in
-                        NavigationLink(value: EntryRoute(id: entry.id)) { EntryCard(entry: entry) }
-                            .buttonStyle(.plain)
-                            .entryContextMenu(entry)
-                            .accessibilityIdentifier(GalleryID.card(entry.id))
-                    }
-                }
-                .paced(.forge(duration: Tokens.Motion.Duration.standard), value: grid.columns)
-            }
-        } else {
-            LazyVStack(spacing: 0) {
+        if let grid {
+            LazyVGrid(columns: grid.gridItems, alignment: .leading, spacing: grid.spacing) {
                 ForEach(entries) { entry in
-                    NavigationLink(value: EntryRoute(id: entry.id)) { EntryRow(entry: entry) }
-                        .buttonStyle(.plain)
+                    NavigationLink(value: EntryRoute(id: entry.id)) { EntryCard(entry: entry) }
+                        .buttonStyle(.card)
                         .entryContextMenu(entry)
                         .accessibilityIdentifier(GalleryID.card(entry.id))
-                    if entry.id != entries.last?.id {
-                        Divider().padding(.leading, library.thumbnails == .off ? Tokens.Spacing.m : 112)
-                    }
                 }
             }
-            .inCard(padding: 0)
+            .paced(.forge(duration: Tokens.Motion.Duration.standard), value: grid.columns)
         }
     }
 }
 
-/// An entry's card: a picture of its default variant on its stage, framed as the View menu's
-/// Thumbnails says, or no picture at all.
+/// Entries as rows of a `List`, each opening its entry page.
+struct EntryRows: View {
+    let entries: [GalleryEntry]
+    @Environment(GalleryLibrary.self) private var library
+
+    var body: some View {
+        ForEach(entries) { entry in
+            NavigationLink(value: EntryRoute(id: entry.id)) { EntryRow(entry: entry) }
+                .entryContextMenu(entry)
+                .accessibilityIdentifier(GalleryID.card(entry.id))
+                .listRowBackground(library.background.surface)
+        }
+    }
+}
+
+/// An entry's card, the label of a link with `.buttonStyle(.card)`: a picture of its default
+/// variant on its stage, framed as the View menu's Thumbnails says, or no picture at all; its
+/// name, summary and marks. The marks sit at the bottom, so the cards in a row share a height.
 struct EntryCard: View {
     let entry: GalleryEntry
     @Environment(GalleryLibrary.self) private var library
@@ -48,7 +48,7 @@ struct EntryCard: View {
     @Environment(DeveloperOptions.self) private var developer: DeveloperOptions?
 
     var body: some View {
-        card.overlay(alignment: .topLeading) {
+        content.overlay(alignment: .topLeading) {
             if developer?.showsRegistryIDs == true {
                 Text(verbatim: entry.id)
                     .font(.caption2.monospaced())
@@ -61,16 +61,36 @@ struct EntryCard: View {
         }
     }
 
-    @ViewBuilder private var card: some View {
-        if library.thumbnails == .off {
-            PreviewCard(title: Text(entry.name), summary: Text(entry.summary), marks: entry.marks)
-        } else {
-            PreviewCard(title: Text(entry.name), summary: Text(entry.summary), marks: entry.marks,
-                        canvas: BrowseGrid.pictureShape, edgeToEdge: library.edgeToEdge) {
-                EntryThumbnail(entry: entry, thumbnails: library.thumbnails,
-                               size: grid?.pictureSize(edgeToEdge: library.edgeToEdge) ?? BrowseGrid.pictureShape)
+    private var content: some View {
+        let hasPicture = library.thumbnails != .off
+        // Edge to edge, the picture runs to the card's top and sides and the card's style clips
+        // its corners; inset, its corners are concentric to the card's.
+        let bleeds = hasPicture && library.edgeToEdge
+        return VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            if hasPicture {
+                ScaledPreview(canvas: BrowseGrid.pictureShape) {
+                    EntryThumbnail(entry: entry, thumbnails: library.thumbnails,
+                                   size: grid?.pictureSize(edgeToEdge: library.edgeToEdge) ?? BrowseGrid.pictureShape)
+                }
+                .clipShape(bleeds ? AnyShape(.rect) : AnyShape(ConcentricRectangle()))
+                .fixedSize(horizontal: false, vertical: true)
             }
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    Text(entry.name).textRole(.header).font(.headline).lineLimit(2)
+                    Text(entry.summary).textRole(.body).font(.subheadline).foregroundStyle(.secondary)
+                        .lineLimit(2, reservesSpace: true)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                CardMarks(entry.marks).frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .padding(.horizontal, bleeds ? Tokens.Spacing.s : 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(bleeds ? EdgeInsets(top: 0, leading: 0, bottom: Tokens.Spacing.s, trailing: 0)
+                        : EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.s, bottom: Tokens.Spacing.s,
+                                     trailing: Tokens.Spacing.s))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -93,11 +113,7 @@ struct EntryRow: View {
                 Text(entry.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                 CardMarks(entry.marks)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
-        .padding(Tokens.Spacing.m)
-        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }
@@ -197,10 +213,9 @@ private struct EntryContextMenu: ViewModifier {
                 NavigationStack {
                     RulesList(numbers: entry.rules)
                         .navigationTitle(Text("Rules for \(String(localized: entry.name))"))
-                        .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done", systemImage: "checkmark") { showsRules = false }
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button(role: .close) { showsRules = false }
                             }
                         }
                 }
