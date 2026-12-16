@@ -5,6 +5,7 @@ paths:
   - "Extensions/**"
   - "Packages/ForgeUI/Sources/**"
   - "Packages/LiveActivityShared/Sources/**"
+  - "Packages/{ModelViewer,CaptureKit}/Sources/**"
   - "Packages/ForgeTokens/Sources/ForgeTokens/**"
 ---
 
