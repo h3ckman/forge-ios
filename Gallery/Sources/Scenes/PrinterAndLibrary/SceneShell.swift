@@ -56,6 +56,8 @@ struct SceneShell: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+        .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory(isEnabled: livePrinter != nil && tab != .printer && !session.isStopped) {
             Button { showsLive = true } label: {
@@ -137,6 +139,7 @@ private struct CreatePage: View {
 }
 
 /// The Search tab: models and printers matching what's typed, or suggestions before anything is.
+/// The field is the tab view's, which the search tab runs.
 private struct SceneSearchPage: View {
     let context: EntryContext
     @Binding var query: String
@@ -182,8 +185,6 @@ private struct SceneSearchPage: View {
                 }
             }
             .navigationTitle(context.text("Search"))
-            // On the page rather than the tab view, so the other tabs' bars don't carry a field.
-            .searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
         }
     }
 }

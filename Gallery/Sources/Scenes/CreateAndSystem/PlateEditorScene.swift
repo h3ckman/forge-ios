@@ -9,21 +9,26 @@ extension CreateAndSystemScenes {
         group: .glassAndOverlays, layer: .scene, status: .needsReview,
         rules: [7, 3, 15, 23, 33, 38, 39, 43],
         builtFrom: ["Canvas Editor", "Floating Glass Controls", "BuildPlate", "TransformHandles", "GlassToolPalette", "GlassButtonGroup",
-                    "NumberEntry", "TabView", ".toolbar(.hidden, for: .tabBar)", "ToolbarItemGroup(placement: .bottomBar)",
+                    "NumberEntry", "TabView", ".fullScreenCover(isPresented:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
+                    "Button(role: .close)", "ToolbarItemGroup(placement: .bottomBar)",
                     "ToolbarSpacer", ".buttonStyle(.glassProminent)", ".inspector(isPresented:)", ".presentationDetents",
                     ".presentationBackgroundInteraction"],
         usedIn: ["Create: the plate"],
-        whenToUse: "To try the plate as an editor: it pushes from Create and the tab bar gives way to its bottom strip; the tools float in glass; drag the part's handles, then undo and redo; numbers in the inspector follow the handles and move them.",
+        whenToUse: "To try the plate as an editor: it opens from Create as a full-screen cover that zooms out of its row, its bottom strip where the tab bar was, and closes with an X; the tools float in glass; drag the part's handles, then undo and redo; numbers in the inspector follow the handles and move them.",
         whenNotToUse: "Not a page to read (a model's page floats its controls with no bar), and never a second sheet over the inspector's sheet (rule 15).",
-        motion: "The editor pushes in and the tab bar slides away as the bottom strip comes in; the palette's prominent glass flows to the chosen tool; the inspector slides in on iPad and rises as a sheet on iPhone. With Reduce Motion they're the system's, and our own changes land at once.",
+        motion: "The editor zooms out of its row over the tab bar, and the X shrinks it back; the palette's prominent glass flows to the chosen tool; the inspector slides in on iPad and rises as a sheet on iPhone. With Reduce Motion they're the system's (the zoom becomes a cross-fade), and our own changes land at once.",
         snippet: """
+        .fullScreenCover(isPresented: $editsPlate) {
+            NavigationStack { PlateEditor() }.zoomTransition(from: "plate", in: zoom)
+        }
+
         ZStack {
             BuildPlate(parts: parts, selection: selection)
             TransformHandles(part: $parts[selected], tools: tools) { part, tool in readout(part, tool) }
         }
         .overlay(alignment: .leading) { GlassToolPalette(tools: tools, selection: $tool, dock: $dock) }
-        .toolbar(.hidden, for: .tabBar)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
             ToolbarItemGroup(placement: .bottomBar) { undoButton; redoButton }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) { Button("Slice", systemImage: "square.stack.3d.down.right") {}.buttonStyle(.glassProminent) }
@@ -36,27 +41,32 @@ extension CreateAndSystemScenes {
     }
 }
 
-/// Thingforge's shell on Create, with the plate pushed: the tab bar gives way to the editor, and
-/// comes back when you go back to Create.
+/// Thingforge's shell on Create, with the plate open: the editor covers the tab bar, zooming out of
+/// its row, and its X shrinks it back to Create.
 private struct PlateEditorScene: View {
     let context: EntryContext
+    @Environment(\.presentsOnAppear) private var presentsOnAppear
     @State private var tab = "create"
-    @State private var path: [String] = ["plate"]
+    @State private var editsPlate = false
+    @Namespace private var zoom
 
     var body: some View {
         TabView(selection: $tab) {
             Tab(context.text("Discover"), systemImage: "sparkles", value: "discover") { placeholder("Discover", "sparkles") }
             Tab(context.text("Create"), systemImage: "plus.square.on.square", value: "create") {
-                NavigationStack(path: $path) {
+                NavigationStack {
                     createPage
-                        .navigationDestination(for: String.self) { _ in PlateEditor(context: context) }
                 }
-
             }
             Tab(context.text("Library"), systemImage: "books.vertical", value: "library") { placeholder("Library", "books.vertical") }
             Tab(context.text("Printer"), systemImage: "printer", value: "printer") { placeholder("Printer", "printer") }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .fullScreenCover(isPresented: $editsPlate) {
+            NavigationStack { PlateEditor(context: context) }
+                .zoomTransition(from: "plate", in: zoom)
+        }
+        .onAppear { if presentsOnAppear { editsPlate = true } }
     }
 
     private func placeholder(_ title: String, _ systemImage: String) -> some View {
@@ -70,14 +80,15 @@ private struct PlateEditorScene: View {
     private var createPage: some View {
         List {
             Section(context.text("Plates")) {
-                NavigationLink(value: "plate") {
+                Button { editsPlate = true } label: {
                     Label {
-                        Text(context.text("Plate 1"))
-                        Text(context.text("Calibration cube and temperature tower"))
+                        Text(context.text("Plate 1")).foregroundStyle(.primary)
+                        Text(context.text("Calibration cube and temperature tower")).foregroundStyle(.secondary)
                     } icon: {
                         IconTile(systemImage: "square.on.square.dashed", color: .orange, size: .small)
                     }
                 }
+                .zoomSource(id: "plate", in: zoom)
                 .accessibilityIdentifier(context.id("open-plate"))
             }
         }
@@ -91,6 +102,7 @@ private struct PlateEditor: View {
     let context: EntryContext
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.dismiss) private var dismiss
     @State private var parts = PlatePart.samples
     @State private var selection: String? = "cube"
     @State private var tool = "move"
@@ -124,7 +136,6 @@ private struct PlateEditor: View {
             .navigationTitle(Text(context.text("Plate 1")))
             .navigationSubtitle(Text(context.text("\(parts.count) parts · fits Ender 3 Pro")))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .tabBar)
             .toolbar { toolbar }
             .inspector(isPresented: $showsInspector) { inspector }
             .onChange(of: parts) { old, _ in history.changed(from: old) }
@@ -211,6 +222,10 @@ private struct PlateEditor: View {
     // MARK: The bottom strip
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(role: .close) { dismiss() }
+                .accessibilityIdentifier(context.id("close"))
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Button { showsInspector.toggle() } label: { Label(context.text("Inspector"), systemImage: "sidebar.trailing") }
                 .accessibilityIdentifier(context.id("inspector"))
@@ -274,8 +289,7 @@ private struct PlateEditor: View {
 
     // MARK: Inspector
 
-    // No navigation stack of its own: one inside an inspector on a pushed page takes over the
-    // page's stack and pops the page.
+    // No navigation stack of its own: one inside an inspector takes over the editor's stack.
     private var inspector: some View {
         Group {
             if let selected {

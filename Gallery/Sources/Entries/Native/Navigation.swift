@@ -142,7 +142,7 @@ extension NavigationEntries {
 
         var body: some View {
             NavigationStack {
-                content
+                searchField(content)
                     .navigationTitle(Text(context.text(tab.title)))
                     .navigationBarTitleDisplayMode(.large)
                     .toolbar {
@@ -164,7 +164,7 @@ extension NavigationEntries {
                 case .library: LibraryList(context: context, count: options.libraryCount,
                                            hint: options.minimizesOnScroll ? Self.minimizeHint : nil)
                 case .printer: PrinterList(context: context, failedPrint: options.printerBadge)
-                case .search: SearchHome(context: context).searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+                case .search: SearchHome(context: context)
                 }
             }
         }
@@ -199,7 +199,16 @@ extension NavigationEntries {
                 } description: {
                     Text(context.text("Find models, printers, prints and settings."))
                 }
-                .searchable(text: $query)
+            }
+        }
+
+        /// A plain Search tab carries its own field. In its own circle, the tab view's field is
+        /// the search tab's, so the page adds none.
+        @ViewBuilder private func searchField(_ page: some View) -> some View {
+            if tab == .search && !options.searchInCircle {
+                page.searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+            } else {
+                page
             }
         }
     }

@@ -125,7 +125,8 @@ public extension View {
     /// Select mode for a collection page (rule 12): Select in the toolbar; while selecting, the
     /// title becomes the count ("3 Selected"), Select All and the check replace it, the tab bar
     /// steps aside, and `actions` sit in the bottom bar, waking once something is selected. It
-    /// sets the page's title, so don't set one yourself.
+    /// sets the page's title, so don't set one yourself, and binds the page's edit mode, so a
+    /// `List(selection:)` in it shows its checks, and a two-finger swipe there starts selecting.
     func selectMode<Actions: View>(_ isSelecting: Binding<Bool>, selected: Int, total: Int, title: Text,
                                    selectAll: @escaping () -> Void, deselectAll: @escaping () -> Void,
                                    @ViewBuilder actions: @escaping () -> Actions) -> some View {
@@ -142,9 +143,31 @@ private struct SelectMode<Actions: View>: ViewModifier {
     let selectAll: () -> Void
     let deselectAll: () -> Void
     let actions: () -> Actions
+    #if os(iOS)
+    @State private var editMode: EditMode
+    #endif
+
+    init(isSelecting: Binding<Bool>, selected: Int, total: Int, title: Text,
+         selectAll: @escaping () -> Void, deselectAll: @escaping () -> Void, actions: @escaping () -> Actions) {
+        _isSelecting = isSelecting
+        self.selected = selected
+        self.total = total
+        self.title = title
+        self.selectAll = selectAll
+        self.deselectAll = deselectAll
+        self.actions = actions
+        #if os(iOS)
+        _editMode = State(initialValue: isSelecting.wrappedValue ? .active : .inactive)
+        #endif
+    }
 
     func body(content: Content) -> some View {
         content
+            #if os(iOS)
+            .environment(\.editMode, $editMode)
+            .onChange(of: isSelecting) { _, selecting in editMode = selecting ? .active : .inactive }
+            .onChange(of: editMode.isEditing) { _, editing in isSelecting = editing }
+            #endif
             .navigationTitle(isSelecting ? countTitle : title)
             .toolbar {
                 if isSelecting {
@@ -198,12 +221,15 @@ private struct SelectMode<Actions: View>: ViewModifier {
     #endif
 }
 
-/// A collection of things you open, as a grid of cards or a list of rows. Tapping opens an
-/// item, or selects it in select mode; touching and holding shows its context menu with a
-/// larger preview. Give it `zoom` and the item's page can zoom out of its card
-/// (`zoomTransition(from: item.id, in: zoom)` on the destination). While `isLoading`, each
+/// A collection of things you open, as a grid of cards or a list of rows. Tapping an item pushes
+/// its `route` value onto the enclosing `NavigationStack` (register it with
+/// `navigationDestination(for:)`), or selects it in select mode; touching and holding shows its
+/// context menu with a larger preview. Give it `zoom` and the item's page can zoom out of its
+/// card (`zoomTransition(from: item.id, in: zoom)` on the destination). Pair it with
+/// `selectMode`, which binds the edit mode the list's selection follows. While `isLoading`, each
 /// item prints itself in (rule 47); lay it out with sample items.
-public struct CollectionBrowser<Data: RandomAccessCollection, Card: View, Row: View, MenuItems: View, Preview: View>: View
+public struct CollectionBrowser<Data: RandomAccessCollection, Route: Hashable, Card: View, Row: View, MenuItems: View,
+                                Preview: View>: View
 where Data.Element: Identifiable {
     public typealias ID = Data.Element.ID
 
@@ -214,7 +240,7 @@ where Data.Element: Identifiable {
     private let minimumWidth: CGFloat
     private let isLoading: Bool
     private let zoom: Namespace.ID?
-    private let open: (Data.Element) -> Void
+    private let route: (Data.Element) -> Route
     private let card: (Data.Element) -> Card
     private let row: (Data.Element) -> Row
     private let menu: (Data.Element) -> MenuItems
@@ -222,11 +248,12 @@ where Data.Element: Identifiable {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// - Parameters:
+    ///   - route: The value an item's tap pushes, such as the item itself.
     ///   - minimumWidth: The narrowest a grid column gets (`CardSize.minimumWidth`); doubled at
     ///     the largest text sizes, so cards get a column of their own.
     public init(_ data: Data, layout: CollectionLayout, selection: Binding<Set<ID>>, isSelecting: Bool,
                 minimumWidth: CGFloat = CardSize.regular.minimumWidth, isLoading: Bool = false, zoom: Namespace.ID? = nil,
-                open: @escaping (Data.Element) -> Void,
+                route: @escaping (Data.Element) -> Route,
                 @ViewBuilder card: @escaping (Data.Element) -> Card,
                 @ViewBuilder row: @escaping (Data.Element) -> Row,
                 @ViewBuilder menu: @escaping (Data.Element) -> MenuItems,
@@ -238,7 +265,7 @@ where Data.Element: Identifiable {
         self.minimumWidth = minimumWidth
         self.isLoading = isLoading
         self.zoom = zoom
-        self.open = open
+        self.route = route
         self.card = card
         self.row = row
         self.menu = menu
@@ -267,10 +294,18 @@ where Data.Element: Identifiable {
     }
 
     private func gridCell(_ element: Data.Element) -> some View {
-        Button {
-            tap(element)
-        } label: {
-            card(element)
+        Group {
+            if isSelecting {
+                Button {
+                    toggle(element)
+                } label: {
+                    card(element)
+                }
+            } else {
+                NavigationLink(value: route(element)) {
+                    card(element)
+                }
+            }
         }
         .buttonStyle(.card)
         .cardState(isLoading ? .loading : .normal)
@@ -287,18 +322,8 @@ where Data.Element: Identifiable {
                     if isSelecting {
                         row(element)
                     } else {
-                        Button {
-                            open(element)
-                        } label: {
-                            HStack(spacing: Tokens.Spacing.s) {
-                                row(element)
-                                Image(systemName: "chevron.forward")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                                    .accessibilityHidden(true)
-                            }
-                            .foregroundStyle(.primary)
-                            .contentShape(.rect)
+                        NavigationLink(value: route(element)) {
+                            row(element)
                         }
                     }
                 }
@@ -307,13 +332,9 @@ where Data.Element: Identifiable {
                 .modifier(ItemMenu(isEnabled: !isSelecting && !isLoading, menu: { menu(element) }, preview: { preview(element) }))
             }
         }
-        #if os(iOS)
-        .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
-        #endif
     }
 
-    private func tap(_ element: Data.Element) {
-        guard isSelecting else { return open(element) }
+    private func toggle(_ element: Data.Element) {
         if selection.contains(element.id) {
             selection.remove(element.id)
         } else {
@@ -340,11 +361,12 @@ private struct ItemMenu<MenuItems: View, Preview: View>: ViewModifier {
     let menu: () -> MenuItems
     let preview: () -> Preview
 
+    // An empty menu turns the context menu off, so its content keeps one identity either way.
     func body(content: Content) -> some View {
-        if isEnabled {
-            content.contextMenu(menuItems: menu, preview: preview)
-        } else {
-            content
+        content.contextMenu {
+            if isEnabled { menu() }
+        } preview: {
+            if isEnabled { preview() }
         }
     }
 }

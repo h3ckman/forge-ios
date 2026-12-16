@@ -10,11 +10,10 @@ extension FlowPatternEntries {
         variants: [
             Variant("page", "From the Page", note: "Print… opens the sheet; follow the captions down to the alert."),
             Variant("step", "Into the Step", note: "The sheet opens with Slicing Settings already pushed."),
-            Variant("popover", "Popover", note: "A popover on iPad; on iPhone a sheet at a medium detent, or still a popover with the control."),
+            Variant("popover", "Popover", note: "A popover on iPad; on iPhone a sheet at a medium detent."),
         ],
         states: [.full],
         controls: [
-            .choice("compact", "Popover on iPhone", ["Sheet", "Popover"]),
             .toggle("captions", "Show each hop's rule", true),
             .toggle("printing", "Printer is printing", true),
             .textLength,
@@ -22,7 +21,7 @@ extension FlowPatternEntries {
         rules: [8, 15, 16, 17, 18, 19, 20, 21, 43],
         builtFrom: [".sheet", "TaskSheet", "NavigationStack", "NavigationLink(value:)", ".navigationDestination(for:)",
                     ".navigationDestination(isPresented:)", "Menu", "Picker in a Menu",
-                    ".pickerStyle(.menu)", ".pickerStyle(.inline)", ".adaptivePopover(isPresented:compact:)",
+                    ".pickerStyle(.menu)", ".pickerStyle(.inline)", ".adaptivePopover(isPresented:)",
                     ".presentationCompactAdaptation", ".confirmationDialog", ".alert", ".dismissalConfirmationDialog",
                     ".zoomSource / .zoomTransition"],
         usedIn: ["Printer setup", "Slicing settings", "Export", "Send to printer"],
@@ -52,7 +51,7 @@ extension FlowPatternEntries {
             }
             // in the step:
             .toolbar { Menu("Options", systemImage: "ellipsis") { Picker(…).pickerStyle(.menu) … } }
-            row.adaptivePopover(isPresented: $choosesSpool, compact: .sheet) { SpoolList() }
+            row.adaptivePopover(isPresented: $choosesSpool) { SpoolList() }
             button.confirmationDialog("Unload Ember Orange?", isPresented: $unloads) { … }
             .alert("Can't Unload While Printing", isPresented: $blocked) { Button("OK") {} }
             """,
@@ -242,8 +241,7 @@ private struct SettingsStep: View {
                         }
                     }
                 }
-                .adaptivePopover(isPresented: $choosesSpool,
-                                 compact: context.choice("compact") == "Popover" ? .popover : .sheet) {
+                .adaptivePopover(isPresented: $choosesSpool) {
                     SpoolPopover(context: context, spool: $settings.spool)
                 }
                 .accessibilityIdentifier(context.id("spool"))
@@ -310,7 +308,7 @@ private struct SettingsStep: View {
     }
 }
 
-/// Hop 5: a popover on iPad, a sheet (or still a popover) on iPhone. Unload Spool… asks with a
+/// Hop 5: a popover on iPad, a sheet on iPhone. Unload Spool… asks with a
 /// confirmation dialog (hop 6), and the printer may refuse with an alert (hop 7).
 private struct SpoolPopover: View {
     let context: EntryContext

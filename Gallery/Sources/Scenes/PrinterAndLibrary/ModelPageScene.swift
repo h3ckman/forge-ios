@@ -53,7 +53,7 @@ struct SceneModelPage: View {
         .navigationTitle(context.text(model.name))
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
+            ToolbarItem(placement: .title) {
                 Text(context.text(model.name))
                     .textRole(.header)
                     .font(.headline)
@@ -64,14 +64,11 @@ struct SceneModelPage: View {
             ToolbarItem(placement: .primaryAction) {
                 Button(context.text("Share"), systemImage: "square.and.arrow.up") {}
             }
-            ToolbarItem(placement: .primaryAction) {
-                Menu(context.text("More"), systemImage: "ellipsis") {
-                    Button(context.text("Add to Collection…"), systemImage: "rectangle.stack.badge.plus") {}
-                    Button(context.text("Open the Source Page"), systemImage: "safari") {}
-                    Divider()
-                    Button(context.text("Report a Problem"), systemImage: "exclamationmark.bubble") {}
-                }
-                .accessibilityIdentifier(context.id("more"))
+            ToolbarItemGroup(placement: .secondaryAction) {
+                Button(context.text("Add to Collection…"), systemImage: "rectangle.stack.badge.plus") {}
+                Button(context.text("Open the Source Page"), systemImage: "safari") {}
+                Divider()
+                Button(context.text("Report a Problem"), systemImage: "exclamationmark.bubble") {}
             }
         }
     }

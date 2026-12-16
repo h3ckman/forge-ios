@@ -131,7 +131,7 @@ extension GlassMediaPatternEntries {
 
     static let canvasEditor = GalleryEntry(
         id: "kit.canvas-editor", name: "Canvas Editor",
-        summary: "An editor that takes the bottom from the tab bar: the plate full screen, glass controls, a sheet or an inspector.",
+        summary: "An editor that covers the tab bar: the plate full screen, zooming from its row, with glass controls, a sheet or an inspector.",
         group: .glassAndOverlays, layer: .pattern, status: .needsReview,
         variants: [Variant("takeover", "Editor Takes the Bottom"),
                    Variant("sheet", "Detent Sheet", note: "The objects sheet stays up at its smallest detent; the plate stays touchable behind it up to medium."),
@@ -139,17 +139,26 @@ extension GlassMediaPatternEntries {
         states: [.full, .empty, .loading],
         controls: [.textLength, .toggle("slice", "Slice button", true)],
         rules: [1, 7, 15, 22, 23, 33, 38, 43],
-        builtFrom: ["TabView", "NavigationStack", ".toolbar(.hidden, for: .tabBar)", "ToolbarItem(placement: .bottomBar)",
+        builtFrom: ["TabView", ".fullScreenCover(isPresented:)", "NavigationStack", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
+                    "Button(role: .close)", "ToolbarItem(placement: .bottomBar)",
                     "ToolbarSpacer", "Picker(.segmented)", ".sheet", ".presentationDetents", ".presentationBackgroundInteraction",
                     ".interactiveDismissDisabled()", ".inspector(isPresented:)", "ContentUnavailableView", "GlassButtonGroup"],
         usedIn: ["The plate", "Measure", "The generators"],
-        whenToUse: "An editor over a canvas: open it by pushing from its tab, and it takes the bottom from the tab bar (rule 7). Its mode switch and main action sit in the bottom bar; view controls float in glass at the edge; the objects live in a detent sheet on iPhone or the inspector on iPad.",
+        whenToUse: "An editor over a canvas: it opens as a full-screen cover that zooms out of the row that opened it, with its own navigation stack, so it takes the bottom from the tab bar (rule 7), and closes with an X. Its mode switch and main action sit in the bottom bar; view controls float in glass at the edge; the objects live in a detent sheet on iPhone or the inspector on iPad.",
         whenNotToUse: "A page you read rather than edit (a model's page floats its controls with no bar), or setup (a sheet with its own navigation, rule 8). Never a second sheet over the objects sheet (rule 15).",
-        motion: "The editor pushes in and the tab bar slides away as the bottom bar comes in, all iOS's own; the sheet rises to its smallest detent; the inspector slides in. Reduce Motion is the system's.",
+        motion: "The editor zooms out of its row over the tab bar, and the X shrinks it back into the row, all iOS's own; the sheet rises to its smallest detent; the inspector slides in. With Reduce Motion the zoom is the system's cross-fade.",
         snippet: """
+        Button { editsPlate = true } label: { Label("Plate 1", systemImage: "square.on.square.dashed") }
+            .zoomSource(id: "plate", in: zoom)
+        // …
+        .fullScreenCover(isPresented: $editsPlate) {
+            NavigationStack { PlateEditor() }
+                .zoomTransition(from: "plate", in: zoom)
+        }
+
         PlateEditor()
-            .toolbar(.hidden, for: .tabBar)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
                 ToolbarItem(placement: .bottomBar) {
                     Picker("Mode", selection: $mode) { … }.pickerStyle(.segmented)
                 }
@@ -661,11 +670,12 @@ private struct CanvasEditorStage: View {
     let context: EntryContext
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @State private var tab = 1
-    @State private var path: [String] = ["plate"]
+    @State private var editsPlate = false
     @State private var showsObjects = false
     @State private var showsInspector = false
     @State private var mode = "arrange"
     @State private var selection: String? = "cube"
+    @Namespace private var zoom
 
     var body: some View {
         TabView(selection: $tab) {
@@ -673,9 +683,8 @@ private struct CanvasEditorStage: View {
                 Label(context.text("Library"), systemImage: "books.vertical")
             }
             Tab(value: 1) {
-                NavigationStack(path: $path) {
+                NavigationStack {
                     createPage
-                        .navigationDestination(for: String.self) { _ in editor }
                 }
             } label: {
                 Label(context.text("Create"), systemImage: "plus.square.on.square")
@@ -684,11 +693,11 @@ private struct CanvasEditorStage: View {
                 Label(context.text("Printer"), systemImage: "printer")
             }
         }
-        .onAppear {
-            guard presentsOnAppear else { return }
-            showsObjects = context.variant == "sheet"
-            showsInspector = context.variant == "inspector"
+        .fullScreenCover(isPresented: $editsPlate) {
+            NavigationStack { editor }
+                .zoomTransition(from: "plate", in: zoom)
         }
+        .onAppear { if presentsOnAppear { editsPlate = true } }
     }
 
     private func simplePage(_ title: String, systemImage: String) -> some View {
@@ -701,9 +710,10 @@ private struct CanvasEditorStage: View {
     private var createPage: some View {
         List {
             Section(context.text("Plates")) {
-                NavigationLink(value: "plate") {
-                    Label { Text(context.text("Plate 1")) } icon: { Image(systemName: "square.on.square.dashed") }
+                Button { editsPlate = true } label: {
+                    Label { Text(context.text("Plate 1")).foregroundStyle(.primary) } icon: { Image(systemName: "square.on.square.dashed") }
                 }
+                .zoomSource(id: "plate", in: zoom)
             }
         }
         .navigationTitle(context.text("Create"))
@@ -747,13 +757,20 @@ private struct CanvasEditorStage: View {
         }
         .navigationTitle(context.text("Plate 1"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
         .toolbar { editorToolbar }
         .sheet(isPresented: $showsObjects) { objectsSheet }
         .inspector(isPresented: $showsInspector) { inspector }
+        .onAppear {
+            guard presentsOnAppear else { return }
+            showsObjects = context.variant == "sheet"
+            showsInspector = context.variant == "inspector"
+        }
     }
 
     @ToolbarContentBuilder private var editorToolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(role: .close) { editsPlate = false }
+        }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button {} label: { Label("Undo", systemImage: "arrow.uturn.backward") }
             Button {} label: { Label("Redo", systemImage: "arrow.uturn.forward") }.disabled(true)

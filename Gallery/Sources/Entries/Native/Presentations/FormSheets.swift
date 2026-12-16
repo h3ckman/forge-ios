@@ -207,15 +207,17 @@ private struct FilamentFormSheet: View {
 private struct SetupSheet: View {
     let context: EntryContext
     @Environment(\.dismiss) private var dismiss
-    @State private var path: [Int] = []
+    @State private var path: [Step] = []
     @State private var connector = "Moonraker"
     @State private var address = "ender.local"
     @State private var name = "Ender 3 Pro"
 
+    private enum Step: Hashable { case address, name }
+
     /// Loading and failing happen on the address step, so those states open there.
     init(context: EntryContext) {
         self.context = context
-        _path = State(initialValue: context.state == .full ? [] : [2])
+        _path = State(initialValue: context.state == .full ? [] : [.address])
     }
 
     private var saving: Bool { context.state == .loading }
@@ -238,12 +240,15 @@ private struct SetupSheet: View {
                         .accessibilityIdentifier(context.id("close"))
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(context.text("Next")) { path = [2] }
+                    Button(context.text("Next")) { path = [.address] }
                         .accessibilityIdentifier(context.id("next"))
                 }
             }
-            .navigationDestination(for: Int.self) { step in
-                if step == 2 { addressStep } else { nameStep }
+            .navigationDestination(for: Step.self) { step in
+                switch step {
+                case .address: addressStep
+                case .name: nameStep
+                }
             }
         }
     }
@@ -273,7 +278,7 @@ private struct SetupSheet: View {
                 if saving {
                     ProgressView().accessibilityLabel(Text(context.text("Checking the connection")))
                 } else {
-                    Button(context.text("Next")) { path.append(3) }
+                    Button(context.text("Next")) { path.append(.name) }
                         .disabled(failed || address.isEmpty)
                 }
             }

@@ -12,7 +12,7 @@ extension NavigationEntries {
         states: [.full, .empty],
         controls: [.textLength],
         rules: [11, 22],
-        builtFrom: [".searchable(text:tokens:isPresented:)", "Tab(value:role: .search)", ".searchScopes",
+        builtFrom: [".searchable(text:tokens:isPresented:)", "Tab(value:role: .search)", ".searchTabInOwnCircle()", ".searchScopes",
                     ".searchSuggestions", ".searchCompletion", "ContentUnavailableView.search(text:)"],
         usedIn: ["Search", "Library", "Discover", "A printer's files"],
         whenToUse: "Whenever a list is long enough to hunt through: a field on the list itself, and Search as its own tab for the whole app. Scopes narrow by kind, tokens pin exact filters such as a material, and suggestions help before typing.",
@@ -85,7 +85,16 @@ private struct Token: Identifiable, Hashable {
 private struct SearchStage: View {
     let context: EntryContext
     @State private var tab = NavigationEntries.ShellTab.search
+    @State private var query: String
+    @State private var tokens: [Token]
+    @State private var presented = false
     @Environment(\.isGallerySnapshot) private var isSnapshot
+
+    init(context: EntryContext) {
+        self.context = context
+        _query = State(initialValue: context.state == .empty ? "unicorn" : "")
+        _tokens = State(initialValue: context.variant == "tokens" ? [Token.suggested[0]] : [])
+    }
 
     var body: some View {
         if context.variant == "tab" {
@@ -98,29 +107,47 @@ private struct SearchStage: View {
                     }
                 }
                 Tab(value: NavigationEntries.ShellTab.search, role: .search) {
-                    SearchPage(context: context)
+                    SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
                 }
             }
+            .modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
             .searchTabInOwnCircle()
         } else {
-            SearchPage(context: context)
+            SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
+        }
+    }
+}
+
+/// The field, with its tokens: on the tab view when Search is a tab, which the search tab
+/// runs, and on the page otherwise.
+private struct SearchField: ViewModifier {
+    let context: EntryContext
+    @Binding var query: String
+    @Binding var tokens: [Token]
+    @Binding var presented: Bool
+
+    func body(content: Content) -> some View {
+        content.searchable(text: $query, tokens: $tokens, isPresented: $presented,
+                           prompt: Text(context.text("Models, printers, prints"))) { token in
+            Label(context.text(token.name), systemImage: token.systemImage)
         }
     }
 }
 
 private struct SearchPage: View {
     let context: EntryContext
-    @State private var query: String
-    @State private var tokens: [Token]
+    @Binding var query: String
+    @Binding var tokens: [Token]
+    @Binding var presented: Bool
     @State private var scope: Kind
-    @State private var presented = false
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @Environment(\.isGallerySnapshot) private var isSnapshot
 
-    init(context: EntryContext) {
+    init(context: EntryContext, query: Binding<String>, tokens: Binding<[Token]>, presented: Binding<Bool>) {
         self.context = context
-        _query = State(initialValue: context.state == .empty ? "unicorn" : "")
-        _tokens = State(initialValue: context.variant == "tokens" ? [Token.suggested[0]] : [])
+        _query = query
+        _tokens = tokens
+        _presented = presented
         _scope = State(initialValue: context.variant == "scopes" ? .models : .all)
     }
 
@@ -141,12 +168,8 @@ private struct SearchPage: View {
 
     var body: some View {
         NavigationStack {
-            content
+            page
                 .navigationTitle(Text(context.text(context.variant == "field" ? "Library" : "Search")))
-                .searchable(text: $query, tokens: $tokens, isPresented: $presented,
-                            prompt: Text(context.text("Models, printers, prints"))) { token in
-                    Label(context.text(token.name), systemImage: token.systemImage)
-                }
                 .modifier(Scopes(enabled: context.variant == "scopes", scope: $scope, context: context))
                 .searchSuggestions {
                     if context.variant == "suggestions" || context.variant == "tab" || context.variant == "tokens" {
@@ -166,6 +189,15 @@ private struct SearchPage: View {
         }
         .onAppear {
             if presentsOnAppear && presentsSearch && !isSnapshot { presented = true }
+        }
+    }
+
+    /// The page, with the field when Search isn't a tab.
+    @ViewBuilder private var page: some View {
+        if context.variant == "tab" {
+            content
+        } else {
+            content.modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
         }
     }
 

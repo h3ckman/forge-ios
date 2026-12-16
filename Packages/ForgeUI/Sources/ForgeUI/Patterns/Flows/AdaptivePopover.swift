@@ -1,30 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// What a popover becomes in a compact window (an iPhone, a narrow iPad window).
-public enum CompactPopover: String, CaseIterable, Identifiable, Sendable {
-    /// A sheet at a medium detent that can grow: the system's own adaptation, for content that
-    /// needs room (a list, a form).
-    case sheet
-    /// It stays a popover, pointing at its button: for a few rows over a sheet, where a sheet
-    /// would stack a second one (`docs/ui-rules.md` rule 15).
-    case popover
-
-    public var id: String { rawValue }
-}
-
 public extension View {
     /// A popover from this view on iPad and in regular windows, and in a compact window a sheet
-    /// at a medium detent or still a popover, as `compact` asks (rule 21). Tapping outside
+    /// at a medium detent that can grow, the system's own adaptation (rule 21). Tapping outside
     /// closes it on iPad; on iPhone a swipe down closes the sheet, and the content's own Done
-    /// closes either.
-    func adaptivePopover<Content: View>(isPresented: Binding<Bool>, compact: CompactPopover = .sheet,
-                                        arrowEdge: Edge? = nil,
+    /// closes either. Over a sheet, push inside it (rule 15) or use a `Menu` instead.
+    func adaptivePopover<Content: View>(isPresented: Binding<Bool>, arrowEdge: Edge? = nil,
                                         @ViewBuilder content: @escaping () -> Content) -> some View {
         popover(isPresented: isPresented, arrowEdge: arrowEdge) {
             content()
                 .frame(minWidth: Tokens.Size.inspectorWidth, idealWidth: Tokens.Size.inspectorWidth)
-                .presentationCompactAdaptation(compact == .sheet ? .sheet : .popover)
+                .presentationCompactAdaptation(.sheet)
                 .presentationDetents([.medium, .large])
         }
     }
