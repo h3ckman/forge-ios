@@ -110,6 +110,8 @@ The controls are drawn in the sheet's form, bound to the page's own state, and c
 | Foundations › Glass | Backdrop · Together · Unite the first two · Gap |
 | Rules | Topic |
 
+The Symbols page's Draw effects (`.drawOn`, the draw variable mode) play only on Apple's symbols: our custom symbols use template v5.0, with no Draw annotations ([`ui-rules.md`](ui-rules.md) rule 37).
+
 The entry page's backdrop and size controls belong there too. In `EntryPage`'s body, beside its other modifiers:
 ```swift
 .pageControls(entry.name) {
@@ -206,11 +208,11 @@ Release build, iPhone 18 Pro Max simulator (iOS 27.2) on the development Mac, 70
 The blank window at launch is mostly the time before the Gallery's own code runs: on the simulator about 1.6 s passes between the process starting and `main`, with only system frameworks linked, so it's the simulator's start-up and isn't ours to cut (a device is faster). From `main`, Browse draws its first frame in about 0.7 s (the registry takes 5 ms and TipKit's setup returns at once); the cards then print themselves in instead of waiting as blank spinners, and on a second launch their pictures come from disk within half a second. Still to look at with Instruments on a device: the 0.25 s between Browse's body and its first cards appearing, and the frames over 50 ms left during the scroll, which come from laying out each new row of cards.
 
 ## Built to last
-The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, [the yearly iOS pass](#the-yearly-ios-pass) checks the kit against the new iOS.
+The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's hard deprecations show up at once. Most of Apple's are soft, which the compiler doesn't flag; the spelling lint (`SourceLintTests`) catches those ([`swiftui-conventions.md`](swiftui-conventions.md#spellings)). Each June, [the yearly iOS pass](#the-yearly-ios-pass) checks the kit against the new iOS.
 
 ### The yearly iOS pass
 When the new iOS beta ships in June:
-1. Build ForgeUI and the Gallery with the new Xcode beta. Each new deprecation fails the build: move to today's spelling and note it in [`swiftui-conventions.md`](swiftui-conventions.md).
+1. Build ForgeUI and the Gallery with the new Xcode beta. Each new hard deprecation fails the build. Soft ones don't: search the SDK's `.swiftinterface` files for `deprecated: 100000`, add each new one to the spelling lint, move to today's spelling, and note it in [`swiftui-conventions.md`](swiftui-conventions.md#spellings).
 2. Run the Gallery's snapshot matrix ([the matrix](#the-matrix)) on the new iOS beta's simulator. The differences show everything iOS changed, in one place.
 3. Take each difference as one of:
    - **accepted:** Apple restyled it; record the new references;
