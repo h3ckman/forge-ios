@@ -76,7 +76,8 @@ enum PrinterAndLibraryScenes {
         motion: "The hero pages one story at a time; shelf cards shrink and fade a little as they leave; a card zooms into its page and back into its place. With Reduce Motion cards only fade and pages cross-fade.",
         snippet: """
         Shelf(stories, columns: 1, peeks: true, paging: .byOne) { story in
-            CardLink(value: Route.model(story.model), zoomIn: zoom) { EditorialCard(…, size: .fullBleed) { art } }
+            CardLink(value: Route.model(story.model), zoomIn: zoom) { EditorialCard(…) { art } }
+                .cardSize(.fullBleed)
         }
         ShelfSection(Text("New This Week"), count: models.count, models, peeks: true, seeAll: { … }) { model in
             CardLink(value: Route.model(model.id), zoomIn: zoom) { ModelCard(…) }

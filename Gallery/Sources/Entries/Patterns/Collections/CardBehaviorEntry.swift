@@ -16,7 +16,8 @@ extension CollectionPatternEntries {
         controls: [.textLength, .choice("items", "Items", ["0", "1", "3", "8", "50"], initial: "8")],
         rules: [19, 22, 27, 38, 39, 42, 43],
         builtFrom: [".contextMenu(menuItems:preview:)", "CardLink", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
-                    ".pinnedMark(_:)", "ShelfSection", ".accessibilityAction(named:)", ".cardSurface(padding:)"],
+                    ".pinnedMark(_:)", "ShelfSection", ".accessibilityAction(named:)", ".buttonStyle(.card)",
+                    ".groupBoxStyle(.card)"],
         usedIn: ["Library", "Discover", "Printer (pinned printers)", "Gallery: Browse (Pinned)"],
         whenToUse: "Any card that opens something: touch and hold previews it bigger with its actions (destructive last, unavailable ones dimmed); a tap zooms it into its page, which shrinks back on the way out. Pin keeps a few cards at the top of their page.",
         whenNotToUse: "Not a context menu as the only way to an action: each item is also on the page or in select mode, and in VoiceOver's actions. Don't pin more than a shelf's worth; pinning isn't sorting.",
@@ -116,7 +117,7 @@ private struct CardBehaviorStage: View {
             }
             Spacer(minLength: 0)
         }
-        .cardSurface(padding: Tokens.Spacing.l)
+        .inCard()
         .padding(.horizontal, Tokens.Spacing.l)
     }
 

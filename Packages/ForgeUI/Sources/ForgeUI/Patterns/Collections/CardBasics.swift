@@ -120,12 +120,6 @@ public enum CardState: String, CaseIterable, Identifiable, Sendable {
 }
 
 public extension View {
-    /// The solid card a content card sits on: the system's grouped surface with concentric
-    /// corners, so art inside clipped to `ConcentricRectangle()` follows the card's curve.
-    func cardSurface(padding: CGFloat = Tokens.Spacing.s) -> some View {
-        modifier(CardSurface(padding: padding))
-    }
-
     /// Shows a card's state through iOS's own values where it has one: loading is
     /// `.redacted(reason: .placeholder)`, which the card styles print in (rule 47); disabled is
     /// `.disabled(true)`, which they dim. Selected rings it in the tint with a check; error and
@@ -147,8 +141,9 @@ public extension View {
     }
 }
 
-/// A card that opens its page: a navigation link to `value` that the page zooms out of
-/// (`zoomTransition(from:in:)` on the destination, with the same value and namespace).
+/// A card that opens its page: a navigation link to `value` in the card button style, which the
+/// page zooms out of (`zoomTransition(from:in:)` on the destination, with the same value and
+/// namespace).
 public struct CardLink<Value: Hashable, Label: View>: View {
     private let value: Value
     private let namespace: Namespace.ID
@@ -162,23 +157,12 @@ public struct CardLink<Value: Hashable, Label: View>: View {
 
     public var body: some View {
         NavigationLink(value: value) { label }
-            .buttonStyle(.plain)
+            .buttonStyle(.card)
             .zoomSource(id: value, in: namespace)
     }
 }
 
 // MARK: - Modifiers
-
-private struct CardSurface: ViewModifier {
-    let padding: CGFloat
-
-    func body(content: Content) -> some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .cardBackground(cornerRadius: Tokens.Radius.xl)
-    }
-}
 
 extension View {
     /// The card both card styles draw: the page's `backgroundStyle` when it sets one, the grouped
@@ -215,8 +199,10 @@ private struct CardBackground: ViewModifier {
                     y: edge == .shadow ? 4 : 2)
             .containerShape(shape)
             .contentShape(shape)
+            #if os(iOS) || os(visionOS)
             .contentShape(.contextMenuPreview, shape)
             .contentShape(.hoverEffect, shape)
+            #endif
     }
 }
 

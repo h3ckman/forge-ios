@@ -43,8 +43,8 @@ public extension ButtonStyle where Self == TileButtonStyle {
 
 /// A card that opens something (rule 50): put it on a `NavigationLink` or `Button` whose label is
 /// the card's content. The label sits on the card's solid surface with the edge and size set by
-/// `cardEdge(_:)` and `cardSize(_:)`, runs the full width it's given, and lays out its own
-/// padding (the kit's card kinds do). It shrinks a little while pressed, lifts under a pointer,
+/// `cardEdge(_:)` and `cardSize(_:)`; the label sets its own width and padding (the kit's card
+/// kinds fill the width they're given). It shrinks a little while pressed, lifts under a pointer,
 /// and gives a context menu's preview and a zoom transition the card's shape.
 public struct TappableCardButtonStyle: ButtonStyle {
     private let cornerRadius: Double
@@ -55,11 +55,20 @@ public struct TappableCardButtonStyle: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .frame(maxWidth: .infinity, alignment: .leading)
             .cardBackground(cornerRadius: cornerRadius)
-            .hoverEffect(.lift)
+            .cardHoverEffect()
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .paced(.forge(duration: Tokens.Motion.Duration.quick), value: configuration.isPressed)
+    }
+}
+
+private extension View {
+    @ViewBuilder func cardHoverEffect() -> some View {
+        #if os(iOS) || os(visionOS)
+        hoverEffect(.lift)
+        #else
+        self
+        #endif
     }
 }
 

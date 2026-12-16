@@ -113,9 +113,11 @@ struct DiscoverPage: View {
         ShelfSection(Text(context.text(DiscoverShelf.top.title)), subtitle: Text(context.text("Printed most by people near you")),
                      count: ranked.count, ranked, columns: wide ? 2 : 1, rows: 3, peeks: true, headerStyle: .titleLink,
                      seeAll: { path.append(.section(.top)) }) { entry in
-            CardLink(value: DiscoverRoute.model(entry.model.id, from: "top"), zoomIn: zoom) {
+            NavigationLink(value: DiscoverRoute.model(entry.model.id, from: "top")) {
                 rankedRow(entry)
             }
+            .buttonStyle(.plain)
+            .zoomSource(id: DiscoverRoute.model(entry.model.id, from: "top"), in: zoom)
         }
     }
 
@@ -140,7 +142,9 @@ struct DiscoverPage: View {
             if shelf == .top {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(ranked) { entry in
-                        CardLink(value: DiscoverRoute.model(entry.model.id, from: "all.top"), zoomIn: zoom) { rankedRow(entry) }
+                        NavigationLink(value: DiscoverRoute.model(entry.model.id, from: "all.top")) { rankedRow(entry) }
+                            .buttonStyle(.plain)
+                            .zoomSource(id: DiscoverRoute.model(entry.model.id, from: "all.top"), in: zoom)
                         Divider()
                     }
                 }
