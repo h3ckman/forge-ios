@@ -157,7 +157,7 @@ A card is a look on one of Apple's two containers, never a container of ours: ou
 **Check:** Review; the `kit.card` entry's snapshots.
 
 ### 51. A list is a List
-Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand (our own rule): a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)). The one exception is a few rows inside a card: ForgeUI's `RowsCard`, its rows in `.cardRow` or `.cardLinkRow`; a whole page of rows is still a `List`.
+Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand (our own rule): a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)). The one exception is a few rows inside a card: ForgeUI's `RowsCard`, its rows laid out with `.cardRow`, and a row that opens something a `Button` or `NavigationLink` with `.buttonStyle(.linkRow)`; a whole page of rows is still a `List`.
 **Check:** Review.
 
 ## Color and glass
