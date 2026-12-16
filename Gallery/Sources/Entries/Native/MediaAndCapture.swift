@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
+/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/ui/gallery.md`).
 enum MediaAndCaptureEntries {
     static let all: [GalleryEntry] = [mediaPlaceholders, imageDisplay, zoomPan, quickLook, cameraPlaceholder, scanPlaceholder]
 

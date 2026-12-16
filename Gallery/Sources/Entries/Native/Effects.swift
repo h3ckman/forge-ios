@@ -4,7 +4,7 @@ import SwiftUI
 
 /// What SwiftUI offers over views and backgrounds besides glass: blur, geometry-driven
 /// effects, Metal shaders, mesh gradients, shadows and compositing, and scroll transitions
-/// (`docs/gallery.md`). Each draws its effect over content picked from the five backdrops
+/// (`docs/ui/gallery.md`). Each draws its effect over content picked from the five backdrops
 /// (the Content control), since an effect has to be judged over real content (rule 33).
 enum EffectsEntries {
     static let all: [GalleryEntry] = [blur, visualEffect, shaders, meshGradient, shadowsAndDepth, scrollTransitions]

@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// The short, curated set of colors a printer (later a project) can wear, the way Home's rooms
-/// and Reminders' lists wear theirs. It's the thing's identity (`docs/ui-rules.md` rules 32 and
+/// and Reminders' lists wear theirs. It's the thing's identity (`docs/conventions/ui.md` rules 32 and
 /// 36): it tells printers apart on cards, badges, widgets and the Live Activity, and never
 /// stands in for the theme's tint, its controls or its text colors. Each is one of iOS's own
 /// colors, so it follows Light, Dark and Increased Contrast.

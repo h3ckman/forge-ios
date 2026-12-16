@@ -5,7 +5,7 @@ import OSLog
 import QuartzCore
 import SwiftUI
 
-/// The Gallery's performance marks (`docs/gallery.md`, "Performance"): signpost intervals for
+/// The Gallery's performance marks (`docs/ui/gallery.md`, "Performance"): signpost intervals for
 /// Instruments' Points of Interest, and a log line with each number, so a run on the simulator
 /// can be read with `log show` as well as in Instruments.
 ///

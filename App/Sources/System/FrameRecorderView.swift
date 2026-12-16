@@ -6,7 +6,7 @@ import SwiftUI
 
 /// Settings › Developer › Record Camera Frames (debug builds): records a few seconds of the
 /// LiDAR camera's frames into *On My iPhone › Thingforge › Frame Recordings*, so CaptureKit's
-/// fake engine can replay real parts (docs/plans/create-camera.md, E0; docs/create.md).
+/// fake engine can replay real parts (docs/plans/create-camera.md, E0; docs/features/create.md).
 struct FrameRecorderView: View {
     @State private var camera = LiveCamera(goal: .part)
     @State private var recorder = ARFrameRecorder()

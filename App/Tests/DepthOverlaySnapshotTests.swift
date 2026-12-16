@@ -5,7 +5,7 @@ import UIKit
 @testable import Forge
 
 /// Part's object-in-focus layer (docs/plans/create-camera.md, E2) over a synthetic frame, at a
-/// screen's layouts plus compact height, where it lies on its side (`docs/snapshot-tests.md`).
+/// screen's layouts plus compact height, where it lies on its side (`docs/ui/snapshot-tests.md`).
 /// References live in `Snapshots/depth-overlay-*.png`.
 @Suite("Depth overlay snapshots", .serialized) @MainActor struct DepthOverlaySnapshotTests {
     @Test(arguments: Snapshot.Layout.screen + [.compactHeight])

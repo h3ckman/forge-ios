@@ -4,7 +4,7 @@ import SwiftUI
 // What every card shares: its sizes and edges, read from the environment by both card styles
 // (`.groupBoxStyle(.card)`, `.buttonStyle(.card)`); its solid surface; its states (loading,
 // selected, disabled, error, offline); the pinned mark; and the link that zooms it into its page.
-// Cards are solid; glass stays on the control layer (`docs/ui-rules.md` rule 33).
+// Cards are solid; glass stays on the control layer (`docs/conventions/ui.md` rule 33).
 
 /// How big a card is drawn, and the narrowest column it fits in a grid.
 public enum CardSize: String, CaseIterable, Identifiable, Sendable {
@@ -186,7 +186,7 @@ public struct CardMark: Identifiable, Sendable {
 }
 
 /// A row of card marks: symbol and short word, colored by tone and never by color alone
-/// (`docs/ui-rules.md` rule 42).
+/// (`docs/conventions/ui.md` rule 42).
 public struct CardMarks: View {
     private let marks: [CardMark]
     public init(_ marks: [CardMark]) { self.marks = marks }

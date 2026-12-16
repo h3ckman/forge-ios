@@ -3,7 +3,7 @@ import SwiftUI
 import TipKit
 
 // One wrapper of ours around each SwiftUI API that's new or likely to change (forge D-63,
-// `docs/ui-rules.md` rule 13). Screens call these, so when iOS renames or replaces one, the
+// `docs/conventions/ui.md` rule 13). Screens call these, so when iOS renames or replaces one, the
 // change is here, with any `#available` branch inside.
 
 public extension View {

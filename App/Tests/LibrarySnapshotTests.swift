@@ -7,7 +7,7 @@ import ProjectStore
 @testable import Forge
 
 /// Library, a folder (browsed, everything inside, columns), its menus, Get Info, the empty
-/// Library and a project page (forge D-25; `docs/snapshot-tests.md`), on demo mode's sample
+/// Library and a project page (forge D-25; `docs/ui/snapshot-tests.md`), on demo mode's sample
 /// projects written with a fixed date and on a folder tree made up in memory.
 /// Thumbnails draw as placeholders so references don't depend on Quick Look's timing.
 /// References live in `Snapshots/library-*.png`; drawn and compared with `Snapshot`.

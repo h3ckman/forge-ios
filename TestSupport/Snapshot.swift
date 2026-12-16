@@ -5,7 +5,7 @@ import Testing
 import UIKit
 
 /// Draws a view the way a person would first see it and compares it with its reference
-/// (`docs/snapshot-tests.md`). The view is hosted in a window of its own on the app's scene, so
+/// (`docs/ui/snapshot-tests.md`). The view is hosted in a window of its own on the app's scene, so
 /// lists, split views, inspectors, toolbars and sheets render; its data is in place before it's
 /// drawn and SwiftUI's animations are off, so the picture is the first frame after appearing
 /// and nothing waits on the clock. References live in `Snapshots/` beside the test file that asserts them; a
@@ -13,7 +13,7 @@ import UIKit
 /// beside it. The app's tests and the Gallery's share this file (`TestSupport/`).
 @MainActor enum Snapshot {
     /// A window to draw a screen in: its size, size classes, layout class, text size and
-    /// appearance. Which ones a screen snapshots is `docs/snapshot-tests.md`, "Which sizes".
+    /// appearance. Which ones a screen snapshots is `docs/ui/snapshot-tests.md`, "Which sizes".
     struct Layout: CustomTestStringConvertible, Sendable {
         let name: String
         let size: CGSize

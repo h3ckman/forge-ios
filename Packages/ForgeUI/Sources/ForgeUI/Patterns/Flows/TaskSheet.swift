@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A sheet for one task, creating or editing one thing: Close (X) leading, the title centered,
 /// and the check trailing, gray until the form is valid and changed, then filled with the tint
-/// (`docs/ui-rules.md` rules 16 and 17). Closing with changes asks first, from the X or a swipe
+/// (`docs/conventions/ui.md` rules 16 and 17). Closing with changes asks first, from the X or a swipe
 /// down (rule 21). While saving, a spinner stands in the check's place and the form waits.
 ///
 /// Put it inside `.sheet`, with the detents the form needs; its content is usually a `Form`,

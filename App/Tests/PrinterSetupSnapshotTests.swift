@@ -6,7 +6,7 @@ import ForgeUI
 import PrinterKit
 @testable import Forge
 
-/// Setting up a printer (forge D-25; `docs/snapshot-tests.md`): the Printer tab with no printer,
+/// Setting up a printer (forge D-25; `docs/ui/snapshot-tests.md`): the Printer tab with no printer,
 /// Add a printer while Local Network access is blocked, and the new printer form.
 /// References are `Snapshots/printer-setup-*.png`.
 @Suite("Printer setup snapshots", .serialized) @MainActor

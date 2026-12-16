@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// What a filtered collection shows when its filters leave nothing: which filters are on, and
-/// Clear Filters (`docs/ui-rules.md` rules 22 and 23). With a search among the filters, pass
+/// Clear Filters (`docs/conventions/ui.md` rules 22 and 23). With a search among the filters, pass
 /// `searching: true` for the search symbol and put the search words first in `filters`.
 public struct FilteredEmptyState: View {
     private let title: Text

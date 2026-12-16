@@ -5,7 +5,7 @@ import Testing
 import UIKit
 @testable import Gallery
 
-/// The snapshot matrix, generated from the registry (`docs/gallery.md`, "The matrix"): every
+/// The snapshot matrix, generated from the registry (`docs/ui/gallery.md`, "The matrix"): every
 /// native and kit entry's default variant on iPhone in Light with the System theme and in Dark,
 /// and on iPad where its layout branches at the regular width; then each of its other variants
 /// and states once, on iPhone in Light with the System theme (on iPad for an iPad-only variant).

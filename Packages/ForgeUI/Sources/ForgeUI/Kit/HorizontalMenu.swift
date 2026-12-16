@@ -19,7 +19,7 @@ import SwiftUI
 /// Put it under the navigation bar with `stickyBar` so it stays as the page scrolls. Where the
 /// options are few and short, `tabsPickerStyle()` on a `Picker` is the native choice. A chosen
 /// chip is also semibold, and a chosen filter carries a check, so the choice never rests on
-/// color alone (`docs/ui-rules.md` rule 42). Each chip is iOS's own `Toggle` in
+/// color alone (`docs/conventions/ui.md` rule 42). Each chip is iOS's own `Toggle` in
 /// `ChipToggleStyle`, so it keeps the toggle's state and accessibility.
 public struct HorizontalMenu<ID: Hashable & Sendable, Content: View, All: View>: View {
     private enum Mode {

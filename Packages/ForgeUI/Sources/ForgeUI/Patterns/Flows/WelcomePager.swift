@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A welcome or setup in steps: pages of What's New's parts (hero, title, features, a note)
 /// that page sideways, with a progress row at the top, Back as an icon circle and Next at the
-/// bottom, and Done on the last page (`docs/ui-rules.md` rules 17, 18, 24 and 26).
+/// bottom, and Done on the last page (`docs/conventions/ui.md` rules 17, 18, 24 and 26).
 ///
 /// - A page that asks something keeps Next gray until it's answered (`canContinue`), and can
 ///   offer Skip, so every setup step can wait for later (forge D-36).

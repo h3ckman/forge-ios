@@ -6,7 +6,7 @@ import ModelViewer
 import PrinterKit
 import ProjectStore
 
-/// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Library · Printer,
+/// The top level (forge-ios docs/app/navigation.md, D-33): Discover · Create · Library · Printer,
 /// with Search in its own circle at the bar's trailing end. A floating tab bar on iPhone that
 /// shrinks as a page scrolls; on iPad the top tab bar, and the sidebar with Library's sections,
 /// its folders and the saved printers. Settings opens from a toolbar button on every tab and the

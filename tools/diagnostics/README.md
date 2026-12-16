@@ -1,6 +1,6 @@
 # Problem-report tools
 
-For reports people send from Settings › Help › Problem reports ([`docs/problem-reports.md`](../../docs/app/problem-reports.md), forge D-60). Python 3 standard library only; `symbolicate.py` needs macOS with Xcode's command-line tools.
+For reports people send from Settings › Help › Problem reports ([`docs/app/problem-reports.md`](../../docs/app/problem-reports.md), forge D-60). Python 3 standard library only; `symbolicate.py` needs macOS with Xcode's command-line tools.
 
 | Script | What |
 |---|---|

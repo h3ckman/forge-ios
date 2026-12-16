@@ -4,7 +4,7 @@ import ForgeUI
 import SwiftUI
 import TipKit
 
-/// Discover's home (forge D-33 update, `docs/discover.md`; round 3, Flow 10): heroes that mix
+/// Discover's home (forge D-33 update, `docs/features/discover.md`; round 3, Flow 10): heroes that mix
 /// sources, then short shelves with See All (Featured across sources, Thingforge Originals,
 /// one per signed-in site, NASA's and Thingforge's other lists lower down), Continue into
 /// Library, and Browse by Category, which opens Search. No search field here: the Search tab

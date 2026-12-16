@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The Color vision switch: the whole window in luminance only, so every color pairing can be
 /// judged without hue (rule 42). Simulating the dichromacies needs a filter iOS doesn't offer
-/// publicly over UIKit-backed views (`docs/gallery.md`, "Tune"; #278).
+/// publicly over UIKit-backed views (`docs/ui/gallery.md`, "Tune"; #278).
 enum ColorVision: String, CaseIterable, Identifiable, Sendable {
     case none, grayscale
     var id: String { rawValue }

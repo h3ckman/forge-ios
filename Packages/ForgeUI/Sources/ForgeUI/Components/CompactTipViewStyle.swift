@@ -3,7 +3,7 @@ import SwiftUI
 import TipKit
 
 /// Forge's tips: the symbol, a short title and message, and a close button, in a few lines,
-/// with an action as one link row under a divider (`docs/ui-rules.md` rule 27). A tip sits
+/// with an action as one link row under a divider (`docs/conventions/ui.md` rule 27). A tip sits
 /// beside or over the thing it explains, so it stays small enough to leave that thing in view.
 public struct CompactTipViewStyle: TipViewStyle {
     public init() {}

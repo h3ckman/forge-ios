@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-/// `docs/ui-rules.md`, bundled into the app as it is in the repo, read into topics and
+/// `docs/conventions/ui.md`, bundled into the app as it is in the repo, read into topics and
 /// numbered rules. The file's shape is the contract: `## Topic`, then `### N. Title`, the
-/// rule's text, and a last line starting `**Check:**`.
+/// rule's text, and a last line starting `**Check:**`. A leading `---` frontmatter block is
+/// skipped.
 struct RulesDocument: Sendable {
     struct Rule: Identifiable, Sendable {
         let number: Int
@@ -30,7 +31,7 @@ struct RulesDocument: Sendable {
 
     /// The bundled rules page.
     static let bundled: RulesDocument = {
-        guard let url = Bundle.main.url(forResource: "ui-rules", withExtension: "md"),
+        guard let url = Bundle.main.url(forResource: "ui", withExtension: "md"),
               let markdown = try? String(contentsOf: url, encoding: .utf8) else {
             return RulesDocument(title: "", introduction: "", topics: [])
         }
@@ -70,7 +71,12 @@ struct RulesDocument: Sendable {
             rules = []
         }
 
-        for line in markdown.components(separatedBy: .newlines) {
+        var lines = markdown.components(separatedBy: .newlines)
+        if lines.first == "---", let end = lines.dropFirst().firstIndex(of: "---") {
+            lines.removeSubrange(...end)
+        }
+
+        for line in lines {
             if line.hasPrefix("# ") {
                 title = String(line.dropFirst(2))
             } else if line.hasPrefix("## ") {

@@ -8,7 +8,7 @@ import UIKit
 import ForgeUI
 @testable import Forge
 
-/// Discover (forge D-25, D-33; `docs/snapshot-tests.md`): the home (its top, scrolled to the end,
+/// Discover (forge D-25, D-33; `docs/ui/snapshot-tests.md`): the home (its top, scrolled to the end,
 /// with no site signed in, and with two sites signed in), an Original's page with its sizes, a
 /// Featured model's page with a printer to fit against, and Saved when empty. Pictures stay
 /// placeholders so nothing depends on the network. References are `Snapshots/discover-*.png`.

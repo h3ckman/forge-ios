@@ -118,7 +118,7 @@ struct ProblemReportsTests {
     }
 }
 
-/// Problem reports (forge D-25; `docs/snapshot-tests.md`): the list, the empty list and a crash's
+/// Problem reports (forge D-25; `docs/ui/snapshot-tests.md`): the list, the empty list and a crash's
 /// detail. References are `Snapshots/problem-reports-*.png`.
 @Suite("Problem reports snapshots", .serialized) @MainActor
 struct ProblemReportsSnapshotTests {
