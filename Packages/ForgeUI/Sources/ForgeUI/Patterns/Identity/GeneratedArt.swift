@@ -10,22 +10,22 @@ public enum ArtCategory: String, CaseIterable, Identifiable, Hashable, Sendable,
 
     public var name: LocalizedStringResource {
         switch self {
-        case .printing: "Printing"
-        case .hardware: "Printer Hardware"
-        case .modeling: "3D Modeling"
-        case .tabletop: "Fantasy Tabletop"
-        case .patterns: "Patterns"
+        case .printing: LocalizedStringResource("Printing", bundle: .module, comment: "Art category: name")
+        case .hardware: LocalizedStringResource("Printer Hardware", bundle: .module, comment: "Art category: name")
+        case .modeling: LocalizedStringResource("3D Modeling", bundle: .module, comment: "Art category: name")
+        case .tabletop: LocalizedStringResource("Fantasy Tabletop", bundle: .module, comment: "Art category: name")
+        case .patterns: LocalizedStringResource("Patterns", bundle: .module, comment: "Art category: name")
         }
     }
 
     /// One line on what's in it.
     public var summary: LocalizedStringResource {
         switch self {
-        case .printing: "Infill as a slicer lays it: gyroid, honeycomb, lightning and rectilinear."
-        case .hardware: "Line art of the machines: a frame, a bed slinger, a hot end up close."
-        case .modeling: "Wireframes and meshes: solids, low-poly terrain, a lofted surface."
-        case .tabletop: "Dice, hex maps and rune circles, all our own."
-        case .patterns: "Plain patterns washed in the color: waves, contours, halftone, Truchet tiles."
+        case .printing: LocalizedStringResource("Infill as a slicer lays it: gyroid, honeycomb, lightning and rectilinear.", bundle: .module, comment: "Art category: what's in it")
+        case .hardware: LocalizedStringResource("Line art of the machines: a frame, a bed slinger, a hot end up close.", bundle: .module, comment: "Art category: what's in it")
+        case .modeling: LocalizedStringResource("Wireframes and meshes: solids, low-poly terrain, a lofted surface.", bundle: .module, comment: "Art category: what's in it")
+        case .tabletop: LocalizedStringResource("Dice, hex maps and rune circles, all our own.", bundle: .module, comment: "Art category: what's in it")
+        case .patterns: LocalizedStringResource("Plain patterns washed in the color: waves, contours, halftone, Truchet tiles.", bundle: .module, comment: "Art category: what's in it")
         }
     }
 
@@ -64,23 +64,23 @@ public enum ArtMotif: String, CaseIterable, Identifiable, Hashable, Sendable, Co
 
     public var name: LocalizedStringResource {
         switch self {
-        case .gyroid: "Gyroid"
-        case .honeycomb: "Honeycomb"
-        case .lightning: "Lightning"
-        case .rectilinear: "Rectilinear"
-        case .frame: "Frame"
-        case .bedSlinger: "Bed Slinger"
-        case .hotend: "Hot End"
-        case .wireframe: "Wireframe"
-        case .terrain: "Low-Poly Terrain"
-        case .surface: "Lofted Surface"
-        case .dice: "Dice"
-        case .hexMap: "Hex Map"
-        case .runes: "Rune Circle"
-        case .waves: "Waves"
-        case .contours: "Contours"
-        case .halftone: "Halftone"
-        case .truchet: "Truchet"
+        case .gyroid: LocalizedStringResource("Gyroid", bundle: .module, comment: "Art motif: name")
+        case .honeycomb: LocalizedStringResource("Honeycomb", bundle: .module, comment: "Art motif: name")
+        case .lightning: LocalizedStringResource("Lightning", bundle: .module, comment: "Art motif: name")
+        case .rectilinear: LocalizedStringResource("Rectilinear", bundle: .module, comment: "Art motif: name")
+        case .frame: LocalizedStringResource("Frame", bundle: .module, comment: "Art motif: name")
+        case .bedSlinger: LocalizedStringResource("Bed Slinger", bundle: .module, comment: "Art motif: name")
+        case .hotend: LocalizedStringResource("Hot End", bundle: .module, comment: "Art motif: name")
+        case .wireframe: LocalizedStringResource("Wireframe", bundle: .module, comment: "Art motif: name")
+        case .terrain: LocalizedStringResource("Low-Poly Terrain", bundle: .module, comment: "Art motif: name")
+        case .surface: LocalizedStringResource("Lofted Surface", bundle: .module, comment: "Art motif: name")
+        case .dice: LocalizedStringResource("Dice", bundle: .module, comment: "Art motif: name")
+        case .hexMap: LocalizedStringResource("Hex Map", bundle: .module, comment: "Art motif: name")
+        case .runes: LocalizedStringResource("Rune Circle", bundle: .module, comment: "Art motif: name")
+        case .waves: LocalizedStringResource("Waves", bundle: .module, comment: "Art motif: name")
+        case .contours: LocalizedStringResource("Contours", bundle: .module, comment: "Art motif: name")
+        case .halftone: LocalizedStringResource("Halftone", bundle: .module, comment: "Art motif: name")
+        case .truchet: LocalizedStringResource("Truchet", bundle: .module, comment: "Art motif: name")
         }
     }
 }

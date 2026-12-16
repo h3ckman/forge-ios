@@ -7,7 +7,8 @@ import SwiftUI
 /// down (rule 21). While saving, a spinner stands in the check's place and the form waits.
 ///
 /// Put it inside `.sheet`, with the detents the form needs; its content is usually a `Form`,
-/// and may push steps inside the sheet's own navigation (rule 15), each with a back circle.
+/// and may push steps inside the sheet's own navigation (rule 15), each with a back circle. Pass
+/// a `path` to open the sheet on a step, or to push and pop its steps from outside.
 public struct TaskSheet<Content: View>: View {
     /// The words for closing with changes.
     public typealias DiscardWords = TaskSheetDiscardWords
@@ -19,9 +20,11 @@ public struct TaskSheet<Content: View>: View {
     private let discardWords: DiscardWords
     private let onConfirm: () -> Void
     private let onClose: (() -> Void)?
+    private let path: Binding<NavigationPath>?
     private let content: Content
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsDiscard = false
+    @State private var ownPath = NavigationPath()
 
     /// - Parameters:
     ///   - isValid: whether the form can be saved as it is.
@@ -29,8 +32,10 @@ public struct TaskSheet<Content: View>: View {
     ///   - isSaving: shows a spinner in the check's place and holds the form and the sheet.
     ///   - onConfirm: the check: save, then close the sheet (or set `isSaving` while it saves).
     ///   - onClose: closing without saving; nil dismisses the sheet.
+    ///   - path: the steps pushed inside the sheet; nil keeps them in the sheet's own state.
     public init(title: Text, isValid: Bool = true, hasChanges: Bool, isSaving: Bool = false, discardWords: DiscardWords,
-                onConfirm: @escaping () -> Void, onClose: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+                onConfirm: @escaping () -> Void, onClose: (() -> Void)? = nil, path: Binding<NavigationPath>? = nil,
+                @ViewBuilder content: () -> Content) {
         self.title = title
         self.isValid = isValid
         self.hasChanges = hasChanges
@@ -38,11 +43,12 @@ public struct TaskSheet<Content: View>: View {
         self.discardWords = discardWords
         self.onConfirm = onConfirm
         self.onClose = onClose
+        self.path = path
         self.content = content()
     }
 
     public var body: some View {
-        NavigationStack {
+        NavigationStack(path: path ?? $ownPath) {
             content
                 .disabled(isSaving)
                 .scrollDismissesKeyboard(.interactively)

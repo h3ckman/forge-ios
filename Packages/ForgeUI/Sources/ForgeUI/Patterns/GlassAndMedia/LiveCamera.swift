@@ -17,10 +17,10 @@ public enum CameraSource: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .thisPrinter: "This Printer"
-        case .appleHome: "Apple Home"
-        case .network: "On This Network"
-        case .address: "By Address"
+        case .thisPrinter: LocalizedStringResource("This Printer", bundle: .module, comment: "Camera source: name")
+        case .appleHome: LocalizedStringResource("Apple Home", bundle: .module, comment: "Camera source: name")
+        case .network: LocalizedStringResource("On This Network", bundle: .module, comment: "Camera source: name")
+        case .address: LocalizedStringResource("By Address", bundle: .module, comment: "Camera source: name")
         }
     }
 
@@ -66,23 +66,23 @@ public enum CameraState: String, CaseIterable, Identifiable, Sendable {
 
     public var title: LocalizedStringResource {
         switch self {
-        case .connecting: "Connecting…"
-        case .live: "Live"
-        case .snapshots: "Snapshots only"
-        case .offline: "Camera offline"
-        case .noPermission: "No access"
-        case .awayFromHome: "Only at home"
+        case .connecting: LocalizedStringResource("Connecting…", bundle: .module, comment: "Camera state: title")
+        case .live: LocalizedStringResource("Live", bundle: .module, comment: "Camera state: title")
+        case .snapshots: LocalizedStringResource("Snapshots only", bundle: .module, comment: "Camera state: title")
+        case .offline: LocalizedStringResource("Camera offline", bundle: .module, comment: "Camera state: title")
+        case .noPermission: LocalizedStringResource("No access", bundle: .module, comment: "Camera state: title")
+        case .awayFromHome: LocalizedStringResource("Only at home", bundle: .module, comment: "Camera state: title")
         }
     }
 
     public var message: LocalizedStringResource {
         switch self {
-        case .connecting: "Reaching the camera."
-        case .live: "Live video."
-        case .snapshots: "This camera sends a still every few seconds."
-        case .offline: "The camera isn't answering. Check that it's on and connected."
-        case .noPermission: "Allow Thingforge to use this camera's source in Settings."
-        case .awayFromHome: "This camera can't be reached away from home. Set up remote access to watch from anywhere."
+        case .connecting: LocalizedStringResource("Reaching the camera.", bundle: .module, comment: "Camera state: message")
+        case .live: LocalizedStringResource("Live video.", bundle: .module, comment: "Camera state: message")
+        case .snapshots: LocalizedStringResource("This camera sends a still every few seconds.", bundle: .module, comment: "Camera state: message")
+        case .offline: LocalizedStringResource("The camera isn't answering. Check that it's on and connected.", bundle: .module, comment: "Camera state: message")
+        case .noPermission: LocalizedStringResource("Allow Thingforge to use this camera's source in Settings.", bundle: .module, comment: "Camera state: message")
+        case .awayFromHome: LocalizedStringResource("This camera can't be reached away from home. Set up remote access to watch from anywhere.", bundle: .module, comment: "Camera state: message")
         }
     }
 
@@ -100,9 +100,9 @@ public enum CameraState: String, CaseIterable, Identifiable, Sendable {
     /// The one thing to do about it, if there's one: Retry, Open Settings, Set Up Remote Access.
     public var actionTitle: LocalizedStringResource? {
         switch self {
-        case .offline: "Retry"
-        case .noPermission: "Open Settings"
-        case .awayFromHome: "Set Up Remote Access"
+        case .offline: LocalizedStringResource("Retry", bundle: .module, comment: "Camera state: the one action")
+        case .noPermission: LocalizedStringResource("Open Settings", bundle: .module, comment: "Camera state: the one action")
+        case .awayFromHome: LocalizedStringResource("Set Up Remote Access", bundle: .module, comment: "Camera state: the one action")
         case .connecting, .live, .snapshots: nil
         }
     }
