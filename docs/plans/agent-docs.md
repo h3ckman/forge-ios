@@ -21,16 +21,16 @@ Already decided (Alex, 2026-12-16), so not asked again:
 
 ## Base and what's in flight
 
-**Base:** `feat/ui-overhaul` at `c410296`, after #302 merged Phase 0 into it on 2026-12-16. Its tree is the last `feat/phase-0c` tip, `ce71c6d`, and `feat/phase-0c` itself is deleted. The survey was read at `d3a2ff1`. Since then #294 (the Ship gate), #299 (rule 53) and #300 landed; they add `docs/reports/2026-12-16-phase-0-baseline.md` and `tools/contact-sheets/`, and edit four lines of the rule pages. forge is at `main` `b0136bc`, with no open PRs.
+**Base:** `feat/ui-overhaul` at `c410296`, tagged `design/baseline`, after #302 merged Phase 0 into it on 2026-12-16. Its tree is the last `feat/phase-0c` tip, `ce71c6d`, and `feat/phase-0c` itself is deleted. The survey was read at `d3a2ff1`. Since then #294 (the Ship gate), #299 (rule 53) and #300 landed; they add `docs/reports/2026-12-16-phase-0-baseline.md` and `tools/contact-sheets/`, and edit four lines of the rule pages. forge is at `main` `b0136bc`, with no open PRs.
 
 Open branches, from `scripts/open-branches.sh` (brief step 0.2, a throwaway) and `gh pr list`, at 2026-12-16 evening:
 
 | Branch | PR | Files it shares with this work | What waits |
 |---|---|---|---|
-| `feat/runner-control-menu` (#295), 15 ahead, 6 behind; contains `fix/phase-0-gate-look` | none yet | `docs/gallery.md` (Try it), `Gallery/Sources/Scenes/**`, `EntryPage/`, `Settings/`, `ForgeUI/Kit/Adaptations.swift`, `CodeBlock.swift`, `Unit.xctestplan` | C, plus B's comment edits in those files, wait for it to merge |
+| `feat/runner-control-menu` (#295), 15 ahead of the old `ce71c6d`; contains `fix/phase-0-gate-look` | none yet | `docs/gallery.md` (Try it; #294's other `gallery.md` edits are in the base), `Gallery/Sources/Scenes/**`, `EntryPage/`, `Settings/`, `ForgeUI/Kit/Adaptations.swift`, `CodeBlock.swift`, `Unit.xctestplan` | C, plus B's comment edits in those files, wait for it to merge |
 | `fix/phase-0-gate-a11y` | none (folded into #294) | `docs/swiftui-conventions.md` | nothing: check it's abandoned before C |
 | `main` | — | `CLAUDE.md` L75, `app.yml` (#253, not in `feat/ui-overhaul`) | A carries #253's wording of the required-checks line |
-| `chore/nil-tint-probe` (#260's probe) | none | nothing yet; it may edit rule 53 and the Theming section | C waits for it, or for the lead's word that it's done |
+| `chore/nil-tint-probe` (#260's probe) | none | its outcome landed as #299 (rule 53, in the base); the lead says rule 53 is settled | nothing |
 
 Every other remote branch with commits ahead was squash-merged (its changes are in the base) or dates from before 2026-12-15.
 
@@ -62,11 +62,11 @@ Every other remote branch with commits ahead was squash-merged (its changes are 
 
 | PR | What | Lands (recommended) | Waits for | Reviewed by |
 |---|---|---|---|---|
-| plan | this file and its companions | `feat/ui-overhaul` (decision 1) | — | coordinator; Alex approves |
+| plan | this file and its companions | `feat/ui-overhaul` (the coordinator's call, 2026-12-16) | — | coordinator; Alex approves |
 | forge | `tools/docs/index.py`, the `check.py` checks, tests | forge `main`; opt-in, so nothing changes in other repos | Alex's OK of the schema | forge coordinator |
-| A | `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `conventions/{swift,testing,docs}.md`, README, CONTRIBUTING, `Packages/README.md` | the wave branch, before Phase 1's briefs | plan | **Alex** (every session starts here); the conventions lead for the SW and TEST rules |
-| B | moves to `app/`, `features/`, `guides/`, `store/`, `ui/snapshot-tests.md`, `reports/`; link and comment paths; one forge PR | the wave branch, before Phase 1's briefs | A; `feat/runner-control-menu` for comments in its files | coordinator |
-| C | `conventions/ui.md`, `conventions/swiftui.md`, `ui/gallery.md`, `ui/components.md`, `ui/help-and-tips.md`; project, `app.yml`, Gallery lookups, strings, link, parser + test; one forge PR | after B; build Forge and Gallery, run `Unit` | `feat/runner-control-menu`, the nil-tint probe, decision 2 | **Alex** and the **conventions lead** (it changes the rule pages and what the Gallery shows) |
+| A | `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `conventions/{swift,testing,docs}.md`, README, CONTRIBUTING, `Packages/README.md` | `feat/agent-docs`, before Phase 1's briefs | plan | **Alex** (every session starts here); the conventions lead for the SW and TEST rules |
+| B | moves to `app/`, `features/`, `guides/`, `store/`, `ui/snapshot-tests.md`, `reports/`; link and comment paths; one forge PR | `feat/agent-docs`, before Phase 1's briefs | A; `feat/runner-control-menu` for comments in its files | coordinator |
+| C | `conventions/ui.md`, `conventions/swiftui.md`, `ui/gallery.md`, `ui/components.md`, `ui/help-and-tips.md`; project, `app.yml`, Gallery lookups, strings, link, parser + test; one forge PR | after B; build Forge and Gallery, run `Unit` | `feat/runner-control-menu`; decision 2. Rule 53 no longer blocks it: the lead called it settled after #299 | **Alex** and the **conventions lead** (it changes the rule pages and what the Gallery shows) |
 | D | frontmatter in batches; generated `INDEX.md`, `llms.txt`, README blocks | during Phase 1: it moves no path | forge PR, B | coordinator |
 | E | sections merged, plans closed, deletions in [`moves.md`](agent-docs/moves.md) §3–4 | during Phase 1 | B, decision 5 | coordinator; the lead for anything on the rule pages |
 | rollout | a forge issue and a decision draft for forge, forge-android, SlicerKit, ViewportKit | after E | decision 7 | Alex |
@@ -124,9 +124,9 @@ Each rule has one owner. Every other place that states it links the owner instea
 
 Each needs his answer in his own words. A message from another session isn't one, and silence isn't one.
 
-1. **Where the PRs land, now that `feat/phase-0c` is merged and gone.**
-   - **Recommended:** a small wave of its own. The coordinator cuts an integration branch from `feat/ui-overhaul` (for example `docs/agent-docs-wave`), PRs A–E target it, and one PR takes it into `feat/ui-overhaul`. A–C finish before Phase 1's first briefs are written, while D–E can run alongside Phase 1.
-   - Or: straight into `feat/ui-overhaul`, PR by PR.
+1. **The base: where PRs A–E land.** Alex had set `feat/phase-0c`. That default is superseded: #302 merged it into `feat/ui-overhaul` (tagged `design/baseline`), the branch is deleted, and nothing of Phase 0 is left to keep it alive for. forge's `00-phase-0.md` L3 still says "nearly done", but #302 records that Alex called the baseline done.
+   - **Recommended:** a small wave of its own, on the integration branch `feat/agent-docs`. The coordinator cuts it from `feat/ui-overhaul` with this plan on it. PRs A–E target it, the coordinator merges each in, and one PR takes it into `feat/ui-overhaul`. A–C should land before Phase 1's first briefs are written; D–E can run alongside Phase 1.
+   - Or: recreate `feat/phase-0c` from `feat/ui-overhaul` for this work. It's the same thing under an old name that now means a finished phase.
    - Or: hold the moves (B, C) for Phase 3 and fold them into forge's 16-docs-pass, keeping only A and D now.
 2. **PR C and the Gallery.**
    - **Recommended:** move `ui-rules.md` to `docs/conventions/ui.md`, with the project path, the two bundle lookups, the strings, the link and the CI filters changed together. The parser learns to skip frontmatter, and a parser test with a frontmatter fixture comes with it.
@@ -148,7 +148,16 @@ Each needs his answer in his own words. A message from another session isn't one
    - Plans stay undeletable; no amendment for that.
 7. **Rollout.** **Recommended:** after E, one forge issue and a decision draft ("agent docs and frontmatter in every repo") for forge, forge-android, SlicerKit and ViewportKit, each adopting it when it adds `docs/INDEX.md`. Path-scoped agent rules (`.claude/rules/*.md` with `paths:`) come later, through forge's `tools/claude/` layer (D-64), not in this work.
 8. **The agent files.** Approving this plan lets PR A's session rewrite `CLAUDE.md` and add `AGENTS.md`, which the session rules otherwise forbid a child. **Recommended:** yes, with Alex reviewing PR A before it merges.
-9. **Rule citation prefixes.** **Recommended:** `C`, `UI`, `SUI`, `SW`, `TEST` and `DOC`, in citations only, never in headings (the parser reads `### N.`).
+9. **Rule citation prefixes.** One prefix per rulebook, matching its file name, used in prose and citations only. Headings stay `### 52. Title`, so the Gallery's `RulesDocument` and the anchors keep working. Every rulebook keeps its `**Check:**` lines. Where my recommendation and the conventions lead's (#260, 2026-12-16) differ:
+
+   | Rulebook | Mine (the brief's) | The lead's view |
+   |---|---|---|
+   | `CONVENTIONS.md` | `C` | `C` reads as the C language: say plainly that it means this file, or use `CONV` |
+   | `conventions/swiftui.md` / `swift.md` | `SUI` / `SW` | `SUI` beside `SW` is confusing: `SWIFTUI` (or `SUI`) and `SWIFT` |
+   | `ui.md`, `testing.md`, `docs.md` | `UI`, `TEST`, `DOC` | agreed |
+
+   **Recommended:** the lead's names, `CONV`, `UI`, `SWIFTUI`, `SWIFT`, `TEST`, `DOC`. They match the file names, and a few extra letters in a citation cost nothing.
+   - **Agreed by both:** every current number stays. `ui.md` keeps rules 1–53 as UI-1 to UI-53, and a bare "rule N" in older text means UI-N. That's how the code comments, the Gallery entries' `rules: [...]` arrays, reviews, issues and reports already cite them. A number is never renumbered or reused; a dropped rule stays as "N. Retired, see …".
 
 ## How we'll know it's done
 
