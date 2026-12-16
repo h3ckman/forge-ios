@@ -8,9 +8,10 @@ struct SettingsView: View {
     @State private var tipsReset = false
     @Environment(\.aiServices) private var ai
     @State private var showingWelcome = false
-    @State private var demo = DemoMode.shared
-    @State private var problems = ProblemReports.shared
+    @Environment(DemoMode.self) private var demo
+    @Environment(ProblemReports.self) private var problems
     var body: some View {
+        @Bindable var demo = demo
         NavigationStack {
             Form {
                 Section("Printer") {

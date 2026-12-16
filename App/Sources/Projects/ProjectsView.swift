@@ -36,11 +36,12 @@ struct ProjectsView: View {
     /// A sidebar row's kind or folder; `nil` for Library's root.
     var filter: LibraryFilter?
     @Binding var path: [LibraryPage]
-    @State private var store = ProjectsStore.shared
-    @State private var router = AppRouter.shared
+    @Environment(ProjectsStore.self) private var store
+    @Environment(AppRouter.self) private var router
     @State private var picker = LibraryPicker()
     @State private var addedFolder: URL?
     @State private var importError: String?
+    @State private var showingImportError = false
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.scenePhase) private var scenePhase
 
@@ -68,10 +69,10 @@ struct ProjectsView: View {
                 }
             }
             .addFolderQuestion(folder: $addedFolder, store: store)
-            .alert("Couldn't import the file", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
-                Button("OK") { importError = nil }
-            } message: {
-                Text(importError ?? "")
+            .alert("Couldn't import the file", isPresented: $showingImportError, presenting: importError) { _ in
+                Button("OK") {}
+            } message: { error in
+                Text(error)
             }
             .task {
                 await store.refresh()
@@ -216,6 +217,7 @@ struct ProjectsView: View {
             path = [.project(project)]
         } catch {
             importError = error.localizedDescription
+            showingImportError = true
         }
     }
 }
@@ -269,7 +271,7 @@ struct LibraryPicker {
 struct LibraryPageView: View {
     let page: LibraryPage
     @Binding var path: [LibraryPage]
-    @State private var store = ProjectsStore.shared
+    @Environment(ProjectsStore.self) private var store
 
     var body: some View {
         Group {

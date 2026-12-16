@@ -16,7 +16,7 @@ struct LibraryInfoView: View {
     var name: String?
     /// Closes the inspector or sheet; `nil` where it's part of the page (the columns' preview).
     var close: (() -> Void)?
-    @State private var details = LibraryDetails.shared
+    @Environment(LibraryDetails.self) private var details
     @State private var metadata: GCodeDocument.Metadata?
     @State private var printing: ProjectFile?
     @Environment(\.openWorkspace) private var openWorkspace
