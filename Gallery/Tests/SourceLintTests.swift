@@ -60,7 +60,7 @@ struct LintPattern {
         LintPattern(id: "hex color", regex: ##"#colorLiteral\(|Color\(hex:|"#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?""##,
                     rule: "rule 31", fix: "a role (`.primary`, `.tint`, a system color) or a ForgeTokens color"),
         LintPattern(id: "fixed font size",
-                    regex: #"\.system\(size: *\.?[0-9]|systemFont\(ofSize: *\.?[0-9]|\.custom\([^)]*size: *\.?[0-9]"#,
+                    regex: #"\.system\(size: *(\.?[0-9]|Tokens\.Spacing)|systemFont\(ofSize: *\.?[0-9]|\.custom\([^)]*size: *\.?[0-9]"#,
                     rule: "rule 35", fix: "a text style (`.body`, `.headline`, `.font(.title)`), which scales with Dynamic Type"),
     ]
 }
