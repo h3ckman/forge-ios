@@ -252,10 +252,13 @@ private struct FullScreenStage: View {
     let entry: GalleryEntry
     let context: EntryContext
     let close: () -> Void
+    @Environment(GallerySettings.self) private var settings
 
     var body: some View {
         entry.view(context)
             .withoutGalleryAccessory()
+            // A presentation isn't inside the root's filter, so it takes Color vision itself, as Tune does.
+            .colorVision(settings.colorVision)
             .environment(\.presentsOnAppear, true)
             .presentationDetents([.large])
             .presentationSizing(.page)
