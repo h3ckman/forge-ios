@@ -59,19 +59,23 @@ extension NavigationEntries {
         states: [.full],
         controls: [.textLength],
         rules: [3, 44],
-        builtFrom: ["WorkspaceLayout", ".measuresWorkspaceLayout()", "@Environment(\\.workspaceLayout)"],
+        builtFrom: ["NavigationSplitView(columnVisibility:)", ".inspector(isPresented:)", ".onChange(of:initial:)",
+                    "WorkspaceLayout", ".measuresWorkspaceLayout()", "@Environment(\\.workspaceLayout)"],
         usedIn: ["Every screen"],
-        whenToUse: "To lay out a page by the width its window has, never by device: a column in compact, list and detail in medium, a sidebar from expanded, and an inspector beside them in large.",
+        whenToUse: "To lay out a page by the width its window has, never by device: a column in compact, list and detail in medium, a sidebar from expanded, and an inspector beside them in large. WorkspaceLayout is Thingforge's own layout class, measured from the window's width; Apple's size class is only compact or regular. The columns are always the system's split view and inspector: the layout class only picks which columns show at first.",
         whenNotToUse: "Never branch on iPhone or iPad: an iPad window can be any of these, and one in Slide Over is compact.",
         motion: "When a window is resized, columns appear and go with the system's own animation; with Reduce Motion they cross-fade.",
         snippet: """
         @Environment(\\.workspaceLayout) private var layout
+        @State private var columns = NavigationSplitViewVisibility.all
+        @State private var showsInspector = false
 
-        switch layout {
-        case .compact: ModelList()
-        case .medium: ListAndDetail()
-        case .expanded, .large: SidebarListAndDetail()
-        }
+        NavigationSplitView(columnVisibility: $columns) { Sidebar() } content: { ModelList() } detail: { ModelDetail() }
+            .inspector(isPresented: $showsInspector) { PrintSettings() }
+            .onChange(of: layout, initial: true) {
+                columns = layout == .expanded || layout == .large ? .all : .doubleColumn
+                showsInspector = layout == .large
+            }
         """,
         stage: .inline(minHeight: 340), backdrop: .grouped
     ) { context in
@@ -373,28 +377,41 @@ private struct ProportionalRow: Layout {
     }
 }
 
-/// Library laid out by the layout class it's measured at.
+/// Library in the system's split view and inspector; the layout class it's measured at picks
+/// only which columns show at first.
 private struct SampleWorkspace: View {
     let context: EntryContext
     @Environment(\.workspaceLayout) private var layout
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 64
+    @State private var columns = NavigationSplitViewVisibility.all
+    @State private var compactColumn = NavigationSplitViewColumn.content
+    @State private var showsInspector = false
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.m) {
-            if layout == .expanded || layout == .large {
-                sidebar.frame(width: 220)
-            }
-            list.frame(maxWidth: layout == .compact ? .infinity : 300)
-            if layout != .compact {
-                detail
-            }
-            if layout == .large {
-                inspector.frame(width: Tokens.Size.inspectorWidth)
-            }
+        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
+            column(sidebar).navigationSplitViewColumnWidth(220)
+        } content: {
+            column(list).navigationSplitViewColumnWidth(300)
+        } detail: {
+            column(detail)
         }
-        .padding(Tokens.Spacing.m)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Backdrop.groupedBackground)
+        .inspector(isPresented: $showsInspector) {
+            column(inspector).inspectorColumnWidth(Tokens.Size.inspectorWidth)
+        }
+        // The scaled canvas isn't a window, so it gets the size class a window that wide has.
+        .environment(\.horizontalSizeClass, layout == .compact ? .compact : .regular)
+        .onChange(of: layout, initial: true) {
+            columns = layout == .expanded || layout == .large ? .all : .doubleColumn
+            showsInspector = layout == .large
+        }
+    }
+
+    private func column(_ panel: some View) -> some View {
+        panel
+            .padding(Tokens.Spacing.m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Backdrop.groupedBackground)
+            .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
     private var sidebar: some View {

@@ -44,19 +44,20 @@ enum PrinterAndLibraryScenes {
         rules: [3, 9, 11, 12, 19, 21, 22, 33, 42, 44],
         builtFrom: ["CollectionBrowser", "HorizontalMenu", "CollectionViewMenu", ".selectMode", "FilteredEmptyState", "ModelCard",
                     "MediaCard", "MediaRow", ".stickyBar", ".searchable", ".contextMenu(menuItems:preview:)", "ShareLink",
-                    ".confirmationDialog", ".zoomTransition", "TabView"],
+                    ".confirmationDialog", "NavigationLink(value:)", ".zoomTransition", "TabView"],
         usedIn: ["Library tab"],
         whenToUse: "Everything Thingforge keeps, in one browsable place: the horizontal menu switches what kind, search and the View menu narrow and sort, and Select acts on several at once.",
         whenNotToUse: "A sample of the library on a mixed page (shelves), or a project's own files (Projects, which never moves or renames them, D-12).",
         motion: "Switching kind or sort reflows the grid; select mode slides the bottom bar up as the tab bar steps aside; touch and hold lifts a card into its preview; a card zooms into its page. With Reduce Motion the grid changes at once.",
         snippet: """
         CollectionBrowser(items, layout: layout, selection: $selection, isSelecting: isSelecting, zoom: zoom,
-                          open: { path.append($0.id) }) { card($0) } row: { row($0) } menu: { menu($0) } preview: { … }
+                          route: { $0 }) { card($0) } row: { row($0) } menu: { menu($0) } preview: { … }
             .stickyBar { HorizontalMenu(kinds, selection: $kind) }
             .selectMode($isSelecting, selected: selection.count, total: items.count, title: Text("Library"), …) {
                 ShareLink(item: names) { … }
                 Button("Delete", systemImage: "trash", role: .destructive) { confirmsDelete = true }
             }
+            .navigationDestination(for: LibraryItem.self) { SceneModelPage(model: $0.model).zoomTransition(from: $0.id, in: zoom) }
         """,
         stage: .screen, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -95,7 +96,7 @@ enum PrinterAndLibraryScenes {
         rules: [7, 10, 23, 24, 33, 35, 39, 42, 43, 44],
         builtFrom: ["ExpandableText", "MetricChip", "CardMarks", "IconTileRow", "MediaScrim", ".buttonStyle(.glass)",
                     "GlassEffectContainer", "TabView(.page)", ".scrollEdgeEffectStyle(.soft, for: .top)",
-                    ".onScrollGeometryChange", "ToolbarItem(placement: .principal)", ".actionButton(_:fillsWidth:)", "Link"],
+                    ".onScrollGeometryChange", "ToolbarItem(placement: .title)", ".actionButton(_:fillsWidth:)", "Link"],
         usedIn: ["Discover", "Library", "Search"],
         whenToUse: "A model's own page, opened from any card: its pictures first, then what you'd do with it, then what you'd want to know before printing it.",
         whenNotToUse: "Editing the model (the plate) or a print's record (Library's Prints). Never put the license below the fold of the files: it decides whether the model may be remixed (D-33).",
@@ -105,7 +106,7 @@ enum PrinterAndLibraryScenes {
                      ExpandableText(Text(description), lineLimit: 3, more: Text("More")); files }
             .ignoresSafeArea(edges: .top)
             .scrollEdgeEffectStyle(.soft, for: .top)
-            .toolbar { ToolbarItem(placement: .principal) { Text(name).opacity(showsTitle ? 1 : 0) } }
+            .toolbar { ToolbarItem(placement: .title) { Text(name).opacity(showsTitle ? 1 : 0) } }
         """,
         stage: .screen, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -129,9 +130,9 @@ enum PrinterAndLibraryScenes {
         .sheet(isPresented: $adds) {
             TaskSheet(title: Text("Add Printer"), isValid: draft.isValid, hasChanges: changed, discardWords: words, onConfirm: add) {
                 Form {
-                    Section("On This Network") { ForEach(found) { NavigationLink(value: $0.id) { IconTileRow(…) } } }
+                    Section("On This Network") { ForEach(found) { NavigationLink(value: ConnectionRoute.found($0.id)) { IconTileRow(…) } } }
                 }
-                .navigationDestination(for: String.self) { ConnectionStep(draft: $draft, source: $0) }
+                .navigationDestination(for: ConnectionRoute.self) { ConnectionStep(draft: $draft, source: $0) }
             }
         }
         """,

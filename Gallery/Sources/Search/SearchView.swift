@@ -54,9 +54,7 @@ struct SearchView: View {
                 }
                 .onSubmit(of: .search) { library.remember(search: text) }
                 .galleryDestinations()
-                .navigationDestination(for: Int.self) { number in
-                    if let rule = RulesDocument.bundled.rule(number) { RulePage(rule: rule) }
-                }
+                .ruleDestinations()
         }
     }
 
@@ -94,7 +92,7 @@ struct SearchView: View {
                 ContentUnavailableView.search(text: text)
             } else {
                 List(rules) { rule in
-                    NavigationLink(value: rule.number) {
+                    NavigationLink(value: RuleRoute(number: rule.number)) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                             Text(highlighted("\(rule.number). \(rule.title)")).font(.headline)
                             Text(highlighted(rule.text)).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)

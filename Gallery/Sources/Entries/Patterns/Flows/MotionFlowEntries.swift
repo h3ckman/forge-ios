@@ -79,11 +79,11 @@ extension FlowPatternEntries {
             motion.
             """,
         snippet: """
-            NavigationLink(value: model.id) { ModelCard(model) }
+            NavigationLink(value: model) { ModelCard(model) }
                 .zoomSource(id: model.id, in: zoom)
             // …
-            .navigationDestination(for: Model.ID.self) { id in
-                ModelPage(id).zoomTransition(from: id, in: zoom)
+            .navigationDestination(for: Model.self) { model in
+                ModelPage(model).zoomTransition(from: model.id, in: zoom)
             }
             """,
         stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
@@ -328,7 +328,7 @@ private struct TileToPageStage: View {
     let context: EntryContext
     @Environment(\.forgeMotion) private var motion
     @Namespace private var zoom
-    @State private var path: [String] = []
+    @State private var path: [TileRoute] = []
 
     private var zooms: Bool { context.flag("zoom") && !motion.reduced }
     private var isLoading: Bool { context.state == .loading }
@@ -338,9 +338,9 @@ private struct TileToPageStage: View {
     var body: some View {
         NavigationStack(path: $path) {
             content
-                .navigationDestination(for: String.self) { id in
-                    destination(id)
-                        .tileZoom(from: id, in: zoom, zooms)
+                .navigationDestination(for: TileRoute.self) { route in
+                    destination(route)
+                        .tileZoom(from: route.id, in: zoom, zooms)
                 }
         }
     }
@@ -351,7 +351,7 @@ private struct TileToPageStage: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
                     ForEach(context.printers.prefix(4)) { printer in
-                        NavigationLink(value: printer.id) {
+                        NavigationLink(value: TileRoute.printer(printer.id)) {
                             ZoomPrinterCard(printer: printer, context: context)
                         }
                         .buttonStyle(.plain)
@@ -370,7 +370,7 @@ private struct TileToPageStage: View {
             List {
                 Section(context.text("Recent")) {
                     ForEach(context.models.prefix(6)) { model in
-                        NavigationLink(value: model.id) {
+                        NavigationLink(value: TileRoute.model(model.id)) {
                             HStack(spacing: Tokens.Spacing.m) {
                                 KitEntries.ModelArt(model: model)
                                     .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
@@ -398,7 +398,7 @@ private struct TileToPageStage: View {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: Tokens.Spacing.m) {
                     ForEach(context.models) { model in
-                        NavigationLink(value: model.id) {
+                        NavigationLink(value: TileRoute.model(model.id)) {
                             ZoomModelCard(model: model, context: context)
                         }
                         .buttonStyle(.plain)
@@ -438,11 +438,24 @@ private struct TileToPageStage: View {
                      reduced: "The system's push, a cross-fade when the device reduces motion.")
     }
 
-    @ViewBuilder private func destination(_ id: String) -> some View {
-        if let printer = Samples.printers.first(where: { $0.id == id }) {
-            ZoomPrinterPage(printer: printer, context: context)
-        } else if let model = Samples.models.first(where: { $0.id == id }) {
-            ZoomModelPage(model: model, context: context)
+    @ViewBuilder private func destination(_ route: TileRoute) -> some View {
+        switch route {
+        case .printer(let id):
+            if let printer = Samples.printers.first(where: { $0.id == id }) { ZoomPrinterPage(printer: printer, context: context) }
+        case .model(let id):
+            if let model = Samples.models.first(where: { $0.id == id }) { ZoomModelPage(model: model, context: context) }
+        }
+    }
+}
+
+/// A tile's page, named by the id its tile zooms from.
+private enum TileRoute: Hashable {
+    case printer(String)
+    case model(String)
+
+    var id: String {
+        switch self {
+        case .printer(let id), .model(let id): id
         }
     }
 }
@@ -581,7 +594,7 @@ private struct ZoomPrinterPage: View {
                     if state == .printing || state == .paused {
                         Text(printer.progress, format: .percent.precision(.fractionLength(0)))
                             .textRole(.number)
-                            .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
+                            .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                         ProgressView(value: printer.progress)
                             .tint(Color(state.color))
                     }

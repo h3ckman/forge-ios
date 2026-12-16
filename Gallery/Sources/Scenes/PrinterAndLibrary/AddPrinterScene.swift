@@ -147,7 +147,7 @@ private struct AddPrinterSheet: View {
             Form {
                 Section {
                     ForEach(found) { printer in
-                        NavigationLink(value: printer.id) {
+                        NavigationLink(value: ConnectionRoute.found(printer.id)) {
                             IconTileRow(Text(context.text(printer.name)), subtitle: Text(verbatim: "\(printer.host) · \(printer.connector)"),
                                         systemImage: "printer.fill", color: Color(Tokens.Color.Data.series1))
                         }
@@ -170,20 +170,20 @@ private struct AddPrinterSheet: View {
                         : "Found \(found.count) printers. Thingforge asked your Wi-Fi only; nothing left your network."))
                 }
                 Section(context.text("Other Ways")) {
-                    NavigationLink(value: "manual") {
+                    NavigationLink(value: ConnectionRoute.manual) {
                         IconTileRow(Text(context.text("Enter an Address")), subtitle: Text(context.text("Moonraker or OctoPrint")),
                                     systemImage: "network", color: .blue)
                     }
                     .accessibilityIdentifier(context.id("manual"))
-                    NavigationLink(value: "export") {
+                    NavigationLink(value: ConnectionRoute.export) {
                         IconTileRow(Text(context.text("Export Only")), subtitle: Text(context.text("Save G-code and send it yourself")),
                                     systemImage: "square.and.arrow.up", color: .gray)
                     }
                 }
             }
             .paced(value: found.count)
-            .navigationDestination(for: String.self) { id in
-                ConnectionStep(context: context, draft: $draft, source: id, confirm: confirm)
+            .navigationDestination(for: ConnectionRoute.self) { route in
+                ConnectionStep(context: context, draft: $draft, source: route, confirm: confirm)
             }
             .task { await discover() }
         }
@@ -205,13 +205,19 @@ private struct AddPrinterSheet: View {
     }
 }
 
+/// The way into the connection step: a printer found on the network, an address, or export only.
+private enum ConnectionRoute: Hashable {
+    case found(String)
+    case manual
+    case export
+}
+
 /// The pushed step: the printer's name and look, how to reach it, and a test. Its check fills
 /// once the name and address are there.
 private struct ConnectionStep: View {
     let context: EntryContext
     @Binding var draft: PrinterDraft
-    /// A found printer's id, "manual" or "export".
-    let source: String
+    let source: ConnectionRoute
     let confirm: () -> Void
     @State private var test = TestState.untested
     @FocusState private var focus: Field?
@@ -311,7 +317,7 @@ private struct ConnectionStep: View {
                 }
             }
         }
-        .navigationTitle(context.text(source == "export" ? "Export Only" : "Connection"))
+        .navigationTitle(context.text(source == .export ? "Export Only" : "Connection"))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: confirm)
@@ -328,17 +334,17 @@ private struct ConnectionStep: View {
     /// Fills the form for the way in that was chosen, unless it's already filled for it.
     private func fill() {
         switch source {
-        case "manual":
+        case .manual:
             guard draft.foundID != nil || draft.connector == .export else { return }
             draft = PrinterDraft()
             focus = .name
-        case "export":
+        case .export:
             guard draft.connector != .export else { return }
             draft = PrinterDraft()
             draft.connector = .export
             focus = .name
-        default:
-            guard draft.foundID != source, let found = Samples.foundPrinters.first(where: { $0.id == source }) else { return }
+        case .found(let id):
+            guard draft.foundID != id, let found = Samples.foundPrinters.first(where: { $0.id == id }) else { return }
             draft = PrinterDraft(found)
         }
     }

@@ -19,7 +19,7 @@ struct LibraryPage: View {
     @State private var ascending = false
     @State private var isSelecting = false
     @State private var selection: Set<String> = []
-    @State private var path: [String] = []
+    @State private var path: [LibraryItem] = []
     @State private var confirmsDelete = false
     @State private var deleting: LibraryItem?
     @State private var confirmsDeleteItem = false
@@ -81,9 +81,9 @@ struct LibraryPage: View {
                             Text(context.text("They're removed from Library on all your devices. Files in your projects folder stay."))
                         }
                 }
-                .navigationDestination(for: String.self) { id in
-                    SceneModelPage(model: items.first { $0.id == id }?.model ?? Samples.models[0], context: context)
-                        .zoomTransition(from: id, in: zoom)
+                .navigationDestination(for: LibraryItem.self) { item in
+                    SceneModelPage(model: item.model, context: context)
+                        .zoomTransition(from: item.id, in: zoom)
                 }
                 .confirmationDialog(Text(context.text("Delete \(deleting.map { context.text($0.model.name) } ?? "")?")),
                                     isPresented: $confirmsDeleteItem,
@@ -121,7 +121,7 @@ struct LibraryPage: View {
             .accessibilityIdentifier(context.id("no-results"))
         } else {
             CollectionBrowser(shown, layout: layout, selection: $selection, isSelecting: isSelecting, zoom: zoom,
-                              open: { path.append($0.id) }) { item in
+                              route: { $0 }) { item in
                 card(item)
             } row: { item in
                 row(item)
@@ -221,13 +221,13 @@ struct LibraryPage: View {
 
     @ViewBuilder private func menu(_ item: LibraryItem) -> some View {
         if item.kind == .prints {
-            Button(context.text("Open the Model"), systemImage: "arrow.up.forward.square") { path.append(item.id) }
+            Button(context.text("Open the Model"), systemImage: "arrow.up.forward.square") { path.append(item) }
             Button(context.text("Print Again"), systemImage: "arrow.clockwise") {}
             Button(context.text("Share Timelapse"), systemImage: "square.and.arrow.up") {}
             Divider()
             Button(context.text("Delete"), systemImage: "trash", role: .destructive) { delete(item) }
         } else {
-            Button(context.text("Open"), systemImage: "arrow.up.forward.square") { path.append(item.id) }
+            Button(context.text("Open"), systemImage: "arrow.up.forward.square") { path.append(item) }
             Button(context.text("Share"), systemImage: "square.and.arrow.up") {}
             Button(context.text("Add to Queue"), systemImage: "text.line.last.and.arrowtriangle.forward") {}
             Divider()

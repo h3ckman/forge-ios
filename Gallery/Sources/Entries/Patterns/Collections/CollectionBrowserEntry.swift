@@ -20,8 +20,9 @@ extension CollectionPatternEntries {
                    .choice("size", "Card size", ["Compact", "Regular", "Large"], initial: "Regular")],
         rules: [9, 11, 12, 19, 21, 22, 23, 42, 44, 47],
         builtFrom: ["CollectionBrowser", "CollectionViewMenu", "SortOption", ".selectMode(_:selected:total:title:…)",
-                    "HorizontalMenu", ".stickyBar", ".searchable(text:prompt:)", "FilteredEmptyState", "ModelCard", ".buttonStyle(.card)",
-                    "List(selection:)", "EditMode", ".contextMenu(menuItems:preview:)", "ToolbarItemGroup(placement: .bottomBar)",
+                    "HorizontalMenu", ".stickyBar", ".searchable(text:prompt:)", "FilteredEmptyState", "ModelCard", "NavigationLink(value:)",
+                    ".buttonStyle(.card)", "List(selection:)", "EditMode", ".navigationDestination(for:)",
+                    ".contextMenu(menuItems:preview:)", "ToolbarItemGroup(placement: .bottomBar)",
                     ".confirmationDialog", ".navigationSubtitle", ".zoomTransition(from:in:)"],
         usedIn: ["Library", "Discover (search results)", "Gallery: Browse and See All"],
         whenToUse: "The whole of one collection people browse, narrow and act on: Library's models, search results, a section's See All. Grid when pictures tell things apart, list when names and details do.",
@@ -29,7 +30,7 @@ extension CollectionPatternEntries {
         motion: "Filters and sort reflow the grid; select mode slides the bottom bar up as the tab bar steps aside, and checks pop onto the cards. Touch and hold lifts a card into its preview; tapping zooms it into its page. With Reduce Motion the grid changes at once and pages cross-fade.",
         snippet: """
         CollectionBrowser(models, layout: layout, selection: $selection, isSelecting: isSelecting,
-                          zoom: zoom, open: { path.append($0.id) }) { model in
+                          zoom: zoom, route: { $0 }) { model in
             ModelCard(…)
         } row: { model in
             ModelRow(model)
@@ -41,6 +42,9 @@ extension CollectionPatternEntries {
         .selectMode($isSelecting, selected: selection.count, total: models.count, title: Text("Library"),
                     selectAll: { … }, deselectAll: { … }) {
             Button("Delete", systemImage: "trash", role: .destructive) { … }
+        }
+        .navigationDestination(for: Model.self) { model in
+            ModelPage(model).zoomTransition(from: model.id, in: zoom)
         }
         """,
         stage: .screen,
@@ -65,7 +69,7 @@ private struct BrowserStage: View {
     @State private var printedBefore = false
     @State private var isSelecting: Bool
     @State private var selection: Set<String>
-    @State private var path: [String] = []
+    @State private var path: [Samples.Model] = []
     @State private var confirmsDelete = false
     @State private var retried = false
     @Namespace private var zoom
@@ -164,9 +168,9 @@ private struct BrowserStage: View {
                             Text(context.text("They're removed from Library on all your devices. Files in your projects folder stay."))
                         }
                 }
-                .navigationDestination(for: String.self) { id in
-                    CollectionModelPage(model: library.first { $0.id == id } ?? Samples.models[0], context: context)
-                        .zoomTransition(from: id, in: zoom)
+                .navigationDestination(for: Samples.Model.self) { model in
+                    CollectionModelPage(model: model, context: context)
+                        .zoomTransition(from: model.id, in: zoom)
                 }
                 .onChange(of: isSelecting) { _, selecting in if !selecting { selection = [] } }
                 .paced(value: shown.map(\.id))
@@ -204,13 +208,13 @@ private struct BrowserStage: View {
         } else {
             CollectionBrowser(shown, layout: layout, selection: $selection, isSelecting: isSelecting,
                               minimumWidth: cardSize.minimumWidth, isLoading: context.state == .loading, zoom: zoom,
-                              open: { path.append($0.id) }) { model in
+                              route: { $0 }) { model in
                 SampleCards.model(model, context, size: cardSize)
                     .cardState(context.isOffline ? .offline : .normal)
             } row: { model in
                 BrowserRow(model: model, context: context)
             } menu: { model in
-                CollectionModelMenu(model: model, context: context, open: { path.append(model.id) })
+                CollectionModelMenu(model: model, context: context, open: { path.append(model) })
             } preview: { model in
                 CollectionModelPreview(model: model, context: context)
             }

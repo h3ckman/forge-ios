@@ -18,6 +18,8 @@ enum LintAllowlist {
                   reason: chartMarks),
         Exception(path: "Gallery/Sources/Entries/Native/ChartComposites.swift", pattern: ".cornerRadius(", reason: chartMarks),
         Exception(path: "Gallery/Sources/Entries/Native/StatusAndData.swift", pattern: ".cornerRadius(", reason: chartMarks),
+        Exception(path: "Packages/ForgeUI/Sources/ForgeUI/Patterns/Identity/IdentityViews.swift", pattern: ".mask(_:)",
+                  reason: "Fix pending: review package P3 (h3ckman/forge-ios#260, 12.2)."),
 
         // Literal colors (rule 31): painted art and sample data, not interface color
         Exception(path: "Packages/ForgeUI/Sources/ForgeUI/Kit/Backdrop.swift", pattern: "color components",

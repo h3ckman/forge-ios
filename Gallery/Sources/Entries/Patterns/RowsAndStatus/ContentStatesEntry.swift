@@ -18,7 +18,7 @@ extension RowsAndStatusPatternEntries {
         rules: [22, 23, 26, 38, 39, 42, 47],
         builtFrom: ["ContentStateView", "ContentPhase", "ContentMessage", "ContentUnavailableView", ".redacted(reason: .placeholder)",
                     ".printingPlaceholder(isLoading:)", "PrintingPlaceholder", "ProgressView", "StatusHero",
-                    "UIApplication.openSettingsURLString", ".sensoryFeedback(trigger:)"],
+                    "UIApplication.openSettingsURLString", "Picker", ".pickerStyle(.inline)", ".sensoryFeedback(trigger:)"],
         usedIn: ["Every page", "Library", "Printer", "Choose Filament", "Add Printer (discovery)"],
         whenToUse: "Every content view has all of these (rule 22). Centered on a tab's root, at the top in a sheet. Loading keeps the layout: the content's own shapes printing in or redacted, or a spinner in place for one thing. Errors say what happened and offer Retry, with details on request; offline offers Retry; a permission that's off says why it's needed and opens Settings.",
         whenNotToUse: "A page that still has something useful to show: keep it and mark what's missing in place (the Live Page variant's offline). A blocking alert for a failure the page can show. A spinner over a layout that has a shape: print or redact the shape instead.",
@@ -319,11 +319,9 @@ private struct FilamentSheet: View {
     }
 
     private func list(_ filaments: [Samples.Filament]) -> some View {
-        List(filaments) { filament in
-            Button { chosen = filament.id } label: {
-                LabeledContent {
-                    if chosen == filament.id { Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold) }
-                } label: {
+        List {
+            Picker(selection: $chosen) {
+                ForEach(filaments) { filament in
                     Label {
                         Text(context.text(filament.name))
                         Text(context.text("\(filament.material) · \(context.temperature(Double(filament.nozzle)))"))
@@ -331,9 +329,13 @@ private struct FilamentSheet: View {
                         Image(systemName: "circle.fill").foregroundStyle(filament.color)
                             .overlay { Circle().strokeBorder(.separator) }
                     }
+                    .tag(filament.id)
                 }
+            } label: {
+                Text(context.text("Filament"))
             }
-            .tint(.primary)
+            .pickerStyle(.inline)
+            .labelsHidden()
         }
     }
 }
