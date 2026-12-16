@@ -166,7 +166,7 @@ extension GlassMediaPatternEntries {
                     .interactiveDismissDisabled()
             }
         """,
-        stage: .screen,
+        stage: .screen, branchesAtRegularWidth: true,
         added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         CanvasEditorStage(context: context)

@@ -55,7 +55,7 @@ extension FlowPatternEntries {
                               secondary: FlowAction(Text("Not Now")) { showsWhatsNew = false }) { showsWhatsNew = false }
             }
             """,
-        stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         WelcomeStage(context: context)
     }

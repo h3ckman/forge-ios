@@ -45,7 +45,7 @@ extension IdentityPatternEntries {
             }
         }
         """,
-        stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         IdentityEditorStage(context: context)
     }

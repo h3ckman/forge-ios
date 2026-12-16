@@ -52,7 +52,7 @@ extension RevealEntries {
             .printedReveal(.text)
         ContentUnavailableView { Image(systemName: "cube.fill").printedReveal(progress: 0.6) } …
         """,
-        stage: .inline(minHeight: 480), backdrop: .grouped,
+        stage: .inline(minHeight: 480), backdrop: .grouped, branchesAtRegularWidth: true,
         added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         PrintedRevealStage(context: context)

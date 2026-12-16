@@ -49,7 +49,7 @@ extension FlowPatternEntries {
                       primary: FlowAction(Text("Set Up a Printer"), systemImage: "plus") { adds = true })
             editor.spotlight(stops, isPresented: $touring, nextTitle: Text("Next"), doneTitle: Text("Done"))
             """,
-        stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         GuidesStage(context: context)
     }

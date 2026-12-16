@@ -54,7 +54,7 @@ extension FlowPatternEntries {
             button.confirmationDialog("Unload Ember Orange?", isPresented: $unloads) { … }
             .alert("Can't Unload While Printing", isPresented: $blocked) { Button("OK") {} }
             """,
-        stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         NestedPresentationStage(context: context)
     }

@@ -131,7 +131,7 @@ extension FlowPatternEntries {
             ToolbarItem { Button("Add", systemImage: "plus") { adds = true } }
                 .zoomSource(id: "add", in: zoom)
             """,
-        stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
+        stage: .screen, backdrop: .plain, branchesAtRegularWidth: true, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         ButtonToSheetStage(context: context)
     }
