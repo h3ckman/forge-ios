@@ -219,7 +219,7 @@ private struct Onboarding: View {
             }
             .padding(.horizontal, Tokens.Spacing.s)
         }
-        .paced(.forge(), value: found.count)
+        .paced(.forge(), value: found.count, moves: true)
         .task {
             let candidates = [Samples.printers[1], Samples.printers[2]]
             guard !isSnapshot else {
@@ -299,7 +299,7 @@ private struct IntroCardGuide: View {
                 .padding(Tokens.Spacing.l)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
-                .paced(.forge(), value: showsCard)
+                .paced(.forge(), value: showsCard, moves: true)
             }
             .background(Backdrop.groupedBackground)
             .navigationTitle(context.text("Printer"))

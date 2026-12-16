@@ -129,7 +129,7 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                     column.transition(motion.transition(.move(edge: .trailing)))
                 }
             }
-            .paced(.forge(), value: isPresented)
+            .paced(.forge(), value: isPresented, moves: true)
             .sheet(isPresented: Binding(get: { isPresented && isCompact },
                                         set: { if !$0 && isCompact { isPresented = false } })) {
                 NavigationStack {
@@ -137,7 +137,9 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                         .navigationTitle(title)
                         .inlineNavigationTitle()
                         .toolbar {
-                            Button(role: .close) { isPresented = false }
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(role: .close) { isPresented = false }
+                            }
                         }
                 }
                 .presentationDetents([.medium, .large])

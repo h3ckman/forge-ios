@@ -86,7 +86,7 @@ public struct GlassToolPalette: View {
                 .onChanged { drag = $0.translation.width }
                 .onEnded { value in
                     let crossed = abs(value.predictedEndTranslation.width) > Tokens.Size.hitTarget * 2
-                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) {
+                    withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) {
                         if crossed, let dock {
                             dock.wrappedValue = value.translation.width > 0 ? .trailing : .leading
                         }

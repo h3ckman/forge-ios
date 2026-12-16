@@ -138,6 +138,7 @@ public struct GuideFrame: View {
                 corners.stroke(phase == .locked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white),
                                style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
             }
+            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: phase, moves: true)
             .scaleEffect(breathes ? breathScale(at: timeline.date) : 1)
         }
         .overlay(alignment: .top) {
@@ -288,6 +289,7 @@ private struct CoverageRingBody: View {
     let thinBelow: Double
     let tilted: Bool
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.forgeMotion) private var motion
 
     var body: some View {
         ZStack {
@@ -305,6 +307,7 @@ private struct CoverageRingBody: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .environment(\.colorScheme, .dark)
+        .transaction(value: tilted) { [reduced = motion.reduced] in if reduced { $0.animation = nil } }
     }
 
     private func draw(_ context: inout GraphicsContext, size: CGSize) {
@@ -459,6 +462,7 @@ public struct CapturePinsOverlay: View {
     private let pins: [CapturePin]
     @Binding private var selection: String?
     private let rise: Double
+    @Environment(\.forgeMotion) private var motion
 
     /// - Parameter rise: how far above its anchor a label sits, in points.
     public init(pins: [CapturePin], selection: Binding<String?>, rise: Double = Tokens.Size.hitTarget * 1.3) {
@@ -494,7 +498,7 @@ public struct CapturePinsOverlay: View {
                             .font(.caption.weight(.semibold))
                         if selected, let detail = pin.detail {
                             detail.textRole(.caption).font(.caption2).foregroundStyle(.secondary)
-                                .transition(.blurReplace)
+                                .transition(motion.transition(AnyTransition(.blurReplace)))
                         }
                     }
                     .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
@@ -511,7 +515,7 @@ public struct CapturePinsOverlay: View {
             }
         }
         .environment(\.colorScheme, .dark)
-        .paced(value: selection)
+        .paced(value: selection, moves: true)
         .sensoryFeedback(.selection, trigger: selection)
     }
 

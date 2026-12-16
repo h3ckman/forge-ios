@@ -171,7 +171,7 @@ public struct ContentStateView<Content: View, Placeholder: View>: View {
             }
             if details != nil {
                 Button {
-                    withAnimation(motion.resolve(.forge())) { showsDetails.toggle() }
+                    withAnimation(motion.resolveMovement(.forge())) { showsDetails.toggle() }
                 } label: {
                     Text(showsDetails ? Self.hideDetailsTitle : Self.showDetailsTitle).textRole(.button)
                 }

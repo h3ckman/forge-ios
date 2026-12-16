@@ -4,7 +4,8 @@ import SwiftUI
 /// A chip, for the horizontal menu and filters anywhere: a `Toggle` drawn as a glass capsule, in
 /// the tint and semibold while on. A filter shows it's on with the glass's own tint and reads as a
 /// toggle to VoiceOver. One choice among several has a tinted capsule that slides from chip to
-/// chip (`matchedGeometryEffect`), since a glass tint can't move between shapes.
+/// chip (`matchedGeometryEffect`), since a glass tint can't move between shapes; with Reduce
+/// Motion it fades onto the new chip instead.
 public struct ChipToggleStyle: ToggleStyle {
     public enum Highlight {
         case sliding(Namespace.ID)
@@ -43,6 +44,10 @@ private struct Chip: View {
     let highlight: ChipToggleStyle.Highlight
     let isFilter: Bool
     @Environment(\.tintColor) private var tintColor
+    @Environment(\.forgeMotion) private var motion
+    /// Matching in a namespace of the chip's own pairs it with nothing, so the capsule fades
+    /// instead of sliding, without changing the view's structure.
+    @Namespace private var unmatched
 
     private var tintsGlass: Bool {
         if case .own = highlight { configuration.isOn } else { false }
@@ -71,7 +76,8 @@ private struct Chip: View {
         if case .sliding(let namespace) = highlight, configuration.isOn {
             Capsule()
                 .fill(.tint.opacity(StyleMetrics.tintWash))
-                .matchedGeometryEffect(id: "highlight", in: namespace)
+                .matchedGeometryEffect(id: "highlight", in: motion.reduced ? unmatched : namespace)
+                .transition(.opacity)
         }
     }
 }

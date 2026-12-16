@@ -133,13 +133,13 @@ public struct WelcomePager<Extra: View>: View {
         .padding(.horizontal, Tokens.Spacing.xl)
         .padding(.bottom, Tokens.Spacing.l)
         .frame(maxWidth: WhatsNewSheet.readableWidth)
-        .paced(.forge(), value: index)
-        .paced(.forge(), value: current?.isSkippable)
+        .paced(.forge(), value: index, moves: true)
+        .paced(.forge(), value: current?.isSkippable, moves: true)
     }
 
     private func move(by step: Int) {
         let target = min(max(index + step, 0), pages.count - 1)
-        withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) {
+        withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) {
             position = pages[target].id
         }
     }

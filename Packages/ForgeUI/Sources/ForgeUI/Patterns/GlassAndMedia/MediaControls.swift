@@ -93,7 +93,7 @@ public struct ZoomDial: View {
                 ForEach(stops, id: \.self) { stop in
                     let current = stop == currentStop
                     Button {
-                        withAnimation(motion.resolve(.forge())) { zoom = stop }
+                        withAnimation(motion.resolveMovement(.forge())) { zoom = stop }
                     } label: {
                         Text(current ? label(zoom) : label(stop).replacingOccurrences(of: "×", with: ""))
                             .textRole(.number)
@@ -210,7 +210,9 @@ public struct FocusExposureOverlay: View {
                 }
                 .onEnded { value in
                     if dragStart == nil {
-                        withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.quick))) {
+                        // A first focus fades in; moving one already shown is movement.
+                        let quick = Animation.forge(duration: Tokens.Motion.Duration.quick)
+                        withAnimation(focus == nil ? motion.resolve(quick) : motion.resolveMovement(quick)) {
                             focus = UnitPoint(x: value.location.x / max(1, proxy.size.width), y: value.location.y / max(1, proxy.size.height))
                             exposure = 0
                         }
@@ -320,7 +322,7 @@ public struct ThumbnailScrubber<Thumbnail: View>: View {
     }
 
     private var liveButton: some View {
-        Button { withAnimation(motion.resolve(.forge())) { position = 1 } } label: {
+        Button { withAnimation(motion.resolveMovement(.forge())) { position = 1 } } label: {
             if atLive {
                 LiveMark()
             } else {

@@ -9,6 +9,11 @@ import Testing
     #expect(MotionPolicy(speed: 0).resolve(.forge()) == nil)
 }
 
+@Test func reducedMotionLandsMovementAtOnce() {
+    #expect(MotionPolicy(reduced: true).resolveMovement(.forge()) == nil)
+    #expect(MotionPolicy().resolveMovement(.forge()) != nil)
+}
+
 @Test func thePolicySetAtTheRootIsTheOneRead() {
     var environment = EnvironmentValues()
     environment.forgeMotion = MotionPolicy(speed: 2, reduced: true)

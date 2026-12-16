@@ -102,7 +102,7 @@ public struct HorizontalMenu<ID: Hashable & Sendable>: View {
                 // `AnchoredSections` following the scroll, is only kept in view.
                 let wasTapped = id == tapped
                 tapped = nil
-                withAnimation(motion.resolve(.forge())) {
+                withAnimation(motion.resolveMovement(.forge())) {
                     proxy.scrollTo(ChipID.item(id), anchor: wasTapped ? .center : nil)
                 }
             }

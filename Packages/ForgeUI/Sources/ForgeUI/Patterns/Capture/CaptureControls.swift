@@ -198,7 +198,7 @@ private struct ShutterFace: View {
         .frame(width: side, height: side)
         .contentShape(.circle)
         .paced(.forge(duration: Tokens.Motion.Duration.quick), value: isPressed)
-        .paced(value: isRunning)
+        .paced(value: isRunning, moves: true)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
     }
@@ -231,7 +231,7 @@ public struct CaptureModeStrip<Value: Hashable & Sendable>: View {
                 ForEach(modes) { mode in
                     let selected = mode.value == selection
                     Button {
-                        withAnimation(motion.resolve(.forge())) { scrolled = mode.value }
+                        withAnimation(motion.resolveMovement(.forge())) { scrolled = mode.value }
                     } label: {
                         mode.title
                             .textRole(.button)
@@ -267,7 +267,7 @@ public struct CaptureModeStrip<Value: Hashable & Sendable>: View {
             if let value, value != selection { selection = value }
         }
         .onChange(of: selection) { _, value in
-            if scrolled != value { withAnimation(motion.resolve(.forge())) { scrolled = value } }
+            if scrolled != value { withAnimation(motion.resolveMovement(.forge())) { scrolled = value } }
         }
         .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)

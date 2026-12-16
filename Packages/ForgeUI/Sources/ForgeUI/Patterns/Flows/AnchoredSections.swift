@@ -45,7 +45,7 @@ public struct AnchoredSections<ID: Hashable & Sendable, Section: View>: View {
                 HorizontalMenu(items, selection: Binding {
                     position ?? first.id
                 } set: { id in
-                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { position = id }
+                    withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) { position = id }
                 })
             }
         }

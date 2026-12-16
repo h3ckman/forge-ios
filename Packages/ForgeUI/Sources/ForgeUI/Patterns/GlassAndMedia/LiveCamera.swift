@@ -246,8 +246,8 @@ private struct ZoomableMedia: ViewModifier {
             .rotationEffect(.degrees(Double(quarterTurns) * 90))
             .scaleEffect(scale)
             .offset(offset)
-            .paced(.forge(), value: quarterTurns)
-            .paced(.forge(), value: flipped)
+            .paced(.forge(), value: quarterTurns, moves: true)
+            .paced(.forge(), value: flipped, moves: true)
             .contentShape(.rect)
             .gesture(MagnifyGesture()
                 .onChanged { value in
@@ -257,7 +257,7 @@ private struct ZoomableMedia: ViewModifier {
                 }
                 .onEnded { _ in
                     pinchStart = nil
-                    if scale <= 1.01 { withAnimation(motion.resolve(.forge())) { offset = .zero } }
+                    if scale <= 1.01 { withAnimation(motion.resolveMovement(.forge())) { offset = .zero } }
                 })
             .simultaneousGesture(DragGesture(minimumDistance: Tokens.Spacing.s)
                 .onChanged { value in
@@ -268,7 +268,7 @@ private struct ZoomableMedia: ViewModifier {
                 }
                 .onEnded { _ in panStart = nil })
             .onTapGesture(count: 2) {
-                withAnimation(motion.resolve(.forge())) {
+                withAnimation(motion.resolveMovement(.forge())) {
                     if scale > 1.01 {
                         scale = 1
                         offset = .zero

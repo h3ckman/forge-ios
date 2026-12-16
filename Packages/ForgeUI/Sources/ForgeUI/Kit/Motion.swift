@@ -38,6 +38,13 @@ public struct MotionPolicy: Sendable, Equatable {
         return speed == 1 ? played : played.speed(speed)
     }
 
+    /// `animation` for a change that moves, scales or turns something: nil when motion is
+    /// reduced, so it lands at once, and otherwise as `resolve(_:)` plays it. Fades and color
+    /// changes use `resolve(_:)`; insertions go through `transition(_:)`.
+    public func resolveMovement(_ animation: Animation) -> Animation? {
+        reduced ? nil : resolve(animation)
+    }
+
     /// `transition`, or a fade in its place when motion is reduced, so nothing moves or scales.
     public func transition(_ transition: AnyTransition) -> AnyTransition {
         reduced ? .opacity : transition
@@ -83,20 +90,21 @@ public extension View {
         environment(\.forgeMotion, MotionPolicy(speed: MotionPolicy.launchSpeed() ?? speed, reduced: reduced))
     }
 
-    /// Animates changes to `value` with our motion policy, with a quick fade's timing when
-    /// motion is reduced (rule 39). Use it for the kit's own motion; system transitions follow
-    /// the system.
-    func paced<V: Equatable>(_ animation: Animation = .forge(), value: V) -> some View {
-        modifier(PacedAnimation(animation: animation, value: value))
+    /// Animates changes to `value` with our motion policy (rule 39). With Reduce Motion, a change
+    /// that `moves` (position, size, rotation) lands at once, and any other change fades quickly.
+    /// Use it for the kit's own motion; system transitions follow the system.
+    func paced<V: Equatable>(_ animation: Animation = .forge(), value: V, moves: Bool = false) -> some View {
+        modifier(PacedAnimation(animation: animation, value: value, moves: moves))
     }
 }
 
 private struct PacedAnimation<V: Equatable>: ViewModifier {
     let animation: Animation
     let value: V
+    let moves: Bool
     @Environment(\.forgeMotion) private var motion
 
     func body(content: Content) -> some View {
-        content.animation(motion.resolve(animation), value: value)
+        content.animation(moves ? motion.resolveMovement(animation) : motion.resolve(animation), value: value)
     }
 }

@@ -176,7 +176,9 @@ private struct TextRoleModifier: ViewModifier {
 }
 
 /// Weight, width, design and tracking, each set only when the override names it: unset, they
-/// would undo what a container set higher up.
+/// would undo what a container set higher up. `fontWeight(nil)` and its kin reset rather than
+/// inherit, and SwiftUI doesn't expose the inherited value, so each is applied in a branch; the
+/// branch flips only when an override is switched on or off, on text that holds no state.
 private struct FontTraits: ViewModifier {
     let override: TextOverride
 
