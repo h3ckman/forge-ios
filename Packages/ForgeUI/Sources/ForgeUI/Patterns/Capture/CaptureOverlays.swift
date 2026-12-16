@@ -838,16 +838,17 @@ public extension LabelStyle where Self == CapsuleLabelStyle {
     /// A small status capsule over a capture feed, colored by tone:
     /// `Label("Macro", systemImage: "camera.macro").labelStyle(.captureBadge(.on))`.
     static func captureBadge(_ tone: CaptureBadge.Tone = .info) -> CapsuleLabelStyle {
-        CapsuleLabelStyle(.darkGlass, size: .small, tint: tone.style)
+        let style = CapsuleLabelStyle(.darkGlass, size: .small, tint: tone.style)
+        return tone == .on ? style.drawingInheritedTint() : style
     }
 }
 
 extension CaptureBadge.Tone {
+    /// The tint a badge sets inside itself; `on` draws in the one it inherits.
     var style: AnyShapeStyle? {
         switch self {
-        case .info: nil
+        case .info, .on: nil
         case .caution: AnyShapeStyle(Tokens.Color.Status.warning)
-        case .on: AnyShapeStyle(.tint)
         }
     }
 }
