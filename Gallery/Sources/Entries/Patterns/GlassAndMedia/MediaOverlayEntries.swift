@@ -45,16 +45,16 @@ extension GlassMediaPatternEntries {
         controls: [.choice("light", "Camera light", ["Warm", "Cool", "Night vision"]),
                    .toggle("grid", "Grid", false), .toggle("flash", "Light on", false)],
         rules: [33, 36, 39, 42, 43, 45],
-        builtFrom: ["Toggle", "HUDToggleStyle (.toggleStyle(.hud))", ".buttonStyle(.glass)", ".buttonStyle(.glassProminent)",
+        builtFrom: ["Toggle", ".toggleStyle(.button)", ".buttonStyle(.glass)", ".glassToggles()",
                     "ZoomDial", "FocusExposureOverlay", ".exposureAdjusted(_:)", "ThumbnailScrubber", "Reticle",
                     ".accessibilityAdjustableAction", ".accessibilityActions", ".sensoryFeedback", ".contentTransition(.symbolEffect(.replace))"],
         usedIn: ["The live camera", "Capture", "Time-lapse playback (later)"],
-        whenToUse: "Controls you use while looking at a camera: switches that are on or off (the enclosure light, a grid, units) as glass circles that fill while on; zoom as stops that become a dial when you drag; focus and exposure where you touch; a timeline under the picture to look back. Every gesture has a button or VoiceOver action that does the same.",
+        whenToUse: "Controls you use while looking at a camera: switches that are on or off (the enclosure light, a grid, units) as iOS's glass toggle, selected while on; zoom as stops that become a dial when you drag; focus and exposure where you touch; a timeline under the picture to look back. Every gesture has a button or VoiceOver action that does the same.",
         whenNotToUse: "Settings that aren't about the picture in front of you (those go in a sheet), or more than four switches in a row (put the rest in a menu). Camera surfaces are always dark, with the accent only on what's selected.",
-        motion: "Switches fill and their symbols swap; the dial grows out of the stops and folds back a moment after you let go, with a tick as it turns and a click at each stop; the focus square shrinks onto the point and dims; the scrubber's preview grows from the strip. With Reduce Motion they all change at once, and the haptics still play.",
+        motion: "Switches show their state in iOS's glass; the dial grows out of the stops and folds back a moment after you let go, with a tick as it turns and a click at each stop; the focus square shrinks onto the point and dims; the scrubber's preview grows from the strip. With Reduce Motion they all change at once, and the haptics still play.",
         snippet: """
         Toggle(isOn: $light) { Label("Light", systemImage: "lightbulb") }
-            .toggleStyle(.hud)
+            .glassToggles()
         ZoomDial(zoom: $zoom, stops: [0.5, 1, 2])
         picture.overlay { FocusExposureOverlay(focus: $focus, exposure: $exposure) }
         """,
@@ -208,7 +208,7 @@ private struct MediaHUDStage: View {
                 Toggle(isOn: $level) { Label("Level", systemImage: "level") }
                 Toggle(isOn: $inches) { Label("Inches", systemImage: "ruler") }
             }
-            .toggleStyle(.hud)
+            .glassToggles()
         }
     }
 

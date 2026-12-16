@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// A picture tile, for choices you see rather than read (rule 20: picture cards): a preset, a
-/// motif, a piece of art, a complexion. The label is the tile, ringed in the tint with a check when
+/// motif, a piece of art. The label is the tile, ringed in the tint with a check when
 /// selected, dimmed while pressed. The label is the tile; clip it to `Tokens.Radius.m` or the
 /// radius given.
 public struct TileButtonStyle: ButtonStyle {

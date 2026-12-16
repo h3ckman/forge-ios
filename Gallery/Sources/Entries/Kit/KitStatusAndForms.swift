@@ -122,11 +122,11 @@ extension KitEntries {
         states: [.full, .disabled],
         controls: [.textLength],
         rules: [35, 43, 44],
-        builtFrom: ["NumberEntry", "TextField(value:format:)", ".buttonRepeatBehavior(.enabled)", ".accessibilityAdjustableAction"],
+        builtFrom: ["NumberEntry", "Stepper", "TextField(value:format:)", ".labelsHidden()", ".accessibilityValue"],
         usedIn: ["Printer tab (temperatures)", "Slice settings", "Measure"],
         whenToUse: "A number someone sets exactly and nudges: temperatures, layer height, infill.",
         whenNotToUse: "A rough amount where the exact value doesn't matter: use a Slider. Choices from a few values: a Picker.",
-        motion: "None of its own; holding a step button repeats.",
+        motion: "None of its own; holding the stepper repeats.",
         snippet: "NumberEntry(Text(\"Nozzle\"), value: $nozzle, in: 0...300, step: 5, unit: \"°C\")"
     ) { context in
         NumberEntryStage(context: context)
