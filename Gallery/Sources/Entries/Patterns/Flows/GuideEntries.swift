@@ -22,7 +22,7 @@ extension FlowPatternEntries {
         ],
         rules: [17, 18, 23, 24, 26, 27, 36, 39, 42, 46],
         builtFrom: ["WelcomePager", "ChoiceList", "IntroCard", ".spotlight(_:isPresented:nextTitle:doneTitle:)", ".spotlightTarget",
-                    "TipGroup(.ordered)", ".popoverTip", ".interactiveDismissDisabled", "GlassEffectContainer",
+                    "TipGroup(.ordered)", ".popoverTip", ".interactiveDismissDisabled", "GlassToolPalette", "RowsCard",
                     ".buttonStyle(.glass)"],
         usedIn: ["First launch", "Each tab's first run", "New features", "The plate editor's first use"],
         whenToUse: """
@@ -142,6 +142,8 @@ private struct Onboarding: View {
     @State private var goals: Set<String> = []
     @State private var found: [Samples.Printer] = []
     @State private var pickedPrinter: String?
+    @State private var sources: Set<String> = ["Printables", "Thingiverse"]
+    @State private var units = "mm"
     @Environment(\.forgeMotion) private var motion
     @Environment(\.isGallerySnapshot) private var isSnapshot
 
@@ -196,14 +198,20 @@ private struct Onboarding: View {
         case "step-print":
             printerSearch
         case "step-discover":
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            RowsCard {
                 ForEach(["Printables", "Thingiverse", "MakerWorld"], id: \.self) { source in
-                    Toggle(isOn: .constant(source != "MakerWorld")) { Text(verbatim: source) }
+                    LabeledContent {
+                        Toggle(source, isOn: Binding(get: { sources.contains(source) },
+                                                     set: { on in if on { sources.insert(source) } else { sources.remove(source) } }))
+                            .labelsHidden()
+                    } label: {
+                        Text(verbatim: source)
+                        Text(context.text("Its models show in Discover"))
+                    }
                 }
             }
-            .inCard(cornerRadius: Tokens.Radius.l)
         case "step-make":
-            Picker(context.text("Units"), selection: .constant("mm")) {
+            Picker(context.text("Units"), selection: $units) {
                 Text(context.text("Millimeters")).tag("mm")
                 Text(context.text("Inches")).tag("in")
             }
@@ -437,32 +445,23 @@ private struct PlateEditorGuide: View {
     }
 
     private var tools: some View {
-        GlassEffectContainer {
-            VStack(spacing: Tokens.Spacing.s) {
-                toolButton("move", title: "Move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
-                    .popoverTip(level == .tips ? group?.currentTip as? MoveToolTip : nil, arrowEdge: .leading)
-                toolButton("rotate", title: "Rotate", systemImage: "rotate.3d")
-                toolButton("scale", title: "Scale", systemImage: "arrow.up.left.and.arrow.down.right")
-            }
+        GlassToolPalette(selection: $tool) {
+            toolLabel("move", title: "Move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                .popoverTip(level == .tips ? group?.currentTip as? MoveToolTip : nil, arrowEdge: .leading)
+                .tag("move")
+            toolLabel("rotate", title: "Rotate", systemImage: "rotate.3d")
+                .tag("rotate")
+            toolLabel("scale", title: "Scale", systemImage: "arrow.up.left.and.arrow.down.right")
+                .tag("scale")
         }
+        .onChange(of: tool) { if tool == "move" { move.invalidate(reason: .actionPerformed) } }
         .spotlightTarget("tools")
     }
 
-    /// A tool is iOS's own `Toggle` drawn as a glass button: on while it's the current tool.
-    private func toolButton(_ id: String, title: String, systemImage: String) -> some View {
-        Toggle(isOn: Binding(get: { tool == id }, set: { on in
-            guard on else { return }
-            tool = id
-            if id == "move" { move.invalidate(reason: .actionPerformed) }
-        })) {
-            Label(context.text(title), systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-        }
-        .toggleStyle(.button)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .accessibilityIdentifier(context.id(id))
+    private func toolLabel(_ id: String, title: String, systemImage: String) -> some View {
+        Label(context.text(title), systemImage: systemImage)
+            .help(Text(context.text(title)))
+            .accessibilityIdentifier(context.id(id))
     }
 
     private var bottomBar: some View {

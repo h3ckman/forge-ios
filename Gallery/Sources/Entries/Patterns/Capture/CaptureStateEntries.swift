@@ -173,7 +173,7 @@ private struct StatesStage: View {
             VStack {
                 if !torch {
                     coachingWith(badge: CaptureBadge(Text(context.text("Low light")), systemImage: "moon.fill", tone: .caution), hint: .named("light"))
-                        .transition(.blurReplace)
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 Toggle(isOn: $torch) {
@@ -352,7 +352,7 @@ private struct PermissionPrimerStage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .captureSurface()
-        .animation(.default, value: step)
+        .paced(value: step)
         .onChange(of: context.variant) { step = .primer }
     }
 
@@ -408,7 +408,7 @@ private struct CaptureScreenStage: View {
                 if !measuring {
                     context.coaching(scan ? (photos >= 40 ? .named("done") : .named("walk")) : .named("point"))
                         .id(scan)
-                        .transition(motion.reduced ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 if measuring {

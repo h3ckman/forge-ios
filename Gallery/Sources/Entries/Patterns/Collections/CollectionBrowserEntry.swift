@@ -176,8 +176,8 @@ private struct BrowserStage: View {
                         .zoomTransition(from: model.id, in: zoom)
                 }
                 .onChange(of: isSelecting) { _, selecting in if !selecting { selection = [] } }
-                .paced(value: shown.map(\.id))
-                .paced(value: layout)
+                .paced(value: shown.map(\.id), moves: true)
+                .paced(value: layout, moves: true)
         }
     }
 

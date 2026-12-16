@@ -46,6 +46,7 @@ private struct CardBehaviorStage: View {
     @State private var path: [Samples.Model]
     @Namespace private var zoom
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(context: EntryContext) {
         self.context = context
@@ -80,7 +81,7 @@ private struct CardBehaviorStage: View {
                             }
                             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                                 SectionHeader(Text(context.text("All models")), count: models.count)
-                                LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth),
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth(for: dynamicTypeSize)),
                                                              spacing: Tokens.Spacing.m, alignment: .top)],
                                           spacing: Tokens.Spacing.m) {
                                     ForEach(models) { card($0) }
@@ -90,7 +91,7 @@ private struct CardBehaviorStage: View {
                         }
                         .padding(.vertical, Tokens.Spacing.l)
                     }
-                    .paced(value: pins)
+                    .paced(value: pins, moves: true)
                 }
             }
             .background(Backdrop.groupedBackground)

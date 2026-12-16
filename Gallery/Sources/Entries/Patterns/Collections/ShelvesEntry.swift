@@ -353,10 +353,11 @@ private struct SectionPage: View {
     let models: [Samples.Model]
     let context: EntryContext
     let zoom: Namespace.ID
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth), spacing: Tokens.Spacing.m, alignment: .top)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth(for: dynamicTypeSize)), spacing: Tokens.Spacing.m, alignment: .top)],
                       spacing: Tokens.Spacing.m) {
                 ForEach(models) { model in
                     CardLink(value: ShelfRoute.model(model.id), zoomIn: zoom) { SampleCards.model(model, context) }

@@ -184,7 +184,7 @@ private struct ShutterStage: View {
             VStack {
                 if running {
                     context.coaching(.named("walk"))
-                        .transition(.blurReplace)
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 HStack {
@@ -225,8 +225,8 @@ private struct ShutterStage: View {
         } else {
             CaptureShutter(Text(context.text("Take Photo")), isBusy: busy, progress: busy ? 0.6 : nil) {
                 shots += 1
-                withAnimation(motion.reduced ? nil : .easeOut(duration: Tokens.Motion.Duration.quick / 2)) { dim = true }
-                withAnimation(motion.reduced ? nil : .easeIn(duration: Tokens.Motion.Duration.standard).delay(Tokens.Motion.Duration.quick)) { dim = false }
+                withAnimation(motion.resolve(.easeOut(duration: Tokens.Motion.Duration.quick / 2))) { dim = true }
+                withAnimation(motion.resolve(.easeIn(duration: Tokens.Motion.Duration.standard))?.delay(motion.duration(Tokens.Motion.Duration.quick))) { dim = false }
             }
         }
     }
@@ -273,7 +273,7 @@ private struct ModeSwitchStage: View {
             VStack(spacing: Tokens.Spacing.m) {
                 context.coaching(modeHint(mode))
                     .id(mode)
-                    .transition(motion.reduced ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                    .transition(motion.transition(AnyTransition(.blurReplace)))
                 Spacer()
                 if context.variant == "strip" {
                     CaptureModeStrip(Text(context.text("Mode")), selection: $mode) { captureModeLabels(context) }
@@ -296,6 +296,7 @@ private struct ModeSwitchStage: View {
 private struct ZoomStage: View {
     let context: EntryContext
     @State private var zoom = 1.0
+    @Environment(\.forgeMotion) private var motion
 
     private var stops: [Double] {
         switch context.variant {
@@ -313,7 +314,7 @@ private struct ZoomStage: View {
             VStack {
                 if macro {
                     CaptureBadge(Text(context.text("Macro")), systemImage: "camera.macro", tone: .on)
-                        .transition(.blurReplace)
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 ZoomDial(zoom: $zoom, stops: stops, range: (stops.first ?? 0.5)...8)
@@ -384,6 +385,7 @@ private struct HUDToggles: View {
 private struct HUDTogglesStage: View {
     let context: EntryContext
     @State private var state = HUDState()
+    @Environment(\.forgeMotion) private var motion
 
     var body: some View {
         CaptureStage(context: context, overlay: state.overlay) { size, view in
@@ -401,7 +403,7 @@ private struct HUDTogglesStage: View {
                 DepthLegend(near: Text(context.length(150, fractionDigits: 0)), far: Text(context.length(600, fractionDigits: 0)))
                     .padding(Tokens.Spacing.m)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                    .transition(.blurReplace)
+                    .transition(motion.transition(AnyTransition(.blurReplace)))
             }
         }
         .paced(value: [state.torch, state.grid, state.level, state.mesh, state.depth])

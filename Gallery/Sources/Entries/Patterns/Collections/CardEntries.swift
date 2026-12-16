@@ -56,14 +56,16 @@ extension CollectionPatternEntries {
         states: [.full],
         controls: [.textLength, .choice("kind", "Kind", SampleCards.Kind.allCases.map(\.rawValue))],
         rules: [3, 13, 33, 35, 44],
-        builtFrom: ["CardSize", ".cardSize(_:)", "CardSize.minimumWidth", "LazyVGrid", "GridItem(.adaptive(minimum:))", "ViewThatFits",
+        builtFrom: ["CardSize", ".cardSize(_:)", "CardSize.minimumWidth", "CardSize.minimumWidth(for:)", "LazyVGrid", "GridItem(.adaptive(minimum:))", "ViewThatFits",
                     "@Environment(\\.dynamicTypeSize)"],
         usedIn: ["Discover", "Library", "Search", "Printer (several printers)"],
         whenToUse: "Compact in dense grids and shelves of rows; regular for the main grid; large for a featured row; wide where one thing leads a section on iPad; full bleed for the top story or a printer's camera.",
         whenNotToUse: "Don't mix more than two sizes in one section, and never set a column count by device: grids take adaptive columns from the size's minimum width (rule 3). Full bleed only where the art carries the card; its words sit on a scrim, never on glass.",
         motion: "None of their own; grids reflow when the window resizes.",
         snippet: """
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth))]) {
+        @Environment(\\.dynamicTypeSize) private var dynamicTypeSize
+
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth(for: dynamicTypeSize)))]) {
             ForEach(models) { model in
                 NavigationLink(value: model) { ModelCard(…) { … } }
                     .buttonStyle(.card)
@@ -195,6 +197,7 @@ private struct CardKindsStage: View {
 
 private struct CardSizesStage: View {
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var kind: SampleCards.Kind { SampleCards.Kind(rawValue: context.choice("kind")) ?? .model }
 
@@ -211,7 +214,7 @@ private struct CardSizesStage: View {
     }
 
     private func grid(_ size: CardSize, count: Int, from start: Int = 0) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: size.minimumWidth), spacing: Tokens.Spacing.m, alignment: .top)],
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: size.minimumWidth(for: dynamicTypeSize)), spacing: Tokens.Spacing.m, alignment: .top)],
                   spacing: Tokens.Spacing.m) {
             ForEach(0..<count, id: \.self) { card(start + $0, size) }
         }
@@ -221,7 +224,7 @@ private struct CardSizesStage: View {
         HStack(alignment: .firstTextBaseline) {
             Text(size.name).font(.headline)
             Spacer()
-            Text(context.text("from \(Int(size.minimumWidth)) pt")).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Text(context.text("from \(Int(size.minimumWidth(for: dynamicTypeSize))) pt")).font(.caption).foregroundStyle(.secondary).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }
@@ -258,7 +261,7 @@ private struct CardSizesStage: View {
     /// large cards and wide ones two across.
     private var padGrid: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.fullBleed.minimumWidth * 1.4), spacing: Tokens.Spacing.m)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.fullBleed.minimumWidth(for: dynamicTypeSize) * 1.4), spacing: Tokens.Spacing.m)],
                       spacing: Tokens.Spacing.m) {
                 card(0, .fullBleed)
                 card(1, .fullBleed)
