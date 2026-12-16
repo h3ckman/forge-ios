@@ -53,5 +53,9 @@ enum LintAllowlist {
     }
 
     /// Public ForgeUI styles without a Gallery entry yet (rule 49), by type name.
-    static let stylesPendingAnEntry: [String: String] = [:]
+    static let stylesPendingAnEntry: [String: String] = [
+        "CompactTipViewStyle": "Entry pending: the kit's tip entry applies it through .forgeTipStyle() but doesn't name it.",
+        "FeatureLabelStyle": "Entry pending: the What's New entries show it through WhatsNewSheet but don't name it.",
+        "SymbolCaptionLabelStyle": "Entry pending: the symbol entries use .labelStyle(.symbolCaption) but don't name it.",
+    ]
 }
