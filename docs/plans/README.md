@@ -4,6 +4,7 @@ Plans for work that spans sessions, one file per topic, each with a **Status:** 
 
 ## In progress
 - [`agent-docs.md`](agent-docs.md): an agent front door, rulebooks in `docs/conventions/`, and a docs regroup ([#297](https://github.com/h3ckman/forge-ios/issues/297)).
+- [`claude-config.md`](claude-config.md): repo-first Claude Code config for every Forge repo ([#297](https://github.com/h3ckman/forge-ios/issues/297), part 2).
 - [`create-camera.md`](create-camera.md): Create's camera and depth ([#142](https://github.com/h3ckman/forge-ios/issues/142)).
 - [`gallery-capture.md`](gallery-capture.md): camera, depth and AR in the Gallery and the kit ([#233](https://github.com/h3ckman/forge-ios/issues/233)).
 
