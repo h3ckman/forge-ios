@@ -162,9 +162,9 @@ Run the Gallery's tests alone with the Gallery scheme (its plan is `Gallery.xcte
 ```bash
 xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
 ```
-To draw only some entries, in matrix order, name them (`TEST_RUNNER_` passes the variable to the tests):
+To draw only some entries, in matrix order, name them in the `GALLERY_SNAPSHOT_ONLY` build setting, which `Gallery.xctestplan` passes to the tests (left empty, the whole matrix runs):
 ```bash
-TEST_RUNNER_GALLERY_SNAPSHOT_ONLY=native.popover,native.alerts xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64 GALLERY_SNAPSHOT_ONLY=native.popover,native.alerts
 ```
 The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites.
 

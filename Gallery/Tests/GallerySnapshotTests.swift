@@ -102,10 +102,11 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
     var testDescription: String { name }
 
     /// The cases a run draws: the whole matrix, or with `GALLERY_SNAPSHOT_ONLY` (entry ids,
-    /// comma-separated; set it for a run as `TEST_RUNNER_GALLERY_SNAPSHOT_ONLY`) only those
-    /// entries' cases, in matrix order.
+    /// comma-separated; the Gallery test plan passes the build setting of that name, and an empty
+    /// one means the whole matrix) only those entries' cases, in matrix order.
     static var all: [SnapshotCase] {
-        let only = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        let ids = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        let only = ids?.isEmpty == false ? ids : nil
         return matrix().filter { only?.contains($0.entry) ?? true }
     }
 
