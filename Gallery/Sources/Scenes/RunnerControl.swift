@@ -212,7 +212,7 @@ private struct RunnerDrag: UIGestureRecognizerRepresentable {
         case .ended:
             released(context.converter.location(in: space), context.converter.velocity(in: space) ?? .zero)
         case .cancelled:
-            released(context.converter.location(in: space), .zero)
+            moved(.zero)
         default:
             break
         }
@@ -227,10 +227,12 @@ private struct RunnerDrag: UIGestureRecognizerRepresentable {
         }
 
         /// The menu's own press comes first: touch-down opens it, and a slide then chooses an item.
-        /// The pan starts only when the touch moves before the menu has claimed it.
+        /// The pan starts only when the touch moves before the menu has claimed it. Only the
+        /// control's own recognizers hold it back, never one on the window or the scene.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            true
+            guard let own = gestureRecognizer.view, let other = otherGestureRecognizer.view else { return false }
+            return other.isDescendant(of: own)
         }
     }
 }
