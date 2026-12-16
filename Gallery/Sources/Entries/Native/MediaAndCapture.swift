@@ -458,6 +458,7 @@ private struct CameraPlaceholderStage: View {
             case .loading:
                 ProgressView()
                     .controlSize(.large)
+                    .tint(.white)
                     .environment(\.colorScheme, .dark)
             case .error:
                 ContentUnavailableView {

@@ -388,6 +388,7 @@ private struct PrinterContextMenus: View {
                 Text(context.text(printer.name))
                 Label(context.text(GlanceStatus.word(state(printer), printer: printer)),
                       systemImage: GlanceStatus.symbol(state(printer)))
+                    .labelStyle(.titleAndIcon)
                     .font(.subheadline)
                     .foregroundStyle(Color(GlanceStatus.color(state(printer))))
             }
