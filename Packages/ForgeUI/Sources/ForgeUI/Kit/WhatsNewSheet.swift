@@ -11,15 +11,21 @@ public struct WhatsNewSheet: View {
         public let id: String
         public let title: Text
         public let detail: Text
-        public let systemImage: String
+        public let image: Image
         public let color: Color
         public let open: (() -> Void)?
 
         public init(id: String, title: Text, detail: Text, systemImage: String, color: Color, open: (() -> Void)? = nil) {
+            self.init(id: id, title: title, detail: detail, image: Image(systemName: systemImage), color: color, open: open)
+        }
+
+        /// A feature whose tile shows a symbol that isn't an SF Symbol by name, such as one of
+        /// ours (`Image(ForgeSymbol.spool)`).
+        public init(id: String, title: Text, detail: Text, image: Image, color: Color, open: (() -> Void)? = nil) {
             self.id = id
             self.title = title
             self.detail = detail
-            self.systemImage = systemImage
+            self.image = image
             self.color = color
             self.open = open
         }
@@ -28,16 +34,26 @@ public struct WhatsNewSheet: View {
     /// The art at the top: a full-color tile with one symbol that plays once as the sheet
     /// arrives, or several that take turns, as a short loop. Still with Reduce Motion.
     public struct Hero {
-        public let systemImages: [String]
+        public let images: [Image]
         public let color: Color
 
         public init(systemImage: String, color: Color) {
-            self.init(systemImages: [systemImage], color: color)
+            self.init(images: [Image(systemName: systemImage)], color: color)
         }
 
         public init(systemImages: [String], color: Color) {
-            precondition(!systemImages.isEmpty, "A hero needs at least one symbol")
-            self.systemImages = systemImages
+            self.init(images: systemImages.map { Image(systemName: $0) }, color: color)
+        }
+
+        /// A hero of symbols that aren't SF Symbols by name, such as ours
+        /// (`Image(ForgeSymbol.spool)`), or the app's own mark.
+        public init(image: Image, color: Color) {
+            self.init(images: [image], color: color)
+        }
+
+        public init(images: [Image], color: Color) {
+            precondition(!images.isEmpty, "A hero needs at least one symbol")
+            self.images = images
             self.color = color
         }
     }
@@ -179,7 +195,7 @@ struct HeroArt: View {
 
     var body: some View {
         Group {
-            if moves, hero.systemImages.count > 1 {
+            if moves, hero.images.count > 1 {
                 let turn = motion.duration(Tokens.Motion.Duration.slow * 5)
                 TimelineView(.periodic(from: start, by: turn)) { timeline in
                     symbol(at: Int(timeline.date.timeIntervalSince(start) / turn))
@@ -196,7 +212,7 @@ struct HeroArt: View {
     }
 
     private func symbol(at turn: Int) -> some View {
-        Image(systemName: hero.systemImages[turn % hero.systemImages.count])
+        hero.images[turn % hero.images.count]
             .font(.system(size: side * 0.48, weight: .semibold))
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(.white)
@@ -229,7 +245,7 @@ struct FeatureRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } icon: {
-                IconTile(systemImage: feature.systemImage, color: feature.color, size: tileSize)
+                IconTile(image: feature.image, color: feature.color, size: tileSize)
             }
             .labelStyle(.feature)
             .frame(maxWidth: .infinity, alignment: .leading)

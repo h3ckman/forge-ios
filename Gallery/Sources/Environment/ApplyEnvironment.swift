@@ -15,9 +15,8 @@ private struct ApplyEnvironment: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .preferredColorScheme(settings.appearance.colorScheme)
-            .galleryLook(settings.look)
-            .environment(\.tintColor, settings.tint ?? .accentColor)
+            .appAppearance(settings.appAppearance)
+            .environment(\.galleryLook, settings.look)
             .motionPolicy(speed: settings.motionSpeed, reduced: settings.motionReduced)
             .environment(\.sampleLanguage, settings.language)
             .environment(\.stageWidth, settings.stageWidth)
@@ -46,26 +45,21 @@ private struct OptionalEnvironment: ViewModifier {
 
 /// The switches SwiftUI can't set from a view: Increased Contrast, and the text size and
 /// direction of what UIKit draws (tab bars, navigation bars, alerts). They go on the window
-/// scenes' trait overrides, which every window and presentation in the app inherits.
+/// scenes' trait overrides, which every window and presentation in the app inherits. The tint
+/// and light or dark are `.appAppearance(_:)`'s.
 private struct TraitKey: Equatable {
     let contrast: GallerySettings.Contrast
     let textSize: DynamicTypeSize?
     let direction: LayoutDirection?
-    let colorScheme: ColorScheme?
-    /// The theme's tint for what UIKit presents (popovers, alerts, the share sheet); nil is iOS's own.
-    let tint: Color?
 
     @MainActor init(_ settings: GallerySettings) {
         contrast = settings.contrast
         textSize = settings.textSize
         direction = settings.layoutDirection
-        colorScheme = settings.appearance.colorScheme
-        tint = settings.tint
     }
 
     @MainActor func apply() {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.tintColor = tint.map(UIColor.init) }
             switch contrast {
             case .device: if scene.traitOverrides.contains(UITraitAccessibilityContrast.self) { scene.traitOverrides.remove(UITraitAccessibilityContrast.self) }
             case .standard: scene.traitOverrides.accessibilityContrast = .normal
@@ -80,11 +74,6 @@ private struct TraitKey: Equatable {
                 scene.traitOverrides.layoutDirection = direction == .rightToLeft ? .rightToLeft : .leftToRight
             } else if scene.traitOverrides.contains(UITraitLayoutDirection.self) {
                 scene.traitOverrides.remove(UITraitLayoutDirection.self)
-            }
-            if let colorScheme {
-                scene.traitOverrides.userInterfaceStyle = colorScheme == .dark ? .dark : .light
-            } else if scene.traitOverrides.contains(UITraitUserInterfaceStyle.self) {
-                scene.traitOverrides.remove(UITraitUserInterfaceStyle.self)
             }
         }
     }

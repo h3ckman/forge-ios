@@ -318,11 +318,44 @@ public struct ActionCard: View {
 
 // MARK: - Rows card
 
-/// A card that holds a few rows, such as a printer's temperatures or a model's facts: each row a
-/// `LabeledContent`, drawn by `.cardRow`, with a divider between them. A row that opens something
-/// is a `Button` or `NavigationLink` around its `LabeledContent` with `.buttonStyle(.linkRow)`,
-/// which runs to the card's edges like a list row. Rows on a page that can be a `List` or `Form`
-/// go there instead (rule 51).
+/// The rows a `RowsCard` draws, without its card: each row a `LabeledContent` drawn by
+/// `.cardRow`, with a divider between them. Snippets and widgets use it on their own, since Siri
+/// and the widget draw the platter (rule 51). A row that opens something is a `Button` or
+/// `NavigationLink` with `.buttonStyle(.linkRow)`.
+public struct CardRows<Rows: View>: View {
+    private let spacing: Double
+    private let inset: Double
+    private let rows: Rows
+
+    /// - Parameters:
+    ///   - spacing: the space on each side of a divider. Rows drawn by `.cardRow` are 44 points
+    ///     tall, so they need none; a snippet's taller rows take its own spacing.
+    ///   - inset: how far each row and divider sits in from the leading and trailing edges.
+    public init(spacing: Double = 0, inset: Double = 0, @ViewBuilder rows: () -> Rows) {
+        self.spacing = spacing
+        self.inset = inset
+        self.rows = rows()
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            Group(subviews: rows) { subviews in
+                ForEach(subviews) { subview in
+                    if subview.id != subviews.first?.id { Divider().padding(.horizontal, inset) }
+                    subview
+                }
+            }
+        }
+        .labeledContentStyle(.cardRow)
+        .environment(\.cardRowInset, inset)
+    }
+}
+
+/// A card that holds a few rows, such as a printer's temperatures or a model's facts: its
+/// `CardRows`, each row a `LabeledContent` drawn by `.cardRow`, with a divider between them. A
+/// row that opens something is a `Button` or `NavigationLink` around its `LabeledContent` with
+/// `.buttonStyle(.linkRow)`, which runs to the card's edges like a list row. Rows on a page that
+/// can be a `List` or `Form` go there instead (rule 51).
 public struct RowsCard<Rows: View>: View {
     private let title: Text?
     private let systemImage: String?
@@ -350,18 +383,9 @@ public struct RowsCard<Rows: View>: View {
     public var body: some View {
         let inset = size.contentPadding
         GroupBox {
-            VStack(spacing: 0) {
-                Group(subviews: rows) { subviews in
-                    ForEach(subviews) { subview in
-                        if subview.id != subviews.first?.id { Divider().padding(.horizontal, inset) }
-                        subview
-                    }
-                }
-            }
-            .labeledContentStyle(.cardRow)
-            .environment(\.cardRowInset, inset)
-            .padding(.top, title == nil ? inset : 0)
-            .padding(.bottom, inset)
+            CardRows(inset: inset) { rows }
+                .padding(.top, title == nil ? inset : 0)
+                .padding(.bottom, inset)
         } label: {
             if let title {
                 CardHeader(title: title, subtitle: nil, systemImage: systemImage, color: color)

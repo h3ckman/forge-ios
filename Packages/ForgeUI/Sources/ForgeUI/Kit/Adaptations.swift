@@ -193,8 +193,8 @@ extension View {
 }
 
 public extension EnvironmentValues {
-    /// The theme's tint as a color, for APIs that take a `Color` rather than a shape style
-    /// (`Glass.tint(_:)`). SwiftUI doesn't expose `.tint` as a color, so the theme sets this
-    /// beside `.tint(_:)`; it's the system accent until then.
+    /// The accent in use as a `Color`, for APIs that take a `Color` rather than a shape style
+    /// (`Glass.tint(_:)`); SwiftUI doesn't expose `.tint` as one. `.appAppearance(_:)` sets it
+    /// with the person's accent; it defaults to the asset catalog's `AccentColor`.
     @Entry var tintColor: Color = .accentColor
 }

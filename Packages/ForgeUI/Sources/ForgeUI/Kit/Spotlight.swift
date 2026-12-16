@@ -102,7 +102,7 @@ private struct SpotlightModifier: ViewModifier {
 
     private func next() {
         if index + 1 < steps.count {
-            withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { index += 1 }
+            withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) { index += 1 }
         } else {
             end(.finished)
         }

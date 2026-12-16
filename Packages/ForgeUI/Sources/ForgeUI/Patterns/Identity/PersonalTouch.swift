@@ -13,18 +13,18 @@ public enum IdentityColor: String, CaseIterable, Identifiable, Hashable, Sendabl
 
     public var name: LocalizedStringResource {
         switch self {
-        case .red: "Red"
-        case .orange: "Orange"
-        case .yellow: "Yellow"
-        case .green: "Green"
-        case .mint: "Mint"
-        case .teal: "Teal"
-        case .blue: "Blue"
-        case .indigo: "Indigo"
-        case .purple: "Purple"
-        case .pink: "Pink"
-        case .brown: "Brown"
-        case .graphite: "Graphite"
+        case .red: LocalizedStringResource("Red", bundle: .module, comment: "Identity color: name")
+        case .orange: LocalizedStringResource("Orange", bundle: .module, comment: "Identity color: name")
+        case .yellow: LocalizedStringResource("Yellow", bundle: .module, comment: "Identity color: name")
+        case .green: LocalizedStringResource("Green", bundle: .module, comment: "Identity color: name")
+        case .mint: LocalizedStringResource("Mint", bundle: .module, comment: "Identity color: name")
+        case .teal: LocalizedStringResource("Teal", bundle: .module, comment: "Identity color: name")
+        case .blue: LocalizedStringResource("Blue", bundle: .module, comment: "Identity color: name")
+        case .indigo: LocalizedStringResource("Indigo", bundle: .module, comment: "Identity color: name")
+        case .purple: LocalizedStringResource("Purple", bundle: .module, comment: "Identity color: name")
+        case .pink: LocalizedStringResource("Pink", bundle: .module, comment: "Identity color: name")
+        case .brown: LocalizedStringResource("Brown", bundle: .module, comment: "Identity color: name")
+        case .graphite: LocalizedStringResource("Graphite", bundle: .module, comment: "Identity color: name")
         }
     }
 
@@ -150,43 +150,43 @@ public struct PersonalTouch: Hashable, Sendable, Codable {
     /// Words for a symbol in the grid, for VoiceOver and Large Content Viewer.
     public static func symbolName(_ symbol: String) -> LocalizedStringResource {
         switch symbol {
-        case "printer.fill": "Printer"
-        case "cube.fill": "Cube"
-        case "hammer.fill": "Hammer"
-        case "wrench.and.screwdriver.fill": "Tools"
-        case "gearshape.fill": "Gear"
-        case "cpu.fill": "Chip"
-        case "fan.fill": "Fan"
-        case "bolt.fill": "Bolt"
-        case "flame.fill": "Flame"
-        case "drop.fill": "Drop"
-        case "snowflake": "Snowflake"
-        case "sparkles": "Sparkles"
-        case "star.fill": "Star"
-        case "heart.fill": "Heart"
-        case "crown.fill": "Crown"
-        case "shield.fill": "Shield"
-        case "flag.fill": "Flag"
-        case "trophy.fill": "Trophy"
-        case "die.face.5.fill": "Die"
-        case "puzzlepiece.fill": "Puzzle Piece"
-        case "gamecontroller.fill": "Game Controller"
-        case "theatermasks.fill": "Masks"
-        case "paintpalette.fill": "Palette"
-        case "pencil.and.ruler.fill": "Pencil and Ruler"
-        case "leaf.fill": "Leaf"
-        case "tree.fill": "Tree"
-        case "mountain.2.fill": "Mountains"
-        case "pawprint.fill": "Paw Print"
-        case "tortoise.fill": "Tortoise"
-        case "hare.fill": "Hare"
-        case "bird.fill": "Bird"
-        case "fish.fill": "Fish"
-        case "ladybug.fill": "Ladybug"
-        case "moon.fill": "Moon"
-        case "sun.max.fill": "Sun"
-        case "house.fill": "House"
-        default: "Symbol"
+        case "printer.fill": LocalizedStringResource("Printer", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "cube.fill": LocalizedStringResource("Cube", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "hammer.fill": LocalizedStringResource("Hammer", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "wrench.and.screwdriver.fill": LocalizedStringResource("Tools", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "gearshape.fill": LocalizedStringResource("Gear", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "cpu.fill": LocalizedStringResource("Chip", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "fan.fill": LocalizedStringResource("Fan", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "bolt.fill": LocalizedStringResource("Bolt", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "flame.fill": LocalizedStringResource("Flame", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "drop.fill": LocalizedStringResource("Drop", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "snowflake": LocalizedStringResource("Snowflake", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "sparkles": LocalizedStringResource("Sparkles", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "star.fill": LocalizedStringResource("Star", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "heart.fill": LocalizedStringResource("Heart", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "crown.fill": LocalizedStringResource("Crown", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "shield.fill": LocalizedStringResource("Shield", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "flag.fill": LocalizedStringResource("Flag", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "trophy.fill": LocalizedStringResource("Trophy", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "die.face.5.fill": LocalizedStringResource("Die", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "puzzlepiece.fill": LocalizedStringResource("Puzzle Piece", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "gamecontroller.fill": LocalizedStringResource("Game Controller", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "theatermasks.fill": LocalizedStringResource("Masks", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "paintpalette.fill": LocalizedStringResource("Palette", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "pencil.and.ruler.fill": LocalizedStringResource("Pencil and Ruler", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "leaf.fill": LocalizedStringResource("Leaf", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "tree.fill": LocalizedStringResource("Tree", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "mountain.2.fill": LocalizedStringResource("Mountains", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "pawprint.fill": LocalizedStringResource("Paw Print", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "tortoise.fill": LocalizedStringResource("Tortoise", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "hare.fill": LocalizedStringResource("Hare", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "bird.fill": LocalizedStringResource("Bird", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "fish.fill": LocalizedStringResource("Fish", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "ladybug.fill": LocalizedStringResource("Ladybug", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "moon.fill": LocalizedStringResource("Moon", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "sun.max.fill": LocalizedStringResource("Sun", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        case "house.fill": LocalizedStringResource("House", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
+        default: LocalizedStringResource("Symbol", bundle: .module, comment: "Personal touch symbol: name for VoiceOver")
         }
     }
 
@@ -226,25 +226,25 @@ public extension PersonalTouch {
 
     /// A few complete looks, one per art category and a plain one.
     static let presets: [Preset] = [
-        Preset(id: "workshop", name: "Workshop",
+        Preset(id: "workshop", name: LocalizedStringResource("Workshop", bundle: .module, comment: "Personal touch preset: name"),
                touch: PersonalTouch(color: .orange, symbol: "hammer.fill",
                                     hero: .art(ArtRecipe(motif: .bedSlinger, seed: 7, color: .orange)))),
-        Preset(id: "lab", name: "Lab",
+        Preset(id: "lab", name: LocalizedStringResource("Lab", bundle: .module, comment: "Personal touch preset: name"),
                touch: PersonalTouch(color: .teal, symbol: "drop.fill",
                                     hero: .art(ArtRecipe(motif: .gyroid, seed: 11, color: .teal)))),
-        Preset(id: "studio", name: "Studio",
+        Preset(id: "studio", name: LocalizedStringResource("Studio", bundle: .module, comment: "Personal touch preset: name"),
                touch: PersonalTouch(color: .indigo, symbol: "cube.fill",
                                     hero: .art(ArtRecipe(motif: .wireframe, seed: 3, color: .indigo)))),
-        Preset(id: "dungeon", name: "Dungeon",
+        Preset(id: "dungeon", name: LocalizedStringResource("Dungeon", bundle: .module, comment: "Personal touch preset: name"),
                touch: PersonalTouch(color: .purple, symbol: "die.face.5.fill",
                                     hero: .art(ArtRecipe(motif: .runes, seed: 13, color: .purple)))),
-        Preset(id: "garden", name: "Garden",
+        Preset(id: "garden", name: LocalizedStringResource("Garden", bundle: .module, comment: "Personal touch preset: name"),
                touch: PersonalTouch(color: .green, symbol: "leaf.fill",
                                     hero: .art(ArtRecipe(motif: .contours, seed: 5, color: .green)))),
-        Preset(id: "forge", name: "Forge",
+        Preset(id: "forge", name: LocalizedStringResource("Forge", bundle: .module, comment: "Personal touch preset: name"),
                touch: PersonalTouch(color: .red, symbol: "flame.fill",
                                     hero: .art(ArtRecipe(motif: .lightning, seed: 21, color: .red)))),
-        Preset(id: "plain", name: "Plain",
+        Preset(id: "plain", name: LocalizedStringResource("Plain", bundle: .module, comment: "Personal touch preset: name"),
                touch: PersonalTouch(color: .graphite, symbol: "printer.fill", hero: .color)),
     ]
 }

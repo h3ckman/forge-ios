@@ -14,8 +14,8 @@ public enum CollectionLayout: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .grid: "Grid"
-        case .list: "List"
+        case .grid: LocalizedStringResource("Grid", bundle: .module, comment: "Collection layout: name")
+        case .list: LocalizedStringResource("List", bundle: .module, comment: "Collection layout: name")
         }
     }
 
