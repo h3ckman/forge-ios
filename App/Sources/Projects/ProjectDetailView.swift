@@ -15,6 +15,8 @@ struct ProjectDetailView: View {
     @Environment(LibraryDetails.self) private var details
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
+    /// The accent in use; swipe actions take no tint of their own.
+    @Environment(\.tintColor) private var tintColor
     @State private var opener = LibraryOpener()
     @State private var printing: ProjectFile?
     @State private var info: LibraryItem?
@@ -82,7 +84,7 @@ struct ProjectDetailView: View {
                             LibraryItemMenu(item: fileItem, open: { open(file) }, getInfo: { info = fileItem }, printAgain: { printing = $0 })
                         }
                         .swipeActions(edge: .trailing) {
-                            Button("Get Info", systemImage: "info.circle") { info = fileItem }.tint(.accentColor)
+                            Button("Get Info", systemImage: "info.circle") { info = fileItem }.tint(tintColor)
                         }
                 }
             }

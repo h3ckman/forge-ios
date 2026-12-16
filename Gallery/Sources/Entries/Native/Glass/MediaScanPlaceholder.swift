@@ -56,7 +56,7 @@ private struct ScanPlaceholderStage: View {
             switch context.state {
             case .loading:
                 VStack(spacing: Tokens.Spacing.m) {
-                    ProgressView().controlSize(.large)
+                    ProgressView().controlSize(.large).tint(.white)
                     Text(context.text("Starting the camera…")).font(.subheadline.weight(.semibold))
                 }
                 .environment(\.colorScheme, .dark)
@@ -68,6 +68,7 @@ private struct ScanPlaceholderStage: View {
                                       long: "This iPhone has no LiDAR camera, so it can't capture objects. Import photos of a scan made on another device, or a finished model."))
                 } actions: {
                     Button(context.text("Import from Files"), systemImage: "folder") {}
+                        .foregroundStyle(.white)
                         .buttonStyle(.glass)
                         .accessibilityIdentifier(context.id("import"))
                 }
@@ -135,6 +136,8 @@ private struct ObjectCaptureSample: View {
         VStack(spacing: Tokens.Spacing.l) {
             HStack {
                 Button(role: .close) {}
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.white)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
@@ -222,7 +225,9 @@ private struct ObjectCaptureSample: View {
             if prominent {
                 Button(context.text(title), action: perform).buttonStyle(.glassProminent)
             } else {
-                Button(context.text(title), action: perform).buttonStyle(.glass)
+                Button(context.text(title), action: perform)
+                    .foregroundStyle(.white)
+                    .buttonStyle(.glass)
             }
         }
         .controlSize(.large)
@@ -294,6 +299,7 @@ private struct DocumentCameraSample: View {
                     flash.toggle()
                 }
                 .labelStyle(.iconOnly)
+                .foregroundStyle(flash ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .contentTransition(.symbolEffect(.replace))
@@ -302,6 +308,7 @@ private struct DocumentCameraSample: View {
                     .buttonStyle(.glass)
                     .accessibilityIdentifier(context.id("auto"))
             }
+            .foregroundStyle(.white)
             .controlSize(.large)
             CoachingCapsule(context: context,
                             text: context.text(auto ? "Hold steady. Capturing when the page is still" : "Line up the page, then take the photo"),
@@ -332,6 +339,9 @@ private struct DocumentCameraSample: View {
             .accessibilityIdentifier(context.id("shutter"))
         }
         .padding(Tokens.Spacing.l)
+        // Clear glass over a bright desk: the edges dim so the controls read (rule 33).
+        .background(alignment: .top) { MediaScrim(.top).frame(height: Tokens.Size.hitTarget * 4).ignoresSafeArea(edges: .top) }
+        .background(alignment: .bottom) { MediaScrim(.bottom).frame(height: Tokens.Size.hitTarget * 5).ignoresSafeArea(edges: .bottom) }
         .environment(\.colorScheme, .dark)
         .paced(.forge(), value: pages, moves: true)
         .onAppear { pages = context.count("pages") }
@@ -431,6 +441,7 @@ private struct BuildingModelSample: View {
                 .accessibilityIdentifier(context.id("privacy"))
             Spacer()
             Button(context.text("Cancel")) {}
+                .foregroundStyle(.white)
                 .buttonStyle(.glass)
                 .controlSize(.large)
                 .accessibilityIdentifier(context.id("cancel"))

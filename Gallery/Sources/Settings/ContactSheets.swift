@@ -99,7 +99,7 @@ struct ContactSheetSection: View {
                    look.key,
                    "\(Int(size.width))x\(Int(size.height))@2"].joined(separator: "|")
         guard let renderer else { return nil }
-        return await renderer.image(key: key, size: size, scale: 2, dark: colorScheme == .dark, presents: false) {
+        return await renderer.image(key: key, size: size, scale: 2, dark: colorScheme == .dark, tint: look.tint, presents: false) {
             AnyView(ZStack {
                 Backdrop(entry.backdrop)
                 entry.view(context).onStage(entry.stage, padding: entry.stage.isScreen ? 0 : Tokens.Spacing.l)

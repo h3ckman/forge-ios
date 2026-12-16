@@ -103,9 +103,8 @@ public struct CaptureShutter: View {
 }
 
 /// Camera's shutter as a button style: a white ring around a white disc that dips while
-/// pressed. The label isn't drawn, so give the button `.accessibilityLabel` (`CaptureShutter`
-/// does). With `progress` the
-/// ring shows it; with `isBusy` the disc dims under the system's spinner.
+/// pressed. The label isn't drawn; VoiceOver reads it. With `progress` the ring shows it; with
+/// `isBusy` the disc dims under the system's spinner.
 public struct ShutterButtonStyle: ButtonStyle {
     private let progress: Double?
     private let isBusy: Bool
@@ -117,6 +116,7 @@ public struct ShutterButtonStyle: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         ShutterFace(isPressed: configuration.isPressed, isRunning: false, progress: progress, isBusy: isBusy)
+            .accessibilityLabel { _ in configuration.label }
     }
 }
 
@@ -163,6 +163,7 @@ private struct SeriesShutter: View {
                     onHold(false)
                 }
             }
+            .accessibilityLabel { _ in configuration.label }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { configuration.trigger() }
     }

@@ -155,6 +155,7 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                     title.font(.headline).accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button(role: .close) { isPresented = false }
+                        .labelStyle(.iconOnly)
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                 }
@@ -195,6 +196,14 @@ extension View {
 public extension EnvironmentValues {
     /// The accent in use as a `Color`, for APIs that take a `Color` rather than a shape style
     /// (`Glass.tint(_:)`); SwiftUI doesn't expose `.tint` as one. `.appAppearance(_:)` sets it
-    /// with the person's accent; it defaults to the asset catalog's `AccentColor`.
-    @Entry var tintColor: Color = .accentColor
+    /// with the person's accent; it defaults to the asset catalog's `AccentColor`. It's always a
+    /// concrete color, so it's safe to pass to `.tint(_:)`: `Color.accentColor` is the tint in
+    /// use, and setting the tint to it would make the tint refer to itself.
+    @Entry var tintColor: Color = .assetAccent
+}
+
+public extension Color {
+    /// The app's `AccentColor` from its asset catalog, as a concrete color. Unlike
+    /// `Color.accentColor`, which follows the tint in use, it doesn't change inside a tinted view.
+    static let assetAccent = Color("AccentColor", bundle: .main)
 }

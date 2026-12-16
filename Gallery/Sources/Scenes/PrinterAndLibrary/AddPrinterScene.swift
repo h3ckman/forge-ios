@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 
 /// The printers page with Add Printer: the nested-presentations pattern end to end. + grows the
 /// task sheet out of the bar; printers appear in it as the network answers; choosing one pushes
@@ -246,9 +247,12 @@ private struct ConnectionStep: View {
                 } label: {
                     Text(context.text("Color"))
                 } currentValueLabel: {
-                    HStack(spacing: Tokens.Spacing.xs) {
-                        IdentityDot(draft.touch.color)
+                    // A menu picker draws its value as text and a symbol in its tint, so the dot is
+                    // a symbol image that keeps its own color.
+                    Label {
                         draft.color == nil ? Text(context.text("From the Name")) : Text(draft.touch.color.name)
+                    } icon: {
+                        Image(uiImage: Self.dot(draft.touch.color.color))
                     }
                 }
                 .pickerStyle(.menu)
@@ -347,5 +351,13 @@ private struct ConnectionStep: View {
         test = .testing
         try? await Task.sleep(for: .seconds(motion.duration(1)))
         test = .reached
+    }
+}
+
+extension ConnectionStep {
+    /// A small filled circle in `color`, drawn in its own color rather than the menu's tint.
+    static func dot(_ color: Color) -> UIImage {
+        let symbol = UIImage(systemName: "circle.fill", withConfiguration: UIImage.SymbolConfiguration(textStyle: .caption1))
+        return symbol?.withTintColor(UIColor(color), renderingMode: .alwaysOriginal) ?? UIImage()
     }
 }

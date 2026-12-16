@@ -95,6 +95,7 @@ private struct GlassStatesPanel: View {
                     if context.flag("labels") {
                         Text(context.text(state == .pressed ? "Pressed: touch and hold" : state.rawValue))
                             .font(.caption.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, Tokens.Spacing.s)
                             .padding(.vertical, Tokens.Spacing.xxs)
                             .background(.thinMaterial, in: .capsule)
@@ -111,38 +112,60 @@ private struct GlassStatesPanel: View {
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 
-    @ViewBuilder private func row(_ state: GlassRowState) -> some View {
-        let selected = state == .selected
+    /// The row at its size, then at the regular size, then on two lines where even that doesn't
+    /// fit (a phone's width), rather than labels broken a letter to a line or cut short.
+    private func row(_ state: GlassRowState) -> some View {
+        ViewThatFits(in: .horizontal) {
+            buttons(state, wraps: false).controlSize(compact ? .regular : .large)
+            buttons(state, wraps: false).controlSize(.regular)
+            buttons(state, wraps: true).controlSize(.regular)
+        }
+    }
+
+    private func buttons(_ state: GlassRowState, wraps: Bool) -> some View {
         GlassEffectContainer(spacing: Tokens.Spacing.s) {
-            HStack(spacing: Tokens.Spacing.s) {
-                if selected {
-                    Toggle(isOn: $on) { Label(context.text("Seams"), systemImage: on ? "eye.fill" : "eye.slash") }
-                        .toggleStyle(.button)
-                        .buttonStyle(.glass)
-                } else {
-                    Button(context.text("Preview"), systemImage: "eye") {}
-                        .buttonStyle(.glass)
-                }
-                if !compact {
-                    Button(context.text(selected ? "Sliced" : "Slice"), systemImage: selected ? "checkmark" : "square.stack.3d.up.fill") {}
-                        .buttonStyle(.glassProminent)
-                }
-                Group {
-                    if selected {
-                        Button(context.text("Move, selected"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
-                            .buttonStyle(.glassProminent)
-                    } else {
-                        Button(context.text("Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
-                            .buttonStyle(.glass)
-                    }
-                }
-                .labelStyle(.iconOnly)
-                .buttonBorderShape(.circle)
-                if !compact {
-                    GlassStatusPiece(context: context, selected: selected, disabled: state == .disabled)
-                }
+            let layout = wraps
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
+            layout {
+                HStack(spacing: Tokens.Spacing.s) { actions(state) }
+                HStack(spacing: Tokens.Spacing.s) { pieces(state) }
             }
-            .controlSize(compact ? .regular : .large)
+            .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder private func actions(_ state: GlassRowState) -> some View {
+        let selected = state == .selected
+        if selected {
+            Toggle(isOn: $on) { Label(context.text("Seams"), systemImage: on ? "eye.fill" : "eye.slash") }
+                .toggleStyle(.button)
+                .buttonStyle(.glass)
+        } else {
+            Button(context.text("Preview"), systemImage: "eye") {}
+                .buttonStyle(.glass)
+        }
+        if !compact {
+            Button(context.text(selected ? "Sliced" : "Slice"), systemImage: selected ? "checkmark" : "square.stack.3d.up.fill") {}
+                .buttonStyle(.glassProminent)
+        }
+    }
+
+    @ViewBuilder private func pieces(_ state: GlassRowState) -> some View {
+        let selected = state == .selected
+        Group {
+            if selected {
+                Button(context.text("Move, selected"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
+                    .buttonStyle(.glassProminent)
+            } else {
+                Button(context.text("Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
+                    .buttonStyle(.glass)
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonBorderShape(.circle)
+        if !compact {
+            GlassStatusPiece(context: context, selected: selected, disabled: state == .disabled)
         }
     }
 }

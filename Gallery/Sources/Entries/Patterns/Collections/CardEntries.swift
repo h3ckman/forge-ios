@@ -117,6 +117,7 @@ private struct CardKindsStage: View {
     let context: EntryContext
     @State private var actionDismissed = false
     @State private var playing = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var size: CardSize { CardSize(choice: context.choice("size")) }
 
@@ -138,11 +139,11 @@ private struct CardKindsStage: View {
         switch context.variant {
         case "printer":
             let printer = context.printers.first ?? Samples.printers[0]
-            decorated(SampleCards.opening(SampleCards.printer(printer, context, size: size))).frame(maxWidth: max(size.stageWidth, 260))
+            decorated(SampleCards.opening(SampleCards.printer(printer, context, size: size))).frame(maxWidth: width(max(size.stageWidth, 260)))
         case "editorial":
-            decorated(SampleCards.opening(SampleCards.editorial(Samples.editorialStories[0], context, size: size))).frame(maxWidth: max(size.stageWidth, 260))
+            decorated(SampleCards.opening(SampleCards.editorial(Samples.editorialStories[0], context, size: size))).frame(maxWidth: width(max(size.stageWidth, 260)))
         case "stat":
-            decorated(SampleCards.stat(context)).frame(maxWidth: 340)
+            decorated(SampleCards.stat(context)).frame(maxWidth: width(340))
         case "action":
             Group {
                 if actionDismissed {
@@ -156,7 +157,7 @@ private struct CardKindsStage: View {
                                          action: {}, dismiss: { actionDismissed = true }))
                 }
             }
-            .frame(maxWidth: 360)
+            .frame(maxWidth: width(360))
             .paced(value: actionDismissed)
         case "media":
             decorated(SampleCards.opening(SampleCards.media(Samples.models[1], context, size: size) { playing.toggle() }))
@@ -170,20 +171,28 @@ private struct CardKindsStage: View {
                             .offset(y: Tokens.Spacing.xl)
                     }
                 }
-                .frame(maxWidth: max(size.stageWidth, 280))
+                .frame(maxWidth: width(max(size.stageWidth, 280)))
         case "rows":
-            decorated(SampleCards.rows(context.printers.first ?? Samples.printers[0], context)).frame(maxWidth: 360)
+            decorated(SampleCards.rows(context.printers.first ?? Samples.printers[0], context)).frame(maxWidth: width(360))
         case "summary":
-            decorated(SampleCards.summary(context)).frame(maxWidth: 380)
+            decorated(SampleCards.summary(context)).frame(maxWidth: width(380))
         default:
             let pair = size == .compact || size == .regular
-            HStack(alignment: .top, spacing: Tokens.Spacing.m) {
+            // A pair stacks at the accessibility sizes, where each card takes twice the width.
+            let stacks = dynamicTypeSize.isAccessibilitySize
+            let layout = stacks ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.m))
+                                : AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.m))
+            layout {
                 decorated(SampleCards.opening(SampleCards.model(Samples.models[0], context, size: size)))
                 if pair { decorated(SampleCards.opening(SampleCards.model(Samples.models[7], context, size: size)), pinnable: false) }
             }
-            .frame(maxWidth: pair ? size.stageWidth * 2 + Tokens.Spacing.m : size.stageWidth)
+            .frame(maxWidth: pair && !stacks ? size.stageWidth * 2 + Tokens.Spacing.m : width(size.stageWidth))
         }
     }
+
+    /// A card's stage width, doubled at the accessibility sizes as a card's column is
+    /// (`CardSize.minimumWidth(for:)`), so its words don't truncate.
+    private func width(_ points: CGFloat) -> CGFloat { points * (dynamicTypeSize.isAccessibilitySize ? 2 : 1) }
 
     private func decorated(_ card: some View, pinnable: Bool = true) -> some View {
         card

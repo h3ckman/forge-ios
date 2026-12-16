@@ -194,6 +194,8 @@ public struct CardMarks: View {
     public var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Tokens.Spacing.xs) { ForEach(marks) { mark($0, showsTitle: true) } }
+            // The first mark is the one a card leads with, so it keeps its words longest.
+            HStack(spacing: Tokens.Spacing.xs) { ForEach(marks) { mark($0, showsTitle: $0.id == marks.first?.id) } }
             HStack(spacing: Tokens.Spacing.xs) { ForEach(marks) { mark($0, showsTitle: false) } }
         }
     }

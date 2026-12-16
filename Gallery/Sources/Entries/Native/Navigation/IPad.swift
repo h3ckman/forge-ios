@@ -20,7 +20,7 @@ extension NavigationEntries {
         Button("Slice Plate", systemImage: "square.stack.3d.up") { slice() }
             .keyboardShortcut("r", modifiers: .command)
         """,
-        stage: .inline(minHeight: 360), backdrop: .grouped
+        stage: .inline(minHeight: 480), backdrop: .grouped
     ) { context in
         KeyboardShortcutsStage(context: context)
     }
@@ -59,7 +59,7 @@ extension NavigationEntries {
         states: [.full],
         controls: [.textLength],
         rules: [3, 44],
-        builtFrom: ["NavigationSplitView(columnVisibility:)", ".inspector(isPresented:)", ".onChange(of:initial:)",
+        builtFrom: ["NavigationSplitView(columnVisibility:)", ".navigationSplitViewStyle(.balanced)", ".inspector(isPresented:)", ".onChange(of:)",
                     "WorkspaceLayout", ".measuresWorkspaceLayout()", "@Environment(\\.workspaceLayout)"],
         usedIn: ["Every screen"],
         whenToUse: "To lay out a page by the width its window has, never by device: a column in compact, list and detail in medium, a sidebar from expanded, and an inspector beside them in large. WorkspaceLayout is Thingforge's own layout class, measured from the window's width; Apple's size class is only compact or regular. The columns are always the system's split view and inspector: the layout class only picks which columns show at first.",
@@ -67,17 +67,16 @@ extension NavigationEntries {
         motion: "When a window is resized, columns appear and go with the system's own animation; with Reduce Motion they cross-fade.",
         snippet: """
         @Environment(\\.workspaceLayout) private var layout
-        @State private var columns = NavigationSplitViewVisibility.all
-        @State private var showsInspector = false
+        @State private var chosen: NavigationSplitViewVisibility?   // nil follows the layout class
 
-        NavigationSplitView(columnVisibility: $columns) { Sidebar() } content: { ModelList() } detail: { ModelDetail() }
-            .inspector(isPresented: $showsInspector) { PrintSettings() }
-            .onChange(of: layout, initial: true) {
-                columns = layout == .expanded || layout == .large ? .all : .doubleColumn
-                showsInspector = layout == .large
-            }
+        NavigationSplitView(columnVisibility: Binding(
+            get: { chosen ?? (layout == .expanded || layout == .large ? .all : .doubleColumn) },
+            set: { chosen = $0 })) { Sidebar() } content: { ModelList() } detail: { ModelDetail() }
+            .navigationSplitViewStyle(.balanced)
+            .inspector(isPresented: .constant(layout == .large)) { PrintSettings() }
+            .onChange(of: layout) { chosen = nil }
         """,
-        stage: .inline(minHeight: 340), backdrop: .grouped
+        stage: .screen, backdrop: .grouped
     ) { context in
         WindowSizesStage(context: context)
     }
@@ -173,8 +172,7 @@ private struct KeyboardShortcutsStage: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .scrollDisabled(true)
-        .contentMargins(.horizontal, 0, for: .scrollContent)
-        .formsStageHeight(300)
+        .formsStageHeight(420)
     }
 
     private var menu: some View {
@@ -338,7 +336,7 @@ private struct WindowSizesStage: View {
         let large = Int(WorkspaceLayout.largeMinWidth)
         switch layout {
         case .compact: return "Under \(medium) pt: one column"
-        case .medium: return "\(medium)–\(expanded - 1) pt: list and detail"
+        case .medium: return "\(medium)–\(expanded - 1) pt: the list over the detail"
         case .expanded: return "\(expanded)–\(large - 1) pt: sidebar, list and detail"
         case .large: return "\(large) pt and wider: and the inspector"
         }
@@ -380,26 +378,41 @@ private struct SampleWorkspace: View {
     let context: EntryContext
     @Environment(\.workspaceLayout) private var layout
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 64
-    @State private var columns = NavigationSplitViewVisibility.all
+    /// What the person changed, until the layout class changes; nil follows the class.
+    @State private var chosenColumns: NavigationSplitViewVisibility?
+    @State private var chosenInspector: Bool?
     @State private var compactColumn = NavigationSplitViewColumn.content
-    @State private var showsInspector = false
+
+    // Read from the layout class as it's drawn, not set after it, so the split view never starts
+    // from a narrower class's columns while the canvas is first measured.
+    private var columns: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { chosenColumns ?? (layout == .expanded || layout == .large ? .all : .doubleColumn) },
+                set: { chosenColumns = $0 })
+    }
+
+    private var showsInspector: Binding<Bool> {
+        Binding(get: { chosenInspector ?? (layout == .large) }, set: { chosenInspector = $0 })
+    }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
+        NavigationSplitView(columnVisibility: columns, preferredCompactColumn: $compactColumn) {
             column(sidebar).navigationSplitViewColumnWidth(220)
         } content: {
             column(list).navigationSplitViewColumnWidth(300)
         } detail: {
             column(detail)
         }
-        .inspector(isPresented: $showsInspector) {
+        // Columns side by side from the expanded width, as in Mail and Files. At medium widths
+        // iOS still lays the list over a dimmed detail, as Mail does in portrait.
+        .navigationSplitViewStyle(.balanced)
+        .inspector(isPresented: showsInspector) {
             column(inspector).inspectorColumnWidth(Tokens.Size.inspectorWidth)
         }
         // The scaled canvas isn't a window, so it gets the size class a window that wide has.
         .environment(\.horizontalSizeClass, layout == .compact ? .compact : .regular)
-        .onChange(of: layout, initial: true) {
-            columns = layout == .expanded || layout == .large ? .all : .doubleColumn
-            showsInspector = layout == .large
+        .onChange(of: layout) {
+            chosenColumns = nil
+            chosenInspector = nil
         }
     }
 

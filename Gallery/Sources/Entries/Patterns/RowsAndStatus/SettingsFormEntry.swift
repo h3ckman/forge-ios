@@ -37,7 +37,7 @@ extension RowsAndStatusPatternEntries {
             Section { Button("Forget This Printer", role: .destructive) { confirms = true } }
         }
         """,
-        stage: .fill(minHeight: 560),
+        stage: .screen,
         added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         SettingsFormStage(context: context)

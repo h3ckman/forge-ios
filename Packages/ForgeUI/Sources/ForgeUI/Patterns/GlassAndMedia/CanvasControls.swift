@@ -236,14 +236,16 @@ public struct LayerScrubber: View {
         .overlay(alignment: .topLeading) {
             GeometryReader { proxy in
                 let fraction = Double(layer - 1) / Double(layers - 1)
-                bubble
-                    .fixedSize()
-                    .position(x: min(max(fraction * proxy.size.width, Tokens.Spacing.xxxl), proxy.size.width - Tokens.Spacing.xxxl),
-                              y: -Tokens.Spacing.l)
-                    .opacity(showsBubble ? 1 : 0)
-                    .scaleEffect(showsBubble || motion.reduced ? 1 : 0.6, anchor: .bottom)
-                    .paced(.forge(duration: Tokens.Motion.Duration.quick), value: showsBubble)
+                // Only there while it shows: opacity doesn't hide a glass shape in a container.
+                if showsBubble {
+                    bubble
+                        .fixedSize()
+                        .position(x: min(max(fraction * proxy.size.width, Tokens.Spacing.xxxl), proxy.size.width - Tokens.Spacing.xxxl),
+                                  y: -Tokens.Spacing.l)
+                        .transition(motion.reduced ? .opacity : .opacity.combined(with: .scale(scale: 0.6, anchor: .bottom)))
+                }
             }
+            .paced(.forge(duration: Tokens.Motion.Duration.quick), value: showsBubble)
             .padding(.horizontal, Tokens.Spacing.m)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
