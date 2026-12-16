@@ -4,7 +4,7 @@ import SwiftUI
 /// A long page in sections with the horizontal menu stuck under its bar as anchors: a chip
 /// jumps to its section, and as the page scrolls the highlight follows the section at the top.
 /// Both run through the scroll view's own position (`scrollPosition(id:)`), so the jump is the
-/// system's scroll and nothing is tied to scrolling beyond it (`docs/ui-rules.md` rule 38). The
+/// system's scroll and nothing is tied to scrolling beyond it (`docs/conventions/ui.md` rule 38). The
 /// jump is quick with Reduce Motion (rule 39). Following the scroll is silent: the menu plays its
 /// haptic only for a tap.
 ///

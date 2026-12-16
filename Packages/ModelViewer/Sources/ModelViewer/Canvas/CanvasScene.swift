@@ -8,7 +8,7 @@ import simd
 /// The RealityKit entities behind a `PlateCanvas`, kept in step with a `PlateEditor`.
 /// Everything under `root` is in printer millimeters, Z-up (D-15); `root` turns that into
 /// RealityKit's meters, Y-up. The G-code preview uses the same root and camera
-/// (forge-ios docs/workspace.md, "Camera").
+/// (forge-ios docs/features/workspace.md, "Camera").
 @MainActor
 final class CanvasScene {
     let anchor = Entity()

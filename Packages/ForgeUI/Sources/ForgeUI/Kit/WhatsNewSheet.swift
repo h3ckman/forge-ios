@@ -3,7 +3,7 @@ import SwiftUI
 
 /// What's New and the welcome: optional hero art, a large title, the features as icon-tile rows
 /// with an optional Open button each, Learn More rows, a note, and Continue full width at the
-/// bottom with an optional Not Now under it (`docs/ui-rules.md` rules 10, 23, 24, 26 and 36).
+/// bottom with an optional Not Now under it (`docs/conventions/ui.md` rules 10, 23, 24, 26 and 36).
 /// Present it in a sheet; Continue closes it. For a welcome in several steps, `WelcomePager`
 /// pages the same parts with Back and Next.
 public struct WhatsNewSheet: View {

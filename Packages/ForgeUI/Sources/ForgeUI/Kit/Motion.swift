@@ -2,7 +2,7 @@
 import Foundation
 import SwiftUI
 
-/// How the kit's own motion plays (`docs/ui-rules.md` rules 38–40; forge
+/// How the kit's own motion plays (`docs/conventions/ui.md` rules 38–40; forge
 /// `docs/research/printed-icon.md`, "Animation speed"). One value, set once at the root with
 /// `motionPolicy(speed:reduced:)` and read from `\.forgeMotion`. Native motion follows the
 /// device; only our animations read this.

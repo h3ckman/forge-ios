@@ -8,7 +8,7 @@ import SwiftUI
 
 public extension View {
     /// A capture surface: always dark, whatever the app's appearance, as Camera and Measure are
-    /// (`docs/ui-rules.md` rule 48). Glass, symbols and text inside take their dark look from it.
+    /// (`docs/conventions/ui.md` rule 48). Glass, symbols and text inside take their dark look from it.
     func captureSurface() -> some View {
         environment(\.colorScheme, .dark)
             .background(.black)

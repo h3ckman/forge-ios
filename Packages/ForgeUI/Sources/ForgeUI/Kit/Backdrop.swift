@@ -5,7 +5,7 @@ import UIKit
 #endif
 
 /// What sits behind a piece being judged: glass and overlays have to be checked over real
-/// content, not only over a plain page (`docs/ui-rules.md` rule 33). The photos, the texture,
+/// content, not only over a plain page (`docs/conventions/ui.md` rule 33). The photos, the texture,
 /// the camera feed and the plate are drawn in code, so they're ours and need no assets.
 public enum BackdropKind: String, CaseIterable, Sendable, Identifiable {
     case plain, grouped, photo, darkPhoto, busyTexture

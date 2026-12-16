@@ -2,8 +2,8 @@
 import SwiftUI
 
 /// Printing in: Thingforge's own loading look for collections and tables, a custom alternative
-/// to Apple's `.redacted(reason: .placeholder)` (`docs/ui-rules.md` rule 47,
-/// `docs/components.md`). While something loads, its place prints itself in, layer by layer
+/// to Apple's `.redacted(reason: .placeholder)` (`docs/conventions/ui.md` rule 47,
+/// `docs/ui/components.md`). While something loads, its place prints itself in, layer by layer
 /// from the bottom like a 3D print. Each layer is laid as a bead in alternating directions
 /// behind a small steel hot end; the newest layers glow in the tint and cool to steel,
 /// as in the printed icon (forge `docs/research/printed-icon.md`). When the print reaches the
