@@ -1,8 +1,8 @@
 # Thingforge on iOS: the rules
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233)) · **Updated:** 2026-12-15 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); cards and lists in Phase 0c, [#245](https://github.com/h3ckman/forge-ios/issues/245)) · **Updated:** 2026-12-15 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
 
-The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else.
+The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else, and a rule that rests on a HIG page links it. How the SwiftUI behind these rules is written, with Apple's references, is [`swiftui-conventions.md`](swiftui-conventions.md).
 
 This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](gallery.md)). Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
 
@@ -10,18 +10,18 @@ This page is the one copy. The Gallery app bundles it and shows it on its Rules 
 
 ### 1. iOS is the base
 Use SwiftUI's controls, styles, colors, text styles, materials and glass as they come. Never redraw, restyle or imitate a control iOS has: a design that needs a tab bar uses `TabView`, never a row of buttons that looks like one. A pattern is a recipe of native parts.
-**Check:** Review; the no-literals lint (0c).
+**Check:** Review; the no-literals lint (0d).
 
 ### 2. Kit first
 A screen is built only from kit pieces: native controls and our components and patterns in ForgeUI. A piece a screen needs and the kit lacks goes into ForgeUI and the Gallery first, with sample data, its variants and states, the rules it follows and its snapshots. Kit pieces take plain values, never app models.
-**Check:** The registry check: every ForgeUI component has a Gallery entry (0c).
+**Check:** The registry check: every ForgeUI component has a Gallery entry (0d).
 
 ### 3. iPhone and iPad together
 Every screen has both layouts. Lay out by window size class (compact, medium, expanded, large, and compact height), never by device: iPad windows resize freely (forge D-25).
 **Check:** Snapshots at iPhone and iPad.
 
 ### 4. The shell
-Thingforge's tabs sit in the floating tab bar: Discover, Create, Library, Printer, and Search. Settings opens from a toolbar button, never a tab. On iPad the tabs adapt to a sidebar (`.sidebarAdaptable`). Whether Search takes its own circle (`Tab(role: .search)`) or sits as a fifth equal tab is decided at checkpoint 0a, from the Gallery's two tab bars.
+Thingforge's tabs sit in the floating tab bar: Discover, Create, Library, Printer, and Search. Settings opens from a toolbar button, never a tab. On iPad the tabs adapt to a sidebar (`.sidebarAdaptable`). Search takes its own circle (rule 11), the bar shrinks as a page scrolls (ForgeUI's `minimizesTabBarOnScroll()`), and live status moves inline beside it (rule 6): the Gallery's tab bar, Alex's pick at checkpoint 0a.
 **Check:** Review.
 
 ### 5. Tabs only navigate
@@ -49,7 +49,7 @@ A page's live state goes in the subtitle under its large title (`navigationSubti
 **Check:** Review.
 
 ### 11. Search
-Search is its own tab, in its own circle at the tab bar's trailing end (`Tab(role: .search)` on a searchable `TabView`, with ForgeUI's `searchTabInOwnCircle()`); tapping the circle opens the field. Its field sits at the bottom for long lists, under the title on search-first pages, and above the keyboard while it's focused, with a close circle. Scopes, tokens and suggestions are the system's (`searchScopes`, `searchable(text:tokens:)`, `searchSuggestions`).
+Search is its own tab, in its own circle at the tab bar's trailing end (`Tab(role: .search)` on a searchable `TabView`, with ForgeUI's `searchTabInOwnCircle()`); tapping the circle opens the field ([HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields)). Its field sits at the bottom for long lists, under the title on search-first pages, and above the keyboard while it's focused, with a close circle. Scopes, tokens and suggestions are the system's (`searchScopes`, `searchable(text:tokens:)`, `searchSuggestions`).
 **Check:** Review.
 
 ### 12. Select mode
@@ -68,15 +68,15 @@ Apple's design resources license allows its UI kits only for mock-ups, and forbi
 
 ### 15. One sheet at a time
 A sheet may push pages inside its own navigation, but never presents a second sheet over itself. Use detents where the page behind stays useful, and `presentationBackgroundInteraction` when you should keep touching it.
-**Check:** Review; the interaction tests (0c).
+**Check:** Review; the interaction tests (0d).
 
 ### 16. The sheet's top bar
-A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title with X trailing. A pushed page has a back circle.
+A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title with X trailing. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
 **Check:** Review.
 
 ### 17. The check stays gray
 A sheet's check, and Next, Begin and Send, stay gray until the form is valid and changed, then fill with the tint.
-**Check:** Review; the interaction tests (0c).
+**Check:** Review; the interaction tests (0d).
 
 ### 18. Back is a circle; the last step says Done
 Back is an icon circle. The last step of a flow drops the X and shows Done.
@@ -92,7 +92,7 @@ A few options: a menu in the row. Options that need explaining: a pushed list wi
 
 ### 21. Confirm before you lose something
 Discarding changes, deleting and stopping a print ask first, with a confirmation dialog anchored to the button that started it. Popovers on iPad become sheets on iPhone, and the system adapts them.
-**Check:** Review; the interaction tests (0c).
+**Check:** Review; the interaction tests (0d).
 
 ## Content
 
@@ -136,22 +136,30 @@ A spotlight (ForgeUI's `spotlight`) dims the screen and lights one region at a t
 While a collection, list, table or chart loads its items, each keeps its place and prints itself in, layer by layer, with ForgeUI's printing placeholder: `.printingPlaceholder(isLoading:)` on an item laid out with sample content, or `PrintingPlaceholder` for an image or tile with no shape yet. The content fades in where the print was. A spinner in place is for one thing loading on its own (a button's action, a single value, a field in a sheet); a load with a known amount uses `ProgressView(value:)`. With Reduce Motion it's the system's still placeholder (rule 39).
 **Check:** Snapshots of the loading state; review with Reduce Motion on.
 
+### 50. Cards
+A card is a look on one of Apple's two containers, never a container of ours. A card that only shows something is a `GroupBox` with ForgeUI's card style (`.groupBoxStyle(.card)`); a card that opens something is a `NavigationLink` or `Button` with its card button style (`.buttonStyle(.card)`), so it keeps the system's press, focus, pointer and accessibility. Both take their edge and size from the environment, set once on the container that holds them. A card is solid (rule 33). Inside a `List` row a card is plain content, and the row gives it its color (`.listRowBackground`). How it's written: [`swiftui-conventions.md`](swiftui-conventions.md#cards).
+**Check:** Review; the `kit.card` entry's snapshots.
+
+### 51. A list is a List
+Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand: a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)).
+**Check:** Review.
+
 ## Color and glass
 
 ### 30. One accent
 The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions.
-**Check:** The contrast check (0c); review.
+**Check:** The contrast check (0d); review.
 
 ### 31. Roles, not values
 Colors come from roles or the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds). The System theme points every role at iOS's own color. A theme sets only its hooks: the tint, the accent as text, and what sits on the tint.
-**Check:** The no-literals lint (0c).
+**Check:** The no-literals lint (0d).
 
 ### 32. Product colors stay apart
 Printer states, the heat scale, filament and G-code colors are Thingforge's own, and never stand in for the accent. A thing's own color, such as a filament's, carries through its flow.
 **Check:** Review.
 
 ### 33. Glass only on the control layer
-Bars, tab bars, toolbars, menus, sheets and floating controls are Liquid Glass, and iOS gives them glass on its own. Content, including cards, is solid. Over media, glass sits on the controls, never on the content.
+Bars, tab bars, toolbars, menus, sheets and floating controls are Liquid Glass, and iOS gives them glass on its own. Content, including cards, is solid. Over media, glass sits on the controls, never on the content ([HIG: Materials](https://developer.apple.com/design/human-interface-guidelines/materials)).
 **Check:** Review, over the Gallery's five backdrops.
 
 ### 34. Identity from type and art
@@ -162,7 +170,7 @@ Thingforge's character comes from type, art and our own colors, not from restyle
 
 ### 35. Text styles only
 Text uses the system text styles (`.body`, `.headline`, …), so it scales with Dynamic Type. No fixed point sizes; numbers that change in place use tabular digits.
-**Check:** The no-literals lint (0c); snapshots at `accessibility3`.
+**Check:** The no-literals lint (0d); snapshots at `accessibility3`.
 
 ### 36. Full color for what a thing is, flat for what you do
 SF Symbols by name. Full-color icon tiles and multicolor symbols mark things with an identity: printers, connectors, materials, sources, settings sections. Flat symbols in one color are for actions and generic objects: share, add, more, sort, edit, close. A screen can use both.
@@ -184,13 +192,13 @@ A fade, or nothing. Nothing essential is shown only through motion.
 
 ### 40. Timing from tokens
 Durations and curves come from forge's motion tokens (quick, standard, slow), mapped to SwiftUI animations by ForgeUI.
-**Check:** The no-literals lint (0c).
+**Check:** The no-literals lint (0d).
 
 ## Accessibility
 
 ### 41. Contrast
 Text is at least 4.5:1 on its ground in Light and Dark, and 3:1 at 24 points and up. Symbols and control borders are at least 3:1.
-**Check:** The contrast check (0c); the accessibility audit (0c).
+**Check:** The contrast check (0d); the accessibility audit (0d).
 
 ### 42. Color is never the only cue
 A state shown in color also shows in a symbol, a shape or words.
@@ -198,11 +206,11 @@ A state shown in color also shows in a symbol, a shape or words.
 
 ### 43. Labels and targets
 Every control has a VoiceOver label and a target of at least 44 points.
-**Check:** The accessibility audit (0c).
+**Check:** The accessibility audit (0d).
 
 ### 44. Layouts reflow at the largest sizes
 At the accessibility text sizes, rows stack and nothing clips or truncates what matters.
-**Check:** Snapshots at `accessibility3`; the accessibility audit (0c); in the Gallery, the largest text sizes with Busy sample data and the Long language.
+**Check:** Snapshots at `accessibility3`; the accessibility audit (0d); in the Gallery, the largest text sizes with Busy sample data and the Long language.
 
 ### 45. Reduce Transparency and Increase Contrast
 Everything stays legible with either on. The system draws both for its own controls; our patterns follow the environment.
