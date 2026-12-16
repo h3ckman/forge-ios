@@ -228,13 +228,15 @@ extension EntryContext {
 private struct GlassIconButton: View {
     let title: Text
     let systemImage: String
+    var role: ButtonRole?
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button(role: role, action: action) {
             Label { title } icon: { Image(systemName: systemImage) }
                 .labelStyle(.iconOnly)
                 .font(.body.weight(.medium))
+                .foregroundStyle(role == .destructive ? AnyShapeStyle(Color.red) : AnyShapeStyle(ForegroundStyle()))
                 .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                 .contentShape(.circle)
         }
@@ -267,9 +269,9 @@ private struct FloatingGlassControlsStage: View {
             .overlay { if context.state != .loading { controls } }
             .canvasWindow(height: 440)
             .disabled(context.state == .disabled)
-            .paced(.forge(), value: selected)
-            .paced(.forge(), value: tool)
-            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: dock)
+            .paced(.forge(), value: selected, moves: true)
+            .paced(.forge(), value: tool, moves: true)
+            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: dock, moves: true)
             .onChange(of: context.flag("selected")) { _, on in selected = on }
             .onChange(of: context.choice("dock")) { _, side in dock = side == "Trailing" ? .trailing : .leading }
             .accessibilityIdentifier(context.id("canvas"))
@@ -284,8 +286,8 @@ private struct FloatingGlassControlsStage: View {
         }
         .scaleEffect(zoom)
         .rotation3DEffect(.degrees(flat ? 38 : 0), axis: (x: 1, y: 0, z: 0), anchor: .bottom)
-        .paced(.forge(), value: zoom)
-        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: flat)
+        .paced(.forge(), value: zoom, moves: true)
+        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: flat, moves: true)
         .contentShape(.rect)
         .onTapGesture { selected.toggle() }
         .accessibilityAction(named: selected ? Text("Deselect the Cube") : Text("Select the Cube")) { selected.toggle() }
@@ -411,8 +413,7 @@ private struct FloatingGlassControlsStage: View {
                     GlassIconButton(title: Text(context.text("Lay Flat")), systemImage: "square.bottomhalf.filled") {}
                         .glassEffect(.regular.interactive(), in: .circle)
                         .glassEffectID("flat", in: glass)
-                    GlassIconButton(title: Text(context.text("Delete")), systemImage: "trash") { selected = false }
-                        .foregroundStyle(.red)
+                    GlassIconButton(title: Text(context.text("Delete")), systemImage: "trash", role: .destructive) { selected = false }
                         .glassEffect(.regular.interactive(), in: .circle)
                         .glassEffectID("delete", in: glass)
                 }
@@ -436,6 +437,7 @@ private struct FloatingModeSwitchStage: View {
     let context: EntryContext
     @State private var mode: String
     @State private var swiped = false
+    @Environment(\.forgeMotion) private var motion
 
     init(context: EntryContext) {
         self.context = context
@@ -484,7 +486,7 @@ private struct FloatingModeSwitchStage: View {
             }
             .canvasWindow(height: 420)
             .disabled(context.state == .disabled)
-            .onChange(of: mode) { withAnimation(.forge()) { swiped = true } }
+            .onChange(of: mode) { withAnimation(motion.resolve(.forge())) { swiped = true } }
             .onChange(of: context.variant) { mode = modes[0].id }
     }
 
@@ -506,6 +508,21 @@ private struct FloatingModeSwitchStage: View {
 }
 
 // MARK: - Layer scrubber
+
+/// A clock that calls `tick` every `interval` from when it appears, for as long as it's in
+/// the view.
+private struct PlaybackClock: View {
+    let interval: TimeInterval
+    let tick: () -> Void
+    @State private var start = Date.now
+
+    var body: some View {
+        TimelineView(.periodic(from: start, by: interval)) { timeline in
+            Color.clear.onChange(of: timeline.date) { tick() }
+        }
+        .accessibilityHidden(true)
+    }
+}
 
 private struct LayerScrubberStage: View {
     let context: EntryContext
@@ -558,10 +575,13 @@ private struct LayerScrubberStage: View {
             .canvasWindow(height: 460)
             .onChange(of: layers) { layer = min(layer, layers) }
             .onChange(of: context.flag("playing")) { _, on in playing = on }
-            .task(id: playing) {
-                while playing, !Task.isCancelled, motion.speed > 0 {
-                    try? await Task.sleep(for: .seconds(motion.duration(Tokens.Motion.Duration.quick / 3)))
-                    layer = layer >= layers ? 1 : layer + 1
+            .background {
+                // Playback is what Play does, so it keeps going under Reduce Motion; only the
+                // speed changes it.
+                if playing, motion.speed > 0 {
+                    PlaybackClock(interval: motion.duration(Tokens.Motion.Duration.quick / 3)) {
+                        layer = layer >= layers ? 1 : layer + 1
+                    }
                 }
             }
     }
@@ -596,6 +616,7 @@ private struct TransformHandlesStage: View {
     let context: EntryContext
     @State private var part = PlatePart.samples[0]
     @State private var tool = "move"
+    @Environment(\.forgeMotion) private var motion
 
     private var grid: Double { Double(context.choice("grid").split(separator: " ").first ?? "10") ?? 10 }
 
@@ -623,7 +644,7 @@ private struct TransformHandlesStage: View {
         }
         .overlay(alignment: .topTrailing) {
             GlassButtonGroup {
-                Button { withAnimation(.forge()) { part = PlatePart.samples[0] } } label: {
+                Button { withAnimation(motion.resolveMovement(.forge())) { part = PlatePart.samples[0] } } label: {
                     Label("Reset", systemImage: "arrow.counterclockwise")
                 }
                 .disabled(part == PlatePart.samples[0])

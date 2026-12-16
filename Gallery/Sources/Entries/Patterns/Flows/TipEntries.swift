@@ -130,7 +130,7 @@ private struct TipsStage: View {
     @State private var group: TipGroup?
     @State private var shelf = "all"
     @State private var sort = "added"
-    @State private var showsNozzle = false
+    @State private var path: [Route] = []
     @State private var slices = 0
     @State private var saved = false
     @State private var printed: String?
@@ -172,10 +172,9 @@ private struct TipsStage: View {
     // MARK: Body
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             page
                 .navigationDestination(for: Route.self) { _ in NozzlePage(context: context) }
-                .navigationDestination(isPresented: $showsNozzle) { NozzlePage(context: context) }
                 .stickyBar(.bottom) { resetBar }
         }
         .tipLook(context.choice("look"))
@@ -339,7 +338,7 @@ private struct TipsStage: View {
             }
             TipView(nozzle) { action in
                 if action.id == "check" {
-                    showsNozzle = true
+                    path.append(.nozzle)
                     nozzle.invalidate(reason: .actionPerformed)
                 }
             }

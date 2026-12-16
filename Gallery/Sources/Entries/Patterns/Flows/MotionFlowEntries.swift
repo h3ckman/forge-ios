@@ -61,9 +61,9 @@ extension FlowPatternEntries {
         states: [.full, .loading],
         controls: [.textLength, .toggle("zoom", "Zoom from the tile", true), .toggle("recipe", "Show the recipe")],
         rules: [7, 38, 39, 40, 47],
-        builtFrom: [".zoomSource(id:in:)", ".zoomTransition(from:in:)", "matchedTransitionSource",
-                    ".navigationTransition(.zoom)", "NavigationStack(path:)", "NavigationLink(value:)", "LazyVGrid",
-                    ".printingPlaceholder"],
+        builtFrom: ["CardLink", "ModelCard", "PrinterCard", "RowsCard", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
+                    "matchedTransitionSource", ".navigationTransition(.zoom)", "NavigationStack(path:)",
+                    "NavigationLink(value:)", "LazyVGrid", "CardSize.minimumWidth(for:)", ".printingPlaceholder"],
         usedIn: ["Library", "Discover", "Printer tab (several printers)", "Search results"],
         whenToUse: """
             A card or thumbnail that opens the thing it shows: the page grows out of it, so it's clear where it \
@@ -81,11 +81,10 @@ extension FlowPatternEntries {
             motion.
             """,
         snippet: """
-            NavigationLink(value: model) { ModelCard(model) }
-                .zoomSource(id: model.id, in: zoom)
+            CardLink(value: model, zoomIn: zoom) { ModelCard(model) }
             // …
             .navigationDestination(for: Model.self) { model in
-                ModelPage(model).zoomTransition(from: model.id, in: zoom)
+                ModelPage(model).zoomTransition(from: model, in: zoom)
             }
             """,
         stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
@@ -337,20 +336,23 @@ private struct ModelCardList: View {
 private struct TileToPageStage: View {
     let context: EntryContext
     @Environment(\.forgeMotion) private var motion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Namespace private var zoom
     @State private var path: [TileRoute] = []
 
     private var zooms: Bool { context.flag("zoom") && !motion.reduced }
     private var isLoading: Bool { context.state == .loading }
 
-    private let columns = [GridItem(.adaptive(minimum: 150), spacing: Tokens.Spacing.m)]
+    private func columns(_ size: CardSize) -> [GridItem] {
+        [GridItem(.adaptive(minimum: size.minimumWidth(for: typeSize)), spacing: Tokens.Spacing.m)]
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
             content
                 .navigationDestination(for: TileRoute.self) { route in
                     destination(route)
-                        .tileZoom(from: route.id, in: zoom, zooms)
+                        .tileZoom(from: route, in: zoom, zooms)
                 }
         }
     }
@@ -359,13 +361,11 @@ private struct TileToPageStage: View {
         switch context.variant {
         case "printers":
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
+                LazyVGrid(columns: columns(.large), spacing: Tokens.Spacing.m) {
                     ForEach(context.printers.prefix(4)) { printer in
-                        NavigationLink(value: TileRoute.printer(printer.id)) {
-                            ZoomPrinterCard(printer: printer, context: context)
+                        CardLink(value: TileRoute.printer(printer.id), zoomIn: zoom) {
+                            SampleCards.printer(printer, context)
                         }
-                        .buttonStyle(.plain)
-                        .zoomSource(id: printer.id, in: zoom)
                         .printingPlaceholder(isLoading: isLoading, in: .rect(cornerRadius: Tokens.Radius.xl))
                         .disabled(isLoading)
                         .accessibilityIdentifier(context.id(printer.id))
@@ -385,7 +385,7 @@ private struct TileToPageStage: View {
                                 KitEntries.ModelArt(model: model)
                                     .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
                                     .clipShape(.rect(cornerRadius: Tokens.Radius.m))
-                                    .zoomSource(id: model.id, in: zoom)
+                                    .zoomSource(id: TileRoute.model(model.id), in: zoom)
                                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                                     Text(context.text(model.name))
                                     Text(verbatim: "\(model.material) · \(model.minutes) min")
@@ -406,13 +406,11 @@ private struct TileToPageStage: View {
             .navigationTitle(context.text("Library"))
         default:
             ScrollView {
-                LazyVGrid(columns: columns, spacing: Tokens.Spacing.m) {
+                LazyVGrid(columns: columns(.regular), spacing: Tokens.Spacing.m) {
                     ForEach(context.models) { model in
-                        NavigationLink(value: TileRoute.model(model.id)) {
-                            ZoomModelCard(model: model, context: context)
+                        CardLink(value: TileRoute.model(model.id), zoomIn: zoom) {
+                            SampleCards.model(model, context)
                         }
-                        .buttonStyle(.plain)
-                        .zoomSource(id: model.id, in: zoom)
                         .printingPlaceholder(isLoading: isLoading, in: .rect(cornerRadius: Tokens.Radius.xl))
                         .disabled(isLoading)
                         .accessibilityIdentifier(context.id(model.id))
@@ -472,41 +470,12 @@ private enum TileRoute: Hashable {
 
 private extension View {
     /// The zoom when it's on; the system's push otherwise.
-    @ViewBuilder func tileZoom(from id: String, in namespace: Namespace.ID, _ on: Bool) -> some View {
+    @ViewBuilder func tileZoom(from id: some Hashable, in namespace: Namespace.ID, _ on: Bool) -> some View {
         if on {
             zoomTransition(from: id, in: namespace)
         } else {
             self
         }
-    }
-}
-
-/// A model card: its art square, then its name and how long it takes.
-private struct ZoomModelCard: View {
-    let model: Samples.Model
-    let context: EntryContext
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            KitEntries.ModelArt(model: model)
-                .aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                Text(context.text(model.name))
-                    .textRole(.header)
-                    .font(.headline)
-                    .lineLimit(2)
-                Text(verbatim: "\(model.material) · \(model.minutes) min")
-                    .textRole(.caption)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(Tokens.Spacing.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .inCard(padding: 0)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -530,16 +499,12 @@ private struct ZoomModelPage: View {
                         .textRole(.body)
                         .foregroundStyle(.secondary)
                 }
-                VStack(spacing: Tokens.Spacing.s) {
+                RowsCard {
                     LabeledContent(context.text("Material"), value: model.material)
-                    Divider()
                     LabeledContent(context.text("Filament"), value: "\(model.grams) g")
-                    Divider()
                     LabeledContent(context.text("Print time"), value: "\(model.minutes) min")
-                    Divider()
                     LabeledContent(context.text("License"), value: model.license)
                 }
-                .inCard()
                 Button { } label: { Label(context.text("Print…"), systemImage: "printer") }
                     .actionButton(.primary, fillsWidth: true)
                     .accessibilityIdentifier(context.id("print"))
@@ -551,41 +516,6 @@ private struct ZoomModelPage: View {
         .background(Backdrop.groupedBackground)
         .navigationTitle(context.text(model.name))
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// A printer card: its tile, name and live state, and the job's progress.
-private struct ZoomPrinterCard: View {
-    let printer: Samples.Printer
-    let context: EntryContext
-
-    private var state: PrinterStateBadge.State { PrinterStateBadge.State(rawValue: printer.state.rawValue) ?? .idle }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            HStack(spacing: Tokens.Spacing.m) {
-                IconTile(systemImage: printer.systemImage, color: printer.color)
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                    Text(context.text(printer.name))
-                        .textRole(.header)
-                        .font(.headline)
-                    Text(verbatim: printer.model)
-                        .textRole(.caption)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            PrinterStateBadge(state, detail: printer.minutesLeft.map { Text(context.text("\($0) min left")) })
-            if state == .printing || state == .paused {
-                ProgressView(value: printer.progress)
-                    .tint(Color(state.color))
-                    .accessibilityLabel(Text(context.text("Progress")))
-            }
-        }
-        .inCard()
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -840,7 +770,7 @@ private struct SliceSheet: View {
                 if done {
                     SliceSummary(.init(printTime: .seconds(96 * 60), filamentGrams: 42, filamentMeters: 14.1, layers: 212,
                                        slicer: "OrcaSlicer", slicerVersion: "2.5.3"))
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                        .transition(motion.transition(.opacity.combined(with: .move(edge: .bottom))))
                     Button { dismiss() } label: { Label(context.text("Print…"), systemImage: "printer") }
                         .actionButton(.primary, fillsWidth: true)
                         .transition(.opacity)

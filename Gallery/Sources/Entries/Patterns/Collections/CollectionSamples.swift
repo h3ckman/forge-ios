@@ -207,6 +207,13 @@ enum CollectionArt {
 struct CollectionModelPage: View {
     let model: Samples.Model
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Side by side, or stacked at the accessibility sizes, where three columns of values crush.
+    private var factsLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.s))
+                                            : AnyLayout(HStackLayout(spacing: Tokens.Spacing.l))
+    }
 
     var body: some View {
         ScrollView {
@@ -219,16 +226,15 @@ struct CollectionModelPage: View {
                     Text(context.text("by \(model.author)")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 CardMarks(collectionMarks(model, context: context, fit: true))
-                Grid(horizontalSpacing: Tokens.Spacing.l) {
-                    GridRow {
-                        fact(context.text("Print time"), Text(Duration.seconds(model.minutes * 60),
-                                                              format: .units(allowed: [.hours, .minutes], width: .abbreviated)))
-                        Divider()
-                        fact(context.text("Filament"), Text(verbatim: "\(model.grams) g"))
-                        Divider()
-                        fact(context.text("Material"), Text(verbatim: model.material))
-                    }
+                factsLayout {
+                    fact(context.text("Print time"), Text(Duration.seconds(model.minutes * 60),
+                                                          format: .units(allowed: [.hours, .minutes], width: .abbreviated)))
+                    Divider()
+                    fact(context.text("Filament"), Text(verbatim: "\(model.grams) g"))
+                    Divider()
+                    fact(context.text("Material"), Text(verbatim: model.material))
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, Tokens.Spacing.s)
                 Text(context.text("A sample model from the Gallery. It prints without supports at 0.2 mm layers, and its picture is drawn from its symbol."))
                     .font(.body)

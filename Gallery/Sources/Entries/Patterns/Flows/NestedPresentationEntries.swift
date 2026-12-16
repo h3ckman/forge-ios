@@ -20,7 +20,7 @@ extension FlowPatternEntries {
         ],
         rules: [8, 15, 16, 17, 18, 19, 20, 21, 43],
         builtFrom: [".sheet", "TaskSheet", "NavigationStack", "NavigationLink(value:)", ".navigationDestination(for:)",
-                    ".navigationDestination(isPresented:)", "Menu", "Picker in a Menu",
+                    "TaskSheet(path:)", "Menu", "Picker in a Menu",
                     ".pickerStyle(.menu)", ".pickerStyle(.inline)", ".adaptivePopover(isPresented:)",
                     ".presentationCompactAdaptation", ".confirmationDialog", ".alert", ".dismissalConfirmationDialog",
                     ".zoomSource / .zoomTransition"],
@@ -44,7 +44,7 @@ extension FlowPatternEntries {
             """,
         snippet: """
             .sheet(isPresented: $prints) {
-                TaskSheet(title: Text("Print"), hasChanges: changed, discardWords: words, onConfirm: send) {
+                TaskSheet(title: Text("Print"), hasChanges: changed, discardWords: words, onConfirm: send, path: $path) {
                     Form { … NavigationLink("Slicing Settings", value: Step.settings) }
                         .navigationDestination(for: Step.self) { _ in SettingsStep() }
                 }
@@ -146,7 +146,7 @@ private struct PrintSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var printer = Samples.printers[0].id
     @State private var copies = 1
-    @State private var showsStep: Bool
+    @State private var path: NavigationPath
     @State private var settings = PrintSettings()
 
     private enum Step: Hashable { case settings }
@@ -154,7 +154,7 @@ private struct PrintSheet: View {
     init(context: EntryContext, sent: @escaping (String) -> Void) {
         self.context = context
         self.sent = sent
-        _showsStep = State(initialValue: context.variant != "page")
+        _path = State(initialValue: NavigationPath(context.variant == "page" ? [Step]() : [Step.settings]))
     }
 
     private var hasChanges: Bool { printer != Samples.printers[0].id || copies != 1 || settings != PrintSettings() }
@@ -167,7 +167,7 @@ private struct PrintSheet: View {
                   onConfirm: {
                       sent(context.text("Sent to \(Samples.printers.first { $0.id == printer }?.name ?? "")"))
                       dismiss()
-                  }) {
+                  }, path: $path) {
             Form {
                 Section {
                     HopCaption(context: context, number: 2, name: context.text("Sheet"),
@@ -193,9 +193,6 @@ private struct PrintSheet: View {
                 }
             }
             .navigationDestination(for: Step.self) { _ in
-                SettingsStep(context: context, settings: $settings)
-            }
-            .navigationDestination(isPresented: $showsStep) {
                 SettingsStep(context: context, settings: $settings)
             }
         }
@@ -323,7 +320,7 @@ private struct SpoolPopover: View {
             List {
                 Section {
                     HopCaption(context: context, number: 5, name: context.text("Popover"),
-                               closes: "Tap outside on iPad, or Done. On iPhone it's a sheet at a medium detent: swipe it down.")
+                               closes: "Tap outside on iPad, or X. On iPhone it's a sheet at a medium detent: swipe it down.")
                 }
                 Section(context.text("Loaded")) {
                     Picker(context.text("Spool"), selection: $spool) {
@@ -360,8 +357,8 @@ private struct SpoolPopover: View {
             .navigationTitle(context.text("Spool"))
             .inlineTitle()
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(context.text("Done")) { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
                 }
             }
             // Hop 7: only its buttons close it.
