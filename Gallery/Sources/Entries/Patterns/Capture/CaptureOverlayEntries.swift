@@ -202,7 +202,7 @@ extension CaptureEntries {
         controls: [.captureFeed],
         rules: [48, 42, 43, 39],
         builtFrom: ["FocusExposureOverlay", "CaptureFocusMark", ".exposureAdjusted(_:)", ".onLongPressGesture", "Toggle",
-                    ".toggleStyle(.glass)", ".accessibilityAction(named:)", ".sensoryFeedback"],
+                    ".toggleStyle(.glass)", ".accessibilityAction(named:)"],
         usedIn: ["Create › Part"],
         whenToUse: "Letting the person choose what's sharp and how bright, as Camera does; locking both for a series of measurements; showing that focus is following the part.",
         whenNotToUse: "Not under Object Capture, which manages its own focus.",
@@ -666,7 +666,6 @@ private struct FocusStage: View {
             }
         }
         .exposureAdjusted(context.variant == "tap" ? exposure : 0)
-        .sensoryFeedback(.impact(weight: .medium), trigger: locked) { _, new in new }
     }
 }
 

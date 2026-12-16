@@ -269,7 +269,7 @@ private struct FloatingGlassControlsStage: View {
             .overlay { if context.state != .loading { controls } }
             .canvasWindow(height: 440)
             .disabled(context.state == .disabled)
-            .paced(.forge(), value: selected)
+            .paced(.forge(), value: selected, moves: true)
             .paced(.forge(), value: tool, moves: true)
             .paced(.forge(duration: Tokens.Motion.Duration.slow), value: dock, moves: true)
             .onChange(of: context.flag("selected")) { _, on in selected = on }
