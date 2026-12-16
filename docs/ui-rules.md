@@ -75,7 +75,7 @@ A sheet may push pages inside its own navigation, but never presents a second sh
 **Check:** Review; the interaction tests (0d).
 
 ### 16. The sheet's top bar
-A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title and closes with `Button(role: .close)` with no placement, so iOS puts its X on the leading edge, as the HIG puts Cancel and Close. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
+A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title and closes with `Button(role: .close)` with no placement, so iOS places its X; the HIG puts Cancel and Close on the leading edge. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
 **Check:** Review.
 
 ### 17. The check stays gray

@@ -43,6 +43,7 @@ When a control needs another look or behavior, write a style for iOS's own contr
 | `CardGroupBoxStyle`, `TappableCardButtonStyle` | `.groupBoxStyle(.card)`, `.cardRows`, `.inCard(padding:)`; `.buttonStyle(.card)` | Cards: one that shows something, one that opens something (below) |
 | `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_:)` taking Apple's `Glass` (`.glass(.regular.tint(c))`) | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast by itself |
 | `CardRowLabeledContentStyle` | `.labeledContentStyle(.cardRow)`, `.cardLinkRow` | A row inside a card (a `RowsCard`); rows on a page that can be a `List` go in a `List` (rule 51) |
+| `LinkRowButtonStyle` | `.buttonStyle(.linkRow)` | A row in a card that behaves like a list row |
 | `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
 | `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
 | `SwatchButtonStyle`, `GlyphButtonStyle` | `.buttonStyle(.swatch(_:selected:))`, `.buttonStyle(.glyph(fill:selected:))` | A curated grid of colors or symbols: personal touches, filaments |
