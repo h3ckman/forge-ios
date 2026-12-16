@@ -16,6 +16,8 @@ Packages, their kinds and licenses: [`Packages/README.md`](Packages/README.md). 
 
 ## Repos and architecture
 
+Views get their stores through the environment, never `.shared`: `SWIFT-7`.
+
 ### 1. One repo per job
 This repo holds the app, its extensions and every Swift package it uses ([`Packages/README.md`](Packages/README.md)). The plan, decisions and shared design live in forge; slicing lives in SlicerKit, and its changes happen there (forge D-02, D-35).
 **Check:** Review.
@@ -35,8 +37,6 @@ A portable package uses Foundation and Swift concurrency only, so Android can re
 ### 5. Generated code is never edited by hand
 `Tokens.generated.swift` comes from forge's `design/tokens/` through `forge-tokens`; `HubClient`, when it exists, from the hub's `api/openapi.yaml`.
 **Check:** CI's *Tokens match forge* job.
-
-Views get their stores through the environment, never `.shared`: `SWIFT-7`.
 
 ## Product
 
