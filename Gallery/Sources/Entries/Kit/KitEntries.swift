@@ -12,7 +12,7 @@ enum KitEntries {
         // Lists & rows
         iconTile,
         // Collections & cards
-        previewCard, sectionHeader, shelf, flowLayout,
+        sectionHeader, shelf, flowLayout,
         // Status & data
         printerStateBadge, sliceSummary, codeBlock,
         // Forms & input

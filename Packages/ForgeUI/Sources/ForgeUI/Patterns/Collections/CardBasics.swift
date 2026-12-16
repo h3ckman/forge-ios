@@ -141,6 +141,78 @@ public extension View {
     }
 }
 
+/// A small mark on a card: what kind of thing it is, its status, or a check.
+public struct CardMark: Identifiable, Sendable {
+    public enum Tone: Sendable { case neutral, accent, positive, caution }
+
+    public let id: String
+    public let title: Text
+    public let systemImage: String
+    public let tone: Tone
+
+    public init(id: String, title: Text, systemImage: String, tone: Tone = .neutral) {
+        self.id = id
+        self.title = title
+        self.systemImage = systemImage
+        self.tone = tone
+    }
+}
+
+/// A row of card marks: symbol and short word, colored by tone and never by color alone
+/// (`docs/ui-rules.md` rule 42).
+public struct CardMarks: View {
+    private let marks: [CardMark]
+    public init(_ marks: [CardMark]) { self.marks = marks }
+
+    public var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Tokens.Spacing.xs) { ForEach(marks) { mark($0, showsTitle: true) } }
+            HStack(spacing: Tokens.Spacing.xs) { ForEach(marks) { mark($0, showsTitle: false) } }
+        }
+    }
+
+    private func mark(_ mark: CardMark, showsTitle: Bool) -> some View {
+        Label { mark.title } icon: { Image(systemName: mark.systemImage) }
+            .labelStyle(.capsule(fill(mark.tone), size: .mini, tint: mark.tone == .neutral ? AnyShapeStyle(.secondary) : nil,
+                                 showsTitle: showsTitle))
+    }
+
+    private func fill(_ tone: CardMark.Tone) -> CapsuleLabelStyle.Fill {
+        switch tone {
+        case .neutral: .quiet
+        case .accent: .accent
+        case .positive: .tinted(Color(Tokens.Color.Status.success))
+        case .caution: .tinted(Color(Tokens.Color.Status.warning))
+        }
+    }
+}
+
+/// A view drawn at a fixed size and scaled to fit the width it's given, keeping its proportions.
+public struct ScaledPreview<Content: View>: View {
+    private let canvas: CGSize
+    private let content: Content
+
+    public init(canvas: CGSize, @ViewBuilder content: () -> Content) {
+        self.canvas = canvas
+        self.content = content()
+    }
+
+    public var body: some View {
+        Color.clear
+            .aspectRatio(canvas.width / canvas.height, contentMode: .fit)
+            .overlay(alignment: .topLeading) {
+                GeometryReader { proxy in
+                    content
+                        .frame(width: canvas.width, height: canvas.height)
+                        .scaleEffect(proxy.size.width / canvas.width, anchor: .topLeading)
+                }
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// A card that opens its page: a navigation link to `value` in the card button style, which the
 /// page zooms out of (`zoomTransition(from:in:)` on the destination, with the same value and
 /// namespace).

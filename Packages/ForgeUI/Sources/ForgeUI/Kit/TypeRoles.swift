@@ -304,10 +304,13 @@ private struct FontOverride: ViewModifier {
 #Preview("Text roles") {
     VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
         SectionHeader(Text(verbatim: "Printers"), count: 3)
-        PreviewCard(title: Text(verbatim: "Temperature tower"), summary: Text(verbatim: "PETG, 31 g, about two hours."),
-                    marks: [CardMark(id: "model", title: Text(verbatim: "Model"), systemImage: "cube")]) {
-            Color.orange
+        Button {} label: {
+            ModelCard(title: Text(verbatim: "Temperature tower"), source: Text(verbatim: "PETG, 31 g, about two hours."),
+                      marks: [CardMark(id: "model", title: Text(verbatim: "Model"), systemImage: "cube")]) {
+                Color.orange
+            }
         }
+        .buttonStyle(.card)
         .frame(width: 220)
     }
     .padding()
