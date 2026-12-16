@@ -60,9 +60,14 @@ public struct RingProgressViewStyle: ProgressViewStyle {
                 }
                 .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
         } else {
+            // The spinner keeps the caller's label for VoiceOver, which `labelsHidden()` drops.
             ProgressView(configuration)
                 .progressViewStyle(.circular)
                 .labelsHidden()
+                .accessibilityLabel { label in
+                    configuration.label
+                    label
+                }
         }
     }
 }
