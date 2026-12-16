@@ -35,7 +35,7 @@ struct RootView: View {
             }
         }
     }
-    @State private var router = AppRouter.shared
+    @Environment(AppRouter.self) private var router
     @Environment(PrinterStore.self) private var printer
     var library: PrinterLibrary = .shared
     /// Library's folders for the sidebar; `nil` for every folder Library reads.
@@ -51,6 +51,7 @@ struct RootView: View {
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
+    @State private var showingSharedMessages = false
     @Environment(\.scenePhase) private var scenePhase
     /// The sidebar's extra rows exist only where there's a sidebar (regular width and height):
     /// a bottom tab bar ignores `defaultVisibility` and would show them as tabs of their own,
@@ -58,9 +59,11 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     private var hasSidebar: Bool { sizeClass == .regular && verticalSizeClass == .regular }
-    @State private var problems = ProblemReports.shared
+    @Environment(ProblemReports.self) private var problems
 
     var body: some View {
+        @Bindable var router = router
+        @Bindable var problems = problems
         TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
                 TabRoot(title: "Discover", showingSettings: $showingSettings) { DiscoverView() }
@@ -182,12 +185,13 @@ struct RootView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()
+            showingSharedMessages = !sharedMessages.isEmpty
         }
-        .alert("From the share sheet", isPresented: Binding(get: { !sharedMessages.isEmpty }, set: { if !$0 { sharedMessages = [] } })) {
+        .alert("From the share sheet", isPresented: $showingSharedMessages, presenting: sharedMessages) { _ in
             Button("Show in Library") { router.tab = .projects }
             Button("OK", role: .cancel) {}
-        } message: {
-            Text(sharedMessages.joined(separator: "\n"))
+        } message: { messages in
+            Text(messages.joined(separator: "\n"))
         }
         .onChange(of: router.sliceFile) { _, file in
             guard let file else { return }

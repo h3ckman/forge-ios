@@ -12,7 +12,7 @@ import ModelViewer
 struct ProjectDetailView: View {
     let item: LibraryItem
     let store: ProjectsStore
-    @State private var details = LibraryDetails.shared
+    @Environment(LibraryDetails.self) private var details
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
     @State private var opener = LibraryOpener()

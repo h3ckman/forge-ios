@@ -41,7 +41,7 @@ struct LibraryBrowser: View {
     @State private var info: LibraryItem?
     @State private var printing: ProjectFile?
     @State private var opener = LibraryOpener()
-    @State private var details = LibraryDetails.shared
+    @Environment(LibraryDetails.self) private var details
     @State private var width: CGFloat = 0
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
