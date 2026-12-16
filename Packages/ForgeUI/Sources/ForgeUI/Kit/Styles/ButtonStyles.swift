@@ -15,7 +15,10 @@ public struct TileButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
+        // One element for the label, so VoiceOver keeps its words and the selected trait beside
+        // the ring and the check, which it doesn't read.
         configuration.label
+            .accessibilityElement(children: .combine)
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: StyleMetrics.selectionWidth)
