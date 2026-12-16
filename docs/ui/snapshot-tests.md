@@ -26,7 +26,7 @@ Every class is still designed and previewed (D-25): each screen has Xcode previe
 1. Build its data in the test (a fixture, a preview store, or an awaited `load()`).
 2. `@Test(arguments: Snapshot.Layout.screen)`, plus the extra layouts its branches need (`+ [.medium]`), then `Snapshot.assert(try await Snapshot.render(view, in: layout), named: "<screen>-\(layout.name)")`.
 3. Run it once to record the references, look at each, and commit them.
-4. Add the suite to `Unit.xctestplan`'s `skippedTests`: pull requests that touch no UI run without the snapshot suites (`CLAUDE.md`, Commands).
+4. Add the suite to `Unit.xctestplan`'s `skippedTests`: pull requests that touch no UI run without the snapshot suites ([TEST-6](../conventions/testing.md#6-a-snapshot-suite-is-skipped-in-the-unit-plan)).
 
 ## What it costs
 Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simulator (Apple silicon Mac, Xcode 27.2), tests only:

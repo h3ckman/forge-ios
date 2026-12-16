@@ -6,7 +6,7 @@ A map of the iPhone and iPad app's docs: what each folder holds and where to sta
 
 | Folder | What's in it |
 |---|---|
-| [`conventions/`](conventions/) | The rulebooks: [UI](conventions/ui.md), [SwiftUI](conventions/swiftui.md), Swift, testing, [docs](conventions/docs.md) |
+| [`conventions/`](conventions/) | The rulebooks: [UI](conventions/ui.md), [SwiftUI](conventions/swiftui.md), [Swift](conventions/swift.md), [testing](conventions/testing.md), [docs](conventions/docs.md) |
 | [`app/`](app/) | The app as a whole: [overview](app/overview.md) (screens and flows, tab by tab), [navigation](app/navigation.md), [system surfaces](app/system-surfaces.md), [files and AR](app/files-and-ar.md), [size](app/size.md), [problem reports](app/problem-reports.md) |
 | [`features/`](features/) | [Discover](features/discover.md), [Create](features/create.md), [the Workspace](features/workspace.md), [AI](features/ai.md) |
 | [`ui/`](ui/) | [The Gallery](ui/gallery.md), [shared components](ui/components.md), [help and tips](ui/help-and-tips.md), [snapshot tests](ui/snapshot-tests.md) |
@@ -20,11 +20,11 @@ A map of the iPhone and iPad app's docs: what each folder holds and where to sta
 
 | To… | Read |
 |---|---|
-| Build and run the app | `AGENTS.md` at the repo root |
-| Learn the rules | `CONVENTIONS.md` at the repo root, then [`conventions/`](conventions/) |
+| Build and run the app | [`AGENTS.md`](../AGENTS.md) |
+| Learn the rules | [`CONVENTIONS.md`](../CONVENTIONS.md), then [`conventions/`](conventions/) |
 | Change a screen or the kit | [`conventions/ui.md`](conventions/ui.md), [`conventions/swiftui.md`](conventions/swiftui.md), [`ui/gallery.md`](ui/gallery.md) |
 | Work on a feature | Its doc in [`features/`](features/), and [`app/overview.md`](app/overview.md) for the tab it lives in |
-| Write or run tests | `conventions/testing.md`, [`ui/snapshot-tests.md`](ui/snapshot-tests.md) |
+| Write or run tests | [`conventions/testing.md`](conventions/testing.md), [`ui/snapshot-tests.md`](ui/snapshot-tests.md) |
 | Ship to TestFlight or the App Store | [`guides/testflight.md`](guides/testflight.md), [`store/`](store/README.md) |
 | See what's in progress | [`plans/`](plans/README.md) |
 | See what's next | [`roadmap.md`](roadmap.md); the cross-repo gates are in forge's roadmap |
