@@ -15,6 +15,9 @@ xcuserdata/
 .env
 .claude/settings.local.json
 
+# Claude Code's worktrees
+.claude/worktrees/
+
 # macOS
 .DS_Store
 
