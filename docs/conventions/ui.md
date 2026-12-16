@@ -1,6 +1,6 @@
 # Thingforge on iOS: the rules
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); cards and lists in Phase 0c, [#245](https://github.com/h3ckman/forge-ios/issues/245); checked against Apple in [#260](https://github.com/h3ckman/forge-ios/issues/260), fixed in [#265](https://github.com/h3ckman/forge-ios/issues/265); read in spirit, rule 52) · **Updated:** 2026-12-16 · **Part of:** forge D-63 and forge `docs/plans/ui-overhaul/00-phase-0.md`
+**Status:** Current ([#233](https://github.com/h3ckman/forge-ios/issues/233), [#260](https://github.com/h3ckman/forge-ios/issues/260)) · **Updated:** 2026-12-16 · **Part of:** forge D-63
 
 The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else, and a rule that rests on a HIG page links it; a rule with no Apple source behind it says it's our own. How the SwiftUI behind these rules is written, with Apple's references, is [`conventions/swiftui.md`](swiftui.md).
 

@@ -1,6 +1,6 @@
 # Tips, help and the welcome (forge D-49)
 
-_Status: built as described; the next pieces are at the end._
+_Status: built as described._
 
 Native code beside the screens that use them ([forge-ios#223](https://github.com/h3ckman/forge-ios/issues/223)); the specs are forge `design/components/tips.md` and, for the welcome, `walkthrough-sheet.md`'s hero. Text is in the code, so Xcode's String Catalog picks it up like any other app string.
 
@@ -16,5 +16,5 @@ Native code beside the screens that use them ([forge-ios#223](https://github.com
 - **Create:** `PartGoalTip` or `ScanGoalTip` in the panel after the first change of goal.
 - **Workspace:** `WorkspaceGesturesTip` over the plate, `FirstSliceTip` in the inspector after the first slice.
 
-## Next
+## Not built yet
 - The printer setup walkthrough (D-48), built as its own screens; help pages in Spotlight.
