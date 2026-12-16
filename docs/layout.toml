@@ -1,0 +1,9 @@
+# The docs check's layout for forge-ios. Format: forge tools/docs/checks/config.py.
+version = 1
+
+areas = ["app", "conventions", "features", "store", "ui"]
+folders = ["guides", "mockups", "plans", "reports"]
+assets = ["docs/mockups", "docs/reports/ai", "docs/store/screenshots", "docs/store/privacy"]
+
+# Checks named here fail; the rest warn.
+fail = []
