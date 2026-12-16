@@ -265,7 +265,7 @@ When the page moves:
 - **the install layer:** `install.sh`, `--check` and `test.sh` for agents;
 - **the docs:** `claude-config.md` and a D-64 update.
 
-Its branch merges into the forge PR's head, and Alex reviews it himself. Hooks, the settings fragment, permission modes and the check files don't change.
+Its branch merges into the forge PR's head, and Alex reviews it himself. The settings fragment, permission modes and the check files don't change, and neither do the hooks, except one word in `session-start.sh`'s message ("coordinator" becomes "director"). The rules also gain one line: every child stays open until the director says it's OK to archive (Alex, 2026-12-16).
 
 `Engineer · Docs check` teaches forge's docs check the layout (Alex: "Do 1-12"):
 - **The twelve checks:**
