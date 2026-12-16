@@ -12,13 +12,14 @@ struct GalleryLook: Hashable, Sendable {
     var theme: GallerySettings.Theme
 
     static let app = GalleryLook(theme: .thingforge)
+    private static let systemTint = Color(uiColor: .systemBlue)
 
     /// The accent over the app's own: nil when the look is the app's (the asset catalog's
     /// AccentColor reaches everything by itself), iOS's blue for System. A chosen accent tints
     /// switches too, as `.tint(_:)` does in iOS (rule 30).
     var tint: Color? {
         switch theme {
-        case .system: Color(uiColor: .systemBlue)
+        case .system: Self.systemTint
         case .thingforge: nil
         }
     }
