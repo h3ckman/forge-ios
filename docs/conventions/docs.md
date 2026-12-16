@@ -2,7 +2,7 @@
 
 **Status:** Current · **Updated:** 2026-12-16
 
-forge-ios follows forge's shared doc rules ([forge `docs/conventions/docs.md`](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md), D-46): one fact in one place, kept-current docs say what's true now, plans finish in `plans/done/`, reports are frozen, American English, and the rest. This page restates none of them. It holds only what's particular to this repo: its folders and its names. Cite a rule as DOC-n; numbers never change.
+forge-ios follows forge's shared doc rules ([forge `docs/conventions/docs.md`](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md)), cited as forge DOC-n: among them area folders of three or more docs (forge DOC-12), names, dated reports, and frozen reports and finished plans. This page restates none of them. It holds only what's particular to this repo: where each kind of doc goes, and the names other code depends on. Inside forge-ios, DOC-n means a rule on this page; numbers never change.
 
 ## Folders
 
@@ -20,22 +20,14 @@ forge-ios follows forge's shared doc rules ([forge `docs/conventions/docs.md`](h
 
 ## Rules
 
-### 1. Every doc has a folder
-A kept-current doc goes in the folder above that fits what it's about. Only `README.md` (the map) and `roadmap.md` sit at the top of `docs/`.
-**Check:** Review; `ls docs/*.md` shows those two.
+### 1. A doc goes in the folder for its kind
+The table above says what goes where; a doc that fits none waits for a new folder (forge DOC-12). `docs/layout.toml` lists the folders.
+**Check:** The docs check with `docs/layout.toml` (`folder`, `loose`).
 
-### 2. A folder needs three docs
-A new folder starts once it would hold three docs. Until then, its docs wait in the nearest folder that fits.
-**Check:** Review.
-
-### 3. Names are short and plain
-Lowercase kebab-case. Dated files are `YYYY-MM-DD-topic.md`. A name doesn't repeat its folder: `app/size.md`, not `app/app-size.md`.
-**Check:** Review.
-
-### 4. Rename only to fix a rule
+### 2. Rename only to fix a rule
 A rename moves every path that names the doc in the same change: links, prose, code comments, the project, CI, tools, and forge.
-**Check:** forge's docs check for links; `git grep` for the old path.
+**Check:** The docs check (`link`, `docpath`); `git grep` for the old path.
 
-### 5. Generated and tool-owned names stay as written
-Names a tool reads or writes keep their shape: the mockup rounds (`round-<n>/`), `store/`'s files, `guides/testflight.md` (the TestFlight preflight builds a link to it), generated reports.
+### 3. Names that code reads stay as written
+The mockup rounds (`round-<n>/`), `store/`'s files, and `guides/testflight.md` (the TestFlight preflight builds a link to it) keep their names and places.
 **Check:** Review; the tools that read them.
