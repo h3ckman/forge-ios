@@ -79,7 +79,7 @@ private struct AppearanceStage: View {
             } header: {
                 Text(context.text("Sample"))
             } footer: {
-                Text(context.text("Thingforge is the app's own AccentColor, which leaves switches green; a chosen accent tints them too, as iOS does."))
+                Text(context.text("Thingforge is the app's own AccentColor, which leaves switches green; a chosen accent tints them too, as iOS does. Under Tune's System theme this stage can't show Thingforge's own accent: a tint can't be undone inside a tinted view. Set Tune to Thingforge to compare."))
             }
         }
         .galleryLook(GalleryLook(theme: theme))

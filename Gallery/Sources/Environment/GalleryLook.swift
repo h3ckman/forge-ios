@@ -36,10 +36,11 @@ extension EnvironmentValues {
 extension View {
     /// Draws a stage or a picture in a look, as values only (rule 53), so a side-by-side
     /// comparison or a cached picture never touches the window. The app's root uses
-    /// `.appAppearance(_:)` instead.
+    /// `.appAppearance(_:)` instead. A nil tint sets no override: inside a tinted view the
+    /// parent's tint stays.
     func galleryLook(_ look: GalleryLook) -> some View {
         tint(look.tint)
-            .environment(\.tintColor, look.tint ?? .accentColor)
+            .environment(\.tintColor, look.tint ?? .assetAccent)
             .environment(\.galleryLook, look)
     }
 }

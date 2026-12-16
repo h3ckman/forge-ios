@@ -17,5 +17,5 @@ import Testing
 }
 
 @Test func theAccentColorDefaultsToTheAsset() {
-    #expect(EnvironmentValues().tintColor == .accentColor)
+    #expect(EnvironmentValues().tintColor == .assetAccent)
 }
