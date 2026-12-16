@@ -1,6 +1,8 @@
 # Plan: one Card, styled the native way
 
-**Status:** Draft: Alex chose the direction on 2026-12-15; the coordinator phases and tracks it · **Updated:** 2026-12-15 · **Part of:** forge D-63 (kit first) and forge's polish pass ([Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md)); started from the Gallery's Browse grid work ([h3ckman/forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234), PR [h3ckman/forge-ios#239](https://github.com/h3ckman/forge-ios/pull/239))
+**Status:** Superseded: Alex chose Apple's two containers (2026-12-15), forge `docs/plans/polish/phase-0/conventions.md` · **Updated:** 2026-12-15 · **Part of:** forge D-63 (kit first) and forge's polish pass ([Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md)); started from the Gallery's Browse grid work ([h3ckman/forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234), PR [h3ckman/forge-ios#239](https://github.com/h3ckman/forge-ios/pull/239))
+
+**Outcome:** not built as planned. Cards became a look on `GroupBox` and on `NavigationLink`/`Button` (`.groupBoxStyle(.card)`, `.buttonStyle(.card)`), with the edge and size in the environment, rather than a `Card` container with a `CardStyle` (forge decisions C1 and D1, session 0c-2, [h3ckman/forge-ios#246](https://github.com/h3ckman/forge-ios/issues/246)); see [`components.md`](../../components.md#cards-rules-50-and-33).
 
 **Goal:** every card in our apps is a `Card`, a container that holds content and optional art and draws nothing itself, and its look comes from a `CardStyle`, the way a `Button`'s comes from a `ButtonStyle`. A page sets the style once; every card kind on it follows. The same names carry to Android and the web.
 
