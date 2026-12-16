@@ -16,7 +16,7 @@ enum KitEntries {
         // Status & data
         printerStateBadge, sliceSummary, codeBlock,
         // Forms & input
-        actionButton, holdToConfirmButton, numberEntry,
+        actionButton, holdToConfirmButton, numberEntry, appearance,
         // Presentations
         whatsNewSheet,
         // Feedback & teaching

@@ -23,6 +23,7 @@ struct SearchView: View {
     @Environment(GalleryLibrary.self) private var library
     @Environment(GalleryRouter.self) private var router
     @Environment(SearchState.self) private var search
+    @Environment(\.tintColor) private var tintColor
     private var text: String { search.text }
     private var tokens: [SearchToken] { search.tokens }
     private var scope: Scope { search.scope }
@@ -176,7 +177,7 @@ struct SearchView: View {
                 let lower = attributed.index(attributed.startIndex, offsetByCharacters: from)
                 let upper = attributed.index(lower, offsetByCharacters: length)
                 attributed[lower..<upper].inlinePresentationIntent = .stronglyEmphasized
-                attributed[lower..<upper].foregroundColor = .accentColor
+                attributed[lower..<upper].foregroundColor = tintColor
                 start = range.upperBound
             }
         }

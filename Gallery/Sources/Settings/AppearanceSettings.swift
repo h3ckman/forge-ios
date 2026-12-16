@@ -12,7 +12,7 @@ struct AppearanceSettings: View {
         @Bindable var settings = settings
         Form {
             Section {
-                Picker(selection: $settings.appearance) {
+                Picker(selection: $settings.appearance.animation()) {
                     ForEach(GallerySettings.Appearance.allCases) { Text($0.name).tag($0) }
                 } label: {
                     Text("Appearance")
@@ -26,14 +26,14 @@ struct AppearanceSettings: View {
             }
 
             Section {
-                Picker(selection: $settings.theme) {
+                Picker(selection: $settings.theme.animation()) {
                     ForEach(GallerySettings.Theme.allCases) { Text($0.name).tag($0) }
                 } label: {
                     Label("Theme", systemImage: "paintbrush")
                 }
                 .accessibilityIdentifier("settings.appearance.theme")
             } footer: {
-                Text("System shows each control as iOS draws it. Thingforge sets only the tint, for now; the full theme comes in Phase 0b.")
+                Text("Thingforge is the app as it ships, with its ember accent. System tints each control in iOS's own blue, switches too.")
             }
 
             Section {

@@ -98,7 +98,7 @@ import SwiftUI
     var sampleDensity: SampleDensity { didSet { save() } }
     /// Entries show their offline state, and the sample printers are unreachable.
     var offline: Bool { didSet { save() } }
-    /// A color vision deficiency simulated over the whole window.
+    /// Grayscale over the whole window, to judge pairings without hue.
     var colorVision: ColorVision { didSet { save() } }
 
     private let defaults: UserDefaults
@@ -152,8 +152,8 @@ import SwiftUI
     /// The look everything is drawn in.
     var look: GalleryLook { GalleryLook(theme: theme) }
 
-    /// The tint set over the app's AccentColor: nil when the look is the app's own.
-    var tint: Color? { look.tint }
+    /// The theme and Appearance as the app's appearance, applied once at the root (rule 53).
+    var appAppearance: AppAppearance { AppAppearance(accent: look.tint, colorScheme: appearance.colorScheme) }
 
     /// The sample data's conditions, for `\.sampleConditions` and `EntryContext`.
     var sampleConditions: SampleConditions {

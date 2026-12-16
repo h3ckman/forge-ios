@@ -44,12 +44,12 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 ## Tune
 The Tune bar opens it, from every tab. Its name and symbol are two constants beside each other, `EnvironmentSheet.title` ("Tune") and `EnvironmentSheet.systemImage` (`wrench.adjustable.fill`): the bar, the sheet's title, the first tip and the accessibility labels all read them, so a rename or a new symbol is one line in the app (and this page). The bar shows the outline `wrench.adjustable` while every switch matches the device and the fill only while one differs (`GallerySettings.isDevice`), so the symbol itself says something changed even when Reduce Motion stops its breathing. Its files are in `Gallery/Sources/Environment/`.
 
-Every switch applies live to every page, entry and sheet, remembers its value (`UserDefaults`, `environment.<name>`), shows in the bar's summary when it differs from the device, and goes back with **Reset to Device**. SwiftUI's environment carries most of them; Contrast, Text size, Direction and Appearance also go on the window scenes' trait overrides so the bars and presentations UIKit draws follow (`ApplyEnvironment.swift`).
+Every switch applies live to every page, entry and sheet, remembers its value (`UserDefaults`, `environment.<name>`), shows in the bar's summary when it differs from the device, and goes back with **Reset to Device**. SwiftUI's environment carries most of them; Contrast, Text size and Direction also go on the window scenes' trait overrides so the bars and presentations UIKit draws follow (`ApplyEnvironment.swift`). Theme and Appearance reach the app through ForgeUI's `.appAppearance(_:)` at the root, which sets the window's tint and light or dark too (rule 53).
 
 | Switch | Values | What it changes |
 |---|---|---|
 | Appearance | Light · Dark · Device | The color scheme. |
-| Theme | System · Thingforge | Thingforge is the app as it ships (the asset catalog's ember accent); System tints everything in iOS's blue ([below](#themes-and-complexions)). |
+| Theme | System · Thingforge | Thingforge is the app as it ships (the asset catalog's ember accent); System tints everything in iOS's blue ([below](#themes-and-complexions)). Switching changes only the colors: the page, its scroll position and every entry's state stay (rule 53). |
 | Complexion | Ember · Steel · Bronze | Gallery-only candidate looks, as picture cards drawn in themselves: a tint (Thingforge theme only), type and density. Alex picks one at checkpoint 0b. |
 | Text size | Device, or any of the twelve | Dynamic Type, in SwiftUI and UIKit. |
 | Contrast | Device · Standard · Increased | Increased Contrast. |
@@ -61,12 +61,14 @@ Every switch applies live to every page, entry and sheet, remembers its value (`
 | Length | mm · in | Lengths entries show through `context.length(_:)`. |
 | Temperature | °C · °F | Temperatures entries show through `context.temperature(_:)`. |
 | Region formats | Device · United States · United Kingdom · Germany · India | `\.locale`: numbers, dates and times (12- or 24-hour, day or month first, decimal comma, lakh grouping), apart from the sample language. Each region is English-language, so the Gallery's words never change. |
-| Color vision | None · Grayscale · Protanopia · Deuteranopia · Tritanopia | The whole window, as someone with that deficiency sees it (Machado, Oliveira and Fernandes 2009 at full severity; Rec. 709 luminance for grayscale), to check that color is never the only cue (rule 42). |
+| Color vision | None · Grayscale | The whole window in luminance only (`grayscale(_:)`), to check that color is never the only cue (rule 42). |
 | Motion | Speed (Slow to 2×) · Reduced | Our own animations; native motion follows the device. |
 
 Reduce Transparency and Bold Text come only from the device's Settings, and the sheet says so.
 
-Color vision goes through SwiftUI's color matrix filter (`_colorMatrix`, the filter behind `grayscale(_:)` and `hueRotation(_:)`), not a Metal `colorEffect`: a shader over the window draws every UIKit-backed view (lists, bars, text fields) as a yellow placeholder, and a `.metal` file would make Xcode's separately downloaded Metal Toolchain a build requirement. The matrix filter is a Core Animation filter, so it reaches those views; it works on encoded sRGB, which approximates the linear-RGB model closely enough to judge pairings. Sheets presented by entries and the keyboard aren't filtered, being windows and presentations of their own; Tune filters itself.
+Color vision is Grayscale only, on SwiftUI's public `grayscale(_:)`, applied as an amount so switching keeps every page's state. Sheets presented by entries and the keyboard aren't filtered, being windows and presentations of their own; Tune filters itself. Protanopia, deuteranopia and tritanopia aren't simulated: SwiftUI has no public color-matrix filter that reaches UIKit-backed views (lists, bars, text fields), and private API is out (rules 13 and 52).
+- **To check an app's colors today,** use the device's Color Filters (Settings › Accessibility › Display & Text Size › Color Filters: Grayscale, Red/Green, Green/Red and Blue/Yellow), which Apple's [accessibility testing guide](https://developer.apple.com/documentation/accessibility/performing-accessibility-testing-for-your-app) lists among the settings to test with. They're corrective, made to help someone tell colors apart ([Apple Support](https://support.apple.com/en-us/111773)), so they show that a page still works rather than what someone sees. Xcode's [Environment Overrides](https://developer.apple.com/documentation/xcode/diagnosing-issues-in-the-appearance-of-your-running-app) have an Accessibility section; Apple's page names Increase Contrast, Reduce Motion and Smart Invert, and no color filter.
+- **Simulating them properly,** with public API only, is h3ckman/forge-ios#278: a Metal [`colorEffect`](https://developer.apple.com/documentation/swiftui/view/coloreffect(_:isenabled:)) on a stage of SwiftUI-only content (views backed by UIKit may not render into the filtered layer and show a placeholder instead), or Core Image's [`CIColorMatrix`](https://developer.apple.com/documentation/coreimage/cicolormatrix) on a rendered snapshot, in linear RGB.
 
 ### Themes and complexions
 Thingforge's theming is iOS's own (Alex, 2026-12-15: "go native"), and ForgeUI carries no theme object:
