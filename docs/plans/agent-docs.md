@@ -80,7 +80,7 @@ Every session runs at Medium effort, in its own worktree, and its brief opens wi
 |---|---|---|
 | Director | `Thingforge · Director` | Sets direction with Alex, grants build slots across efforts, reviews and merges the PRs, makes the forge-android fix |
 | Manager | `Manager · Agent docs` | Owns this plan and #303, writes the briefs, starts the children, merges their branches, routes reviews, tracks #297, reports to the director |
-| Engineer | `Engineer · Moves`, `· Front door`, `· Docs content`, `· Code paths`, `· forge rules`, `· Roles kit` | Builds one deliverable on files it alone owns, runs its checks, reports to the manager |
+| Engineer | `Engineer · Moves`, `· Front door`, `· Docs content`, `· Code paths`, `· forge rules`, `· Roles kit`, `· Docs check` | Builds one deliverable on files it alone owns, runs its checks, reports to the manager |
 | Verifier | `Verifier · Agent docs` | Runs every check below on the combined branch; reports pass or fail with evidence; fixes nothing |
 | Reviewer | `Reviewer · Conventions` (standing), `Reviewer · Agent docs` (fresh) | Reviews diffs, not reports; sends ok or numbered must-fixes at a SHA |
 
@@ -95,12 +95,13 @@ Only `Engineer · Code paths` and the Verifier build, one at a time; the manager
 | 2b | Everything else under `docs/`: links after the moves, the map, `conventions/docs.md`, the trims, the split, the closed plans, citations | `Engineer · Docs content` | not started |
 | 2c | The project, the Gallery's rules engine and parser test, CI, tools, comment paths; the builds | `Engineer · Code paths` | not started |
 | 2d | forge: first the Roles table, naming rule and defaults in the session rules, pushed alone; then the shared doc rules to `docs/conventions/docs.md`, D-46, the paths | `Engineer · forge rules` | not started |
+| 2f | forge, from `origin/main` alongside 2d: `tools/docs/check.py` learns the layout (twelve checks, driven by a per-repo `docs/layout.toml`), with `unittest` tests; merged into 2d's branch | `Engineer · Docs check` | not started |
 | 2e | forge, from 2d's roles commit: role agents, the `start-child` skill and its templates, `child-handback`, the install layer, `claude-config.md`, D-64; merged into 2d's branch | `Engineer · Roles kit` | not started |
 | 3 | Merge 2a, 2b, 2c into #303 in that order; trivial conflicts only | manager | not started |
 | 4 | Verify; review in parallel: the independent reviewer (#303 and the forge PR), the conventions lead, Alex (the roles kit), the director | Verifier, Reviewers, Alex | not started |
 | 5 | Must-fixes to their owners; re-verify; #303 ready at the approved SHA | owners, Verifier, manager | not started |
 
-Steps 2a–2d run in parallel. 2a–2c start from step 1's commit, so nobody edits a path that's about to move. 2e starts from 2d's roles commit. A step ends with its branch pushed: that's the refresh point. The manager fetches, re-runs the open-branch check, and stops if the base moved under it.
+2a–2c start from step 1's commit, so nobody edits a path that's about to move. 2d and 2f start together from forge's `origin/main`; 2e starts from 2d's roles commit. A step ends with its branch pushed: that's the refresh point. The manager fetches, re-runs the open-branch check, and stops if the base moved under it.
 
 ## The target tree
 
@@ -266,6 +267,24 @@ When the page moves:
 
 Its branch merges into the forge PR's head, and Alex reviews it himself. Hooks, the settings fragment, permission modes and the check files don't change.
 
+`Engineer · Docs check` teaches forge's docs check the layout (Alex: "Do 1-12"):
+- **The twelve checks:**
+  - no loose docs;
+  - known folders only;
+  - folder rules;
+  - kebab-case names;
+  - dated reports;
+  - no stutter;
+  - `docpath`: backticked and code-comment doc paths must exist;
+  - sibling links;
+  - the rulebook shape the Gallery's parser reads;
+  - a complete `CONVENTIONS.md` index;
+  - caps by kind;
+  - frozen docs stay frozen.
+- **Opt-in:** a repo's `docs/layout.toml` turns the checks on, so repos without one see no change. forge gets its own layout file, and forge-ios's comes in #303 from `Engineer · Docs content`.
+- **Structure:** `check.py` becomes the entry point over a `tools/docs/checks/` package, with `unittest` tests.
+- **The repo check:** running the tests there needs a line in the protected `scripts/check.repo.sh`, which Alex approves. Until then they run in a small Linux workflow.
+
 forge-android's one-line fix (`docs/app-structure.md` L3) is the director's.
 
 ## Verification
@@ -275,7 +294,12 @@ The Verifier runs every check on the combined branch and reports each with its c
 1. **Docs:**
    - `python3 ~/Development/forge/tools/docs/check.py . --strict` is clean in forge-ios, and in forge on its branch.
    - The full `scripts/check.sh` passes in both.
-2. **No old path is left.** A throwaway script greps every old path from the move table across forge-ios, forge, forge-android, SlicerKit, ViewportKit and forge-business. Every hit is explained; only frozen prose that isn't a link may remain.
+2. **The new docs check:**
+   - Clean on forge-ios with its `layout.toml`.
+   - `unittest` passes.
+   - **No regression:** forge-android, SlicerKit, ViewportKit and forge-business, which have no layout file, give the same output as `origin/main`'s check.
+
+   **No old path is left.** A throwaway script greps every old path from the move table across forge-ios, forge, forge-android, SlicerKit, ViewportKit and forge-business. Every hit is explained; only frozen prose that isn't a link may remain.
 3. **The app:**
    - `Forge` and `Gallery` build for the simulator.
    - `Unit` passes, including `RegistryTests`, `SourceLintTests` and the new parser test.
