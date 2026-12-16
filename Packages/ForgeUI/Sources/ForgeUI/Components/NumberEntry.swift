@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// A number you can type or step: a title, a field with the unit, and iOS's `Stepper`.
+/// A number you can type or step: a `LabeledContent` with the title as its label, and a field
+/// with the unit and iOS's `Stepper` as its content, so it lines up with a form's other rows.
 /// Values are kept inside the range and rounded to the shown precision; holding the stepper
 /// repeats, and it stops at the range's ends. At accessibility text sizes the title goes above
 /// the controls. VoiceOver adjusts the stepper with swipes up and down and reads the unit.
@@ -29,17 +30,20 @@ public struct NumberEntry: View {
     }
 
     public var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
-            : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
-        layout {
-            title.frame(maxWidth: .infinity, alignment: .leading)
+        let entry = LabeledContent {
             HStack(spacing: Tokens.Spacing.s) {
                 field
                 Stepper(value: kept, in: range, step: step) { title }
                     .labelsHidden()
                     .accessibilityValue(Text(verbatim: spokenValue))
             }
+        } label: {
+            title
+        }
+        if typeSize.isAccessibilitySize {
+            entry.labeledContentStyle(StackedLabeledContentStyle())
+        } else {
+            entry
         }
     }
 
@@ -52,17 +56,18 @@ public struct NumberEntry: View {
         HStack(spacing: Tokens.Spacing.xxs) {
             TextField(value: kept, format: .number.precision(.fractionLength(fractionDigits))) { title }
                 .multilineTextAlignment(.trailing)
+                .foregroundStyle(.primary)
                 .frame(minWidth: Tokens.Size.hitTarget)
                 .fixedSize()
                 #if os(iOS)
                 .keyboardType(fractionDigits > 0 ? .decimalPad : .numberPad)
                 #endif
-            if let unit { Text(verbatim: unit).foregroundStyle(Tokens.Color.Text.secondary).fixedSize() }
+            if let unit { Text(verbatim: unit).foregroundStyle(.secondary).fixedSize() }
         }
         .font(.forge(Tokens.Typography.numeric))
         .padding(.horizontal, Tokens.Spacing.s)
         .frame(minHeight: Tokens.Size.hitTarget)
-        .background(Tokens.Color.surfaceSecondary, in: .rect(cornerRadius: Tokens.Radius.m))
+        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.m))
     }
 
     private var spokenValue: String {
@@ -76,6 +81,17 @@ public struct NumberEntry: View {
         let scale = (0..<max(fractionDigits, 0)).reduce(1.0) { result, _ in result * 10 }
         let rounded = (value * scale).rounded() / scale
         return min(max(rounded, range.lowerBound), range.upperBound)
+    }
+}
+
+/// The title above the controls, for accessibility text sizes, where a row has no room for both.
+private struct StackedLabeledContentStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            configuration.label
+            configuration.content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

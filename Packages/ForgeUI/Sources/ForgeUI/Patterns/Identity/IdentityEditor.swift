@@ -19,7 +19,6 @@ public struct IdentityColorPicker: View {
                 Button { selection = color } label: { Text(color.name) }
                     .buttonStyle(.swatch(color.color, selected: selection == color, side: side))
                     .accessibilityLabel(Text(color.name))
-                    .accessibilityAddTraits(selection == color ? .isSelected : [])
             }
         }
         .sensoryFeedback(.selection, trigger: selection)
@@ -52,7 +51,6 @@ public struct IdentitySymbolPicker: View {
                     Label { Text(PersonalTouch.symbolName(symbol)) } icon: { Image(systemName: symbol) }
                 }
                 .buttonStyle(.glyph(fill: color.symbolFill, selected: selected, side: side))
-                .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityShowsLargeContentViewer()
             }
         }
@@ -89,7 +87,6 @@ public struct IdentityPresetStrip: View {
                         }
                         .buttonStyle(.tile(selected: chosen))
                         .accessibilityLabel(Text(preset.name))
-                        .accessibilityAddTraits(chosen ? .isSelected : [])
                         Text(preset.name)
                             .font(.caption)
                             .foregroundStyle(chosen ? .primary : .secondary)
@@ -186,7 +183,6 @@ public struct IdentityHeroPicker: View {
                 }
                 .buttonStyle(.tile(selected: chosen))
                 .accessibilityLabel(Text(motif.name))
-                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
         .sensoryFeedback(.selection, trigger: recipe.motif)
@@ -289,7 +285,7 @@ public struct PersonalTouchEditor: View {
                                 .offset(y: Tokens.Spacing.xxl)
                         }
                         .padding(.bottom, Tokens.Spacing.xxl)
-                        .animation(.smooth, value: touch)
+                        .paced(.smooth, value: touch)
                     TextField(text: $name, prompt: namePrompt) { Text("Name", bundle: .module) }
                         .font(.title2.weight(.semibold))
                         .multilineTextAlignment(.center)

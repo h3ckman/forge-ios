@@ -256,8 +256,9 @@ private struct ChipsPanel: View {
         let degrees = RowsAndStatusFormat.degrees(celsius, context)
         let fraction = target > 0 ? min(celsius / target, 1) : min(celsius / 300, 1)
         return MetricChip(Text(context.text(label)), value: Text(verbatim: degrees.digits), unit: Text(verbatim: degrees.unit),
-                          systemImage: systemImage, tint: HeatScale.color(at: fraction),
-                          gauge: MetricGauge(value: fraction, gradient: Gradient(colors: HeatScale.colors)),
-                          rolling: degrees.number)
+                          systemImage: systemImage, tint: HeatScale.color(at: fraction), rolling: degrees.number, gauge: {
+            Gauge(value: fraction) { Text(context.text(label)) }
+                .tint(Gradient(colors: HeatScale.colors))
+        })
     }
 }

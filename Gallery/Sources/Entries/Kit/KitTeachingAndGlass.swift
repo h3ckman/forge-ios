@@ -336,11 +336,11 @@ private struct PacedTrack: View {
 
     var body: some View {
         Capsule()
-            .fill(Tokens.Color.surfaceSecondary)
+            .fill(.fill.tertiary)
             .frame(height: Tokens.Size.hitTarget * 0.75)
             .overlay(alignment: moved ? .trailing : .leading) {
                 Image(systemName: "printer.fill")
-                    .foregroundStyle(Tokens.Color.onAccent)
+                    .foregroundStyle(.white)
                     .padding(Tokens.Spacing.s)
                     .background(.tint, in: .circle)
                     .padding(Tokens.Spacing.xxs)

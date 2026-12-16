@@ -88,11 +88,11 @@ enum SampleCards {
 
     static func stat(_ context: EntryContext) -> some View {
         let grams = Samples.gramsPerDay.map(\.grams).reduce(0, +)
-        return StatCard(title: Text(context.text("Filament this week")), systemImage: "scalemass.fill", color: .orange,
-                        value: Text(context.number(Double(grams))), unit: Text(verbatim: "g"),
-                        trend: StatTrend(.up, words: Text(context.text("32% more than last week"))),
-                        bars: Samples.gramsPerDay.map { (label: context.text($0.day), value: Double($0.grams)) },
-                        footer: Text(context.text("Updated 2 min ago")))
+        return StatTile(Text(context.text("Filament this week")), value: Text(context.number(Double(grams))), unit: Text(verbatim: "g"),
+                        systemImage: "scalemass.fill", tint: .orange,
+                        trend: MetricTrend(.up, Text(context.text("32% more than last week")), isGood: true),
+                        chart: .bars(Samples.gramsPerDay.map { (label: context.text($0.day), value: Double($0.grams)) }),
+                        caption: Text(context.text("Updated 2 min ago")))
     }
 
     static func rows(_ printer: Samples.Printer, _ context: EntryContext) -> some View {
@@ -124,9 +124,8 @@ enum SampleCards {
                 } label: {
                     Label { Text(context.text("Part fan")) } icon: { Image(systemName: "fan.fill").foregroundStyle(.teal) }
                 }
-                .labeledContentStyle(.cardLinkRow)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.linkRow)
         }
     }
 

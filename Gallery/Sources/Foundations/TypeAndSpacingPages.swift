@@ -150,10 +150,10 @@ extension FoundationsView {
                                     let gap = Self.steps[min(Int(inset) + offset * 2, Self.steps.count - 1)].1
                                     ConcentricRectangle()
                                         .fill(.tint.opacity(0.85))
-                                        .overlay { Text(verbatim: "\(Int(gap))").font(.caption.bold()).foregroundStyle(Tokens.Color.onAccent) }
+                                        .overlay { Text(verbatim: "\(Int(gap))").font(.caption.bold()).foregroundStyle(.white) }
                                         .padding(gap)
                                         .frame(height: 120)
-                                        .background(Tokens.Color.surfaceSecondary, in: .rect(cornerRadius: Tokens.Radius.xl))
+                                        .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.xl))
                                         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
                                 }
                             }
@@ -168,7 +168,7 @@ extension FoundationsView {
                             ForEach(Self.radii, id: \.0) { name, value, use in
                                 VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                                     RoundedRectangle(cornerRadius: value)
-                                        .fill(Tokens.Color.surfaceSecondary)
+                                        .fill(.fill.tertiary)
                                         .strokeBorder(Tokens.Color.outline)
                                         .frame(height: 64)
                                     Text(verbatim: "Radius.\(name) · \(Int(value)) pt").font(.subheadline.weight(.semibold))

@@ -370,8 +370,6 @@ private struct Swatch: View {
                       threshold: role.threshold, measuresText: role.kind == .ground)
         }
         .inCard(padding: Tokens.Spacing.s)
-        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Shows the color in every appearance."))
     }
