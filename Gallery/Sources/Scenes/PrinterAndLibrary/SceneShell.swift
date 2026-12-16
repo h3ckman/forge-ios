@@ -200,7 +200,7 @@ private struct EditorPlaceholder: View {
     var body: some View {
         NavigationStack {
             ContentUnavailableView(context.text(title), systemImage: systemImage,
-                                   description: Text(context.text("Its editor is a scene of its own in the Gallery.")))
+                                   description: Text(context.text("The part maker isn't a scene in the Gallery yet.")))
                 .navigationTitle(context.text(title))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
