@@ -42,7 +42,7 @@ enum SceneKitPrinterEntries {
         states: [.full],
         controls: [.textLength, .count("lines", "Lines collapsed", 1...6, initial: 3)],
         rules: [35, 39, 43, 44, 49],
-        builtFrom: ["ExpandableText", "Text.lineLimit(_:)", "Button", ".buttonStyle(.borderless)", ".onGeometryChange"],
+        builtFrom: ["ExpandableText", "SectionHeader", "Text.lineLimit(_:)", "Button", ".buttonStyle(.borderless)", ".onGeometryChange"],
         usedIn: ["Model page", "Story pages", "What's New"],
         whenToUse: "Prose that's worth having but not worth the screen: a model's description, a story's summary, release notes. More shows only when the text is cut, so short text is never followed by a button that does nothing.",
         whenNotToUse: "Anything people need before acting (warnings, a license's terms): show it whole. Lists of facts: use rows or chips.",
@@ -127,7 +127,7 @@ private struct ExpandableTextStage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            Text(context.text("Description")).textRole(.header).font(.title3.bold())
+            SectionHeader(Text(context.text("Description")))
             ExpandableText(Text(words), lineLimit: context.count("lines"), more: Text(context.text("More")),
                            less: context.variant == "less" ? Text(context.text("Less")) : nil)
                 .id("\(context.variant)-\(context.count("lines"))")

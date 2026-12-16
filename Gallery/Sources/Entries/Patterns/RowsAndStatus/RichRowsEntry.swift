@@ -46,11 +46,11 @@ private struct RichRowsStage: View {
     @State private var heating = PrintSimulation.sample(.heating)
     @State private var paused: Set<String> = ["bambu"]
     @State private var pinned: Set<String> = []
-    @State private var expanded: Set<String> = ["p1"]
     @State private var removed: Set<String> = []
     @State private var confirmsRemoval = false
     @State private var removalCandidate: String?
     @ScaledMetric(relativeTo: .largeTitle) private var cardSymbolSize = Tokens.Spacing.xxxl
+    @Environment(\.forgeMotion) private var motion
 
     private var isLoading: Bool { context.state == .loading }
     private var models: [Samples.Model] { Array(context.models.filter { !removed.contains($0.id) }.prefix(count)) }
@@ -86,7 +86,7 @@ private struct RichRowsStage: View {
         .confirmationDialog(Text(context.text("Remove this model?")), isPresented: $confirmsRemoval, titleVisibility: .visible,
                             presenting: removalCandidate) { id in
             Button(context.text("Remove from Library"), role: .destructive) {
-                withAnimation { _ = removed.insert(id) }
+                withAnimation(motion.resolveMovement(.forge())) { _ = removed.insert(id) }
             }
         } message: { _ in
             Text(context.text("Its files stay in the projects folder."))
@@ -122,7 +122,7 @@ private struct RichRowsStage: View {
                 cardSections(limit: 1)
             }
         }
-        .animation(.default, value: removed)
+        .paced(value: removed, moves: true)
     }
 
     /// The first `limit` of `content`'s rows.
@@ -347,8 +347,7 @@ private struct RichRowsStage: View {
 
     private var expandableRows: some View {
         ForEach(context.prints.prefix(max(count, 1))) { entry in
-            DisclosureGroup(isExpanded: Binding(get: { expanded.contains(entry.id) },
-                                                set: { if $0 { expanded.insert(entry.id) } else { expanded.remove(entry.id) } })) {
+            HistoryRow(startsExpanded: entry.id == "p1") {
                 LabeledContent(context.text("Printer"), value: context.text(entry.printer))
                 LabeledContent(context.text("Time"), value: RowsAndStatusFormat.duration(seconds: entry.minutes * 60, context))
                 LabeledContent(context.text("Date"), value: context.date(entry.date))
@@ -432,6 +431,23 @@ private struct RichRowsStage: View {
                 .listSectionSpacing(Tokens.Spacing.s)
             }
         }
+    }
+}
+
+/// A history row that opens to its details and owns whether it's open.
+private struct HistoryRow<Details: View, RowLabel: View>: View {
+    @State private var isExpanded: Bool
+    let details: Details
+    let label: RowLabel
+
+    init(startsExpanded: Bool = false, @ViewBuilder details: () -> Details, @ViewBuilder label: () -> RowLabel) {
+        _isExpanded = State(initialValue: startsExpanded)
+        self.details = details()
+        self.label = label()
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) { details } label: { label }
     }
 }
 
