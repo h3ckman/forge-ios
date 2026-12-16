@@ -41,7 +41,7 @@ When a control needs another look or behavior, write a style for iOS's own contr
 | `StepsProgressViewStyle` | `.progressViewStyle(.steps(_:))` | Where you are in a welcome or setup wizard |
 | `MetricChipLabeledContentStyle`, `MetricLabeledContentStyle` | `.labeledContentStyle(.metricChip)`, `.labeledContentStyle(.metric)` | Live readings as chips; the big figures a card leads with |
 | `CardGroupBoxStyle`, `TappableCardButtonStyle` | `.groupBoxStyle(.card)`, `.cardRows`, `.inCard(padding:)`; `.buttonStyle(.card)` | Cards: one that shows something, one that opens something (below) |
-| `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_:tint:)` with a `GlassCardKind` (`regular`, `clear`, `tinted`, `solid`) | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast |
+| `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_:)` taking Apple's `Glass` (`.glass(.regular.tint(c))`) | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast by itself |
 | `CardRowLabeledContentStyle` | `.labeledContentStyle(.cardRow)`, `.cardLinkRow` | A row inside a card (a `RowsCard`); rows on a page that can be a `List` go in a `List` (rule 51) |
 | `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
 | `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
@@ -51,6 +51,9 @@ When a control needs another look or behavior, write a style for iOS's own contr
 | `CompactTipViewStyle` | `.tipViewStyle(.compact)`, `.forgeTipStyle()` | Every tip, set once at the root |
 | `ShutterButtonStyle`, `HoldShutterButtonStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.level(…)`, `.coverage(…)` | Capture only, so in `Patterns/Capture/` |
 | `GlassToggleStyle` | `.toggleStyle(.glass)` | Toggles in a capture or media HUD: iOS's own `Toggle` (`.toggleStyle(.button)`) in a circular glass button, tinted glass and the symbol's fill while on, with a selection haptic |
+
+## What gets wrapped (rule 13)
+Liquid Glass (`glassEffect`, `GlassEffectContainer`, the `.glass` button styles), `ConcentricRectangle`, the close and confirm roles and `backgroundExtensionEffect` are the platform's core API: screens and the kit use them directly. Only a workaround or an `#available` branch sits behind a wrapper of ours, one per API, in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, `stickyBar`, the adaptive panel, zoom transitions). A wrapper says in its doc comment which iOS change it covers.
 
 ## Cards (rules 50 and 33)
 A card is a look on one of Apple's two containers, never a container of ours ([`swiftui-conventions.md`](swiftui-conventions.md#cards), Gallery entry `kit.card`):
@@ -71,9 +74,9 @@ iOS decides most spacing; we decide only what it has no default for ([forge-ios#
 ## Tokens in SwiftUI
 `import ForgeUI` re-exports `ForgeTokens`.
 - **Numbers:** `Tokens.Spacing.l`, `Tokens.Radius.l`, and `Tokens.Size.hitTarget` go straight into `padding`, `spacing`, and frames.
-- **Colors:** colors are shape styles that follow light, dark, and increased contrast, as in `.foregroundStyle(Tokens.Color.Printer.heating)`. Where an API needs a `Color`, use `Color(Tokens.Color.accent)`. Small text in the accent uses `Tokens.Color.accentText` (darker on light, 5.2:1 on white; the same as the accent otherwise); symbols, fills and large text keep `accent`. `Tokens.Brand` (bronze, steel, the ember line, the temperature scale) is for later features; no screen uses it yet.
+- **Colors:** colors are shape styles that follow light, dark, and increased contrast, as in `.foregroundStyle(Tokens.Color.Printer.heating)`. The app's color is the tint, never named: `.tint`, or the kit's `tintColor` where an API needs a `Color` ([TintShapeStyle](https://developer.apple.com/documentation/swiftui/tintshapestyle), rule 30). Tokens give product colors (printer and job states, heat, filament, G-code) and never copies of iOS's system colors, which stay dynamic (`.secondary`, the fills, the grouped backgrounds). `Tokens.Brand` (bronze, steel, the ember line, the temperature scale) is for later features; no screen uses it yet.
 - **Type and motion:** `Font.forge(Tokens.Typography.numeric)` and `Animation.forge(duration:easing:)`.
-- **Layout:** `WorkspaceLayout` reads its breakpoints from `Tokens.Layout`.
+- **Layout:** `WorkspaceLayout` reads the breakpoints of our layout classes from `Tokens.Layout`. They decide density inside a column; Apple's size class (compact or regular) decides structure ([`ui-rules.md`](ui-rules.md) rule 3).
 - **Regenerating:** after a token change is committed in forge, run `swift run --package-path Packages/ForgeTokens forge-tokens`.
 
 ## Adoption so far, and follow-ups

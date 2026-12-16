@@ -1,225 +1,225 @@
 # Thingforge on iOS: the rules
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); cards and lists in Phase 0c, [#245](https://github.com/h3ckman/forge-ios/issues/245)) · **Updated:** 2026-12-15 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); cards and lists in Phase 0c, [#245](https://github.com/h3ckman/forge-ios/issues/245); checked against Apple in [#260](https://github.com/h3ckman/forge-ios/issues/260), fixed in [#265](https://github.com/h3ckman/forge-ios/issues/265)) · **Updated:** 2026-12-15 · **Part of:** forge D-63 and forge `docs/plans/polish/00-phase-0.md`
 
-The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else, and a rule that rests on a HIG page links it. How the SwiftUI behind these rules is written, with Apple's references, is [`swiftui-conventions.md`](swiftui-conventions.md).
+The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own controls, styles, colors, type and glass, as Apple ships them. These rules only add what Thingforge decides. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) are the reference for everything else, and a rule that rests on a HIG page links it; a rule with no Apple source behind it says it's our own. How the SwiftUI behind these rules is written, with Apple's references, is [`swiftui-conventions.md`](swiftui-conventions.md).
 
 This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](gallery.md)). Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
 
 ## Structure
 
 ### 1. iOS is the base
-Use SwiftUI's controls, styles, colors, text styles, materials and glass as they come. Never redraw, restyle or imitate a control iOS has: a design that needs a tab bar uses `TabView`, never a row of buttons that looks like one. A pattern is a recipe of native parts.
+Use SwiftUI's controls, styles, colors, text styles, materials and glass as they come. Never redraw, restyle or imitate a control iOS has: a design that needs a tab bar uses `TabView`, never a row of buttons that looks like one. A pattern is a recipe of native parts. Our own rule, resting on the whole HIG.
 **Check:** Review; the no-literals lint (0d).
 
 ### 2. Kit first
-A screen is built only from kit pieces: native controls and our components and patterns in ForgeUI. A piece a screen needs and the kit lacks goes into ForgeUI and the Gallery first, with sample data, its variants and states, the rules it follows and its snapshots. Kit pieces take plain values, never app models.
+A screen is built only from kit pieces: native controls and our components and patterns in ForgeUI. A piece a screen needs and the kit lacks goes into ForgeUI and the Gallery first, with sample data, its variants and states, the rules it follows and its snapshots. Kit pieces take plain values, never app models. Our own rule (forge D-63).
 **Check:** The registry check: every ForgeUI component has a Gallery entry (0d).
 
 ### 3. iPhone and iPad together
-Every screen has both layouts. Lay out by window size class (compact, medium, expanded, large, and compact height), never by device: iPad windows resize freely (forge D-25).
+Every screen has both layouts, laid out by its window, never by the device: iPad windows resize freely (forge D-25). Apple's size class, compact or regular, decides the structure: tab bar or sidebar, split-view columns, sheet or inspector ([HIG: Layout](https://developer.apple.com/design/human-interface-guidelines/layout#Size-classes)). Our four layout classes (compact, medium, expanded and large, plus compact height, from ForgeUI's `WorkspaceLayout`) decide density inside a column. They're our own, shared with Android and the web, and never called size classes.
 **Check:** Snapshots at iPhone and iPad.
 
 ### 4. The shell
-Thingforge's tabs sit in the floating tab bar: Discover, Create, Library, Printer, and Search. Settings opens from a toolbar button, never a tab. On iPad the tabs adapt to a sidebar (`.sidebarAdaptable`). Search takes its own circle (rule 11), the bar shrinks as a page scrolls (ForgeUI's `minimizesTabBarOnScroll()`), and live status moves inline beside it (rule 6): the Gallery's tab bar, Alex's pick at checkpoint 0a.
+Thingforge's tabs sit in the floating tab bar: Discover, Create, Library, Printer, and Search. Settings opens from a toolbar button, never a tab. On iPad the tabs adapt to a sidebar (`.sidebarAdaptable`). Search takes its own circle (rule 11), the bar shrinks as a page scrolls (ForgeUI's `minimizesTabBarOnScroll()`), and live status moves inline beside it (rule 6): the Gallery's tab bar, Alex's pick at checkpoint 0a. ([HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars))
 **Check:** Review.
 
 ### 5. Tabs only navigate
-A tab never runs an action. Never hide or disable a tab because its content is missing: its page shows an empty state (rule 22). A tab's badge marks something that needs attention, such as a failed print, never a count of new things.
+A tab never runs an action. Never hide or disable a tab because its content is missing: its page shows an empty state (rule 22). A tab's badge marks something that needs attention, such as a failed print, never a count of new things. ([HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars))
 **Check:** Review.
 
 ### 6. Live status lives in the bar
-Status that runs while you do other things, such as a print, sits in the tab bar's bottom accessory (`tabViewBottomAccessory`). It shows less when inline beside the minimized bar, and opens its live page.
+Status that runs while you do other things, such as a print, sits in the tab bar's bottom accessory (`tabViewBottomAccessory`). It shows less when inline beside the minimized bar, and opens its live page. ([HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars))
 **Check:** Review.
 
 ### 7. Detail pages and editors
-Detail pages, such as a model or the live printer, float their controls over the content with no bar. Editors, such as the plate, Measure and the generators, take over the bottom from the tab bar while they're open.
+Detail pages, such as a model or the live printer, float their controls over the content with no bar: our own rule. Editors, such as the plate, Measure and the generators, open as a full-screen cover that zooms from where they started and close with an X. The tab bar stays while people move between sections and hides only under a modal like this ([HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)).
 **Check:** Review.
 
 ### 8. Setup and settings are sheets
-Setup flows and settings open as sheets with their own navigation, so the page behind keeps its place.
+Setup flows and settings open as sheets with their own navigation, so the page behind keeps its place. Our own rule.
 **Check:** Review.
 
 ### 9. Live status in the subtitle
-A page's live state goes in the subtitle under its large title (`navigationSubtitle`), for example "Printing · 42%".
+A page's live state goes in the subtitle under its large title (`navigationSubtitle`), for example "Printing · 42%". Our own rule.
 **Check:** Review.
 
 ### 10. Row ends
-↗ for a row that leaves the app, › for a row that goes somewhere in it, and nothing for a read-only value.
+↗ for a row that leaves the app, › for a row that goes somewhere in it, and nothing for a read-only value. The › is the system's disclosure indicator ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)); the ↗ is our own rule.
 **Check:** Review.
 
 ### 11. Search
-Search is its own tab, in its own circle at the tab bar's trailing end (`Tab(role: .search)` on a searchable `TabView`, with ForgeUI's `searchTabInOwnCircle()`); tapping the circle opens the field ([HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields)). Its field sits at the bottom for long lists, under the title on search-first pages, and above the keyboard while it's focused, with a close circle. Scopes, tokens and suggestions are the system's (`searchScopes`, `searchable(text:tokens:)`, `searchSuggestions`).
+Search is its own tab, in its own circle at the tab bar's trailing end (`Tab(role: .search)` on a searchable `TabView`, with ForgeUI's `searchTabInOwnCircle()`); tapping the circle focuses the field at once: the HIG's button appearance for search as a tab ([HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields)). Before anything is typed, the page under the active field shows its landing content: recent searches and suggestions. Its field sits at the bottom for long lists, under the title on search-first pages, and above the keyboard while it's focused, with a close circle. Scopes, tokens and suggestions are the system's (`searchScopes`, `searchable(text:tokens:)`, `searchSuggestions`).
 **Check:** Review.
 
 ### 12. Select mode
-In select mode the title becomes the count, and the bottom actions wake when something is selected.
+In select mode the title becomes the count, and the bottom actions wake when something is selected. Our own rule, modeled on Photos and Files.
 **Check:** Review.
 
 ### 13. Built to last
-Compose Apple's parts and copy none of Apple's sizes: no bar heights, insets or radii in our tokens; containers size themselves and shapes are concentric (`ConcentricRectangle`). An API likely to change sits behind one small wrapper of ours, with any `#available` branch inside it. Nothing reaches into UIKit's view hierarchy or uses private API. Deprecations fail the build in ForgeUI and the Gallery.
-**Check:** The build (deprecations are errors); the yearly pass on each new iOS beta, from the Gallery's snapshots.
+Compose Apple's parts and copy none of Apple's sizes: no bar heights or insets in our tokens, and containers size themselves. Outer shapes take our radius tokens; anything inside a container is concentric (`ConcentricRectangle`). Liquid Glass and iOS 26's button roles are the platform's core API and are used directly; only workarounds and `#available` branches sit behind one small wrapper of ours, in ForgeUI's `Kit/Adaptations.swift`. Nothing reaches into UIKit's view hierarchy or uses private API. Hard deprecations fail the build in ForgeUI and the Gallery; most of Apple's are soft, which the compiler doesn't flag, so the spelling lint catches those ([`swiftui-conventions.md`](swiftui-conventions.md#spellings)). Our own rule.
+**Check:** The build (hard deprecations are errors); the spelling lint, `SourceLintTests`; the yearly pass on each new iOS beta, from the Gallery's snapshots.
 
 ### 14. Apple's kit stays private
-Apple's design resources license allows its UI kits only for mock-ups, and forbids copying and derivative works. Nothing from them goes into git: no renders, no component or color-variable names, no measured values. Our values come from the SDK, the public HIG, or our own design, and say which.
+Apple's design resources license allows its UI kits only for mock-ups, and forbids copying and derivative works. Nothing from them goes into git: no renders, no component or color-variable names, no measured values. Our values come from the SDK, the public HIG, or our own design, and say which. Our own rule, from Apple's [design resources](https://developer.apple.com/design/resources/) license.
 **Check:** Review.
 
 ### 49. Extend a native control before building one
-When a control needs another look or behavior, keep iOS's own control and change it through its style protocol (`ButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or its modifiers, as `CompactTipViewStyle` restyles TipKit's tip: roles, states, keyboard, pointer and accessibility stay iOS's. Build from scratch only when neither can do it, and say why in its doc comment. Name a style `<What><Kind>Style` with a short form (`.buttonStyle(.shutter)`, `.toggleStyle(.chip)`). A style screens use is public, lives in ForgeUI `Kit/Styles/` (or its pattern family's folder when only that family uses it) and has a Gallery entry; a style that's how one component draws itself is private to it. One style per look: variation goes in parameters, not new types. A toggle style drawn from a `Button` tells VoiceOver it's a toggle with `toggleTraits(isOn:)`.
+When a control needs another look or behavior, keep iOS's own control and change it through its style protocol (`ButtonStyle`, `PrimitiveButtonStyle` for a custom interaction such as a hold, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or its modifiers, as `CompactTipViewStyle` restyles TipKit's tip: roles, states, keyboard, pointer and accessibility stay iOS's. Build from scratch only when neither can do it, and say why in its doc comment. Name a style `<What><Kind>Style` with a short form (`.buttonStyle(.shutter)`, `.toggleStyle(.chip)`). A style screens use is public, lives in ForgeUI `Kit/Styles/` (or its pattern family's folder when only that family uses it) and has a Gallery entry; a style that's how one component draws itself is private to it. One style per look: variation goes in parameters, not new types, and never a parameter for what the environment carries (the tint, `controlSize`, `isEnabled`). A style keeps `configuration.label` for VoiceOver. A toggle style drawn from a `Button` tells VoiceOver it's a toggle with `toggleTraits(isOn:)`. `PickerStyle`, `TextFieldStyle`, `ListStyle` and `TabViewStyle` have no public `makeBody`, so a control with a Picker's shape is a container of ours that takes content, as Apple's custom containers do ([Button](https://developer.apple.com/documentation/swiftui/button), [ToggleStyle](https://developer.apple.com/documentation/swiftui/togglestyle), [Creating custom container views](https://developer.apple.com/documentation/swiftui/creating-custom-container-views)).
 **Check:** Review; `RegistryTests.everyPublicStyleHasAnEntry` in the Gallery's tests.
 
 ## Presentation
 
 ### 15. One sheet at a time
-A sheet may push pages inside its own navigation, but never presents a second sheet over itself. Use detents where the page behind stays useful, and `presentationBackgroundInteraction` when you should keep touching it.
+A sheet may push pages inside its own navigation, but never presents a second sheet over itself. Use detents where the page behind stays useful, and `presentationBackgroundInteraction` when you should keep touching it. ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [Modality](https://developer.apple.com/design/human-interface-guidelines/modality))
 **Check:** Review; the interaction tests (0d).
 
 ### 16. The sheet's top bar
-A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title and closes with `Button(role: .close)`, which iOS places. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
+A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title and closes with `Button(role: .close)` with no placement, so iOS puts its X on the leading edge, as the HIG puts Cancel and Close. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
 **Check:** Review.
 
 ### 17. The check stays gray
-A sheet's check, and Next, Begin and Send, stay gray until the form is valid and changed, then fill with the tint.
+A sheet's check, and Next, Begin and Send, stay gray until the form is valid and changed, then fill with the tint. Our own rule; the HIG backs one prominent Done on the trailing side ([HIG: Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)), not the gray state.
 **Check:** Review; the interaction tests (0d).
 
 ### 18. Back is a circle; the last step says Done
-Back is an icon circle. The last step of a flow drops the X and shows Done.
+Back is an icon circle. The last step of a flow drops the X and shows Done. Our own rule.
 **Check:** Review.
 
 ### 19. Menus grow from their trigger
-Menus grow out of their button and shrink back into it without dimming the page. Context menus lift the item and dim the rest. Destructive items go last, in red. Unavailable items stay, dimmed.
+Menus grow out of their button and shrink back into it without dimming the page. Context menus lift the item and dim the rest. Destructive items go last, in red. Unavailable items stay, dimmed. ([HIG: Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus), [Menus](https://developer.apple.com/design/human-interface-guidelines/menus))
 **Check:** Review.
 
 ### 20. Pickers by kind
-A few options: a menu in the row. Options that need explaining: a pushed list with a footer. Visual options: picture cards. Instant switches: segmented.
+A few options: a menu in the row. Options that need explaining: a pushed list with a footer. Visual options: picture cards. Instant switches: segmented. Our own rule, partly from [HIG: Pickers](https://developer.apple.com/design/human-interface-guidelines/pickers).
 **Check:** Review.
 
 ### 21. Confirm before you lose something
-Discarding changes, deleting and stopping a print ask first, with a confirmation dialog anchored to the button that started it. Popovers on iPad become sheets on iPhone, and the system adapts them.
+Discarding changes, deleting and stopping a print ask first, with a confirmation dialog anchored to the button that started it. Popovers on iPad become sheets on iPhone, and the system adapts them. ([HIG: Action sheets](https://developer.apple.com/design/human-interface-guidelines/action-sheets), [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers))
 **Check:** Review; the interaction tests (0d).
 
 ## Content
 
 ### 22. Empty, loading and error
-Every content view has all three. Empty states are centered on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`; in a collection or table, the printing placeholder, rule 47) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry.
+Every content view has all three. Empty states are centered on tab roots and top-aligned in sheets, use `ContentUnavailableView`, and offer the one action that fills them. Loading keeps the layout: placeholders (`redacted`; in a collection or table, the printing placeholder, rule 47) or a spinner in place, then the result in the same spot. Errors say what happened and offer Retry. ([HIG: Loading](https://developer.apple.com/design/human-interface-guidelines/loading), [ContentUnavailableView](https://developer.apple.com/documentation/swiftui/contentunavailableview))
 **Check:** Snapshots of each state; in the Gallery, Tune's Sample data (Empty, Busy) and Offline switches.
 
 ### 23. Three button weights
-Filled for the one main action. Tinted for an empty state's action. Gray glass for equal or secondary choices, and text for Not Now under a filled button.
+In content: filled (`.borderedProminent`) for the one main action, an empty state's included, and one or two on a view at most; bordered (`.bordered`) for equal or secondary choices; borderless text for Not Now under a filled button. Glass buttons (`.glass`, `.glassProminent`) only on the control layer (rule 33). Weight comes from the style, never the size ([HIG: Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
 **Check:** Review.
 
 ### 24. Buttons stack at the bottom
-A page's or sheet's main buttons stack full width at the bottom, primary above secondary, with the content fading under them. Side by side only in alerts and small cards.
+A page's or sheet's main buttons stack full width at the bottom, primary above secondary, with the content fading under them. Side by side only in alerts and small cards. Our own rule; the fade is `safeAreaBar`'s scroll edge effect.
 **Check:** Review.
 
 ### 25. Every toggle is explained
-By a footer, or a line under its label.
+By a footer, or a line under its label. ([HIG: Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles))
 **Check:** Review.
 
 ### 26. A privacy note at every first launch and permission
-Every first-launch and permission screen says what stays on the device and what doesn't (forge D-24).
+Every first-launch and permission screen says what stays on the device and what doesn't (forge D-24). Our own rule, partly from [HIG: Privacy](https://developer.apple.com/design/human-interface-guidelines/privacy).
 **Check:** Review.
 
 ### 27. Tips teach a control
-A popover tip points at the control it teaches. An inline tip sits in the scrolling content, with only an X or one link row. Tips appear one at a time, in order, and stay until they're read.
+A popover tip points at the control it teaches. An inline tip sits in the scrolling content, with only an X or one link row. Tips appear one at a time, in order, and stay until they're read. ([HIG: Offering help](https://developer.apple.com/design/human-interface-guidelines/offering-help))
 **Check:** Review.
 
 ### 28. AI output is marked
-AI output carries its mark and names its provider, has a Beta capsule where it applies, and offers Report a Concern (forge D-51).
+AI output carries its mark and names its provider, has a Beta capsule where it applies, and offers Report a Concern (forge D-51). Our own rule, partly from [HIG: Generative AI](https://developer.apple.com/design/human-interface-guidelines/generative-ai).
 **Check:** Review.
 
 ### 29. Words from the String Catalog
-No user-facing text is typed into a view except through the String Catalog. Sample data in the Gallery is ours and made up: never Apple's assets and never a real person's details.
+No user-facing text is typed into a view except through the String Catalog. Sample data in the Gallery is ours and made up: never Apple's assets and never a real person's details. Our own rule.
 **Check:** Review.
 
 ### 46. A spotlight shows where; a tip teaches how
-A spotlight (ForgeUI's `spotlight`) dims the screen and lights one region at a time, with a line beside it: use it to show where things are on a screen that's new or has just changed, at most once, as a short tour of up to about five stops, or one stop that fades for a feature that just arrived. A popover tip (rule 27) teaches one control in place and is the default. Never a spotlight for something the screen should say itself, never two in a row, and never while the person is in the middle of a task. It always offers Done or dismisses with a tap outside or Escape, and VoiceOver reads each stop.
+A spotlight (ForgeUI's `spotlight`) dims the screen and lights one region at a time, with a line beside it: use it to show where things are on a screen that's new or has just changed, at most once, as a short tour of up to about five stops, or one stop that fades for a feature that just arrived. A popover tip (rule 27) teaches one control in place and is the default. Never a spotlight for something the screen should say itself, never two in a row, and never while the person is in the middle of a task. It always offers Done or dismisses with a tap outside or Escape, and VoiceOver reads each stop. Our own rule.
 **Check:** Review.
 
 ### 47. Collections load by printing in
-While a collection, list, table or chart loads its items, each keeps its place and prints itself in, layer by layer, with ForgeUI's printing placeholder: `.printingPlaceholder(isLoading:)` on an item laid out with sample content, or `PrintingPlaceholder` for an image or tile with no shape yet. The content fades in where the print was. A spinner in place is for one thing loading on its own (a button's action, a single value, a field in a sheet); a load with a known amount uses `ProgressView(value:)`. With Reduce Motion it's the system's still placeholder (rule 39).
+While a collection, list, table or chart loads its items, each keeps its place and prints itself in, layer by layer, with ForgeUI's printing placeholder: `.printingPlaceholder(isLoading:)` on an item laid out with sample content, or `PrintingPlaceholder` for an image or tile with no shape yet. The content fades in where the print was. A spinner in place is for one thing loading on its own (a button's action, a single value, a field in a sheet); a load with a known amount uses `ProgressView(value:)`. With Reduce Motion it's the system's still placeholder (rule 39). Printing in is our own rule; the rest follows [HIG: Loading](https://developer.apple.com/design/human-interface-guidelines/loading).
 **Check:** Snapshots of the loading state; review with Reduce Motion on.
 
 ### 50. Cards
-A card is a look on one of Apple's two containers, never a container of ours. A card that only shows something is a `GroupBox` with ForgeUI's card style (`.groupBoxStyle(.card)`); a card that opens something is a `NavigationLink` or `Button` with its card button style (`.buttonStyle(.card)`), so it keeps the system's press, focus, pointer and accessibility. Both take their edge and size from the environment, set once on the container that holds them. A card is solid (rule 33). Inside a `List` row a card is plain content, and the row gives it its color (`.listRowBackground`). How it's written: [`swiftui-conventions.md`](swiftui-conventions.md#cards).
+A card is a look on one of Apple's two containers, never a container of ours: our own rule, as Apple has no card container and its one card API is tvOS's `CardButtonStyle`. A card that only shows something is a `GroupBox` with ForgeUI's card style (`.groupBoxStyle(.card)`); a card that opens something is a `NavigationLink` or `Button` with its card button style (`.buttonStyle(.card)`), so it keeps the system's press, focus, pointer and accessibility. Both take their edge and size from the environment, set once on the container that holds them (our own rule, modeled on `controlSize`). A card is solid (rule 33). Inside a `List` row a card is plain content, and the row gives it its color (`.listRowBackground`). How it's written: [`swiftui-conventions.md`](swiftui-conventions.md#cards).
 **Check:** Review; the `kit.card` entry's snapshots.
 
 ### 51. A list is a List
-Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand: a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)). The one exception is a few rows inside a card: ForgeUI's `RowsCard`, its rows in `.cardRow` or `.cardLinkRow`; a whole page of rows is still a `List`.
+Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand (our own rule): a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)). The one exception is a few rows inside a card: ForgeUI's `RowsCard`, its rows in `.cardRow` or `.cardLinkRow`; a whole page of rows is still a `List`.
 **Check:** Review.
 
 ## Color and glass
 
 ### 30. One accent
-The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions. The tint is the app's AccentColor from its asset catalog, which leaves switches green; kit code never sets a tint.
+The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions. The tint is the app's AccentColor from its asset catalog, which leaves switches green; kit code never sets a tint. ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles))
 **Check:** The contrast check (0d); review.
 
 ### 31. Roles, not values
-Colors come from the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds), the app's AccentColor from its asset catalog (forge's `color.accent`), and product colors straight from ForgeTokens (printer and job states, chart series, `HeatScale`). There's no theme object: iOS does the theming. The Gallery's System and complexion comparisons stay in the Gallery.
+Colors come from the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds), the app's AccentColor from its asset catalog (forge's `color.accent`), and product colors straight from ForgeTokens (printer and job states, chart series, `HeatScale`). There's no theme object: iOS does the theming. The Gallery's System and complexion comparisons stay in the Gallery. ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color))
 **Check:** The no-literals lint, `SourceLintTests.noLiterals` in the Gallery's tests.
 
 ### 32. Product colors stay apart
-Printer states, the heat scale, filament and G-code colors are Thingforge's own, and never stand in for the accent. A thing's own color, such as a filament's, carries through its flow.
+Printer states, the heat scale, filament and G-code colors are Thingforge's own, and never stand in for the accent. A thing's own color, such as a filament's, carries through its flow. ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color))
 **Check:** Review.
 
 ### 33. Glass only on the control layer
-Bars, tab bars, toolbars, menus, sheets and floating controls are Liquid Glass, and iOS gives them glass on its own. Content, including cards, is solid. Over media, glass sits on the controls, never on the content ([HIG: Materials](https://developer.apple.com/design/human-interface-guidelines/materials)).
+Bars, tab bars, toolbars, menus, sheets and floating controls are Liquid Glass, and iOS gives them glass on its own. Content, including cards, is solid; content over a picture uses a standard material with hierarchical text. Over media, glass sits on the controls, never on the content, and clear glass goes only over rich media, with a dimming layer when it's bright. Glass shapes that sit together share one `GlassEffectContainer`; never glass on glass, and glass is tinted with its own tint, never a fill inside it. The one glass card is a print's status over its own camera, where the picture is the page (ForgeUI's `.groupBoxStyle(.glass(_:))`, taking Apple's `Glass`). iOS's glass adapts to Reduce Transparency and Increase Contrast by itself ([HIG: Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Applying Liquid Glass to custom views](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views)).
 **Check:** Review, over the Gallery's five backdrops.
 
 ### 34. Identity from type and art
-Thingforge's character comes from type, art and our own colors, not from restyled chrome. The ground is true black in Dark, and cards are solid.
+Thingforge's character comes from type, art and our own colors, not from restyled chrome: our own rule. The ground is iOS's own background, true black in Dark and lifting in sheets and popovers ([HIG: Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode)), and cards are solid.
 **Check:** Review.
 
 ### 48. Capture surfaces are dark
-A camera screen's control layer is always dark (ForgeUI's `captureSurface()`), whatever the app's appearance, as Camera and Measure are. The feed is evidence and stays neutral: never tinted, filtered or themed. The accent marks only what's selected or locked (the chosen mode, a toggle that's on, a locked focus or frame, a selected reading); everything else over the feed is white with a dark halo, or on glass. Data colors stay apart (rule 32): depth uses the heat scale and warnings the status colors, and a rough reading is dashed and says ± (rule 42). The shutter and capture targets keep their size at every density, and a printer's personal color never reaches capture.
+A camera screen's control layer is always dark (ForgeUI's `captureSurface()`), whatever the app's appearance, as Camera and Measure are. The feed is evidence and stays neutral: never tinted, filtered or themed. The accent marks only what's selected or locked (the chosen mode, a toggle that's on, a locked focus or frame, a selected reading); everything else over the feed is white with a dark halo, or on glass. Data colors stay apart (rule 32): depth uses the heat scale and warnings the status colors, and a rough reading is dashed and says ± (rule 42). The shutter and capture targets keep their size at every density, and a printer's personal color never reaches capture. Our own rule, after Camera and Measure.
 **Check:** Review over a camera feed; the capture entries' snapshots in Light, where they stay dark.
 
 ## Type and symbols
 
 ### 35. Text styles only
-Text uses the system text styles (`.body`, `.headline`, …), so it scales with Dynamic Type. No fixed point sizes; numbers that change in place use tabular digits.
+Text uses the system text styles (`.body`, `.headline`, …), so it scales with Dynamic Type. No fixed point sizes; numbers that change in place use tabular digits. ([HIG: Typography](https://developer.apple.com/design/human-interface-guidelines/typography))
 **Check:** The no-literals lint, `SourceLintTests.noLiterals` in the Gallery's tests; snapshots at `accessibility3`.
 
 ### 36. Full color for what a thing is, flat for what you do
-SF Symbols by name. Full-color icon tiles and multicolor symbols mark things with an identity: printers, connectors, materials, sources, settings sections. Flat symbols in one color are for actions and generic objects: share, add, more, sort, edit, close. A screen can use both.
+SF Symbols by name. Full-color icon tiles and multicolor symbols mark things with an identity: printers, connectors, materials, sources, settings sections. Flat symbols in one color are for actions and generic objects: share, add, more, sort, edit, close. A screen can use both. ([HIG: SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols))
 **Check:** Review.
 
 ### 37. Our symbols are ours
-Custom symbols are drawn from scratch in Apple's custom-symbol template format, never modified from Apple's, and live in forge `design/icons/`.
+Custom symbols are drawn from scratch in Apple's custom-symbol template format, never modified from Apple's, and live in forge `design/icons/`. The HIG suggests starting from a similar symbol's exported template; ours start from scratch so they can ship on Android and the web too (forge D-23), which makes this our own rule ([HIG: SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)). Our templates are v5.0 with no Draw annotations, so `.drawOn` and the draw variable mode work only on Apple's symbols.
 **Check:** Review.
 
 ## Motion
 
 ### 38. Native motion first
-Use iOS's own motion: glass morphing, things growing from their source (`matchedTransitionSource` with a zoom transition), detents, bars minimizing, symbol effects, springs. Custom motion only where it explains a change, and never tied to scrolling beyond the system's own.
+Use iOS's own motion: glass morphing, things growing from their source (`matchedTransitionSource` with a zoom transition), detents, bars minimizing, symbol effects, springs. Custom motion only where it explains a change. Effects tied to scrolling stay subtle (`scrollTransition`, `visualEffect`), explain where something is, and stop with Reduce Motion ([HIG: Motion](https://developer.apple.com/design/human-interface-guidelines/motion)).
 **Check:** Review, with Replay and Slow in the Gallery.
 
 ### 39. Every motion has a Reduce Motion version
-A fade, or nothing. Nothing essential is shown only through motion.
+Where something would move, a quick fade instead; decorative loops stop. Information keeps updating, and nothing essential is shown only through motion ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)).
 **Check:** Review with Reduce Motion on; the Gallery's Motion switch.
 
 ### 40. Timing from tokens
-Durations and curves come from forge's motion tokens (quick, standard, slow), mapped to SwiftUI animations by ForgeUI.
+Durations and curves come from forge's motion tokens (quick, standard, slow), mapped to SwiftUI animations by ForgeUI. Our own rule.
 **Check:** The no-literals lint (0d).
 
 ## Accessibility
 
 ### 41. Contrast
-Text is at least 4.5:1 on its ground in Light and Dark, and 3:1 at 24 points and up. Symbols and control borders are at least 3:1.
+Text is at least 4.5:1 on its ground in Light and Dark, and 3:1 at 18 points and up and for bold text. Symbols and control borders are at least 3:1. ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility))
 **Check:** The contrast check (0d); the accessibility audit (0d).
 
 ### 42. Color is never the only cue
-A state shown in color also shows in a symbol, a shape or words.
+A state shown in color also shows in a symbol, a shape or words. ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility))
 **Check:** Review, with the Gallery's Color vision switch (Grayscale and the three dichromacies).
 
 ### 43. Labels and targets
-Every control has a VoiceOver label and a target of at least 44 points.
+Every control has a VoiceOver label and a target of at least 44 points. ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility))
 **Check:** The accessibility audit (0d).
 
 ### 44. Layouts reflow at the largest sizes
-At the accessibility text sizes, rows stack and nothing clips or truncates what matters.
+At the accessibility text sizes, rows stack and nothing clips or truncates what matters. ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility))
 **Check:** Snapshots at `accessibility3`; the accessibility audit (0d); in the Gallery, the largest text sizes with Busy sample data and the Long language.
 
 ### 45. Reduce Transparency and Increase Contrast
-Everything stays legible with either on. The system draws both for its own controls; our patterns follow the environment.
+Everything stays legible with either on. The system draws both for its own controls; our patterns follow the environment. ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility))
 **Check:** Snapshots with Increased Contrast; review on a device with Reduce Transparency.
