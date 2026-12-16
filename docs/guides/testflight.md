@@ -151,7 +151,7 @@ Open [appstoreconnect.apple.com](https://appstoreconnect.apple.com) and sign in 
 |---|---|---|
 | `ITSAppUsesNonExemptEncryption = NO` in the app's `Info.plist` (plan step 6, store-readiness session) | `App/Info.plist` on `main` | The build stops at **Missing Compliance** in TestFlight until you answer once (part E5) |
 | Privacy answers and the privacy policy URL (plan step 6) | App Store Connect › **App Privacy** | Fine for internal testing; needed before external testing |
-| The Licenses screen with each engine's `NOTICE.md` ([`app-store-compliance.md`](../store/compliance.md)) | the app | Fine for you alone; needed before anyone else tests |
+| The Licenses screen with each engine's `NOTICE.md` ([`store/compliance.md`](../store/compliance.md)) | the app | Fine for you alone; needed before anyone else tests |
 
 Check the first one from a terminal; it prints `false` once it's merged:
 
@@ -236,7 +236,7 @@ Apple emails you when processing starts and when it's done ("has completed proce
 - marked *Pre-release*, tagged `ios-v0.1.0`;
 - with `whats-new.txt` and `what-to-test.txt` attached.
 
-The tag is the build's source for the AGPL ([`app-store-compliance.md`](../store/compliance.md)).
+The tag is the build's source for the AGPL ([`store/compliance.md`](../store/compliance.md)).
 
 ### E4. Check the build in App Store Connect
 1. **Apps** › Thingforge › **TestFlight** › **iOS** builds: version **0.1.0**, build **N**.

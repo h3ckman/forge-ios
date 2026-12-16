@@ -1,6 +1,8 @@
 # Mockup brief: Thingforge's tabs, Library, Search and Create ([h3ckman/forge-ios#119](https://github.com/h3ckman/forge-ios/issues/119))
 
-**Status:** Draft, for the mockup rounds of [`navigation-rework.md`](navigation-rework.md); round 1 reviewed in [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md) · **Updated:** 2026-12-12
+**Status:** done (2026-12-16) · **Updated:** 2026-12-16
+
+**Outcome:** Finished: rounds 1–3 were made from this brief and reviewed, and round 3 is the reference ([`mockups/navigation-rework/`](../../mockups/navigation-rework/README.md)).
 
 This brief is written to be handed, with the screenshots and the plan, to a designer or a model that knows nothing about the project. In the zip it travels in, the plan is `PLAN.md`, this file is `BRIEF.md`, and the screenshots are in `screens/` (the same images are in this repo's `docs/reports/2026-12-12-navigation-audit/`).
 
@@ -152,10 +154,10 @@ Answers to the first questions the kit raised:
 5. **One canvas page per flow is fine**; no separate HTML files are needed. Export each page as an image at the end of each batch, so they can be linked from the plan.
 
 ## 8. Round 2 (after the round-1 review)
-Round 1 (Flows 5, 10 and 2) is reviewed in `REVIEW-ROUND-1.md` in the kit (in the repo: [`reports/2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md)). Its last section, "Round 2: asks for the design model", is the order of work: Search as a fifth tab inside the bar with its Browse page first, then Create with the typing page, then Discover, then Library. Keep everything under "What works".
+Round 1 (Flows 5, 10 and 2) is reviewed in `REVIEW-ROUND-1.md` in the kit (in the repo: [`reports/2026-12-12-mockups-round-1.md`](../../reports/2026-12-12-mockups-round-1.md)). Its last section, "Round 2: asks for the design model", is the order of work: Search as a fifth tab inside the bar with its Browse page first, then Create with the typing page, then Discover, then Library. Keep everything under "What works".
 
 ## 8a. Round 3: the last round for now
-Round 2 (every flow) is reviewed in `REVIEW-ROUND-2.md` in the kit (in the repo: [`reports/2026-12-12-mockups-round-2.md`](../reports/2026-12-12-mockups-round-2.md)). Alex settled the open choices: **two goals (Part · Scan)**, **Search** as the fifth tab, and the **tab bar kept on Create's camera page with the current-print bar hidden there**. Round 3 makes the eight changes listed at the end of that review and nothing else. **It's the last iteration before the redesign is built**, so the frames it returns become the reference for the code.
+Round 2 (every flow) is reviewed in `REVIEW-ROUND-2.md` in the kit (in the repo: [`reports/2026-12-12-mockups-round-2.md`](../../reports/2026-12-12-mockups-round-2.md)). Alex settled the open choices: **two goals (Part · Scan)**, **Search** as the fifth tab, and the **tab bar kept on Create's camera page with the current-print bar hidden there**. Round 3 makes the eight changes listed at the end of that review and nothing else. **It's the last iteration before the redesign is built**, so the frames it returns become the reference for the code.
 
 ## 9. What to hand back
 - One file per flow (HTML/CSS or SVG is easiest to review in a browser; images are fine), iPhone and iPad frames side by side, with short annotations.

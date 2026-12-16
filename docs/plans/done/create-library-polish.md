@@ -1,6 +1,8 @@
 # Plan: Polish from device testing: buttons, the welcome, Library, and Create's first real part ([h3ckman/forge-ios#227](https://github.com/h3ckman/forge-ios/issues/227))
 
-**Status:** in progress (started 2026-12-14) · **Updated:** 2026-12-14
+**Status:** done (2026-12-16) · **Updated:** 2026-12-16
+
+**Outcome:** Landed in [#228](https://github.com/h3ckman/forge-ios/pull/228), which closed [#227](https://github.com/h3ckman/forge-ios/issues/227) on 2026-12-14.
 
 **Goal:** fix what Alex found on his iPhone 18 Pro on 2026-12-14. Buttons follow one rule you can see. The welcome looks like Apple's. Library opens models the way Files does. Create finally gets from a few words or a measurement to a part on the plate, with feedback at every step.
 

@@ -2,7 +2,7 @@
 
 _Status: checked, the last round for now, 2026-12-12. Frames: [`mockups/navigation-rework/round-3/`](../mockups/navigation-rework/README.md) (53 frames with notes). Asks: [`2026-12-12-mockups-round-2.md`](2026-12-12-mockups-round-2.md), "Round 3"._
 
-Round 3 is the reference the build follows ([`plans/navigation-build.md`](../plans/navigation-build.md)). Where it and the plan differ, the plan's words win (the first-save note still says "Saved to iCloud Drive", which predates D-12 rev 6's *On My iPhone* default).
+Round 3 is the reference the build follows ([`plans/navigation-build.md`](../plans/done/navigation-build.md)). Where it and the plan differ, the plan's words win (the first-save note still says "Saved to iCloud Drive", which predates D-12 rev 6's *On My iPhone* default).
 
 | Ask | Done |
 |---|---|

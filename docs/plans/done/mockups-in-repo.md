@@ -1,6 +1,8 @@
 # Plan: design mockups as HTML in the repo ([h3ckman/forge-ios#129](https://github.com/h3ckman/forge-ios/issues/129))
 
-**Status:** In progress: importer and renderer built, round 1 imported (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** done (2026-12-16) · **Updated:** 2026-12-16
+
+**Outcome:** Built and used: the importer and renderer ([#120](https://github.com/h3ckman/forge-ios/pull/120)) brought in three rounds of the navigation rework. forge's `12-cleanup` retires the tools and the `mockups` skill.
 
 **Goal:** every round of mockups lives in forge-ios as plain HTML pages: one file per screen state, styled from forge's design tokens. Anyone can open them in a browser; Claude edits them like code; GitHub shows PNG renders in pull requests; a finished round goes into Figma or Penpot when a canvas is wanted. No design tool is the source of truth, and nothing has to be synced.
 
@@ -20,7 +22,7 @@ Two kinds of mockup, kept apart:
 1. **Received rounds** are what a design tool sent, unwrapped into plain HTML and **never edited**: the record of what was proposed. Like plans in `done/`, they're kept.
 2. **The working set** is what we edit, by hand or with Claude: tokenized (colours and spacing from `tokens.css`), using shared device frames and a few shared parts (tab bar, glass, list rows). It starts as a copy of the latest received round and becomes what the app is built from.
 
-A round's review lives in `docs/reports/` (like [`2026-12-12-mockups-round-1.md`](../reports/2026-12-12-mockups-round-1.md)); the brief for the next round says what to change. Each frame is **one state of one screen on one device**, named so a sorted folder reads as a story.
+A round's review lives in `docs/reports/` (like [`2026-12-12-mockups-round-1.md`](../../reports/2026-12-12-mockups-round-1.md)); the brief for the next round says what to change. Each frame is **one state of one screen on one device**, named so a sorted folder reads as a story.
 
 ## Folder structure
 ```

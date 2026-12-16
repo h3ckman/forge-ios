@@ -1,6 +1,6 @@
 # The Gallery
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); Phase 0b in progress, [forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/ui-overhaul/00-phase-0.md` and its spec `phase-0/gallery.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); Phase 0b, [forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-16 · **Part of:** forge D-63, forge `docs/plans/ui-overhaul/00-phase-0.md` and its spec `phase-0/gallery.md`
 
 The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them (the **native** entries);
@@ -8,7 +8,7 @@ The Gallery is a small app in this repo that shows everything Thingforge's scree
 - from Phase 0b, **scenes** that combine them with live sample data;
 - the **foundations**: color, type, spacing and shapes, symbols, motion, haptics, glass.
 
-It's where a session looks before it builds a screen, where Alex reviews the look, and where the tests get their cases. It shows the code that ships, so there's one source of truth. The rules every entry follows are [`ui-rules.md`](../conventions/ui.md), bundled into the app and shown on its Rules tab.
+It's where a session looks before it builds a screen, where Alex reviews the look, and where the tests get their cases. It shows the code that ships, so there's one source of truth. The rules every entry follows are [`conventions/ui.md`](../conventions/ui.md), bundled into the app and shown on its Rules tab.
 
 ## Kit first
 A screen is built only from kit pieces (rule 2). When it needs something the kit lacks:
@@ -30,7 +30,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 ## What's in it
 - **The shell:** Browse · Scenes · Foundations · Rules, and Search in its own circle (`Tab(role: .search)` on a searchable `TabView` with ForgeUI's `searchTabInOwnCircle()`; in iOS 27 the search tab otherwise sits in the capsule). On iPad the tabs become a sidebar (`.sidebarAdaptable`) that lists Browse's groups. On iPhone the bar minimizes as you scroll.
 - **The Tune bar** sits in the tab bar's bottom accessory: it shows the switches that differ from the device ("Dark · Thingforge · AX2 · °F · Busy") and opens **Tune**, the sheet that tunes the app live, with the page's own switches on top ([below](#tune)). Its wrench wiggles once when a switch changes, breathes while anything differs from the device, and wiggles while the first tip points at it (ForgeUI's `AccessoryStatus.Attention`), all at the Gallery's motion speed and still when motion is reduced.
-- **Browse:** a large "Gallery" with a count, the horizontal menu (All · Native · Components · Patterns · Scenes · Drafts) stuck under the bar, the nested View menu, Pinned, then one section per group with See All, each showing whole rows. Each card is a `NavigationLink` with ForgeUI's `.buttonStyle(.card)` (`docs/components.md`, Cards). Long-press a card for a larger live preview, Pin, Copy Code and Show Rules (a browse sheet that closes with its X).
+- **Browse:** a large "Gallery" with a count, the horizontal menu (All · Native · Components · Patterns · Scenes · Drafts) stuck under the bar, the nested View menu, Pinned, then one section per group with See All, each showing whole rows. Each card is a `NavigationLink` with ForgeUI's `.buttonStyle(.card)` (`docs/ui/components.md`, Cards). Long-press a card for a larger live preview, Pin, Copy Code and Show Rules (a browse sheet that closes with its X).
   - **The View menu** is a More button (`ellipsis`, labeled View, with a badge counting the filters that are on). As in Photos and Files, one menu holds how the page looks and what it shows: Zoom Out · Zoom In (a `ControlGroup` that keeps the menu open), Show As (Grid or List), Sort By, Thumbnails, Filter, Pinned Only, What's New, and Appearance: Card Style (None, Border, Shadow, or Border and Shadow, set on the page with `.cardEdge(_:)`) and Background (Plain, Grouped or Tinted; the page sets its `backgroundStyle` to the card color that goes with it). Pinching the grid zooms it too. Show As, Sort By, Thumbnails, Edge to Edge, Appearance and the zoom are remembered (`GalleryLibrary`). Browse keeps its own menu rather than ForgeUI's `CollectionViewMenu`, which has no zoom group that stays open, no Thumbnails, Pinned Only or What's New.
   - **The grid** (`BrowseGrid`) holds the cards per row the zoom asks for: 1–3 in a compact-width window (2 by default), 2–8 in a regular one (4), each remembered apart. A row holds fewer when its cards would be narrower than 110 pt, which grows with the text size, so at AX3 iPhone shows one column. Cards sit `Tokens.Spacing.m` apart at every width. Every card's picture is 4:3 and every card in a row is the same height (the card takes its row's height, marks at the bottom).
   - **The list** (Show As List) is a `List`: Pinned, then one `Section` per group with its count and See All (one section for the other sorts), rows with the system's chevron.
@@ -112,7 +112,7 @@ The controls are drawn in the sheet's form, bound to the page's own state, and c
 | Foundations › Glass | Backdrop · Together · Unite the first two · Gap |
 | Rules | Topic |
 
-The Symbols page's Draw effects (`.drawOn`, the draw variable mode) play only on Apple's symbols: our custom symbols use template v5.0, with no Draw annotations ([`ui-rules.md`](../conventions/ui.md) rule 37).
+The Symbols page's Draw effects (`.drawOn`, the draw variable mode) play only on Apple's symbols: our custom symbols use template v5.0, with no Draw annotations ([`conventions/ui.md`](../conventions/ui.md) rule 37).
 
 The entry page's backdrop and size controls belong there too. In `EntryPage`'s body, beside its other modifiers:
 ```swift
@@ -136,7 +136,7 @@ The entry page's backdrop and size controls belong there too. In `EntryPage`'s b
 - `id` (`native.toggles`, `kit.horizontal-menu`; stable forever), `name`, one-line `summary`, `group`, `layer`, `status`, `platforms`;
 - its `variants` and `states` (the first of each is the default, shown on its card);
 - its `controls` (`EntryControl`: toggles, choices, counts, and the shared Text length and Items);
-- the `rules` it follows (numbers in `ui-rules.md`), what it's `builtFrom`, the app screens it's `usedIn`;
+- the `rules` it follows (numbers in `conventions/ui.md`), what it's `builtFrom`, the app screens it's `usedIn`;
 - `whenToUse`, `whenNotToUse`, `motion` (how it appears and leaves, and its Reduce Motion version), and a code `snippet`;
 - its `stage` (`.inline(minHeight:)` for a control, padded and centered; `.fill(minHeight:)` for a `Form` or `List`, unpadded, edge to edge on iPhone, its scroll background hidden; `.screen` for a whole screen or anything that presents) and default `backdrop`;
 - a variant's `platforms` (one platform's variant is drawn in that platform's window on either device and snapshotted in its environment) and `note` (a line under the stage for what the variant can't show by itself);
@@ -210,11 +210,11 @@ Release build, iPhone 18 Pro Max simulator (iOS 27.2) on the development Mac, 70
 The blank window at launch is mostly the time before the Gallery's own code runs: on the simulator about 1.6 s passes between the process starting and `main`, with only system frameworks linked, so it's the simulator's start-up and isn't ours to cut (a device is faster). From `main`, Browse draws its first frame in about 0.7 s (the registry takes 5 ms and TipKit's setup returns at once); the cards then print themselves in instead of waiting as blank spinners, and on a second launch their pictures come from disk within half a second. Still to look at with Instruments on a device: the 0.25 s between Browse's body and its first cards appearing, and the frames over 50 ms left during the scroll, which come from laying out each new row of cards.
 
 ## Built to last
-The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's hard deprecations show up at once. Most of Apple's are soft, which the compiler doesn't flag; the spelling lint (`SourceLintTests`) catches those ([`swiftui-conventions.md`](../conventions/swiftui.md#spellings)). Each June, [the yearly iOS pass](#the-yearly-ios-pass) checks the kit against the new iOS.
+The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's hard deprecations show up at once. Most of Apple's are soft, which the compiler doesn't flag; the spelling lint (`SourceLintTests`) catches those ([`conventions/swiftui.md`](../conventions/swiftui.md#spellings)). Each June, [the yearly iOS pass](#the-yearly-ios-pass) checks the kit against the new iOS.
 
 ### The yearly iOS pass
 When the new iOS beta ships in June:
-1. Build ForgeUI and the Gallery with the new Xcode beta. Each new hard deprecation fails the build. Soft ones don't: search the SDK's `.swiftinterface` files for `deprecated: 100000`, add each new one to the spelling lint, move to today's spelling, and note it in [`swiftui-conventions.md`](../conventions/swiftui.md#spellings).
+1. Build ForgeUI and the Gallery with the new Xcode beta. Each new hard deprecation fails the build. Soft ones don't: search the SDK's `.swiftinterface` files for `deprecated: 100000`, add each new one to the spelling lint, move to today's spelling, and note it in [`conventions/swiftui.md`](../conventions/swiftui.md#spellings).
 2. Run the Gallery's snapshot matrix ([the matrix](#the-matrix)) on the new iOS beta's simulator. The differences show everything iOS changed, in one place.
 3. Take each difference as one of:
    - **accepted:** Apple restyled it; record the new references;
@@ -227,7 +227,7 @@ Most entries should need nothing. The first pass is the iOS 28 beta, in June 202
 
 ## Checks
 `GalleryTests` scans the source of ForgeUI and the Gallery in seconds, so a slip fails the `Unit` plan that every session and CI run:
-- **`SourceLintTests.noOldSpellings`:** no `.foregroundColor(`, view `.cornerRadius(`, `Section(header:`, `.navigationBarLeading` or `.navigationBarTrailing` (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6; the fixes are in [`swiftui-conventions.md`](../conventions/swiftui.md)).
+- **`SourceLintTests.noOldSpellings`:** no `.foregroundColor(`, view `.cornerRadius(`, `Section(header:`, `.navigationBarLeading` or `.navigationBarTrailing` (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6; the fixes are in [`conventions/swiftui.md`](../conventions/swiftui.md)).
 - **`SourceLintTests.noLiterals`:** no color from components (`Color(red:`, `Color(hue:`, `Color(white:` with a number, `UIColor(red:`), hex or color literals ([rule 31](../conventions/ui.md#31-roles-not-values)), and no font of a fixed point size (`.system(size: 17)`, or a spacing token used as one, [rule 35](../conventions/ui.md#35-text-styles-only)).
 - **`RegistryTests.everyPublicStyleHasAnEntry`:** every `public struct …: …Style` in ForgeUI is named, by type or short form (`.buttonStyle(.shutter)`), in some entry's `builtFrom` or `snippet` ([rule 49](../conventions/ui.md#49-extend-a-native-control-before-building-one)).
 
