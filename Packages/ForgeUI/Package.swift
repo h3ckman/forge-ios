@@ -9,7 +9,9 @@ let package = Package(
     products: [.library(name: "ForgeUI", targets: ["ForgeUI"])],
     dependencies: [.package(path: "../ForgeTokens")],
     targets: [
-        .target(name: "ForgeUI", dependencies: ["ForgeTokens"], resources: [.process("Resources")]),
+        // Deprecations fail the build (forge D-63, docs/ui-rules.md rule 13), so a new SDK's show up at once.
+        .target(name: "ForgeUI", dependencies: ["ForgeTokens"], resources: [.process("Resources")],
+                swiftSettings: [.treatWarning("DeprecatedDeclaration", as: .error)]),
         .testTarget(name: "ForgeUITests", dependencies: ["ForgeUI"]),
     ]
 )

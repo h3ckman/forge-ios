@@ -1,0 +1,33 @@
+{
+  "configurations" : [
+    {
+      "id" : "6A1E7C00-0A0A-4A0A-9A0A-0000000000A1",
+      "name" : "Configuration 1",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {
+    "environmentVariableEntries" : [
+      {
+        "key" : "GALLERY_SNAPSHOT_ONLY",
+        "value" : "$(GALLERY_SNAPSHOT_ONLY)"
+      }
+    ],
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Forge.xcodeproj",
+      "identifier" : "9A11E7000000000000000020",
+      "name" : "GalleryTests"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:Forge.xcodeproj",
+        "identifier" : "9A11E7000000000000000020",
+        "name" : "GalleryTests"
+      }
+    }
+  ],
+  "version" : 1
+}

@@ -5,6 +5,7 @@
 //   swift run --package-path Packages/ForgeTokens forge-tokens --check          fail if it's stale
 //   … forge-tokens --tokens <dir>                                              read another folder
 //
+// It also writes the app's and the Gallery's AccentColor color sets from `color.accent`.
 // By default it reads design/tokens in the forge clone beside forge-ios (found from this
 // file's location, also from a worktree), so it runs from any folder. The output records
 // the forge commit that last changed the tokens (so it only changes when they do); CI
@@ -18,6 +19,10 @@ let package = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()  // ForgeTokens
 let repository = package.deletingLastPathComponent().deletingLastPathComponent()
 let output = package.appendingPathComponent("Sources/ForgeTokens/Tokens.generated.swift")
+/// The app's and the Gallery's AccentColor, from `color.accent`.
+let accentColorSets = ["App/Sources/Assets.xcassets", "Gallery/Sources/Assets.xcassets"].map {
+    repository.appendingPathComponent($0).appendingPathComponent("AccentColor.colorset/Contents.json")
+}
 
 func fail(_ message: String, code: Int32 = 1) -> Never {
     FileHandle.standardError.write(Data("forge-tokens: \(message)\n".utf8))
@@ -81,11 +86,28 @@ do {
             fail("Tokens.generated.swift doesn't match \(tokens.path): run `\(SwiftGenerator.command)`.")
         }
         print("Tokens.generated.swift matches \(tokens.path).")
+        let accent = try ColorSetGenerator.colorSet("color.accent", tokensDirectory: tokens)
+        for url in accentColorSets where (try? String(contentsOf: url, encoding: .utf8)) != accent {
+            fail("\(url.path) doesn't match color.accent: run `\(SwiftGenerator.command)`.")
+        }
     } else if generated == current {
         print("Tokens.generated.swift is up to date with \(tokens.path).")
     } else {
         try generated.write(to: output, atomically: true, encoding: .utf8)
         print("Wrote \(output.path) from \(tokens.path)\(source.map { " (\($0))" } ?? "").")
+    }
+    if !check {
+        let accent = try ColorSetGenerator.colorSet("color.accent", tokensDirectory: tokens)
+        for url in accentColorSets where (try? String(contentsOf: url, encoding: .utf8)) != accent {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let catalog = url.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Contents.json")
+            if !FileManager.default.fileExists(atPath: catalog.path) {
+                try "{\n  \"info\" : {\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }\n}\n"
+                    .write(to: catalog, atomically: true, encoding: .utf8)
+            }
+            try accent.write(to: url, atomically: true, encoding: .utf8)
+            print("Wrote \(url.path) from color.accent.")
+        }
     }
 } catch {
     fail("\(error)")

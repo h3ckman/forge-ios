@@ -1,20 +1,272 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ · %@" : {
+      "comment" : "Print status over the camera: the print's name and how far it is",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ of target" : {
+      "comment" : "Symbol language: a temperature as a share of its target, VoiceOver"
+    },
+    "%@, %@" : {
+      "comment" : "Coverage ring: VoiceOver value, the total then what's thin",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "comment" : "Spotlight: which step of the tour this is",
+      "extractionState" : "manual"
+    },
+    "%lld on: %@" : {
+      "comment" : "Filter menu: how many filters are on, and which",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld on: %2$@"
+          }
+        }
+      }
+    },
+    "%lld Selected" : {
+      "comment" : "Select mode's title: how many items are selected"
+    },
+    "%lld°" : {
+      "comment" : "Capture level: degrees from level"
+    },
+    "3D Modeling" : {
+
+    },
+    "AI" : {
+      "comment" : "Create tool: AI suggestions"
+    },
+    "Allow Thingforge to use this camera's source in Settings." : {
+
+    },
+    "Apple Home" : {
+
+    },
+    "Art" : {
+
+    },
+    "Art is drawn on this device from a seed, so the printer keeps the same picture everywhere. A photo stays on your devices." : {
+
+    },
+    "Average" : {
+
+    },
+    "Beads" : {
+
+    },
+    "Bed %@" : {
+
+    },
+    "Bed Mesh" : {
+      "comment" : "Custom symbol name"
+    },
+    "Bed Slinger" : {
+
+    },
+    "Bird" : {
+
+    },
+    "Blue" : {
+
+    },
+    "Bolt" : {
+
+    },
+    "Bounces when used" : {
+      "comment" : "Symbol behavior"
+    },
+    "Breathes" : {
+      "comment" : "Symbol behavior"
+    },
+    "Brim" : {
+      "comment" : "Custom symbol name"
+    },
+    "Brown" : {
+
+    },
+    "Build Plate" : {
+      "comment" : "Custom symbol name"
+    },
+    "Build plate with %lld parts" : {
+      "comment" : "Drawn build plate: what VoiceOver reads for the picture"
+    },
+    "By Address" : {
+
+    },
+    "By Layer" : {
+
+    },
+    "By Object" : {
+
+    },
+    "Caliper" : {
+      "comment" : "Custom symbol name"
+    },
+    "Camera" : {
+
+    },
+    "Camera offline" : {
+
+    },
+    "Camera picture of a print in progress" : {
+      "comment" : "Generated camera feed: what VoiceOver reads for the picture"
+    },
+    "Camera picture of a storage bin on a desk" : {
+      "comment" : "Generated capture feed: what VoiceOver reads for the picture"
+    },
+    "Category" : {
+
+    },
+    "Chip" : {
+
+    },
+    "Choose Another Photo…" : {
+
+    },
+    "Choose Photo…" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Close" : {
+      "comment" : "Intro card: close button"
+    },
     "Close tip" : {
       "comment" : "Tips: close button"
+    },
+    "Collapsed" : {
+      "comment" : "Capture disclosure: VoiceOver state"
+    },
+    "Color" : {
+
+    },
+    "Compact" : {
+
+    },
+    "Connected" : {
+
+    },
+    "Connecting…" : {
+
+    },
+    "Contours" : {
+
+    },
+    "Couldn't Load" : {
+      "comment" : "A card whose content failed to load"
+    },
+    "Coverage" : {
+      "comment" : "Coverage ring: VoiceOver name"
+    },
+    "Crown" : {
+
+    },
+    "Cube" : {
+
+    },
+    "Decelerate" : {
+
     },
     "Decrease" : {
       "comment" : "Number entry: step down",
       "extractionState" : "manual"
     },
+    "Deselect All" : {
+      "comment" : "Select mode: clears the selection"
+    },
+    "Dice" : {
+
+    },
+    "Dice, hex maps and rune circles, all our own." : {
+
+    },
+    "Die" : {
+
+    },
+    "Dismiss" : {
+      "comment" : "Closes a card"
+    },
+    "Done" : {
+      "comment" : "Leaves select mode"
+    },
+    "Draws on" : {
+      "comment" : "Symbol behavior"
+    },
+    "Drop" : {
+
+    },
+    "Dungeon" : {
+
+    },
+    "Enclosure" : {
+      "comment" : "Custom symbol name"
+    },
     "Error" : {
       "comment" : "Printer state",
       "extractionState" : "manual"
     },
+    "Expanded" : {
+      "comment" : "Capture disclosure: VoiceOver state"
+    },
+    "Exposure" : {
+      "comment" : "Focus and exposure: VoiceOver name"
+    },
+    "Extruder" : {
+      "comment" : "Custom symbol name"
+    },
+    "Fades in" : {
+      "comment" : "Symbol behavior with Reduce Motion"
+    },
+    "Fan" : {
+      "comment" : "Symbol language: the part-cooling fan"
+    },
+    "Fantasy Tabletop" : {
+
+    },
     "Filament" : {
       "comment" : "Slice summary: filament used",
       "extractionState" : "manual"
+    },
+    "Filter" : {
+      "comment" : "View menu: filters"
     },
     "Finish" : {
       "comment" : "Walkthrough: close at the end",
@@ -24,41 +276,682 @@
       "comment" : "Printer state: the print finished",
       "extractionState" : "manual"
     },
+    "First Layer" : {
+      "comment" : "Custom symbol name"
+    },
+    "Fish" : {
+
+    },
+    "Fits %@" : {
+      "comment" : "Card mark: the model fits the printer"
+    },
+    "Flag" : {
+
+    },
+    "Flame" : {
+
+    },
+    "Floor" : {
+
+    },
+    "Focus in the Center" : {
+      "comment" : "Focus and exposure: VoiceOver action"
+    },
+    "Forge" : {
+
+    },
+    "Frame" : {
+
+    },
+    "Full Bleed" : {
+
+    },
+    "G-code File" : {
+      "comment" : "Custom symbol name"
+    },
+    "Game Controller" : {
+
+    },
+    "Garden" : {
+
+    },
+    "Gear" : {
+
+    },
+    "Generate" : {
+      "comment" : "Create tool: generate a part"
+    },
+    "Glass controls" : {
+
+    },
+    "Glows (pulse)" : {
+      "comment" : "Symbol behavior"
+    },
+    "Go Live" : {
+      "comment" : "Scrubber: jump back to the live picture"
+    },
+    "Graphite" : {
+
+    },
+    "Green" : {
+
+    },
+    "Grid" : {
+
+    },
+    "Guide frame" : {
+      "comment" : "Guide frame: VoiceOver name"
+    },
+    "Gyroid" : {
+
+    },
+    "Halftone" : {
+
+    },
+    "Hammer" : {
+
+    },
+    "Hare" : {
+
+    },
+    "Heart" : {
+
+    },
+    "Heated Bed" : {
+      "comment" : "Custom symbol name"
+    },
     "Heating" : {
       "comment" : "Printer state",
       "extractionState" : "manual"
+    },
+    "Hero" : {
+
+    },
+    "Hex Map" : {
+
+    },
+    "Hide Details" : {
+      "comment" : "Error state: hides the technical details"
+    },
+    "Holds still" : {
+      "comment" : "Symbol behavior with Reduce Motion"
+    },
+    "Home cameras only stream live. Open Thingforge for the live view." : {
+
+    },
+    "Honeycomb" : {
+
+    },
+    "Hot End" : {
+      "comment" : "Custom symbol name"
+    },
+    "House" : {
+
     },
     "Increase" : {
       "comment" : "Number entry: step up",
       "extractionState" : "manual"
     },
+    "Indigo" : {
+
+    },
+    "Infill" : {
+      "comment" : "Custom symbol name"
+    },
+    "Infill as a slicer lays it: gyroid, honeycomb, lightning and rectilinear." : {
+
+    },
+    "Lab" : {
+
+    },
+    "Label" : {
+
+    },
+    "Ladybug" : {
+
+    },
+    "Large" : {
+
+    },
+    "Larger" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Layer" : {
+      "comment" : "Layer scrubber: the slider's name"
+    },
+    "Layer preview, %lld of %lld layers shown" : {
+      "comment" : "Drawn G-code preview: what VoiceOver reads for the picture",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Layer preview, %1$lld of %2$lld layers shown"
+          }
+        }
+      }
+    },
     "Layers" : {
       "comment" : "Slice summary: layer count",
       "extractionState" : "manual"
+    },
+    "Leaf" : {
+
+    },
+    "Level" : {
+      "comment" : "Capture level: VoiceOver name\nCapture level: VoiceOver state when level\nCreate tool: check a surface is level"
+    },
+    "Lightning" : {
+
+    },
+    "Likely cause" : {
+
+    },
+    "Line art of the machines: a frame, a bed slinger, a hot end up close." : {
+
+    },
+    "Linear" : {
+
+    },
+    "List" : {
+
+    },
+    "Live" : {
+      "comment" : "Camera: the mark on a live picture"
+    },
+    "Live video." : {
+
+    },
+    "Loading" : {
+      "comment" : "Printing placeholder: what VoiceOver reads while content loads",
+      "extractionState" : "manual"
+    },
+    "Locked" : {
+      "comment" : "Guide frame: VoiceOver state when locked on the part"
+    },
+    "Lofted Surface" : {
+
+    },
+    "Log" : {
+
+    },
+    "Looking for the part" : {
+      "comment" : "Guide frame: VoiceOver state while searching"
+    },
+    "Low-Poly Terrain" : {
+
+    },
+    "Mark" : {
+
+    },
+    "Masks" : {
+
+    },
+    "Material panels" : {
+
+    },
+    "Measure" : {
+      "comment" : "Create tool: measure with the camera"
+    },
+    "Mint" : {
+
+    },
+    "Model File" : {
+      "comment" : "Custom symbol name"
+    },
+    "Moon" : {
+
+    },
+    "Mountains" : {
+
+    },
+    "Move Back" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Move Forward" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Move Left" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Move Right" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Move to Other Side" : {
+      "comment" : "Tool palette: VoiceOver action that docks it on the canvas's other side"
+    },
+    "Name" : {
+
+    },
+    "Next Layer" : {
+      "comment" : "Layer scrubber: one layer up"
+    },
+    "No access" : {
+
+    },
+    "No Still from This Camera" : {
+
     },
     "Not connected" : {
       "comment" : "Printer state",
       "extractionState" : "manual"
     },
+    "Not Connected" : {
+      "comment" : "Offline state: title"
+    },
+    "Nozzle" : {
+      "comment" : "Custom symbol name"
+    },
+    "Nozzle %@" : {
+
+    },
+    "Number %lld" : {
+      "comment" : "Ranked row: the place in the ranking"
+    },
+    "Off" : {
+      "comment" : "Filter menu: no filters are on\nHUD toggle: VoiceOver state\nSymbol language: a heater with no target, VoiceOver\nSymbol language: the fan is off, VoiceOver"
+    },
+    "Offline" : {
+      "comment" : "A card whose source can't be reached"
+    },
+    "On" : {
+      "comment" : "HUD toggle: VoiceOver state"
+    },
+    "On This Network" : {
+
+    },
+    "Only at home" : {
+
+    },
+    "Open Settings" : {
+      "comment" : "Permission denied: opens the app's page in Settings"
+    },
+    "Orange" : {
+
+    },
+    "Order" : {
+      "comment" : "View menu: the sort's direction"
+    },
+    "Outline" : {
+
+    },
+    "Outlined reticles" : {
+
+    },
+    "Palette" : {
+
+    },
+    "Part in the frame" : {
+      "comment" : "Guide frame: VoiceOver state when aligned"
+    },
+    "Patterns" : {
+
+    },
+    "Pause" : {
+      "comment" : "Layer scrubber: stop playing the layers\nProgress row: pause the job"
+    },
     "Paused" : {
       "comment" : "Printer state",
       "extractionState" : "manual"
+    },
+    "Paw Print" : {
+
+    },
+    "Pencil and Ruler" : {
+
+    },
+    "Perspective" : {
+
+    },
+    "Photo" : {
+
+    },
+    "Photos" : {
+
+    },
+    "Pink" : {
+
+    },
+    "Pinned" : {
+      "comment" : "A card kept at the top"
+    },
+    "Plain" : {
+
+    },
+    "Plain patterns washed in the color: waves, contours, halftone, Truchet tiles." : {
+
+    },
+    "Plate" : {
+
+    },
+    "Play" : {
+      "comment" : "Layer scrubber: play through the layers\nPlays a clip"
+    },
+    "Presets" : {
+
     },
     "Press and hold to confirm." : {
       "comment" : "Hold-to-confirm button: VoiceOver hint",
       "extractionState" : "manual"
     },
+    "Previous Layer" : {
+      "comment" : "Layer scrubber: one layer down"
+    },
+    "Print Head" : {
+      "comment" : "Custom symbol name"
+    },
     "Print time" : {
       "comment" : "Slice summary: estimated print time",
       "extractionState" : "manual"
+    },
+    "Printer" : {
+
+    },
+    "Printer Hardware" : {
+
     },
     "Printing" : {
       "comment" : "Printer state",
       "extractionState" : "manual"
     },
+    "Progress" : {
+      "comment" : "Symbol language: a print's progress"
+    },
+    "Purple" : {
+
+    },
+    "Puzzle Piece" : {
+
+    },
+    "Reaching the camera." : {
+
+    },
     "Ready" : {
       "comment" : "Printer state: connected, nothing printing",
       "extractionState" : "manual"
+    },
+    "Rectilinear" : {
+
+    },
+    "Red" : {
+
+    },
+    "Regular" : {
+
+    },
+    "Remove Photo" : {
+
+    },
+    "Replaces the symbol before it" : {
+      "comment" : "Symbol behavior"
+    },
+    "Reset Exposure" : {
+      "comment" : "Focus and exposure: VoiceOver action"
+    },
+    "Resume" : {
+      "comment" : "Progress row: resume the job"
+    },
+    "Retry" : {
+      "comment" : "Error state: tries again\nTries loading a card again"
+    },
+    "Reveal" : {
+
+    },
+    "Rune Circle" : {
+
+    },
+    "Running low" : {
+
+    },
+    "Sample" : {
+
+    },
+    "Scan" : {
+      "comment" : "Create tool: scan an object\nCustom symbol name"
+    },
+    "See All" : {
+      "comment" : "Opens the whole of a section"
+    },
+    "Select" : {
+      "comment" : "Enters select mode"
+    },
+    "Select All" : {
+      "comment" : "Select mode: selects every item"
+    },
+    "Select Items" : {
+      "comment" : "Select mode's title before anything is selected"
+    },
+    "Selected part" : {
+      "comment" : "Transform handles: VoiceOver name"
+    },
+    "Set Up Remote Access" : {
+
+    },
+    "Shield" : {
+
+    },
+    "Show As" : {
+      "comment" : "View menu: grid or list"
+    },
+    "Show Details" : {
+      "comment" : "Error state: shows the technical details"
+    },
+    "Shuffle" : {
+
+    },
+    "Sign In" : {
+
+    },
+    "Sign In Again" : {
+
+    },
+    "Sign Out" : {
+
+    },
+    "Sign-in expired" : {
+
+    },
+    "Signed in as %@" : {
+
+    },
+    "Smaller" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Snapshots only" : {
+
+    },
+    "Snowflake" : {
+
+    },
+    "Solid" : {
+
+    },
+    "Solid capsules" : {
+
+    },
+    "Sort By" : {
+      "comment" : "View menu: how the collection is sorted"
+    },
+    "Sparkles" : {
+
+    },
+    "Spool" : {
+      "comment" : "Custom symbol name"
+    },
+    "Standard" : {
+
+    },
+    "Star" : {
+
+    },
+    "Starts or stops taking photos. You can also touch and hold." : {
+      "comment" : "Shutter: VoiceOver hint for a series"
+    },
+    "Step" : {
+
+    },
+    "Step %lld of %lld" : {
+      "comment" : "Welcome pager: the progress row, for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Still" : {
+      "comment" : "Symbol behavior"
+    },
+    "Studio" : {
+
+    },
+    "Sun" : {
+
+    },
+    "Supports" : {
+      "comment" : "Custom symbol name"
+    },
+    "Symbol" : {
+
+    },
+    "Taking photos" : {
+      "comment" : "Shutter: VoiceOver state while a series runs"
+    },
+    "Tap the picture to focus; drag up or down to brighten or darken it." : {
+      "comment" : "Focus and exposure: VoiceOver hint"
+    },
+    "Teal" : {
+
+    },
+    "Tells this printer apart on cards, widgets and the Live Activity. Buttons and text keep the app's own colors." : {
+
+    },
+    "Temperature" : {
+      "comment" : "Symbol language: a temperature"
+    },
+    "The camera isn't answering. Check that it's on and connected." : {
+
+    },
+    "The camera sits here" : {
+      "comment" : "Camera placeholder: marks where the live camera goes"
+    },
+    "The live camera in the app; nothing is recorded here." : {
+      "comment" : "Camera placeholder: the line under its title"
+    },
+    "The look follows the name until you pick something." : {
+
+    },
+    "The value lands at once" : {
+      "comment" : "Symbol behavior with Reduce Motion"
+    },
+    "Thingforge" : {
+      "comment" : "The app's glyph; the brand name, not translated\nThe printed mark: what VoiceOver reads for the app's icon"
+    },
+    "This camera can't be reached away from home. Set up remote access to watch from anywhere." : {
+
+    },
+    "This camera sends a still every few seconds." : {
+
+    },
+    "This Printer" : {
+
+    },
+    "Tight on %@" : {
+      "comment" : "Card mark: the model only just fits"
+    },
+    "Tile" : {
+
+    },
+    "Timeline" : {
+      "comment" : "Scrubber: VoiceOver name"
+    },
+    "Timer" : {
+      "comment" : "Capture countdown: VoiceOver name"
+    },
+    "Tinted" : {
+
+    },
+    "Too big for %@" : {
+      "comment" : "Card mark: the model doesn't fit"
+    },
+    "Too big for your printers" : {
+
+    },
+    "Tools" : {
+
+    },
+    "Top and bottom scrims" : {
+
+    },
+    "Tortoise" : {
+
+    },
+    "Tree" : {
+
+    },
+    "Trophy" : {
+
+    },
+    "Truchet" : {
+
+    },
+    "Try next" : {
+
+    },
+    "Turn Left 15°" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Turn Right 15°" : {
+      "comment" : "Transform handles: VoiceOver action"
+    },
+    "Turns with its speed" : {
+      "comment" : "Symbol behavior"
+    },
+    "Use Look from Name" : {
+
+    },
+    "Value" : {
+
+    },
+    "Variable value" : {
+      "comment" : "Symbol behavior"
+    },
+    "Vibrant labels" : {
+
+    },
+    "View Options" : {
+      "comment" : "The View menu's button"
+    },
+    "Waves" : {
+
+    },
+    "Wide" : {
+
+    },
+    "Wiggles once" : {
+      "comment" : "Symbol behavior"
+    },
+    "Wireframe" : {
+
+    },
+    "Wireframes and meshes: solids, low-poly terrain, a lofted surface." : {
+
+    },
+    "Workshop" : {
+
+    },
+    "Yellow" : {
+
+    },
+    "You're away from home, so this asks for Face ID." : {
+
+    },
+    "Z Offset" : {
+      "comment" : "Custom symbol name"
+    },
+    "Zoom" : {
+      "comment" : "Zoom dial: VoiceOver name"
     }
   },
   "version" : "1.0"

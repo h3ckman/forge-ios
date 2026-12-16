@@ -7,53 +7,55 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		7F0A1C000000000000000002 /* Thingforge.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7F0A1C000000000000000001 /* Thingforge.icon */; };
-		4E1B0C000000000000000002 /* Help in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000001 /* Help */; };
 		01D12049F608E1283BD1597F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = 550C53202E459A93B71B0AAF /* ModelViewer */; };
-		7A6E0C5D1B2C3D4E5F600001 /* ModelViewerWGPU in Frameworks */ = {isa = PBXBuildFile; productRef = 7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */; };
-		C4A7E1000000000000000001 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = C4A7E1000000000000000003 /* CaptureKit */; };
-		3E5A7B100000000000000001 /* MeshKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3E5A7B100000000000000003 /* MeshKit */; };
-		C47A10C00000000000000001 /* CatalogKit in Frameworks */ = {isa = PBXBuildFile; productRef = C47A10C00000000000000003 /* CatalogKit */; };
-		C47A10C00000000000000005 /* CatalogKitApple in Frameworks */ = {isa = PBXBuildFile; productRef = C47A10C00000000000000006 /* CatalogKitApple */; };
-		A1A1E1000000000000000001 /* ForgeAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000003 /* ForgeAI */; };
-		B2B2E1000000000000000001 /* ForgeLocalModel in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2E1000000000000000003 /* ForgeLocalModel */; };
-		A1A1E1000000000000000005 /* ForgeAIApple in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000006 /* ForgeAIApple */; };
 		05C96E467E743790C36C002E /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B00E39477A86C5FC8B20A53 /* ProjectStore */; };
-		5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E6A645BAD62D6FEAE4FCA95C /* ForgeUI */; };
-		60326C0C3C213AC40E9655B9 /* GCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 568E26BFAAC16BE64AB0D494 /* GCodeKit */; };
+		3E5A7B100000000000000001 /* MeshKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3E5A7B100000000000000003 /* MeshKit */; };
+		4E1B0C000000000000000002 /* Help in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000001 /* Help */; };
 		5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */; };
 		5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */; };
 		5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */; };
-		B46252EEB1B64DC19B6365D7 /* ProjectFormat in Frameworks */ = {isa = PBXBuildFile; productRef = 945622A192C261E76F82E099 /* ProjectFormat */; };
-		DD1FDB5BD21A2D6E5035D4D9 /* PrinterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2971BC5A00F7D7EE522A7C8B /* PrinterKit */; };
-		D1A6905E0000000000000001 /* Diagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = D1A6905E0000000000000003 /* Diagnostics */; };
-		A7D0C70C1E5B4A2F9D3E6B10 /* PrinterDoctor in Frameworks */ = {isa = PBXBuildFile; productRef = A7D0C70C1E5B4A2F9D3E6B11 /* PrinterDoctor */; };
+		5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E6A645BAD62D6FEAE4FCA95C /* ForgeUI */; };
 		5F0A1E00000000000000000E /* ForgeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F0A1E000000000000000001 /* ForgeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5F0A1E000000000000000012 /* LiveActivityShared in Frameworks */ = {isa = PBXBuildFile; productRef = 5F0A1E000000000000000011 /* LiveActivityShared */; };
 		5F0A1E000000000000000014 /* LiveActivityShared in Frameworks */ = {isa = PBXBuildFile; productRef = 5F0A1E000000000000000013 /* LiveActivityShared */; };
+		60326C0C3C213AC40E9655B9 /* GCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 568E26BFAAC16BE64AB0D494 /* GCodeKit */; };
+		7A6E0C5D1B2C3D4E5F600001 /* ModelViewerWGPU in Frameworks */ = {isa = PBXBuildFile; productRef = 7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */; };
+		7F0A1C000000000000000002 /* Thingforge.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7F0A1C000000000000000001 /* Thingforge.icon */; };
+		9A11E7000000000000000015 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = 9A11E7000000000000000014 /* ForgeUI */; };
+		9A11E7000000000000000016 /* ui-rules.md in Resources */ = {isa = PBXBuildFile; fileRef = 9A11E7000000000000000003 /* ui-rules.md */; };
+		A1A1E1000000000000000001 /* ForgeAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000003 /* ForgeAI */; };
+		A1A1E1000000000000000005 /* ForgeAIApple in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000006 /* ForgeAIApple */; };
+		A7D0C70C1E5B4A2F9D3E6B10 /* PrinterDoctor in Frameworks */ = {isa = PBXBuildFile; productRef = A7D0C70C1E5B4A2F9D3E6B11 /* PrinterDoctor */; };
+		B2B2E1000000000000000001 /* ForgeLocalModel in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2E1000000000000000003 /* ForgeLocalModel */; };
+		B46252EEB1B64DC19B6365D7 /* ProjectFormat in Frameworks */ = {isa = PBXBuildFile; productRef = 945622A192C261E76F82E099 /* ProjectFormat */; };
+		C47A10C00000000000000001 /* CatalogKit in Frameworks */ = {isa = PBXBuildFile; productRef = C47A10C00000000000000003 /* CatalogKit */; };
+		C47A10C00000000000000005 /* CatalogKitApple in Frameworks */ = {isa = PBXBuildFile; productRef = C47A10C00000000000000006 /* CatalogKitApple */; };
+		C4A7E1000000000000000001 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = C4A7E1000000000000000003 /* CaptureKit */; };
+		D1A6905E0000000000000001 /* Diagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = D1A6905E0000000000000003 /* Diagnostics */; };
+		DD1FDB5BD21A2D6E5035D4D9 /* PrinterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2971BC5A00F7D7EE522A7C8B /* PrinterKit */; };
+		F11E5A00000000000000000E /* ForgePreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A000000000000000002 /* ForgePreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F11E5A00000000000000000F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000010 /* ModelViewer */; };
 		F11E5A000000000000000011 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000012 /* ForgeUI */; };
 		F11E5A000000000000000013 /* GCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000014 /* GCodeKit */; };
 		F11E5A000000000000000015 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000016 /* GCodeKitUI */; };
-		F11E5A00000000000000000E /* ForgePreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A000000000000000002 /* ForgePreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F11E5A000000000000000023 /* ForgeThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A000000000000000017 /* ForgeThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F11E5A000000000000000024 /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000025 /* ModelViewer */; };
 		F11E5A000000000000000026 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000027 /* ForgeUI */; };
 		F11E5A000000000000000028 /* GCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000029 /* GCodeKit */; };
 		F11E5A00000000000000002A /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000002B /* GCodeKitUI */; };
-		F11E5A000000000000000023 /* ForgeThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A000000000000000017 /* ForgeThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		F11E5A000000000000000039 /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000003A /* ProjectStore */; };
 		F11E5A000000000000000038 /* ForgeShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A00000000000000002C /* ForgeShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F11E5A000000000000000039 /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000003A /* ProjectStore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		5C0EE5000000000000000007 /* PBXContainerItemProxy */ = {
+		1853ED7F177D7138E479E34C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DD0290201C0E580E7A86156E /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = B86A17B415789897E93F9B10;
 			remoteInfo = Forge;
 		};
-		1853ED7F177D7138E479E34C /* PBXContainerItemProxy */ = {
+		5C0EE5000000000000000007 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DD0290201C0E580E7A86156E /* Project object */;
 			proxyType = 1;
@@ -66,6 +68,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 5F0A1E000000000000000004;
 			remoteInfo = ForgeWidgets;
+		};
+		9A11E7000000000000000025 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0290201C0E580E7A86156E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9A11E7000000000000000010;
+			remoteInfo = Gallery;
 		};
 		F11E5A00000000000000000C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -108,100 +117,88 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		4E1B0C000000000000000001 /* Help */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Help; path = Resources/Help; sourceTree = "<group>"; };
-		7F0A1C000000000000000001 /* Thingforge.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Thingforge.icon; path = Resources/Thingforge.icon; sourceTree = "<group>"; };
-		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		5C0EE5000000000000000002 /* ForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		53BB598DE8515CBF53817CF8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PrinterKit; path = Packages/PrinterKit; sourceTree = SOURCE_ROOT; };
-		D1A6905E0000000000000002 /* Diagnostics */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Diagnostics; path = Packages/Diagnostics; sourceTree = SOURCE_ROOT; };
-		6849B01684B6A695CDF0C7FB /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
-		74ED7DDC0654AF88BA238106 /* ForgeUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeUI; path = Packages/ForgeUI; sourceTree = SOURCE_ROOT; };
-		AEFF41F04134A70FE3609829 /* ProjectStore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectStore; path = Packages/ProjectStore; sourceTree = SOURCE_ROOT; };
-		B2E4152245A2FF50DB952B5A /* ProjectFormat */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectFormat; path = Packages/ProjectFormat; sourceTree = SOURCE_ROOT; };
-		BB7B7EE780C66C2CB69E0E1B /* ModelViewer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ModelViewer; path = Packages/ModelViewer; sourceTree = SOURCE_ROOT; };
-		C4A7E1000000000000000002 /* CaptureKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CaptureKit; path = Packages/CaptureKit; sourceTree = SOURCE_ROOT; };
+		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3E5A7B100000000000000002 /* MeshKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MeshKit; path = Packages/MeshKit; sourceTree = SOURCE_ROOT; };
-		C47A10C00000000000000002 /* CatalogKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CatalogKit; path = Packages/CatalogKit; sourceTree = SOURCE_ROOT; };
-		A1A1E1000000000000000002 /* ForgeAI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeAI; path = Packages/ForgeAI; sourceTree = SOURCE_ROOT; };
-		B2B2E1000000000000000002 /* ForgeLocalModel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeLocalModel; path = Packages/ForgeLocalModel; sourceTree = SOURCE_ROOT; };
-		EAD57FE43439B2C292022C07 /* Forge.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Forge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E1B0C000000000000000001 /* Help */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Help; path = Resources/Help; sourceTree = "<group>"; };
+		53BB598DE8515CBF53817CF8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PrinterKit; path = Packages/PrinterKit; sourceTree = SOURCE_ROOT; };
+		5C0EE5000000000000000002 /* ForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5F0A1E000000000000000001 /* ForgeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForgeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5F0A1E00000000000000000F /* ForgeWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ForgeWidgets-Info.plist"; sourceTree = "<group>"; };
 		5F0A1E000000000000000015 /* LiveActivityShared */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LiveActivityShared; path = Packages/LiveActivityShared; sourceTree = SOURCE_ROOT; };
 		5F0A1E000000000000000016 /* Forge.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Forge.entitlements; sourceTree = "<group>"; };
+		6849B01684B6A695CDF0C7FB /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		74ED7DDC0654AF88BA238106 /* ForgeUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeUI; path = Packages/ForgeUI; sourceTree = SOURCE_ROOT; };
+		7F0A1C000000000000000001 /* Thingforge.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Thingforge.icon; path = Resources/Thingforge.icon; sourceTree = "<group>"; };
+		9A11E7000000000000000003 /* ui-rules.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "ui-rules.md"; path = "docs/ui-rules.md"; sourceTree = SOURCE_ROOT; };
+		9A11E7000000000000000005 /* Gallery.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gallery.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A11E7000000000000000006 /* GalleryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GalleryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1A1E1000000000000000002 /* ForgeAI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeAI; path = Packages/ForgeAI; sourceTree = SOURCE_ROOT; };
+		AEFF41F04134A70FE3609829 /* ProjectStore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectStore; path = Packages/ProjectStore; sourceTree = SOURCE_ROOT; };
+		B2B2E1000000000000000002 /* ForgeLocalModel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeLocalModel; path = Packages/ForgeLocalModel; sourceTree = SOURCE_ROOT; };
+		B2E4152245A2FF50DB952B5A /* ProjectFormat */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProjectFormat; path = Packages/ProjectFormat; sourceTree = SOURCE_ROOT; };
+		BB7B7EE780C66C2CB69E0E1B /* ModelViewer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ModelViewer; path = Packages/ModelViewer; sourceTree = SOURCE_ROOT; };
+		C47A10C00000000000000002 /* CatalogKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CatalogKit; path = Packages/CatalogKit; sourceTree = SOURCE_ROOT; };
+		C4A7E1000000000000000002 /* CaptureKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CaptureKit; path = Packages/CaptureKit; sourceTree = SOURCE_ROOT; };
+		D1A6905E0000000000000002 /* Diagnostics */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Diagnostics; path = Packages/Diagnostics; sourceTree = SOURCE_ROOT; };
+		EAD57FE43439B2C292022C07 /* Forge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Forge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11E5A000000000000000002 /* ForgePreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForgePreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11E5A000000000000000017 /* ForgeThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForgeThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11E5A00000000000000002C /* ForgeShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForgeShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		1A001D69B1A4EEE3D643339D /* Sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources;
+			sourceTree = "<group>";
+		};
 		5C0EE5000000000000000001 /* UITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = UITests;
 			sourceTree = "<group>";
 		};
-		1A001D69B1A4EEE3D643339D /* Sources */ = {
+		5F0A1E000000000000000002 /* ForgeWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			name = Sources;
+			path = ForgeWidgets;
+			sourceTree = "<group>";
+		};
+		9A11E7000000000000000001 /* Sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		9A11E7000000000000000002 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		9A11E7000000000000000004 /* TestSupport */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TestSupport;
 			sourceTree = "<group>";
 		};
 		EE8EEC569A371691216C7EDF /* Tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			name = Tests;
 			path = Tests;
-			sourceTree = "<group>";
-		};
-		5F0A1E000000000000000002 /* ForgeWidgets */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			path = ForgeWidgets;
 			sourceTree = "<group>";
 		};
 		F11E5A000000000000000001 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = Shared;
 			sourceTree = "<group>";
 		};
 		F11E5A000000000000000003 /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = Sources;
 			sourceTree = "<group>";
 		};
 		F11E5A000000000000000018 /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = Sources;
 			sourceTree = "<group>";
 		};
 		F11E5A00000000000000002D /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = Sources;
 			sourceTree = "<group>";
 		};
@@ -240,6 +237,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				5F0A1E000000000000000014 /* LiveActivityShared in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A11E7000000000000000015 /* ForgeUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -313,8 +318,23 @@
 				F11E5A000000000000000017 /* ForgeThumbnail.appex */,
 				F11E5A00000000000000002C /* ForgeShare.appex */,
 				5F0A1E000000000000000001 /* ForgeWidgets.appex */,
+				9A11E7000000000000000005 /* Gallery.app */,
+				9A11E7000000000000000006 /* GalleryTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		5F0A1E000000000000000003 /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+				5F0A1E000000000000000002 /* ForgeWidgets */,
+				5F0A1E00000000000000000F /* ForgeWidgets-Info.plist */,
+				F11E5A000000000000000001 /* Shared */,
+				F11E5A000000000000000004 /* Preview */,
+				F11E5A000000000000000019 /* Thumbnail */,
+				F11E5A00000000000000002E /* Share */,
+			);
+			path = Extensions;
 			sourceTree = "<group>";
 		};
 		968268F7E8CB560D44E4ED2D /* App */ = {
@@ -330,28 +350,27 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		9A11E7000000000000000007 /* Gallery */ = {
+			isa = PBXGroup;
+			children = (
+				9A11E7000000000000000001 /* Sources */,
+				9A11E7000000000000000002 /* Tests */,
+				9A11E7000000000000000003 /* ui-rules.md */,
+			);
+			path = Gallery;
+			sourceTree = "<group>";
+		};
 		EFCB33EBE3812EE38333409F = {
 			isa = PBXGroup;
 			children = (
 				968268F7E8CB560D44E4ED2D /* App */,
+				9A11E7000000000000000007 /* Gallery */,
+				9A11E7000000000000000004 /* TestSupport */,
 				3C5B6DF222138155A0543C02 /* Config */,
 				5F0A1E000000000000000003 /* Extensions */,
 				0DF8B87A395804CDC56C4DE0 /* Packages */,
 				4D92E0C67E2F7B85FC426E2E /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		5F0A1E000000000000000003 /* Extensions */ = {
-			isa = PBXGroup;
-			children = (
-				5F0A1E000000000000000002 /* ForgeWidgets */,
-				5F0A1E00000000000000000F /* ForgeWidgets-Info.plist */,
-				F11E5A000000000000000001 /* Shared */,
-				F11E5A000000000000000004 /* Preview */,
-				F11E5A000000000000000019 /* Thumbnail */,
-				F11E5A00000000000000002E /* Share */,
-			);
-			path = Extensions;
 			sourceTree = "<group>";
 		};
 		F11E5A000000000000000004 /* Preview */ = {
@@ -402,6 +421,75 @@
 			productName = ForgeUITests;
 			productReference = 5C0EE5000000000000000002 /* ForgeUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		5F0A1E000000000000000004 /* ForgeWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5F0A1E000000000000000008 /* Build configuration list for PBXNativeTarget "ForgeWidgets" */;
+			buildPhases = (
+				5F0A1E000000000000000005 /* Sources */,
+				5F0A1E000000000000000006 /* Frameworks */,
+				5F0A1E000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5F0A1E000000000000000002 /* ForgeWidgets */,
+			);
+			name = ForgeWidgets;
+			packageProductDependencies = (
+				5F0A1E000000000000000013 /* LiveActivityShared */,
+			);
+			productName = ForgeWidgets;
+			productReference = 5F0A1E000000000000000001 /* ForgeWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		9A11E7000000000000000010 /* Gallery */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A11E7000000000000000017 /* Build configuration list for PBXNativeTarget "Gallery" */;
+			buildPhases = (
+				9A11E7000000000000000011 /* Sources */,
+				9A11E7000000000000000012 /* Resources */,
+				9A11E7000000000000000013 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9A11E7000000000000000001 /* Sources */,
+			);
+			name = Gallery;
+			packageProductDependencies = (
+				9A11E7000000000000000014 /* ForgeUI */,
+			);
+			productName = Gallery;
+			productReference = 9A11E7000000000000000005 /* Gallery.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9A11E7000000000000000020 /* GalleryTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A11E7000000000000000026 /* Build configuration list for PBXNativeTarget "GalleryTests" */;
+			buildPhases = (
+				9A11E7000000000000000021 /* Sources */,
+				9A11E7000000000000000022 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9A11E7000000000000000024 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				9A11E7000000000000000002 /* Tests */,
+				9A11E7000000000000000004 /* TestSupport */,
+			);
+			name = GalleryTests;
+			packageProductDependencies = (
+			);
+			productName = GalleryTests;
+			productReference = 9A11E7000000000000000006 /* GalleryTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		B86A17B415789897E93F9B10 /* Forge */ = {
 			isa = PBXNativeTarget;
@@ -465,6 +553,7 @@
 				EEE0D85C94E4F1E6D58FDEBB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				9A11E7000000000000000004 /* TestSupport */,
 				EE8EEC569A371691216C7EDF /* Tests */,
 			);
 			name = ForgeTests;
@@ -473,29 +562,6 @@
 			productName = ForgeTests;
 			productReference = 083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		5F0A1E000000000000000004 /* ForgeWidgets */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 5F0A1E000000000000000008 /* Build configuration list for PBXNativeTarget "ForgeWidgets" */;
-			buildPhases = (
-				5F0A1E000000000000000005 /* Sources */,
-				5F0A1E000000000000000006 /* Frameworks */,
-				5F0A1E000000000000000007 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				5F0A1E000000000000000002 /* ForgeWidgets */,
-			);
-			name = ForgeWidgets;
-			packageProductDependencies = (
-				5F0A1E000000000000000013 /* LiveActivityShared */,
-			);
-			productName = ForgeWidgets;
-			productReference = 5F0A1E000000000000000001 /* ForgeWidgets.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 		F11E5A000000000000000008 /* ForgePreview */ = {
 			isa = PBXNativeTarget;
@@ -510,8 +576,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				F11E5A000000000000000003 /* Sources */,
 				F11E5A000000000000000001 /* Shared */,
+				F11E5A000000000000000003 /* Sources */,
 			);
 			name = ForgePreview;
 			packageProductDependencies = (
@@ -537,8 +603,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				F11E5A000000000000000018 /* Sources */,
 				F11E5A000000000000000001 /* Shared */,
+				F11E5A000000000000000018 /* Sources */,
 			);
 			name = ForgeThumbnail;
 			packageProductDependencies = (
@@ -582,8 +648,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2720;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 6CD494A99F804B5C2D6C9DD2 /* Build configuration list for PBXProject "Forge" */;
 			developmentRegion = en;
@@ -621,12 +685,36 @@
 				F11E5A00000000000000001D /* ForgeThumbnail */,
 				F11E5A000000000000000032 /* ForgeShare */,
 				5F0A1E000000000000000004 /* ForgeWidgets */,
+				9A11E7000000000000000010 /* Gallery */,
+				9A11E7000000000000000020 /* GalleryTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5C0EE5000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5F0A1E000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A11E7000000000000000016 /* ui-rules.md in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000022 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -643,13 +731,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E4358197F61FBF3C1AEB3D37 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		5F0A1E000000000000000007 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -703,13 +784,6 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		5C0EE5000000000000000004 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		0F3390C797B685858251930A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -724,7 +798,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5C0EE5000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5F0A1E000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9A11E7000000000000000021 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -760,15 +855,20 @@
 			target = B86A17B415789897E93F9B10 /* Forge */;
 			targetProxy = 5C0EE5000000000000000007 /* PBXContainerItemProxy */;
 		};
-		EEE0D85C94E4F1E6D58FDEBB /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = B86A17B415789897E93F9B10 /* Forge */;
-			targetProxy = 1853ED7F177D7138E479E34C /* PBXContainerItemProxy */;
-		};
 		5F0A1E00000000000000000C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5F0A1E000000000000000004 /* ForgeWidgets */;
 			targetProxy = 5F0A1E00000000000000000B /* PBXContainerItemProxy */;
+		};
+		9A11E7000000000000000024 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9A11E7000000000000000010 /* Gallery */;
+			targetProxy = 9A11E7000000000000000025 /* PBXContainerItemProxy */;
+		};
+		EEE0D85C94E4F1E6D58FDEBB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B86A17B415789897E93F9B10 /* Forge */;
+			targetProxy = 1853ED7F177D7138E479E34C /* PBXContainerItemProxy */;
 		};
 		F11E5A00000000000000000D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -788,6 +888,22 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		442FDACF09C5FC0D7B846F4F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Thingforge;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(FORGE_APP_ENTITLEMENTS)";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
 		5C0EE5000000000000000009 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -820,20 +936,37 @@
 			};
 			name = Release;
 		};
-		442FDACF09C5FC0D7B846F4F /* Debug */ = {
+		5F0A1E000000000000000009 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = Thingforge;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_ENTITLEMENTS = "$(FORGE_APP_ENTITLEMENTS)";
-				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_FILE = "Extensions/ForgeWidgets-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).widgets";
 				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Debug;
+		};
+		5F0A1E00000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "Extensions/ForgeWidgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).widgets";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
 		};
 		6161F1C8570A23B93DE3C5C6 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -848,6 +981,90 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).tests";
 				SDKROOT = iphoneos;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Forge.app/Forge";
+			};
+			name = Release;
+		};
+		9A11E7000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Gallery-Light Gallery-Dark Gallery-Mono Gallery-NozzleDial";
+				ASSETCATALOG_COMPILER_APPICON_NAME = Gallery;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				DEVELOPMENT_TEAM = 5FUUKH3KAF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Gallery;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Werror DeprecatedDeclaration";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		9A11E7000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Gallery-Light Gallery-Dark Gallery-Mono Gallery-NozzleDial";
+				ASSETCATALOG_COMPILER_APPICON_NAME = Gallery;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				DEVELOPMENT_TEAM = 5FUUKH3KAF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Gallery;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Werror DeprecatedDeclaration";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		9A11E7000000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery.tests";
+				SDKROOT = iphoneos;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gallery.app/Gallery";
+			};
+			name = Debug;
+		};
+		9A11E7000000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).gallery.tests";
+				SDKROOT = iphoneos;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gallery.app/Gallery";
 			};
 			name = Release;
 		};
@@ -926,8 +1143,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = Thingforge;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(FORGE_APP_ENTITLEMENTS)";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -998,38 +1216,6 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
-		};
-		5F0A1E000000000000000009 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				INFOPLIST_FILE = "Extensions/ForgeWidgets-Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).widgets";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-			};
-			name = Debug;
-		};
-		5F0A1E00000000000000000A /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				INFOPLIST_FILE = "Extensions/ForgeWidgets-Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(FORGE_BUNDLE_PREFIX).widgets";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-			};
-			name = Release;
 		};
 		F11E5A000000000000000009 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1132,6 +1318,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		14C3B2F58A3E154141422499 /* Build configuration list for PBXNativeTarget "Forge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				442FDACF09C5FC0D7B846F4F /* Debug */,
+				CA5431A0961D90652011889D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		5C0EE5000000000000000008 /* Build configuration list for PBXNativeTarget "ForgeUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1141,11 +1336,11 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		14C3B2F58A3E154141422499 /* Build configuration list for PBXNativeTarget "Forge" */ = {
+		5F0A1E000000000000000008 /* Build configuration list for PBXNativeTarget "ForgeWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				442FDACF09C5FC0D7B846F4F /* Debug */,
-				CA5431A0961D90652011889D /* Release */,
+				5F0A1E000000000000000009 /* Debug */,
+				5F0A1E00000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -1159,20 +1354,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		FEAA56CCDEB51C2BA172EB8E /* Build configuration list for PBXNativeTarget "ForgeTests" */ = {
+		9A11E7000000000000000017 /* Build configuration list for PBXNativeTarget "Gallery" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				ADFDCA4C5D72A86C4098208A /* Debug */,
-				6161F1C8570A23B93DE3C5C6 /* Release */,
+				9A11E7000000000000000018 /* Debug */,
+				9A11E7000000000000000019 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		5F0A1E000000000000000008 /* Build configuration list for PBXNativeTarget "ForgeWidgets" */ = {
+		9A11E7000000000000000026 /* Build configuration list for PBXNativeTarget "GalleryTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				5F0A1E000000000000000009 /* Debug */,
-				5F0A1E00000000000000000A /* Release */,
+				9A11E7000000000000000027 /* Debug */,
+				9A11E7000000000000000028 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -1204,6 +1399,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		FEAA56CCDEB51C2BA172EB8E /* Build configuration list for PBXNativeTarget "ForgeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ADFDCA4C5D72A86C4098208A /* Debug */,
+				6161F1C8570A23B93DE3C5C6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -1211,13 +1415,37 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/PrinterKit;
 		};
-		D1A6905E0000000000000004 /* XCLocalSwiftPackageReference "Packages/Diagnostics" */ = {
+		3E5A7B100000000000000004 /* XCLocalSwiftPackageReference "Packages/MeshKit" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/Diagnostics;
+			relativePath = Packages/MeshKit;
+		};
+		5F0A1E000000000000000010 /* XCLocalSwiftPackageReference "Packages/LiveActivityShared" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LiveActivityShared;
 		};
 		95C912A90119B36C08C49BE3 /* XCLocalSwiftPackageReference "Packages/ProjectStore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ProjectStore;
+		};
+		A1A1E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeAI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ForgeAI;
+		};
+		B2B2E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeLocalModel" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ForgeLocalModel;
+		};
+		C47A10C00000000000000004 /* XCLocalSwiftPackageReference "Packages/CatalogKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CatalogKit;
+		};
+		C4A7E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/CaptureKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CaptureKit;
+		};
+		D1A6905E0000000000000004 /* XCLocalSwiftPackageReference "Packages/Diagnostics" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Diagnostics;
 		};
 		E0ABCF02C3873FD49A9D55C8 /* XCLocalSwiftPackageReference "Packages/ProjectFormat" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -1227,33 +1455,9 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ModelViewer;
 		};
-		C4A7E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/CaptureKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/CaptureKit;
-		};
-		B2B2E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeLocalModel" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/ForgeLocalModel;
-		};
-		3E5A7B100000000000000004 /* XCLocalSwiftPackageReference "Packages/MeshKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/MeshKit;
-		};
-		C47A10C00000000000000004 /* XCLocalSwiftPackageReference "Packages/CatalogKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/CatalogKit;
-		};
-		A1A1E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeAI" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/ForgeAI;
-		};
 		F7CFCB93210E10A1050FC9B7 /* XCLocalSwiftPackageReference "Packages/ForgeUI" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ForgeUI;
-		};
-		5F0A1E000000000000000010 /* XCLocalSwiftPackageReference "Packages/LiveActivityShared" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/LiveActivityShared;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -1269,71 +1473,26 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A7D0C70C1E5B4A2F9D3E6B11 /* PrinterDoctor */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = PrinterDoctor;
-		};
 		2971BC5A00F7D7EE522A7C8B /* PrinterKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PrinterKit;
-		};
-		D1A6905E0000000000000003 /* Diagnostics */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Diagnostics;
 		};
 		2B00E39477A86C5FC8B20A53 /* ProjectStore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ProjectStore;
 		};
-		550C53202E459A93B71B0AAF /* ModelViewer */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ModelViewer;
-		};
-		7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ModelViewerWGPU;
-		};
-		C4A7E1000000000000000003 /* CaptureKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = CaptureKit;
-		};
-		B2B2E1000000000000000003 /* ForgeLocalModel */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B2B2E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeLocalModel" */;
-			productName = ForgeLocalModel;
-		};
 		3E5A7B100000000000000003 /* MeshKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MeshKit;
 		};
-		C47A10C00000000000000003 /* CatalogKit */ = {
+		550C53202E459A93B71B0AAF /* ModelViewer */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = CatalogKit;
-		};
-		C47A10C00000000000000006 /* CatalogKitApple */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = CatalogKitApple;
-		};
-		A1A1E1000000000000000003 /* ForgeAI */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ForgeAI;
-		};
-		A1A1E1000000000000000006 /* ForgeAIApple */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ForgeAIApple;
+			productName = ModelViewer;
 		};
 		568E26BFAAC16BE64AB0D494 /* GCodeKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */;
 			productName = GCodeKit;
-		};
-		945622A192C261E76F82E099 /* ProjectFormat */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ProjectFormat;
-		};
-		E6A645BAD62D6FEAE4FCA95C /* ForgeUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ForgeUI;
 		};
 		5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1357,6 +1516,56 @@
 		5F0A1E000000000000000013 /* LiveActivityShared */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = LiveActivityShared;
+		};
+		7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ModelViewerWGPU;
+		};
+		945622A192C261E76F82E099 /* ProjectFormat */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ProjectFormat;
+		};
+		9A11E7000000000000000014 /* ForgeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F7CFCB93210E10A1050FC9B7 /* XCLocalSwiftPackageReference "Packages/ForgeUI" */;
+			productName = ForgeUI;
+		};
+		A1A1E1000000000000000003 /* ForgeAI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ForgeAI;
+		};
+		A1A1E1000000000000000006 /* ForgeAIApple */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ForgeAIApple;
+		};
+		A7D0C70C1E5B4A2F9D3E6B11 /* PrinterDoctor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PrinterDoctor;
+		};
+		B2B2E1000000000000000003 /* ForgeLocalModel */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2B2E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeLocalModel" */;
+			productName = ForgeLocalModel;
+		};
+		C47A10C00000000000000003 /* CatalogKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CatalogKit;
+		};
+		C47A10C00000000000000006 /* CatalogKitApple */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CatalogKitApple;
+		};
+		C4A7E1000000000000000003 /* CaptureKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CaptureKit;
+		};
+		D1A6905E0000000000000003 /* Diagnostics */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Diagnostics;
+		};
+		E6A645BAD62D6FEAE4FCA95C /* ForgeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ForgeUI;
 		};
 		F11E5A000000000000000010 /* ModelViewer */ = {
 			isa = XCSwiftPackageProductDependency;

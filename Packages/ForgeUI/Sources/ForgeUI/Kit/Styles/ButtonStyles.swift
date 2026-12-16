@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+
+/// A picture tile, for choices you see rather than read (rule 20: picture cards): a preset, a
+/// motif, a piece of art, a complexion. The label is the tile, ringed in the tint with a check when
+/// selected, dimmed while pressed. The label is the tile; clip it to `Tokens.Radius.m` or the
+/// radius given.
+public struct TileButtonStyle: ButtonStyle {
+    private let isSelected: Bool
+    private let cornerRadius: Double
+
+    public init(isSelected: Bool, cornerRadius: Double = Tokens.Radius.m) {
+        self.isSelected = isSelected
+        self.cornerRadius = cornerRadius
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: StyleMetrics.selectionWidth)
+            }
+            .overlay(alignment: .topTrailing) {
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .tint)
+                        .padding(Tokens.Spacing.xs)
+                        .accessibilityHidden(true)
+                }
+            }
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(.rect(cornerRadius: cornerRadius))
+    }
+}
+
+public extension ButtonStyle where Self == TileButtonStyle {
+    /// A picture tile, ringed and checked when selected.
+    static func tile(selected: Bool, cornerRadius: Double = Tokens.Radius.m) -> TileButtonStyle {
+        TileButtonStyle(isSelected: selected, cornerRadius: cornerRadius)
+    }
+}
+
+/// A row in a grouped card, the way a list row behaves: full width, at least 44 points tall, and
+/// highlighted with iOS's fill while it's pressed.
+public struct LinkRowButtonStyle: ButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, Tokens.Spacing.l)
+            .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
+            .contentShape(.rect)
+            .background(configuration.isPressed ? AnyShapeStyle(.fill) : AnyShapeStyle(.clear))
+    }
+}
+
+public extension ButtonStyle where Self == LinkRowButtonStyle {
+    /// A row in a grouped card that behaves like a list row: `.buttonStyle(.linkRow)`.
+    static var linkRow: LinkRowButtonStyle { LinkRowButtonStyle() }
+}
+
+/// A color swatch for a curated set of colors (a printer's color, a filament's): the color in a
+/// circle, ringed when selected, dimmed while pressed. The label isn't drawn; it names the color
+/// for VoiceOver and the Large Content Viewer.
+public struct SwatchButtonStyle: ButtonStyle {
+    private let color: Color
+    private let isSelected: Bool
+    private let side: Double
+
+    public init(_ color: Color, isSelected: Bool, side: Double = Tokens.Size.hitTarget) {
+        self.color = color
+        self.isSelected = isSelected
+        self.side = side
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Circle()
+            .fill(color.gradient)
+            .padding(Tokens.Spacing.xs)
+            .overlay {
+                if isSelected { Circle().strokeBorder(.secondary, lineWidth: StyleMetrics.selectionWidth) }
+            }
+            .frame(width: side, height: side)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.circle)
+    }
+}
+
+public extension ButtonStyle where Self == SwatchButtonStyle {
+    /// A color swatch, ringed when selected: `.buttonStyle(.swatch(color, selected: true))`.
+    static func swatch(_ color: Color, selected: Bool, side: Double = Tokens.Size.hitTarget) -> SwatchButtonStyle {
+        SwatchButtonStyle(color, isSelected: selected, side: side)
+    }
+}
+
+/// A symbol in a gray circle, filled with the thing's color once chosen, for a curated grid of
+/// symbols (a printer's symbol, a list's). The label's icon is drawn; its title is what VoiceOver
+/// and the Large Content Viewer say.
+public struct GlyphButtonStyle: ButtonStyle {
+    private let fill: Color
+    private let isSelected: Bool
+    private let side: Double
+
+    public init(fill: Color, isSelected: Bool, side: Double = Tokens.Size.hitTarget) {
+        self.fill = fill
+        self.isSelected = isSelected
+        self.side = side
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: side * 0.42, weight: .medium))
+            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+            .frame(width: side, height: side)
+            .background(isSelected ? AnyShapeStyle(fill.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.circle)
+    }
+}
+
+public extension ButtonStyle where Self == GlyphButtonStyle {
+    /// A symbol in a circle, filled with `fill` when selected: `.buttonStyle(.glyph(fill: color, selected: true))`.
+    static func glyph(fill: Color, selected: Bool, side: Double = Tokens.Size.hitTarget) -> GlyphButtonStyle {
+        GlyphButtonStyle(fill: fill, isSelected: selected, side: side)
+    }
+}
