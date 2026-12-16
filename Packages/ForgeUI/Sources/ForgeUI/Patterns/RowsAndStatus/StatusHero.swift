@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// The big live card at the top of a page (forge `docs/plans/polish/phase-0/gallery.md`,
+/// The big live card at the top of a page (forge `docs/plans/ui-overhaul/phase-0/gallery.md`,
 /// pattern 7): the state, a big value, time left, a progress ring or bar, metric chips, and the
 /// primary and secondary actions. Values roll in place as they change, the ring fills
 /// smoothly, and the state's symbol moves and plays its haptic when the state changes

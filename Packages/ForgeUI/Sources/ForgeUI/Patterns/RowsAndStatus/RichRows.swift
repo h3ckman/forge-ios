@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-// Rich rows, so lists aren't boring (forge `docs/plans/polish/phase-0/gallery.md`, pattern 2).
+// Rich rows, so lists aren't boring (forge `docs/plans/ui-overhaul/phase-0/gallery.md`, pattern 2).
 // Each is a row's content for a `List`: the list draws the row, its separators, selection and
 // chevron, and the screen adds `.swipeActions` and `.contextMenu` to it, which every rich row
 // takes. Artwork is the caller's view, clipped to the row's shape. At accessibility text sizes

@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// The baseline's rules as scans of the source in ForgeUI and the Gallery: the old spellings
-/// (forge `docs/plans/polish/phase-0/conventions.md`, C6) and literal colors and font sizes
+/// (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6) and literal colors and font sizes
 /// (`docs/ui-rules.md` rules 31 and 35). Deliberate exceptions are in `LintAllowlist`.
 @Suite("Source lint") struct SourceLintTests {
     @Test func noOldSpellings() throws {

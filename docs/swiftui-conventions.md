@@ -1,6 +1,6 @@
 # How we write SwiftUI
 
-**Status:** Current (Phase 0c, [forge-ios#245](https://github.com/h3ckman/forge-ios/issues/245); review fixes [#265](https://github.com/h3ckman/forge-ios/issues/265)) · **Updated:** 2026-12-15 · **Part of:** forge `docs/plans/polish/phase-0/conventions.md`; the research behind it is forge `docs/research/apple-tutorials.md`, and the review it was checked against is [forge-ios#260](https://github.com/h3ckman/forge-ios/issues/260)
+**Status:** Current (Phase 0c, [forge-ios#245](https://github.com/h3ckman/forge-ios/issues/245); review fixes [#265](https://github.com/h3ckman/forge-ios/issues/265)) · **Updated:** 2026-12-15 · **Part of:** forge `docs/plans/ui-overhaul/phase-0/conventions.md`; the research behind it is forge `docs/research/apple-tutorials.md`, and the review it was checked against is [forge-ios#260](https://github.com/h3ckman/forge-ios/issues/260)
 
 The conventions Apple teaches, written in today's APIs, as short rules with the Apple page behind each one. Where a line is our own choice and Apple has no rule for it, it says so. ForgeUI and the Gallery follow them once Phase 0c is done; the app's own screens catch up in Phase 1 (decision C8).
 

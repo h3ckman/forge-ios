@@ -1,6 +1,6 @@
 # The Gallery
 
-**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); Phase 0b in progress, [forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/polish/00-phase-0.md` and its spec `phase-0/gallery.md`
+**Status:** Current (Phase 0a, [forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233); Phase 0b in progress, [forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-15 · **Part of:** forge D-63, forge `docs/plans/ui-overhaul/00-phase-0.md` and its spec `phase-0/gallery.md`
 
 The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them (the **native** entries);
@@ -225,7 +225,7 @@ Most entries should need nothing. The first pass is the iOS 28 beta, in June 202
 
 ## Checks
 `GalleryTests` scans the source of ForgeUI and the Gallery in seconds, so a slip fails the `Unit` plan that every session and CI run:
-- **`SourceLintTests.noOldSpellings`:** no `.foregroundColor(`, view `.cornerRadius(`, `Section(header:`, `.navigationBarLeading` or `.navigationBarTrailing` (forge `docs/plans/polish/phase-0/conventions.md`, C6; the fixes are in [`swiftui-conventions.md`](swiftui-conventions.md)).
+- **`SourceLintTests.noOldSpellings`:** no `.foregroundColor(`, view `.cornerRadius(`, `Section(header:`, `.navigationBarLeading` or `.navigationBarTrailing` (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6; the fixes are in [`swiftui-conventions.md`](swiftui-conventions.md)).
 - **`SourceLintTests.noLiterals`:** no color from components (`Color(red:`, `Color(hue:`, `Color(white:` with a number, `UIColor(red:`), hex or color literals ([rule 31](ui-rules.md#31-roles-not-values)), and no font of a fixed point size (`.system(size: 17)`, or a spacing token used as one, [rule 35](ui-rules.md#35-text-styles-only)).
 - **`RegistryTests.everyPublicStyleHasAnEntry`:** every `public struct …: …Style` in ForgeUI is named, by type or short form (`.buttonStyle(.shutter)`), in some entry's `builtFrom` or `snippet` ([rule 49](ui-rules.md#49-extend-a-native-control-before-building-one)).
 
