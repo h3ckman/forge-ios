@@ -6,4 +6,9 @@ folders = ["guides", "mockups", "plans", "reports"]
 assets = ["docs/mockups", "docs/reports/ai", "docs/store/screenshots", "docs/store/privacy"]
 
 # Checks named here fail; the rest warn.
-fail = []
+fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "sibling", "rule",
+        "rules-index", "cap", "front-door", "frozen"]
+
+[exempt]
+# The navigation rework's screenshots: its report is the plan, docs/plans/done/navigation-rework.md.
+dated = ["docs/reports/2026-12-12-navigation-audit"]
