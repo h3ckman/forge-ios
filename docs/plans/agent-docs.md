@@ -285,6 +285,8 @@ Its branch merges into the forge PR's head, and Alex reviews it himself. The set
 - **Structure:** `check.py` becomes the entry point over a `tools/docs/checks/` package, with `unittest` tests.
 - **The repo check:** running the tests there needs a line in the protected `scripts/check.repo.sh`, which Alex approves. Until then they run in a small Linux workflow.
 
+**Making it transferable** (Alex, 2026-12-16: "Ensure the patterns we establish are easily transferable to the other forge repos"): #180 also adds templates in forge's `docs/templates/` for `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, a rulebook, `docs/layout.toml` and `docs/README.md` as a map, plus a guide, `docs/guides/adopting-the-docs-layout.md`, with the steps and the check that proves each. Two more approved changes ride along: `scripts/check.repo.sh` runs the docs-check tests, and forge's `CLAUDE.md` points at `docs/conventions/docs.md`. The other repos aren't edited in this effort; each adopts the pattern later, in its own session and PR, following the guide.
+
 forge-android's one-line fix (`docs/app-structure.md` L3) is the director's.
 
 ## Verification
@@ -337,4 +339,5 @@ git diff -U0 -- '*.swift' | rg '^[+-][^+-]' | rg -v '^[+-]\s*(//|///|\*)'    # c
 - [ ] `Reviewer · Agent docs`, `Reviewer · Conventions` and the director approved #303 at one SHA; Alex approved the roles kit.
 - [ ] forge's PR merged, Alex installed it, #303 merged, and forge-android's fix is in.
 - [ ] The debt issues are open: `@unchecked Sendable` comments, `.shared` in views, the Gallery's lowerCamel ids.
+- [ ] After #180 and #303 merge, the director opens one rollout issue per repo (forge-android, SlicerKit, ViewportKit, forge-business) with the adoption guide's checklist. Each repo adopts in its own session and PR, when Alex starts it.
 - [ ] #297 closes with its outcome.
