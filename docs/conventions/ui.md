@@ -6,7 +6,7 @@ The rules every Thingforge iOS screen follows. iOS is the base: SwiftUI's own co
 
 **How strictly to read them:** Apple's guidance is always weighed, and it's read for its intent. Where Apple is exact (how a control is built, what an API is documented to do, the accessibility minimums), these rules are exact too. Where Apple is loose, or its own apps do a thing more than one way, a rule gives a default and the variations Apple's apps allow, and a screen chooses within them. A richer view than Apple ships is welcome when it's built the way SwiftUI intends and looks and behaves like iOS. Rule 52 says how.
 
-This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](../ui/gallery.md)). Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
+This page is the one copy. The Gallery app bundles it and shows it on its Rules tab, and every Gallery entry cites the rules it follows by number ([`gallery.md`](../ui/gallery.md)). Cite a rule as UI-n. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number in the topic it belongs to. Each rule ends with the check that covers it; "Review" means a person looks, in the Gallery or the PR's snapshots.
 
 ## Structure
 
