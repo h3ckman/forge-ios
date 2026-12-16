@@ -155,4 +155,4 @@ SwiftUI · Observation · SwiftData (index) · Swift Concurrency · URLSession +
 - Accessibility: Dynamic Type, VoiceOver labels, haptics on state changes.
 
 ## Testing
-The rules: `docs/conventions/testing.md`. Snapshots, how: [`ui/snapshot-tests.md`](../ui/snapshot-tests.md).
+The rules: [`conventions/testing.md`](../conventions/testing.md). Snapshots, how: [`ui/snapshot-tests.md`](../ui/snapshot-tests.md).

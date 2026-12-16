@@ -39,5 +39,3 @@ A rename moves every path that names the doc in the same change: links, prose, c
 ### 5. Generated and tool-owned names stay as written
 Names a tool reads or writes keep their shape: the mockup rounds (`round-<n>/`), `store/`'s files, `guides/testflight.md` (the TestFlight preflight builds a link to it), generated reports.
 **Check:** Review; the tools that read them.
-
-Frontmatter (summary, status, date) on kept-current docs comes in Phase 1, with forge's check.
