@@ -153,7 +153,7 @@ import Testing
 }
 
 /// The review on fake data, at every screen's sizes plus compact height, where the panel moves
-/// beside the picture (`docs/snapshot-tests.md`); references in `Snapshots/review-*.png`.
+/// beside the picture (`docs/ui/snapshot-tests.md`); references in `Snapshots/review-*.png`.
 @Suite("Scan review snapshots", .serialized) @MainActor struct ScanReviewSnapshotTests {
     @Test(arguments: [Snapshot.Layout.compact, .compactHeight, .expanded, .compactAX])
     func photoScan(_ c: Snapshot.Layout) async throws {

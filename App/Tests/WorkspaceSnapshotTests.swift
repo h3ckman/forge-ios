@@ -5,7 +5,7 @@ import UIKit
 import ModelViewer
 @testable import Forge
 
-/// The Workspace (forge docs/ui-design.md, "Testing all sizes"; `docs/snapshot-tests.md`): the
+/// The Workspace (forge docs/ui-design.md, "Testing all sizes"; `docs/ui/snapshot-tests.md`): the
 /// plate at each class it arranges differently (compact height puts panels beside the canvas,
 /// medium hides the navigator), sliced, and empty. The 3D canvas is a placeholder (RealityKit
 /// doesn't draw offscreen). References are `Snapshots/workspace-*.png`.

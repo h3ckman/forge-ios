@@ -6,7 +6,7 @@ import UIKit
 import ProjectFormat
 @testable import Forge
 
-/// Create's two pages (forge D-25; `docs/snapshot-tests.md`): the typing page, and the camera
+/// Create's two pages (forge D-25; `docs/ui/snapshot-tests.md`): the typing page, and the camera
 /// page with the placeholder (there's no camera in the Simulator) in its states. The camera
 /// page also snapshots compact height and medium, where its panel and controls move.
 /// References live in `Snapshots/create-*.png`.

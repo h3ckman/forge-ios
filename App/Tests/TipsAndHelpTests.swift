@@ -65,7 +65,7 @@ import ProjectFormat
     }
 }
 
-/// The welcome (forge D-25; `docs/snapshot-tests.md`): full screen at compact width, a form
+/// The welcome (forge D-25; `docs/ui/snapshot-tests.md`): full screen at compact width, a form
 /// sheet over a dimmed window at regular width, as `welcomeSheet` presents it. References are
 /// `Snapshots/welcome-*.png`.
 @Suite("Welcome snapshots", .serialized) @MainActor struct WelcomeSnapshotTests {

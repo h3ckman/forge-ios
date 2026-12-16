@@ -9,7 +9,7 @@ import TipKit
 @testable import Forge
 
 /// Search's Browse page and results (forge D-33 update; round 3, Flow 3), at the layouts of
-/// `docs/snapshot-tests.md`. Pictures stay placeholders and the printer is a
+/// `docs/ui/snapshot-tests.md`. Pictures stay placeholders and the printer is a
 /// stand-in, so nothing depends on the network. References are `Snapshots/search-*.png`.
 @Suite("Search snapshots", .serialized) @MainActor
 struct SearchSnapshotTests {

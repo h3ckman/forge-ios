@@ -21,7 +21,7 @@ enum CreatePage: String {
     }
 }
 
-/// The Create tab (forge D-45 update, `docs/create.md`): two goals, Part and Scan, on two
+/// The Create tab (forge D-45 update, `docs/features/create.md`): two goals, Part and Scan, on two
 /// pages that share one capture. The camera page comes first; *Type* switches to the typing
 /// page (`TypingPage`, no camera) and *Camera* back, keeping everything. The camera page keeps
 /// four rows at the bottom (the describe field, Part · Scan, the capture bar with the
