@@ -4,10 +4,12 @@
 # version Forge.xcodeproj pins (the engine comes prebuilt in SlicerKit's release, so nothing
 # here builds C++). The iPhone 18 Pro Max is the device the snapshot references come from.
 #
-# Every pull request runs this workflow, so `App / required` can be a required check on main
-# (h3ckman/forge-ios#204). A small Linux job decides first whether the app is affected; the
-# macOS job runs only when it is, since macOS runners are scarce. A pull request that touches
-# no UI path runs the Unit test plan, which skips the snapshot suites, and ForgeLocalModel's
+# Every pull request into main runs this workflow, so `App / required` can be a required check
+# there (h3ckman/forge-ios#204). Pull requests into a wave's integration branch don't: the wave
+# is tested once, when its umbrella branch goes to main. A small Linux job decides first
+# whether the app is affected; the macOS job runs only when it is, since macOS runners are
+# scarce. A pull request that touches no UI path runs the Unit test plan, which skips the
+# snapshot suites, and ForgeLocalModel's
 # tests run only when that package changed; the nightly and on-demand runs do everything.
 # Merges to main don't run it: a pull request already tested its merge commit
 # (h3ckman/forge-ios#213). A draft pull request waits: its gate fails until it's marked ready
@@ -17,6 +19,7 @@ name: App
 
 on:
   pull_request:
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: "23 7 * * *"   # nightly: everything, on main
