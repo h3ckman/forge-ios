@@ -22,12 +22,12 @@ public enum OverlayTreatment: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .glassControls: "Glass controls"
-        case .materialPanels: "Material panels"
-        case .scrims: "Top and bottom scrims"
-        case .vibrantLabels: "Vibrant labels"
-        case .solidCapsules: "Solid capsules"
-        case .outlinedReticles: "Outlined reticles"
+        case .glassControls: LocalizedStringResource("Glass controls", bundle: .module, comment: "Overlay treatment: name")
+        case .materialPanels: LocalizedStringResource("Material panels", bundle: .module, comment: "Overlay treatment: name")
+        case .scrims: LocalizedStringResource("Top and bottom scrims", bundle: .module, comment: "Overlay treatment: name")
+        case .vibrantLabels: LocalizedStringResource("Vibrant labels", bundle: .module, comment: "Overlay treatment: name")
+        case .solidCapsules: LocalizedStringResource("Solid capsules", bundle: .module, comment: "Overlay treatment: name")
+        case .outlinedReticles: LocalizedStringResource("Outlined reticles", bundle: .module, comment: "Overlay treatment: name")
         }
     }
 
@@ -57,9 +57,9 @@ public enum OverlayMedia: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .camera: "Camera"
-        case .plate: "Plate"
-        case .photo: "Photos"
+        case .camera: LocalizedStringResource("Camera", bundle: .module, comment: "Overlay media: name")
+        case .plate: LocalizedStringResource("Plate", bundle: .module, comment: "Overlay media: name")
+        case .photo: LocalizedStringResource("Photos", bundle: .module, comment: "Overlay media: name")
         }
     }
 

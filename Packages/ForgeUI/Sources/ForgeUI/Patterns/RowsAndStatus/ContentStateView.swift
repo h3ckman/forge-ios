@@ -77,7 +77,7 @@ public enum ContentPhase {
 /// One view for every content view's empty, loading and error states (rule 22). It shows the
 /// content when there is some, the placeholder while it loads (printing in, redacted or a
 /// spinner in place, so nothing moves when it arrives), and otherwise a
-/// `ContentUnavailableView` with the one action that helps, as a tinted button (rule 23).
+/// `ContentUnavailableView` with the one action that helps, as a bordered button (rule 23).
 /// Failures offer Retry and their details; a denied permission offers Open Settings. Phases
 /// cross-fade, quickly with motion reduced.
 public struct ContentStateView<Content: View, Placeholder: View>: View {
