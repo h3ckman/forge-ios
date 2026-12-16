@@ -225,7 +225,6 @@ private struct NotificationCard: View {
 private struct NotificationStack: View {
     let context: EntryContext
     let event: NotificationEvent
-    @Environment(\.forgeMotion) private var motion
     @State private var open = false
 
     private var thread: [(NotificationEvent, String)] {
@@ -267,6 +266,6 @@ private struct NotificationStack: View {
                 .accessibilityIdentifier(context.id("stack"))
             }
         }
-        .animation(motion.resolve(.forge()), value: open)
+        .paced(.forge(), value: open, moves: true)
     }
 }

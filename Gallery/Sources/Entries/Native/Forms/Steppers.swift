@@ -50,6 +50,7 @@ private struct SteppersStage: View {
     @State private var nozzle = 215.0
     @State private var zOffset = -0.12
     @State private var bed: Double? = 60
+    private var bedStep: Double { Double(context.count("step")) }
 
     var body: some View {
         Form {
@@ -97,24 +98,21 @@ private struct SteppersStage: View {
     }
 
     private var field: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            Text(context.text("Bed"))
-                .accessibilityHidden(true)
-            Spacer(minLength: Tokens.Spacing.s)
-            TextField(context.text("Bed"), value: $bed, format: .number, prompt: Text(verbatim: "60"))
-                .keyboardType(.numberPad)
-                .multilineTextAlignment(.trailing)
-                .monospacedDigit()
-                .fixedSize()
-                .accessibilityIdentifier(context.id("bed-field"))
-            Text(verbatim: "°C")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Stepper(context.text("Bed"), value: Binding(get: { bed ?? 0 }, set: { bed = $0 }),
-                    in: 0...120, step: Double(context.count("step")))
-                .labelsHidden()
-                .accessibilityValue(Text("\(Int(bed ?? 0)) °C"))
-                .accessibilityIdentifier(context.id("bed-stepper"))
+        LabeledContent(context.text("Bed")) {
+            HStack(spacing: Tokens.Spacing.s) {
+                TextField(context.text("Bed"), value: $bed, format: .number, prompt: Text(verbatim: "60"))
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityIdentifier(context.id("bed-field"))
+                Text(verbatim: "°C")
+                    .accessibilityHidden(true)
+                Stepper(context.text("Bed"), value: Binding(get: { bed ?? 0 }, set: { bed = $0 }), in: 0...120, step: bedStep)
+                    .labelsHidden()
+                    .accessibilityValue(Text("\(Int(bed ?? 0)) °C"))
+                    .accessibilityIdentifier(context.id("bed-stepper"))
+            }
         }
     }
 

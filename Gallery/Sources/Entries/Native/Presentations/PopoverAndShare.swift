@@ -16,7 +16,7 @@ extension PresentationsEntries {
         usedIn: ["Printer quick settings", "Rule chips in the Gallery"],
         whenToUse: "A few quick controls or a short explanation tied to one button, where the page should stay in view.",
         whenNotToUse: "A task with several steps or a long list (a sheet), or a single choice from a list (a menu). Keeping it a popover on iPhone (the Popover everywhere and form variants) departs from the HIG, which uses a sheet in compact windows.",
-        motion: "Grows out of its button as the button's glass morphs into the panel, without dimming the page, and shrinks back into it. Adapted to a sheet on iPhone, it rises. With Reduce Motion it fades.",
+        motion: "Grows out of its button without dimming the page, and shrinks back into it. Adapted to a sheet on iPhone, it rises. With Reduce Motion it fades.",
         snippet: """
         Button("Quick Settings", systemImage: "slider.horizontal.3") { showsSettings = true }
             .popover(isPresented: $showsSettings) {
@@ -80,7 +80,7 @@ private struct PopoverStage: View {
                         } label: {
                             Label(context.text("Quick Settings"), systemImage: "slider.horizontal.3")
                         }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.borderless)
                         .textCase(nil)
                         .accessibilityIdentifier(context.id("open"))
                         .popover(isPresented: $presented, arrowEdge: .top) {

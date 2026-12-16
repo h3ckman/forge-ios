@@ -15,7 +15,7 @@ extension MediaAndCaptureEntries {
         rules: [1, 22, 33, 39, 42, 43],
         builtFrom: ["MagnifyGesture", "DragGesture", ".simultaneously(with:)", ".onTapGesture(count: 2)", "@GestureState",
                     ".scaleEffect(_:)", ".accessibilityZoomAction(_:)", "ScrollView([.horizontal, .vertical])",
-                    ".buttonStyle(.glass)"],
+                    ".buttonStyle(.glass)", ".background(_:in: .capsule)"],
         usedIn: ["Photo viewer", "Live printer camera", "Scan review"],
         whenToUse: "A photo or camera view someone needs to inspect: a failed first layer, a stringing close-up, the live camera. Pinch zooms about the fingers, drag pans only when zoomed, double-tap goes back to the whole picture. Glass buttons do the same for people who can't pinch, and VoiceOver's zoom action works too (rule 43).",
         whenNotToUse: "The 3D plate or the G-code view: they have their own camera. Content in a scrolling page, where a pinch would fight the scroll: open the photo full screen first. iOS has no native zoom for a SwiftUI ScrollView, so In a Scroll View grows the content and lets the scroll view pan it.",
@@ -153,7 +153,8 @@ private struct GestureZoomSample: View {
         "\(Double(scale).formatted(.number.precision(.fractionLength(0...1))))×"
     }
 
-    /// The zoom level, and on the camera a solid Live capsule: content marks, not glass (rule 33).
+    /// The zoom level on a dark scrim, and on the camera a solid Live capsule: words over the
+    /// picture, not glass (rule 33).
     private var badges: some View {
         HStack(spacing: Tokens.Spacing.s) {
             if isCamera {
@@ -170,7 +171,7 @@ private struct GestureZoomSample: View {
                 .contentTransition(.numericText(value: Double(scale)))
                 .padding(.horizontal, Tokens.Spacing.s)
                 .padding(.vertical, Tokens.Spacing.xxs)
-                .glassEffect(.regular, in: .capsule)
+                .mediaScrim()
                 .accessibilityHidden(true)
         }
         .padding(Tokens.Spacing.s)
@@ -218,7 +219,7 @@ private struct GestureZoomSample: View {
             }
             .onEnded { value in
                 guard scale > 1 else { return }
-                withAnimation(motion.resolve(.forge())) {
+                withAnimation(motion.resolveMovement(.forge())) {
                     offset = clamped(CGSize(width: offset.width + value.translation.width,
                                             height: offset.height + value.translation.height), scale: scale)
                 }
@@ -226,14 +227,14 @@ private struct GestureZoomSample: View {
     }
 
     private func set(scale newScale: CGFloat) {
-        withAnimation(motion.resolve(.forge())) {
+        withAnimation(motion.resolveMovement(.forge())) {
             scale = min(context.maxZoom, max(1, newScale))
             offset = clamped(offset, scale: scale)
         }
     }
 
     private func reset() {
-        withAnimation(motion.resolve(.forge())) {
+        withAnimation(motion.resolveMovement(.forge())) {
             scale = 1
             offset = .zero
         }
@@ -307,6 +308,6 @@ private struct ScrollZoomSample: View {
     }
 
     private func set(_ newScale: CGFloat) {
-        withAnimation(motion.resolve(.forge())) { scale = min(context.maxZoom, max(1, newScale)) }
+        withAnimation(motion.resolveMovement(.forge())) { scale = min(context.maxZoom, max(1, newScale)) }
     }
 }

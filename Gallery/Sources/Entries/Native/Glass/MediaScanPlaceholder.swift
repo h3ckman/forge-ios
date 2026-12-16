@@ -17,20 +17,21 @@ extension MediaAndCaptureEntries {
                    .count("coverage", "Coverage %", 0...100, initial: 64),
                    .count("pages", "Pages", 0...12, initial: 3)],
         rules: [1, 22, 24, 26, 33, 39, 42, 43],
-        builtFrom: ["GlassEffectContainer", ".glassEffect(.regular, in: .capsule)", ".glassEffectID(_:in:)",
-                    ".buttonStyle(.glassProminent)", ".buttonStyle(.glass)", ".sensoryFeedback(.success, trigger:)",
-                    "ProgressView(value:)", ".accessibilityLabel(_:)", "ContentUnavailableView"],
+        builtFrom: ["GlassEffectContainer", ".background(_:in: .capsule)", ".glassEffect(.regular, in: .capsule)",
+                    ".glassEffectID(_:in:)", ".buttonStyle(.glassProminent)", ".buttonStyle(.glass)", "Button(role: .close)",
+                    ".sensoryFeedback(_:trigger:condition:)", "ProgressView(value:)", ".accessibilityLabel(_:)", "ContentUnavailableView"],
         usedIn: ["Create › Scan", "Project › Add Drawing"],
         whenToUse: "Laying out and reviewing the screens around Apple's scanners without a camera: the floating controls, the one coaching line, the coverage dial, the page strip and the progress while the model builds. In the app, Object Capture's and VisionKit's own views take the place of the drawn feed.",
         whenNotToUse: "Never as a fake camera in the app. Don't redraw the system's reticle, box or dial in the real flow: they come with ObjectCaptureView. One coaching line at a time, never a list.",
         motion: "The coaching capsule swaps its words in place; Continue, Start and Finish morph into each other; the dial fills tick by tick; captured pages drop into the strip. With Reduce Motion they change at once, and the dial still fills.",
         snippet: """
-        GlassEffectContainer {
-            VStack {
-                Text(coaching)
-                    .padding()
-                    .glassEffect(.regular, in: .capsule)
-                Spacer()
+        VStack {
+            Text(coaching)
+                .padding()
+                .background(.black.opacity(0.7), in: .capsule)
+                .environment(\\.colorScheme, .dark)
+            Spacer()
+            GlassEffectContainer {
                 Button("Start Capturing") { session.startCapturing() }
                     .buttonStyle(.glassProminent)
                     .glassEffectID("action", in: namespace)
@@ -82,8 +83,8 @@ private struct ScanPlaceholderStage: View {
     }
 }
 
-/// The one coaching line over the camera: words, not only a color or a drawing (rule 42), in
-/// glass because it floats on the control layer (rule 33).
+/// The one coaching line over the camera: words, not only a color or a drawing (rule 42), on a
+/// dark scrim so they read over any picture (rule 33).
 private struct CoachingCapsule: View {
     let context: EntryContext
     let text: String
@@ -96,7 +97,7 @@ private struct CoachingCapsule: View {
             .contentTransition(.opacity)
             .padding(.horizontal, Tokens.Spacing.l)
             .padding(.vertical, Tokens.Spacing.s)
-            .glassEffect(.regular, in: .capsule)
+            .mediaScrim()
             .padding(.horizontal, Tokens.Spacing.l)
             .accessibilityAddTraits(.updatesFrequently)
             .accessibilityIdentifier(context.id("coaching"))
@@ -133,18 +134,18 @@ private struct ObjectCaptureSample: View {
     var body: some View {
         VStack(spacing: Tokens.Spacing.l) {
             HStack {
-                Button(context.text("Cancel"), systemImage: "xmark") {}
-                    .labelStyle(.iconOnly)
+                Button(role: .close) {}
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
+                    .accessibilityLabel(Text(context.text("Cancel")))
                     .accessibilityIdentifier(context.id("cancel"))
                 Spacer()
                 Text(context.text("Pass 1 of 3"))
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, Tokens.Spacing.m)
                     .padding(.vertical, Tokens.Spacing.s)
-                    .glassEffect(.regular, in: .capsule)
+                    .mediaScrim()
             }
             CoachingCapsule(context: context, text: context.text(coaching.0), systemImage: coaching.1)
             Spacer(minLength: Tokens.Spacing.l)
@@ -154,9 +155,9 @@ private struct ObjectCaptureSample: View {
         }
         .padding(Tokens.Spacing.l)
         .environment(\.colorScheme, .dark)
-        .paced(.forge(), value: step)
+        .paced(.forge(), value: step, moves: true)
         .paced(.forge(), value: coverage)
-        .sensoryFeedback(.success, trigger: step == .passDone)
+        .sensoryFeedback(.success, trigger: step) { _, new in new == .passDone }
         .onAppear { sync() }
         .onChange(of: "\(context.choice("step")) \(context.count("coverage"))") { sync() }
     }
@@ -332,7 +333,7 @@ private struct DocumentCameraSample: View {
         }
         .padding(Tokens.Spacing.l)
         .environment(\.colorScheme, .dark)
-        .paced(.forge(), value: pages)
+        .paced(.forge(), value: pages, moves: true)
         .onAppear { pages = context.count("pages") }
         .onChange(of: context.count("pages")) { pages = context.count("pages") }
     }
@@ -401,7 +402,9 @@ private struct BuildingModelSample: View {
     var body: some View {
         VStack(spacing: Tokens.Spacing.xl) {
             Spacer()
-            GlanceRing(progress: progress, color: Color(Tokens.Brand.emberGlow), lineWidth: Tokens.Spacing.s)
+            ProgressView(value: progress)
+                .progressViewStyle(.glanceRing(lineWidth: Tokens.Spacing.s))
+                .tint(Color(Tokens.Brand.emberGlow))
                 .frame(width: Tokens.Spacing.xxxl * 3.5, height: Tokens.Spacing.xxxl * 3.5)
                 .overlay {
                     Text(verbatim: progress.formatted(.percent.precision(.fractionLength(0))))
