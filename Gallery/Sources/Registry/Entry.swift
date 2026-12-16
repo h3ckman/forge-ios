@@ -4,7 +4,7 @@ import SwiftUI
 
 /// One thing the Gallery shows: a native control, a kit component or pattern, or a scene.
 /// Every entry is declared once, in the `Registry`; Browse, Search, the entry page, the snapshot
-/// matrix and the accessibility identifiers all come from this declaration (`docs/gallery.md`).
+/// matrix and the accessibility identifiers all come from this declaration (`docs/ui/gallery.md`).
 struct GalleryEntry: Identifiable, Sendable {
     /// Stable, lowercase and dotted: `native.tab-bar`, `kit.horizontal-menu`. Tests, pins and
     /// accessibility identifiers use it, so it never changes once an entry ships.
@@ -21,7 +21,7 @@ struct GalleryEntry: Identifiable, Sendable {
     /// At least one; the first is the default.
     var states: [EntryState]
     var controls: [EntryControl]
-    /// Rule numbers in `docs/ui-rules.md`.
+    /// Rule numbers in `docs/conventions/ui.md`.
     var rules: [Int]
     /// The native parts it's built from, as code: `List`, `.swipeActions`.
     var builtFrom: [String]
@@ -38,7 +38,7 @@ struct GalleryEntry: Identifiable, Sendable {
     /// Whether its layout changes at the regular width: a size-class or `workspaceLayout` branch,
     /// a split view, sidebar or inspector, or a presentation that adapts (a sheet that's a form
     /// sheet on iPad, a popover that's a sheet on iPhone). Only then does the snapshot matrix draw
-    /// its default look on iPad as well (`docs/gallery.md`, "The matrix").
+    /// its default look on iPad as well (`docs/ui/gallery.md`, "The matrix").
     var branchesAtRegularWidth: Bool
     /// ISO dates (yyyy-mm-dd).
     var added: String

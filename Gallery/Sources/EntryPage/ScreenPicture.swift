@@ -171,7 +171,7 @@ struct ScreenPicture: View {
     /// A collection of pictures moved. New pictures, from disk or drawn, wait until it has been
     /// still for a moment: drawing on the main thread would make the scrolling stutter, and a
     /// card swapping its placeholder for a picture while a lazy grid moved held the main thread
-    /// for seconds (`docs/gallery.md`, "Performance"). Pictures already in memory show at once.
+    /// for seconds (`docs/ui/gallery.md`, "Performance"). Pictures already in memory show at once.
     func scrolled() { scrolledAt = .now }
 
     private func stillness() async {

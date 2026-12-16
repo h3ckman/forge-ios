@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
+/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/ui/gallery.md`).
 /// Widgets, the Live Activity, notifications and the other system surfaces are drawn here and in
 /// `Glance/` as plain views with the sample print; the real ones are WidgetKit, ActivityKit,
 /// UserNotifications and UIKit's shortcut items in the app and its widget extension.
