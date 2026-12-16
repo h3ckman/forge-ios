@@ -77,6 +77,7 @@ struct TabBarSnapshotTests {
         AppRouter.shared.tab = tab
         return RootView(library: library, folders: [SidebarFolder(id: SidebarFolder.appFolderID, name: "Thingforge", isSaveLocation: true)], showsWelcome: false)
             .environment(store)
+            .appStores()
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {

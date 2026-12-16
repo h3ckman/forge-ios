@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-@testable import Forge
 import ForgeUI
 import SwiftUI
 import Testing
@@ -77,12 +76,7 @@ import UIKit
         let host = UIHostingController(rootView: view.transaction {
             $0.animation = nil
             $0.disablesAnimations = true
-        }
-        .environment(AppRouter.shared)
-        .environment(ProjectsStore.shared)
-        .environment(LibraryDetails.shared)
-        .environment(ProblemReports.shared)
-        .environment(DemoMode.shared))
+        })
         host.traitOverrides.horizontalSizeClass = regular ? .regular : .compact
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
         host.traitOverrides.userInterfaceStyle = dark ? .dark : .light

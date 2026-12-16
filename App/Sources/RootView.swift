@@ -6,11 +6,12 @@ import ModelViewer
 import PrinterKit
 import ProjectStore
 
-/// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Library · Printer
-/// · Search, five ordinary tabs. A floating tab bar on iPhone; on iPad the top tab bar, and the
-/// sidebar with Library's sections, its folders and the saved printers. Settings opens from a
-/// toolbar button on every tab and the bottom of the sidebar. The current-print bar sits above
-/// the tab bar while the selected printer prints.
+/// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Library · Printer,
+/// with Search in its own circle at the bar's trailing end. A floating tab bar on iPhone that
+/// shrinks as a page scrolls; on iPad the top tab bar, and the sidebar with Library's sections,
+/// its folders and the saved printers. Settings opens from a toolbar button on every tab and the
+/// bottom of the sidebar. The current-print bar sits above the tab bar while the selected printer
+/// prints, and moves inline beside it once the bar shrinks.
 struct RootView: View {
     enum Section: Hashable {
         case discover, create, projects, printer, search
@@ -129,7 +130,7 @@ struct RootView: View {
                 .defaultVisibility(.hidden, for: .tabBar)
                 .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             }
-            Tab("Search", systemImage: "magnifyingglass", value: .search) {
+            Tab(value: .search, role: .search) {
                 TabRoot(title: "Search", showingSettings: $showingSettings) { SearchView() }
             }
             .customizationID("search")
@@ -137,14 +138,15 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
+        .searchTabInOwnCircle()
+        .minimizesTabBarOnScroll()
         .defaultAdaptableTabBarPlacement(router.tab.isLibrary ? .sidebar : .tabBar)
         .tabViewSidebarBottomBar {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
-                .padding(.vertical, 8)
         }
-        .tabViewBottomAccessory(isEnabled: showsPrintBar) {
+        .statusAccessory(isEnabled: showsPrintBar) {
             PrintAccessory(store: printer) { router.tab = .printer }
         }
         .environment(\.printBarRequests, printBar)
@@ -239,14 +241,14 @@ struct RootView: View {
 
 /// Each tab's root: its own navigation stack and the Settings button.
 private struct TabRoot<Content: View>: View {
-    let title: String
+    let title: LocalizedStringResource
     @Binding var showingSettings: Bool
     @ViewBuilder var content: Content
 
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(title)
+                .navigationTitle(Text(title))
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Settings", systemImage: "gearshape") { showingSettings = true }
