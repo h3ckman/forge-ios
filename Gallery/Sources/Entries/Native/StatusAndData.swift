@@ -391,7 +391,7 @@ private struct GaugeStage: View {
                          : context.text("\(filament.material) · Unknown"))
                 }
                 .gaugeStyle(.linearCapacity)
-                .productTint(productColors ? filament.color : nil)
+                .tint(productColors ? filament.color : nil)
                 .accessibilityIdentifier(context.id("spool.\(filament.id)"))
             }
         }
@@ -417,7 +417,7 @@ private struct GaugeStage: View {
                 Text("\(Int(limit))")
             }
             .gaugeStyle(.accessoryCircular)
-            .productTint(productColors ? Self.heat : nil)
+            .tint(productColors ? Self.heat : nil)
             .accessibilityValue(Text(known ? "\(ListSamples.celsius(Int(value))) of \(ListSamples.celsius(Int(limit)))" : context.text("Unknown")))
             .accessibilityIdentifier(context.id(id))
             Text(name)
@@ -444,7 +444,7 @@ private struct GaugeStage: View {
                 Text(known ? value.formatted(.percent.precision(.fractionLength(0))) : "—")
             }
             .gaugeStyle(.accessoryCircularCapacity)
-            .productTint(productColors ? color : nil)
+            .tint(productColors ? color : nil)
             .accessibilityIdentifier(context.id(id))
             Text(caption)
                 .font(.caption)
@@ -475,7 +475,7 @@ private struct GaugeStage: View {
                 Text("\(Int(limit))")
             }
             .gaugeStyle(.accessoryLinear)
-            .productTint(productColors ? Self.heat : nil)
+            .tint(productColors ? Self.heat : nil)
             .accessibilityValue(Text(known ? "\(ListSamples.celsius(Int(value))) of \(ListSamples.celsius(Int(limit)))" : context.text("Unknown")))
             .accessibilityIdentifier(context.id(id))
         }
@@ -497,7 +497,7 @@ private struct GaugeStage: View {
                         Text(known ? "\(Int(over))°" : "—")
                     }
                     .gaugeStyle(.accessoryCircular)
-                    .productTint(productColors ? Self.heat : nil)
+                    .tint(productColors ? Self.heat : nil)
                     .accessibilityValue(Text(known ? context.text("\(ListSamples.celsius(Int(over))), \(Int(over - limit))° over the limit") : context.text("Unknown")))
                     .accessibilityIdentifier(context.id("over"))
                     Text(context.text("Over"))
@@ -800,26 +800,17 @@ private struct ChartStage: View {
     }
 }
 
-extension View {
-    /// A product color (rule 32) when one is given; otherwise the Gallery's theme tint stays.
-    @ViewBuilder fileprivate func productTint(_ style: (some ShapeStyle)?) -> some View {
-        if let style { tint(style) } else { self }
-    }
-}
-
+/// The axis titles, there or not: the flag decides the labels' content, so the chart keeps its
+/// identity (and its selection) as they come and go.
 private struct AxisLabels: ViewModifier {
     let shown: Bool
     let x: String
     let y: String
 
     func body(content: Content) -> some View {
-        if shown {
-            content
-                .chartXAxisLabel(x, alignment: .center)
-                .chartYAxisLabel(y)
-        } else {
-            content
-        }
+        content
+            .chartXAxisLabel(alignment: .center) { if shown { Text(x) } }
+            .chartYAxisLabel { if shown { Text(y) } }
     }
 }
 

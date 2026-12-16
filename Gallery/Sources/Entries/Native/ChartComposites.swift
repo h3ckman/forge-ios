@@ -164,11 +164,10 @@ private struct CompositeLayout<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        if wide {
-            HStack(alignment: .top, spacing: Tokens.Spacing.m) { content }.fixedSize(horizontal: false, vertical: true)
-        } else {
-            VStack(spacing: Tokens.Spacing.m) { content }
-        }
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.m))
+            : AnyLayout(VStackLayout(spacing: Tokens.Spacing.m))
+        layout { content }
+            .fixedSize(horizontal: false, vertical: wide)
     }
 }
 

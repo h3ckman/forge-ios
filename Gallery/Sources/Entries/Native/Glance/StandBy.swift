@@ -116,7 +116,9 @@ private struct StandByPrint: View {
         default:
             HStack(spacing: Tokens.Spacing.xl) {
                 ZStack {
-                    GlanceRing(progress: print.progress, color: Color(print.phase.color), lineWidth: Tokens.Spacing.m)
+                    ProgressView(value: print.progress)
+                        .progressViewStyle(.glanceRing(lineWidth: Tokens.Spacing.m))
+                        .tint(Color(print.phase.color))
                     VStack(spacing: 0) {
                         Image(systemName: print.phase.systemImage)
                             .font(.title2)

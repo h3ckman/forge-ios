@@ -50,9 +50,9 @@ enum GlassAndOverlaysEntries {
                    .choice("tint", "Tint", ["Accent", "Printing", "Heating"])],
         rules: [1, 13, 33, 41, 45],
         builtFrom: [".glassEffect(_:in:)", "Glass.regular", "Glass.clear", "Glass.identity", ".tint(_:)", ".interactive()",
-                    "ConcentricRectangle"],
+                    "ConcentricRectangle", "GlassEffectContainer(spacing:)", ".accessibilityAddTraits(.isToggle)"],
         usedIn: ["Plate", "Capture", "Live printer"],
-        whenToUse: "A floating control iOS has no component for: a status capsule over the camera, the plate's tool capsule, a hint over a photo. Regular reads over anything; clear only over rich media with bold content on top; tint only the one primary piece.",
+        whenToUse: "A floating control iOS has no component for: a printer's status button over the camera, the plate's tool capsule. Words over a camera or a photo (a hint, a readout) sit on a dark scrim capsule by default; glass is for the controls, and the richer option for words only where they stay legible with Reduce Transparency and Increase Contrast, as on this status capsule (rule 33). Glass pieces that sit together share one container. Regular reads over anything; clear only over rich media with bold content on top; tint only the one primary piece.",
         whenNotToUse: "On bars, sheets, menus, toggles or buttons: iOS already gives them glass. On content (cards, rows, captions over a render use a material). Never tint every capsule. To take glass away in one state, use Glass.identity rather than a second view, so the layout doesn't jump.",
         motion: "Interactive glass squashes a little under the finger and springs back; the light moving across it is toned down with Reduce Motion. Regular, clear and tinted glass don't move.",
         snippet: """
@@ -359,7 +359,8 @@ private enum GlassControlSize: String, CaseIterable, Identifiable {
 }
 
 /// The plate's floating tools: one glass capsule of tools, one of history, and the prominent
-/// Slice, in a container so the three read as one surface.
+/// Slice, in one container so the three read as one surface. The tool's hint is words over the
+/// plate, so it sits on a dark scrim (rule 33).
 private struct GlassToolPalette: View {
     let context: EntryContext
     @State private var tool: PlateTool = .move
@@ -375,8 +376,8 @@ private struct GlassToolPalette: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Spacing.xl))
         let group = horizontal ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
 
-        outer {
-            GlassEffectContainer(spacing: Tokens.Spacing.m) {
+        GlassEffectContainer(spacing: Tokens.Spacing.m) {
+            outer {
                 stack {
                     group {
                         ForEach(PlateTool.allCases) { item in toolButton(item) }
@@ -393,22 +394,22 @@ private struct GlassToolPalette: View {
                     }
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
-            }
 
-            VStack(spacing: Tokens.Spacing.m) {
-                Label(context.text(tool.hint), systemImage: tool.systemImage)
-                    .font(.subheadline.weight(.semibold))
-                    .contentTransition(.opacity)
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .padding(.vertical, Tokens.Spacing.s)
-                    .glassEffect(.regular, in: .capsule)
-                    .accessibilityIdentifier(context.id("hint"))
-                GlassSliceButton(context: context)
-                    .controlSize(.large)
-                    .accessibilityIdentifier(context.id("slice"))
+                VStack(spacing: Tokens.Spacing.m) {
+                    Label(context.text(tool.hint), systemImage: tool.systemImage)
+                        .font(.subheadline.weight(.semibold))
+                        .contentTransition(.opacity)
+                        .padding(.horizontal, Tokens.Spacing.l)
+                        .padding(.vertical, Tokens.Spacing.s)
+                        .mediaScrim()
+                        .accessibilityIdentifier(context.id("hint"))
+                    GlassSliceButton(context: context)
+                        .controlSize(.large)
+                        .accessibilityIdentifier(context.id("slice"))
+                }
             }
         }
-        .paced(.forge(), value: tool)
+        .paced(.forge(), value: tool, moves: true)
     }
 
     private func toolButton(_ item: PlateTool) -> some View {
@@ -525,30 +526,33 @@ private struct GlassEffectStage: View {
     }
 
     var body: some View {
-        VStack(spacing: Tokens.Spacing.l) {
-            Button { paused.toggle() } label: { status }
-                .buttonStyle(.plain)
-                .glassEffect(glass, in: shape)
-                .accessibilityIdentifier(context.id("status"))
+        GlassEffectContainer(spacing: Tokens.Spacing.m) {
+            VStack(spacing: Tokens.Spacing.l) {
+                Button { paused.toggle() } label: { status }
+                    .buttonStyle(.plain)
+                    .glassEffect(glass, in: shape)
+                    .accessibilityIdentifier(context.id("status"))
 
-            HStack(spacing: Tokens.Spacing.m) {
-                piece(context.text("Nozzle 215 °C"), systemImage: "flame.fill", on: true) {}
-                    .accessibilityIdentifier(context.id("nozzle"))
-                piece(context.text(lightOn ? "Light on" : "Light off"), systemImage: lightOn ? "lightbulb.fill" : "lightbulb",
-                      on: lightOn) { lightOn.toggle() }
-                    .accessibilityIdentifier(context.id("light"))
-                piece(context.text("Camera"), systemImage: watching ? "video.fill" : "video", on: watching) { watching.toggle() }
-                    .accessibilityIdentifier(context.id("camera"))
-            }
-
-            if context.variant == "identity" {
-                Toggle(isOn: $glassOn) {
-                    Label(context.text(glassOn ? "Glass on" : "Glass off"), systemImage: glassOn ? "drop.fill" : "drop")
+                HStack(spacing: Tokens.Spacing.m) {
+                    piece(context.text("Nozzle 215 °C"), systemImage: "flame.fill", on: true) {}
+                        .accessibilityIdentifier(context.id("nozzle"))
+                    switchPiece(context.text(lightOn ? "Light on" : "Light off"), name: context.text("Light"),
+                                systemImage: lightOn ? "lightbulb.fill" : "lightbulb", isOn: $lightOn)
+                        .accessibilityIdentifier(context.id("light"))
+                    switchPiece(context.text("Camera"), name: context.text("Camera"),
+                                systemImage: watching ? "video.fill" : "video", isOn: $watching)
+                        .accessibilityIdentifier(context.id("camera"))
                 }
-                .toggleStyle(.button)
-                .buttonStyle(.glass)
-                .contentTransition(.symbolEffect(.replace))
-                .accessibilityIdentifier(context.id("glass-on"))
+
+                if context.variant == "identity" {
+                    Toggle(isOn: $glassOn) {
+                        Label(context.text(glassOn ? "Glass on" : "Glass off"), systemImage: glassOn ? "drop.fill" : "drop")
+                    }
+                    .toggleStyle(.button)
+                    .buttonStyle(.glass)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityIdentifier(context.id("glass-on"))
+                }
             }
         }
         .disabled(context.state == .disabled)
@@ -580,7 +584,16 @@ private struct GlassEffectStage: View {
         .accessibilityValue(Text(context.text(paused ? "Paused · 42 %" : "Printing · 42 %")))
     }
 
-    private func piece(_ title: String, systemImage: String, on: Bool, action: @escaping () -> Void) -> some View {
+    /// An on/off piece: a glass button that tells VoiceOver it's a toggle, with its state, under
+    /// a name that doesn't change.
+    private func switchPiece(_ title: String, name: String, systemImage: String, isOn: Binding<Bool>) -> some View {
+        piece(title, accessibilityName: name, systemImage: systemImage, on: isOn.wrappedValue) { isOn.wrappedValue.toggle() }
+            .accessibilityAddTraits(.isToggle)
+            .accessibilityValue(Text(context.text(isOn.wrappedValue ? "On" : "Off")))
+    }
+
+    private func piece(_ title: String, accessibilityName: String? = nil, systemImage: String, on: Bool,
+                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Group {
                 if isCircle {
@@ -599,7 +612,7 @@ private struct GlassEffectStage: View {
         }
         .buttonStyle(.plain)
         .glassEffect(glass, in: shape)
-        .accessibilityLabel(Text(title))
+        .accessibilityLabel(Text(accessibilityName ?? title))
     }
 }
 
@@ -685,12 +698,11 @@ private struct GlassExpandSample: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, Tokens.Spacing.l)
                     .padding(.vertical, Tokens.Spacing.s)
-                    .glassEffect(.clear, in: .capsule)
-                    .glassEffectTransition(.materialize)
+                    .mediaScrim()
                     .transition(.opacity)
             }
         }
-        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: expanded)
+        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: expanded, moves: true)
         .onAppear { if isThumbnail { expanded = true } }
         .task {
             // The stage opens collapsed and expands a moment later, so the morph is the first thing seen.
@@ -743,7 +755,7 @@ private struct GlassMergeSample: View {
             .frame(maxWidth: Tokens.Size.inspectorWidth)
             .opacity(isThumbnail ? 0 : 1)
         }
-        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: distance < 0.3)
+        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: distance < 0.3, moves: true)
     }
 }
 
@@ -812,7 +824,7 @@ private struct GlassStepsSample: View {
                 .contentTransition(.opacity)
                 .padding(.horizontal, Tokens.Spacing.l)
                 .padding(.vertical, Tokens.Spacing.s)
-                .glassEffect(.regular, in: .capsule)
+                .mediaScrim()
             MaybeGlassContainer(contained: context.flag("container"), spacing: Tokens.Spacing.m) {
                 HStack(spacing: Tokens.Spacing.s) {
                     switch step {
@@ -828,8 +840,8 @@ private struct GlassStepsSample: View {
                 }
             }
         }
-        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: step)
-        .sensoryFeedback(.success, trigger: step == 2)
+        .paced(.forge(duration: Tokens.Motion.Duration.slow), value: step, moves: true)
+        .sensoryFeedback(.success, trigger: step) { _, new in new == 2 }
     }
 
     private func stepButton(_ title: String, id: String, prominent: Bool, action: @escaping () -> Void) -> some View {
