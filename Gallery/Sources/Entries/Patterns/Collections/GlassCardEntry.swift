@@ -119,7 +119,7 @@ private struct GlassCardStage: View {
                     .textRole(.number).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
             }
             if context.flag("controls") {
-                HStack(spacing: Tokens.Spacing.s) {
+                controlsOnTint(HStack(spacing: Tokens.Spacing.s) {
                     Button(paused ? context.text("Resume") : context.text("Pause"), systemImage: paused ? "play.fill" : "pause.fill") {
                         paused.toggle()
                     }
@@ -127,12 +127,16 @@ private struct GlassCardStage: View {
                     .accessibilityIdentifier(context.id("pause"))
                     Button(context.text("Stop"), systemImage: "stop.fill", role: .destructive) {}
                         .actionButton(.secondary, fillsWidth: true)
-                }
-                // On tinted glass the controls take the label color, not the tint they sit on (rule 41).
-                .tint(context.variant == "tinted" ? Color.primary : tintColor)
+                })
             }
         }
         .printingPlaceholder(isLoading: context.state == .loading)
         .paced(value: paused)
+    }
+
+    /// On tinted glass the controls take the label color, not the tint they sit on (rule 41).
+    /// Elsewhere they set no tint: an explicit one would fill the bordered buttons with it.
+    @ViewBuilder private func controlsOnTint(_ controls: some View) -> some View {
+        if context.variant == "tinted" { controls.tint(Color.primary) } else { controls }
     }
 }
