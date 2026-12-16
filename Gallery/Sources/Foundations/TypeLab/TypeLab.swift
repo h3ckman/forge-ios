@@ -5,7 +5,7 @@ import UIKit
 
 /// Foundations › Type's lab: type overrides, for all text or one role, that apply live to
 /// every entry, page and scene when they're on. The overrides are ForgeUI's `TextOverride`,
-/// the same values a complexion will carry, so what's tried here is what ships.
+/// the values the kit's text roles take, so what's tried here is what a token would carry.
 @Observable @MainActor final class TypeLab {
     /// What the lab's controls change: all text, or one role's.
     enum Scope: Hashable, Sendable {
@@ -99,13 +99,10 @@ extension EnvironmentValues {
 private struct TypeLabModifier: ViewModifier {
     let lab: TypeLab
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// The complexion's overrides, set above by the theme; the lab's go on top of them.
-    @Environment(\.textOverrides) private var complexion
 
     func body(content: Content) -> some View {
         content
-            .textOverrides(lab.isApplied ? complexion.merging(lab.roles) { $0.merging($1) } : complexion,
-                           all: lab.isApplied ? lab.all : TextOverride())
+            .textOverrides(lab.isApplied ? lab.roles : [:], all: lab.isApplied ? lab.all : TextOverride())
             .environment(\.typeSizeOutsideLab, typeSize)
     }
 }

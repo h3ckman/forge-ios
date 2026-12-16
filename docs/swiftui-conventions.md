@@ -2,7 +2,7 @@
 
 **Status:** Current (Phase 0c, [forge-ios#245](https://github.com/h3ckman/forge-ios/issues/245)) · **Updated:** 2026-12-15 · **Part of:** forge `docs/plans/polish/phase-0/conventions.md`; the research behind it is forge `docs/research/apple-tutorials.md`
 
-The conventions Apple teaches, written in today's APIs, as short rules with the Apple page behind each one. The app, ForgeUI and the Gallery follow them.
+The conventions Apple teaches, written in today's APIs, as short rules with the Apple page behind each one. ForgeUI and the Gallery follow them once Phase 0c is done; the app's own screens catch up in Phase 1 (decision C8).
 
 ## How to use this page
 - Read it before UI work, with [`ui-rules.md`](ui-rules.md): the rules say what people see; this page says how the SwiftUI is written.
@@ -72,7 +72,7 @@ Apple teaches these from the first lesson. ([Accessibility](https://developer.ap
 - **Text scales and layouts reflow;** contrast is at least 4.5:1 in Light and Dark (rules 41, 44).
 
 ## Spellings
-Apple's documentation marks these deprecated. Never write the left column; 0d's lint will flag it (decision C6).
+Apple's documentation marks these deprecated. Never write the left column. No lint checks them yet: 0d adds one, with the no-literals lint (decision C6). Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
 
 | Never | Write |
 |---|---|

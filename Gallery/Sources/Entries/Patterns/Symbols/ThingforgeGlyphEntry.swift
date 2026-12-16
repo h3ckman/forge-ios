@@ -17,7 +17,7 @@ extension SymbolEntries {
                     "Form", "Section", "ContentUnavailableView", "LabeledContent", ".symbolEffect(.bounce)"],
         usedIn: ["Settings (the header)", "About", "What's New", "Empty Projects, Library and Printer pages"],
         whenToUse: "Where Thingforge itself is speaking: the top of Settings, About and its version, the What's New header, an empty state that's the app's first word to someone.",
-        whenNotToUse: "As an app icon (that's the full-color icon with its glow), as a button, or decorating content that's the person's own. Never recolored per complexion or redrawn: it's the brand, all rights reserved.",
+        whenNotToUse: "As an app icon (that's the full-color icon with its glow), as a button, or decorating content that's the person's own. Never recolored per theme or redrawn: it's the brand, all rights reserved.",
         motion: "It appears with the page and holds still; on What's New it bounces once as the sheet arrives. With Reduce Motion it just appears.",
         snippet: """
         Image(ForgeSymbol.thingforge)

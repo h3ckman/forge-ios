@@ -9,7 +9,7 @@ extension CreateAndSystemScenes {
         group: .mediaAndCapture, layer: .scene, status: .needsReview,
         rules: [48, 33, 3, 7, 30, 32, 39, 42, 43],
         builtFrom: ["Capture Screen", "Overlays on Media", "CaptureFeed", "MediaScrim", "CoachingCapsule", "CoverageRing",
-                    "GuideFrame", "CaptureBadge", "CaptureMoreMenu", "HUDToggleStyle", "FloatingModeSwitch", "CaptureToolTray",
+                    "GuideFrame", "CaptureBadge", "CaptureMoreMenu", ".glassToggles()", "FloatingModeSwitch", "CaptureToolTray",
                     "CaptureShutter", "LastCaptureButton", "CaptureTopBar", "CaptureGrid", ".captureSurface()", "TimelineView"],
         usedIn: ["Create: scanning and measuring a part"],
         whenToUse: "To watch a scan go from start to finish: the frame finds the bin and locks, the scan starts, the phone walks around it while the dial fills side by side, the coaching changes as it goes, and the last side finishes it.",
@@ -181,7 +181,7 @@ private struct CaptureScanScene: View {
             GlassEffectContainer(spacing: Tokens.Spacing.s) {
                 HStack(spacing: Tokens.Spacing.s) {
                     Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
-                        .toggleStyle(.hud)
+                        .glassToggles()
                     CaptureMoreMenu(Text(context.text("More"))) {
                         Toggle(context.text("Grid"), systemImage: "squareshape.split.3x3", isOn: $grid)
                         Toggle(context.text("Mesh"), systemImage: "cube.transparent", isOn: $mesh)

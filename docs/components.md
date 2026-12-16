@@ -50,7 +50,7 @@ When a control needs another look or behavior, write a style for iOS's own contr
 | `GlassDisclosureGroupStyle` | `.disclosureGroupStyle(.glass)` | A glass chevron over a picture that opens a row of HUD toggles (Camera's top row) |
 | `CompactTipViewStyle` | `.tipViewStyle(.compact)`, `.forgeTipStyle()` | Every tip, set once at the root |
 | `ShutterButtonStyle`, `HoldShutterButtonStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.level(…)`, `.coverage(…)` | Capture only, so in `Patterns/Capture/` |
-| `HUDToggleStyle` | `.toggleStyle(.hud)` | A toggle in a capture or media HUD (kept or replaced by iOS's glass toggle at checkpoint 0b) |
+| `glassToggles()` | `.glassToggles()` | Toggles in a capture or media HUD as iOS's own glass toggle: `.toggleStyle(.button)` in `.buttonStyle(.glass)` |
 
 ## Cards (rules 50 and 33)
 A card is a look on one of Apple's two containers, never a container of ours ([`swiftui-conventions.md`](swiftui-conventions.md#cards), Gallery entry `kit.card`):

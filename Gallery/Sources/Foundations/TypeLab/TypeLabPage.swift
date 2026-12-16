@@ -451,8 +451,7 @@ private struct BehaviorSection: View {
             Text("""
             Text that sets its own font keeps it under Everything; our kit's text names its role, so a role's \
             override reaches it anyway. Navigation and tab bar titles, alerts, menus and other chrome UIKit \
-            draws take the system's type and can't be restyled from SwiftUI, by design (rule 1). \
-            Saving these overrides into complexions comes in Phase 0b.
+            draws take the system's type and can't be restyled from SwiftUI, by design (rule 1).
             """)
         }
     }

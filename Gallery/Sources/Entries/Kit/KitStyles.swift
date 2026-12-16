@@ -121,7 +121,7 @@ extension KitEntries {
         builtFrom: ["Button", "ButtonStyle", "TileButtonStyle", ".buttonStyle(.tile(selected:))", "SwatchButtonStyle",
                     ".buttonStyle(.swatch(_:selected:))", "GlyphButtonStyle", ".buttonStyle(.glyph(fill:selected:))",
                     "LinkRowButtonStyle", ".buttonStyle(.linkRow)", "ShutterButtonStyle", ".buttonStyle(.shutter)"],
-        usedIn: ["Tune's complexions", "Personal touches' presets, art, colors and symbols", "Filament colors",
+        usedIn: ["Personal touches' presets, art, colors and symbols", "Filament colors",
                  "What's New's links", "Capture"],
         whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Swatch and glyph: a curated grid of colors or symbols. Link row: a row in a card that opens something. Shutter: the capture action.",
         whenNotToUse: "Actions with words: iOS's own .bordered, .borderedProminent, .glass and .glassProminent styles, through the kit's actionButton.",
@@ -137,19 +137,18 @@ extension KitEntries {
 
     static let hudToggle = GalleryEntry(
         id: "kit.hud-toggle", name: "HUD Toggle",
-        summary: "Flash, grid and units over a camera: our HUD style beside iOS's own glass toggle.",
+        summary: "Flash, grid and units over a camera, as iOS's own glass toggle.",
         group: .mediaAndCapture, layer: .component, status: .needsReview,
-        variants: [Variant("compare", "Side by Side"), Variant("hud", "HUD Style"), Variant("native", "iOS's Glass Toggle")],
+        variants: [Variant("native", "iOS's Glass Toggle")],
         states: [.full, .disabled],
         controls: [],
         rules: [49, 48, 30, 43],
-        builtFrom: ["Toggle", "HUDToggleStyle", ".toggleStyle(.hud)", ".toggleStyle(.button)", ".buttonStyle(.glass)",
-                    ".buttonStyle(.glassProminent)", ".symbolVariant(.fill)"],
+        builtFrom: ["Toggle", ".toggleStyle(.button)", ".buttonStyle(.glass)", ".buttonBorderShape(.circle)", ".glassToggles()"],
         usedIn: ["Capture's HUD", "The live camera"],
-        whenToUse: "A setting you switch on and off over a picture, shown as its symbol: flash, grid, units. On is filled.",
+        whenToUse: "A setting you switch on and off over a picture, shown as its symbol: flash, grid, units. iOS draws it selected while it's on.",
         whenNotToUse: "Over content that isn't a picture: a toggle in a form, or a toolbar button.",
-        motion: "The symbol swaps to its filled version (replace); the glass is iOS's own.",
-        snippet: "Toggle(\"Flash\", systemImage: \"bolt\", isOn: $flash).toggleStyle(.hud)",
+        motion: "A symbol that changes with the state swaps (replace); the glass is iOS's own.",
+        snippet: "Toggle(\"Flash\", systemImage: \"bolt\", isOn: $flash).glassToggles()",
         stage: .inline(minHeight: 220), backdrop: .cameraFeed
     ) { context in
         HUDToggleStage(context: context)
@@ -514,7 +513,7 @@ private struct GlassControlGroupStage: View {
     }
 }
 
-/// Our HUD style beside iOS's own button toggle in glass, over the camera, to choose between them.
+/// iOS's own button toggle in glass, over the camera.
 private struct HUDToggleStage: View {
     let context: EntryContext
     @State private var flash = true
@@ -522,35 +521,15 @@ private struct HUDToggleStage: View {
     @State private var units = true
 
     var body: some View {
-        VStack(spacing: Tokens.Spacing.l) {
-            if context.variant != "native" {
-                row(Text("HUD style")) { toggles.toggleStyle(.hud) }
-            }
-            if context.variant != "hud" {
-                row(Text("iOS's glass toggle")) {
-                    toggles
-                        .labelStyle(.iconOnly)
-                        .toggleStyle(.button)
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.large)
-                }
-            }
-        }
-        .environment(\.colorScheme, .dark)
-        .disabled(context.state == .disabled)
+        HStack(spacing: Tokens.Spacing.m) { toggles }
+            .glassToggles()
+            .environment(\.colorScheme, .dark)
+            .disabled(context.state == .disabled)
     }
 
     @ViewBuilder private var toggles: some View {
         Toggle("Flash", systemImage: flash ? "bolt.fill" : "bolt", isOn: $flash)
         Toggle("Grid", systemImage: grid ? "grid.circle.fill" : "grid", isOn: $grid)
         Toggle("Millimeters", systemImage: "ruler", isOn: $units)
-    }
-
-    private func row(_ title: Text, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(spacing: Tokens.Spacing.s) {
-            HStack(spacing: Tokens.Spacing.m) { content() }
-            title.font(.caption.weight(.semibold)).foregroundStyle(.white)
-        }
     }
 }

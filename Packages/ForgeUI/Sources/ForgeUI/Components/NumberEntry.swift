@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// A number you can type or step: a title, − and + buttons around a field, and the unit.
-/// Values are kept inside the range and rounded to the shown precision; holding a button
-/// repeats. At accessibility text sizes the title goes above the controls. VoiceOver
-/// adjusts it with swipes up and down. Spec: forge `design/components/number-entry.md`.
+/// A number you can type or step: a title, a field with the unit, and iOS's `Stepper`.
+/// Values are kept inside the range and rounded to the shown precision; holding the stepper
+/// repeats, and it stops at the range's ends. At accessibility text sizes the title goes above
+/// the controls. VoiceOver adjusts the stepper with swipes up and down and reads the unit.
+/// Spec: forge `design/components/number-entry.md`.
 public struct NumberEntry: View {
     @Binding private var value: Double
     private let title: Text
@@ -33,18 +34,23 @@ public struct NumberEntry: View {
             : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
         layout {
             title.frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Tokens.Spacing.xs) {
-                stepButton(by: -1)
+            HStack(spacing: Tokens.Spacing.s) {
                 field
-                stepButton(by: 1)
+                Stepper(value: kept, in: range, step: step) { title }
+                    .labelsHidden()
+                    .accessibilityValue(Text(verbatim: spokenValue))
             }
         }
     }
 
+    /// The value, clamped and rounded whichever control sets it.
+    private var kept: Binding<Double> {
+        Binding(get: { value }, set: { value = Self.clamped($0, to: range, fractionDigits: fractionDigits) })
+    }
+
     private var field: some View {
         HStack(spacing: Tokens.Spacing.xxs) {
-            TextField(value: Binding(get: { value }, set: { set($0) }),
-                      format: .number.precision(.fractionLength(fractionDigits))) { title }
+            TextField(value: kept, format: .number.precision(.fractionLength(fractionDigits))) { title }
                 .multilineTextAlignment(.trailing)
                 .frame(minWidth: Tokens.Size.hitTarget)
                 .fixedSize()
@@ -57,42 +63,11 @@ public struct NumberEntry: View {
         .padding(.horizontal, Tokens.Spacing.s)
         .frame(minHeight: Tokens.Size.hitTarget)
         .background(Tokens.Color.surfaceSecondary, in: .rect(cornerRadius: Tokens.Radius.m))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(title)
-        .accessibilityValue(Text(verbatim: spokenValue))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: set(value + step)
-            case .decrement: set(value - step)
-            @unknown default: break
-            }
-        }
-    }
-
-    private func stepButton(by direction: Double) -> some View {
-        Button { set(value + direction * step) } label: {
-            Label(direction > 0 ? String(localized: "Increase", bundle: .module, comment: "Number entry: step up")
-                                : String(localized: "Decrease", bundle: .module, comment: "Number entry: step down"),
-                  systemImage: direction > 0 ? "plus" : "minus")
-                .labelStyle(.iconOnly)
-                .font(.forge(Tokens.Typography.headline))
-                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                .background(Tokens.Color.surfaceSecondary, in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Tokens.Color.accent)
-        .buttonRepeatBehavior(.enabled)
-        .disabled(direction > 0 ? value >= range.upperBound : value <= range.lowerBound)
     }
 
     private var spokenValue: String {
         let number = value.formatted(.number.precision(.fractionLength(fractionDigits)))
         return unit.map { "\(number) \($0)" } ?? number
-    }
-
-    private func set(_ newValue: Double) {
-        value = Self.clamped(newValue, to: range, fractionDigits: fractionDigits)
     }
 
     /// The value inside the range, rounded to the digits shown.
