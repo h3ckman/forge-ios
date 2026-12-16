@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
 import Testing
 @testable import Gallery
 
@@ -58,9 +59,14 @@ import Testing
         #expect(!fronted.introduction.contains("owner:"))
     }
 
-    @Test func bundledPageHasEveryRuleAndTopic() {
+    @Test func bundledPageHasEveryRuleAndTopic() throws {
+        let url = try #require(Bundle.main.url(forResource: "ui", withExtension: "md"))
+        let markdown = try String(contentsOf: url, encoding: .utf8)
+        let headings = markdown.components(separatedBy: .newlines)
+            .filter { $0.wholeMatch(of: /### \d+\..*/) != nil }
         let bundled = RulesDocument.bundled
-        #expect(bundled.rules.count == 53)
+        #expect(!headings.isEmpty)
+        #expect(bundled.rules.count == headings.count)
         #expect(bundled.topics.map(\.name) == ["Structure", "Presentation", "Content", "Color and glass",
                                                "Type and symbols", "Motion", "Accessibility"])
         #expect(!bundled.introduction.isEmpty)
