@@ -205,10 +205,6 @@
     "Decelerate" : {
 
     },
-    "Decrease" : {
-      "comment" : "Number entry: step down",
-      "extractionState" : "manual"
-    },
     "Deselect All" : {
       "comment" : "Select mode: clears the selection"
     },
@@ -387,10 +383,6 @@
     },
     "House" : {
 
-    },
-    "Increase" : {
-      "comment" : "Number entry: step up",
-      "extractionState" : "manual"
     },
     "Indigo" : {
 
