@@ -12,13 +12,13 @@ The conventions Apple teaches, written in today's APIs, as short rules with the 
 ## Files and previews
 - **One type per file,** named after it; views end in `View`. Extensions go in `Type+Purpose.swift` (`Project+Sample.swift`). ([Navigating the sample project](https://developer.apple.com/tutorials/app-dev-training/navigating-the-sample-project))
 - **Sample data is a static on the model** (`static let sampleData`), immutable (`let`, never `static var`), and kept out of what the shipped app reads.
-- **Every view has a `#Preview`.** A binding comes from `@Previewable @State`; a pushed view's preview wraps it in a `NavigationStack`. ([Previews in Xcode](https://developer.apple.com/documentation/swiftui/previews-in-xcode))
+- **Every app view has a `#Preview`.** A binding comes from `@Previewable @State`; a pushed view's preview wraps it in a `NavigationStack`. A kit view's preview is its Gallery entry, which shows every variant at every layout class, so `#Preview` is optional in ForgeUI. ([Previews in Xcode](https://developer.apple.com/documentation/swiftui/previews-in-xcode))
 - **Sample stores come from a `PreviewModifier`** exposed as a trait, `#Preview(traits: .sampleLibrary)`, never from the real iCloud folder. ([PreviewModifier](https://developer.apple.com/documentation/swiftui/previewmodifier))
 
 ## Stacks and layout
 - **`.leading` and `.trailing`,** never left and right, so layouts mirror for right-to-left languages. `Spacer()` pushes groups apart. ([Using stacks to arrange views](https://developer.apple.com/tutorials/app-dev-training/using-stacks-to-arrange-views))
 - **A bare `.padding()`** takes the platform's default; name edges only for the exception.
-- **Spacing from ForgeTokens** only where the default won't do; never a number in a view (rule 31's lint covers it).
+- **Spacing from ForgeTokens** (`Tokens.Spacing`) only where the default won't do. The lint covers literal colors and font sizes; spacing is a review's job, and the Gallery's stage sizes are exempt.
 - **Modifiers on a container apply to its children** (`HStack { … }.font(.caption)`), and their order matters.
 - **Grids adapt:** `LazyVGrid` with `GridItem(.adaptive(minimum:))`, so columns reflow by width and at the largest text sizes (rule 44). ([LazyVGrid](https://developer.apple.com/documentation/swiftui/lazyvgrid))
 
@@ -39,10 +39,11 @@ SwiftUI has no card container; a card is a look on one of two native containers 
 
 ## Navigation and sheets
 - **`NavigationStack` at a tab's root,** `NavigationSplitView` for two columns with a placeholder detail; the pushed view sets its own title. ([Creating a navigation hierarchy](https://developer.apple.com/tutorials/app-dev-training/creating-a-navigation-hierarchy))
-- **Links are data-driven:** `NavigationLink(value:)` with `navigationDestination(for:)`; never `NavigationLink(destination:)`. ([navigationDestination(for:destination:)](https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)))
+- **Links are data-driven:** `NavigationLink(value:)` with a small `Hashable` route per stack and `navigationDestination(for:)` at the stack's root; never `NavigationLink(destination:)` or `NavigationLink { … } label:`. Apple doesn't deprecate those, so the build can't catch them: this is our rule, and a review catches it. ([navigationDestination(for:destination:)](https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)))
 - **Toolbars use semantic placements:** `.cancellationAction`, `.confirmationAction`, `.primaryAction`, then `.topBarLeading` and `.topBarTrailing`. ([Working with toolbars](https://developer.apple.com/tutorials/app-dev-training/working-with-toolbars), [ToolbarItemPlacement](https://developer.apple.com/documentation/swiftui/toolbaritemplacement))
 - **The presenter owns a sheet's stack,** its title and its close and confirm; the sheet dismisses with `@Environment(\.dismiss)`. Tasks use the kit's `TaskSheet` (rule 16). ([Creating the edit view](https://developer.apple.com/tutorials/app-dev-training/creating-the-edit-view))
 - **An optional model drives its sheet or alert:** `.sheet(item:)`, never a hand-made `Binding(get:set:)`. Errors are an `Identifiable` wrapper shown the same way. ([sheet(item:onDismiss:content:)](https://developer.apple.com/documentation/swiftui/view/sheet(item:ondismiss:content:)), [Handling errors](https://developer.apple.com/tutorials/app-dev-training/handling-errors))
+- **Alerts and confirmation dialogs** have no `item:` form, so they take a `@State` Bool with `presenting:` the model they act on. ([confirmationDialog(_:isPresented:titleVisibility:presenting:actions:message:)](https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:presenting:actions:message:)))
 - **`.interactiveDismissDisabled()`** while a sheet creates something; the kit's `TaskSheet` asks before discarding (rule 21).
 
 ## Editing
@@ -72,7 +73,7 @@ Apple teaches these from the first lesson. ([Accessibility](https://developer.ap
 - **Text scales and layouts reflow;** contrast is at least 4.5:1 in Light and Dark (rules 41, 44).
 
 ## Spellings
-Apple's documentation marks these deprecated. Never write the left column. No lint checks them yet: 0d adds one, with the no-literals lint (decision C6). Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
+Apple's documentation marks these deprecated. Never write the left column; the Gallery's source lint (`SourceLintTests`) fails on them. Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
 
 | Never | Write |
 |---|---|
@@ -80,7 +81,6 @@ Apple's documentation marks these deprecated. Never write the left column. No li
 | `cornerRadius(_:)` | [`clipShape(_:style:)`](https://developer.apple.com/documentation/swiftui/view/clipshape(_:style:)), or `.background(_, in: .rect(cornerRadius:))` |
 | `Section(header:)` | [`Section("…")`](https://developer.apple.com/documentation/swiftui/section) or `Section { … } header: { … }` |
 | `.navigationBarLeading`, `.navigationBarTrailing` | [`.topBarLeading`, `.topBarTrailing`](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/topbartrailing) |
-| `NavigationLink(destination:)` | `NavigationLink(value:)` with `navigationDestination(for:)` |
 | `PreviewProvider`, `ObservableObject` | `#Preview`, `@Observable` |
 
 ## Apple's references
