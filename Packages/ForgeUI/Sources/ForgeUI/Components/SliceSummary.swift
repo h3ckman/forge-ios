@@ -42,7 +42,7 @@ public struct SliceSummary: View {
             }
             Text(verbatim: Self.slicerLine(values))
                 .font(.forge(Tokens.Typography.caption))
-                .foregroundStyle(Tokens.Color.Text.secondary)
+                .foregroundStyle(.secondary)
             ForEach(values.warnings, id: \.self) { warning in
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .font(.forge(Tokens.Typography.callout))
@@ -73,7 +73,7 @@ public struct SliceSummary: View {
         var body: some View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(verbatim: value).font(.forge(Tokens.Typography.numeric))
-                Text(verbatim: label).font(.forge(Tokens.Typography.caption)).foregroundStyle(Tokens.Color.Text.secondary)
+                Text(verbatim: label).font(.forge(Tokens.Typography.caption)).foregroundStyle(.secondary)
             }
             .fixedSize()
             .accessibilityElement()

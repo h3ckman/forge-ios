@@ -82,7 +82,6 @@ private struct ConcentricStage: View {
             .accessibilityIdentifier(context.id("open"))
         }
         .inCard(padding: context.concentricInset, cornerRadius: outerRadius)
-        .containerShape(.rect(cornerRadius: outerRadius))
         .overlay { outline }
     }
 
@@ -140,7 +139,6 @@ private struct ConcentricStage: View {
             }
         }
         .inCard(padding: context.concentricInset, cornerRadius: outerRadius)
-        .containerShape(.rect(cornerRadius: outerRadius))
         .overlay { outline }
         .accessibilityIdentifier(context.id("corners"))
     }

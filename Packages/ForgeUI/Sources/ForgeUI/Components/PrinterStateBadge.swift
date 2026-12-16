@@ -77,7 +77,8 @@ public struct PrinterStateBadge: View {
         } icon: {
             PrinterStateSymbol(state)
         }
-        .labelStyle(.capsule(.tinted(Color(state.color))))
+        .labelStyle(.capsule(.accent))
+        .tint(Color(state.color))
     }
 }
 

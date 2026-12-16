@@ -53,7 +53,6 @@ struct ArtFoundationPage: View {
                                     }
                                     .buttonStyle(.tile(selected: motif == featured, cornerRadius: Tokens.Radius.l))
                                     .accessibilityLabel(Text(motif.name))
-                                    .accessibilityAddTraits(motif == featured ? .isSelected : [])
                                     .accessibilityIdentifier("foundations.art.\(motif.rawValue)")
                                     Text(motif.name)
                                         .font(.subheadline.weight(motif == featured ? .semibold : .regular))

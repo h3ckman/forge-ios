@@ -9,7 +9,7 @@ The specs (purpose, parts, behavior, states, accessibility) live in forge `desig
 | Printer-state badge | `printer-state-badge.md` | `PrinterStateBadge(.printing, detail: Text("62 %"))` | Not yet: the Printer header (follow-up) |
 | Slice summary | `slice-summary.md` | `SliceSummary(.init(printTime:filamentGrams:layers:slicer:slicerVersion:warnings:))` | Workspace inspector |
 | Number entry | `number-entry.md` | `NumberEntry(Text("Nozzle"), value: $t, in: 0...300, step: 5, unit: "°C")` | Not yet: temperatures, inspector numbers (follow-ups) |
-| Hold-to-confirm button | `hold-to-confirm-button.md` | `HoldToConfirmButton(Text("…"), systemImage: "…", style: .ring, role: .destructive) { … }` | Printer tab emergency stop |
+| Hold-to-confirm button | `hold-to-confirm-button.md` | `Button(role: .destructive) { … } label: { Label("…", systemImage: "…") }.buttonStyle(.holdToConfirm(.ring))`; `HoldToConfirmButton(Text("…"), systemImage: "…", style: .ring, role: .destructive) { … }` is a thin wrapper over it | Printer tab emergency stop |
 | Buttons by role | `buttons.md` | `.actionButton(.primary)` or `.secondary` on any `Button`, `Menu`, `NavigationLink` or `ShareLink`; other actions take no style | Every bordered button in the app |
 | Empty state | `empty-state.md` | `ContentUnavailableView` with one `.actionButton(.primary)` and plain buttons | Every empty screen and pane |
 
@@ -35,15 +35,16 @@ When a control needs another look or behavior, write a style for iOS's own contr
 
 | Style | Short form | For |
 |---|---|---|
-| `CapsuleLabelStyle` | `.labelStyle(.capsule(_:size:tint:showsTitle:))`, `.overlayCapsule`, `.coaching(_:)`, `.captureBadge(_:)` | Badges, chips, marks, readings and instructions: quiet, tinted, accent, glass, dark glass or scrim, sized by `ControlSize` |
+| `CapsuleLabelStyle` | `.labelStyle(.capsule(_:size:showsTitle:))` drawn in the environment's tint (`.labelStyle(.capsule(.accent)).tint(c)`; `.tinted(c)` is shorthand), `.overlayCapsule`, `.coaching(_:)`, `.captureBadge(_:)` | Badges, chips, marks, readings and instructions: quiet, tinted, accent, glass, dark glass or scrim, sized by `ControlSize` |
 | `FeatureLabelStyle`, `SymbolCaptionLabelStyle` | `.labelStyle(.feature)`, `.labelStyle(.symbolCaption)` | A feature's tile beside its words (What's New, guides); a symbol over its caption (tool pickers, symbol grids) |
 | `RingProgressViewStyle`, `RingGaugeStyle` | `.progressViewStyle(.ring)`, `.gaugeStyle(.ring)` | A value as a ring around its label: progress, a countdown, the shutter's series |
 | `StepsProgressViewStyle` | `.progressViewStyle(.steps(_:))` | Where you are in a welcome or setup wizard |
-| `MetricChipLabeledContentStyle`, `MetricLabeledContentStyle` | `.labeledContentStyle(.metricChip)`, `.labeledContentStyle(.metric)` | Live readings as chips; the big figures a card leads with |
+| `MetricChipLabeledContentStyle`, `MetricLabeledContentStyle` | `.labeledContentStyle(.metricChip)`, `.labeledContentStyle(.metric)` | Live readings as chips (a `MetricChip` takes a real `Gauge`, tinted with `.tint(_:)`); the big figures a card leads with |
 | `CardGroupBoxStyle`, `TappableCardButtonStyle` | `.groupBoxStyle(.card)`, `.cardRows`, `.inCard(padding:)`; `.buttonStyle(.card)` | Cards: one that shows something, one that opens something (below) |
 | `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_ glass: Glass)` taking Apple's `Glass` (`.glass(.regular.tint(c.opacity(0.45)))`); `GlassGroupBoxStyle.solid` only for the Gallery's comparison | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast by itself |
-| `CardRowLabeledContentStyle` | `.labeledContentStyle(.cardRow)`, `.cardLinkRow` | A row inside a card (a `RowsCard`); rows on a page that can be a `List` go in a `List` (rule 51) |
-| `LinkRowButtonStyle` | `.buttonStyle(.linkRow)` | A row in a card that behaves like a list row |
+| `CardRowLabeledContentStyle` | `.labeledContentStyle(.cardRow)` | The layout of a row inside a card (a `RowsCard`); rows on a page that can be a `List` go in a `List` (rule 51) |
+| `LinkRowButtonStyle` | `.buttonStyle(.linkRow)`, `.linkRow(.web)` (↗, opens Safari) | A row in a card that opens something: a `Button` or `NavigationLink` around a `LabeledContent`, with the pressed fill and the row end |
+| `HoldToConfirmButtonStyle` | `.buttonStyle(.holdToConfirm(.ring))` | A `PrimitiveButtonStyle`: the action runs when the hold completes; the emergency stop |
 | `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
 | `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
 | `SwatchButtonStyle`, `GlyphButtonStyle` | `.buttonStyle(.swatch(_:selected:))`, `.buttonStyle(.glyph(fill:selected:))` | A curated grid of colors or symbols: personal touches, filaments |
@@ -58,7 +59,7 @@ Liquid Glass (`glassEffect`, `GlassEffectContainer`, the `.glass` button styles)
 
 ## Cards (rules 50 and 33)
 A card is a look on one of Apple's two containers, never a container of ours ([`swiftui-conventions.md`](swiftui-conventions.md#cards), Gallery entry `kit.card`):
-- **Shows something:** a `GroupBox` with `.groupBoxStyle(.card)`: the label above the content, padded (`Tokens.Spacing.l`, `m` at the compact size), full width. `.cardRows` for rows that pad themselves; `.inCard(padding:)` wraps a view in one. The Stat, Rows, Summary and Action cards, `IdentityCard` and `StatTile` are built this way.
+- **Shows something:** a `GroupBox` with `.groupBoxStyle(.card)`: the label above the content, padded (`Tokens.Spacing.l`, `m` at the compact size), full width. `.cardRows` for rows that pad themselves; `.inCard(padding:)` wraps a view in one. The Rows, Summary and Action cards, `IdentityCard` and `StatTile` (a number with its history: `chart: .bars(…)` or `.sparkline(…)`, and a `MetricTrend`) are built this way.
 - **Opens something:** a `NavigationLink` or `Button` with `.buttonStyle(.card)`. Its label is the card's content and pads itself (the Model, Editorial, Media and Printer kinds lay out their art with `ArtCardLayout`: inset, beside the words, or under them full bleed). It shrinks a little while pressed, lifts under a pointer, and gives a context menu's preview and a zoom transition the card's shape. `CardLink` is a navigation link with this style that a page zooms out of.
 - **Options in the environment,** set once on the container that holds the cards, like `controlSize`: `.cardEdge(_:)` (`none`, the default; `border`, a hairline in the separator color; `shadow`; `borderAndShadow`) and `.cardSize(_:)` (`compact`, `regular`, `large`, `wide`, `fullBleed`).
 - **The surface** is the page's `backgroundStyle` when it sets one (a plain page sets the plain surface, `Backdrop.plainSurface`), the grouped surface otherwise. Cards are solid; glass is for controls (rule 33). The one exception is a card over imagery that *is* the page, such as a print's camera: a `GroupBox` with `.groupBoxStyle(.glass(_:))`.

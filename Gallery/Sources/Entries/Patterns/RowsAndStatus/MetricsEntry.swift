@@ -12,8 +12,8 @@ extension RowsAndStatusPatternEntries {
         states: [.full, .empty, .loading],
         controls: [.textLength, .toggle("live", "Live values", true), .toggle("symbols", "Symbols", true)],
         rules: [31, 32, 35, 41, 42, 44, 47],
-        builtFrom: ["MetricChip", "LabeledContent", "MetricChipLabeledContentStyle", ".labeledContentStyle(.metricChip)", "StatTile", "GroupBox", "CardGroupBoxStyle: GroupBoxStyle", "MetricStrip", "MetricGrid", "Sparkline", "Gauge", ".gaugeStyle(.accessoryLinearCapacity)",
-                    ".gaugeStyle(.accessoryCircularCapacity)", "Chart", "LineMark", "AreaMark", ".contentTransition(.numericText(value:))",
+        builtFrom: ["MetricChip", "LabeledContent", "MetricChipLabeledContentStyle", ".labeledContentStyle(.metricChip)", "StatTile", "GroupBox", "CardGroupBoxStyle: GroupBoxStyle", "MetricStrip", "MetricGrid", "Sparkline", "StatChart", "Gauge", ".gaugeStyle(.accessoryLinearCapacity)",
+                    ".gaugeStyle(.accessoryCircularCapacity)", ".tint(Gradient(colors:))", "Chart", "BarMark", "RuleMark", "LineMark", "AreaMark", ".contentTransition(.numericText(value:))",
                     "LazyVGrid(columns: [GridItem(.adaptive(minimum:))])"],
         usedIn: ["Printer tab (live temperatures, fan, speed)", "A print's summary", "Slicing results", "Filament (spools left)"],
         whenToUse: "A few numbers read at a glance, side by side: a printer's temperatures under its hero, a print's results, a week's totals. Chips for a row inside a card; stat tiles for a grid on a page, with their sparklines.",
@@ -22,9 +22,13 @@ extension RowsAndStatusPatternEntries {
         snippet: """
         MetricStrip {
             MetricChip(Text("Nozzle"), value: Text(nozzle, format: .number), unit: Text("°C"),
-                       systemImage: "flame.fill", tint: HeatScale.color(at: nozzle / target),
-                       gauge: MetricGauge(value: nozzle / target, gradient: Gradient(colors: HeatScale.colors)),
-                       rolling: nozzle)
+                       systemImage: "flame.fill", tint: HeatScale.color(at: nozzle / target), rolling: nozzle, gauge: {
+                Gauge(value: nozzle / target) { Text("Nozzle") }
+                    .tint(Gradient(colors: HeatScale.colors))
+            })
+            MetricChip(Text("Fan"), value: Text(fan, format: .percent), systemImage: "fan.fill", dial: {
+                Gauge(value: fan) { Text("Fan") } currentValueLabel: { Text(fan, format: .percent) }
+            })
         }
         MetricGrid {
             StatTile(Text("Filament"), value: Text(grams, format: .number), unit: Text("g"),
@@ -86,14 +90,27 @@ private struct MetricsStage: View {
         }
     }
 
-    private func temperature(_ label: String, _ celsius: Double, target: Double, systemImage: String,
-                             style: MetricGauge.Style = .linear) -> some View {
+    /// A heater's chip: its gauge under the value, or as a dial in its place.
+    @ViewBuilder private func temperature(_ label: String, _ celsius: Double, target: Double, systemImage: String,
+                                          dial: Bool = false) -> some View {
         let degrees = RowsAndStatusFormat.degrees(celsius, context)
         let fraction = target > 0 ? min(celsius / target, 1) : 0
-        return MetricChip(Text(context.text(label)), value: shown(degrees.digits), unit: Text(verbatim: degrees.unit),
-                          systemImage: symbol(systemImage), tint: isEmpty ? .secondary : HeatScale.color(at: fraction),
-                          gauge: isEmpty ? nil : MetricGauge(value: fraction, gradient: Gradient(colors: HeatScale.colors), style: style),
-                          rolling: degrees.number)
+        let tint = isEmpty ? Color.secondary : HeatScale.color(at: fraction)
+        if dial, !isEmpty {
+            MetricChip(Text(context.text(label)), value: shown(degrees.digits), unit: Text(verbatim: degrees.unit),
+                       systemImage: symbol(systemImage), tint: tint, rolling: degrees.number, dial: {
+                Gauge(value: fraction) { Text(context.text(label)) } currentValueLabel: { shown(degrees.digits) }
+                    .tint(Gradient(colors: HeatScale.colors))
+            })
+        } else {
+            MetricChip(Text(context.text(label)), value: shown(degrees.digits), unit: Text(verbatim: degrees.unit),
+                       systemImage: symbol(systemImage), tint: tint, rolling: degrees.number, gauge: {
+                if !isEmpty {
+                    Gauge(value: fraction) { Text(context.text(label)) }
+                        .tint(Gradient(colors: HeatScale.colors))
+                }
+            })
+        }
     }
 
     // MARK: Stat tiles: a week of printing
@@ -131,23 +148,37 @@ private struct MetricsStage: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                 Text(context.text("Heaters")).textRole(.header).font(.headline)
                 MetricStrip {
-                    temperature("Nozzle", print.nozzle, target: print.nozzleTarget, systemImage: "flame.fill", style: .circular)
-                    temperature("Bed", print.bed, target: print.bedTarget, systemImage: "square.stack.fill", style: .circular)
-                    temperature("Chamber", 38, target: 45, systemImage: "cube.transparent", style: .circular)
+                    temperature("Nozzle", print.nozzle, target: print.nozzleTarget, systemImage: "flame.fill", dial: true)
+                    temperature("Bed", print.bed, target: print.bedTarget, systemImage: "square.stack.fill", dial: true)
+                    temperature("Chamber", 38, target: 45, systemImage: "cube.transparent", dial: true)
                 }
             }
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                 Text(context.text("Spools")).textRole(.header).font(.headline)
                 MetricGrid(minimumWidth: Tokens.Size.thumbnail * 3) {
                     ForEach(Samples.filaments) { filament in
-                        MetricChip(Text(context.text(filament.name)), value: shown(context.number(filament.remaining * 1_000)),
-                                   unit: Text(verbatim: "g"), systemImage: symbol("circle.circle.fill"), tint: filament.color,
-                                   trend: filament.remaining < 0.1 ? MetricTrend(.down, Text(context.text("Running low")),
-                                                                                 tint: Color(Tokens.Color.Job.failed)) : nil,
-                                   gauge: isEmpty ? nil : MetricGauge(value: filament.remaining))
+                        spool(filament)
                     }
                 }
             }
+        }
+    }
+
+    /// A spool's chip: how much is left on a gauge in the filament's color, or, with nothing to
+    /// measure yet, whether it's running low.
+    @ViewBuilder private func spool(_ filament: Samples.Filament) -> some View {
+        let label = Text(context.text(filament.name))
+        let value = shown(context.number(filament.remaining * 1_000))
+        if isEmpty {
+            MetricChip(label, value: value, unit: Text(verbatim: "g"), systemImage: symbol("circle.circle.fill"), tint: filament.color,
+                       trend: filament.remaining < 0.1 ? MetricTrend(.down, Text(context.text("Running low")),
+                                                                     tint: Color(Tokens.Color.Job.failed)) : nil)
+        } else {
+            MetricChip(label, value: value, unit: Text(verbatim: "g"), systemImage: symbol("circle.circle.fill"), tint: filament.color,
+                       gauge: {
+                Gauge(value: filament.remaining) { label }
+                    .tint(filament.color)
+            })
         }
     }
 

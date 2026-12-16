@@ -131,7 +131,7 @@ public struct WhatsNewSheet: View {
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaBar(edge: .bottom) {
+        .stickyBar(.bottom) {
             FlowButtons(primary: FlowAction(continueTitle, action: onContinue), secondary: secondary)
         }
         .onAppear { shown = true }
@@ -165,37 +165,47 @@ struct FlowHeader: View {
     }
 }
 
-/// A full-color tile at hero size: one symbol bounces once as it arrives, several take turns
-/// (rules 36 and 38). Still, on its first symbol, with Reduce Motion (rule 39).
+/// A full-color tile at hero size: one symbol bounces once as it arrives, several take turns on
+/// a `TimelineView` clock (rules 36 and 38). Still, on its first symbol, with Reduce Motion
+/// (rule 39).
 struct HeroArt: View {
     let hero: WhatsNewSheet.Hero
     @ScaledMetric(relativeTo: .largeTitle) private var side: Double = 96
     @Environment(\.forgeMotion) private var motion
-    @State private var index = 0
+    @State private var start = Date.now
     @State private var bounces = 0
 
+    private var moves: Bool { motion.resolve(.forge()) != nil }
+
     var body: some View {
-        Image(systemName: hero.systemImages[index % hero.systemImages.count])
+        Group {
+            if moves, hero.systemImages.count > 1 {
+                let turn = motion.duration(Tokens.Motion.Duration.slow * 5)
+                TimelineView(.periodic(from: start, by: turn)) { timeline in
+                    symbol(at: Int(timeline.date.timeIntervalSince(start) / turn))
+                }
+            } else {
+                symbol(at: 0)
+            }
+        }
+        .task(id: motion) {
+            guard moves else { return }
+            try? await Task.sleep(for: .seconds(motion.duration(Tokens.Motion.Duration.slow)))
+            bounces += 1
+        }
+    }
+
+    private func symbol(at turn: Int) -> some View {
+        Image(systemName: hero.systemImages[turn % hero.systemImages.count])
             .font(.system(size: side * 0.48, weight: .semibold))
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(.white)
             .contentTransition(.symbolEffect(.replace.downUp))
             .symbolEffect(.bounce, options: .nonRepeating, value: bounces)
+            .paced(.forge(duration: Tokens.Motion.Duration.slow), value: turn)
             .frame(width: side, height: side)
             .background(hero.color.gradient, in: .rect(cornerRadius: side * 0.26))
             .accessibilityHidden(true)
-            .task(id: motion) {
-                index = 0
-                guard let animation = motion.resolve(.forge(duration: Tokens.Motion.Duration.slow)) else { return }
-                try? await Task.sleep(for: .seconds(motion.duration(Tokens.Motion.Duration.slow)))
-                bounces += 1
-                guard hero.systemImages.count > 1 else { return }
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(motion.duration(Tokens.Motion.Duration.slow * 5)))
-                    guard !Task.isCancelled else { return }
-                    withAnimation(animation) { index += 1 }
-                }
-            }
     }
 }
 
@@ -231,7 +241,9 @@ struct FeatureRow: View {
     }
 }
 
-/// Learn More rows in a rows card: › for a page in the app, ↗ for Safari (rule 10).
+/// Learn More rows in a rows card, each a `LabeledContent` laid out by `.cardRow` (the card's)
+/// in a button drawn by `.linkRow`, which ends it in › for a page in the app or ↗ for Safari
+/// (rule 10).
 struct LinkRows: View {
     let links: [WhatsNewSheet.LinkRow]
     @Environment(\.openURL) private var openURL
@@ -247,30 +259,19 @@ struct LinkRows: View {
                 } label: {
                     row(link)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.linkRow(link.isWeb ? .web : .page))
                 .accessibilityAddTraits(link.isWeb ? .isLink : .isButton)
             }
         }
     }
 
-    @ViewBuilder private func row(_ link: WhatsNewSheet.LinkRow) -> some View {
-        let label = Label {
-            link.title.foregroundStyle(.tint)
-        } icon: {
-            Image(systemName: link.systemImage).foregroundStyle(.tint)
-        }
-        if link.isWeb {
-            LabeledContent {
-                Image(systemName: "arrow.up.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            } label: {
-                label
+    private func row(_ link: WhatsNewSheet.LinkRow) -> some View {
+        LabeledContent { EmptyView() } label: {
+            Label {
+                link.title.foregroundStyle(.tint)
+            } icon: {
+                Image(systemName: link.systemImage).foregroundStyle(.tint)
             }
-        } else {
-            LabeledContent { EmptyView() } label: { label }
-                .labeledContentStyle(.cardLinkRow)
         }
     }
 }
@@ -304,10 +305,22 @@ struct NoteRow: View {
 
 extension View {
     /// Rises and fades in after the parts before it, once, as a flow first shows (00-phase-0's
-    /// "Moments"); all at once with Reduce Motion.
+    /// "Moments"); with Reduce Motion it only fades.
     func revealed(_ shown: Bool, order: Int) -> some View {
-        opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : Tokens.Spacing.l)
+        modifier(Revealed(shown: shown, order: order))
+    }
+}
+
+/// With Reduce Motion it fades in place, without the rise.
+private struct Revealed: ViewModifier {
+    let shown: Bool
+    let order: Int
+    @Environment(\.forgeMotion) private var motion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || motion.reduced ? 0 : Tokens.Spacing.l)
             .paced(.forge(duration: Tokens.Motion.Duration.slow).delay(Double(order) * Tokens.Motion.Duration.quick / 2),
                    value: shown)
     }

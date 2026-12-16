@@ -2,9 +2,9 @@
 import SwiftUI
 
 /// A picture tile, for choices you see rather than read (rule 20: picture cards): a preset, a
-/// motif, a piece of art. The label is the tile, ringed in the tint with a check when
-/// selected, dimmed while pressed. The label is the tile; clip it to `Tokens.Radius.m` or the
-/// radius given.
+/// motif, a piece of art, a card you choose. The label is the tile, ringed in the tint with a
+/// check when selected, dimmed while pressed, and selected for VoiceOver. Clip it to
+/// `Tokens.Radius.m` or the radius given.
 public struct TileButtonStyle: ButtonStyle {
     private let isSelected: Bool
     private let cornerRadius: Double
@@ -31,6 +31,7 @@ public struct TileButtonStyle: ButtonStyle {
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(.rect(cornerRadius: cornerRadius))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -75,11 +76,62 @@ private extension View {
 public extension ButtonStyle where Self == TappableCardButtonStyle {
     /// A card that opens something: `.buttonStyle(.card)` on a link or button.
     static var card: TappableCardButtonStyle { TappableCardButtonStyle() }
+    /// A card that opens something, with a smaller corner, such as a tile in a grid.
+    static func card(cornerRadius: Double) -> TappableCardButtonStyle { TappableCardButtonStyle(cornerRadius: cornerRadius) }
+}
+
+/// A row in a card that opens something, the way a list row behaves (rule 10): full width, at
+/// least 44 points tall, highlighted with iOS's fill while pressed, dimmed while disabled, and
+/// ending in the chevron of a page in the app or the arrow of a page in Safari. Its label is
+/// usually a `LabeledContent`, which a `RowsCard` draws in `.cardRow`; in a `RowsCard` the row
+/// runs to the card's edges and insets its label as the card insets its other rows.
+public struct LinkRowButtonStyle: ButtonStyle {
+    /// Where the row goes, which its trailing symbol says.
+    public enum Destination: Sendable {
+        /// A page in the app: a chevron.
+        case page
+        /// A page in Safari: an arrow out.
+        case web
+    }
+
+    private let destination: Destination
+    @Environment(\.cardRowInset) private var inset
+    @Environment(\.isEnabled) private var isEnabled
+
+    public init(_ destination: Destination = .page) {
+        self.destination = destination
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            configuration.label
+                .environment(\.cardRowInset, 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: destination == .web ? "arrow.up.right" : "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .opacity(isEnabled ? 1 : 0.45)
+        .padding(.horizontal, inset ?? Tokens.Spacing.l)
+        .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
+        .contentShape(.rect)
+        .background(configuration.isPressed ? AnyShapeStyle(.fill) : AnyShapeStyle(.clear))
+    }
+}
+
+public extension ButtonStyle where Self == LinkRowButtonStyle {
+    /// A row in a card that opens a page in the app: `.buttonStyle(.linkRow)`.
+    static var linkRow: LinkRowButtonStyle { LinkRowButtonStyle() }
+    /// A row in a card that opens `destination`: `.buttonStyle(.linkRow(.web))` for a page in Safari.
+    static func linkRow(_ destination: LinkRowButtonStyle.Destination) -> LinkRowButtonStyle {
+        LinkRowButtonStyle(destination)
+    }
 }
 
 /// A color swatch for a curated set of colors (a printer's color, a filament's): the color in a
 /// circle, ringed when selected, dimmed while pressed. The label isn't drawn; it names the color
-/// for VoiceOver and the Large Content Viewer.
+/// for VoiceOver, which also hears whether it's selected.
 public struct SwatchButtonStyle: ButtonStyle {
     private let color: Color
     private let isSelected: Bool
@@ -101,6 +153,8 @@ public struct SwatchButtonStyle: ButtonStyle {
             .frame(width: side, height: side)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.circle)
+            .accessibilityRepresentation { configuration.label }
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -113,7 +167,7 @@ public extension ButtonStyle where Self == SwatchButtonStyle {
 
 /// A symbol in a gray circle, filled with the thing's color once chosen, for a curated grid of
 /// symbols (a printer's symbol, a list's). The label's icon is drawn; its title is what VoiceOver
-/// and the Large Content Viewer say.
+/// and the Large Content Viewer say, and VoiceOver hears whether it's selected.
 public struct GlyphButtonStyle: ButtonStyle {
     private let fill: Color
     private let isSelected: Bool
@@ -134,6 +188,7 @@ public struct GlyphButtonStyle: ButtonStyle {
             .background(isSelected ? AnyShapeStyle(fill.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.circle)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

@@ -39,7 +39,7 @@ private struct CardGroupBox: View {
             configuration.label.font(.headline)
             configuration.content
         }
-        .padding(padding ?? (size == .compact ? Tokens.Spacing.m : Tokens.Spacing.l))
+        .padding(padding ?? size.contentPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground(cornerRadius: cornerRadius)
     }

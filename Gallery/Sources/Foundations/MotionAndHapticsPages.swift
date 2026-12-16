@@ -176,14 +176,14 @@ private struct MotionRow: View {
     private var head: some View {
         Image(systemName: "printer.fill")
             .font(.footnote)
-            .foregroundStyle(Tokens.Color.onAccent)
+            .foregroundStyle(.white)
             .padding(Tokens.Spacing.xs)
             .background(.tint, in: .circle)
             .padding(Tokens.Spacing.xxs)
     }
 
     @ViewBuilder private var track: some View {
-        let bar = Capsule().fill(Tokens.Color.surfaceSecondary).frame(height: Tokens.Spacing.xxl)
+        let bar = Capsule().fill(.fill.tertiary).frame(height: Tokens.Spacing.xxl)
         if reduced {
             bar
                 .overlay(alignment: .leading) { head.opacity(moved ? 0 : 1) }
