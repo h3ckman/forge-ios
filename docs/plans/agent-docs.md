@@ -340,4 +340,5 @@ git diff -U0 -- '*.swift' | rg '^[+-][^+-]' | rg -v '^[+-]\s*(//|///|\*)'    # c
 - [ ] forge's PR merged, Alex installed it, #303 merged, and forge-android's fix is in.
 - [ ] The debt issues are open: `@unchecked Sendable` comments, `.shared` in views, the Gallery's lowerCamel ids.
 - [ ] After #180 and #303 merge, the director opens one rollout issue per repo (forge-android, SlicerKit, ViewportKit, forge-business) with the adoption guide's checklist. Each repo adopts in its own session and PR, when Alex starts it.
+- [ ] Follow-ups opened: #309 (the Rules parser drops a rule above the first topic, found in review, predates this PR); #310 (convert `swiftui.md` to numbered `SWIFTUI-n` rules, the conventions lead's call).
 - [ ] #297 closes with its outcome.
