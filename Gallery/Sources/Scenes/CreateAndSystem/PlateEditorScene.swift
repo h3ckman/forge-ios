@@ -46,6 +46,7 @@ extension CreateAndSystemScenes {
 private struct PlateEditorScene: View {
     let context: EntryContext
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGalleryThumbnail) private var isThumbnail
     @State private var tab = "create"
     @State private var editsPlate = false
     @Namespace private var zoom
@@ -55,7 +56,8 @@ private struct PlateEditorScene: View {
             Tab(context.text("Discover"), systemImage: "sparkles", value: "discover") { placeholder("Discover", "sparkles") }
             Tab(context.text("Create"), systemImage: "plus.square.on.square", value: "create") {
                 NavigationStack {
-                    createPage
+                    // A cover can't open in a thumbnail, so the card shows the editor in place.
+                    if isThumbnail { PlateEditor(context: context) } else { createPage }
                 }
             }
             Tab(context.text("Library"), systemImage: "books.vertical", value: "library") { placeholder("Library", "books.vertical") }

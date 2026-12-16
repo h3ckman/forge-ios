@@ -669,6 +669,7 @@ private struct TransformHandlesStage: View {
 private struct CanvasEditorStage: View {
     let context: EntryContext
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGalleryThumbnail) private var isThumbnail
     @State private var tab = 1
     @State private var editsPlate = false
     @State private var showsObjects = false
@@ -684,7 +685,8 @@ private struct CanvasEditorStage: View {
             }
             Tab(value: 1) {
                 NavigationStack {
-                    createPage
+                    // A cover can't open in a thumbnail, so the card shows the editor in place.
+                    if isThumbnail { editor } else { createPage }
                 }
             } label: {
                 Label(context.text("Create"), systemImage: "plus.square.on.square")
