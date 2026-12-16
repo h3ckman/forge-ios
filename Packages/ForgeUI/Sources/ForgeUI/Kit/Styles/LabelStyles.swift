@@ -32,6 +32,7 @@ public struct CapsuleLabelStyle: LabelStyle {
     private let tint: AnyShapeStyle?
     private let tintsTitle: Bool
     private let showsTitle: Bool
+    private var drawsInheritedTint = false
 
     /// The label draws in the environment's tint (`TintShapeStyle`), so one color reaches the
     /// icon, the title and the `accent` wash.
@@ -39,6 +40,8 @@ public struct CapsuleLabelStyle: LabelStyle {
     /// - Parameters:
     ///   - tint: Sets the tint inside the label and draws the icon in it, and the title too unless
     ///     `tintsTitle` is false; for a capsule on glass or the quiet fill with a colored icon.
+    ///     A concrete style, never `.tint` itself, which would refer to itself: to draw in the
+    ///     inherited tint, use `drawingInheritedTint()`.
     ///   - showsTitle: False draws the icon alone, for a row of marks too narrow for their words;
     ///     VoiceOver still reads the title.
     public init(_ fill: Fill = .quiet, size: ControlSize? = nil, tint: AnyShapeStyle? = nil, tintsTitle: Bool = true,
@@ -56,6 +59,14 @@ public struct CapsuleLabelStyle: LabelStyle {
             .modifier(SetsTint(style: tintInside))
     }
 
+    /// The same capsule drawn in the tint it inherits, setting none of its own: `.tint(.tint)`
+    /// would make the tint refer to itself, which SwiftUI resolves forever.
+    public func drawingInheritedTint() -> CapsuleLabelStyle {
+        var style = self
+        style.drawsInheritedTint = true
+        return style
+    }
+
     /// The tint the label sets for itself; nil keeps the one it inherits.
     private var tintInside: AnyShapeStyle? {
         if let tint { return tint }
@@ -66,7 +77,7 @@ public struct CapsuleLabelStyle: LabelStyle {
     private var drawsTint: Bool {
         switch fill {
         case .tinted, .accent: true
-        default: tint != nil
+        default: tint != nil || drawsInheritedTint
         }
     }
 }
