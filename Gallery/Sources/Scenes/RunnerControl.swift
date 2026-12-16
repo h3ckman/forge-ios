@@ -15,7 +15,7 @@ struct RunnerControl: View {
     var tuneDiffers = false
     /// While Tune is open, the control stays shown.
     var tuneIsOpen = false
-    /// Where the circle is, in this view's space: the only place the host takes touches.
+    /// Where the circle is, in the window's space: the only place the host takes touches.
     var placed: (CGRect) -> Void = { _ in }
     /// For previews and snapshots: the corner, the faded state, and assistive technology as on.
     var pinnedCorner: RunnerCorner?
@@ -31,7 +31,6 @@ struct RunnerControl: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.layoutDirection) private var layoutDirection
-    @ScaledMetric(relativeTo: .body) private var side = Tokens.Size.hitTarget
     @AccessibilityFocusState private var focused: Bool
     @State private var faded: Bool?
     @State private var touches = 0
@@ -50,7 +49,8 @@ struct RunnerControl: View {
 
     var body: some View {
         circle
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { placed($0) }
+            // Measured before the drag's offset: mid-drag the pan already owns the touch.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { placed($0) }
             .opacity(opacity)
             .offset(drag)
             .padding(insets)
@@ -99,9 +99,12 @@ struct RunnerControl: View {
             }
             .accessibilityIdentifier("scene.close")
         } label: {
-            Image(systemName: tuneDiffers ? "theatermasks.fill" : "theatermasks")
-                .font(.body.weight(.semibold))
-                .frame(minWidth: side - Tokens.Spacing.l, minHeight: side - Tokens.Spacing.l)
+            CircleLabel(symbol: tuneDiffers ? "theatermasks.fill" : "theatermasks")
+                // Grows no further than the first accessibility size, so at the largest sizes it
+                // never covers the scene's title and takes its touches. The menu, which the system
+                // sizes in full, carries the scene's name as its header; a Large Content Viewer
+                // would need a long press, which is the menu's own.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
@@ -128,14 +131,15 @@ struct RunnerControl: View {
         return reduceTransparency || contrast == .increased ? 0.6 : 0.25
     }
 
-    /// Clear of the row of buttons in the scene's bars: the navigation bar's at the top (on
-    /// iPad, the tab bar shares it), the tab bar's at the bottom on iPhone. It may float over a
-    /// large title or a search field, since the host takes its touches before the scene does.
+    /// Clear of the rows of buttons in the scene's bars: the navigation bar's at the top (on
+    /// iPad, the tab bar shares it); at the bottom, the tab bar's bottom accessory, and on iPhone
+    /// the tab bar under it. It may float over a large title or a search field, since the host
+    /// takes its touches before the scene does.
     private var insets: EdgeInsets {
         let edge = Tokens.Spacing.l
         let row = Tokens.Size.hitTarget + Tokens.Spacing.l
         let top = row
-        let bottom = sizeClass == .regular ? edge : row
+        let bottom = sizeClass == .regular ? row + edge : row * 2
         return EdgeInsets(top: corner.isTop ? top : 0, leading: corner.isLeading ? edge : 0,
                           bottom: corner.isTop ? 0 : bottom, trailing: corner.isLeading ? 0 : edge)
     }
@@ -164,6 +168,18 @@ struct RunnerControl: View {
         if faded ?? startsFaded {
             withAnimation(motion.resolve(.easeOut(duration: Tokens.Motion.Duration.quick))) { faded = false }
         }
+    }
+}
+
+/// The circle's symbol, sized with the text it sits beside.
+private struct CircleLabel: View {
+    let symbol: String
+    @ScaledMetric(relativeTo: .body) private var side = Tokens.Size.hitTarget
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.body.weight(.semibold))
+            .frame(minWidth: side - Tokens.Spacing.l, minHeight: side - Tokens.Spacing.l)
     }
 }
 

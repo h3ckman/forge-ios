@@ -26,7 +26,7 @@ struct RunnerControlHost: UIViewControllerRepresentable {
     private func control(in controller: Controller?) -> AnyView {
         AnyView(
             RunnerControl(name: name, close: close, tune: tune, tuneDiffers: !settings.isDevice, tuneIsOpen: tuneIsOpen,
-                          placed: { [weak controller] in controller?.circle = $0 })
+                          placed: { [weak controller] in controller?.place($0) })
                 .environment(settings)
                 .galleryEnvironment(settings)
         )
@@ -34,10 +34,9 @@ struct RunnerControlHost: UIViewControllerRepresentable {
 
     final class Controller: UIViewController {
         let host: UIHostingController<AnyView>
-        /// The circle's frame in this view, where touches stop.
-        var circle: CGRect {
-            get { (view as? CircleView)?.circle ?? .zero }
-            set { (view as? CircleView)?.circle = newValue }
+        /// Takes the circle's frame in the window's space, wherever the host's safe area puts it.
+        func place(_ frame: CGRect) {
+            (view as? CircleView)?.circle = view.convert(frame, from: nil)
         }
 
         init(rootView: AnyView) {
