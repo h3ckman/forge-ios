@@ -5,7 +5,7 @@
 // Identifiers (forge D-58): the app is exactly FORGE_BUNDLE_PREFIX, its extensions
 // FORGE_BUNDLE_PREFIX.<name> (set per target in the project: widgets, share, preview,
 // thumbnail), and the app group and iCloud container are built from the same prefix (the
-// iCloud entitlement needs the paid account, docs/ios-app.md). Keychain items use the app's
+// iCloud entitlement needs the paid account, docs/app/overview.md). Keychain items use the app's
 // default access group, which follows the bundle ID.
 // app.thingforge is registered only by the paid developer account: a free Personal Team
 // sets its own prefix in Signing.local.xcconfig, which is included last so it wins.
@@ -35,7 +35,7 @@ CATALOG_BROKER_URL =
 #include? "Catalog.local.xcconfig"
 #include? "Signing.local.xcconfig"
 
-// App size (docs/app-size.md). Release archives drop unreferenced code and every symbol the
+// App size (docs/app/size.md). Release archives drop unreferenced code and every symbol the
 // app doesn't export; prebuilt frameworks are stripped by the target's last build phase
 // (tools/app-size/strip-frameworks.sh). Asset catalogs are compiled for size.
 DEAD_CODE_STRIPPING = YES

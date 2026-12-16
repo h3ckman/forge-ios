@@ -4,8 +4,8 @@ import Testing
 
 /// The baseline's rules as scans of the source in ForgeUI and the Gallery: the old spellings
 /// (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6) and literal colors and font sizes
-/// (`docs/ui-rules.md` rules 31 and 35), and appearance applied by branching (rule 53). Deliberate
-/// exceptions are in `LintAllowlist`.
+/// (`docs/conventions/ui.md` rules 31 and 35), and appearance applied by branching (rule 53).
+/// Deliberate exceptions are in `LintAllowlist`.
 @Suite("Source lint") struct SourceLintTests {
     @Test func noOldSpellings() throws {
         try check(LintPattern.oldSpellings)
@@ -48,25 +48,25 @@ struct LintPattern {
 
     static let oldSpellings: [LintPattern] = [
         LintPattern(id: ".foregroundColor(", regex: #"\.foregroundColor\("#, rule: "C6",
-                    fix: "`.foregroundStyle(_:)` (docs/swiftui-conventions.md)"),
+                    fix: "`.foregroundStyle(_:)` (docs/conventions/swiftui.md)"),
         LintPattern(id: ".cornerRadius(", regex: #"\.cornerRadius\("#, rule: "C6",
-                    fix: "`.clipShape(.rect(cornerRadius:))` (docs/swiftui-conventions.md)"),
+                    fix: "`.clipShape(.rect(cornerRadius:))` (docs/conventions/swiftui.md)"),
         LintPattern(id: "Section(header:", regex: #"Section\(header:"#, rule: "C6",
-                    fix: "`Section(\"…\")`, or `Section { } header: { }` (docs/swiftui-conventions.md)"),
+                    fix: "`Section(\"…\")`, or `Section { } header: { }` (docs/conventions/swiftui.md)"),
         LintPattern(id: ".navigationBarLeading", regex: #"\.navigationBarLeading\b"#, rule: "C6",
-                    fix: "`.topBarLeading` (docs/swiftui-conventions.md)"),
+                    fix: "`.topBarLeading` (docs/conventions/swiftui.md)"),
         LintPattern(id: ".navigationBarTrailing", regex: #"\.navigationBarTrailing\b"#, rule: "C6",
-                    fix: "`.topBarTrailing` (docs/swiftui-conventions.md)"),
+                    fix: "`.topBarTrailing` (docs/conventions/swiftui.md)"),
         LintPattern(id: ".toolbar(_:for:)", regex: #"\.toolbar\(\.(hidden|visible|automatic), *for:"#, rule: "C6",
-                    fix: "`.toolbarVisibility(_:for:)` (docs/swiftui-conventions.md)"),
+                    fix: "`.toolbarVisibility(_:for:)` (docs/conventions/swiftui.md)"),
         LintPattern(id: ".mask(_:)", regex: #"\.mask\((?!alignment:)"#, rule: "C6",
-                    fix: "`.mask(alignment:_:)` (docs/swiftui-conventions.md)"),
+                    fix: "`.mask(alignment:_:)` (docs/conventions/swiftui.md)"),
         LintPattern(id: ".system(_:design:)", regex: #"\.system\(\.[A-Za-z]+, *design: *\.[A-Za-z]+\)"#, rule: "C6",
-                    fix: "`.system(_:design:weight:)` (docs/swiftui-conventions.md)"),
+                    fix: "`.system(_:design:weight:)` (docs/conventions/swiftui.md)"),
         LintPattern(id: "PreviewProvider", regex: #"\bPreviewProvider\b"#, rule: "C6",
-                    fix: "`#Preview` (docs/swiftui-conventions.md)"),
+                    fix: "`#Preview` (docs/conventions/swiftui.md)"),
         LintPattern(id: "ObservableObject", regex: #"\bObservableObject\b"#, rule: "C6",
-                    fix: "`@Observable` (docs/swiftui-conventions.md)"),
+                    fix: "`@Observable` (docs/conventions/swiftui.md)"),
     ]
 
     static let literals: [LintPattern] = [
