@@ -4,7 +4,7 @@ import SwiftUI
 /// Thingforge's loading animation for collections and tables (`docs/ui-rules.md` rule 47,
 /// `docs/components.md`): while something loads, its place prints itself in, layer by layer
 /// from the bottom like a 3D print. Each layer is laid as a bead in alternating directions
-/// behind a small steel hot end; the newest layers glow ember (the accent) and cool to steel,
+/// behind a small steel hot end; the newest layers glow in the tint and cool to steel,
 /// as in the printed icon (forge `docs/research/printed-icon.md`). When the print reaches the
 /// top it holds, then starts again until the content arrives.
 ///
@@ -90,13 +90,14 @@ private struct PrintingPlaceholderModifier<S: Shape>: ViewModifier {
 
 /// The content's own placeholder shapes, printed: a faint copy shows the layout from the start,
 /// the print fills the outline under it, and the shapes appear as the layers reach them, in
-/// steel, the newest in ember. Redaction leaves shapes' own fills (a photo, a gradient tile) in
+/// steel, the newest in the tint. Redaction leaves shapes' own fills (a photo, a gradient tile) in
 /// color, so the copies are drawn without it and tinted.
 private struct PrintedContent<Content: View, S: Shape>: View {
     let content: Content
     let shape: S
     let layers: Int
     let progress: Double?
+    @Environment(\.tintColor) private var tintColor
 
     var body: some View {
         PrintClock(progress: progress) { phase in
@@ -114,7 +115,7 @@ private struct PrintedContent<Content: View, S: Shape>: View {
                                 PrintedLayers(count: layers, size: size, phase: phase).drawBeads(in: context, settled: .color(.black), heat: 0)
                             }
                         }
-                    shapes.colorMultiply(Color(Tokens.Color.accent))
+                    shapes.colorMultiply(tintColor)
                         .mask {
                             Canvas { context, size in
                                 PrintedLayers(count: layers, size: size, phase: phase)
@@ -228,7 +229,7 @@ public struct PrintedLayers {
     /// The laid beads in `settled` (or none), with the newest ones glowing in `hot` up to
     /// `heat` opacity.
     func drawBeads(in context: GraphicsContext, settled: GraphicsContext.Shading?, heat: Double,
-                   hot: GraphicsContext.Shading = .style(Tokens.Color.accent)) {
+                   hot: GraphicsContext.Shading = .style(.tint)) {
         if let settled {
             for index in 0..<current {
                 context.fill(path(bead(index)), with: settled)

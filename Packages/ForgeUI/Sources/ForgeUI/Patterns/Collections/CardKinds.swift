@@ -419,7 +419,7 @@ public struct ActionCard: View {
 /// `LabeledContent`, drawn by `.cardRow`, with a divider between them. Rows on a page that can be
 /// a `List` or `Form` go there instead (rule 51).
 public struct RowsCard<Rows: View>: View {
-    private let title: Text
+    private let title: Text?
     private let systemImage: String?
     private let color: Color
     private let rows: Rows
@@ -428,6 +428,14 @@ public struct RowsCard<Rows: View>: View {
         self.title = title
         self.systemImage = systemImage
         self.color = color
+        self.rows = rows()
+    }
+
+    /// Rows with no header, for a card whose rows speak for themselves.
+    public init(@ViewBuilder rows: () -> Rows) {
+        self.title = nil
+        self.systemImage = nil
+        self.color = .gray
         self.rows = rows()
     }
 
@@ -443,7 +451,7 @@ public struct RowsCard<Rows: View>: View {
             }
             .labeledContentStyle(.cardRow)
         } label: {
-            CardHeader(title: title, subtitle: nil, systemImage: systemImage, color: color)
+            if let title { CardHeader(title: title, subtitle: nil, systemImage: systemImage, color: color) }
         }
         .groupBoxStyle(.card(spacing: Tokens.Spacing.s))
     }

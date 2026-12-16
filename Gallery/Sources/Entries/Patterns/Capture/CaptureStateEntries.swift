@@ -179,7 +179,7 @@ private struct StatesStage: View {
                 Toggle(isOn: $torch) {
                     Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill")
                 }
-                .glassToggles()
+                .toggleStyle(.glass)
                 .symbolEffect(.pulse, options: .repeating, isActive: !motion.reduced && !torch)
                 .padding(Tokens.Spacing.l)
             }
@@ -489,7 +489,7 @@ private struct CaptureScreenStage: View {
                     GlassEffectContainer(spacing: Tokens.Spacing.s) {
                         HStack(spacing: Tokens.Spacing.s) {
                             Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
-                                .glassToggles()
+                                .toggleStyle(.glass)
                             CaptureMoreMenu(Text(context.text("More"))) {
                                 Toggle(context.text("Grid"), systemImage: "squareshape.split.3x3", isOn: $grid)
                                 Toggle(context.text("Mesh"), systemImage: "cube.transparent", isOn: $mesh)

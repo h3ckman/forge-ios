@@ -10,7 +10,7 @@ extension CaptureEntries {
         variants: [Variant("badges", "Badges and Switches"), Variant("grid", "With the Grid")],
         controls: [.textLength, .captureFeed, .toggle("macro", "Macro", true)],
         rules: [48, 33, 42, 43],
-        builtFrom: ["CaptureTopBar", "CaptureGrid", "CaptureBadge", "Toggle", ".glassToggles()", "CaptureMoreMenu",
+        builtFrom: ["CaptureTopBar", "CaptureGrid", "CaptureBadge", "Toggle", "GlassToggleStyle", ".toggleStyle(.glass)", "CaptureMoreMenu",
                     "GlassEffectContainer", "@Environment(\\.dynamicTypeSize)"],
         usedIn: ["Create › Part", "Create › Scan"],
         whenToUse: "The top edge of any capture screen. Side by side at the usual text sizes; at the accessibility sizes the switches take the first row and the badges the full width under it, so neither squeezes the other.",
@@ -21,7 +21,7 @@ extension CaptureEntries {
             CaptureBadge(Text("LiDAR ±2 mm"), systemImage: "dot.radiowaves.forward")
         } controls: {
             Toggle(isOn: $torch) { Label("Torch", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
-                .glassToggles()
+                .toggleStyle(.glass)
             CaptureMoreMenu(Text("More")) { Toggle("Grid", systemImage: "squareshape.split.3x3", isOn: $grid) }
         }
         if grid { CaptureGrid() }
@@ -62,7 +62,7 @@ private struct TopBarStage: View {
                             Toggle(isOn: $torch) {
                                 Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill")
                             }
-                            .glassToggles()
+                            .toggleStyle(.glass)
                             CaptureMoreMenu(Text(context.text("More"))) {
                                 Toggle(context.text("Grid"), systemImage: "squareshape.split.3x3", isOn: $grid)
                             }

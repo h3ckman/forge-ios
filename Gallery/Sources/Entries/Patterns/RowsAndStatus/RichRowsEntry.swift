@@ -15,7 +15,8 @@ extension RowsAndStatusPatternEntries {
         controls: [.textLength, .items, .toggle("live", "Live values", true)],
         rules: [10, 19, 21, 22, 35, 36, 42, 43, 44, 47],
         builtFrom: ["List", "TopResultRow", "StatRow", "ProgressRow", "MediaRow", "IconTileRow", "RankedRow", "StatusRow",
-                    "ImageCardRow", ".listCardRow()", "DisclosureGroup", "NavigationLink", ".swipeActions(edge:)", ".contextMenu",
+                    "ImageCardRow", ".listCardRow()", ".listRowBackground(_:)", ".listRowInsets(_:)",
+                    ".listSectionSpacing(_:)", "DisclosureGroup", "NavigationLink", ".swipeActions(edge:)", ".contextMenu",
                     "Sparkline", "PrinterStateBadge", "FlowLayout", "Label + LabelStyle (chips)", ".printingPlaceholder(isLoading:)", "ContentStateView"],
         usedIn: ["Library", "Printer", "Discover", "Settings", "Search"],
         whenToUse: "A list of things people tell apart by more than a name: models by their picture and material, printers by their state, jobs by their progress, results by rank. Pick the one kind that says the most about the thing.",
@@ -47,7 +48,9 @@ private struct RichRowsStage: View {
     @State private var pinned: Set<String> = []
     @State private var expanded: Set<String> = ["p1"]
     @State private var removed: Set<String> = []
-    @State private var confirmsRemoval: String?
+    @State private var confirmsRemoval = false
+    @State private var removalCandidate: String?
+    @ScaledMetric(relativeTo: .largeTitle) private var cardSymbolSize = Tokens.Spacing.xxxl
 
     private var isLoading: Bool { context.state == .loading }
     private var models: [Samples.Model] { Array(context.models.filter { !removed.contains($0.id) }.prefix(count)) }
@@ -80,18 +83,20 @@ private struct RichRowsStage: View {
             if heating.isWarm { heating = .sample(.heating) }
         }
         .formsStageHeight(context.variant == "all" ? 900 : 480)
-        .confirmationDialog(Text(context.text("Remove this model?")), isPresented: removalBinding, titleVisibility: .visible) {
+        .confirmationDialog(Text(context.text("Remove this model?")), isPresented: $confirmsRemoval, titleVisibility: .visible,
+                            presenting: removalCandidate) { id in
             Button(context.text("Remove from Library"), role: .destructive) {
-                if let id = confirmsRemoval { withAnimation { _ = removed.insert(id) } }
+                withAnimation { _ = removed.insert(id) }
             }
-        } message: {
+        } message: { _ in
             Text(context.text("Its files stay in the projects folder."))
         }
         .accessibilityIdentifier(context.id("list"))
     }
 
-    private var removalBinding: Binding<Bool> {
-        Binding(get: { confirmsRemoval != nil }, set: { if !$0 { confirmsRemoval = nil } })
+    private func askToRemove(_ id: String) {
+        removalCandidate = id
+        confirmsRemoval = true
     }
 
     private var list: some View {
@@ -107,14 +112,14 @@ private struct RichRowsStage: View {
             case "ranked": Section(context.text("Most Printed")) { rankedRows }
             case "status": Section(context.text("Printers")) { statusRows }
             case "expandable": Section(context.text("History")) { expandableRows }
-            case "card": Section(context.text("Featured")) { rows(cardRows) }
+            case "card": cardSections()
             default:
                 Section(context.text("Top Result")) { topResult }
                 Section(context.text("Printing Now")) { rows(progressRows, limit: 2) }
                 Section(context.text("Printers")) { statusRows }
                 Section(context.text("This Week")) { rows(statRows, limit: 2) }
                 Section(context.text("Recently Added")) { mediaRows }
-                Section(context.text("Featured")) { rows(cardRows, limit: 1) }
+                cardSections(limit: 1)
             }
         }
         .animation(.default, value: removed)
@@ -134,7 +139,7 @@ private struct RichRowsStage: View {
             } action: {
                 Button(context.text("Open"), systemImage: "arrow.up.forward.app") {}.actionButton(.primary)
             }
-            .modelActions(model, context: context, pinned: $pinned, remove: { confirmsRemoval = model.id })
+            .modelActions(model, context: context, pinned: $pinned, remove: { askToRemove(model.id) })
             .printingPlaceholder(isLoading: isLoading)
         }
     }
@@ -233,7 +238,7 @@ private struct RichRowsStage: View {
                 }
             }
             .badge(pinned.contains(model.id) ? Text(Image(systemName: "pin.fill")) : nil)
-            .modelActions(model, context: context, pinned: $pinned, remove: { confirmsRemoval = model.id })
+            .modelActions(model, context: context, pinned: $pinned, remove: { askToRemove(model.id) })
             .printingPlaceholder(isLoading: isLoading)
         }
     }
@@ -284,7 +289,7 @@ private struct RichRowsStage: View {
                     .labelStyle(.iconOnly)
                     .actionButton(.secondary)
             }
-            .modelActions(model, context: context, pinned: $pinned, remove: { confirmsRemoval = model.id })
+            .modelActions(model, context: context, pinned: $pinned, remove: { askToRemove(model.id) })
             .printingPlaceholder(isLoading: isLoading)
         }
     }
@@ -401,7 +406,7 @@ private struct RichRowsStage: View {
             AnyView(
                 ImageCardRow(Text(context.text(model.name)),
                              subtitle: Text(context.text("\(model.material) · \(model.grams) g · \(model.license)"))) {
-                    RowsAndStatusArt(systemImage: model.systemImage, color: model.color, font: .system(size: Tokens.Spacing.xxxl))
+                    RowsAndStatusArt(systemImage: model.systemImage, color: model.color, font: .system(size: cardSymbolSize))
                 } footer: {
                     HStack {
                         Text(context.text("by \(model.author)")).font(.caption).foregroundStyle(.secondary)
@@ -410,9 +415,23 @@ private struct RichRowsStage: View {
                     }
                 }
                 .listCardRow()
-                .modelActions(model, context: context, pinned: $pinned, remove: { confirmsRemoval = model.id })
-                .printingPlaceholder(isLoading: isLoading, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .modelActions(model, context: context, pinned: $pinned, remove: { askToRemove(model.id) })
+                .printingPlaceholder(isLoading: isLoading, in: .rect)
             )
+        }
+    }
+
+    /// Each card in a section of its own, so the list gives it its surface and shape.
+    private func cardSections(limit: Int? = nil) -> some View {
+        ForEach(Array(cardRows.prefix(limit ?? cardRows.count).enumerated()), id: \.offset) { index, card in
+            Group {
+                if index == 0 {
+                    Section(context.text("Featured")) { card }
+                } else {
+                    Section { card }
+                }
+            }
+            .listSectionSpacing(Tokens.Spacing.s)
         }
     }
 }

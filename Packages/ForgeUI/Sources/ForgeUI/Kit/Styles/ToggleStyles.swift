@@ -87,16 +87,47 @@ public extension View {
     }
 }
 
-public extension View {
-    /// Toggles in a camera's or a picture's HUD (flash, grid, units) as iOS's own glass toggle:
-    /// `.toggleStyle(.button)` in `.buttonStyle(.glass)`, a circle with the symbol only, drawn
-    /// selected while it's on and read to VoiceOver as a toggle by iOS itself.
-    func glassToggles() -> some View {
-        labelStyle(.iconOnly)
-            .toggleStyle(.button)
-            .buttonStyle(.glass)
+/// A toggle in a camera's or a picture's HUD (flash, grid, units): iOS's own glass button, a circle
+/// with the symbol only, prominent glass and the filled symbol while it's on. It reads to
+/// VoiceOver as a toggle and taps the selection haptic as it changes.
+public struct GlassToggleStyle: ToggleStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        GlassToggle(configuration: configuration)
+    }
+}
+
+public extension ToggleStyle where Self == GlassToggleStyle {
+    /// A HUD toggle in iOS's glass: `.toggleStyle(.glass)`.
+    static var glass: GlassToggleStyle { GlassToggleStyle() }
+}
+
+private struct GlassToggle: View {
+    let configuration: ToggleStyleConfiguration
+
+    var body: some View {
+        styled
             .buttonBorderShape(.circle)
             .controlSize(.large)
             .contentTransition(.symbolEffect(.replace))
+            .sensoryFeedback(.selection, trigger: configuration.isOn)
+            .toggleTraits(isOn: configuration.isOn)
+    }
+
+    @ViewBuilder private var styled: some View {
+        if configuration.isOn {
+            button.buttonStyle(.glassProminent)
+        } else {
+            button.buttonStyle(.glass)
+        }
+    }
+
+    private var button: some View {
+        Button { configuration.isOn.toggle() } label: {
+            configuration.label
+                .labelStyle(.iconOnly)
+                .symbolVariant(configuration.isOn ? .fill : .none)
+        }
     }
 }

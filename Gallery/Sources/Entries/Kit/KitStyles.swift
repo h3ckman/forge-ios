@@ -120,10 +120,10 @@ extension KitEntries {
         rules: [49, 20, 43],
         builtFrom: ["Button", "ButtonStyle", "TileButtonStyle", ".buttonStyle(.tile(selected:))", "SwatchButtonStyle",
                     ".buttonStyle(.swatch(_:selected:))", "GlyphButtonStyle", ".buttonStyle(.glyph(fill:selected:))",
-                    "LinkRowButtonStyle", ".buttonStyle(.linkRow)", "ShutterButtonStyle", ".buttonStyle(.shutter)"],
+                    "RowsCard", ".labeledContentStyle(.cardLinkRow)", "ShutterButtonStyle", ".buttonStyle(.shutter)"],
         usedIn: ["Personal touches' presets, art, colors and symbols", "Filament colors",
                  "What's New's links", "Capture"],
-        whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Swatch and glyph: a curated grid of colors or symbols. Link row: a row in a card that opens something. Shutter: the capture action.",
+        whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Swatch and glyph: a curated grid of colors or symbols. Link row: a row in a card that opens something, a plain button around a LabeledContent in .cardLinkRow inside a RowsCard. Shutter: the capture action.",
         whenNotToUse: "Actions with words: iOS's own .bordered, .borderedProminent, .glass and .glassProminent styles, through the kit's actionButton.",
         motion: "Pressed, each dims or shrinks a little; a chosen tile shows its ring and check at once.",
         snippet: """
@@ -143,12 +143,13 @@ extension KitEntries {
         states: [.full, .disabled],
         controls: [],
         rules: [49, 48, 30, 43],
-        builtFrom: ["Toggle", ".toggleStyle(.button)", ".buttonStyle(.glass)", ".buttonBorderShape(.circle)", ".glassToggles()"],
+        builtFrom: ["Toggle", "GlassToggleStyle", ".toggleStyle(.glass)", "Button", ".buttonStyle(.glass)", ".buttonStyle(.glassProminent)",
+                    ".buttonBorderShape(.circle)", ".symbolVariant(.fill)", ".sensoryFeedback(.selection, trigger:)"],
         usedIn: ["Capture's HUD", "The live camera"],
         whenToUse: "A setting you switch on and off over a picture, shown as its symbol: flash, grid, units. iOS draws it selected while it's on.",
         whenNotToUse: "Over content that isn't a picture: a toggle in a form, or a toolbar button.",
-        motion: "A symbol that changes with the state swaps (replace); the glass is iOS's own.",
-        snippet: "Toggle(\"Flash\", systemImage: \"bolt\", isOn: $flash).glassToggles()",
+        motion: "The symbol swaps to its filled form (replace) and the glass turns prominent while it's on, with the selection haptic; the glass is iOS's own.",
+        snippet: "Toggle(\"Flash\", systemImage: \"bolt\", isOn: $flash).toggleStyle(.glass)",
         stage: .inline(minHeight: 220), backdrop: .cameraFeed
     ) { context in
         HUDToggleStage(context: context)
@@ -447,14 +448,17 @@ private struct ButtonStylesStage: View {
     var body: some View {
         switch context.variant {
         case "link-row":
-            VStack(spacing: 0) {
-                Button { } label: { Label("Learn More About Printers", systemImage: "book") }
-                    .buttonStyle(.linkRow)
-                Divider().padding(.leading, Tokens.Spacing.l)
-                Button { } label: { Label("Open the Guide", systemImage: "arrow.up.forward.app") }
-                    .buttonStyle(.linkRow)
+            RowsCard(Text(context.text("Learn More"))) {
+                Button { } label: {
+                    LabeledContent { EmptyView() } label: { Label(context.text("Learn More About Printers"), systemImage: "book") }
+                        .labeledContentStyle(.cardLinkRow)
+                }
+                Button { } label: {
+                    LabeledContent { EmptyView() } label: { Label(context.text("Open the Guide"), systemImage: "arrow.up.forward.app") }
+                        .labeledContentStyle(.cardLinkRow)
+                }
             }
-            .inCard(padding: 0)
+            .buttonStyle(.plain)
             .disabled(context.state == .disabled)
             .frame(maxWidth: 420)
         case "swatch":
@@ -522,7 +526,7 @@ private struct HUDToggleStage: View {
 
     var body: some View {
         HStack(spacing: Tokens.Spacing.m) { toggles }
-            .glassToggles()
+            .toggleStyle(.glass)
             .environment(\.colorScheme, .dark)
             .disabled(context.state == .disabled)
     }

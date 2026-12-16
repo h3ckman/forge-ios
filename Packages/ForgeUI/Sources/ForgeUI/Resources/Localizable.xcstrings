@@ -221,7 +221,7 @@
       "comment" : "Closes a card"
     },
     "Done" : {
-      "comment" : "Leaves select mode"
+      "comment" : "Closes the adaptive panel\nLeaves select mode"
     },
     "Draws on" : {
       "comment" : "Symbol behavior"

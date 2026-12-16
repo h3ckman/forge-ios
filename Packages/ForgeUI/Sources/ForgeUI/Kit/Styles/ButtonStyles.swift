@@ -77,25 +77,6 @@ public extension ButtonStyle where Self == TappableCardButtonStyle {
     static var card: TappableCardButtonStyle { TappableCardButtonStyle() }
 }
 
-/// A row in a grouped card, the way a list row behaves: full width, at least 44 points tall, and
-/// highlighted with iOS's fill while it's pressed.
-public struct LinkRowButtonStyle: ButtonStyle {
-    public init() {}
-
-    public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, Tokens.Spacing.l)
-            .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
-            .contentShape(.rect)
-            .background(configuration.isPressed ? AnyShapeStyle(.fill) : AnyShapeStyle(.clear))
-    }
-}
-
-public extension ButtonStyle where Self == LinkRowButtonStyle {
-    /// A row in a grouped card that behaves like a list row: `.buttonStyle(.linkRow)`.
-    static var linkRow: LinkRowButtonStyle { LinkRowButtonStyle() }
-}
-
 /// A color swatch for a curated set of colors (a printer's color, a filament's): the color in a
 /// circle, ringed when selected, dimmed while pressed. The label isn't drawn; it names the color
 /// for VoiceOver and the Large Content Viewer.

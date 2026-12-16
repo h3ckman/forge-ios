@@ -397,7 +397,7 @@ public struct ThumbnailScrubber<Thumbnail: View>: View {
         .exposureAdjusted(exposure)
         .overlay { FocusExposureOverlay(focus: $focus, exposure: $exposure) }
         .overlay(alignment: .topTrailing) {
-            Toggle(isOn: $flash) { Label(String(localized: "Flash"), systemImage: "bolt") }.glassToggles().padding()
+            Toggle(isOn: $flash) { Label(String(localized: "Flash"), systemImage: "bolt") }.toggleStyle(.glass).padding()
         }
         .overlay(alignment: .bottom) {
             VStack {

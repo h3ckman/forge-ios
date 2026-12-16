@@ -114,7 +114,7 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                         .navigationBarTitleDisplayModeInline()
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button { isPresented = false } label: { Label { Text("Done") } icon: { Image(systemName: "checkmark") } }
+                                Button { isPresented = false } label: { Label { Text("Done", bundle: .module, comment: "Closes the adaptive panel") } icon: { Image(systemName: "checkmark") } }
                             }
                         }
                 }
@@ -131,7 +131,7 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                             title.font(.headline).accessibilityAddTraits(.isHeader)
                             Spacer()
                             Button { isPresented = false } label: {
-                                Label { Text("Done") } icon: { Image(systemName: "checkmark") }
+                                Label { Text("Done", bundle: .module, comment: "Closes the adaptive panel") } icon: { Image(systemName: "checkmark") }
                             }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.glass)

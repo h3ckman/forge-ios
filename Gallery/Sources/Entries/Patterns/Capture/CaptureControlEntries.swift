@@ -84,7 +84,7 @@ extension CaptureEntries {
         variants: [Variant("row", "Row"), Variant("column", "Column", note: "Beside the feed, as in landscape and on iPad.")],
         controls: [.captureFeed],
         rules: [48, 30, 42, 43, 33],
-        builtFrom: ["Toggle", ".toggleStyle(.button)", ".buttonStyle(.glass)", ".glassToggles()",
+        builtFrom: ["Toggle", "GlassToggleStyle", ".toggleStyle(.glass)",
                     ".contentTransition(.symbolEffect(.replace))", "GlassEffectContainer"],
         usedIn: ["Create › Part", "Create › Scan"],
         whenToUse: "Settings you flip while the camera runs and see at once: the torch, the grid, the level, the mesh, the depth view. On, iOS draws a toggle selected; the torch also swaps its symbol (rule 42). Each changes the feed here.",
@@ -96,7 +96,7 @@ extension CaptureEntries {
                 Toggle(isOn: $torch) { Label("Torch", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
                 Toggle(isOn: $grid) { Label("Grid", systemImage: "squareshape.split.3x3") }
             }
-            .glassToggles()
+            .toggleStyle(.glass)
         }
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
@@ -362,7 +362,7 @@ private struct HUDToggles: View {
             Toggle(isOn: $state.mesh) { Label(context.text("Mesh"), systemImage: "cube.transparent") }
             Toggle(isOn: $state.depth) { Label(context.text("Depth View"), systemImage: "square.stack.3d.down.right") }
         }
-        .glassToggles()
+        .toggleStyle(.glass)
     }
 }
 
@@ -418,7 +418,7 @@ private struct HiddenMenusStage: View {
                     GlassEffectContainer(spacing: Tokens.Spacing.s) {
                         HStack(spacing: Tokens.Spacing.s) {
                             Toggle(isOn: $state.torch) { Label(context.text("Torch"), systemImage: state.torch ? "flashlight.on.fill" : "flashlight.off.fill") }
-                                .glassToggles()
+                                .toggleStyle(.glass)
                             Spacer()
                             lens
                             more
