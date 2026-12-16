@@ -26,6 +26,7 @@ Instructions for Claude Code in the iPhone and iPad app repo. The plan for every
 - **Look around before designing:** before a screen or control, review how other apps handle it on the web and mobile (Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy, OrcaSlicer…) and record what we take in `../forge/docs/research/ux-landscape.md`.
 - **System components first:** `TabView`, `NavigationSplitView`, `.inspector`, sheets, toolbars. Custom chrome only on the 3D canvas.
 - **Kit first (forge D-63):** build screens only from native controls and ForgeUI's kit pieces, following [`docs/ui-rules.md`](docs/ui-rules.md). A piece a screen needs and the kit lacks goes into ForgeUI and the Gallery app first, with its entry, variants, states and snapshots ([`docs/gallery.md`](docs/gallery.md)).
+- **UI work:** read [`docs/ui-rules.md`](docs/ui-rules.md) (what people see) and [`docs/swiftui-conventions.md`](docs/swiftui-conventions.md) (how the SwiftUI is written, with Apple's references) before changing a screen or the kit.
 - **On device and private by default (D-24):** every core flow works without the hub, the Mac, or a cloud model.
 - **No slicer setting names in app code:** they come from the engine's schema or SlicerKit's common settings. Only the app target imports engine packages; everything else sees `any SlicingEngine`.
 - **Portable packages stay portable:** `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `ForgeAI` use Foundation and Swift concurrency only and build on Linux in CI, so Android can reuse them (D-29).
