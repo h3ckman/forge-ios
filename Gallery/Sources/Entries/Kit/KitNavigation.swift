@@ -345,10 +345,19 @@ private struct AnchorSectionView: View {
                 .textRole(.title)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                content
+            if section.id == "settings" {
+                RowsCard {
+                    LabeledContent(context.text("Material"), value: model.material)
+                    LabeledContent(context.text("Layer height"), value: context.length(0.2))
+                    LabeledContent(context.text("Infill"), value: "15%")
+                    LabeledContent(context.text("Supports"), value: context.text("None"))
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                    content
+                }
+                .inCard()
             }
-            .inCard()
         }
     }
 
@@ -360,14 +369,6 @@ private struct AnchorSectionView: View {
                 .clipShape(.rect(cornerRadius: Tokens.Radius.l))
             Text(context.text("The classic test print: overhangs, bridges, small details and a chimney, in under an hour."))
                 .textRole(.body)
-        case "settings":
-            LabeledContent(context.text("Material"), value: model.material)
-            Divider()
-            LabeledContent(context.text("Layer height"), value: context.length(0.2))
-            Divider()
-            LabeledContent(context.text("Infill"), value: "15%")
-            Divider()
-            LabeledContent(context.text("Supports"), value: context.text("None"))
         case "files":
             ForEach(["benchy.3mf", "benchy.stl", "benchy-0.2mm.gcode"], id: \.self) { file in
                 Label(file, systemImage: file.hasSuffix("gcode") ? "doc.text" : "cube")
@@ -492,9 +493,7 @@ private struct LivePrintSheet: View {
             .navigationTitle(Text(context.text("Ender 3 Pro")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
-                }
+                Button(role: .close) { dismiss() }
             }
         }
         .presentationDetents([.medium, .large])
@@ -654,9 +653,7 @@ private struct ZoomedModel: View {
             }
             .navigationTitle(Text(context.text(model.name)))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                }
+                Button(role: .close) { dismiss() }
             }
         }
     }

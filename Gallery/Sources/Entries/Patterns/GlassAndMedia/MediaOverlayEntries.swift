@@ -45,7 +45,7 @@ extension GlassMediaPatternEntries {
         controls: [.choice("light", "Camera light", ["Warm", "Cool", "Night vision"]),
                    .toggle("grid", "Grid", false), .toggle("flash", "Light on", false)],
         rules: [33, 36, 39, 42, 43, 45],
-        builtFrom: ["Toggle", ".toggleStyle(.button)", ".buttonStyle(.glass)", ".glassToggles()",
+        builtFrom: ["Toggle", "GlassToggleStyle", ".toggleStyle(.glass)",
                     "ZoomDial", "FocusExposureOverlay", ".exposureAdjusted(_:)", "ThumbnailScrubber", "Reticle",
                     ".accessibilityAdjustableAction", ".accessibilityActions", ".sensoryFeedback", ".contentTransition(.symbolEffect(.replace))"],
         usedIn: ["The live camera", "Capture", "Time-lapse playback (later)"],
@@ -54,7 +54,7 @@ extension GlassMediaPatternEntries {
         motion: "Switches show their state in iOS's glass; the dial grows out of the stops and folds back a moment after you let go, with a tick as it turns and a click at each stop; the focus square shrinks onto the point and dims; the scrubber's preview grows from the strip. With Reduce Motion they all change at once, and the haptics still play.",
         snippet: """
         Toggle(isOn: $light) { Label("Light", systemImage: "lightbulb") }
-            .glassToggles()
+            .toggleStyle(.glass)
         ZoomDial(zoom: $zoom, stops: [0.5, 1, 2])
         picture.overlay { FocusExposureOverlay(focus: $focus, exposure: $exposure) }
         """,
@@ -75,6 +75,9 @@ private struct OverlayStudyStage: View {
     private var backdrop: StudyBackdrop { StudyBackdrop(rawValue: context.choice("backdrop")) ?? .camera }
     private var readout: PrintReadout { context.glassMediaReadout(paused: context.flag("paused")) }
 
+    /// The stage is pushed content: the Gallery's stacks don't know this page.
+    private enum Route: Hashable { case fullStudy }
+
     var body: some View {
         VStack(spacing: Tokens.Spacing.l) {
             if let treatment = OverlayTreatment(rawValue: context.variant) {
@@ -92,12 +95,13 @@ private struct OverlayStudyStage: View {
                 }
             }
             if !isSnapshot, !isThumbnail {
-                NavigationLink { OverlayStudyPage() } label: {
+                NavigationLink(value: Route.fullStudy) {
                     Label("Open the Full Study", systemImage: "square.grid.3x3")
                 }
                 .buttonStyle(.bordered)
             }
         }
+        .navigationDestination(for: Route.self) { _ in OverlayStudyPage() }
         .accessibilityIdentifier(context.id("study"))
     }
 
@@ -208,7 +212,7 @@ private struct MediaHUDStage: View {
                 Toggle(isOn: $level) { Label("Level", systemImage: "level") }
                 Toggle(isOn: $inches) { Label("Inches", systemImage: "ruler") }
             }
-            .glassToggles()
+            .toggleStyle(.glass)
         }
     }
 

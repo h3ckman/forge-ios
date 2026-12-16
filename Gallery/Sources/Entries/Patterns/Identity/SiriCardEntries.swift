@@ -552,13 +552,14 @@ private struct SiriConfirmationStage: View {
 /// The sample preview a generator shows: a part drawn from its own outline, lit like a render.
 private struct PartPreview: View {
     let box: Bool
+    @Environment(\.tintColor) private var tintColor
 
     var body: some View {
         Canvas { ctx, size in
             let s = min(size.width, size.height)
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             let shade = GraphicsContext.Shading.linearGradient(
-                Gradient(colors: [Color.accentColor.mix(with: .white, by: 0.25), Color.accentColor.mix(with: .black, by: 0.3)]),
+                Gradient(colors: [tintColor.mix(with: .white, by: 0.25), tintColor.mix(with: .black, by: 0.3)]),
                 startPoint: CGPoint(x: c.x - s / 3, y: c.y - s / 3), endPoint: CGPoint(x: c.x + s / 3, y: c.y + s / 3))
             if box {
                 let w = s * 0.62, h = s * 0.3, d = s * 0.22
@@ -569,8 +570,8 @@ private struct PartPreview: View {
                 side.addLines([CGPoint(x: o.x + w, y: o.y), CGPoint(x: o.x + w + d / 2, y: o.y - d / 2),
                                CGPoint(x: o.x + w + d / 2, y: o.y + h - d / 2), CGPoint(x: o.x + w, y: o.y + h)])
                 ctx.fill(front, with: shade)
-                ctx.fill(top, with: .color(Color.accentColor.mix(with: .white, by: 0.45)))
-                ctx.fill(side, with: .color(Color.accentColor.mix(with: .black, by: 0.4)))
+                ctx.fill(top, with: .color(tintColor.mix(with: .white, by: 0.45)))
+                ctx.fill(side, with: .color(tintColor.mix(with: .black, by: 0.4)))
                 for i in 1...2 {
                     var divider = Path()
                     let x = o.x + w * Double(i) / 3

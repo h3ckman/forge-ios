@@ -126,6 +126,7 @@ private struct SaveProfileTip: Tip {
 private struct TipsStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.tintColor) private var tintColor
     @State private var group: TipGroup?
     @State private var shelf = "all"
     @State private var sort = "added"
@@ -133,6 +134,8 @@ private struct TipsStage: View {
     @State private var slices = 0
     @State private var saved = false
     @State private var printed: String?
+
+    private enum Route: Hashable { case nozzle }
 
     // MARK: Tips, in the sample language
 
@@ -171,6 +174,7 @@ private struct TipsStage: View {
     var body: some View {
         NavigationStack {
             page
+                .navigationDestination(for: Route.self) { _ in NozzlePage(context: context) }
                 .navigationDestination(isPresented: $showsNozzle) { NozzlePage(context: context) }
                 .stickyBar(.bottom) { resetBar }
         }
@@ -260,7 +264,7 @@ private struct TipsStage: View {
                     KitEntries.ModelRow(model: model, context: context)
                         .swipeActions(edge: .trailing) {
                             Button { didPrint(model) } label: { Label(context.text("Print"), systemImage: "printer") }
-                                .tint(.accentColor)
+                                .tint(tintColor)
                         }
                         .accessibilityAction(named: Text(context.text("Print"))) { didPrint(model) }
                 }
@@ -345,7 +349,7 @@ private struct TipsStage: View {
             Section(context.text("Maintenance")) {
                 LabeledContent(context.text("Nozzle"), value: context.text("412 h · 0.4 mm brass"))
                 LabeledContent(context.text("Belts"), value: context.text("Tensioned 3 weeks ago"))
-                NavigationLink(context.text("Nozzle")) { NozzlePage(context: context) }
+                NavigationLink(context.text("Nozzle"), value: Route.nozzle)
             }
             rulesSection
         }

@@ -377,6 +377,7 @@ private struct ProportionalRow: Layout {
 private struct SampleWorkspace: View {
     let context: EntryContext
     @Environment(\.workspaceLayout) private var layout
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 64
 
     var body: some View {
         HStack(spacing: Tokens.Spacing.m) {
@@ -422,7 +423,7 @@ private struct SampleWorkspace: View {
         panel {
             let model = Samples.models[1]
             Image(systemName: model.systemImage)
-                .font(.system(size: 64))
+                .font(.system(size: heroSize))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 200)
                 .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))

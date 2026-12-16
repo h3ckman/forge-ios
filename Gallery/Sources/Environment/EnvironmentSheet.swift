@@ -126,7 +126,7 @@ struct EnvironmentSheet: View {
             }
             .navigationTitle(Text(Self.title))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                 }
             }

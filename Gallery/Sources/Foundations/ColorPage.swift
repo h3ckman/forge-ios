@@ -501,9 +501,7 @@ private struct ColorDetail: View {
             .navigationTitle(Text(role.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
-                }
+                Button(role: .close) { dismiss() }
             }
         }
         .presentationDetents([.medium, .large])

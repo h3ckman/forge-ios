@@ -137,32 +137,30 @@ struct DiscoverPage: View {
         .accessibilityIdentifier(context.id("\(shelf.rawValue).\(model.id)"))
     }
 
-    @ViewBuilder private func sectionPage(_ shelf: DiscoverShelf) -> some View {
-        ScrollView {
+    private func sectionPage(_ shelf: DiscoverShelf) -> some View {
+        Group {
             if shelf == .top {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(ranked) { entry in
-                        NavigationLink(value: DiscoverRoute.model(entry.model.id, from: "all.top")) { rankedRow(entry) }
-                            .buttonStyle(.plain)
-                            .zoomSource(id: DiscoverRoute.model(entry.model.id, from: "all.top"), in: zoom)
-                        Divider()
-                    }
+                List(ranked) { entry in
+                    NavigationLink(value: DiscoverRoute.model(entry.model.id, from: "all.top")) { rankedRow(entry) }
+                        .zoomSource(id: DiscoverRoute.model(entry.model.id, from: "all.top"), in: zoom)
                 }
-                .padding(.horizontal, Tokens.Spacing.l)
+                .listStyle(.plain)
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth * (typeSize.isAccessibilitySize ? 2 : 1)),
-                                             spacing: Tokens.Spacing.m, alignment: .top)],
-                          spacing: Tokens.Spacing.m) {
-                    ForEach(shelf == .fits ? fitting : models) { model in
-                        CardLink(value: DiscoverRoute.model(model.id, from: "all.\(shelf.rawValue)"), zoomIn: zoom) {
-                            SampleCards.model(model, context)
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth * (typeSize.isAccessibilitySize ? 2 : 1)),
+                                                 spacing: Tokens.Spacing.m, alignment: .top)],
+                              spacing: Tokens.Spacing.m) {
+                        ForEach(shelf == .fits ? fitting : models) { model in
+                            CardLink(value: DiscoverRoute.model(model.id, from: "all.\(shelf.rawValue)"), zoomIn: zoom) {
+                                SampleCards.model(model, context)
+                            }
                         }
                     }
+                    .padding(Tokens.Spacing.l)
                 }
-                .padding(Tokens.Spacing.l)
+                .background(Backdrop.groupedBackground)
             }
         }
-        .background(Backdrop.groupedBackground)
         .navigationTitle(context.text(shelf.title))
     }
 }

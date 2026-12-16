@@ -255,9 +255,8 @@ private struct FilamentSummary: View {
 
     /// Grams by material from the sample models, colored by each material's spool (rule 32).
     private var slices: [Slice] {
-        let colors: [String: Color] = ["PLA": .orange, "PETG": Color(white: 0.35), "TPU": .cyan, "PLA Silk": .pink, "ASA": .green]
         let totals = Dictionary(grouping: Samples.models, by: \.material).mapValues { $0.reduce(0) { $0 + $1.grams } }
-        return totals.sorted { $0.value > $1.value }.map { Slice(material: $0.key, grams: $0.value, color: colors[$0.key] ?? .gray) }
+        return totals.sorted { $0.value > $1.value }.map { Slice(material: $0.key, grams: $0.value, color: Samples.materialColors[$0.key] ?? .gray) }
     }
 
     private var total: Int { slices.reduce(0) { $0 + $1.grams } }

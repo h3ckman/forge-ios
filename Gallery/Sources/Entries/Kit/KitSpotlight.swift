@@ -44,6 +44,7 @@ private struct SpotlightStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.isGallerySnapshot) private var isSnapshot
+    @Environment(\.tintColor) private var tintColor
     @State private var presented = true
     @State private var ending: SpotlightEnding?
     @State private var paused = false
@@ -73,7 +74,7 @@ private struct SpotlightStage: View {
     }
 
     private var scrim: Color {
-        context.choice("scrim") == "Tinted" ? Color(Tokens.Color.accent).opacity(0.35) : Color(Tokens.Color.scrim)
+        context.choice("scrim") == "Tinted" ? tintColor.opacity(0.35) : Color(Tokens.Color.scrim)
     }
 
     /// Cards and snapshots hold the first stop still.

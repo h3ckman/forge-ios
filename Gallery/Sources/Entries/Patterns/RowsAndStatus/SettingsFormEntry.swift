@@ -13,7 +13,7 @@ extension RowsAndStatusPatternEntries {
         states: [.full, .loading, .disabled],
         controls: [.textLength, .toggle("tiles", "Icon tiles", true), .toggle("destructive", "Destructive section", true)],
         rules: [8, 10, 20, 21, 22, 25, 35, 36, 43, 44],
-        builtFrom: ["Form", "Section(header:footer:)", "Toggle", "Picker", ".pickerStyle(.menu)", ".pickerStyle(.inline)",
+        builtFrom: ["Form", "Section { } header: { } footer: { }", "Toggle", "Picker", ".pickerStyle(.menu)", ".pickerStyle(.inline)",
                     ".pickerStyle(.navigationLink)", ".pickerStyle(.segmented)", "Stepper", "Slider", "NumberEntry",
                     "TextField(value:format:)", "LabeledContent", "IconTile", "IconTileRow", "NavigationLink",
                     "Button(role: .destructive)", ".confirmationDialog", "ProgressView", "Measurement"],

@@ -105,6 +105,11 @@ private struct PrintAccessory: View {
 private struct CreatePage: View {
     let context: EntryContext
 
+    private struct Editor: Hashable {
+        let title: String
+        let systemImage: String
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -115,16 +120,17 @@ private struct CreatePage: View {
                         color: .purple)
                 }
             }
+            .navigationDestination(for: Editor.self) { editor in
+                ContentUnavailableView(context.text(editor.title), systemImage: editor.systemImage,
+                                       description: Text(context.text("Its editor is a scene of its own in the Gallery.")))
+                    .navigationTitle(context.text(editor.title))
+            }
             .navigationTitle(context.text("Create"))
         }
     }
 
     private func row(_ title: String, detail: String, systemImage: String, color: Color) -> some View {
-        NavigationLink {
-            ContentUnavailableView(context.text(title), systemImage: systemImage,
-                                   description: Text(context.text("Its editor is a scene of its own in the Gallery.")))
-                .navigationTitle(context.text(title))
-        } label: {
+        NavigationLink(value: Editor(title: title, systemImage: systemImage)) {
             IconTileRow(Text(context.text(title)), subtitle: Text(context.text(detail)), systemImage: systemImage, color: color)
         }
     }

@@ -18,7 +18,8 @@ extension CollectionPatternEntries {
                    .toggle("dim", "Dim the image under it"),
                    .toggle("controls", "Controls on the card", true)],
         rules: [33, 41, 42, 45, 30, 32],
-        builtFrom: ["GlassCard", "GlassCardStyle", ".glassEffect(_:in:)", "Glass.regular", "Glass.clear", "Glass.tint(_:)",
+        builtFrom: ["GroupBox", "GroupBoxStyle", "GlassGroupBoxStyle", ".groupBoxStyle(.glass(_:tint:))", "GlassCardKind",
+                    ".glassEffect(_:in:)", "Glass.regular", "Glass.clear", "Glass.tint(_:)",
                     "@Environment(\\.accessibilityReduceTransparency)", "@Environment(\\.colorSchemeContrast)", "LiveMark",
                     "PrinterStateBadge", "ProgressView(value:)"],
         usedIn: ["Printer (the live camera)", "Model page (over its render)", "Capture"],
@@ -28,9 +29,10 @@ extension CollectionPatternEntries {
         snippet: """
         ZStack(alignment: .bottom) {
             CameraView(printer)
-            GlassCard(style: .regular) {
+            GroupBox {
                 PrintStatus(printer)
             }
+            .groupBoxStyle(.glass(.regular))
             .padding()
         }
         """,
@@ -46,7 +48,7 @@ private struct GlassCardStage: View {
     @State private var paused = false
     @Environment(\.tintColor) private var tintColor
 
-    private var style: GlassCardStyle { GlassCardStyle(rawValue: context.variant) ?? .regular }
+    private var kind: GlassCardKind { GlassCardKind(rawValue: context.variant) ?? .regular }
 
     private var printer: Samples.Printer { Samples.printers[0] }
 
@@ -68,7 +70,8 @@ private struct GlassCardStage: View {
                 if context.choice("image") == "Camera" { LiveMark().padding(Tokens.Spacing.l) }
             }
             .overlay(alignment: .bottom) {
-                GlassCard(style: style, tint: tint) { status }
+                GroupBox { status }
+                    .groupBoxStyle(.glass(kind, tint: tint))
                     .padding(Tokens.Spacing.m)
                     .accessibilityIdentifier(context.id("card"))
             }

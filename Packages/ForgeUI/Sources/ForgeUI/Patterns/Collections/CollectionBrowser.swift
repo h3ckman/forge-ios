@@ -159,11 +159,7 @@ private struct SelectMode<Actions: View>: ViewModifier {
                         .disabled(total == 0)
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(role: .confirm) {
-                            isSelecting = false
-                        } label: {
-                            Label { Text("Done", bundle: .module, comment: "Leaves select mode") } icon: { Image(systemName: "checkmark") }
-                        }
+                        Button(role: .confirm) { isSelecting = false }
                     }
                     ToolbarItemGroup(placement: Self.bottom) {
                         actions().disabled(selected == 0)

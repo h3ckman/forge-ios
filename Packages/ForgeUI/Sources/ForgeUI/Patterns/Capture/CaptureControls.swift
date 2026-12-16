@@ -4,7 +4,7 @@ import SwiftUI
 // The control layer over a capture feed (`docs/plans/gallery-capture.md` §2, layer 4): glass
 // controls (rule 33) that stay out of the picture's way. Every gesture has a button or a VoiceOver
 // action that does the same, and the accent marks only what's selected (rule 48). The zoom dial
-// (`ZoomDial`), HUD toggles (`.glassToggles()`), the segmented mode switch
+// (`ZoomDial`), HUD toggles (`.toggleStyle(.glass)`), the segmented mode switch
 // (`FloatingModeSwitch`) and swiping between modes (`swipesBetweenModes`) are the glass and
 // media pieces, shared with the printer's camera and the plate.
 

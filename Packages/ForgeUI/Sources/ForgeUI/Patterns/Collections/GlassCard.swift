@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// The glass a `GlassCard` is drawn in.
-public enum GlassCardStyle: String, CaseIterable, Identifiable, Sendable {
+/// The glass a glass card is drawn in (`GlassGroupBoxStyle`).
+public enum GlassCardKind: String, CaseIterable, Identifiable, Sendable {
     /// The system's regular glass: frosted, legible over anything.
     case regular
     /// Clear glass: the picture shows through; only over calm, dark-enough imagery.
     case clear
     /// Regular glass tinted with a color that means something (a state, a filament).
     case tinted
-    /// No glass: the solid card it becomes with Reduce Transparency on.
+    /// No glass: the solid card, for comparing with the glass.
     case solid
 
     public var id: String { rawValue }
@@ -24,49 +24,60 @@ public enum GlassCardStyle: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// A card of Liquid Glass floating over imagery, such as a print's status over its camera or a
-/// render. It's the deliberate exception to rule 33 (content is solid): use it only where the
-/// picture behind *is* the page and the card is its control layer. With Reduce Transparency on
-/// it's always solid, and with Increase Contrast it gets an edge (rule 45).
-public struct GlassCard<Content: View>: View {
-    private let style: GlassCardStyle
+/// iOS's `GroupBox` as a card of Liquid Glass floating over imagery, such as a print's status over
+/// its camera or a render. It's the deliberate exception to rule 33 (content is solid): use it only
+/// where the picture behind *is* the page and the card is its control layer. Its optional label
+/// sits above the content. iOS's glass adapts to Reduce Transparency and Increase Contrast itself.
+public struct GlassGroupBoxStyle: GroupBoxStyle {
+    private let kind: GlassCardKind
     private let tint: Color?
-    private let content: Content
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     /// - Parameters:
     ///   - tint: The color for `.tinted`; the theme's tint when nil.
-    public init(style: GlassCardStyle = .regular, tint: Color? = nil, @ViewBuilder content: () -> Content) {
-        self.style = style
+    public init(_ kind: GlassCardKind = .regular, tint: Color? = nil) {
+        self.kind = kind
         self.tint = tint
-        self.content = content()
     }
 
-    public var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Tokens.Radius.xl)
-        let padded = content
-            .padding(Tokens.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .containerShape(shape)
-        Group {
-            if reduceTransparency || style == .solid {
-                padded.background(Backdrop.groupedSurface, in: shape)
-            } else {
-                padded.glassEffect(glass, in: shape)
-            }
-        }
-        .overlay {
-            if contrast == .increased {
-                shape.strokeBorder(.primary.opacity(0.35), lineWidth: 1).accessibilityHidden(true)
-            }
-        }
+    public func makeBody(configuration: Configuration) -> some View {
+        GlassGroupBox(configuration: configuration, kind: kind, tint: tint)
     }
+}
 
+public extension GroupBoxStyle where Self == GlassGroupBoxStyle {
+    /// A card of regular glass over imagery: `.groupBoxStyle(.glass)`.
+    static var glass: GlassGroupBoxStyle { GlassGroupBoxStyle() }
+
+    /// A card of glass over imagery: `.groupBoxStyle(.glass(.clear))`, or `.glass(.tinted, tint: color)`.
+    static func glass(_ kind: GlassCardKind, tint: Color? = nil) -> GlassGroupBoxStyle {
+        GlassGroupBoxStyle(kind, tint: tint)
+    }
+}
+
+private struct GlassGroupBox: View {
+    let configuration: GroupBoxStyleConfiguration
+    let kind: GlassCardKind
+    let tint: Color?
     @Environment(\.tintColor) private var tintColor
 
+    @ViewBuilder var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Tokens.Radius.xl)
+        let padded = VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            configuration.label.font(.headline)
+            configuration.content
+        }
+        .padding(Tokens.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerShape(shape)
+        if kind == .solid {
+            padded.background(Backdrop.groupedSurface, in: shape)
+        } else {
+            padded.glassEffect(glass, in: shape)
+        }
+    }
+
     private var glass: Glass {
-        switch style {
+        switch kind {
         case .regular, .solid: .regular
         case .clear: .clear
         case .tinted: .regular.tint((tint ?? tintColor).opacity(0.45))

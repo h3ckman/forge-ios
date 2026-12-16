@@ -231,37 +231,47 @@ struct FeatureRow: View {
     }
 }
 
-/// Learn More rows in a grouped card: › for a page in the app, ↗ for Safari (rule 10).
+/// Learn More rows in a rows card: › for a page in the app, ↗ for Safari (rule 10).
 struct LinkRows: View {
     let links: [WhatsNewSheet.LinkRow]
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
-                if index > 0 { Divider().padding(.leading, Tokens.Spacing.l) }
+        RowsCard {
+            ForEach(links) { link in
                 Button {
                     switch link.destination {
                     case .page(let open): open()
                     case .web(let url): openURL(url)
                     }
                 } label: {
-                    HStack(spacing: Tokens.Spacing.m) {
-                        Label { link.title.textRole(.body) } icon: { Image(systemName: link.systemImage) }
-                            .foregroundStyle(.tint)
-                        Spacer(minLength: 0)
-                        Image(systemName: link.isWeb ? "arrow.up.right" : "chevron.forward")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
+                    row(link)
                 }
-                .buttonStyle(.linkRow)
+                .buttonStyle(.plain)
                 .accessibilityAddTraits(link.isWeb ? .isLink : .isButton)
             }
         }
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+    }
+
+    @ViewBuilder private func row(_ link: WhatsNewSheet.LinkRow) -> some View {
+        let label = Label {
+            link.title.foregroundStyle(.tint)
+        } icon: {
+            Image(systemName: link.systemImage).foregroundStyle(.tint)
+        }
+        if link.isWeb {
+            LabeledContent {
+                Image(systemName: "arrow.up.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            } label: {
+                label
+            }
+        } else {
+            LabeledContent { EmptyView() } label: { label }
+                .labeledContentStyle(.cardLinkRow)
+        }
     }
 }
 

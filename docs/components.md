@@ -41,23 +41,24 @@ When a control needs another look or behavior, write a style for iOS's own contr
 | `StepsProgressViewStyle` | `.progressViewStyle(.steps(_:))` | Where you are in a welcome or setup wizard |
 | `MetricChipLabeledContentStyle`, `MetricLabeledContentStyle` | `.labeledContentStyle(.metricChip)`, `.labeledContentStyle(.metric)` | Live readings as chips; the big figures a card leads with |
 | `CardGroupBoxStyle`, `TappableCardButtonStyle` | `.groupBoxStyle(.card)`, `.cardRows`, `.inCard(padding:)`; `.buttonStyle(.card)` | Cards: one that shows something, one that opens something (below) |
+| `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_:tint:)` with a `GlassCardKind` (`regular`, `clear`, `tinted`, `solid`) | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast |
 | `CardRowLabeledContentStyle` | `.labeledContentStyle(.cardRow)`, `.cardLinkRow` | A row inside a card (a `RowsCard`); rows on a page that can be a `List` go in a `List` (rule 51) |
 | `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
 | `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
 | `SwatchButtonStyle`, `GlyphButtonStyle` | `.buttonStyle(.swatch(_:selected:))`, `.buttonStyle(.glyph(fill:selected:))` | A curated grid of colors or symbols: personal touches, filaments |
-| `LinkRowButtonStyle` | `.buttonStyle(.linkRow)` | A row in a card that behaves like a list row |
 | `GlassControlGroupStyle` | `.controlGroupStyle(.glass)` | Related actions in one glass capsule over a canvas |
 | `GlassDisclosureGroupStyle` | `.disclosureGroupStyle(.glass)` | A glass chevron over a picture that opens a row of HUD toggles (Camera's top row) |
 | `CompactTipViewStyle` | `.tipViewStyle(.compact)`, `.forgeTipStyle()` | Every tip, set once at the root |
 | `ShutterButtonStyle`, `HoldShutterButtonStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.level(…)`, `.coverage(…)` | Capture only, so in `Patterns/Capture/` |
-| `glassToggles()` | `.glassToggles()` | Toggles in a capture or media HUD as iOS's own glass toggle: `.toggleStyle(.button)` in `.buttonStyle(.glass)` |
+| `GlassToggleStyle` | `.toggleStyle(.glass)` | Toggles in a capture or media HUD: iOS's own `Toggle` (`.toggleStyle(.button)`) in a circular glass button, tinted glass and the symbol's fill while on, with a selection haptic |
 
 ## Cards (rules 50 and 33)
 A card is a look on one of Apple's two containers, never a container of ours ([`swiftui-conventions.md`](swiftui-conventions.md#cards), Gallery entry `kit.card`):
 - **Shows something:** a `GroupBox` with `.groupBoxStyle(.card)`: the label above the content, padded (`Tokens.Spacing.l`, `m` at the compact size), full width. `.cardRows` for rows that pad themselves; `.inCard(padding:)` wraps a view in one. The Stat, Rows, Summary and Action cards, `IdentityCard` and `StatTile` are built this way.
 - **Opens something:** a `NavigationLink` or `Button` with `.buttonStyle(.card)`. Its label is the card's content and pads itself (the Model, Editorial, Media and Printer kinds lay out their art with `ArtCardLayout`: inset, beside the words, or under them full bleed). It shrinks a little while pressed, lifts under a pointer, and gives a context menu's preview and a zoom transition the card's shape. `CardLink` is a navigation link with this style that a page zooms out of.
 - **Options in the environment,** set once on the container that holds the cards, like `controlSize`: `.cardEdge(_:)` (`none`, the default; `border`, a hairline in the separator color; `shadow`; `borderAndShadow`) and `.cardSize(_:)` (`compact`, `regular`, `large`, `wide`, `fullBleed`).
-- **The surface** is the page's `backgroundStyle` when it sets one (a plain page sets the plain surface, `Backdrop.plainSurface`), the grouped surface otherwise. Cards are solid; glass is for controls (rule 33).
+- **The surface** is the page's `backgroundStyle` when it sets one (a plain page sets the plain surface, `Backdrop.plainSurface`), the grouped surface otherwise. Cards are solid; glass is for controls (rule 33). The one exception is a card over imagery that *is* the page, such as a print's camera: a `GroupBox` with `.groupBoxStyle(.glass(_:))`.
+- **In a `List`:** a card is plain content (`ImageCardRow`), in a section of its own, with `listCardRow()` giving the row the grouped surface and no insets, so the list draws its shape.
 - **States through iOS's values:** loading is `.redacted(reason: .placeholder)`, which the card prints in (rule 47); disabled is `.disabled(true)`, which dims it; selection is the container's select mode (`selectionMark`); error and offline are overlays on the content (`cardState(_:)` sets all of these from one value).
 
 ## Spacing

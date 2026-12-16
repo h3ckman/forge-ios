@@ -16,7 +16,7 @@ extension KitEntries {
         controls: [.textLength, .count("features", "Features", 1...6, initial: 3)],
         rules: [15, 24, 36, 39],
         builtFrom: ["WhatsNewSheet", ".sheet", "IconTile", ".safeAreaBar(edge: .bottom)", ".actionButton(.primary, fillsWidth: true)",
-                    ".paced"],
+                    ".paced", "FeatureLabelStyle"],
         usedIn: ["Gallery: What's New in the Gallery", "First launch after an update"],
         whenToUse: "Once, after an update with features worth showing, each with a way to try it.",
         whenNotToUse: "Teaching one control (use a tip), onboarding steps, or news that isn't about the app.",
@@ -62,7 +62,7 @@ extension KitEntries {
         states: [.full],
         controls: [.textLength],
         rules: [27, 30, 43],
-        builtFrom: ["TipView", "Tip", ".forgeTipStyle()", "TipViewStyle", ".tipBackground", "Tip.invalidate(reason:)"],
+        builtFrom: ["TipView", "Tip", ".forgeTipStyle()", "CompactTipViewStyle", "TipViewStyle", ".tipBackground", "Tip.invalidate(reason:)"],
         usedIn: ["Gallery: environment bar (popover tip)", "Create", "Printer tab"],
         whenToUse: "Teaching one control, in place, once: an inline tip in the scrolling content, or a popover tip pointing at it.",
         whenNotToUse: "Anything someone needs in order to use the screen (put it on the screen), or several tips at once: they come one at a time.",
@@ -342,7 +342,7 @@ private struct PacedTrack: View {
                 Image(systemName: "printer.fill")
                     .foregroundStyle(Tokens.Color.onAccent)
                     .padding(Tokens.Spacing.s)
-                    .background(Tokens.Color.accent, in: .circle)
+                    .background(.tint, in: .circle)
                     .padding(Tokens.Spacing.xxs)
             }
             .paced(.forge(duration: Tokens.Motion.Duration.slow, easing: easing), value: moved)

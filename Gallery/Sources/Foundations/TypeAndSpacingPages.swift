@@ -14,6 +14,9 @@ extension FoundationsView {
         @Environment(TypeLab.self) private var sharedLab: TypeLab?
         @State private var ownLab = TypeLab()
 
+        /// The page is pushed from Foundations, whose stack doesn't know the lab.
+        private enum Route: Hashable { case lab }
+
         private static let sizes = DynamicTypeSize.allCases
 
         private var size: DynamicTypeSize { picked ?? current }
@@ -23,7 +26,7 @@ extension FoundationsView {
         var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
-                    NavigationLink { TypeLabPage(lab: lab) } label: { TypeLabLink(lab: lab) }
+                    NavigationLink(value: Route.lab) { TypeLabLink(lab: lab) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("foundations.type.lab")
                     scrubber
@@ -55,6 +58,7 @@ extension FoundationsView {
                 .frame(maxWidth: 900)
                 .frame(maxWidth: .infinity)
             }
+            .navigationDestination(for: Route.self) { _ in TypeLabPage(lab: lab) }
             .background(Backdrop.groupedBackground)
             .pageControls("Type") {
                 Picker("Sample size", selection: $picked) {
@@ -129,7 +133,7 @@ extension FoundationsView {
                                 HStack(spacing: Tokens.Spacing.m) {
                                     Text(verbatim: name).font(.callout.monospaced()).frame(minWidth: Tokens.Size.hitTarget, alignment: .leading)
                                     RoundedRectangle(cornerRadius: Tokens.Radius.s)
-                                        .fill(Tokens.Color.accent)
+                                        .fill(.tint)
                                         .frame(width: value * 4, height: Tokens.Spacing.l)
                                     Text(verbatim: "\(Int(value)) pt").font(.callout).monospacedDigit().foregroundStyle(.secondary)
                                     Spacer(minLength: 0)
@@ -145,7 +149,7 @@ extension FoundationsView {
                                 ForEach(0..<3, id: \.self) { offset in
                                     let gap = Self.steps[min(Int(inset) + offset * 2, Self.steps.count - 1)].1
                                     ConcentricRectangle()
-                                        .fill(Tokens.Color.accent.opacity(0.85))
+                                        .fill(.tint.opacity(0.85))
                                         .overlay { Text(verbatim: "\(Int(gap))").font(.caption.bold()).foregroundStyle(Tokens.Color.onAccent) }
                                         .padding(gap)
                                         .frame(height: 120)
@@ -178,8 +182,8 @@ extension FoundationsView {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                             sizeRow("hitTarget", Tokens.Size.hitTarget, "Every control's smallest target (rule 43)") {
                                 RoundedRectangle(cornerRadius: Tokens.Radius.s)
-                                    .strokeBorder(Tokens.Color.accent, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
-                                    .overlay { Image(systemName: "hand.tap").foregroundStyle(Tokens.Color.accent) }
+                                    .strokeBorder(.tint, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                                    .overlay { Image(systemName: "hand.tap").foregroundStyle(.tint) }
                                     .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                             }
                             sizeRow("thumbnail", Tokens.Size.thumbnail, "A row's picture") {

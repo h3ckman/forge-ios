@@ -160,6 +160,8 @@ private struct AddPrinterSheet: View {
     @State private var address = ""
     @State private var confirmsDiscard = false
 
+    private enum Step: Hashable { case address }
+
     private var changed: Bool { !name.isEmpty || !address.isEmpty || connector != "Moonraker" }
     private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -177,14 +179,13 @@ private struct AddPrinterSheet: View {
                     Text(context.text("The check fills once the printer has a name."))
                 }
                 Section {
-                    NavigationLink {
-                        AddressStep(context: context, address: $address)
-                    } label: {
+                    NavigationLink(value: Step.address) {
                         LabeledContent(context.text("Address"), value: address.isEmpty ? context.text("Not set") : address)
                     }
                     .accessibilityIdentifier(context.id("address"))
                 }
             }
+            .navigationDestination(for: Step.self) { _ in AddressStep(context: context, address: $address) }
             .navigationTitle(context.text("Add Printer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -233,7 +234,7 @@ private struct AddressStep: View {
     }
 }
 
-/// A browse sheet: large title, X trailing (rule 16), at a medium detent that pulls to large.
+/// A browse sheet: large title, the close button where iOS puts it (rule 16), at a medium detent that pulls to large.
 private struct FilamentSheet: View {
     let context: EntryContext
     @Environment(\.dismiss) private var dismiss
@@ -266,7 +267,7 @@ private struct FilamentSheet: View {
             }
             .navigationTitle(context.text("Filament"))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
@@ -284,19 +285,12 @@ private struct PrintSettingsSheet: View {
     @State private var infill = 15.0
     @State private var supports = false
 
+    private enum Step: Hashable { case layerHeight }
+
     var body: some View {
         NavigationStack {
             List {
-                NavigationLink {
-                    Form {
-                        Picker(context.text("Layer height"), selection: $layer) {
-                            ForEach([0.12, 0.16, 0.2, 0.28], id: \.self) { Text("\($0, specifier: "%.2f") mm").tag($0) }
-                        }
-                        .pickerStyle(.inline)
-                    }
-                    .navigationTitle(context.text("Layer height"))
-                    .navigationBarTitleDisplayMode(.inline)
-                } label: {
+                NavigationLink(value: Step.layerHeight) {
                     LabeledContent(context.text("Layer height"), value: "\(layer.formatted()) mm")
                 }
                 .accessibilityIdentifier(context.id("layer"))
@@ -311,15 +305,27 @@ private struct PrintSettingsSheet: View {
                 }
                 .accessibilityIdentifier(context.id("supports"))
             }
+            .navigationDestination(for: Step.self) { _ in layerHeightPage }
             .navigationTitle(context.text("Print Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }
             }
         }
+    }
+
+    private var layerHeightPage: some View {
+        Form {
+            Picker(context.text("Layer height"), selection: $layer) {
+                ForEach([0.12, 0.16, 0.2, 0.28], id: \.self) { Text("\($0, specifier: "%.2f") mm").tag($0) }
+            }
+            .pickerStyle(.inline)
+        }
+        .navigationTitle(context.text("Layer height"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -437,7 +443,7 @@ private struct ModelPickerSheet: View {
             .navigationTitle(context.text("Choose a Model"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                         .accessibilityIdentifier(context.id("close"))
                 }

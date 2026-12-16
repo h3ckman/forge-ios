@@ -10,23 +10,24 @@ struct SettingsView: View {
     @State private var icon = AppIconChoice.current
     @State private var account = SampleAccount()
 
+    /// The pages Settings' first page pushes; the account row in `AccountSection` is one.
+    enum Route: Hashable {
+        case account, appearance, appIcon, developer, about
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 AccountSection(account: account)
 
                 Section {
-                    NavigationLink {
-                        AppearanceSettings()
-                    } label: {
+                    NavigationLink(value: Route.appearance) {
                         IconTileRow(Text("Appearance"), value: Text(verbatim: settings.summary),
                                     systemImage: "circle.lefthalf.filled", color: .blue)
                             .lineLimit(1)
                     }
                     .accessibilityIdentifier("settings.appearance")
-                    NavigationLink {
-                        AppIconSettings(choice: $icon)
-                    } label: {
+                    NavigationLink(value: Route.appIcon) {
                         IconTileRow(Text("App Icon"), value: Text(icon.name), systemImage: "app.badge", color: .orange)
                     }
                     .accessibilityIdentifier("settings.appIcon")
@@ -37,9 +38,7 @@ struct SettingsView: View {
                 TryItSettingsSection()
 
                 Section {
-                    NavigationLink {
-                        DeveloperSettings()
-                    } label: {
+                    NavigationLink(value: Route.developer) {
                         IconTileRow(Text("Developer"), systemImage: "wrench.and.screwdriver.fill", color: .gray)
                     }
                     .accessibilityIdentifier("settings.developer")
@@ -48,17 +47,24 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        AboutSettings()
-                    } label: {
+                    NavigationLink(value: Route.about) {
                         IconTileRow(Text("About"), value: Text(verbatim: AboutSettings.version), systemImage: "info", color: .gray)
                     }
                     .accessibilityIdentifier("settings.about")
                 }
             }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .account: AccountPage(account: account)
+                case .appearance: AppearanceSettings()
+                case .appIcon: AppIconSettings(choice: $icon)
+                case .developer: DeveloperSettings()
+                case .about: AboutSettings()
+                }
+            }
             .navigationTitle("Settings")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem {
                     Button(role: .close) { dismiss() }
                 }
             }

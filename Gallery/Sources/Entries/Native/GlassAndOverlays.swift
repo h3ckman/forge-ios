@@ -488,6 +488,7 @@ private enum PlateTool: String, CaseIterable, Identifiable {
 
 private struct GlassEffectStage: View {
     let context: EntryContext
+    @Environment(\.tintColor) private var tintColor
     @State private var paused = false
     @State private var lightOn = true
     @State private var watching = false
@@ -510,7 +511,7 @@ private struct GlassEffectStage: View {
         switch context.choice("tint") {
         case "Printing": Color(Tokens.Color.Printer.printing)
         case "Heating": Color(Tokens.Color.Printer.heating)
-        default: Color(Tokens.Color.accent)
+        default: tintColor
         }
     }
 

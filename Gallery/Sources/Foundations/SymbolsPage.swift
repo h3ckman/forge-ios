@@ -438,22 +438,13 @@ extension FoundationsView {
         }
 
         private var identities: some View {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                Label("Things: full color", systemImage: "checkmark.circle.fill")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                VStack(spacing: 0) {
-                    identityRow(IconTile(systemImage: "printer.fill", color: .blue), Text(verbatim: Samples.printers[0].name),
-                                detail: Text(verbatim: Samples.printers[0].connector))
-                    Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
-                    identityRow(IconTile(image: Image(ForgeSymbol.spool), color: .orange), Text("Filament"),
-                                detail: Text("\(Samples.filaments.count) spools"))
-                    Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
-                    identityRow(IconTile(systemImage: "cable.connector", color: .indigo), Text("Connectors"), detail: Text("Moonraker"))
-                    Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
-                    identityRow(IconTile(systemImage: "safari.fill", color: .teal), Text("Discover"), detail: Text("4 sources"))
-                }
-                .padding(.horizontal, Tokens.Spacing.l)
-                .inCard(padding: 0)
+            RowsCard(Text("Things: full color")) {
+                identityRow(IconTile(systemImage: "printer.fill", color: .blue), Text(verbatim: Samples.printers[0].name),
+                            detail: Text(verbatim: Samples.printers[0].connector))
+                identityRow(IconTile(image: Image(ForgeSymbol.spool), color: .orange), Text("Filament"),
+                            detail: Text("\(Samples.filaments.count) spools"))
+                identityRow(IconTile(systemImage: "cable.connector", color: .indigo), Text("Connectors"), detail: Text("Moonraker"))
+                identityRow(IconTile(systemImage: "safari.fill", color: .teal), Text("Discover"), detail: Text("4 sources"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -464,7 +455,6 @@ extension FoundationsView {
             } label: {
                 Label { title } icon: { tile }
             }
-            .frame(minHeight: Tokens.Size.hitTarget)
             .padding(.vertical, Tokens.Spacing.xs)
         }
 

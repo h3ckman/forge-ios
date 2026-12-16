@@ -344,6 +344,7 @@ private struct PrinterPage: View {
     let context: EntryContext
     let kind: ContentPhase.Kind
     let phase: ContentPhase
+    @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = Tokens.Spacing.xxxl
 
     var body: some View {
         NavigationStack {
@@ -391,7 +392,7 @@ private struct PrinterPage: View {
                     .overlay { Label(context.text("No camera image"), systemImage: "video.slash").foregroundStyle(.secondary) }
                     .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
             } else {
-                RowsAndStatusArt(systemImage: "building.columns.fill", color: .gray, font: .system(size: Tokens.Spacing.xxxl))
+                RowsAndStatusArt(systemImage: "building.columns.fill", color: .gray, font: .system(size: symbolSize))
                     .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
                 Label(context.text("2 s ago"), systemImage: "video.fill")
                     .font(.caption.weight(.semibold))

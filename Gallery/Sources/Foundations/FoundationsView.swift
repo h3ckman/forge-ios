@@ -175,7 +175,7 @@ private struct TopicMiniature: View {
         case .spacing:
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                 ForEach([Tokens.Spacing.s, Tokens.Spacing.l, Tokens.Spacing.xl, Tokens.Spacing.xxxl], id: \.self) { step in
-                    Capsule().fill(Tokens.Color.accent).frame(width: step * 2, height: Tokens.Spacing.s)
+                    Capsule().fill(.tint).frame(width: step * 2, height: Tokens.Spacing.s)
                 }
             }
         case .symbols:
@@ -191,7 +191,7 @@ private struct TopicMiniature: View {
             .dynamicTypeSize(.large)
         case .motion:
             FoundationsView.EasingCurve(easing: Tokens.Motion.Easing.standard)
-                .stroke(Tokens.Color.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(.tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .frame(width: 72, height: 56)
         case .haptics:
             Image(systemName: "iphone.radiowaves.left.and.right")

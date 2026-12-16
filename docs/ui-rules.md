@@ -75,7 +75,7 @@ A sheet may push pages inside its own navigation, but never presents a second sh
 **Check:** Review; the interaction tests (0d).
 
 ### 16. The sheet's top bar
-A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title with X trailing. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
+A task sheet has Close (X) leading, a centered title, and the check trailing. A browse sheet has a large title and closes with `Button(role: .close)`, which iOS places. A pushed page has a back circle ([HIG: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
 **Check:** Review.
 
 ### 17. The check stays gray
@@ -145,7 +145,7 @@ A card is a look on one of Apple's two containers, never a container of ours. A 
 **Check:** Review; the `kit.card` entry's snapshots.
 
 ### 51. A list is a List
-Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand: a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)).
+Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand: a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)). The one exception is a few rows inside a card: ForgeUI's `RowsCard`, its rows in `.cardRow` or `.cardLinkRow`; a whole page of rows is still a `List`.
 **Check:** Review.
 
 ## Color and glass

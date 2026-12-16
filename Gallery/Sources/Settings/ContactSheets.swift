@@ -12,6 +12,7 @@ struct ContactSheetSection: View {
     @Environment(\.layoutDirection) private var direction
     @Environment(\.forgeMotion) private var motion
     @Environment(\.sampleLanguage) private var sample
+    @Environment(\.screenRenderer) private var renderer
     @State private var progress: (done: Int, total: Int)?
     @State private var files: [URL] = []
     @State private var failed = false
@@ -97,7 +98,8 @@ struct ContactSheetSection: View {
                    "\(colorScheme)", "\(typeSize)", "\(motion.reduced)", "\(direction)",
                    look.key,
                    "\(Int(size.width))x\(Int(size.height))@2"].joined(separator: "|")
-        return await ScreenRenderer.shared.image(key: key, size: size, scale: 2, dark: colorScheme == .dark, presents: false) {
+        guard let renderer else { return nil }
+        return await renderer.image(key: key, size: size, scale: 2, dark: colorScheme == .dark, presents: false) {
             AnyView(ZStack {
                 Backdrop(entry.backdrop)
                 entry.view(context).onStage(entry.stage, padding: entry.stage.isScreen ? 0 : Tokens.Spacing.l)

@@ -113,9 +113,7 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                         .navigationTitle(title)
                         .navigationBarTitleDisplayModeInline()
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button { isPresented = false } label: { Label { Text("Done") } icon: { Image(systemName: "checkmark") } }
-                            }
+                            Button(role: .close) { isPresented = false }
                         }
                 }
                 .presentationDetents([.medium, .large])
@@ -130,10 +128,7 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                         HStack {
                             title.font(.headline).accessibilityAddTraits(.isHeader)
                             Spacer()
-                            Button { isPresented = false } label: {
-                                Label { Text("Done") } icon: { Image(systemName: "checkmark") }
-                            }
-                            .labelStyle(.iconOnly)
+                            Button(role: .close) { isPresented = false }
                             .buttonStyle(.glass)
                             .buttonBorderShape(.circle)
                         }
