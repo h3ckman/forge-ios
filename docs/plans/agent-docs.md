@@ -17,18 +17,13 @@ Already decided (Alex, 2026-12-16), so not asked again:
 
 ## Base and what's in flight
 
-**Base:** `feat/ui-overhaul` at `c410296`, tagged `design/baseline`, after #302 merged Phase 0 into it on 2026-12-16. Its tree is the last `feat/phase-0c` tip, `ce71c6d`, and `feat/phase-0c` itself is deleted. The survey was read at `d3a2ff1`. Since then #294 (the Ship gate), #299 (rule 53) and #300 landed; they add `docs/reports/2026-12-16-phase-0-baseline.md` and `tools/contact-sheets/`, and edit four lines of the rule pages. forge is at `main` `b0136bc`, with no open PRs.
+**Base:** `feat/ui-overhaul`, now at `4e871c2` (#304, Gallery only). `c410296` is tagged `design/baseline`, where #302 merged Phase 0 into it on 2026-12-16. Its tree is the last `feat/phase-0c` tip, `ce71c6d`, and `feat/phase-0c` itself is deleted. The survey was read at `d3a2ff1`. Since then #294 (the Ship gate), #299 (rule 53) and #300 landed; they add `docs/reports/2026-12-16-phase-0-baseline.md` and `tools/contact-sheets/`, and edit four lines of the rule pages. forge is at `main` `b0136bc`, with no open PRs.
 
-Open branches, from `scripts/open-branches.sh` (brief step 0.2, a throwaway) and `gh pr list`, re-checked 2026-12-16 late evening (`feat/ui-overhaul` still `c410296`):
-
-| Branch | PR | Files it shares with this work | What waits |
-|---|---|---|---|
-| `feat/runner-control-menu` (#295) | #304, open, into `feat/ui-overhaul` | `docs/gallery.md` (the Try It section) and `Gallery/Sources/Scenes/` (`RunnerControl.swift`, `RunnerControlHost.swift`, `ScenesView.swift`) | C waits for it to merge; B's comment edits skip those three files until then |
-| `fix/phase-0-gate-a11y` | none (folded into #294) | `docs/swiftui-conventions.md` | nothing: check it's abandoned before C |
-| `main` | — | `CLAUDE.md` L75, `app.yml` (#253, not in `feat/ui-overhaul`) | A carries #253's wording of the required-checks line |
-| `chore/nil-tint-probe` (#260's probe) | none | its outcome landed as #299 (rule 53, in the base); the lead says rule 53 is settled | nothing |
-
-Every other remote branch with commits ahead was squash-merged (its changes are in the base) or dates from before 2026-12-15.
+Open branches, from `scripts/open-branches.sh` (brief step 0.2, a throwaway) and `gh pr list`, re-checked 2026-12-16 late evening at `feat/ui-overhaul` `4e871c2`: **none owns a file this work touches.** #303 (this plan) is the only open forge-ios PR, and forge has none.
+- #304, the scene control (#295), merged as `4e871c2`. It held `docs/gallery.md`'s Try It section and `Gallery/Sources/Scenes/`, so B and C no longer wait on it.
+- `fix/phase-0-gate-a11y` and `fix/phase-0-gate-look` are still on the remote, but their work landed through #294 and #304; they're left for the coordinator's clean-up.
+- `chore/nil-tint-probe`'s outcome landed as #299, and the conventions lead says rule 53 is settled.
+- `main` holds #253 (`CLAUDE.md` L75, `app.yml`), which `feat/ui-overhaul` lacks. That's not an open branch, but PR A carries #253's wording of the required-checks line so the two agree when the umbrella branch reaches `main`.
 
 **Rule for every PR:** a file an open branch changes belongs to that branch until it merges. Each PR fetches and re-runs the check before its first commit and before it pushes.
 
@@ -61,8 +56,8 @@ Every other remote branch with commits ahead was squash-merged (its changes are 
 | plan | this file and its companions | `feat/ui-overhaul` (the coordinator's call, 2026-12-16) | — | coordinator; Alex approves |
 | forge | `tools/docs/index.py`, the `check.py` checks, tests | forge `main`; opt-in, so nothing changes in other repos | Alex's OK of the schema | forge coordinator |
 | A | `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `conventions/{swift,testing,docs}.md`, README, CONTRIBUTING, `Packages/README.md` | `feat/agent-docs`, before Phase 1's briefs | plan | **Alex** (every session starts here); the conventions lead for the SW and TEST rules |
-| B | moves to `app/`, `features/`, `guides/`, `store/`, `ui/snapshot-tests.md`, `reports/`; link and comment paths; one forge PR | `feat/agent-docs`, before Phase 1's briefs | A; `feat/runner-control-menu` for comments in its files | coordinator |
-| C | `conventions/ui.md`, `conventions/swiftui.md`, `ui/gallery.md`, `ui/components.md`, `ui/help-and-tips.md`; project, `app.yml`, Gallery lookups, strings, link, parser + test; one forge PR | after B; build Forge and Gallery, run `Unit` | `feat/runner-control-menu`; decision 2. Rule 53 no longer blocks it: the lead called it settled after #299 | **Alex** and the **conventions lead** (it changes the rule pages and what the Gallery shows) |
+| B | moves to `app/`, `features/`, `guides/`, `store/`, `ui/snapshot-tests.md`, `reports/`; link and comment paths; one forge PR | `feat/agent-docs`, before Phase 1's briefs | A | coordinator |
+| C | `conventions/ui.md`, `conventions/swiftui.md`, `ui/gallery.md`, `ui/components.md`, `ui/help-and-tips.md`; project, `app.yml`, Gallery lookups, strings, link, parser + test; one forge PR | after B; build Forge and Gallery, run `Unit` | decision 2 (#304 and rule 53 no longer block it) | **Alex** and the **conventions lead** (it changes the rule pages and what the Gallery shows) |
 | D | frontmatter in batches; generated `INDEX.md`, `llms.txt`, README blocks | during Phase 1: it moves no path | forge PR, B | coordinator |
 | E | sections merged, plans closed, deletions in *Moves*, below | during Phase 1 | B, decision 5 | coordinator; the lead for anything on the rule pages |
 | rollout | a forge issue and a decision draft for forge, forge-android, SlicerKit, ViewportKit | after E | decision 7 | Alex |
