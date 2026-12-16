@@ -7,7 +7,7 @@ import AppKit
 #endif
 
 /// What a piece of the kit's text is for. Kit views name each text's role with
-/// `textRole(_:)`, so one type override (the Gallery's Type lab, later a complexion) restyles
+/// `textRole(_:)`, so one type override (the Gallery's Type lab) restyles
 /// every title, header, body, caption, button and number at once, and does nothing when
 /// there's none.
 public enum TextRole: String, CaseIterable, Identifiable, Hashable, Sendable {

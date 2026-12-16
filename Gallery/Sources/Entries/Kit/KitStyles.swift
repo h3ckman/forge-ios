@@ -121,7 +121,7 @@ extension KitEntries {
         builtFrom: ["Button", "ButtonStyle", "TileButtonStyle", ".buttonStyle(.tile(selected:))", "SwatchButtonStyle",
                     ".buttonStyle(.swatch(_:selected:))", "GlyphButtonStyle", ".buttonStyle(.glyph(fill:selected:))",
                     "LinkRowButtonStyle", ".buttonStyle(.linkRow)", "ShutterButtonStyle", ".buttonStyle(.shutter)"],
-        usedIn: ["Tune's complexions", "Personal touches' presets, art, colors and symbols", "Filament colors",
+        usedIn: ["Personal touches' presets, art, colors and symbols", "Filament colors",
                  "What's New's links", "Capture"],
         whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Swatch and glyph: a curated grid of colors or symbols. Link row: a row in a card that opens something. Shutter: the capture action.",
         whenNotToUse: "Actions with words: iOS's own .bordered, .borderedProminent, .glass and .glassProminent styles, through the kit's actionButton.",
