@@ -155,6 +155,7 @@ private struct AdaptivePanel<Panel: View>: ViewModifier {
                     title.font(.headline).accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button(role: .close) { isPresented = false }
+                        .labelStyle(.iconOnly)
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                 }
