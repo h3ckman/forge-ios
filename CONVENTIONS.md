@@ -7,7 +7,7 @@ The rules for forge-ios, for people and agents. [`AGENTS.md`](AGENTS.md) is the 
 | Prefix | Rulebook | Read it when you touch |
 |---|---|---|
 | `UI` | [`docs/conventions/ui.md`](docs/conventions/ui.md) | a screen, ForgeUI, the Gallery |
-| `SWIFTUI` | [`docs/conventions/swiftui.md`](docs/conventions/swiftui.md) | SwiftUI code |
+| —, cited by section (`swiftui.md#cards`) | [`docs/conventions/swiftui.md`](docs/conventions/swiftui.md) | SwiftUI code |
 | `SWIFT` | [`docs/conventions/swift.md`](docs/conventions/swift.md) | any `.swift` file or `Package.swift` |
 | `TEST` | [`docs/conventions/testing.md`](docs/conventions/testing.md) | tests, snapshots, test plans |
 | `DOC` | [`docs/conventions/docs.md`](docs/conventions/docs.md), with forge's shared [doc rules](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md) | any `.md` file |
