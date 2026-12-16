@@ -6,6 +6,7 @@ The conventions Apple teaches, written in today's APIs, as short rules with the 
 
 ## How to use this page
 - Read it before UI work, with [`ui-rules.md`](ui-rules.md): the rules say what people see; this page says how the SwiftUI is written.
+- Read this page as the rules are read ([`ui-rules.md`](ui-rules.md) rule 52): how a thing is built is exact; a look where Apple is loose is chosen within what Apple's current apps do, with the example named.
 - When a rule here and a tutorial disagree on a spelling, this page and Apple's API documentation win: the tutorials lag the SDK.
 - Apple's references are listed at the end. Develop in Swift is the current tutorial; App Dev Training is for its patterns; the old Landmarks *tutorial* (Introducing SwiftUI) is history only, while the current Landmarks *sample* teaches Liquid Glass.
 
