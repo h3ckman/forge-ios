@@ -6,7 +6,7 @@ _2026-12-16 ([h3ckman/forge-ios#289](https://github.com/h3ckman/forge-ios/issues
 The UI overhaul's Phase 0 · Baseline ([plan](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/00-phase-0.md), UO-1 to UO-18) brought the Gallery app and the ForgeUI kit onto Apple's conventions without losing a look or a feature. The Ship gate (UO-9) ran the checks that speed mode deferred: the full `Forge` test plan, every changed snapshot looked at and confirmed by the conventions lead, and the lead's simulator checklist. It fixed every real break under rule 52 ([`docs/ui-rules.md`](../ui-rules.md)) in [#294](https://github.com/h3ckman/forge-ios/pull/294). This report freezes the accepted look at the commit the `design/baseline` tag points to: the contact sheets below are the committed snapshot references, plus the combinations the matrix doesn't commit, rendered from the same commit. They are what Thingforge's Phase 1 screens copy.
 
 ## The contact sheets
-Made with [`tools/contact-sheets/`](../../tools/contact-sheets/README.md) at commit `316a559`. One row per entry, its default variant and state; each frame is labeled with the entry, variant, class, appearance and theme. iPhone in Light is the System theme (the matrix's choice); every other column is Thingforge's. Frames marked "rendered for the report, not a test reference" come from `ContactSheetRenderTests` at the same commit (iPad in Dark, iPad in Light where the matrix draws no iPad picture, and the largest text size).
+Made with [`tools/contact-sheets/`](../../tools/contact-sheets/README.md) at commit `316a559`. One row per entry, its default variant and state; each frame is labeled with the entry, variant, class, appearance and theme. iPhone in Light is the System theme (the matrix's choice); every other column is Thingforge's. Frames marked "rendered for the report, not a test reference" come from `ContactSheetRenderTests` at the same commit (iPad in Dark, iPad in Light where the matrix draws no iPad picture, and the largest text size). They weren't reviewed as references: the conventions lead's scan of them goes to the follow-ups.
 
 | Section | Light and Dark, iPhone and iPad | The largest text size |
 |---|---|---|
@@ -37,7 +37,8 @@ Made with [`tools/contact-sheets/`](../../tools/contact-sheets/README.md) at com
    - Glass in states broke its labels a letter to a line on a phone, in the references since 0b; this report's sheets showed it (316a559).
    - Rich Rows, Content States, Settings Form and Window sizes never opened (a navigation stack inside the entry page's); now whole-screen entries.
    - Accessibility: tiles' label and selected trait, ring and shutter labels, menu chips' traits, the masonry grid's reading order, 44 pt targets, loading rows that opened, the inspector's sections that never collapsed (now `DisclosureGroup`), card grids at the accessibility sizes.
-   - Color: `\.tintColor` is a concrete color, and below the root no view passes a nil tint or sets one on a view whose tint doesn't change (rule 53, [#290](https://github.com/h3ckman/forge-ios/pull/290), [#292](https://github.com/h3ckman/forge-ios/pull/292), [#293](https://github.com/h3ckman/forge-ios/pull/293)); capture surfaces keep their controls white (rule 48); scrims under clear glass over bright media (rule 33); controls on tinted glass take the label color (rule 41).
+   - Color: `\.tintColor` is a concrete color, and below the root no view passes a nil tint or sets one on a view whose tint doesn't change, except the Appearance stage, which shows that limit; `.tint(nil)` there is under test in [#260](https://github.com/h3ckman/forge-ios/issues/260) (rule 53, [#290](https://github.com/h3ckman/forge-ios/pull/290), [#292](https://github.com/h3ckman/forge-ios/pull/292), [#293](https://github.com/h3ckman/forge-ios/pull/293)); capture surfaces keep their controls white (rule 48); scrims under clear glass over bright media (rule 33); controls on tinted glass take the label color (rule 41).
+   - Lock Focus shows its words, as Camera does (the conventions lead's call).
 5. **The checklist** (the conventions lead's, from #260 and #266–#288), checked on simulators:
 
    | Area | Result |
@@ -63,14 +64,14 @@ Made with [`tools/contact-sheets/`](../../tools/contact-sheets/README.md) at com
    - The close X on Settings and Tune stays trailing (large titles, rule 16).
    - Whole-screen scenes get a floating control in place of the strip: a glass circle that fades when idle, opens to Close, Tune and the scene's name with one tap, and can be dragged to a corner it remembers.
    - The Settings button on the tab roots: **decided: leading** (Alex, 2026-12-16), in the navigation bar as the Gallery's chrome has it; Apple's account button is trailing.
-   - Lock Focus shows its words (the conventions lead's call, as Camera does).
 
 ## What to change
 | Proposal | Where it lands |
 |---|---|
 | The floating scene control as native `Menu` content in a corner container, right after the baseline | [#295](https://github.com/h3ckman/forge-ios/issues/295) |
 | Snapshot suites report how many cases they compared, so a crash can't cut the matrix short unnoticed; text-only changes can pass under the 2 % tolerance | [#296](https://github.com/h3ckman/forge-ios/issues/296) |
-| The matrix draws Window sizes without its sidebar at Expanded and Large | a follow-up issue |
+| The matrix draws Window sizes without its sidebar at Expanded and Large; the live pictures show a white band above the windows | a follow-up issue |
+| The snapshot window sets no `tintColor`, so UIKit-drawn controls in System-theme pictures may take the app's accent (`TestSupport/Snapshot.swift`); that column may need re-rendering | under test in [#260](https://github.com/h3ckman/forge-ios/issues/260) |
 | Declare which entries change at the accessibility sizes on the entry, as `branchesAtRegularWidth` is, for the contact sheets | `tools/contact-sheets/` |
 | Snapshot timing under load: alerts presented late failed three cases once | [`docs/snapshot-tests.md`](../snapshot-tests.md) |
 | Simulating dichromacy with public API | [#278](https://github.com/h3ckman/forge-ios/issues/278) |
