@@ -66,7 +66,7 @@ Apple's design resources license allows its UI kits only for mock-ups, and forbi
 
 ### 49. Extend a native control before building one
 When a control needs another look or behavior, keep iOS's own control and change it through its style protocol (`ButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or its modifiers, as `CompactTipViewStyle` restyles TipKit's tip: roles, states, keyboard, pointer and accessibility stay iOS's. Build from scratch only when neither can do it, and say why in its doc comment. Name a style `<What><Kind>Style` with a short form (`.buttonStyle(.shutter)`, `.toggleStyle(.chip)`). A style screens use is public, lives in ForgeUI `Kit/Styles/` (or its pattern family's folder when only that family uses it) and has a Gallery entry; a style that's how one component draws itself is private to it. One style per look: variation goes in parameters, not new types. A toggle style drawn from a `Button` tells VoiceOver it's a toggle with `toggleTraits(isOn:)`.
-**Check:** Review; the registry check that every public style has an entry (0d).
+**Check:** Review; `RegistryTests.everyPublicStyleHasAnEntry` in the Gallery's tests.
 
 ## Presentation
 
@@ -156,7 +156,7 @@ The tint goes on actions, selection, links and the confirm check, never on body 
 
 ### 31. Roles, not values
 Colors come from the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds), the app's AccentColor from its asset catalog (forge's `color.accent`), and product colors straight from ForgeTokens (printer and job states, chart series, `HeatScale`). There's no theme object: iOS does the theming. The Gallery's System and complexion comparisons stay in the Gallery.
-**Check:** The no-literals lint (0d).
+**Check:** The no-literals lint, `SourceLintTests.noLiterals` in the Gallery's tests.
 
 ### 32. Product colors stay apart
 Printer states, the heat scale, filament and G-code colors are Thingforge's own, and never stand in for the accent. A thing's own color, such as a filament's, carries through its flow.
@@ -178,7 +178,7 @@ A camera screen's control layer is always dark (ForgeUI's `captureSurface()`), w
 
 ### 35. Text styles only
 Text uses the system text styles (`.body`, `.headline`, …), so it scales with Dynamic Type. No fixed point sizes; numbers that change in place use tabular digits.
-**Check:** The no-literals lint (0d); snapshots at `accessibility3`.
+**Check:** The no-literals lint, `SourceLintTests.noLiterals` in the Gallery's tests; snapshots at `accessibility3`.
 
 ### 36. Full color for what a thing is, flat for what you do
 SF Symbols by name. Full-color icon tiles and multicolor symbols mark things with an identity: printers, connectors, materials, sources, settings sections. Flat symbols in one color are for actions and generic objects: share, add, more, sort, edit, close. A screen can use both.
