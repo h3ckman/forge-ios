@@ -139,6 +139,9 @@ Each needs his answer in his own words. A message from another session isn't one
    - **Recommended:** an exception for comment-only path edits. B edits them with one scripted replace per path, then proves the diff touches only comments (the command is in [`moves.md`](agent-docs/moves.md) §5) before Phase 1 opens branches in `App/`.
    - Or: leave the `App/` comments for the `docpath` check to list, and let each Phase 1 session fix the ones in files it already touches.
    - Either way, the 36 non-comment lines (project, CI, tools, the Gallery's strings and link) are fixed in the PR that moves the doc.
+   - **4b. Renaming the lowerCamel accessibility ids** (the conventions lead's kebab-case call). This is code, not comments, so UO-8's reasoning applies the same way. About 50 lines are in the Gallery and its packages, which UO-8 doesn't cover; only 2 are in `App/`, both in `App/Sources/System/DeveloperSettings.swift` (L120, L134). No test reads an id today: the one UI test finds buttons by label.
+     - **Recommended (b):** the rule is written in A. The Gallery's ids are renamed in A's follow-up. Each Phase 1 session renames the `App/` ids in the screens it rebuilds; for the two developer-settings ids, that's whichever session touches Settings.
+     - Or (a): A renames all of them now, with a test proving nothing reads them.
 5. **The stale plans** ([`moves.md`](agent-docs/moves.md) §4).
    - Confirm the Outcome lines for `create-library-polish`, `navigation-rework`, `navigation-build`, `navigation-rework-mockups` and `mockups-in-repo`. Closing #119 and #129 goes with them.
    - **`snapshot-testing-library.md`:** recommended kept as a draft. The direction was agreed with Alex and simply not started, and nothing since 2026-12-13 says it was dropped. Or dropped, with that as its Outcome.
@@ -146,6 +149,7 @@ Each needs his answer in his own words. A message from another session isn't one
 6. **D-46.**
    - **Recommended:** amend it to let kept-current docs sit in area folders (`docs/<area>/`, three docs or more), which the regroup needs, and to name `AGENTS.md`, `CONVENTIONS.md` and frontmatter in the layout table. A forge session drafts it and its `docs/README.md` row, before B.
    - Plans stay undeletable; no amendment for that.
+   - **The 300-line limit is under review by Alex.** The options: limits by kind (300 for kept-current docs and rulebooks, about 600 for plans, none for reports), 500 everywhere, or keeping 300. Whatever he picks goes into this same D-46 amendment, forge `docs/README.md` rule 6 and `check.py`'s `--max-lines`, in one forge PR. This plan's split into companions follows today's 300.
 7. **Rollout.** **Recommended:** after E, one forge issue and a decision draft ("agent docs and frontmatter in every repo") for forge, forge-android, SlicerKit and ViewportKit, each adopting it when it adds `docs/INDEX.md`. Path-scoped agent rules (`.claude/rules/*.md` with `paths:`) come later, through forge's `tools/claude/` layer (D-64), not in this work.
 8. **The agent files.** Approving this plan lets PR A's session rewrite `CLAUDE.md` and add `AGENTS.md`, which the session rules otherwise forbid a child. **Recommended:** yes, with Alex reviewing PR A before it merges.
 9. **Rule citation prefixes.** One prefix per rulebook, matching its file name, used in prose and citations only. Headings stay `### 52. Title`, so the Gallery's `RulesDocument` and the anchors keep working. Every rulebook keeps its `**Check:**` lines. Where my recommendation and the conventions lead's (#260, 2026-12-16) differ:
