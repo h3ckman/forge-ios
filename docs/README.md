@@ -31,4 +31,4 @@ A map of the iPhone and iPad app's docs: what each folder holds and where to sta
 
 ## Doc rules
 
-forge's shared rules ([`docs/conventions/docs.md`](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md)) cited as forge DOC-n, and this repo's own (DOC-n): where each kind of doc goes, in [`conventions/docs.md`](conventions/docs.md).
+The doc rules: forge's shared ones ([`docs/conventions/docs.md`](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md), forge DOC-n), and this repo's own in [`conventions/docs.md`](conventions/docs.md) (DOC-n): where each kind of doc goes.

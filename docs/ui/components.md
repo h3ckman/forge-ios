@@ -25,7 +25,7 @@ Screens use system controls first and kit pieces second ([`conventions/ui.md`](.
 - **Not for:** one thing loading on its own (a spinner in place), or progress with a value to show (`ProgressView(value:)`).
 - **Used in:** the Gallery's cards, rows and Search results while their pictures draw, and a whole-screen entry's stage.
 
-## Styles: extending iOS's own controls (rule 49)
+## Styles: extending iOS's own controls (UI-49)
 How UI-49 is built; `CompactTipViewStyle` (TipKit's tip, restyled) is the model.
 - **Name** a style `<What><Kind>Style` and give it a short form in an `extension <Kind>Style where Self == …`, the way Apple does: `ShutterButtonStyle` is `.buttonStyle(.shutter)`.
 - **Public or private:** a style screens use is `public`, in `Packages/ForgeUI/Sources/ForgeUI/Kit/Styles/` (one file per kind) or in its pattern family's folder when only that family uses it, and has a Gallery entry. A style that's only how one component draws itself is `private` to that component.
@@ -54,7 +54,7 @@ How UI-49 is built; `CompactTipViewStyle` (TipKit's tip, restyled) is the model.
 | `ShutterButtonStyle`, `HoldShutterButtonStyle`, `LevelGaugeStyle`, `CoverageGaugeStyle` | `.shutter`, `.holdShutter(…)`, `.level(…)`, `.coverage(…)` | Capture only, so in `Patterns/Capture/` |
 | `GlassToggleStyle` | `.toggleStyle(.glass)` | Toggles in a capture or media HUD: iOS's own `Toggle` (`.toggleStyle(.button)`) in a circular glass button, tinted glass and the symbol's fill while on, with a selection haptic |
 
-## Cards (rules 50 and 33)
+## Cards (UI-50 and UI-33)
 How UI-50 is built ([`conventions/swiftui.md`](../conventions/swiftui.md#cards), Gallery entry `kit.card`):
 - **Shows something:** a `GroupBox` with `.groupBoxStyle(.card)`: the label above the content, padded (`Tokens.Spacing.l`, `m` at the compact size), full width. `.cardRows` for rows that pad themselves; `.inCard(padding:)` wraps a view in one. The Rows, Summary and Action cards, `IdentityCard` and `StatTile` (a number with its history: `chart: .bars(…)` or `.sparkline(…)`, and a `MetricTrend`) are built this way.
 - **Opens something:** a `NavigationLink` or `Button` with `.buttonStyle(.card)`. Its label is the card's content and pads itself (the Model, Editorial, Media and Printer kinds lay out their art with `ArtCardLayout`: inset, beside the words, or under them full bleed). It shrinks a little while pressed, lifts under a pointer, and gives a context menu's preview and a zoom transition the card's shape. `CardLink` is a navigation link with this style that a page zooms out of.
@@ -79,7 +79,3 @@ iOS decides most spacing; we decide only what it has no default for ([forge-ios#
 - **Type and motion:** `Font.forge(Tokens.Typography.numeric)`; `Animation.forge()` is a spring (`.smooth(duration:)`), and `Animation.forge(duration:easing:)` keeps a token's curve where nothing interrupts it.
 - **Layout:** `WorkspaceLayout` reads the breakpoints of our layout classes from `Tokens.Layout`. They decide density inside a column; Apple's size class (compact or regular) decides structure ([`conventions/ui.md`](../conventions/ui.md) rule 3).
 - **Regenerating:** after a token change is committed in forge, run `swift run --package-path Packages/ForgeTokens forge-tokens`.
-
-## Tips, help and the welcome
-Moved to [`help-and-tips.md`](help-and-tips.md).
-
