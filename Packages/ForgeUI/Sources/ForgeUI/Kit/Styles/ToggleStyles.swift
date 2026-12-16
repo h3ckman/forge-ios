@@ -105,29 +105,17 @@ public extension ToggleStyle where Self == GlassToggleStyle {
 
 private struct GlassToggle: View {
     let configuration: ToggleStyleConfiguration
+    @Environment(\.tintColor) private var tintColor
 
     var body: some View {
-        styled
+        Toggle(configuration)
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .symbolVariant(configuration.isOn ? .fill : .none)
+            .buttonStyle(.glass(configuration.isOn ? .regular.tint(tintColor).interactive() : .regular.interactive()))
             .buttonBorderShape(.circle)
             .controlSize(.large)
             .contentTransition(.symbolEffect(.replace))
             .sensoryFeedback(.selection, trigger: configuration.isOn)
-            .toggleTraits(isOn: configuration.isOn)
-    }
-
-    @ViewBuilder private var styled: some View {
-        if configuration.isOn {
-            button.buttonStyle(.glassProminent)
-        } else {
-            button.buttonStyle(.glass)
-        }
-    }
-
-    private var button: some View {
-        Button { configuration.isOn.toggle() } label: {
-            configuration.label
-                .labelStyle(.iconOnly)
-                .symbolVariant(configuration.isOn ? .fill : .none)
-        }
     }
 }

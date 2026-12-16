@@ -143,12 +143,12 @@ extension KitEntries {
         states: [.full, .disabled],
         controls: [],
         rules: [49, 48, 30, 43],
-        builtFrom: ["Toggle", "GlassToggleStyle", ".toggleStyle(.glass)", "Button", ".buttonStyle(.glass)", ".buttonStyle(.glassProminent)",
+        builtFrom: ["Toggle", "GlassToggleStyle", ".toggleStyle(.glass)", ".toggleStyle(.button)", ".buttonStyle(.glass(_:))", "Glass.tint(_:)",
                     ".buttonBorderShape(.circle)", ".symbolVariant(.fill)", ".sensoryFeedback(.selection, trigger:)"],
         usedIn: ["Capture's HUD", "The live camera"],
         whenToUse: "A setting you switch on and off over a picture, shown as its symbol: flash, grid, units. iOS draws it selected while it's on.",
         whenNotToUse: "Over content that isn't a picture: a toggle in a form, or a toolbar button.",
-        motion: "The symbol swaps to its filled form (replace) and the glass turns prominent while it's on, with the selection haptic; the glass is iOS's own.",
+        motion: "The symbol swaps to its filled form (replace) and the glass takes the tint while it's on, with the selection haptic; the glass is iOS's own.",
         snippet: "Toggle(\"Flash\", systemImage: \"bolt\", isOn: $flash).toggleStyle(.glass)",
         stage: .inline(minHeight: 220), backdrop: .cameraFeed
     ) { context in

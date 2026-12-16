@@ -220,9 +220,6 @@
     "Dismiss" : {
       "comment" : "Closes a card"
     },
-    "Done" : {
-      "comment" : "Closes the adaptive panel\nLeaves select mode"
-    },
     "Draws on" : {
       "comment" : "Symbol behavior"
     },

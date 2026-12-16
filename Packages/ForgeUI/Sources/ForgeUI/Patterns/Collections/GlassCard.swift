@@ -9,7 +9,7 @@ public enum GlassCardKind: String, CaseIterable, Identifiable, Sendable {
     case clear
     /// Regular glass tinted with a color that means something (a state, a filament).
     case tinted
-    /// No glass: the solid card it becomes with Reduce Transparency on.
+    /// No glass: the solid card, for comparing with the glass.
     case solid
 
     public var id: String { rawValue }
@@ -27,8 +27,7 @@ public enum GlassCardKind: String, CaseIterable, Identifiable, Sendable {
 /// iOS's `GroupBox` as a card of Liquid Glass floating over imagery, such as a print's status over
 /// its camera or a render. It's the deliberate exception to rule 33 (content is solid): use it only
 /// where the picture behind *is* the page and the card is its control layer. Its optional label
-/// sits above the content. With Reduce Transparency on it's always solid, and with Increase
-/// Contrast it gets an edge (rule 45).
+/// sits above the content. iOS's glass adapts to Reduce Transparency and Increase Contrast itself.
 public struct GlassGroupBoxStyle: GroupBoxStyle {
     private let kind: GlassCardKind
     private let tint: Color?
@@ -59,11 +58,9 @@ private struct GlassGroupBox: View {
     let configuration: GroupBoxStyleConfiguration
     let kind: GlassCardKind
     let tint: Color?
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.tintColor) private var tintColor
 
-    var body: some View {
+    @ViewBuilder var body: some View {
         let shape = RoundedRectangle(cornerRadius: Tokens.Radius.xl)
         let padded = VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
             configuration.label.font(.headline)
@@ -72,17 +69,10 @@ private struct GlassGroupBox: View {
         .padding(Tokens.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .containerShape(shape)
-        Group {
-            if reduceTransparency || kind == .solid {
-                padded.background(Backdrop.groupedSurface, in: shape)
-            } else {
-                padded.glassEffect(glass, in: shape)
-            }
-        }
-        .overlay {
-            if contrast == .increased {
-                shape.strokeBorder(.primary.opacity(0.35), lineWidth: 1).accessibilityHidden(true)
-            }
+        if kind == .solid {
+            padded.background(Backdrop.groupedSurface, in: shape)
+        } else {
+            padded.glassEffect(glass, in: shape)
         }
     }
 

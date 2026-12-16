@@ -22,6 +22,7 @@ struct LibraryPage: View {
     @State private var path: [String] = []
     @State private var confirmsDelete = false
     @State private var deleting: LibraryItem?
+    @State private var confirmsDeleteItem = false
     @Namespace private var zoom
 
     init(context: EntryContext) {
@@ -85,7 +86,7 @@ struct LibraryPage: View {
                         .zoomTransition(from: id, in: zoom)
                 }
                 .confirmationDialog(Text(context.text("Delete \(deleting.map { context.text($0.model.name) } ?? "")?")),
-                                    isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                                    isPresented: $confirmsDeleteItem,
                                     titleVisibility: .visible, presenting: deleting) { item in
                     Button(context.text("Delete"), role: .destructive) { items.removeAll { $0.id == item.id } }
                 } message: { _ in
@@ -237,5 +238,6 @@ struct LibraryPage: View {
     /// Asks before deleting (rule 21).
     private func delete(_ item: LibraryItem) {
         deleting = item
+        confirmsDeleteItem = true
     }
 }
