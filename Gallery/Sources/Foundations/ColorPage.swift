@@ -23,6 +23,11 @@ extension FoundationsView {
                     Text("Now: \(scheme == .dark ? Text("Dark") : Text("Light")) · \(contrast == .increased ? Text("Increased contrast") : Text("Standard contrast")) · \(Text(theme.name)) theme. Ratios are worked out from the colors as they resolve right now; tap a swatch for every appearance.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if shownGroup == "all", !failingOnly {
+                        Block(Text("In this theme"), note: Text("The tint as Tune's Theme and Complexion set it now, and the product colors screens take straight from ForgeTokens: a job's states, printer states, chart series and the heat scale.")) {
+                            ThemeRoleStrip()
+                        }
+                    }
                     ForEach(ColorGroup.all.filter { shownGroup == "all" || $0.id == shownGroup }) { group in
                         let roles = group.roles.filter { !failingOnly || !passes($0) }
                         if !roles.isEmpty {
@@ -63,7 +68,7 @@ extension FoundationsView {
         }
 
         /// The tint the Gallery's theme sets, as UIKit resolves it.
-        private var tint: ThemeTint { ThemeTint(theme: theme) }
+        private var tint: ThemeTint { ThemeTint(theme: theme, complexion: settings?.complexion ?? .ember) }
 
         private var theme: GallerySettings.Theme { settings?.theme ?? .thingforge }
 
@@ -123,14 +128,18 @@ private enum SystemColor: Sendable {
     }
 }
 
-/// The theme's tint: iOS's own blue for System, Thingforge's accent otherwise.
+/// The tint as the look sets it: iOS's own blue for System; the app's AccentColor (forge's
+/// `color.accent`) for Thingforge, or a complexion candidate's.
 private struct ThemeTint {
     let theme: GallerySettings.Theme
+    var complexion: Complexion = .ember
 
     @MainActor func resolved(dark: Bool, increased: Bool) -> RGBA {
         switch theme {
-        case .system: RGBA(.tintColor, dark: dark, increased: increased)
-        case .thingforge: RGBA(Tokens.Color.accent.resolved(dark: dark, increasedContrast: increased))
+        case .system: RGBA(.systemBlue, dark: dark, increased: increased)
+        case .thingforge:
+            if let accent = complexion.accent { RGBA(UIColor(accent), dark: dark, increased: increased) }
+            else { RGBA(Tokens.Color.accent.resolved(dark: dark, increasedContrast: increased)) }
         }
     }
 }
@@ -242,6 +251,20 @@ private struct ColorGroup: Identifiable, Sendable {
             ColorRole(id: "printer-offline", name: "Offline", code: "Tokens.Color.Printer.offline", note: "No connection.",
                        color: .token(Tokens.Color.Printer.offline), kind: .text, partner: tokenSurface),
         ]),
+        ColorGroup(id: "job", name: "Job states", note: "A print, a slice, an upload or a scan: Tokens.Color.Job, the printer states they share.", roles: [
+            ColorRole(id: "job-in-progress", name: "In progress", code: "Tokens.Color.Job.inProgress", note: "Running now.",
+                       color: .token(Tokens.Color.Job.inProgress), kind: .text, partner: tokenSurface),
+            ColorRole(id: "job-paused", name: "Paused", code: "Tokens.Color.Job.paused", note: "Waiting for you.",
+                       color: .token(Tokens.Color.Job.paused), kind: .text, partner: tokenSurface),
+            ColorRole(id: "job-done", name: "Done", code: "Tokens.Color.Job.done", note: "Finished well.",
+                       color: .token(Tokens.Color.Job.done), kind: .text, partner: tokenSurface),
+            ColorRole(id: "job-failed", name: "Failed", code: "Tokens.Color.Job.failed", note: "Stopped with an error.",
+                       color: .token(Tokens.Color.Job.failed), kind: .text, partner: tokenSurface),
+        ]),
+        ColorGroup(id: "data", name: "Data series", note: "Charts' series in order: Tokens.Color.Data.all. Never the tint, so data stays apart from actions (rule 32); graphics, 3:1.", roles: Tokens.Color.Data.all.enumerated().map { index, color in
+            ColorRole(id: "data-\(index + 1)", name: "Series \(index + 1)", code: "Tokens.Color.Data.all[\(index)]",
+                      note: "One value for both appearances.", color: .fixed(color), kind: .graphic, partner: tokenSurface)
+        }),
         ColorGroup(id: "brand", name: "Brand", note: "From the app icon's cooling gradient: ember, bronze, gray, steel (Tokens.Brand).", roles: [
             ColorRole(id: "brand-secondary", name: "Bronze", code: "Tokens.Brand.secondary", note: "Warm accents, symbols, chart series; bold or large text only.",
                        color: .token(Tokens.Brand.secondary), kind: .graphic, partner: tokenSurface),
@@ -349,9 +372,7 @@ private struct Swatch: View {
             RatioMark(ratio: role.ratio(dark: scheme == .dark, increased: contrast == .increased, tint: tint),
                       threshold: role.threshold, measuresText: role.kind == .ground)
         }
-        .padding(Tokens.Spacing.s)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+        .inSurface(padding: Tokens.Spacing.s)
         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
         .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
@@ -425,6 +446,13 @@ private struct RatioMark: View {
 private struct ColorDetail: View {
     let role: ColorRole
     let tint: ThemeTint
+
+    /// System, then Thingforge in each complexion.
+    private var tintRows: [(name: String, tint: ThemeTint)] {
+        [(String(localized: GallerySettings.Theme.system.name), ThemeTint(theme: .system))]
+            + Complexion.all.map { ("\(String(localized: GallerySettings.Theme.thingforge.name)) · \(String(localized: $0.name))",
+                                    ThemeTint(theme: .thingforge, complexion: $0)) }
+    }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -458,12 +486,12 @@ private struct ColorDetail: View {
                         }
                     }
                     if case .tint = role.color {
-                        FoundationsView.Block(Text("In each theme"), note: Text("The tint is the theme's hook (rule 31).")) {
-                            ForEach(GallerySettings.Theme.allCases) { theme in
+                        FoundationsView.Block(Text("In each theme"), note: Text("The tint is the app's AccentColor; System and the complexion candidates are the Gallery's comparisons.")) {
+                            ForEach(tintRows, id: \.name) { row in
                                 HStack(spacing: Tokens.Spacing.m) {
-                                    Text(theme.name).font(.subheadline.weight(.semibold)).frame(minWidth: 96, alignment: .leading)
+                                    Text(row.name).font(.subheadline.weight(.semibold)).frame(minWidth: 96, alignment: .leading)
                                     ForEach([false, true], id: \.self) { dark in
-                                        let value = ThemeTint(theme: theme).resolved(dark: dark, increased: false)
+                                        let value = row.tint.resolved(dark: dark, increased: false)
                                         Circle().fill(value.color).frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                                             .overlay(Circle().strokeBorder(.separator))
                                         Text(verbatim: value.hex).font(.caption.monospaced())
@@ -512,5 +540,40 @@ private struct ColorDetail: View {
             RatioMark(ratio: ratio, threshold: role.threshold, measuresText: role.kind == .ground)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The tint as Tune sets it now, and the product colors from ForgeTokens.
+private struct ThemeRoleStrip: View {
+    @Environment(\.galleryLook) private var look
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            row(Text("Tint"), [look.tint ?? .accentColor])
+            row(Text("Job"), [Tokens.Color.Job.inProgress, Tokens.Color.Job.paused, Tokens.Color.Job.done, Tokens.Color.Job.failed].map { Color($0) })
+            row(Text("Printer"), PrinterStateBadge.State.allCases.map { Color($0.color) })
+            row(Text("Data"), Tokens.Color.Data.all.map { Color($0) })
+            HStack(spacing: Tokens.Spacing.m) {
+                Text("Heat").font(.subheadline.weight(.semibold)).frame(width: 72, alignment: .leading)
+                LinearGradient(colors: HeatScale.colors, startPoint: .leading, endPoint: .trailing)
+                    .frame(height: Tokens.Size.statusDot * 2)
+                    .clipShape(.capsule)
+            }
+            Text("\(Text(look.theme.name)) · \(Text(look.complexion.name)) · \(Text(look.complexion.density.name)) density")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ title: Text, _ colors: [Color]) -> some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            title.font(.subheadline.weight(.semibold)).frame(width: 72, alignment: .leading)
+            HStack(spacing: Tokens.Spacing.xs) {
+                ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
+                    Circle().fill(color).frame(width: Tokens.Size.statusDot * 2.4, height: Tokens.Size.statusDot * 2.4)
+                        .overlay(Circle().strokeBorder(.separator, lineWidth: 0.5))
+                }
+            }
+        }
     }
 }

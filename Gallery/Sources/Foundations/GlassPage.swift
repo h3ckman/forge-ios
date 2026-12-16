@@ -53,7 +53,7 @@ extension FoundationsView {
             }
         }
 
-        private var tint: Color { settings?.theme.tint ?? .blue }
+        private var tint: Color { settings?.tint ?? .blue }
 
         private func panel(_ kind: BackdropKind) -> some View {
             Backdrop(kind)
@@ -134,8 +134,7 @@ extension FoundationsView {
                     }
                     .accessibilityIdentifier("foundations.glass.backdrop")
                 }
-                .padding(Tokens.Spacing.l)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface()
             }
         }
     }

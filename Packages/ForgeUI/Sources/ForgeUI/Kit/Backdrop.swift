@@ -5,10 +5,14 @@ import UIKit
 #endif
 
 /// What sits behind a piece being judged: glass and overlays have to be checked over real
-/// content, not only over a plain page (`docs/ui-rules.md` rule 33). The photos and the
-/// texture are drawn here from shapes, so they're ours and need no assets.
+/// content, not only over a plain page (`docs/ui-rules.md` rule 33). The photos, the texture,
+/// the camera feed and the plate are drawn in code, so they're ours and need no assets.
 public enum BackdropKind: String, CaseIterable, Sendable, Identifiable {
     case plain, grouped, photo, darkPhoto, busyTexture
+    /// A printer camera's picture: a still frame of `PrintFeed`.
+    case cameraFeed
+    /// The 3D plate: `BuildPlate` with two parts on it.
+    case plate
     public var id: String { rawValue }
 }
 
@@ -24,6 +28,8 @@ public struct Backdrop: View {
         case .photo: Landscape(night: false)
         case .darkPhoto: Landscape(night: true)
         case .busyTexture: LayerTexture()
+        case .cameraFeed: PrintFeed(moment: PrintFeed.stillMoment, label: "CAM 1").accessibilityHidden(true)
+        case .plate: BuildPlate().accessibilityHidden(true)
         }
     }
 

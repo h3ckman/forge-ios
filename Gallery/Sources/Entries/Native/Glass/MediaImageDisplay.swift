@@ -131,8 +131,7 @@ private struct ImageDisplayStage: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Tokens.Spacing.xs)
             }
-            .padding(Tokens.Spacing.s)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+            .inSurface(padding: Tokens.Spacing.s)
             .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
 
             HStack(spacing: Tokens.Spacing.m) {
@@ -305,8 +304,7 @@ private struct RenderingModes: View {
                 }
                 Spacer()
             }
-            .padding(Tokens.Spacing.m)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         }
         .accessibilityIdentifier(context.id("rendering"))
     }

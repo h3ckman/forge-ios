@@ -74,7 +74,10 @@ struct GalleryRoot: View {
                 environmentTip.invalidate(reason: .actionPerformed)
                 showsEnvironment = true
             } label: {
-                AccessoryStatus(systemImage: EnvironmentSheet.systemImage, title: Text(EnvironmentSheet.title),
+                // The outline while every switch matches the device, the fill while one differs, so the
+                // symbol itself says so when Reduce Motion stops its breathing.
+                AccessoryStatus(systemImage: settings.isDevice ? "wrench.adjustable" : EnvironmentSheet.systemImage,
+                                title: Text(EnvironmentSheet.title),
                                 detail: Text(verbatim: settings.summary),
                                 inlineDetail: Text(verbatim: settings.textSize?.shortName ?? String(localized: settings.appearance.name)),
                                 attention: AccessoryStatus.Attention(change: settings.summary.hashValue, ongoing: !settings.isDevice,
@@ -113,6 +116,12 @@ struct GalleryRoot: View {
         .environment(search)
         .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
         .onAppear {
+            if let entry = GalleryRouter.launchEntry.flatMap(Registry.entry) {
+                router.open(entry, in: &selection)
+                library.markOpened()
+                EnvironmentTip.whatsNewClosed = true
+                return
+            }
             whatsNew = WhatsNewInGallery.entries(since: library.lastOpened)
             library.markOpened()
             if whatsNew.isEmpty { EnvironmentTip.whatsNewClosed = true }
@@ -129,6 +138,14 @@ struct GalleryRoot: View {
     var searchPath = NavigationPath()
     /// Counts requests to show What's New again (Browse's View menu).
     var whatsNewRequests = 0
+
+    /// The entry a `-GalleryOpenEntry <id>` launch argument asks for: the Gallery opens on its
+    /// page, with no What's New, for UI tests and quick looks from a terminal.
+    static var launchEntry: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-GalleryOpenEntry"), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
 
     /// Shows `entry`'s page on the Browse tab.
     func open(_ entry: GalleryEntry, in selection: inout GalleryRoot.Destination) {
@@ -169,6 +186,14 @@ extension View {
         .navigationDestination(for: GroupRoute.self) { route in
             GroupPage(group: route.group)
         }
+    }
+
+    /// Keeps the Tune bar to the Gallery's own tab bar. A tab bar's bottom accessory reaches
+    /// every `TabView` below it, presentations included, so an entry with a tab bar of its own
+    /// would show the Tune bar over its bottom strip. Apply it where an entry runs live; an
+    /// entry's own accessory still shows, since its `TabView` sets it nearer.
+    func withoutGalleryAccessory() -> some View {
+        statusAccessory(isEnabled: false) { EmptyView() }
     }
 }
 

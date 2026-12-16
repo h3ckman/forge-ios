@@ -8,26 +8,53 @@ import SwiftUI
 extension KitEntries {
     static let horizontalMenu = GalleryEntry(
         id: "kit.horizontal-menu", name: "Horizontal Menu",
-        summary: "Switches what a page shows, from a row of glass chips under its title.",
-        group: .navigation, layer: .component, status: .draft,
-        variants: [Variant("text", "Text Only"), Variant("symbols", "Symbols"), Variant("counts", "With Counts"),
-                   Variant("sticky", "Sticky Under a Bar")],
+        summary: "Secondary navigation under a title: switch the page, filter it, or jump through it.",
+        group: .navigation, layer: .component, status: .needsReview,
+        variants: [
+            Variant("single", "Single Select", note: "Switches what the page shows, like the top menus in Health and Fitness."),
+            Variant("filters", "Filter Chips", note: "Any number chosen, each with its count; All clears them."),
+            Variant("anchors", "Anchors", note: "Jumps through a long page, and the highlight follows the section at the top."),
+            Variant("sticky", "Sticky Under the Bar", note: "Stays under the bar as the page scrolls, with the scroll edge effect behind it."),
+            Variant("tabs", "Native Tabs", note: "Two to four short options fit iOS's own tabs: the native choice."),
+            Variant("text", "Text Only"),
+            Variant("symbols", "Symbol and Text"),
+            Variant("counts", "With Counts"),
+        ],
         states: [.full, .disabled],
         controls: [.textLength, .count("chips", "Chips", 2...8, initial: 5)],
-        rules: [1, 2, 13, 33, 38, 43],
-        builtFrom: ["ScrollView(.horizontal)", "GlassEffectContainer", ".glassEffect(.regular.interactive(), in: .capsule)",
-                    ".glassEffectID", "ScrollViewReader", ".sensoryFeedback(.selection)", ".stickyBar"],
-        usedIn: ["Gallery: entry page (variants)", "Library", "Discover"],
-        whenToUse: "A page with several views of the same content, more than a segmented control holds or with counts or symbols: Library's kinds, Discover's sources.",
-        whenNotToUse: "Two to four short, equal options: a Picker with tabsPickerStyle() is the native choice. Never for moving between places: that's the tab bar's job.",
-        motion: "The selected chip's glass slides to the new chip and the row scrolls it to the center, with a selection haptic. With Reduce Motion the highlight moves at once.",
+        rules: [1, 2, 13, 33, 38, 39, 42, 43],
+        builtFrom: ["HorizontalMenu", "AnchoredSections", "ScrollView(.horizontal)", "GlassEffectContainer",
+                    ".glassEffect(.regular.interactive(), in: .capsule)", "matchedGeometryEffect", "ScrollViewReader",
+                    ".scrollPosition(id:anchor:)", ".sensoryFeedback(.selection)", ".stickyBar", ".crossFades(on:)",
+                    ".tabsPickerStyle()", ".contentTransition(.numericText)"],
+        usedIn: ["Gallery: Browse, entry page (variants), Rules, Type lab", "Library", "Discover", "Search", "Printer history",
+                 "Model page (anchors)"],
+        whenToUse: """
+            A page with several views of the same content, more than a segmented control holds or with counts or \
+            symbols: Library's shelves, Discover's sources (one selected). Filters that combine, with how many each \
+            holds. A long page people read and come back to, as anchors. Put it under the bar so it stays.
+            """,
+        whenNotToUse: """
+            Two to four short, equal options: a Picker with tabsPickerStyle() is the native choice. Never for moving \
+            between places (the tab bar's job), and never two rows of chips on one page.
+            """,
+        motion: """
+            One selected: the chosen chip's tint slides to the new chip at the standard token and the row scrolls it \
+            to the center, with a selection haptic; the page cross-fades. Filters pop their checks and roll their \
+            counts. Anchors scroll the page with the system's scroll, and the highlight follows. With Reduce Motion \
+            the highlight moves and the page changes at once.
+            """,
         snippet: """
-        HorizontalMenu([
-            .init("all", title: Text("All"), count: 128),
-            .init("models", title: Text("Models"), systemImage: "cube", count: 84),
-        ], selection: $selection)
-        """,
-        stage: .inline(minHeight: 320)
+            HorizontalMenu([
+                .init("all", title: Text("All"), count: 128),
+                .init("models", title: Text("Models"), systemImage: "cube", count: 84),
+            ], selection: $shelf)
+            // filters:
+            HorizontalMenu(materials, selection: $chosen, all: .init(title: Text("All"), count: 63))
+            // anchors:
+            AnchoredSections(sections) { id in ModelSection(id) }
+            """,
+        stage: .inline(minHeight: 420), changed: "2026-12-15"
     ) { context in
         HorizontalMenuStage(context: context)
     }
@@ -135,7 +162,7 @@ extension KitEntries {
 
 // MARK: - Horizontal menu
 
-private struct MenuCategory {
+private struct MenuCategory: Identifiable {
     let id: String
     let title: String
     let long: String
@@ -157,19 +184,23 @@ private struct MenuCategory {
 private struct HorizontalMenuStage: View {
     let context: EntryContext
     @State private var selection = "all"
+    @State private var filters: Set<String> = ["PLA"]
 
     var body: some View {
         Group {
-            if context.variant == "sticky" {
-                sticky
-            } else {
+            switch context.variant {
+            case "filters": filtered
+            case "anchors": anchors
+            case "sticky": sticky
+            case "tabs": tabs
+            default:
                 VStack(spacing: Tokens.Spacing.l) {
                     menu
-                    results
-                        .padding(.horizontal, Tokens.Spacing.l)
+                    results.padding(.horizontal, Tokens.Spacing.l)
                 }
             }
         }
+        .frame(maxWidth: 560)
         .disabled(context.state == .disabled)
     }
 
@@ -178,10 +209,12 @@ private struct HorizontalMenuStage: View {
             .accessibilityIdentifier(context.id("menu"))
     }
 
+    private var categories: [MenuCategory] { Array(MenuCategory.all.prefix(context.count("chips"))) }
+
     private var items: [HorizontalMenu<String>.Item] {
         let symbols = context.variant != "text"
         let counts = context.variant == "counts" || context.variant == "sticky"
-        return MenuCategory.all.prefix(context.count("chips")).map { category in
+        return categories.map { category in
             HorizontalMenu<String>.Item(category.id, title: Text(context.text(category.title, long: category.long)),
                                         systemImage: symbols ? category.systemImage : nil,
                                         count: counts ? category.count : nil,
@@ -189,24 +222,85 @@ private struct HorizontalMenuStage: View {
         }
     }
 
+    private var selectionOffset: Int { MenuCategory.all.firstIndex { $0.id == selection } ?? 0 }
+
     /// What the selected chip shows: a few models, different for each chip.
     private var models: [Samples.Model] {
-        let offset = MenuCategory.all.firstIndex { $0.id == selection } ?? 0
-        return (0..<3).map { Samples.models[(offset + $0) % Samples.models.count] }
+        (0..<3).map { Samples.models[(selectionOffset * 2 + $0) % Samples.models.count] }
     }
 
-    private var results: some View {
+    private func card(_ models: [Samples.Model]) -> some View {
         VStack(spacing: Tokens.Spacing.m) {
             ForEach(models) { model in
                 KitEntries.ModelRow(model: model, context: context)
+                    .transition(.opacity)
             }
         }
-        .padding(Tokens.Spacing.m)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
-        .id(selection)
-        .transition(.opacity)
-        .paced(value: selection)
+        .frame(maxWidth: .infinity)
+        .inSurface(padding: Tokens.Spacing.m)
     }
+
+    private var results: some View {
+        card(models).crossFades(on: selection)
+    }
+
+    // MARK: Native tabs
+
+    private var tabs: some View {
+        VStack(spacing: Tokens.Spacing.l) {
+            Picker(context.text("Show"), selection: $selection) {
+                ForEach(MenuCategory.all.prefix(3)) { Text(context.text($0.title)).tag($0.id) }
+            }
+            .tabsPickerStyle()
+            .accessibilityIdentifier(context.id("tabs"))
+            card(models).crossFades(on: selection)
+        }
+        .padding(.horizontal, Tokens.Spacing.l)
+    }
+
+    // MARK: Filters
+
+    private static let materials = ["PLA", "PETG", "TPU", "PLA Silk"]
+
+    private var filtered: some View {
+        let shown = Samples.models.filter { filters.isEmpty || filters.contains($0.material) }
+        return VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+            HorizontalMenu(Self.materials.map { material in
+                HorizontalMenu<String>.Item(material, title: Text(verbatim: material),
+                                            count: Samples.models.filter { $0.material == material }.count,
+                                            accessibilityIdentifier: context.id(material.lowercased()))
+            }, selection: $filters, all: .init(title: Text(context.text("All")), count: Samples.models.count,
+                                               accessibilityIdentifier: context.id("all")))
+            .accessibilityIdentifier(context.id("filters"))
+            Text(context.text("\(shown.count) of \(Samples.models.count) models"))
+                .textRole(.caption)
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .contentTransition(.numericText(value: Double(shown.count)))
+                .padding(.horizontal, Tokens.Spacing.l)
+            card(shown).padding(.horizontal, Tokens.Spacing.l)
+        }
+        .paced(.forge(), value: filters)
+    }
+
+    // MARK: Anchors
+
+    private var anchors: some View {
+        let model = Samples.models[0]
+        return AnchoredSections(AnchorSection.all.map { section in
+            HorizontalMenu<String>.Item(section.id, title: Text(context.text(section.title)), systemImage: section.systemImage,
+                                        accessibilityIdentifier: context.id(section.id))
+        }) { id in
+            AnchorSectionView(section: AnchorSection.all.first { $0.id == id } ?? AnchorSection.all[0], model: model,
+                              context: context)
+        }
+        .frame(height: 460)
+        .background(Backdrop.groupedBackground)
+        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .accessibilityIdentifier(context.id("anchors"))
+    }
+
+    // MARK: Sticky
 
     private var sticky: some View {
         ScrollView {
@@ -216,14 +310,87 @@ private struct HorizontalMenuStage: View {
                 }
             }
             .padding(Tokens.Spacing.l)
+            .crossFades(on: selection)
         }
         .stickyBar { menu.padding(.vertical, Tokens.Spacing.xs) }
         .frame(height: 420)
         .background(Backdrop.groupedSurface)
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
+}
 
-    private var selectionOffset: Int { MenuCategory.all.firstIndex { $0.id == selection } ?? 0 }
+/// A section of a model's page, for the anchors.
+private struct AnchorSection: Identifiable {
+    let id: String
+    let title: String
+    let systemImage: String
+
+    static let all: [AnchorSection] = [
+        AnchorSection(id: "about", title: "About", systemImage: "info.circle"),
+        AnchorSection(id: "settings", title: "Print Settings", systemImage: "slider.horizontal.3"),
+        AnchorSection(id: "files", title: "Files", systemImage: "doc"),
+        AnchorSection(id: "makes", title: "Makes", systemImage: "camera"),
+        AnchorSection(id: "license", title: "License", systemImage: "checkmark.seal"),
+    ]
+}
+
+private struct AnchorSectionView: View {
+    let section: AnchorSection
+    let model: Samples.Model
+    let context: EntryContext
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            Text(context.text(section.title))
+                .textRole(.title)
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                content
+            }
+            .inSurface()
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch section.id {
+        case "about":
+            KitEntries.ModelArt(model: model)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+            Text(context.text("The classic test print: overhangs, bridges, small details and a chimney, in under an hour."))
+                .textRole(.body)
+        case "settings":
+            LabeledContent(context.text("Material"), value: model.material)
+            Divider()
+            LabeledContent(context.text("Layer height"), value: context.length(0.2))
+            Divider()
+            LabeledContent(context.text("Infill"), value: "15%")
+            Divider()
+            LabeledContent(context.text("Supports"), value: context.text("None"))
+        case "files":
+            ForEach(["benchy.3mf", "benchy.stl", "benchy-0.2mm.gcode"], id: \.self) { file in
+                Label(file, systemImage: file.hasSuffix("gcode") ? "doc.text" : "cube")
+                    .frame(minHeight: Tokens.Size.hitTarget, alignment: .leading)
+            }
+        case "makes":
+            HStack(spacing: Tokens.Spacing.s) {
+                ForEach(Samples.models.prefix(3)) { make in
+                    KitEntries.ModelArt(model: make)
+                        .aspectRatio(1, contentMode: .fit)
+                        .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+                }
+            }
+            Text(context.text("3 makes from people who printed it"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        default:
+            LabeledContent(context.text("License"), value: model.license)
+            Text(context.text("Share and change it, with credit to \(model.author)."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
 }
 
 // MARK: - Accessory status
@@ -375,8 +542,7 @@ private struct AdaptationsStage: View {
                         KitEntries.ModelRow(model: Samples.models[(index + kind * 3) % Samples.models.count], context: context)
                     }
                 }
-                .padding(Tokens.Spacing.m)
-                .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .inSurface(padding: Tokens.Spacing.m)
                 .id(kind)
                 .transition(.opacity)
             }
@@ -430,8 +596,7 @@ private struct AdaptationsStage: View {
                                 .clipShape(ConcentricRectangle())
                             Text(context.text(model.name)).font(.headline).lineLimit(2)
                         }
-                        .padding(Tokens.Spacing.s)
-                        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.xl))
+                        .inSurface(padding: Tokens.Spacing.s)
                         .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
                     }
                     .buttonStyle(.plain)

@@ -847,9 +847,8 @@ private struct TimersStage: View {
             default: countdown
             }
         }
-        .frame(maxWidth: 440, alignment: .leading)
-        .padding(Tokens.Spacing.l)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .inSurface(cornerRadius: Tokens.Radius.l)
+        .frame(maxWidth: 440 + 2 * Tokens.Spacing.l)
         .accessibilityIdentifier(context.id("times"))
     }
 

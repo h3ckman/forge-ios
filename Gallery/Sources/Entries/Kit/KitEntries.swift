@@ -22,6 +22,8 @@ enum KitEntries {
         // Feedback & teaching
         filteredEmptyState, compactTip, motionPolicy, spotlight, printingPlaceholder,
         // Glass & overlays
-        backdrop,
+        backdrop, glassControlGroup,
+        // Shared styles (rule 49)
+        capsuleLabel, ring, surface, chipToggle, buttonStyles, hudToggle, stepsProgress, metricValues,
     ]
 }

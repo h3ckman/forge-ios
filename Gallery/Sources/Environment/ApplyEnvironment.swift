@@ -16,8 +16,8 @@ private struct ApplyEnvironment: ViewModifier {
     func body(content: Content) -> some View {
         content
             .preferredColorScheme(settings.appearance.colorScheme)
-            .tint(settings.theme.tint)
-            .environment(\.tintColor, settings.theme.tint ?? .accentColor)
+            .galleryLook(settings.look)
+            .environment(\.tintColor, settings.tint ?? .accentColor)
             .motionPolicy(speed: settings.motionSpeed, reduced: settings.motionReduced)
             .environment(\.sampleLanguage, settings.language)
             .environment(\.stageWidth, settings.stageWidth)
@@ -52,16 +52,20 @@ private struct TraitKey: Equatable {
     let textSize: DynamicTypeSize?
     let direction: LayoutDirection?
     let colorScheme: ColorScheme?
+    /// The theme's tint for what UIKit presents (popovers, alerts, the share sheet); nil is iOS's own.
+    let tint: Color?
 
     @MainActor init(_ settings: GallerySettings) {
         contrast = settings.contrast
         textSize = settings.textSize
         direction = settings.layoutDirection
         colorScheme = settings.appearance.colorScheme
+        tint = settings.tint
     }
 
     @MainActor func apply() {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.tintColor = tint.map(UIColor.init) }
             switch contrast {
             case .device: if scene.traitOverrides.contains(UITraitAccessibilityContrast.self) { scene.traitOverrides.remove(UITraitAccessibilityContrast.self) }
             case .standard: scene.traitOverrides.accessibilityContrast = .normal

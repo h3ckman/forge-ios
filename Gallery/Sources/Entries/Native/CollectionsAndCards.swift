@@ -393,19 +393,18 @@ private struct GridTableStage: View {
     private var printer: Samples.Printer { Samples.printers[0] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            Text(title)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+        GroupBox {
             switch context.variant {
             case "compare": compare
             case "spanning": spanning
             default: spec
             }
+        } label: {
+            Text(title)
+                .accessibilityAddTraits(.isHeader)
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: 520, alignment: .leading)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+        .groupBoxStyle(.surface(cornerRadius: Tokens.Radius.l))
+        .frame(maxWidth: 520)
         .redacted(reason: context.state == .loading ? .placeholder : [])
         .accessibilityIdentifier(context.id("table"))
     }
@@ -571,9 +570,8 @@ private struct FitsStage: View {
                 default: stats
                 }
             }
-            .padding(Tokens.Spacing.m)
+            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
             .frame(width: width, alignment: .leading)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
             .overlay {
                 RoundedRectangle(cornerRadius: Tokens.Radius.l)
                     .strokeBorder(.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))

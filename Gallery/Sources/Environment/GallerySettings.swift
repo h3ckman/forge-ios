@@ -30,8 +30,6 @@ import SwiftUI
         case system, thingforge
         var id: String { rawValue }
         var name: LocalizedStringResource { self == .system ? "System" : "Thingforge" }
-        /// The tint the theme sets: iOS's own for System, Thingforge's accent otherwise.
-        var tint: Color? { self == .system ? nil : Color(Tokens.Color.accent) }
     }
 
     enum Contrast: String, CaseIterable, Identifiable {
@@ -82,6 +80,8 @@ import SwiftUI
 
     var appearance: Appearance { didSet { save() } }
     var theme: Theme { didSet { save() } }
+    /// The complexion candidate (Gallery-only, `GalleryLook`); its tint applies in the Thingforge theme, its type and density in both.
+    var complexion: Complexion { didSet { save() } }
     /// nil follows the device.
     var textSize: DynamicTypeSize? { didSet { save() } }
     var contrast: Contrast { didSet { save() } }
@@ -110,6 +110,7 @@ import SwiftUI
         let read = { (key: String) in defaults.string(forKey: "environment.\(key)") ?? "" }
         appearance = Appearance(rawValue: read("appearance")) ?? .device
         theme = Theme(rawValue: read("theme")) ?? .thingforge
+        complexion = Complexion.named(read("complexion")) ?? .ember
         textSize = DynamicTypeSize.allCases.first { "\($0)" == read("textSize") }
         contrast = Contrast(rawValue: read("contrast")) ?? .device
         direction = Direction(rawValue: read("direction")) ?? .device
@@ -127,7 +128,7 @@ import SwiftUI
 
     /// Everything as the device has it.
     var isDevice: Bool {
-        appearance == .device && theme == .thingforge && textSize == nil && contrast == .device && direction == .device
+        appearance == .device && theme == .thingforge && complexion == .ember && textSize == nil && contrast == .device && direction == .device
             && language == .english && stageWidth == .full && motionSpeed == 1 && !motionReduced
             && lengthUnit == .millimeters && temperatureUnit == .celsius && region == .device && sampleDensity == .typical
             && !offline && colorVision == .none
@@ -136,6 +137,7 @@ import SwiftUI
     func resetToDevice() {
         appearance = .device
         theme = .thingforge
+        complexion = .ember
         textSize = nil
         contrast = .device
         direction = .device
@@ -150,6 +152,12 @@ import SwiftUI
         offline = false
         colorVision = .none
     }
+
+    /// The look everything is drawn in.
+    var look: GalleryLook { GalleryLook(theme: theme, complexion: complexion) }
+
+    /// The tint set over the app's AccentColor: nil when the look is the app's own.
+    var tint: Color? { look.tint }
 
     /// The sample data's conditions, for `\.sampleConditions` and `EntryContext`.
     var sampleConditions: SampleConditions {
@@ -172,6 +180,7 @@ import SwiftUI
         var parts: [String] = []
         parts.append(String(localized: appearance.name))
         parts.append(String(localized: theme.name))
+        parts.append(String(localized: complexion.name))
         if let textSize { parts.append(textSize.shortName) }
         if contrast == .increased { parts.append(String(localized: "Contrast")) }
         if layoutDirection == .rightToLeft { parts.append(String(localized: "RTL")) }
@@ -191,7 +200,7 @@ import SwiftUI
 
     private func save() {
         let values: [String: String] = [
-            "appearance": appearance.rawValue, "theme": theme.rawValue, "textSize": textSize.map { "\($0)" } ?? "",
+            "appearance": appearance.rawValue, "theme": theme.rawValue, "complexion": complexion.id, "textSize": textSize.map { "\($0)" } ?? "",
             "contrast": contrast.rawValue, "direction": direction.rawValue, "language": language.rawValue,
             "stageWidth": stageWidth.rawValue, "motionSpeed": String(motionSpeed), "motionReduced": String(motionReduced),
             "lengthUnit": lengthUnit.rawValue, "temperatureUnit": temperatureUnit.rawValue, "region": region.rawValue,

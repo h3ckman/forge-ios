@@ -59,10 +59,47 @@ import SwiftUI
         }
     }
 
+    /// How the grid's cards show their entry: a picture framed one of three ways, or none.
+    enum Thumbnails: String, CaseIterable, Identifiable {
+        /// The part of the entry that matters (its control, or a part it marks with `cardFocus`),
+        /// filling the picture at up to its actual size.
+        case smartCrop
+        /// The middle of the entry's picture, filling the card's picture.
+        case fill
+        /// The whole picture inside the card's, on the entry's backdrop.
+        case fit
+        /// Text cards, without pictures. Not `none`, which would read as an optional's nil.
+        case off
+        var id: String { rawValue }
+        var name: LocalizedStringResource {
+            switch self {
+            case .smartCrop: "Smart Crop"
+            case .fill: "Fill"
+            case .fit: "Fit"
+            case .off: "None"
+            }
+        }
+        var systemImage: String {
+            switch self {
+            case .smartCrop: "viewfinder"
+            case .fill: "arrow.up.left.and.arrow.down.right"
+            case .fit: "arrow.down.right.and.arrow.up.left"
+            case .off: "rectangle.slash"
+            }
+        }
+    }
+
     var pinned: [String] { didSet { defaults.set(pinned, forKey: "pinned") } }
     var recentSearches: [String] { didSet { defaults.set(recentSearches, forKey: "recentSearches") } }
-    var sort: Sort = .group
-    var arrangement: Arrangement = .grid
+    var sort: Sort { didSet { defaults.set(sort.rawValue, forKey: "browse.sort") } }
+    var arrangement: Arrangement { didSet { defaults.set(arrangement.rawValue, forKey: "browse.arrangement") } }
+    var thumbnails: Thumbnails { didSet { defaults.set(thumbnails.rawValue, forKey: "browse.thumbnails") } }
+    /// Cards' pictures run to their top and sides instead of sitting inset.
+    var edgeToEdge: Bool { didSet { defaults.set(edgeToEdge, forKey: "browse.edgeToEdge") } }
+    /// Cards per row in a compact-width window, and in a regular-width one; a window shows fewer
+    /// when they wouldn't fit (`BrowseGrid`).
+    var compactColumns: Int { didSet { defaults.set(compactColumns, forKey: "browse.columns.compact") } }
+    var regularColumns: Int { didSet { defaults.set(regularColumns, forKey: "browse.columns.regular") } }
     var shelf: Shelf = .all
     var platforms: Set<Platform> = []
     var statuses: Set<Status> = []
@@ -77,6 +114,14 @@ import SwiftUI
         self.defaults = defaults
         pinned = defaults.stringArray(forKey: "pinned") ?? []
         recentSearches = defaults.stringArray(forKey: "recentSearches") ?? []
+        sort = defaults.string(forKey: "browse.sort").flatMap(Sort.init(rawValue:)) ?? .group
+        arrangement = defaults.string(forKey: "browse.arrangement").flatMap(Arrangement.init(rawValue:)) ?? .grid
+        thumbnails = defaults.string(forKey: "browse.thumbnails").flatMap(Thumbnails.init(rawValue:)) ?? .smartCrop
+        edgeToEdge = defaults.bool(forKey: "browse.edgeToEdge")
+        compactColumns = (defaults.object(forKey: "browse.columns.compact") as? Int)
+            .map { BrowseGrid.clamp($0, to: BrowseGrid.compactRange) } ?? 2
+        regularColumns = (defaults.object(forKey: "browse.columns.regular") as? Int)
+            .map { BrowseGrid.clamp($0, to: BrowseGrid.regularRange) } ?? 4
         lastOpened = defaults.string(forKey: "lastOpened")
     }
 

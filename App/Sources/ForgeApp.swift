@@ -42,6 +42,7 @@ struct ForgeApp: App {
             RootView(showsWelcome: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
                      && !DemoMode.shared.fromLaunchArgument)
                 .measuresWorkspaceLayout()
+                .appMotionPolicy()
                 .environment(\.aiServices, ai)
                 .environment(\.wgpuPlateView, WGPUPlate.view)
                 .environment(AppServices.shared.printer)

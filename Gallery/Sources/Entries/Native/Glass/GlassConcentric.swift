@@ -81,8 +81,7 @@ private struct ConcentricStage: View {
             .controlSize(.large)
             .accessibilityIdentifier(context.id("open"))
         }
-        .padding(context.concentricInset)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: outerRadius))
+        .inSurface(padding: context.concentricInset, cornerRadius: outerRadius)
         .containerShape(.rect(cornerRadius: outerRadius))
         .overlay { outline }
     }
@@ -140,8 +139,7 @@ private struct ConcentricStage: View {
                 }
             }
         }
-        .padding(context.concentricInset)
-        .background(Backdrop.groupedSurface, in: .rect(cornerRadius: outerRadius))
+        .inSurface(padding: context.concentricInset, cornerRadius: outerRadius)
         .containerShape(.rect(cornerRadius: outerRadius))
         .overlay { outline }
         .accessibilityIdentifier(context.id("corners"))
