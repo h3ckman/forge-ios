@@ -34,7 +34,7 @@ iPhone (compact)                                   iPad (medium and wider), on L
 ```
 On iPhone, Search is the circle (⌕) at the bar's trailing end. As a page scrolls down, the bar shrinks to the selected tab and the print bar moves inline beside it.
 
-- **SwiftUI `TabView` with the sidebar-adaptable style** (`RootView`): Discover · Create · Library · Printer, then Search. Library's value is still `RootView.Section.projects`. Lay out by window size class, never by device (`forge` `docs/ui-design.md`). The bar uses ForgeUI's three tab-bar wrappers (`Kit/Adaptations.swift`), as the Gallery does ([`ui-rules.md`](ui-rules.md) rules 4, 6 and 11):
+- **SwiftUI `TabView` with the sidebar-adaptable style** (`RootView`): Discover · Create · Library · Printer, then Search. Library's value is still `RootView.Section.projects`. Lay out by Apple's size class for structure and our layout classes for density, never by device ([`ui-rules.md`](ui-rules.md) rule 3). The bar uses ForgeUI's three tab-bar wrappers (`Kit/Adaptations.swift`), as the Gallery does ([`ui-rules.md`](ui-rules.md) rules 4, 6 and 11):
   - **Search in its own circle:** `Tab(value: .search, role: .search)` with `searchTabInOwnCircle()` (`tabViewSearchActivation(.searchTabSelection)`), which sets it apart at the bar's trailing end. Its page keeps its field under the title and Browse before anything is typed.
   - **The bar shrinks as a page scrolls:** `minimizesTabBarOnScroll()` (`tabBarMinimizeBehavior(.onScrollDown)`).
   - **The print bar is the status accessory:** `statusAccessory(isEnabled:)` (`tabViewBottomAccessory`), below.
@@ -61,7 +61,7 @@ On iPhone, Search is the circle (⌕) at the bar's trailing end. As a page scrol
 - **Sources** (D-33, decided): links and the share sheet → Originals → Featured (`forge` `catalog/featured.json`) → official site APIs only, MyMiniFactory first, then Thingiverse after a hands-on test (`forge` `docs/research/catalogue-apis.md`). No scraping; no site API keys in the app.
 
 ## The Workspace
-Every project opens in the same Workspace: navigator, canvas, inspector; modes Prepare · Preview · Compare · Design · Print. Its layouts per size class are in `forge` `docs/ui-design.md`.
+Every project opens in the same Workspace: navigator, canvas, inspector; modes Prepare · Preview · Compare · Design · Print. Its layouts per layout class are in `forge` `docs/ui-design.md`.
 
 ## On other platforms
-Android uses the same five destinations in Material's navigation suite (bottom bar, rail, or drawer by the same size classes), its own components, and the same words, tokens, and flows (`forge` `docs/platforms.md`).
+Android uses the same five destinations in Material's navigation suite (bottom bar, rail, or drawer by the same layout classes), its own components, and the same words, tokens, and flows (`forge` `docs/platforms.md`).
