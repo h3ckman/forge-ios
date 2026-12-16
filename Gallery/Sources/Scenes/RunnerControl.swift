@@ -38,8 +38,9 @@ struct RunnerControl: View {
     @State private var touches = 0
     @State private var focusedOnce = false
     @State private var drag: CGSize = .zero
-    /// A drag just ended, so the release that follows isn't a tap.
-    @State private var moved = false
+    /// When a drag last ended: the release that follows it isn't a tap. A time, not a flag, so a
+    /// press the system cancels during the drag can't leave it set for the next tap.
+    @State private var movedAt = Date.distantPast
     @State private var area: CGSize = .zero
     @Namespace private var glass
 
@@ -71,10 +72,11 @@ struct RunnerControl: View {
                 guard !Task.isCancelled, !isExpanded, !tuneIsOpen else { return }
                 withAnimation(motion.resolve(.easeOut(duration: Tokens.Motion.Duration.standard))) { faded = true }
             }
-            .onAppear {
-                // The way out is announced first, once.
+            .task {
+                // The way out is announced first, once, after the scene's cover has settled.
                 guard !focusedOnce else { return }
                 focusedOnce = true
+                try? await Task.sleep(for: .seconds(Tokens.Motion.Duration.slow))
                 focus = .circle
             }
     }
@@ -93,8 +95,9 @@ struct RunnerControl: View {
 
     private var circle: some View {
         Button {
+            if Date.now.timeIntervalSince(movedAt) < Tokens.Motion.Duration.slow { return }
             // A tap that brings the faded control back only brings it back.
-            if moved { moved = false } else if isFaded { wake() } else { setExpanded(true) }
+            if isFaded { wake() } else { setExpanded(true) }
         } label: {
             Image(systemName: "theatermasks")
                 .font(.body.weight(.semibold))
@@ -207,7 +210,7 @@ struct RunnerControl: View {
                     drag = .zero
                     return
                 }
-                moved = true
+                movedAt = .now
                 let point = value.location
                 move(to: RunnerCorner(isTop: point.y < area.height / 2,
                                       isLeading: (point.x < area.width / 2) == (layoutDirection == .leftToRight)))
