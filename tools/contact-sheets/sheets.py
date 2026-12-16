@@ -65,9 +65,11 @@ def branching_entries() -> set[str]:
 
 
 def frame(picture: Path, label: str, out: Path, width: int) -> Path:
-    """The picture scaled to `width` with its label under it."""
+    """The picture scaled into a box `width` wide (twice that for iPad's wider windows) with its
+    label under it."""
+    box = f"{width * 2}x{width * 2}>" if "ipad" in picture.name else f"{width}x{width * 2}>"
     subprocess.run(
-        ["magick", str(picture), "-resize", f"{width}x>", "-background", "white", "-gravity", "center",
+        ["magick", str(picture), "-resize", box, "-background", "white", "-gravity", "center",
          "-font", FONT, "-pointsize", "13", "-fill", "#3c3c43", f"label:{label}", "-append",
          "-bordercolor", "white", "-border", "8", str(out)],
         check=True,
@@ -86,8 +88,8 @@ def sheet(frames: list[Path], title: str, columns: int, out: Path, quality: int)
                         "+append", str(row)], check=True)
         rows.append(row)
     subprocess.run(
-        ["magick", *map(str, rows), "-gravity", "west", "-background", "white", "-append",
-         "-gravity", "north", "-font", FONT, "-pointsize", "28", "-splice", "0x56", "-annotate", "+0+14", title,
+        ["magick", *map(str, rows), "-gravity", "west", "-background", "white", "-append", "+repage",
+         "-gravity", "northwest", "-font", FONT, "-pointsize", "28", "-splice", "0x56", "-annotate", "+16+14", title,
          "-quality", str(quality), str(out)],
         check=True,
     )
