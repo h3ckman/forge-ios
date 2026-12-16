@@ -84,19 +84,19 @@ extension CaptureEntries {
         variants: [Variant("row", "Row"), Variant("column", "Column", note: "Beside the feed, as in landscape and on iPad.")],
         controls: [.captureFeed],
         rules: [48, 30, 42, 43, 33],
-        builtFrom: ["Toggle", ".toggleStyle(.hud)", ".symbolVariant(.fill)", ".contentTransition(.symbolEffect(.replace))",
-                    "GlassEffectContainer", ".buttonStyle(.glassProminent)"],
+        builtFrom: ["Toggle", ".toggleStyle(.button)", ".buttonStyle(.glass)", ".glassToggles()",
+                    ".contentTransition(.symbolEffect(.replace))", "GlassEffectContainer"],
         usedIn: ["Create › Part", "Create › Scan"],
-        whenToUse: "Settings you flip while the camera runs and see at once: the torch, the grid, the level, the mesh, the depth view. On, a toggle fills with the accent and its symbol fills (shape and color, rule 42). Each changes the feed here.",
+        whenToUse: "Settings you flip while the camera runs and see at once: the torch, the grid, the level, the mesh, the depth view. On, iOS draws a toggle selected; the torch also swaps its symbol (rule 42). Each changes the feed here.",
         whenNotToUse: "Not for more than about five; the rest go in More or the disclosure. Not for actions (use buttons).",
-        motion: "The circle fills and the symbol swaps with a replace effect and a tick. With Reduce Motion the symbol swaps at once.",
+        motion: "iOS's glass shows the state; a symbol that changes with it swaps with a replace effect. With Reduce Motion the symbol swaps at once.",
         snippet: """
         GlassEffectContainer {
             HStack {
                 Toggle(isOn: $torch) { Label("Torch", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
                 Toggle(isOn: $grid) { Label("Grid", systemImage: "squareshape.split.3x3") }
             }
-            .toggleStyle(.hud)
+            .glassToggles()
         }
         """,
         stage: .inline(minHeight: 480), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
@@ -362,7 +362,7 @@ private struct HUDToggles: View {
             Toggle(isOn: $state.mesh) { Label(context.text("Mesh"), systemImage: "cube.transparent") }
             Toggle(isOn: $state.depth) { Label(context.text("Depth View"), systemImage: "square.stack.3d.down.right") }
         }
-        .toggleStyle(.hud)
+        .glassToggles()
     }
 }
 
@@ -418,7 +418,7 @@ private struct HiddenMenusStage: View {
                     GlassEffectContainer(spacing: Tokens.Spacing.s) {
                         HStack(spacing: Tokens.Spacing.s) {
                             Toggle(isOn: $state.torch) { Label(context.text("Torch"), systemImage: state.torch ? "flashlight.on.fill" : "flashlight.off.fill") }
-                                .toggleStyle(.hud)
+                                .glassToggles()
                             Spacer()
                             lens
                             more

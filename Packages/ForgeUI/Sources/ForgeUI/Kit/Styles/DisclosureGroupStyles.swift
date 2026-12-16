@@ -35,7 +35,7 @@ private struct GlassDisclosureBody: View {
                                                              : Text("Collapsed", bundle: .module, comment: "Capture disclosure: VoiceOver state"))
                 if configuration.isExpanded {
                     HStack(spacing: Tokens.Spacing.s) { configuration.content }
-                        .toggleStyle(.hud)
+                        .glassToggles()
                         .glassEffectID("row", in: glass)
                 }
             }

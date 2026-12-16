@@ -87,29 +87,16 @@ public extension View {
     }
 }
 
-/// A switch in a camera's HUD (flash, grid, units) drawn as a glass circle that fills with the
-/// tint, and fills its symbol, while it's on. VoiceOver reads it as a switch, with its state.
-public struct HUDToggleStyle: ToggleStyle {
-    public init() {}
-
-    public func makeBody(configuration: Configuration) -> some View {
-        let button = Button { configuration.isOn.toggle() } label: {
-            configuration.label
-                .labelStyle(.iconOnly)
-                .symbolVariant(configuration.isOn ? .fill : .none)
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-        .toggleTraits(isOn: configuration.isOn)
-        .sensoryFeedback(.selection, trigger: configuration.isOn)
-        return Group {
-            if configuration.isOn { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
-        }
+public extension View {
+    /// Toggles in a camera's or a picture's HUD (flash, grid, units) as iOS's own glass toggle:
+    /// `.toggleStyle(.button)` in `.buttonStyle(.glass)`, a circle with the symbol only, drawn
+    /// selected while it's on and read to VoiceOver as a toggle by iOS itself.
+    func glassToggles() -> some View {
+        labelStyle(.iconOnly)
+            .toggleStyle(.button)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            .contentTransition(.symbolEffect(.replace))
     }
-}
-
-public extension ToggleStyle where Self == HUDToggleStyle {
-    /// A glass circle over media that fills while it's on.
-    static var hud: HUDToggleStyle { HUDToggleStyle() }
 }
