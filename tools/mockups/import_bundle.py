@@ -10,7 +10,7 @@ a page, holding React, a generated runtime, web fonts, images and the frame's ma
 `<x-dc>`. This keeps only the markup: one plain HTML file per frame, images stored once by
 content hash in the round's `assets/`, no scripts and no fonts, and an `index.html` laying the
 frames out as the export's canvas did. Received rounds are never edited afterwards
-(docs/mockups/README.md, docs/plans/mockups-in-repo.md).
+(docs/mockups/README.md, docs/plans/done/mockups-in-repo.md).
 
 Standard library only. Fails loudly when the export doesn't look as expected.
 """
