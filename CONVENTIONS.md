@@ -10,7 +10,7 @@ The rules for forge-ios, for people and agents. [`AGENTS.md`](AGENTS.md) is the 
 | `SWIFTUI` | [`docs/conventions/swiftui.md`](docs/conventions/swiftui.md) | SwiftUI code |
 | `SWIFT` | [`docs/conventions/swift.md`](docs/conventions/swift.md) | any `.swift` file or `Package.swift` |
 | `TEST` | [`docs/conventions/testing.md`](docs/conventions/testing.md) | tests, snapshots, test plans |
-| `DOC` | `docs/conventions/docs.md`, with forge's shared [doc rules](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md) | any `.md` file |
+| `DOC` | [`docs/conventions/docs.md`](docs/conventions/docs.md), with forge's shared [doc rules](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md) | any `.md` file |
 
 Packages, their kinds and licenses: [`Packages/README.md`](Packages/README.md). Mockups: [`docs/mockups/README.md`](docs/mockups/README.md).
 
@@ -139,7 +139,8 @@ On a pull request that touches no UI path, CI runs the `Unit` plan; otherwise th
 ## Agents
 
 ### 27. Find the owner, link it
-Find a doc with `rg -l <term> docs`, then the map in [`docs/README.md`](docs/README.md). State a fact once, in its owner, and link it everywhere else. Sessions and their roles follow forge's [Roles table](https://github.com/h3ckman/forge/blob/main/tools/claude/rules/coordinating-sessions.md) and its [`start-child`](https://github.com/h3ckman/forge/blob/main/tools/claude/skills/start-child/SKILL.md) skill.
+Find a doc with `rg -l <term> docs`, read its first lines, then open one to three files; the map is [`docs/README.md`](docs/README.md). State a fact once, in its owner, and link it everywhere else.
+Sessions follow forge's [session rules](https://github.com/h3ckman/forge/blob/main/tools/claude/rules/coordinating-sessions.md): the Roles table and naming, *Splitting the work*, the limits, *The director*, and the [`start-child`](https://github.com/h3ckman/forge/blob/main/tools/claude/skills/start-child/SKILL.md) skill.
 **Check:** Review.
 
 ## Done

@@ -15,7 +15,7 @@ Examples: `App/Tests/SlicingTests.swift:217` (`FakeSlicer: PlateSlicing`), `Pack
 **Check:** Review.
 
 ### 3. Slicing correctness is SlicerKit's
-The app doesn't test what the engine produces: SlicerKit and its conformance kit do. The app tests its own flow with a fake (rule 2) and runs one smoke test with the real engine, `App/Tests/EngineSmokeTests.swift`.
+The app doesn't test what the engine produces: SlicerKit and its conformance kit do. The app tests its own flow with a fake (`TEST-2`) and runs one smoke test with the real engine, `App/Tests/EngineSmokeTests.swift`.
 **Check:** Review.
 
 ### 4. Every printer connector passes `PrinterKitConformance`
@@ -25,7 +25,7 @@ A connector replays its recorded sessions (plain JSON) through `PrinterKitConfor
 ## Snapshots and test plans
 
 ### 5. A screen is previewed at every layout class
-Every screen has Xcode previews at each layout class (compact, medium, expanded, large, compact height) and at a large accessibility text size, and snapshot tests at the classes it branches at ([`ui.md`](ui.md) rule 3). How the previews are written is [`swiftui.md`](swiftui.md), *Files and previews*; which classes get a snapshot is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md).
+Every screen has Xcode previews at each layout class (compact, medium, expanded, large, compact height) and at a large accessibility text size, and snapshot tests at the classes it branches at ([`UI-3`](ui.md)). How the previews are written is [`swiftui.md`](swiftui.md), *Files and previews*; which classes get a snapshot is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md).
 **Check:** Review; the snapshot suites.
 
 ### 6. A snapshot suite is skipped in the `Unit` plan

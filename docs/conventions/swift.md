@@ -14,15 +14,18 @@ Examples: `App/Sources/Printer/PrinterStore.swift:10`, `Packages/CaptureKit/Sour
 **Check:** Review.
 
 ### 3. Heavy work leaves the main actor with `Sendable` values
-Meshing, decoding and other work that takes long runs in `Task.detached`, given only `Sendable` values. Await its `value`, then assign the result on the main actor.
+Meshing, decoding and other work that takes long runs off the main actor, given only `Sendable` values; the result is assigned back on the main actor. Write it as a `nonisolated` async function marked `@concurrent` (Swift 6.2); a one-off closure uses `Task.detached` and awaits its `value`.
 **Why:** the main actor draws the UI; a slow call there freezes it.
 
 ```swift
+@concurrent
+private nonisolated static func match(_ document: LogDocument, …) async throws -> [Int]
+
 let mesh = await Task.detached(priority: .userInitiated) { scan.finished(choices) }.value
 result = mesh
 ```
 
-Examples: `App/Sources/Create/ScanModelSession.swift:357`, `Packages/ModelViewer/Sources/ModelViewer/Canvas/CanvasScene.swift:158`, `Packages/CaptureKit/Sources/CaptureKit/ARCamera.swift:166`.
+Examples: `App/Sources/Printer/Doctor/LogBrowser.swift:194` (`@concurrent`); `App/Sources/Create/ScanModelSession.swift:357`, `Packages/ModelViewer/Sources/ModelViewer/Canvas/CanvasScene.swift:158`, `Packages/CaptureKit/Sources/CaptureKit/ARCamera.swift:166` (`Task.detached`).
 **Check:** Review.
 
 ### 4. `MainActor.assumeIsolated` only where Apple calls on main
@@ -38,8 +41,9 @@ Sites without one yet: [h3ckman/forge-ios#305](https://github.com/h3ckman/forge-
 **Check:** `git grep -n -B2 '@unchecked Sendable' -- '*.swift'`, against #305's list; Review.
 
 ### 6. `DispatchQueue` only where an API needs one
-Use a `DispatchQueue` only where an Apple API takes one (AVFoundation, Network, a delegate queue), or as a private serial queue for blocking I/O. Everything else is Swift concurrency.
-Examples: `Packages/CaptureKit/Sources/CaptureKit/PhotoCamera.swift:195` (AVFoundation), `App/Sources/Printer/BonjourPrinterDiscovery.swift:34` (Network), `Packages/CaptureKit/Sources/CaptureKit/ARFrameRecorder.swift:121` (file writes).
+Use a `DispatchQueue` only where an Apple API takes one (AVFoundation, Network, a delegate queue), or as a private serial queue for blocking I/O, or as `DispatchQueue.main.async` to run after the current run-loop turn (after the frame commits), which Swift concurrency has no equivalent for; say why in a one-line comment. Everything else is Swift concurrency.
+**Why:** `Task.yield()` on the main actor may resume within the same turn, before the frame is on screen.
+Examples: `Packages/CaptureKit/Sources/CaptureKit/PhotoCamera.swift:195` (AVFoundation), `App/Sources/Printer/BonjourPrinterDiscovery.swift:34` (Network), `Packages/CaptureKit/Sources/CaptureKit/ARFrameRecorder.swift:121` (file writes), `Gallery/Sources/Shell/GalleryPerformance.swift:111` (after the first frame commits).
 **Check:** `git grep -n DispatchQueue -- '*.swift'`; Review.
 
 ## State
@@ -59,7 +63,7 @@ Views that still do: [h3ckman/forge-ios#307](https://github.com/h3ckman/forge-io
 ## Strings
 
 ### 8. The English text is the key
-User-facing text is written in English in the source and looked up in the String Catalog ([`ui.md`](ui.md) rule 29). In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`.
+User-facing text is written in English in the source and looked up in the String Catalog ([`UI-29`](ui.md)). In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`.
 
 ```swift
 String(localized: "Not connected", bundle: .module, comment: "Printer state")
