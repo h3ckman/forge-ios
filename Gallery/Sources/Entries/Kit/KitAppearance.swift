@@ -15,7 +15,7 @@ extension KitEntries {
         usedIn: ["Gallery: Tune's Theme and Appearance", "Gallery: Settings › Appearance", "Thingforge: Settings › Appearance (Phase 1)"],
         whenToUse: "Any look a person chooses: the accent from a short named list, and Light, Dark or System. Apply it once at the scene's root with `.appAppearance(_:)`; views draw with `.tint` and the system's colors, and read `\\.tintColor` when an API needs the accent as a `Color`.",
         whenNotToUse: "Product colors (printer and job states, chart series, the heat scale): they stay ForgeTokens' whatever the accent. Never an `if` or `?:` between views on the accent or the color scheme, and never a free color wheel. The app icon is separate (`setAlternateIconName`).",
-        motion: "The picker's binding carries `.animation()`, so SwiftUI's colors crossfade; what UIKit draws (alerts, the share sheet) switches at once. Nothing moves, so Reduce Motion changes nothing here.",
+        motion: "The picker's binding carries `.animation()`, so SwiftUI's colors crossfade; the window's tint, for what UIKit draws, switches at once. Nothing moves, so Reduce Motion changes nothing here.",
         snippet: """
         @Observable @MainActor final class AppearanceSettings {
             var accent: Accent { didSet { defaults.set(accent.rawValue, forKey: "appearance.accent") } }

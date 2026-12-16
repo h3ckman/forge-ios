@@ -25,8 +25,8 @@ public extension View {
     /// stack, scroll position and state. Wrap the change in `withAnimation`, or bind the picker
     /// with `.animation()`, so SwiftUI's colors crossfade; what UIKit draws switches at once.
     ///
-    /// Apply it once, at the scene's root: it also sets the windows' tint and light or dark,
-    /// so alerts, sheets and popovers follow.
+    /// Apply it once, at the scene's root: it also sets the windows' tint, for what UIKit draws,
+    /// and the scenes' light or dark.
     func appAppearance(_ appearance: AppAppearance) -> some View {
         modifier(AppAppearanceModifier(appearance: appearance))
     }
