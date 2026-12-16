@@ -108,6 +108,8 @@ private struct MeasuresBrowse: ViewModifier {
         content
             .scrollPosition($position)
             .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { _, new in geometry = new }
+            // DispatchQueue.main.async runs after this run-loop turn, once the frame commits;
+            // Task.yield() can't promise that.
             .onAppear { DispatchQueue.main.async { GalleryPerformance.firstBrowseFrame() } }
             .task {
                 guard GalleryPerformance.measuresScroll else { return }
