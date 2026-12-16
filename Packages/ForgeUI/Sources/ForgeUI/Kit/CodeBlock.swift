@@ -30,6 +30,8 @@ public struct CodeBlock: View {
                     .padding(Tokens.Spacing.m)
             }
             .scrollIndicators(.hidden)
+            // It scrolls sideways only, so a bar above it never blurs its first line.
+            .scrollEdgeEffectHidden(true, for: .vertical)
             .frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 #if canImport(UIKit)
