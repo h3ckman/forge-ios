@@ -275,9 +275,13 @@ private struct InspectorStage: View {
             }
             Section(context.text("Placement"), isExpanded: $placementOpen) {
                 LabeledContent(context.text("X")) { Text("\(Int(x)) mm").monospacedDigit() }
+                    .accessibilityHidden(true)
                 Slider(value: $x, in: 0...220) { Text(context.text("X")) }
+                    .accessibilityValue(Text("\(Int(x)) millimeters"))
                 LabeledContent(context.text("Y")) { Text("\(Int(y)) mm").monospacedDigit() }
+                    .accessibilityHidden(true)
                 Slider(value: $y, in: 0...220) { Text(context.text("Y")) }
+                    .accessibilityValue(Text("\(Int(y)) millimeters"))
                 Picker(context.text("Rotation"), selection: $rotation) {
                     ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
                 }
@@ -285,7 +289,9 @@ private struct InspectorStage: View {
             }
             Section(context.text("Size")) {
                 LabeledContent(context.text("Scale")) { Text("\(Int(scale)) %").monospacedDigit() }
+                    .accessibilityHidden(true)
                 Slider(value: $scale, in: 50...150, step: 5) { Text(context.text("Scale")) }
+                    .accessibilityValue(Text(scale / 100, format: .percent))
                     .accessibilityIdentifier(context.id("scale"))
                 Stepper(value: $copies, in: 1...12) {
                     LabeledContent(context.text("Copies"), value: "\(copies)")
@@ -323,7 +329,9 @@ private struct InspectorStage: View {
                 LabeledContent(context.text("Scale")) {
                     Text("\(Int(scale)) %").monospacedDigit()
                 }
+                .accessibilityHidden(true)
                 Slider(value: $scale, in: 50...150, step: 5) { Text(context.text("Scale")) }
+                    .accessibilityValue(Text(scale / 100, format: .percent))
                     .accessibilityIdentifier(context.id("scale"))
                 Stepper(value: $copies, in: 1...12) {
                     LabeledContent(context.text("Copies"), value: "\(copies)")

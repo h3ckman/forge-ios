@@ -345,23 +345,27 @@ private struct PrinterContextMenus: View {
                         .buttonStyle(.borderedProminent)
                 }
             } else {
-                VStack(spacing: 0) {
-                    ForEach(printers) { printer in
-                        row(printer)
-                            .contextMenu {
-                                menu(printer)
-                            } preview: {
-                                preview(printer)
-                            }
-                            .accessibilityIdentifier(context.id("printer-\(printer.id)"))
-                        if printer.id != printers.last?.id { Divider().padding(.leading, Tokens.Spacing.l) }
+                List {
+                    Section {
+                        ForEach(printers) { printer in
+                            row(printer)
+                                .contextMenu {
+                                    menu(printer)
+                                } preview: {
+                                    preview(printer)
+                                }
+                                .accessibilityIdentifier(context.id("printer-\(printer.id)"))
+                        }
+                        .redacted(reason: context.state == .loading ? .placeholder : [])
+                    } footer: {
+                        Text(last.map { context.text("Chose \($0)") } ?? context.text("Touch and hold a printer."))
                     }
                 }
-                .background(.background, in: .rect(cornerRadius: Tokens.Radius.l))
-                .redacted(reason: context.state == .loading ? .placeholder : [])
-                Text(last.map { context.text("Chose \($0)") } ?? context.text("Touch and hold a printer."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+                .scrollDisabled(true)
+                .contentMargins(.horizontal, 0, for: .scrollContent)
+                .formsStageHeight(320)
             }
         }
         .frame(maxWidth: 460)
@@ -390,8 +394,6 @@ private struct PrinterContextMenus: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.s)
         .contentShape(.rect)
     }
 

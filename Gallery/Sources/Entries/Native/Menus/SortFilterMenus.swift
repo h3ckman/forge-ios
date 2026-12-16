@@ -79,7 +79,6 @@ private struct SortFilterStage: View {
     }
 
     let context: EntryContext
-    @Environment(\.forgeMotion) private var motion
     @State private var sort = Sort.added
     @State private var ascending = false
     @State private var layout = Layout.list
@@ -155,7 +154,7 @@ private struct SortFilterStage: View {
             }
             .listStyle(.plain)
             .redacted(reason: context.state == .loading ? .placeholder : [])
-            .animation(motion.resolve(.forge()), value: models.map(\.id))
+            .paced(.forge(), value: models.map(\.id), moves: true)
         }
     }
 

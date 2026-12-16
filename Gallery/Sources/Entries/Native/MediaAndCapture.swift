@@ -17,7 +17,8 @@ enum MediaAndCaptureEntries {
                    .choice("mode", "Content mode", ["Fill", "Fit"])],
         rules: [1, 22, 23, 33, 42, 43],
         builtFrom: ["AsyncImage(url:transaction:content:)", "AsyncImagePhase", "Image(uiImage:)", ".resizable()",
-                    ".scaledToFill()", ".redacted(reason: .placeholder)", ".buttonStyle(.glass)", "LazyVGrid"],
+                    ".scaledToFill()", ".redacted(reason: .placeholder)", ".buttonStyle(.glass)", ".background(_:in: .capsule)",
+                    "LazyVGrid"],
         usedIn: ["Discover", "Model page", "Projects", "Live printer"],
         whenToUse: "Any picture or video in content: model renders, Discover photos, timelapses, the printer camera. Keep the frame's size while it loads, say plainly when it fails and offer Retry, and when there's no picture yet show the model's own symbol with one tinted Add Photo. Controls over the media are glass; the caption card below is solid.",
         whenNotToUse: "Not a spinner on its own in an empty area: keep the layout. Don't put glass on the photo itself, or caption text on glass over it.",
@@ -48,10 +49,11 @@ enum MediaAndCaptureEntries {
                    .count("shots", "Photos taken", 0...40, initial: 14)],
         rules: [1, 7, 22, 24, 26, 33, 43],
         builtFrom: [".buttonStyle(.glass)", ".buttonBorderShape(.circle)", ".glassEffect(.clear.interactive(), in: .circle)",
-                    "GlassEffectContainer", ".sensoryFeedback(_:trigger:)", "ContentUnavailableView",
+                    "GlassEffectContainer", "Button(role: .close)", ".background(_:in: .capsule)",
+                    ".sensoryFeedback(_:trigger:)", "ContentUnavailableView",
                     ".stickyBar(.bottom) (ForgeUI, on .safeAreaBar)", ".buttonStyle(.borderedProminent)"],
         usedIn: ["Capture", "Scan", "Measure"],
-        whenToUse: "Capture screens: the camera fills the screen and every control floats over it in glass, with one short instruction in a capsule. The shutter is the one big target; modes sit in a strip above it.",
+        whenToUse: "Capture screens: the camera fills the screen and every control floats over it in glass, with one short instruction on a dark capsule that reads over any picture. The shutter is the one big target; modes sit in a strip above it.",
         whenNotToUse: "Not for showing a finished photo or the printer's camera, which are content. Never ask for the camera before the person reaches this screen and knows why: Before Asking says what it's for and what stays on the device, then iOS asks (rule 26). When it's off, say so with the same privacy line and a way to Settings; with no camera at all, offer import instead.",
         motion: "The shutter dips under the finger with a light tap; the mode strip's selection slides; in Scan the dial fills as photos are taken. With Reduce Motion the dial and selection change at once.",
         snippet: """
@@ -60,9 +62,15 @@ enum MediaAndCaptureEntries {
             VStack {
                 Text("Walk slowly around the object")
                     .padding()
-                    .glassEffect(.clear, in: .capsule)
+                    .foregroundStyle(.white)
+                    .background(.black.opacity(0.7), in: .capsule)
                 Spacer()
-                ShutterButton { capture() }
+                Button { capture() } label: {
+                    Circle().fill(.white).padding(8)
+                        .frame(width: 77, height: 77)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.clear.interactive(), in: .circle)
             }
         }
         """,
@@ -422,7 +430,7 @@ private struct VideoPosterSample: View {
                             .monospacedDigit()
                             .padding(.horizontal, Tokens.Spacing.s)
                             .padding(.vertical, Tokens.Spacing.xxs)
-                            .glassEffect(.regular, in: .capsule)
+                            .mediaScrim()
                             .padding(Tokens.Spacing.s)
                             .accessibilityLabel(Text(context.text("42 seconds")))
                     }
@@ -570,7 +578,7 @@ private struct CameraControls: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, Tokens.Spacing.l)
                     .padding(.vertical, Tokens.Spacing.s)
-                    .glassEffect(.clear, in: .capsule)
+                    .mediaScrim()
                     .padding(.horizontal, Tokens.Spacing.l)
                     .accessibilityIdentifier(context.id("hint"))
             }
@@ -587,7 +595,7 @@ private struct CameraControls: View {
         }
         .padding(Tokens.Spacing.l)
         .environment(\.colorScheme, .dark)
-        .paced(.forge(), value: mode)
+        .paced(.forge(), value: mode, moves: true)
         .paced(.forge(), value: shots)
         .sensoryFeedback(.impact(weight: .light), trigger: shots)
         .onAppear { sync() }
@@ -603,7 +611,7 @@ private struct CameraControls: View {
     private var topBar: some View {
         GlassEffectContainer(spacing: Tokens.Spacing.m) {
             HStack {
-                Button(context.text("Close"), systemImage: "xmark") {}
+                Button(role: .close) {}
                     .accessibilityIdentifier(context.id("close"))
                 Spacer()
                 Button(context.text(flash ? "Flash on" : "Flash off"), systemImage: flash ? "bolt.fill" : "bolt.slash.fill") {
@@ -652,35 +660,37 @@ private struct CameraControls: View {
     }
 
     private var bottomBar: some View {
-        HStack {
-            Image(uiImage: lastPhoto ?? UIImage())
-                .resizable()
-                .scaledToFill()
-                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                .clipShape(.rect(cornerRadius: Tokens.Radius.m))
-                .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.m).strokeBorder(.white.opacity(0.6)) }
-                .accessibilityLabel(Text(context.text("Last photo")))
-            Spacer()
-            Button {
-                if scanning { shots = shots >= target ? 0 : shots + 1 } else { shots += 1 }
-            } label: {
-                Circle()
-                    .fill(.white)
-                    .padding(Tokens.Spacing.s)
-                    .frame(width: Tokens.Size.hitTarget * 1.75, height: Tokens.Size.hitTarget * 1.75)
+        GlassEffectContainer(spacing: Tokens.Spacing.m) {
+            HStack {
+                Image(uiImage: lastPhoto ?? UIImage())
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
+                    .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+                    .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.m).strokeBorder(.white.opacity(0.6)) }
+                    .accessibilityLabel(Text(context.text("Last photo")))
+                Spacer()
+                Button {
+                    if scanning { shots = shots >= target ? 0 : shots + 1 } else { shots += 1 }
+                } label: {
+                    Circle()
+                        .fill(.white)
+                        .padding(Tokens.Spacing.s)
+                        .frame(width: Tokens.Size.hitTarget * 1.75, height: Tokens.Size.hitTarget * 1.75)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.clear.interactive(), in: .circle)
+                .accessibilityLabel(Text(context.text(scanning ? "Take photo \(shots + 1)" : "Take photo")))
+                .accessibilityIdentifier(context.id("shutter"))
+                Spacer()
+                Button(context.text("Switch camera"), systemImage: "arrow.triangle.2.circlepath") {}
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+                    .accessibilityIdentifier(context.id("switch"))
             }
-            .buttonStyle(.plain)
-            .glassEffect(.clear.interactive(), in: .circle)
-            .accessibilityLabel(Text(context.text(scanning ? "Take photo \(shots + 1)" : "Take photo")))
-            .accessibilityIdentifier(context.id("shutter"))
-            Spacer()
-            Button(context.text("Switch camera"), systemImage: "arrow.triangle.2.circlepath") {}
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .accessibilityIdentifier(context.id("switch"))
         }
     }
 }

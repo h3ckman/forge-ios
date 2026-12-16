@@ -19,7 +19,7 @@ extension NavigationEntries {
         usedIn: ["Library's select mode", "The live printer", "The plate editor", "Printer settings"],
         whenToUse: "For the page's own actions: the most used at the top trailing, the less used in the secondary placement, which iOS gathers into its own More menu, the ones that act on a selection at the bottom, and a Done or unit above the keyboard while a field is being edited.",
         whenNotToUse: "Not for navigation between places (the tab bar) or for long forms of settings (a sheet). Don't fill the bar: let the system move the least used into its overflow menu.",
-        motion: "Items group into glass capsules; a prominent action takes the tint. Scrolling down shrinks the bars; with Reduce Motion they fade instead of morphing.",
+        motion: "Items group into glass capsules; a prominent action takes the tint. Scrolling down shrinks the navigation bar; with Reduce Motion they fade instead of morphing.",
         snippet: """
         .toolbar {
             ToolbarItemGroup(placement: .secondaryAction) {
@@ -228,14 +228,14 @@ private struct KeyboardBar: View {
     }
 }
 
-/// A long list whose bars shrink as it scrolls down and come back at the top.
+/// A long list whose navigation bar shrinks as it scrolls down and comes back at the top.
 private struct Minimizing: View {
     let context: EntryContext
 
     var body: some View {
         NavigationStack {
             NavigationEntries.LibraryList(context: context, count: 50,
-                                          hint: "Scroll down: the title and bottom bars shrink out of the way. Scroll back to the top to bring them back.")
+                                          hint: "Scroll down: the title bar shrinks out of the way. Scroll back to the top to bring it back.")
                 .navigationTitle(Text(context.text("Library")))
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -250,7 +250,7 @@ private struct Minimizing: View {
                             .buttonStyle(.glassProminent)
                     }
                 }
-                .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar, .bottomBar)
+                .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
                 .disabled(context.state == .disabled)
                 .accessibilityIdentifier(context.id("list"))
         }

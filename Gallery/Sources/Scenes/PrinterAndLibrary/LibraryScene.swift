@@ -61,6 +61,7 @@ struct LibraryPage: View {
                             .accessibilityIdentifier(context.id("view-menu"))
                     }
                 }
+                .settingsButton(context, isHidden: isSelecting)
                 .selectMode($isSelecting, selected: selection.count, total: shown.count, title: Text(context.text("Library")),
                             selectAll: { selection = Set(shown.map(\.id)) }, deselectAll: { selection = [] }) {
                     ShareLink(item: selectedNames) {

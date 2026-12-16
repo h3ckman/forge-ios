@@ -107,9 +107,9 @@ enum EffectsEntries {
         controls: [content(), .count("grid", "Grid", 2...4, initial: 3), .toggle("smooth", "Smooth colors", true), .textLength],
         rules: [1, 32, 33, 39, 40, 41],
         builtFrom: ["MeshGradient(width:height:points:colors:smoothsColors:)", "SIMD2<Float>", ".paced(_:value:)",
-                    ".glassEffect(_:in:)"],
+                    ".background(_:in: .capsule)"],
         usedIn: ["Not yet: the Live Activity's heating background, Discover's banners"],
-        whenToUse: "A background with a product color's character: the temperature scale behind a heating printer, a banner. Glass controls sit on it; text sits on a solid surface or glass, never on the mesh alone.",
+        whenToUse: "A background with a product color's character: the temperature scale behind a heating printer, a banner. Glass controls sit on it; text sits on a solid surface or a dark scrim capsule, never on the mesh alone.",
         whenNotToUse: "Behind body text, or as the accent (rule 32). Not on every screen: one mesh is a moment, several are noise.",
         motion: "Drifting moves the inner points slowly between two layouts with `.paced`, at the Gallery's speed. With Reduce Motion it stays still.",
         snippet: """
@@ -235,8 +235,9 @@ private struct SampleCard: View {
     }
 }
 
-/// A glass capsule with a label: the control layer over an effect (rule 33).
-private struct GlassLabel: View {
+/// A short label for over an effect or a picture. Each caller gives it its capsule: a dark scrim
+/// by default, glass where glass is the point and stays legible (rule 33).
+private struct OverlayLabel: View {
     let text: String
     var systemImage: String?
 
@@ -247,7 +248,6 @@ private struct GlassLabel: View {
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal, Tokens.Spacing.m)
         .padding(.vertical, Tokens.Spacing.s)
-        .glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -323,8 +323,12 @@ private struct BlurStage: View {
                 }
                 .accessibilityHidden(true)
                 HStack {
-                    GlassLabel(text: context.text("Sharp"), systemImage: "camera.aperture").frame(maxWidth: .infinity)
-                    GlassLabel(text: context.text("Blurred"), systemImage: "drop.halffull").frame(maxWidth: .infinity)
+                    OverlayLabel(text: context.text("Sharp"), systemImage: "camera.aperture")
+                        .glassEffect(.regular, in: .capsule)
+                        .frame(maxWidth: .infinity)
+                    OverlayLabel(text: context.text("Blurred"), systemImage: "drop.halffull")
+                        .glassEffect(.regular, in: .capsule)
+                        .frame(maxWidth: .infinity)
                 }
             }
             CodeCaption(code: "photo.blur(radius: \(Int(radius)), opaque: true) + .glassEffect()")
@@ -521,7 +525,7 @@ private struct ShadersStage: View {
                 maxSampleOffset: CGSize(width: 5, height: 5), isEnabled: on)
         }
         .overlay(alignment: .bottomLeading) {
-            GlassLabel(text: context.text("Nozzle 215 °C"), systemImage: "flame.fill").padding(Tokens.Spacing.m)
+            OverlayLabel(text: context.text("Nozzle 215 °C"), systemImage: "flame.fill").mediaScrim().padding(Tokens.Spacing.m)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(context.text("A hot nozzle, with the air shimmering over it. Nozzle 215 °C.")))
@@ -557,7 +561,7 @@ private struct ShadersStage: View {
         .layerEffect(ShaderLibrary.ripple(.float2(origin), .float(elapsed), .float(10), .float(18), .float(520), .float(2.2)),
                      maxSampleOffset: CGSize(width: 10, height: 10), isEnabled: running)
         .overlay(alignment: .bottom) {
-            GlassLabel(text: context.text("Tap anywhere"), systemImage: "hand.tap").padding(Tokens.Spacing.m)
+            OverlayLabel(text: context.text("Tap anywhere"), systemImage: "hand.tap").mediaScrim().padding(Tokens.Spacing.m)
                 .allowsHitTesting(false)
         }
         .onTapGesture(coordinateSpace: .local) { location in
@@ -651,7 +655,8 @@ private struct MeshGradientStage: View {
             .frame(height: 240)
             .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
             .overlay(alignment: .bottomLeading) {
-                GlassLabel(text: context.text("Heating · 180 °C"), systemImage: "flame.fill").padding(Tokens.Spacing.m)
+                OverlayLabel(text: context.text("Heating · 180 °C"), systemImage: "flame.fill").mediaScrim()
+                    .padding(Tokens.Spacing.m)
             }
             .frame(maxWidth: 520)
             .accessibilityElement(children: .combine)

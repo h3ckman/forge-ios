@@ -150,34 +150,31 @@ private struct KeyboardShortcutsStage: View {
     }
 
     private var buttons: some View {
-        VStack(spacing: 0) {
-            ForEach(Shortcut.all) { shortcut in
-                Button {
-                    last = shortcut
-                } label: {
-                    HStack(spacing: Tokens.Spacing.m) {
-                        Label(context.text(shortcut.title), systemImage: shortcut.systemImage)
-                        Spacer(minLength: Tokens.Spacing.m)
-                        Text(verbatim: shortcut.glyphs)
-                            .foregroundStyle(.secondary)
-                            .monospaced()
-                            .accessibilityLabel(Text("Shortcut \(shortcut.glyphs)"))
+        List {
+            Section {
+                ForEach(Shortcut.all) { shortcut in
+                    Button {
+                        last = shortcut
+                    } label: {
+                        LabeledContent {
+                            Text(verbatim: shortcut.glyphs)
+                                .monospaced()
+                                .accessibilityLabel(Text("Shortcut \(shortcut.glyphs)"))
+                        } label: {
+                            Label(context.text(shortcut.title), systemImage: shortcut.systemImage)
+                        }
                     }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .frame(minHeight: Tokens.Size.hitTarget)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(shortcut.key, modifiers: shortcut.modifiers)
-                .hoverEffect(.highlight)
-                .accessibilityIdentifier(context.id(shortcut.id))
-                if shortcut.id != Shortcut.all.last?.id {
-                    Divider().padding(.leading, Tokens.Spacing.l)
+                    .foregroundStyle(.primary)
+                    .keyboardShortcut(shortcut.key, modifiers: shortcut.modifiers)
+                    .accessibilityIdentifier(context.id(shortcut.id))
                 }
             }
         }
-        .padding(.vertical, Tokens.Spacing.xs)
-        .inCard(padding: 0, cornerRadius: Tokens.Radius.l)
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .scrollDisabled(true)
+        .contentMargins(.horizontal, 0, for: .scrollContent)
+        .formsStageHeight(300)
     }
 
     private var menu: some View {
