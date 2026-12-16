@@ -108,11 +108,7 @@ private struct SteppersStage: View {
                     .accessibilityIdentifier(context.id("bed-field"))
                 Text(verbatim: "°C")
                     .accessibilityHidden(true)
-                Stepper(context.text("Bed")) {
-                    bed = min((bed ?? 0) + bedStep, 120)
-                } onDecrement: {
-                    bed = max((bed ?? 0) - bedStep, 0)
-                }
+                Stepper(context.text("Bed"), value: Binding(get: { bed ?? 0 }, set: { bed = $0 }), in: 0...120, step: bedStep)
                     .labelsHidden()
                     .accessibilityValue(Text("\(Int(bed ?? 0)) °C"))
                     .accessibilityIdentifier(context.id("bed-stepper"))
