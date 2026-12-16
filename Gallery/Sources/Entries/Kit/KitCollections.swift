@@ -294,7 +294,7 @@ private struct FlowLayoutStage: View {
     private static let materials = ["PLA", "PETG", "ABS", "ASA", "TPU", "Nylon", "PC", "PLA Silk", "PVA", "HIPS",
                                     "PLA-CF", "PETG-CF", "PP", "Wood PLA", "Glow PLA"]
     private static let tags = ["calibration", "functional", "gridfinity", "articulated", "print in place", "no supports",
-                               "vase mode", "multi-color", "desk organiser", "cable management", "toys", "replacement part",
+                               "vase mode", "multi-color", "desk organizer", "cable management", "toys", "replacement part",
                                "household", "workshop", "garden", "kitchen"]
 
     private var spacing: CGFloat {

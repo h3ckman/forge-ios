@@ -48,7 +48,7 @@ public struct ExpandableText: View {
                     withAnimation(motion.resolveMovement(.forge())) { isExpanded.toggle() }
                 } label: {
                     (isExpanded ? (less ?? more) : more).fontWeight(.semibold)
-                        .frame(minHeight: Tokens.Size.hitTarget)
+                        .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget, alignment: .leading)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)

@@ -45,6 +45,8 @@ struct LibraryBrowser: View {
     @State private var width: CGFloat = 0
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
+    /// The accent in use; swipe actions take no tint of their own.
+    @Environment(\.tintColor) private var tintColor
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -131,7 +133,7 @@ struct LibraryBrowser: View {
                                open: { activate(item) }, getInfo: { info = item })
                         .contextMenu { menu(for: item) }
                         .swipeActions(edge: .trailing) {
-                            Button("Get Info", systemImage: "info.circle") { info = item }.tint(.accentColor)
+                            Button("Get Info", systemImage: "info.circle") { info = item }.tint(tintColor)
                         }
                 }
                 footer.listRowSeparator(.hidden)

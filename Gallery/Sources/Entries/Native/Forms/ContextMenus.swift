@@ -44,7 +44,7 @@ extension MenusAndPickersEntries {
                     ModelPreview(model)
                 }
             """,
-        stage: .inline(minHeight: 300)
+        stage: .inline(minHeight: 440)
     ) { context in
         ContextMenusStage(context: context)
             .id("\(context.variant).\(context.state.rawValue).\(context.itemCount)")
@@ -364,8 +364,7 @@ private struct PrinterContextMenus: View {
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .scrollDisabled(true)
-                .contentMargins(.horizontal, 0, for: .scrollContent)
-                .formsStageHeight(320)
+                .formsStageHeight(420)
             }
         }
         .frame(maxWidth: 460)
@@ -389,6 +388,7 @@ private struct PrinterContextMenus: View {
                 Text(context.text(printer.name))
                 Label(context.text(GlanceStatus.word(state(printer), printer: printer)),
                       systemImage: GlanceStatus.symbol(state(printer)))
+                    .labelStyle(.titleAndIcon)
                     .font(.subheadline)
                     .foregroundStyle(Color(GlanceStatus.color(state(printer))))
             }

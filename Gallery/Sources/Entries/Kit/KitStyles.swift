@@ -49,7 +49,7 @@ extension KitEntries {
         whenNotToUse: "Several values to compare (use a chart or metric chips) or a value with no end (use iOS's spinner: an indeterminate ProgressView in the ring style is one).",
         motion: "The ring eases to a new value at the slow duration token, at the motion speed; with Reduce Motion it lands at once.",
         snippet: """
-        ProgressView(value: 0.42) { } currentValueLabel: { Text("42%") }
+        ProgressView(value: 0.42) { Text("Printing") } currentValueLabel: { Text("42%") }
             .progressViewStyle(.ring)
         """,
         stage: .inline(minHeight: 260)
@@ -174,12 +174,12 @@ extension KitEntries {
         whenToUse: "A flow of a few known steps, to show where you are and how many are left.",
         whenNotToUse: "Progress with no fixed steps: a bar or a ring. More than about eight steps: say \"Step 3 of 12\" instead.",
         motion: "The next capsule fills in the tint at the flow's own pace; with Reduce Motion at once.",
-        snippet: "ProgressView(value: 2, total: 5) { } currentValueLabel: { Text(\"2 of 5\") }.progressViewStyle(.steps(5))",
+        snippet: "ProgressView(value: 2, total: 5) { Text(\"Setup\") } currentValueLabel: { Text(\"2 of 5\") }.progressViewStyle(.steps(5))",
         stage: .inline(minHeight: 140)
     ) { context in
         let total = context.variant == "many" ? 8 : 5
         let step = min(context.count("step"), total)
-        ProgressView(value: Double(step), total: Double(total)) { } currentValueLabel: {
+        ProgressView(value: Double(step), total: Double(total)) { Text("Setup") } currentValueLabel: {
             Text("\(step) of \(total)")
         }
         .progressViewStyle(.steps(total))
@@ -335,13 +335,13 @@ private struct RingStage: View {
             .gaugeStyle(.ring)
             .frame(width: 140, height: 140)
         case "no-track":
-            ProgressView(value: value) { } currentValueLabel: { percent }
+            ProgressView(value: value) { Text("Printing") } currentValueLabel: { percent }
                 .progressViewStyle(.ring(track: false))
                 .frame(width: 140, height: 140)
         case "sizes":
             HStack(spacing: Tokens.Spacing.xl) {
                 ForEach([60.0, 100, 160], id: \.self) { side in
-                    ProgressView(value: value)
+                    ProgressView(value: value) { Text("Printing") }
                         .progressViewStyle(.ring)
                         .frame(width: side, height: side)
                 }
@@ -349,9 +349,9 @@ private struct RingStage: View {
         default:
             Group {
                 if context.state == .loading {
-                    ProgressView()
+                    ProgressView { Text("Printing") }
                 } else {
-                    ProgressView(value: value) { } currentValueLabel: { percent }
+                    ProgressView(value: value) { Text("Printing") } currentValueLabel: { percent }
                 }
             }
             .progressViewStyle(.ring)

@@ -36,10 +36,12 @@ extension EnvironmentValues {
 extension View {
     /// Draws a stage or a picture in a look, as values only (rule 53), so a side-by-side
     /// comparison or a cached picture never touches the window. The app's root uses
-    /// `.appAppearance(_:)` instead.
+    /// `.appAppearance(_:)` instead. A nil tint belongs at a picture's root (rule 53); on a
+    /// stage inside a tinted view what it does isn't documented, which is why the Appearance
+    /// entry can't show Thingforge's accent under Tune's System theme.
     func galleryLook(_ look: GalleryLook) -> some View {
         tint(look.tint)
-            .environment(\.tintColor, look.tint ?? .accentColor)
+            .environment(\.tintColor, look.tint ?? .assetAccent)
             .environment(\.galleryLook, look)
     }
 }

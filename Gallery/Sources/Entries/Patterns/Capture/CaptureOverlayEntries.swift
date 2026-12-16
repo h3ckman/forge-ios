@@ -202,7 +202,7 @@ extension CaptureEntries {
         controls: [.captureFeed],
         rules: [48, 42, 43, 39],
         builtFrom: ["FocusExposureOverlay", "CaptureFocusMark", ".exposureAdjusted(_:)", ".onLongPressGesture", "Toggle",
-                    ".toggleStyle(.glass)", ".accessibilityAction(named:)"],
+                    ".toggleStyle(.button)", ".buttonStyle(.glass)", ".accessibilityAction(named:)"],
         usedIn: ["Create › Part"],
         whenToUse: "Letting the person choose what's sharp and how bright, as Camera does; locking both for a series of measurements; showing that focus is following the part.",
         whenNotToUse: "Not under Object Capture, which manages its own focus.",
@@ -640,8 +640,13 @@ private struct FocusStage: View {
                         .frame(width: Tokens.Size.hitTarget * 1.6, height: Tokens.Size.hitTarget * 1.6)
                         .position(point)
                         .allowsHitTesting(false)
-                    Toggle(isOn: $locked) { Label(context.text("Lock Focus"), systemImage: "lock") }
-                        .toggleStyle(.glass)
+                    // Words, as Camera says its lock; white at rest, the tint only while locked (rule 48).
+                    Toggle(isOn: $locked) { Label(context.text("Lock Focus"), systemImage: locked ? "lock.fill" : "lock") }
+                        .toggleStyle(.button)
+                        .buttonStyle(.glass)
+                        .labelStyle(.titleAndIcon)
+                        .foregroundStyle(locked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
+                        .contentTransition(.symbolEffect(.replace))
                         .padding(Tokens.Spacing.l)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
