@@ -176,6 +176,7 @@ struct CaptureScanScene: View {
         CaptureTopBar {
             HStack(alignment: .top, spacing: Tokens.Spacing.s) {
                 Button(role: .close) { dismiss() }
+                    .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)

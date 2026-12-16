@@ -20,7 +20,7 @@ extension NavigationEntries {
         Button("Slice Plate", systemImage: "square.stack.3d.up") { slice() }
             .keyboardShortcut("r", modifiers: .command)
         """,
-        stage: .inline(minHeight: 360), backdrop: .grouped
+        stage: .inline(minHeight: 480), backdrop: .grouped
     ) { context in
         KeyboardShortcutsStage(context: context)
     }
@@ -174,7 +174,7 @@ private struct KeyboardShortcutsStage: View {
         .scrollContentBackground(.hidden)
         .scrollDisabled(true)
         .contentMargins(.horizontal, 0, for: .scrollContent)
-        .formsStageHeight(300)
+        .formsStageHeight(420)
     }
 
     private var menu: some View {
