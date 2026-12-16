@@ -32,7 +32,7 @@ struct EnvironmentSheet: View {
                 }
 
                 Section {
-                    Picker(selection: $settings.appearance) {
+                    Picker(selection: $settings.appearance.animation()) {
                         ForEach(GallerySettings.Appearance.allCases) { Text($0.name).tag($0) }
                     } label: {
                         Label("Appearance", systemImage: "circle.lefthalf.filled")
@@ -40,14 +40,14 @@ struct EnvironmentSheet: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("environment.appearance")
 
-                    Picker(selection: $settings.theme) {
+                    Picker(selection: $settings.theme.animation()) {
                         ForEach(GallerySettings.Theme.allCases) { Text($0.name).tag($0) }
                     } label: {
                         Label("Theme", systemImage: "paintbrush")
                     }
                     .accessibilityIdentifier("environment.theme")
                 } footer: {
-                    Text("Thingforge is the app as it ships: ember as the asset catalog's accent color and iOS's own colors for the rest. System shows each control in iOS's own blue. Switches stay green in both.")
+                    Text("Thingforge is the app as it ships: ember as the asset catalog's accent color and iOS's own colors for the rest. System tints each control in iOS's own blue, switches too, as any chosen accent does; under Thingforge they stay green.")
                 }
 
                 Section {
@@ -315,7 +315,7 @@ struct ConditionsSections: View {
         } header: {
             Text("Color Vision")
         } footer: {
-            Text("\(settings.colorVision.note). Simulated over the whole window, so every pairing can be judged: color is never the only signal (rule 42).")
+            Text("\(settings.colorVision.note). Applied over the whole window, so every pairing can be judged: color is never the only signal (rule 42).")
         }
 
     }

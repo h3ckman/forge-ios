@@ -4,7 +4,8 @@ import Testing
 
 /// The baseline's rules as scans of the source in ForgeUI and the Gallery: the old spellings
 /// (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6) and literal colors and font sizes
-/// (`docs/ui-rules.md` rules 31 and 35). Deliberate exceptions are in `LintAllowlist`.
+/// (`docs/ui-rules.md` rules 31 and 35), and appearance applied by branching (rule 53). Deliberate
+/// exceptions are in `LintAllowlist`.
 @Suite("Source lint") struct SourceLintTests {
     @Test func noOldSpellings() throws {
         try check(LintPattern.oldSpellings)
@@ -12,6 +13,10 @@ import Testing
 
     @Test func noLiterals() throws {
         try check(LintPattern.literals)
+    }
+
+    @Test func noAppearanceBranches() throws {
+        try check(LintPattern.appearanceBranches)
     }
 
     private func check(_ patterns: [LintPattern]) throws {
@@ -72,6 +77,13 @@ struct LintPattern {
         LintPattern(id: "fixed font size",
                     regex: #"\.system\(size: *(\.?[0-9]|Tokens\.Spacing)|systemFont\(ofSize: *\.?[0-9]|\.custom\([^)]*size: *\.?[0-9]"#,
                     rule: "rule 35", fix: "a text style (`.body`, `.headline`, `.font(.title)`), which scales with Dynamic Type"),
+    ]
+
+    /// A modifier whose body picks between `content` and a changed `content` on a tint or the
+    /// color scheme: a branch gives the content a new identity, so switching resets it.
+    static let appearanceBranches: [LintPattern] = [
+        LintPattern(id: "appearance branch", regex: #"\bif (let (tint|accent)\b|[^{]*\bcolorScheme\b)[^{]*\{ *content\b"#,
+                    rule: "rule 53", fix: "set the value unconditionally (`.tint(tint)` takes an optional), or `.appAppearance(_:)` at the root"),
     ]
 }
 

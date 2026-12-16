@@ -12,12 +12,14 @@ struct GalleryLook: Hashable, Sendable {
     var theme: GallerySettings.Theme
 
     static let app = GalleryLook(theme: .thingforge)
+    private static let systemTint = Color(uiColor: .systemBlue)
 
-    /// The tint to set over the app's own: nil when the look is the app's (the asset catalog's
-    /// AccentColor reaches everything by itself), iOS's blue for System.
+    /// The accent over the app's own: nil when the look is the app's (the asset catalog's
+    /// AccentColor reaches everything by itself), iOS's blue for System. A chosen accent tints
+    /// switches too, as `.tint(_:)` does in iOS (rule 30).
     var tint: Color? {
         switch theme {
-        case .system: Color(uiColor: .systemBlue)
+        case .system: Self.systemTint
         case .thingforge: nil
         }
     }
@@ -32,29 +34,12 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Draws the content in a look: nothing over the app's own when it's the app's; otherwise
-    /// its tint.
+    /// Draws a stage or a picture in a look, as values only (rule 53), so a side-by-side
+    /// comparison or a cached picture never touches the window. The app's root uses
+    /// `.appAppearance(_:)` instead.
     func galleryLook(_ look: GalleryLook) -> some View {
-        modifier(GalleryLookModifier(look: look))
-    }
-}
-
-private struct GalleryLookModifier: ViewModifier {
-    let look: GalleryLook
-
-    func body(content: Content) -> some View {
-        content
-            .modifier(TintOverride(tint: look.tint))
+        tint(look.tint)
+            .environment(\.tintColor, look.tint ?? .accentColor)
             .environment(\.galleryLook, look)
-    }
-}
-
-/// A tint over the app's AccentColor, for comparisons. It also tints switches, which the app's
-/// own accent color leaves green; that's accepted in the comparisons.
-private struct TintOverride: ViewModifier {
-    let tint: Color?
-
-    func body(content: Content) -> some View {
-        if let tint { content.tint(tint) } else { content }
     }
 }
