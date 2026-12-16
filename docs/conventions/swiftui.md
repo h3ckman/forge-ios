@@ -5,8 +5,8 @@
 The conventions Apple teaches, written in today's APIs, as short rules with the Apple page behind each one. Where a line is our own choice and Apple has no rule for it, it says so. ForgeUI and the Gallery follow them once Phase 0c is done; the app's own screens catch up in Phase 1 (decision C8).
 
 ## How to use this page
-- Read it before UI work, with [`ui-rules.md`](ui.md): the rules say what people see; this page says how the SwiftUI is written.
-- Read this page as the rules are read ([`ui-rules.md`](ui.md) rule 52): how a thing is built is exact; a look where Apple is loose is chosen within what Apple's current apps do, with the example named.
+- Read it before UI work, with [`conventions/ui.md`](ui.md): the rules say what people see; this page says how the SwiftUI is written.
+- Read this page as the rules are read ([`conventions/ui.md`](ui.md) rule 52): how a thing is built is exact; a look where Apple is loose is chosen within what Apple's current apps do, with the example named.
 - When a rule here and a tutorial disagree on a spelling, this page and Apple's API documentation win: the tutorials lag the SDK.
 - Apple's references are listed at the end. Develop in Swift is the current tutorial; App Dev Training is for its patterns; the old Landmarks *tutorial* (Introducing SwiftUI) is history only, while the current Landmarks *sample* teaches Liquid Glass.
 
@@ -190,10 +190,10 @@ Our own rules, which Apple doesn't deprecate: `ObservableObject` (the lint catch
 - [Creating custom container views](https://developer.apple.com/documentation/swiftui/creating-custom-container-views), [`ContainerValues`](https://developer.apple.com/documentation/swiftui/containervalues)
 - [`controlSize(_:)`](https://developer.apple.com/documentation/swiftui/view/controlsize(_:)), [`backgroundStyle(_:)`](https://developer.apple.com/documentation/swiftui/view/backgroundstyle(_:))
 
-**The tab bar** (`app-structure.md`; ForgeUI wraps each in `Kit/Adaptations.swift`)
+**The tab bar** (`app/navigation.md`; ForgeUI wraps each in `Kit/Adaptations.swift`)
 - [`TabRole.search`](https://developer.apple.com/documentation/swiftui/tabrole/search), [`tabViewSearchActivation(_:)`](https://developer.apple.com/documentation/swiftui/view/tabviewsearchactivation(_:)), [`tabBarMinimizeBehavior(_:)`](https://developer.apple.com/documentation/swiftui/view/tabbarminimizebehavior(_:)), [`tabViewBottomAccessory(isEnabled:content:)`](https://developer.apple.com/documentation/swiftui/view/tabviewbottomaccessory(isenabled:content:))
 
-**Human Interface Guidelines** (the pages behind `ui-rules.md`; each rule links its own)
+**Human Interface Guidelines** (the pages behind `conventions/ui.md`; each rule links its own)
 - [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields), [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), [Motion](https://developer.apple.com/design/human-interface-guidelines/motion), [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)
 
 **Not to copy from the tutorials**

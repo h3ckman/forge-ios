@@ -215,7 +215,7 @@ Not reproduced: compact height (a phone on its side).
 - **forge D-36:** unchanged; the welcome loses the folder step and Create stops asking for the camera before it's used.
 - **forge D-49:** the welcome's steps, `tour.projects` and help page *Where projects live* reworded.
 - **forge D-26 (device floor):** the depth overlay's cost on A17 Pro / M1, after the device check.
-- Docs: forge `docs/ui-design.md`; here `app-structure.md`, `create.md`, `ios-app.md`, `discover.md`; Android's five destinations follow the names.
+- Docs: forge `docs/ui-design.md`; here `app/navigation.md`, `create.md`, `app/overview.md`, `discover.md`; Android's five destinations follow the names.
 
 ## 10. Open questions for Alex
 Settled: the tab bar (A, with Library and the plate's entry points), Search inside the bar, two goals, the tab bar on the camera page. Taken as the default in the round-2 mockups and to confirm while building: saving from Library's title menu and on every save; the typing page first until the camera is used; ember as the tint; the mesh and the object box together, the mesh light on the part.
@@ -238,7 +238,7 @@ The build is planned in [`navigation-build.md`](navigation-build.md) (steps 4–
 | 7 | Camera: depth overlay and object box, depth in photos, macro and lenses, Camera Control, tap to focus, the review (§7); its own plan when it starts | to open | not started |
 
 ## How we'll know it's done
-- Each tab's job sentence is on its root screen's empty state and in `app-structure.md`.
+- Each tab's job sentence is on its root screen's empty state and in `app/navigation.md`.
 - From a fresh install, *slice an STL from Files* takes no setup step and at most three taps to the plate.
 - In every Create state, on iPhone and iPad, tapping the describe field puts the cursor in it and typing moves nothing above it; snapshots at every layout class (D-25).
 - First run with every welcome step skipped can save a capture and slice it, and the save says where it went (D-36).

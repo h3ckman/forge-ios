@@ -4,8 +4,8 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 
 | Doc | For |
 |---|---|
-| [`app-structure.md`](app/navigation.md) | Tabs, navigation, layout classes, Settings |
-| [`ios-app.md`](app/overview.md) | Screens and flows, the packages, what each tab does |
+| [`app/navigation.md`](app/navigation.md) | Tabs, navigation, layout classes, Settings |
+| [`app/overview.md`](app/overview.md) | Screens and flows, the packages, what each tab does |
 | [`discover.md`](features/discover.md) | Discover and the catalogue: CatalogKit, the sources, adding a site |
 | [`workspace.md`](features/workspace.md) | The Workspace: Prepare mode, the plate canvas, its gestures |
 | [`create.md`](features/create.md) | Create: the camera, modes and AI levels, measuring, the fused capture record |
@@ -21,9 +21,9 @@ The iPhone and iPad app's docs. The plan for every Forge repo, the decisions (D-
 | [`reports/2026-12-12-brand-tokens.md`](reports/2026-12-12-brand-tokens.md) | Brand colour tokens: before-and-after screenshots showing only the welcome badge changed |
 | [`reports/2026-12-11-first-device-test.md`](reports/2026-12-11-first-device-test.md) | The first run on an iPhone: Alex's notes and a frame-by-frame review of two screen recordings, by area |
 | [`snapshot-tests.md`](ui/snapshot-tests.md) | Snapshot tests: how a screen is drawn (first frame, no sleeps), which sizes each screen snapshots, adding a screen, what the suite costs |
-| [`app-size.md`](app/size.md) | The App Store download size: the budget, how CI measures it on main and on labelled pull requests, what keeps it small |
+| [`app/size.md`](app/size.md) | The App Store download size: the budget, how CI measures it on main and on labelled pull requests, what keeps it small |
 | [`guides/testflight.md`](guides/testflight.md) | TestFlight: Alex's one-time setup (App IDs, app record, API key, secrets) and running the Tester release workflow |
-| [`app-store-compliance.md`](store/compliance.md) | App Store and TestFlight rules for an AGPL app (D-38, D-43) |
+| [`store/compliance.md`](store/compliance.md) | App Store and TestFlight rules for an AGPL app (D-38, D-43) |
 | [`store/`](store/README.md) | The App Store listing, privacy policy and label, age rating, App Review notes and demo mode, and how the screenshots are made |
 | [`roadmap.md`](roadmap.md) | This repo's next work; the cross-repo gates are in forge's roadmap |
 | [`plans/`](plans/README.md) | Plans for work spanning sessions; finished ones in `plans/done/` |
