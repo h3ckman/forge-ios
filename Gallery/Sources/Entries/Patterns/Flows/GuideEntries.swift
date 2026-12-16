@@ -140,8 +140,8 @@ private struct Onboarding: View {
 
     private var chosen: [Samples.Flows.Feature] { Samples.Flows.goals.filter { goals.contains($0.id) } }
 
-    private var pages: [WelcomePager<AnyView>.Page] {
-        var pages: [WelcomePager<AnyView>.Page] = [
+    private var pages: [WelcomePage] {
+        var pages: [WelcomePage] = [
             .init(id: "welcome", hero: .init(systemImages: ["printer.fill", "cube.fill", "wand.and.stars"], color: .orange),
                   title: Text(context.text("Welcome to Thingforge")),
                   message: Text(context.text("Print, scan and make parts.")),
@@ -172,7 +172,7 @@ private struct Onboarding: View {
                      doneTitle: Text(context.text("Get Started")), skipTitle: Text(context.text("Set Up Later"))) {
             done(chosen.map(\.id))
         } extra: { id in
-            AnyView(extra(id))
+            extra(id)
         }
     }
 

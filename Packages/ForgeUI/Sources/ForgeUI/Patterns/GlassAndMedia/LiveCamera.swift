@@ -286,7 +286,7 @@ private struct ZoomableMedia: ViewModifier {
                 @unknown default: break
                 }
             }
-            .sensoryFeedback(.impact(weight: .light), trigger: scale <= 1.01)
+            .sensoryFeedback(.impact(weight: .light), trigger: scale <= 1.01) { _, new in new }
     }
 }
 

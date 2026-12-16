@@ -4,8 +4,9 @@ import SwiftUI
 
 /// A print that runs while a scene is open: progress ticks, temperatures drift around their
 /// targets, layers climb, and after about a minute it finishes. Scenes share it so the dashboard,
-/// the accessory and the camera tell the same story. Time follows Tune's motion speed, and
-/// stands still in snapshots and under Reduce Motion (the values then hold at their start).
+/// the accessory and the camera tell the same story. Time follows Tune's motion speed and stands
+/// still in snapshots (the values then hold at their start). Under Reduce Motion it keeps
+/// running: the values change without movement.
 struct LivePrint: Sendable, Equatable {
     /// Seconds of printing since the scene opened, at the motion speed; it stands still while
     /// the print is paused or stopped.
@@ -144,8 +145,7 @@ struct LivePrint: Sendable, Equatable {
 
 extension View {
     /// Runs a `LivePrint` for the content: `content(print)` redraws once a second at the motion
-    /// speed, holds still in snapshots and when motion is reduced, and starts over when the
-    /// scene opens again.
+    /// speed, holds still in snapshots, and starts over when the scene opens again.
     func livePrint<Content: View>(@ViewBuilder _ content: @escaping (LivePrint) -> Content) -> some View {
         LivePrintHost(session: nil, content: content)
     }
@@ -166,7 +166,7 @@ private struct LivePrintHost<Content: View>: View {
     @State private var ownStart = Date.now
 
     var body: some View {
-        if isSnapshot || motion.reduced || motion.speed == 0 {
+        if isSnapshot || motion.speed == 0 {
             // Snapshots hold the opening moment whatever the speed (they run at speed 0); speed 0
             // by itself shows the print finished.
             content(print(at: !isSnapshot && motion.speed == 0 ? LivePrint.secondsToFinish : 0))

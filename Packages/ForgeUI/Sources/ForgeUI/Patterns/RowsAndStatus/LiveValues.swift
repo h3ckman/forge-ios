@@ -3,11 +3,12 @@ import SwiftUI
 
 // Live values (forge `docs/plans/polish/00-phase-0.md`, "Motion"): temperatures, times and
 // progress roll in place, and rings fill smoothly. Each reads `\.forgeMotion`, so with motion
-// reduced a new value lands at once (rule 39).
+// reduced a new value fades in quickly instead (rule 39).
 
 public extension View {
     /// Rolls the digits of this text in place when `value` changes, up or down with it, in
-    /// tabular digits so nothing beside it jumps (rule 35). Put it on text showing `value`
+    /// tabular digits so nothing beside it jumps (rule 35); with motion reduced the new digits
+    /// fade in. Put it on text showing `value`
     /// formatted any way: "42%", "215 °C", "1 h 12 min".
     func rollingNumber(_ value: Double) -> some View {
         modifier(RollingNumber(value: value))
@@ -21,14 +22,15 @@ private struct RollingNumber: ViewModifier {
     func body(content: Content) -> some View {
         content
             .monospacedDigit()
-            .contentTransition(motion.reduced ? .identity : .numericText(value: value))
+            .contentTransition(motion.reduced ? .opacity : .numericText(value: value))
             .paced(.forge(duration: Tokens.Motion.Duration.slow), value: value)
     }
 }
 
-/// A ring that fills with progress, smoothly, around a label such as the percentage: iOS's own
-/// `ProgressView`, drawn by `RingProgressViewStyle`, so it keeps the progress view's meaning
-/// and accessibility. It's sized by its container; its stroke scales with Dynamic Type.
+/// A ring that fills with progress, smoothly, around a label such as the percentage:
+/// `ProgressView(value:)` in `RingProgressViewStyle`, with the stroke scaled for Dynamic Type.
+/// It's sized by its container. Where the stroke needn't scale, use the style directly:
+/// `ProgressView(value: v).progressViewStyle(.ring)`.
 public struct ProgressRing<Label: View>: View {
     private let value: Double
     private let tint: Color?
@@ -37,7 +39,7 @@ public struct ProgressRing<Label: View>: View {
 
     /// - Parameters:
     ///   - value: The fraction done, 0 to 1; values outside are clamped.
-    ///   - tint: The fill; nil is the tint.
+    ///   - tint: The fill; nil draws with the environment's tint.
     ///   - thickness: The stroke at the default text size.
     public init(value: Double, tint: Color? = nil, thickness: Double = StyleMetrics.ringWidth,
                 @ViewBuilder label: () -> Label) {

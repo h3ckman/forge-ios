@@ -10,34 +10,10 @@ import SwiftUI
 /// - The pages can change while it's open: a choice on one page can add or drop the pages after
 ///   it, which is how an onboarding branches. The position is the caller's, by page id.
 /// - `extra` draws a page's own content under its features, such as the choices of a question.
-/// - Swiping pages is the system's paging scroll; Back and Next move with the kit's motion, at
-///   once with Reduce Motion (rule 39). Each page's parts rise in once, the first time it shows.
+/// - Swiping pages is the system's paging scroll; Back and Next move with the kit's motion,
+///   quickly with Reduce Motion (rule 39). Each page's parts rise in once, the first time it shows.
 public struct WelcomePager<Extra: View>: View {
-    public struct Page: Identifiable {
-        public let id: String
-        public let hero: WhatsNewSheet.Hero?
-        public let title: Text
-        public let message: Text?
-        public let features: [WhatsNewSheet.Feature]
-        public let note: WhatsNewSheet.Note?
-        /// False keeps Next gray until the page's question is answered (rule 17).
-        public let canContinue: Bool
-        /// Shows Skip under Next: a step people can leave for later.
-        public let isSkippable: Bool
-
-        public init(id: String, hero: WhatsNewSheet.Hero? = nil, title: Text, message: Text? = nil,
-                    features: [WhatsNewSheet.Feature] = [], note: WhatsNewSheet.Note? = nil,
-                    canContinue: Bool = true, isSkippable: Bool = false) {
-            self.id = id
-            self.hero = hero
-            self.title = title
-            self.message = message
-            self.features = features
-            self.note = note
-            self.canContinue = canContinue
-            self.isSkippable = isSkippable
-        }
-    }
+    public typealias Page = WelcomePage
 
     private let pages: [Page]
     @Binding private var position: String?
@@ -92,7 +68,7 @@ public struct WelcomePager<Extra: View>: View {
             // A question has to be answered (or skipped) before the next page.
             .scrollDisabled(current?.canContinue == false)
         }
-        .safeAreaBar(edge: .bottom) { buttons }
+        .stickyBar(.bottom, spacing: nil) { buttons }
         .onAppear {
             if position == nil { position = pages.first?.id }
             if let id = position { seen.insert(id) }
@@ -169,6 +145,34 @@ public struct WelcomePager<Extra: View>: View {
     }
 }
 
+/// One page of a `WelcomePager`: What's New's parts, and whether it waits for an answer or can be
+/// skipped.
+public struct WelcomePage: Identifiable {
+    public let id: String
+    public let hero: WhatsNewSheet.Hero?
+    public let title: Text
+    public let message: Text?
+    public let features: [WhatsNewSheet.Feature]
+    public let note: WhatsNewSheet.Note?
+    /// False keeps Next gray until the page's question is answered (rule 17).
+    public let canContinue: Bool
+    /// Shows Skip under Next: a step people can leave for later.
+    public let isSkippable: Bool
+
+    public init(id: String, hero: WhatsNewSheet.Hero? = nil, title: Text, message: Text? = nil,
+                features: [WhatsNewSheet.Feature] = [], note: WhatsNewSheet.Note? = nil,
+                canContinue: Bool = true, isSkippable: Bool = false) {
+        self.id = id
+        self.hero = hero
+        self.title = title
+        self.message = message
+        self.features = features
+        self.note = note
+        self.canContinue = canContinue
+        self.isSkippable = isSkippable
+    }
+}
+
 public extension WelcomePager where Extra == EmptyView {
     init(pages: [Page], position: Binding<String?>, backTitle: Text, nextTitle: Text, doneTitle: Text,
          skipTitle: Text? = nil, onDone: @escaping () -> Void) {
@@ -188,13 +192,12 @@ struct StepProgress: View {
         ProgressView(value: Double(index + 1), total: Double(max(count, 1))) {
             Text("Step \(index + 1) of \(count)", bundle: .module, comment: "Welcome pager: the progress row, for VoiceOver")
         } currentValueLabel: {
+            // The label already says it in full for VoiceOver.
             Text("\(index + 1) of \(count)", bundle: .module, comment: "Welcome pager: which step this is, beside the progress row")
+                .accessibilityHidden(true)
         }
         .progressViewStyle(.steps(count))
         .paced(.forge(), value: index)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Step \(index + 1) of \(count)", bundle: .module,
-                                 comment: "Welcome pager: the progress row, for VoiceOver"))
     }
 }
 

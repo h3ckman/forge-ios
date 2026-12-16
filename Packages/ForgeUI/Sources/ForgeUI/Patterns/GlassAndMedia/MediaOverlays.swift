@@ -165,11 +165,11 @@ public struct LiveMark: View {
     }
 }
 
-/// An instruction over the camera or the plate: one short line on a dark capsule, centered.
+/// An instruction over the camera or the plate: one short line, centered, a `Label` in
+/// `CapsuleLabelStyle`'s scrim at the large size.
 public struct InstructionCapsule: View {
     private let text: Text
     private let systemImage: String?
-    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(_ text: Text, systemImage: String? = nil) {
         self.text = text
@@ -182,13 +182,8 @@ public struct InstructionCapsule: View {
         } icon: {
             if let systemImage { Image(systemName: systemImage) }
         }
-        .labelStyle(.titleAndIcon)
+        .labelStyle(CapsuleLabelStyle(.scrim(), size: .large))
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.white)
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.s)
-        .background(.black.opacity(contrast == .increased ? 0.92 : 0.74), in: .capsule)
-        .environment(\.colorScheme, .dark)
     }
 }
 

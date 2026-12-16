@@ -18,8 +18,8 @@ public struct CanvasTool: Identifiable, Sendable, Hashable {
 }
 
 /// A floating glass palette of tools over a canvas (the plate's tools): each tool is a glass
-/// circle button, the current one prominent glass in the tint, together in one glass container
-/// so they read as one palette and the prominent glass flows between them. With a grabber, a
+/// circle button, the current one's glass tinted, together in one glass container so they read
+/// as one palette. With a grabber, a
 /// drag moves the palette to the canvas's other side, and an accessibility action does the same.
 public struct GlassToolPalette: View {
     private let tools: [CanvasTool]
@@ -28,6 +28,7 @@ public struct GlassToolPalette: View {
     private let dock: Binding<HorizontalEdge>?
     @State private var drag: CGFloat = 0
     @Environment(\.forgeMotion) private var motion
+    @Environment(\.tintColor) private var tintColor
 
     /// - Parameter dock: the side the palette sits on; give it to show the grabber that moves it.
     public init(tools: [CanvasTool], selection: Binding<String>, axis: Axis = .vertical, dock: Binding<HorizontalEdge>? = nil) {
@@ -52,7 +53,8 @@ public struct GlassToolPalette: View {
                     }
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-                    .toolButtonStyle(current: current)
+                    .foregroundStyle(current ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                    .buttonStyle(.glass(current ? .regular.tint(tintColor).interactive() : .regular.interactive()))
                     .accessibilityAddTraits(current ? .isSelected : [])
                     .help(tool.title)
                 }
@@ -92,13 +94,6 @@ public struct GlassToolPalette: View {
                     }
                 })
             .accessibilityHidden(true)
-    }
-}
-
-private extension View {
-    /// Prominent glass for the current tool, glass for the rest.
-    @ViewBuilder func toolButtonStyle(current: Bool) -> some View {
-        if current { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
     }
 }
 
@@ -185,8 +180,10 @@ public extension View {
 
 /// A layer scrubber over the G-code preview: the system's slider with a tick every few layers
 /// and at each marked layer (a pause, a color change), a value bubble over the thumb while it's
-/// dragged or playing, step buttons for one layer at a time, and Play. A haptic ticks at each
-/// tick mark. VoiceOver adjusts it like any slider and reads the bubble's words.
+/// dragged or playing, step buttons for one layer at a time, and Play. Each is its own glass
+/// shape, side by side in one glass container, so they read as one bar without glass on glass.
+/// A haptic ticks at each tick mark. VoiceOver adjusts it like any slider and reads the bubble's
+/// words.
 public struct LayerScrubber: View {
     @Binding private var layer: Int
     private let layers: Int
@@ -225,36 +222,36 @@ public struct LayerScrubber: View {
     public var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.s))
                                                   : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
-        layout {
-            if let isPlaying {
-                Button {
-                    isPlaying.wrappedValue.toggle()
-                } label: {
-                    Label { isPlaying.wrappedValue ? Text("Pause", bundle: .module, comment: "Layer scrubber: stop playing the layers")
-                                                   : Text("Play", bundle: .module, comment: "Layer scrubber: play through the layers") }
-                        icon: { Image(systemName: isPlaying.wrappedValue ? "pause.fill" : "play.fill").contentTransition(.symbolEffect(.replace)) }
+        GlassEffectContainer(spacing: Tokens.Spacing.l) {
+            layout {
+                if let isPlaying {
+                    Button {
+                        isPlaying.wrappedValue.toggle()
+                    } label: {
+                        Label { isPlaying.wrappedValue ? Text("Pause", bundle: .module, comment: "Layer scrubber: stop playing the layers")
+                                                       : Text("Play", bundle: .module, comment: "Layer scrubber: play through the layers") }
+                            icon: { Image(systemName: isPlaying.wrappedValue ? "pause.fill" : "play.fill").contentTransition(.symbolEffect(.replace)) }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-            }
-            slider
-            GlassButtonGroup {
-                Button { layer = max(1, layer - 1) } label: {
-                    Label { Text("Previous Layer", bundle: .module, comment: "Layer scrubber: one layer down") } icon: { Image(systemName: "chevron.down") }
+                slider
+                GlassButtonGroup {
+                    Button { layer = max(1, layer - 1) } label: {
+                        Label { Text("Previous Layer", bundle: .module, comment: "Layer scrubber: one layer down") } icon: { Image(systemName: "chevron.down") }
+                    }
+                    .disabled(layer <= 1)
+                    Button { layer = min(layers, layer + 1) } label: {
+                        Label { Text("Next Layer", bundle: .module, comment: "Layer scrubber: one layer up") } icon: { Image(systemName: "chevron.up") }
+                    }
+                    .disabled(layer >= layers)
                 }
-                .disabled(layer <= 1)
-                Button { layer = min(layers, layer + 1) } label: {
-                    Label { Text("Next Layer", bundle: .module, comment: "Layer scrubber: one layer up") } icon: { Image(systemName: "chevron.up") }
-                }
-                .disabled(layer >= layers)
             }
         }
-        .padding(Tokens.Spacing.s)
-        .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.xl))
         .sensoryFeedback(.selection, trigger: layer / step)
-        .sensoryFeedback(.impact(weight: .light), trigger: marks.contains(layer) ? layer : 0)
+        .sensoryFeedback(.impact(weight: .light), trigger: layer) { _, new in marks.contains(new) }
     }
 
     private var slider: some View {
@@ -266,6 +263,9 @@ public struct LayerScrubber: View {
             ticks.contains(value) ? SliderTick(value) : nil
         } onEditingChanged: { editing = $0 }
         .accessibilityValue(describe(layer))
+        .padding(.horizontal, Tokens.Spacing.m)
+        .frame(minHeight: Tokens.Size.hitTarget)
+        .glassEffect(.regular, in: .capsule)
         .overlay(alignment: .topLeading) {
             GeometryReader { proxy in
                 let fraction = Double(layer - 1) / Double(layers - 1)
@@ -277,6 +277,7 @@ public struct LayerScrubber: View {
                     .scaleEffect(showsBubble || motion.reduced ? 1 : 0.6, anchor: .bottom)
                     .paced(.forge(duration: Tokens.Motion.Duration.quick), value: showsBubble)
             }
+            .padding(.horizontal, Tokens.Spacing.m)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }

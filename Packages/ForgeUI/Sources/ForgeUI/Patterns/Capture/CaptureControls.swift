@@ -74,8 +74,7 @@ public struct CaptureShutter: View {
                 .buttonStyle(.holdShutter(isRunning: running.wrappedValue, progress: progress, isBusy: isBusy) { holding in
                     running.wrappedValue = holding
                 })
-                .accessibilityValue(isRunning ? Text("Taking photos", bundle: .module, comment: "Shutter: VoiceOver state while a series runs")
-                                              : Text(verbatim: ""))
+                .toggleTraits(isOn: running.wrappedValue)
                 .accessibilityHint(Text("Starts or stops taking photos. You can also touch and hold.", bundle: .module,
                                         comment: "Shutter: VoiceOver hint for a series"))
             }
@@ -398,7 +397,7 @@ public struct CaptureTool: Identifiable {
 }
 
 /// The row at the bottom of a capture screen: up to two tools each side of the shutter, as
-/// labeled glass circles (Magnifier's), the selected one filled with the accent. In landscape or
+/// labeled glass circles (Magnifier's), the selected one's glass tinted with the accent. In landscape or
 /// on iPad beside the feed, a column (`axis: .vertical`). At accessibility text sizes the words
 /// under the circles go, and VoiceOver and Large Content Viewer still read them.
 public struct CaptureToolTray<Shutter: View, Extra: View>: View {
@@ -408,6 +407,7 @@ public struct CaptureToolTray<Shutter: View, Extra: View>: View {
     private let shutter: Shutter
     private let extra: Extra
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.tintColor) private var tintColor
 
     /// - Parameter extra: a view at the very start, such as `LastCaptureButton`.
     public init(leading: [CaptureTool], trailing: [CaptureTool], axis: Axis = .horizontal,
@@ -437,16 +437,12 @@ public struct CaptureToolTray<Shutter: View, Extra: View>: View {
 
     private func tool(_ tool: CaptureTool) -> some View {
         VStack(spacing: Tokens.Spacing.xxs) {
-            Group {
-                if tool.isSelected {
-                    button(tool).buttonStyle(.glassProminent)
-                } else {
-                    button(tool).buttonStyle(.glass)
-                }
-            }
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-            .accessibilityAddTraits(tool.isSelected ? .isSelected : [])
+            button(tool)
+                .foregroundStyle(tool.isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .buttonStyle(.glass(tool.isSelected ? .regular.tint(tintColor).interactive() : .regular.interactive()))
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .accessibilityAddTraits(tool.isSelected ? .isSelected : [])
             if !typeSize.isAccessibilitySize {
                 tool.title
                     .textRole(.caption)

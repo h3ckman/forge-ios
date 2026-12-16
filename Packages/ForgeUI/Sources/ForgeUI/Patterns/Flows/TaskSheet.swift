@@ -97,28 +97,6 @@ public struct TaskSheetDiscardWords {
     }
 }
 
-private extension View {
-    @ViewBuilder func inlineNavigationTitle() -> some View {
-        #if os(iOS)
-        navigationBarTitleDisplayMode(.inline)
-        #else
-        self
-        #endif
-    }
-
-    /// Swiping the sheet down with changes asks first; before iOS 27 it holds the sheet instead.
-    @ViewBuilder func confirmsSwipeToDismiss(_ asks: Bool, words: TaskSheetDiscardWords,
-                                             discarded: @escaping () -> Void) -> some View {
-        if #available(iOS 27, macOS 15, *) {
-            dismissalConfirmationDialog(words.question, shouldPresent: asks) {
-                Button(role: .destructive, action: discarded) { words.discard }
-            }
-        } else {
-            interactiveDismissDisabled(asks)
-        }
-    }
-}
-
 #Preview("Task sheet") {
     @Previewable @State var name = ""
     TaskSheet(title: Text(verbatim: "New Filament"), isValid: !name.isEmpty, hasChanges: !name.isEmpty,

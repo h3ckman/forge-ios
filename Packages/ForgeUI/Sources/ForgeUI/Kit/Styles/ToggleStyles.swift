@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// A chip, for the horizontal menu and filters anywhere: a `Toggle` drawn as a glass capsule, in the tint and semibold
-/// while on, with a tinted capsule behind it. With one selected, that capsule is one shape that
-/// slides from chip to chip (`matchedGeometryEffect`); filters each have their own and read as
-/// toggles to VoiceOver.
+/// A chip, for the horizontal menu and filters anywhere: a `Toggle` drawn as a glass capsule, in
+/// the tint and semibold while on. A filter shows it's on with the glass's own tint and reads as a
+/// toggle to VoiceOver. One choice among several has a tinted capsule that slides from chip to
+/// chip (`matchedGeometryEffect`), since a glass tint can't move between shapes.
 public struct ChipToggleStyle: ToggleStyle {
     public enum Highlight {
         case sliding(Namespace.ID)
@@ -16,7 +16,7 @@ public struct ChipToggleStyle: ToggleStyle {
 
     /// - Parameters:
     ///   - highlight: `.sliding(namespace)` for one choice among several, the highlight sliding
-    ///     between chips; `.own` for filters, each chip with its own.
+    ///     between chips; `.own` for filters, each chip tinting its own glass.
     ///   - isFilter: Filters read as toggles to VoiceOver; a single choice reads as selected.
     public init(highlight: Highlight = .own, isFilter: Bool = true) {
         self.highlight = highlight
@@ -24,36 +24,7 @@ public struct ChipToggleStyle: ToggleStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            configuration.label
-                .textRole(.button)
-                .font(.subheadline.weight(configuration.isOn ? .semibold : .regular))
-                .lineLimit(1)
-                .padding(.horizontal, Tokens.Spacing.m)
-                .padding(.vertical, Tokens.Spacing.s)
-                .frame(minHeight: Tokens.Size.hitTarget)
-                .background { capsule(configuration.isOn) }
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .modifier(ChipTraits(isOn: configuration.isOn, isFilter: isFilter))
-    }
-
-    @ViewBuilder private func capsule(_ isOn: Bool) -> some View {
-        if isOn {
-            switch highlight {
-            case .sliding(let namespace):
-                Capsule()
-                    .fill(.tint.opacity(StyleMetrics.tintWash))
-                    .matchedGeometryEffect(id: "highlight", in: namespace)
-            case .own:
-                Capsule()
-                    .fill(.tint.opacity(StyleMetrics.tintWash))
-                    .transition(.opacity)
-            }
-        }
+        Chip(configuration: configuration, highlight: highlight, isFilter: isFilter)
     }
 }
 
@@ -64,6 +35,44 @@ public extension ToggleStyle where Self == ChipToggleStyle {
     /// One choice among several, its highlight sliding from chip to chip in `namespace`.
     static func chip(sliding namespace: Namespace.ID) -> ChipToggleStyle {
         ChipToggleStyle(highlight: .sliding(namespace), isFilter: false)
+    }
+}
+
+private struct Chip: View {
+    let configuration: ToggleStyleConfiguration
+    let highlight: ChipToggleStyle.Highlight
+    let isFilter: Bool
+    @Environment(\.tintColor) private var tintColor
+
+    private var tintsGlass: Bool {
+        if case .own = highlight { configuration.isOn } else { false }
+    }
+
+    var body: some View {
+        Button { configuration.isOn.toggle() } label: {
+            configuration.label
+                .textRole(.button)
+                .font(.subheadline.weight(configuration.isOn ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, Tokens.Spacing.m)
+                .padding(.vertical, Tokens.Spacing.s)
+                .frame(minHeight: Tokens.Size.hitTarget)
+                .background { slidingHighlight }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .glassEffect(tintsGlass ? .regular.tint(tintColor.opacity(StyleMetrics.tintWash)).interactive() : .regular.interactive(),
+                     in: .capsule)
+        .modifier(ChipTraits(isOn: configuration.isOn, isFilter: isFilter))
+    }
+
+    @ViewBuilder private var slidingHighlight: some View {
+        if case .sliding(let namespace) = highlight, configuration.isOn {
+            Capsule()
+                .fill(.tint.opacity(StyleMetrics.tintWash))
+                .matchedGeometryEffect(id: "highlight", in: namespace)
+        }
     }
 }
 
