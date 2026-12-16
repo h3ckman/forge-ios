@@ -96,8 +96,9 @@ struct RunnerControl: View {
     private var circle: some View {
         Button {
             if Date.now.timeIntervalSince(movedAt) < Tokens.Motion.Duration.slow { return }
-            // A tap that brings the faded control back only brings it back.
-            if isFaded { wake() } else { setExpanded(true) }
+            // A tap on the faded circle brings it back and opens it at once; the panel grows
+            // inward from the corner, so the tap never lands on Close.
+            setExpanded(true)
         } label: {
             Image(systemName: "theatermasks")
                 .font(.body.weight(.semibold))
