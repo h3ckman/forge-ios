@@ -98,7 +98,7 @@ extension KitEntries {
         controls: [.textLength],
         rules: [3, 13, 15, 38],
         builtFrom: [".tabsPickerStyle()", ".adaptivePanel(isPresented:title:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
-                    ".stickyBar(_:)", ".statusAccessory", ".minimizesTabBarOnScroll()", "#available"],
+                    ".buttonStyle(.card)", ".stickyBar(_:)", ".statusAccessory", ".minimizesTabBarOnScroll()", "#available"],
         usedIn: ["Gallery: shell", "Gallery: entry page (Controls panel, States)", "Every Thingforge screen"],
         whenToUse: "Always, in place of the API it wraps: screens call the wrapper, so when iOS renames or replaces an API, the change is in one place (rule 13).",
         whenNotToUse: "For stable, long-standing APIs (List, NavigationStack, sheets): call them directly. Never add a wrapper that restyles what it wraps.",
@@ -493,7 +493,9 @@ private struct LivePrintSheet: View {
             .navigationTitle(Text(context.text("Ender 3 Pro")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Button(role: .close) { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                }
             }
         }
         .presentationDetents([.medium, .large])
@@ -595,10 +597,10 @@ private struct AdaptationsStage: View {
                                 .clipShape(ConcentricRectangle())
                             Text(context.text(model.name)).font(.headline).lineLimit(2)
                         }
-                        .inCard(padding: Tokens.Spacing.s)
-                        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
+                        .padding(Tokens.Spacing.s)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.card)
                     .zoomSource(id: model.id, in: zoom)
                     .accessibilityIdentifier(context.id("tile.\(model.id)"))
                 }
@@ -653,7 +655,9 @@ private struct ZoomedModel: View {
             }
             .navigationTitle(Text(context.text(model.name)))
             .toolbar {
-                Button(role: .close) { dismiss() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
             }
         }
     }

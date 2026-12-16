@@ -370,8 +370,6 @@ private struct Swatch: View {
                       threshold: role.threshold, measuresText: role.kind == .ground)
         }
         .inCard(padding: Tokens.Spacing.s)
-        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Shows the color in every appearance."))
     }
@@ -501,7 +499,9 @@ private struct ColorDetail: View {
             .navigationTitle(Text(role.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Button(role: .close) { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                }
             }
         }
         .presentationDetents([.medium, .large])

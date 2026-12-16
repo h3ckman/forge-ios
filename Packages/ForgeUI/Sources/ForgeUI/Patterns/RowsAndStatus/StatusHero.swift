@@ -7,21 +7,15 @@ import SwiftUI
 /// smoothly, and the state's symbol moves and plays its haptic when the state changes
 /// (`PrinterStateSymbol`).
 ///
-/// It's a solid card (rule 33) washed with the state's color at its top, so the page reads
-/// its state at a glance; the state is also in words and a symbol (rule 42). At accessibility
-/// text sizes the ring sits above the words and the actions stack (rule 44).
+/// It's a `GroupBox` drawn as a card (`CardGroupBoxStyle`, rule 33), its surface washed with the
+/// state's color at its top through `backgroundStyle(_:)`, so the page reads its state at a
+/// glance; the state is also in words and a symbol (rule 42). At accessibility text sizes the
+/// ring sits above the words and the actions stack (rule 44).
 ///
 /// It takes plain values. Pass the metrics as `MetricChip`s and the actions as buttons styled
 /// with `actionButton(_:)`: primary for the one main action (rule 23).
 public struct StatusHero<Metrics: View, Actions: View>: View {
-    public enum Style: String, CaseIterable, Sendable {
-        /// A ring around the big value beside the title: the page's hero.
-        case ring
-        /// The big value over a bar, full width: a hero on a narrow column or in a sheet.
-        case bar
-        /// One line, for a sticky bar under the title while the page scrolls, or a list of printers.
-        case compact
-    }
+    public typealias Style = StatusHeroLayout
 
     private let state: PrinterStateBadge.State
     private let title: Text
@@ -77,24 +71,25 @@ public struct StatusHero<Metrics: View, Actions: View>: View {
     }
 
     public var body: some View {
-        Group {
+        GroupBox {
             switch style {
             case .ring: ringLayout
             case .bar: barLayout
             case .compact: compactLayout
             }
         }
-        .padding(style == .compact ? Tokens.Spacing.m : Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                Backdrop.groupedSurface
-                LinearGradient(colors: [stateColor.opacity(0.16), stateColor.opacity(0)], startPoint: .top, endPoint: .bottom)
-            }
-        }
-        .clipShape(.rect(cornerRadius: style == .compact ? Tokens.Radius.l : Tokens.Radius.xl))
+        .groupBoxStyle(.card(spacing: 0, padding: style == .compact ? Tokens.Spacing.m : Tokens.Spacing.l,
+                             cornerRadius: style == .compact ? Tokens.Radius.l : Tokens.Radius.xl))
+        .backgroundStyle(wash)
         .printerStateFeedback(state, isEnabled: haptics)
         .accessibilityElement(children: .contain)
+    }
+
+    /// The grouped surface with the state's color over its top, fading out toward the bottom.
+    private var wash: LinearGradient {
+        let surface = Backdrop.groupedSurface
+        return LinearGradient(colors: [surface.mix(with: stateColor, by: 0.16, in: .device), surface],
+                              startPoint: .top, endPoint: .bottom)
     }
 
     // MARK: Layouts
@@ -278,6 +273,16 @@ public struct StatusHero<Metrics: View, Actions: View>: View {
     private var ringTint: Color { progressTint ?? stateColor }
 }
 
+/// How a `StatusHero` lays out.
+public enum StatusHeroLayout: String, CaseIterable, Sendable {
+    /// A ring around the big value beside the title: the page's hero.
+    case ring
+    /// The big value over a bar, full width: a hero on a narrow column or in a sheet.
+    case bar
+    /// One line, for a sticky bar under the title while the page scrolls, or a list of printers.
+    case compact
+}
+
 public extension StatusHero where Metrics == EmptyView {
     init(state: PrinterStateBadge.State, title: Text, subtitle: Text? = nil, stateLabel: Text? = nil,
          value: Text? = nil, rolling: Double? = nil, progress: Double? = nil, progressTint: Color? = nil,
@@ -291,22 +296,18 @@ public extension StatusHero where Metrics == EmptyView {
 
 #if DEBUG
 private struct HeroPreview: View {
-    let style: StatusHero<AnyView, AnyView>.Style
+    let style: StatusHeroLayout
 
     var body: some View {
         StatusHero(state: .printing, title: Text(verbatim: "tower.3mf"), subtitle: Text(verbatim: "Ender 3 Pro · Layer 84 of 200"),
                    progress: 0.42, timeLeft: Text(verbatim: "1 h 12 min left"), style: style) {
-            AnyView(Group {
-                MetricChip(Text(verbatim: "Nozzle"), value: Text(verbatim: "215"), unit: Text(verbatim: "°C"), systemImage: "flame.fill",
-                           tint: .orange)
-                MetricChip(Text(verbatim: "Bed"), value: Text(verbatim: "60"), unit: Text(verbatim: "°C"), systemImage: "square.fill",
-                           tint: .orange)
-            })
+            MetricChip(Text(verbatim: "Nozzle"), value: Text(verbatim: "215"), unit: Text(verbatim: "°C"), systemImage: "flame.fill",
+                       tint: .orange)
+            MetricChip(Text(verbatim: "Bed"), value: Text(verbatim: "60"), unit: Text(verbatim: "°C"), systemImage: "square.fill",
+                       tint: .orange)
         } actions: {
-            AnyView(Group {
-                Button("Pause", systemImage: "pause.fill") {}.actionButton(.primary)
-                Button("Cancel", systemImage: "xmark") {}.actionButton(.secondary)
-            })
+            Button("Pause", systemImage: "pause.fill") {}.actionButton(.primary)
+            Button("Cancel", systemImage: "xmark") {}.actionButton(.secondary)
         }
     }
 }
@@ -314,7 +315,7 @@ private struct HeroPreview: View {
 #Preview("Status hero", traits: .fixedLayout(width: 393, height: 852)) {
     ScrollView {
         VStack(spacing: Tokens.Spacing.l) {
-            ForEach(StatusHero<AnyView, AnyView>.Style.allCases, id: \.self) { HeroPreview(style: $0) }
+            ForEach(StatusHeroLayout.allCases, id: \.self) { HeroPreview(style: $0) }
         }
         .padding()
     }

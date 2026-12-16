@@ -97,7 +97,8 @@ public struct ChoiceList<ID: Hashable & Sendable>: View {
 }
 
 /// An answer card: the label's tile and words, and a check circle that fills while it's on, on
-/// the grouped surface with a tinted border, so the choice never rests on color alone (rule 42).
+/// the kit's card surface (`cardBackground`) with a tinted border, so the choice never rests on
+/// color alone (rule 42).
 private struct ChoiceCardToggleStyle: ToggleStyle {
     /// Several answers read as toggles to VoiceOver; one answer reads as a selected button.
     let readsAsToggle: Bool
@@ -116,7 +117,7 @@ private struct ChoiceCardToggleStyle: ToggleStyle {
             }
             .padding(Tokens.Spacing.m)
             .frame(minHeight: Tokens.Size.hitTarget)
-            .background(Backdrop.groupedSurface, in: .rect(cornerRadius: Tokens.Radius.l))
+            .cardBackground(cornerRadius: Tokens.Radius.l)
             .overlay {
                 RoundedRectangle(cornerRadius: Tokens.Radius.l)
                     .strokeBorder(.tint, lineWidth: configuration.isOn ? 2 : 0)

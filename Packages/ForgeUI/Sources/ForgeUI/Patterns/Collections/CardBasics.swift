@@ -57,6 +57,9 @@ public enum CardSize: String, CaseIterable, Identifiable, Sendable {
 
     /// The lines a card's title may take at this size.
     var titleLines: Int { self == .compact ? 1 : 2 }
+
+    /// How far a card of this size insets its content from its edges.
+    var contentPadding: Double { self == .compact ? Tokens.Spacing.m : Tokens.Spacing.l }
 }
 
 /// What sets a card apart from the page it sits on.
@@ -99,6 +102,22 @@ public extension EnvironmentValues {
     @Entry var cardEdge: CardEdge = .none
 }
 
+extension EnvironmentValues {
+    /// How far the rows inside a `RowsCard` inset their content from the card's edges, so a link
+    /// row's pressed fill reaches the edges while its words line up with the other rows; nil
+    /// outside one.
+    @Entry var cardRowInset: Double? = nil
+}
+
+/// The corner radius of the card a view is drawn as, read by marks drawn over it from outside.
+private struct CardCornerRadiusKey: PreferenceKey {
+    static var defaultValue: Double? { nil }
+
+    static func reduce(value: inout Double?, nextValue: () -> Double?) {
+        value = value ?? nextValue()
+    }
+}
+
 public extension View {
     /// Sets the size of the cards inside: how a kind lays out its art and words, and how far a
     /// card group box pads its content.
@@ -135,7 +154,8 @@ public extension View {
     }
 
     /// In select mode, an empty circle on the card, or the tint's check and a ring once it's
-    /// selected (rule 12; rule 42: the check, not only the color).
+    /// selected (rule 12; rule 42: the check, not only the color). The ring follows the corner of
+    /// the card style inside.
     func selectionMark(isSelecting: Bool, isSelected: Bool) -> some View {
         modifier(SelectionMarkModifier(isSelecting: isSelecting, isSelected: isSelected))
     }
@@ -270,6 +290,7 @@ private struct CardBackground: ViewModifier {
             .shadow(color: .black.opacity(edge.shadowOpacity), radius: edge == .none || edge == .border ? 0 : edge == .shadow ? 12 : 8,
                     y: edge == .shadow ? 4 : 2)
             .containerShape(shape)
+            .preference(key: CardCornerRadiusKey.self, value: cornerRadius)
             .contentShape(shape)
             #if os(iOS) || os(visionOS)
             .contentShape(.contextMenuPreview, shape)
@@ -283,32 +304,25 @@ private struct CardStateModifier: ViewModifier {
     let message: Text?
     let retry: (() -> Void)?
 
+    // One structure for every state, so a card keeps its identity (and its state) when loading
+    // ends or an error clears.
     func body(content: Content) -> some View {
-        switch state {
-        case .normal:
-            content
-        case .loading:
-            content.redacted(reason: .placeholder)
-        case .selected:
-            content.selectionMark(isSelecting: true, isSelected: true)
-        case .disabled:
-            content
-                .disabled(true)
-                .accessibilityAddTraits(.isStaticText)
-        case .error:
-            content
-                .opacity(0.35)
-                .accessibilityHidden(true)
-                .overlay {
+        content
+            .redacted(reason: state == .loading ? .placeholder : [])
+            .disabled(state == .disabled)
+            .accessibilityAddTraits(state == .disabled ? .isStaticText : [])
+            .saturation(state == .offline ? 0 : 1)
+            .opacity(state == .error ? 0.35 : state == .offline ? 0.6 : 1)
+            .accessibilityHidden(state == .error)
+            .overlay {
+                if state == .error {
                     StateNotice(systemImage: "exclamationmark.triangle.fill", style: AnyShapeStyle(Tokens.Color.Status.warning),
                                 words: message ?? Text("Couldn't Load", bundle: .module, comment: "A card whose content failed to load"),
                                 retry: retry)
                 }
-        case .offline:
-            content
-                .saturation(0)
-                .opacity(0.6)
-                .overlay(alignment: .topLeading) {
+            }
+            .overlay(alignment: .topLeading) {
+                if state == .offline {
                     Label {
                         (message ?? Text("Offline", bundle: .module, comment: "A card whose source can't be reached")).textRole(.caption)
                     } icon: {
@@ -321,7 +335,8 @@ private struct CardStateModifier: ViewModifier {
                     .padding(Tokens.Spacing.m)
                     .accessibilityElement(children: .combine)
                 }
-        }
+            }
+            .selectionMark(isSelecting: state == .selected, isSelected: state == .selected)
     }
 }
 
@@ -352,6 +367,7 @@ private struct StateNotice: View {
 
 private struct PinnedMark: ViewModifier {
     let isPinned: Bool
+    @Environment(\.forgeMotion) private var motion
 
     func body(content: Content) -> some View {
         content
@@ -364,7 +380,7 @@ private struct PinnedMark: ViewModifier {
                         .background(.tint, in: .circle)
                         .overlay { Circle().strokeBorder(Backdrop.groupedSurface, lineWidth: StyleMetrics.badgeGapWidth) }
                         .padding(Tokens.Spacing.m)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(motion.reduced ? .opacity : .scale.combined(with: .opacity))
                         .accessibilityLabel(Text("Pinned", bundle: .module, comment: "A card kept at the top"))
                 }
             }
@@ -375,12 +391,13 @@ private struct PinnedMark: ViewModifier {
 private struct SelectionMarkModifier: ViewModifier {
     let isSelecting: Bool
     let isSelected: Bool
+    @Environment(\.forgeMotion) private var motion
 
     func body(content: Content) -> some View {
         content
-            .overlay {
+            .overlayPreferenceValue(CardCornerRadiusKey.self) { cornerRadius in
                 if isSelecting && isSelected {
-                    RoundedRectangle(cornerRadius: Tokens.Radius.xl)
+                    RoundedRectangle(cornerRadius: cornerRadius ?? Tokens.Radius.xl)
                         .strokeBorder(.tint, lineWidth: StyleMetrics.selectionWidth)
                         .accessibilityHidden(true)
                 }
@@ -394,7 +411,7 @@ private struct SelectionMarkModifier: ViewModifier {
                         .shadow(color: .black.opacity(0.35), radius: Tokens.Spacing.xxs)
                         .contentTransition(.symbolEffect(.replace))
                         .padding(Tokens.Spacing.m)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(motion.reduced ? .opacity : .scale.combined(with: .opacity))
                         .accessibilityHidden(true)
                 }
             }

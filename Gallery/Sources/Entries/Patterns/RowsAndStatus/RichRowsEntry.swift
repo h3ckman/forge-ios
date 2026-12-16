@@ -16,7 +16,7 @@ extension RowsAndStatusPatternEntries {
         rules: [10, 19, 21, 22, 35, 36, 42, 43, 44, 47],
         builtFrom: ["List", "TopResultRow", "StatRow", "ProgressRow", "MediaRow", "IconTileRow", "RankedRow", "StatusRow",
                     "ImageCardRow", ".listCardRow()", ".listRowBackground(_:)", ".listRowInsets(_:)",
-                    ".listSectionSpacing(_:)", "DisclosureGroup", "NavigationLink", ".swipeActions(edge:)", ".contextMenu",
+                    ".listSectionSpacing(_:)", "DisclosureGroup", "NavigationLink(value:)", "Group(subviews:)", ".swipeActions(edge:)", ".contextMenu",
                     "Sparkline", "PrinterStateBadge", "FlowLayout", "Label + LabelStyle (chips)", ".printingPlaceholder(isLoading:)", "ContentStateView"],
         usedIn: ["Library", "Printer", "Discover", "Settings", "Search"],
         whenToUse: "A list of things people tell apart by more than a name: models by their picture and material, printers by their state, jobs by their progress, results by rank. Pick the one kind that says the most about the thing.",
@@ -73,8 +73,8 @@ private struct RichRowsStage: View {
             }
             .navigationTitle(context.text("Library"))
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: String.self) { title in
-                Text(context.text(title)).font(.title).navigationTitle(context.text(title))
+            .navigationDestination(for: RowRoute.self) { route in
+                Text(context.text(route.title)).font(.title).navigationTitle(context.text(route.title))
             }
         }
         .rowsAndStatusTicker(context.flag("live") && context.state == .full, id: context.variant) {
@@ -105,8 +105,8 @@ private struct RichRowsStage: View {
             case "top-result":
                 Section(context.text("Top Result")) { topResult }
                 Section(context.text("Models")) { mediaRows }
-            case "stat": Section(context.text("This Week")) { rows(statRows) }
-            case "progress": Section(context.text("Printing Now")) { rows(progressRows) }
+            case "stat": Section(context.text("This Week")) { statRows }
+            case "progress": Section(context.text("Printing Now")) { progressRows }
             case "media": Section(context.text("Recently Added")) { mediaRows }
             case "icon-tile": iconTileSections
             case "ranked": Section(context.text("Most Printed")) { rankedRows }
@@ -115,9 +115,9 @@ private struct RichRowsStage: View {
             case "card": cardSections()
             default:
                 Section(context.text("Top Result")) { topResult }
-                Section(context.text("Printing Now")) { rows(progressRows, limit: 2) }
+                Section(context.text("Printing Now")) { rows(limit: 2) { progressRows } }
                 Section(context.text("Printers")) { statusRows }
-                Section(context.text("This Week")) { rows(statRows, limit: 2) }
+                Section(context.text("This Week")) { rows(limit: 2) { statRows } }
                 Section(context.text("Recently Added")) { mediaRows }
                 cardSections(limit: 1)
             }
@@ -125,8 +125,11 @@ private struct RichRowsStage: View {
         .animation(.default, value: removed)
     }
 
-    private func rows(_ list: [AnyView], limit: Int? = nil) -> some View {
-        ForEach(Array(list.prefix(limit ?? list.count).enumerated()), id: \.offset) { $0.element }
+    /// The first `limit` of `content`'s rows.
+    private func rows(limit: Int, @ViewBuilder _ content: () -> some View) -> some View {
+        Group(subviews: content()) { rows in
+            ForEach(rows.prefix(limit)) { $0 }
+        }
     }
 
     // MARK: Top result
@@ -146,74 +149,70 @@ private struct RichRowsStage: View {
 
     // MARK: Stat
 
-    private var statRows: [AnyView] {
+    /// Each stat row, with its swipe action and menu.
+    @ViewBuilder private var statRows: some View {
         let grams = Samples.gramsPerDay.map { Double($0.grams) }
         let nozzle = RowsAndStatusFormat.degrees(print.nozzle, context)
-        return [
-            AnyView(StatRow(Text(context.text("Nozzle on \(Samples.printers[0].name)")), value: Text(verbatim: nozzle.digits),
-                            unit: Text(verbatim: nozzle.unit), trend: MetricTrend(.steady, Text(context.text("Holding at target"))),
-                            history: print.nozzleHistory, tint: Color(Tokens.Color.Printer.heating), rolling: nozzle.number)),
-            AnyView(StatRow(Text(context.text("Filament used")), value: Text(verbatim: context.number(grams.reduce(0, +))),
-                            unit: Text(verbatim: "g"), trend: MetricTrend(.up, Text(context.text("+12% on last week"))),
-                            history: grams, tint: Color(Tokens.Color.Data.all[2]))),
-            AnyView(StatRow(Text(context.text("Prints finished")), value: Text(verbatim: context.number(21)),
-                            trend: MetricTrend(.down, Text(context.text("2 fewer than last week"))),
-                            history: [4, 5, 2, 3, 6, 2, 1], tint: Color(Tokens.Color.Data.all[0]))),
-            AnyView(StatRow(Text(context.text("Success rate")), value: Text(RowsAndStatusFormat.percent(0.91, context)),
-                            trend: MetricTrend(.steady, Text(context.text("Same as usual"))),
-                            history: [0.88, 0.9, 0.86, 0.93, 0.91, 0.92, 0.91], tint: Color(Tokens.Color.Job.done))),
-        ]
-        .map { row in
-            AnyView(row
-                .swipeActions(edge: .trailing) {
-                    Button(context.text("Hide"), systemImage: "eye.slash") {}
-                }
-                .contextMenu {
-                    Button(context.text("Show History"), systemImage: "chart.xyaxis.line") {}
-                    Button(context.text("Hide"), systemImage: "eye.slash") {}
-                }
-                .printingPlaceholder(isLoading: isLoading))
+        Group {
+            StatRow(Text(context.text("Nozzle on \(Samples.printers[0].name)")), value: Text(verbatim: nozzle.digits),
+                    unit: Text(verbatim: nozzle.unit), trend: MetricTrend(.steady, Text(context.text("Holding at target"))),
+                    history: print.nozzleHistory, tint: Color(Tokens.Color.Printer.heating), rolling: nozzle.number)
+            StatRow(Text(context.text("Filament used")), value: Text(verbatim: context.number(grams.reduce(0, +))),
+                    unit: Text(verbatim: "g"), trend: MetricTrend(.up, Text(context.text("+12% on last week"))),
+                    history: grams, tint: Color(Tokens.Color.Data.all[2]))
+            StatRow(Text(context.text("Prints finished")), value: Text(verbatim: context.number(21)),
+                    trend: MetricTrend(.down, Text(context.text("2 fewer than last week"))),
+                    history: [4, 5, 2, 3, 6, 2, 1], tint: Color(Tokens.Color.Data.all[0]))
+            StatRow(Text(context.text("Success rate")), value: Text(RowsAndStatusFormat.percent(0.91, context)),
+                    trend: MetricTrend(.steady, Text(context.text("Same as usual"))),
+                    history: [0.88, 0.9, 0.86, 0.93, 0.91, 0.92, 0.91], tint: Color(Tokens.Color.Job.done))
         }
+        .swipeActions(edge: .trailing) {
+            Button(context.text("Hide"), systemImage: "eye.slash") {}
+        }
+        .contextMenu {
+            Button(context.text("Show History"), systemImage: "chart.xyaxis.line") {}
+            Button(context.text("Hide"), systemImage: "eye.slash") {}
+        }
+        .printingPlaceholder(isLoading: isLoading)
     }
 
     // MARK: Progress
 
-    private var progressRows: [AnyView] {
+    @ViewBuilder private var progressRows: some View {
         let jobs: [(id: String, model: Samples.Model, printer: Samples.Printer, progress: Double, seconds: Int)] = [
             ("ender", Samples.models[1], Samples.printers[0], print.progress, print.secondsLeft),
             ("bambu", Samples.models[4], Samples.printers[3], 0.77, 1_080),
             ("voron", Samples.models[3], Samples.printers[1], 0.12, 7_200),
         ]
-        return jobs.prefix(max(1, min(count, jobs.count))).map { job in
+        ForEach(jobs.prefix(max(1, min(count, jobs.count))), id: \.id) { job in
             let isPaused = paused.contains(job.id)
-            return AnyView(
-                ProgressRow(Text(context.text(job.model.name)), subtitle: Text(context.text(job.printer.name)),
-                            progress: job.progress,
-                            timeLeft: Text(context.text(isPaused ? "Paused" : "\(RowsAndStatusFormat.duration(seconds: job.seconds, context)) left")),
-                            isPaused: isPaused,
-                            onPauseResume: { togglePause(job.id) }) {
-                    RowsAndStatusArt(systemImage: job.model.systemImage, color: job.model.color)
+            ProgressRow(Text(context.text(job.model.name)), subtitle: Text(context.text(job.printer.name)),
+                        progress: job.progress,
+                        timeLeft: Text(context.text(isPaused ? "Paused" : "\(RowsAndStatusFormat.duration(seconds: job.seconds, context)) left")),
+                        isPaused: isPaused,
+                        onPauseResume: { togglePause(job.id) }) {
+                RowsAndStatusArt(systemImage: job.model.systemImage, color: job.model.color)
+            }
+            .swipeActions(edge: .leading) {
+                Button(isPaused ? context.text("Resume") : context.text("Pause"), systemImage: isPaused ? "play.fill" : "pause.fill") {
+                    togglePause(job.id)
                 }
-                .swipeActions(edge: .leading) {
-                    Button(isPaused ? context.text("Resume") : context.text("Pause"), systemImage: isPaused ? "play.fill" : "pause.fill") {
-                        togglePause(job.id)
-                    }
-                    .tint(isPaused ? Color(Tokens.Color.Job.inProgress) : Color(Tokens.Color.Job.paused))
+                .tint(isPaused ? Color(Tokens.Color.Job.inProgress) : Color(Tokens.Color.Job.paused))
+            }
+            .swipeActions(edge: .trailing) {
+                Button(context.text("Cancel"), systemImage: "xmark", role: .destructive) {}
+            }
+            .contextMenu {
+                Button(isPaused ? context.text("Resume") : context.text("Pause"), systemImage: isPaused ? "play.fill" : "pause.fill") {
+                    togglePause(job.id)
                 }
-                .swipeActions(edge: .trailing) {
-                    Button(context.text("Cancel"), systemImage: "xmark", role: .destructive) {}
-                }
-                .contextMenu {
-                    Button(isPaused ? context.text("Resume") : context.text("Pause"), systemImage: isPaused ? "play.fill" : "pause.fill") {
-                        togglePause(job.id)
-                    }
-                    Button(context.text("Open Printer"), systemImage: "printer") {}
-                    Divider()
-                    Button(context.text("Cancel Print"), systemImage: "xmark", role: .destructive) {}
-                }
-                .printingPlaceholder(isLoading: isLoading)
-                .sensoryFeedback(.impact(weight: .medium), trigger: isPaused)
-            )
+                Button(context.text("Open Printer"), systemImage: "printer") {}
+                Divider()
+                Button(context.text("Cancel Print"), systemImage: "xmark", role: .destructive) {}
+            }
+            .printingPlaceholder(isLoading: isLoading)
+            .sensoryFeedback(.impact(weight: .medium), trigger: isPaused)
         }
     }
 
@@ -225,7 +224,7 @@ private struct RichRowsStage: View {
 
     private var mediaRows: some View {
         ForEach(models.dropFirst(context.variant == "top-result" ? 1 : 0)) { model in
-            NavigationLink(value: model.name) {
+            NavigationLink(value: RowRoute(title: model.name)) {
                 MediaRow(Text(context.text(model.name)), subtitle: Text(context.text(model.author)),
                          chips: [
                             RowChip(id: "material", title: Text(context.text(model.material)), systemImage: "circle.fill", tint: model.color),
@@ -264,7 +263,7 @@ private struct RichRowsStage: View {
     }
 
     private func iconRow(_ title: String, value: String?, _ systemImage: String, _ color: Color) -> some View {
-        NavigationLink(value: title) {
+        NavigationLink(value: RowRoute(title: title)) {
             IconTileRow(Text(context.text(title)), value: value.map { Text(context.text($0)) }, systemImage: systemImage, color: color)
         }
         .swipeActions(edge: .trailing) {
@@ -298,7 +297,7 @@ private struct RichRowsStage: View {
 
     private var statusRows: some View {
         ForEach(context.printers.prefix(max(count, 3))) { printer in
-            NavigationLink(value: printer.name) {
+            NavigationLink(value: RowRoute(title: printer.name)) {
                 statusRow(printer)
             }
             .swipeActions(edge: .leading) {
@@ -401,39 +400,44 @@ private struct RichRowsStage: View {
 
     // MARK: Card in a list
 
-    private var cardRows: [AnyView] {
-        models.map { model in
-            AnyView(
-                ImageCardRow(Text(context.text(model.name)),
-                             subtitle: Text(context.text("\(model.material) · \(model.grams) g · \(model.license)"))) {
-                    RowsAndStatusArt(systemImage: model.systemImage, color: model.color, font: .system(size: cardSymbolSize))
-                } footer: {
-                    HStack {
-                        Text(context.text("by \(model.author)")).font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button(context.text("Open"), systemImage: "arrow.up.forward.app") {}.actionButton(.secondary)
-                    }
+    @ViewBuilder private var cardRows: some View {
+        ForEach(models) { model in
+            ImageCardRow(Text(context.text(model.name)),
+                         subtitle: Text(context.text("\(model.material) · \(model.grams) g · \(model.license)"))) {
+                RowsAndStatusArt(systemImage: model.systemImage, color: model.color, font: .system(size: cardSymbolSize))
+            } footer: {
+                HStack {
+                    Text(context.text("by \(model.author)")).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(context.text("Open"), systemImage: "arrow.up.forward.app") {}.actionButton(.secondary)
                 }
-                .listCardRow()
-                .modelActions(model, context: context, pinned: $pinned, remove: { askToRemove(model.id) })
-                .printingPlaceholder(isLoading: isLoading, in: .rect)
-            )
+            }
+            .listCardRow()
+            .modelActions(model, context: context, pinned: $pinned, remove: { askToRemove(model.id) })
+            .printingPlaceholder(isLoading: isLoading, in: .rect)
         }
     }
 
     /// Each card in a section of its own, so the list gives it its surface and shape.
     private func cardSections(limit: Int? = nil) -> some View {
-        ForEach(Array(cardRows.prefix(limit ?? cardRows.count).enumerated()), id: \.offset) { index, card in
-            Group {
-                if index == 0 {
-                    Section(context.text("Featured")) { card }
-                } else {
-                    Section { card }
+        Group(subviews: cardRows) { cards in
+            ForEach(Array(cards.prefix(limit ?? cards.count).enumerated()), id: \.element.id) { index, card in
+                Group {
+                    if index == 0 {
+                        Section(context.text("Featured")) { card }
+                    } else {
+                        Section { card }
+                    }
                 }
+                .listSectionSpacing(Tokens.Spacing.s)
             }
-            .listSectionSpacing(Tokens.Spacing.s)
         }
     }
+}
+
+/// A row's page: the row's title, pushed as its own type so no other value in the stack lands here.
+private struct RowRoute: Hashable {
+    let title: String
 }
 
 private extension View {

@@ -214,10 +214,9 @@ private struct EveryState: View {
                             .lineLimit(3, reservesSpace: true)
                     }
                     .frame(maxWidth: .infinity)
-                    .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
-                    .contentShape(.rect(cornerRadius: Tokens.Radius.l))
+                    .padding(Tokens.Spacing.m)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.card(cornerRadius: Tokens.Radius.l))
                 .accessibilityLabel(Text(state.title))
                 .accessibilityHint(Text(context.text("Plays its arrival again")))
                 .accessibilityIdentifier(context.id(state.rawValue))

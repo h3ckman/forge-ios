@@ -62,7 +62,7 @@ extension IdentityPatternEntries {
         rules: [20, 43] + touchRules,
         builtFrom: ["IdentityColorPicker", "IdentityColorPalette", "IdentitySymbolPicker", "IdentityPresetStrip", "IdentityHeroPicker",
                     "Picker(.palette)", "Button + ButtonStyle", ".buttonStyle(.tile(selected:))", "LazyVGrid",
-                    ".accessibilityAddTraits(.isSelected)", ".accessibilityShowsLargeContentViewer", "PhotosPicker"],
+                    ".accessibilityShowsLargeContentViewer", "PhotosPicker"],
         usedIn: ["Identity Editor", "Filament and collection looks (later)"],
         whenToUse: "Inside a form, where a thing's look is picked. Each piece reads its selection aloud and speaks the color's or symbol's name.",
         whenNotToUse: "A choice of a setting's value: use iOS's Picker. A color for anything but a thing's identity: use ColorPicker for free colors.",
@@ -113,7 +113,7 @@ extension IdentityPatternEntries {
         controls: [.textLength, .toggle("edit", "Edit Look button", true)],
         rules: [7, 33, 39, 45] + touchRules,
         builtFrom: ["IdentityHeroHeader", ".backgroundExtensionEffect()", ".visualEffect", "NavigationStack", "ScrollView",
-                    ".buttonStyle(.glass)", "ToolbarItem", "PrinterStateBadge", "MetricChip", "TabView(.page)"],
+                    ".buttonStyle(.glass)", "ToolbarItemGroup(placement: .secondaryAction)", "PrinterStateBadge", "MetricChip", "TabView(.page)"],
         usedIn: ["A printer's page", "A project's page (later)"],
         whenToUse: "The top of the page about one thing someone has named. The hero is content; glass sits only on the controls over it (rule 33).",
         whenNotToUse: "Lists and pages about many things, which stay plain. Never put the printer's name on the hero: it sits on the page's own background for contrast.",
@@ -548,11 +548,9 @@ private struct PrinterPage: View {
             .navigationTitle(context.text(printer.name))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu(context.text("More"), systemImage: "ellipsis") {
-                        Button(context.text("Edit Look…"), systemImage: "paintbrush.pointed") { open() }
-                        Button(context.text("Printer Settings"), systemImage: "gearshape") {}
-                    }
+                ToolbarItemGroup(placement: .secondaryAction) {
+                    Button(context.text("Edit Look…"), systemImage: "paintbrush.pointed") { open() }
+                    Button(context.text("Printer Settings"), systemImage: "gearshape") {}
                 }
             }
         }

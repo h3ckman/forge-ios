@@ -286,7 +286,6 @@ private struct ShelfStage: View {
             }
         }
         .inCard(padding: Tokens.Spacing.s)
-        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 }
 

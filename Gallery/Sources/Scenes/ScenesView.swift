@@ -26,7 +26,7 @@ struct ScenesView: View {
                             Button { running = scene } label: {
                                 SceneCard(scene: scene)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.card)
                             .zoomSource(id: scene.id, in: zoom)
                             .accessibilityIdentifier(GalleryID.card(scene.id))
                         }
@@ -53,8 +53,8 @@ struct ScenesView: View {
     }
 }
 
-/// A scene's editorial card: the running scene's picture, its name, one line, and a chip for
-/// each pattern it's built from.
+/// A scene's editorial card, the label of a `.buttonStyle(.card)` button: the running scene's
+/// picture, its name, one line, and a chip for each pattern it's built from.
 private struct SceneCard: View {
     let scene: GalleryEntry
     @Environment(\.sampleLanguage) private var sample
@@ -82,9 +82,7 @@ private struct SceneCard: View {
             }
             .padding(Tokens.Spacing.l)
         }
-        .inCard(padding: 0)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the scene, running live."))
     }

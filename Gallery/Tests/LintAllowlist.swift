@@ -14,7 +14,7 @@ enum LintAllowlist {
 
     static let exceptions: [Exception] = [
         // Old spellings (C6)
-        Exception(path: "Packages/ForgeUI/Sources/ForgeUI/Patterns/Collections/CardKinds.swift", pattern: ".cornerRadius(",
+        Exception(path: "Packages/ForgeUI/Sources/ForgeUI/Patterns/RowsAndStatus/Metrics.swift", pattern: ".cornerRadius(",
                   reason: chartMarks),
         Exception(path: "Gallery/Sources/Entries/Native/ChartComposites.swift", pattern: ".cornerRadius(", reason: chartMarks),
         Exception(path: "Gallery/Sources/Entries/Native/StatusAndData.swift", pattern: ".cornerRadius(", reason: chartMarks),

@@ -120,10 +120,11 @@ extension KitEntries {
         rules: [49, 20, 43],
         builtFrom: ["Button", "ButtonStyle", "TileButtonStyle", ".buttonStyle(.tile(selected:))", "SwatchButtonStyle",
                     ".buttonStyle(.swatch(_:selected:))", "GlyphButtonStyle", ".buttonStyle(.glyph(fill:selected:))",
-                    "RowsCard", ".labeledContentStyle(.cardLinkRow)", "ShutterButtonStyle", ".buttonStyle(.shutter)"],
+                    "LinkRowButtonStyle", ".buttonStyle(.linkRow)", "RowsCard", ".labeledContentStyle(.cardRow)",
+                    "ShutterButtonStyle", ".buttonStyle(.shutter)"],
         usedIn: ["Personal touches' presets, art, colors and symbols", "Filament colors",
                  "What's New's links", "Capture"],
-        whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Swatch and glyph: a curated grid of colors or symbols. Link row: a row in a card that opens something, a plain button around a LabeledContent in .cardLinkRow inside a RowsCard. Shutter: the capture action.",
+        whenToUse: "Tile: choices you pick by looking (picture cards, rule 20). Swatch and glyph: a curated grid of colors or symbols. Link row: a row in a card that opens something, a button or link around a LabeledContent in .linkRow inside a RowsCard; the style adds the chevron, or the arrow out for Safari (.linkRow(.web)). Shutter: the capture action.",
         whenNotToUse: "Actions with words: iOS's own .bordered, .borderedProminent, .glass and .glassProminent styles, through the kit's actionButton.",
         motion: "Pressed, each dims or shrinks a little; a chosen tile shows its ring and check at once.",
         snippet: """
@@ -451,14 +452,12 @@ private struct ButtonStylesStage: View {
             RowsCard(Text(context.text("Learn More"))) {
                 Button { } label: {
                     LabeledContent { EmptyView() } label: { Label(context.text("Learn More About Printers"), systemImage: "book") }
-                        .labeledContentStyle(.cardLinkRow)
                 }
                 Button { } label: {
                     LabeledContent { EmptyView() } label: { Label(context.text("Open the Guide"), systemImage: "arrow.up.forward.app") }
-                        .labeledContentStyle(.cardLinkRow)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.linkRow)
             .disabled(context.state == .disabled)
             .frame(maxWidth: 420)
         case "swatch":
@@ -466,7 +465,6 @@ private struct ButtonStylesStage: View {
                 ForEach(Array(swatches.enumerated()), id: \.offset) { index, swatch in
                     Button(context.text(swatch.name)) { chosen = index }
                         .buttonStyle(.swatch(swatch.color, selected: chosen == index))
-                        .accessibilityAddTraits(chosen == index ? .isSelected : [])
                 }
             }
             .disabled(context.state == .disabled)
@@ -475,7 +473,6 @@ private struct ButtonStylesStage: View {
                 ForEach(Array(glyphs.enumerated()), id: \.offset) { index, glyph in
                     Button { chosen = index } label: { Label(context.text(glyph.name), systemImage: glyph.symbol) }
                         .buttonStyle(.glyph(fill: Color(Tokens.Color.Data.all[1]), selected: chosen == index))
-                        .accessibilityAddTraits(chosen == index ? .isSelected : [])
                 }
             }
             .disabled(context.state == .disabled)
@@ -495,7 +492,6 @@ private struct ButtonStylesStage: View {
                     }
                     .buttonStyle(.tile(selected: chosen == index))
                     .accessibilityLabel(Text("Look \(index + 1)"))
-                    .accessibilityAddTraits(chosen == index ? .isSelected : [])
                 }
             }
             .disabled(context.state == .disabled)

@@ -105,20 +105,23 @@ struct PrinterDashboardPage: View {
             let nozzle = context.sceneDegrees(status.nozzle)
             let bed = context.sceneDegrees(status.bed)
             MetricChip(Text(context.text("Nozzle")), value: Text(nozzle.digits), unit: Text(nozzle.unit), systemImage: "flame.fill",
-                       tint: HeatScale.color(at: status.nozzle / LivePrint.nozzleTarget),
-                       gauge: MetricGauge(value: min(status.nozzle, LivePrint.nozzleTarget), in: 0...LivePrint.nozzleTarget,
-                                          gradient: Gradient(colors: HeatScale.colors)),
-                       rolling: nozzle.number)
+                       tint: HeatScale.color(at: status.nozzle / LivePrint.nozzleTarget), rolling: nozzle.number, gauge: {
+                Gauge(value: min(status.nozzle, LivePrint.nozzleTarget), in: 0...LivePrint.nozzleTarget) { Text(context.text("Nozzle")) }
+                    .tint(Gradient(colors: HeatScale.colors))
+            })
             MetricChip(Text(context.text("Bed")), value: Text(bed.digits), unit: Text(bed.unit),
                        systemImage: "square.3.layers.3d.bottom.filled", tint: HeatScale.color(at: status.bed / LivePrint.bedTarget),
-                       gauge: MetricGauge(value: min(status.bed, LivePrint.bedTarget), in: 0...LivePrint.bedTarget,
-                                          gradient: Gradient(colors: HeatScale.colors)),
-                       rolling: bed.number)
+                       rolling: bed.number, gauge: {
+                Gauge(value: min(status.bed, LivePrint.bedTarget), in: 0...LivePrint.bedTarget) { Text(context.text("Bed")) }
+                    .tint(Gradient(colors: HeatScale.colors))
+            })
             MetricChip(Text(context.text("Speed")), value: Text(context.scenePercent(status.speed)), systemImage: "speedometer",
                        rolling: status.speed)
             MetricChip(Text(context.text("Fan")), value: Text(context.scenePercent(status.fan)), systemImage: "fan.fill",
-                       tint: Color(Tokens.Color.Data.series2), gauge: MetricGauge(value: status.fan, style: .circular),
-                       rolling: status.fan)
+                       tint: Color(Tokens.Color.Data.series2), rolling: status.fan, dial: {
+                Gauge(value: status.fan) { Text(context.text("Fan")) } currentValueLabel: { Text(context.scenePercent(status.fan)) }
+                    .tint(Color(Tokens.Color.Data.series2))
+            })
         } actions: {
             actions(printer, status: status)
         }
@@ -201,7 +204,8 @@ struct PrinterDashboardPage: View {
 }
 
 /// The dashboard's two columns: one above the other in a compact window or at accessibility
-/// sizes; side by side, the hero leading, in a regular one.
+/// sizes; side by side, the hero leading, in a regular one. `AnyLayout` switches between them
+/// without rebuilding the columns, so the camera and the chart keep running through a resize.
 private struct DashboardColumns<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
@@ -209,16 +213,12 @@ private struct DashboardColumns<Leading: View, Trailing: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if sizeClass == .regular, !typeSize.isAccessibilitySize {
-            HStack(alignment: .top, spacing: Tokens.Spacing.l) {
-                VStack(spacing: Tokens.Spacing.l) { leading }.frame(maxWidth: .infinity)
-                VStack(spacing: Tokens.Spacing.l) { trailing }.frame(maxWidth: .infinity)
-            }
-        } else {
-            VStack(spacing: Tokens.Spacing.l) {
-                leading
-                trailing
-            }
+        let layout = sizeClass == .regular && !typeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.l))
+            : AnyLayout(VStackLayout(spacing: Tokens.Spacing.l))
+        layout {
+            VStack(spacing: Tokens.Spacing.l) { leading }.frame(maxWidth: .infinity)
+            VStack(spacing: Tokens.Spacing.l) { trailing }.frame(maxWidth: .infinity)
         }
     }
 }
