@@ -215,7 +215,7 @@ private struct TypeLabRoles: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
             SectionHeader(Text("Each role"))
                 .typeAsDesigned()
-            VStack(alignment: .leading, spacing: 0) {
+            RowsCard {
                 ForEach(TextRole.allCases) { role in
                     let scope = TypeLab.Scope.role(role)
                     Button { lab.scope = scope } label: {
@@ -236,17 +236,15 @@ private struct TypeLabRoles: View {
                                 .foregroundStyle(.primary)
                         }
                         .padding(.vertical, Tokens.Spacing.m)
+                        .padding(.horizontal, Tokens.Spacing.l)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(lab.scope == scope ? [.isSelected] : [])
                     .accessibilityIdentifier("typelab.role.\(role.rawValue)")
-                    if role != TextRole.allCases.last { Divider() }
                 }
             }
-            .padding(.horizontal, Tokens.Spacing.l)
-            .inCard(padding: 0)
             .textOverrides(lab.roles, all: lab.all)
         }
     }

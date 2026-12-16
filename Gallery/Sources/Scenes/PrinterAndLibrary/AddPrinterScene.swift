@@ -151,7 +151,7 @@ private struct AddPrinterSheet: View {
                             IconTileRow(Text(context.text(printer.name)), subtitle: Text(verbatim: "\(printer.host) · \(printer.connector)"),
                                         systemImage: "printer.fill", color: Color(Tokens.Color.Data.series1))
                         }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(motion.transition(.opacity.combined(with: .move(edge: .top))))
                         .accessibilityIdentifier(context.id("found.\(printer.id)"))
                     }
                     if searching {
@@ -238,26 +238,20 @@ private struct ConnectionStep: View {
                     .submitLabel(.next)
                     .accessibilityIdentifier(context.id("name"))
                 }
-                Menu {
-                    Picker(selection: $draft.color) {
-                        Label(context.text("From the Name"), systemImage: "textformat").tag(IdentityColor?.none)
-                        ForEach(IdentityColor.allCases) { color in
-                            Text(color.name).tag(IdentityColor?.some(color))
-                        }
-                    } label: {
-                        Text(context.text("Color"))
+                Picker(selection: $draft.color) {
+                    Label(context.text("From the Name"), systemImage: "textformat").tag(IdentityColor?.none)
+                    ForEach(IdentityColor.allCases) { color in
+                        Text(color.name).tag(IdentityColor?.some(color))
                     }
-                    .pickerStyle(.inline)
                 } label: {
-                    LabeledContent {
-                        HStack(spacing: Tokens.Spacing.xs) {
-                            IdentityDot(draft.touch.color)
-                            (draft.color == nil ? Text(context.text("From the Name")) : Text(draft.touch.color.name))
-                        }
-                    } label: {
-                        Text(context.text("Color")).foregroundStyle(.primary)
+                    Text(context.text("Color"))
+                } currentValueLabel: {
+                    HStack(spacing: Tokens.Spacing.xs) {
+                        IdentityDot(draft.touch.color)
+                        draft.color == nil ? Text(context.text("From the Name")) : Text(draft.touch.color.name)
                     }
                 }
+                .pickerStyle(.menu)
                 .accessibilityIdentifier(context.id("color-menu"))
             } footer: {
                 Text(context.text("Its color tells it apart in the tab bar, widgets and the Live Activity."))

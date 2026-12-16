@@ -13,10 +13,9 @@ struct SceneModelPage: View {
     @State private var picture = 0
     @State private var inLibrary = false
     @State private var liked = false
+    @State private var editsPlate = false
     @Environment(\.forgeMotion) private var motion
-
-    /// The page is pushed from several scenes, whose stacks don't know the plate.
-    private enum Route: Hashable { case plate }
+    @Namespace private var zoom
 
     /// The pictures take this share of the screen's height.
     private static let mediaShare = 0.55
@@ -48,7 +47,15 @@ struct SceneModelPage: View {
         } action: { _, past in
             withAnimation(motion.resolve(.forge())) { showsTitle = past }
         }
-        .navigationDestination(for: Route.self) { _ in plate }
+        .fullScreenCover(isPresented: $editsPlate) {
+            NavigationStack {
+                ScenePlateEditor(context: context, title: "Plate",
+                            parts: [PlatePart(id: model.id, shape: .box(width: 40, depth: 40, height: 30),
+                                              center: CGPoint(x: 110, y: 110), color: model.color)],
+                            names: [model.id: model.name])
+            }
+            .zoomTransition(from: "plate", in: zoom)
+        }
         .background(Backdrop.groupedBackground)
         .navigationTitle(context.text(model.name))
         .toolbarTitleDisplayMode(.inline)
@@ -71,14 +78,6 @@ struct SceneModelPage: View {
                 Button(context.text("Report a Problem"), systemImage: "exclamationmark.bubble") {}
             }
         }
-    }
-
-    private var plate: some View {
-        BuildPlate(parts: [PlatePart(id: model.id, shape: .box(width: 40, depth: 40, height: 30), center: CGPoint(x: 110, y: 110),
-                                     color: model.color)])
-            .ignoresSafeArea()
-            .navigationTitle(context.text("Plate"))
-            .toolbarTitleDisplayMode(.inline)
     }
 
     // MARK: Media
@@ -143,10 +142,9 @@ struct SceneModelPage: View {
 
     private var actions: some View {
         VStack(spacing: Tokens.Spacing.s) {
-            NavigationLink(value: Route.plate) {
-                Label(context.text("Open on the Plate"), systemImage: "square.stack.3d.up")
-            }
-            .actionButton(.primary, fillsWidth: true)
+            Button(context.text("Open on the Plate"), systemImage: "square.stack.3d.up") { editsPlate = true }
+                .actionButton(.primary, fillsWidth: true)
+                .zoomSource(id: "plate", in: zoom)
                 .accessibilityIdentifier(context.id("open-plate"))
             Button(inLibrary ? context.text("In Library") : context.text("Add to Library"),
                    systemImage: inLibrary ? "checkmark" : "plus") {

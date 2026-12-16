@@ -60,6 +60,7 @@ struct DiscoverPage: View {
                 }
             }
             .navigationTitle(context.text("Discover"))
+            .settingsButton(context)
             .navigationDestination(for: DiscoverRoute.self) { route in
                 switch route {
                 case .model(let id, _):

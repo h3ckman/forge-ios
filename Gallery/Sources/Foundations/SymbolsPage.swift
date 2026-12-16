@@ -178,8 +178,8 @@ extension FoundationsView {
                   note: Text("Printer states in their printer colors, values on the heat scale or as layers lighting up, and Create's tools flat in the accent, since they're things you do.")) {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
                     languageSection(Text("Printer states")) {
-                        ForEach(Array(PrinterStateBadge.State.allCases.enumerated()), id: \.element) { index, state in
-                            meaningRow(.printerState(state), last: index == PrinterStateBadge.State.allCases.count - 1)
+                        ForEach(PrinterStateBadge.State.allCases, id: \.self) { state in
+                            meaningRow(.printerState(state))
                         }
                     }
                     languageSection(Text("Values")) {
@@ -207,14 +207,14 @@ extension FoundationsView {
                             .pickerStyle(.menu)
                             .accessibilityIdentifier("foundations.symbols.filament")
                         }
-                        meaningRow(.progress(progress), detail: Text(progress, format: .percent.precision(.fractionLength(0))), last: true) {
+                        meaningRow(.progress(progress), detail: Text(progress, format: .percent.precision(.fractionLength(0)))) {
                             Slider(value: $progress, in: 0...1) { Text("Print progress") }
                                 .accessibilityIdentifier("foundations.symbols.progress")
                         }
                     }
                     languageSection(Text("Create")) {
-                        ForEach(Array(SymbolMeaning.CreateTool.allCases.enumerated()), id: \.element) { index, tool in
-                            meaningRow(.create(tool), last: index == SymbolMeaning.CreateTool.allCases.count - 1) {
+                        ForEach(SymbolMeaning.CreateTool.allCases, id: \.self) { tool in
+                            meaningRow(.create(tool)) {
                                 Button("Use", systemImage: "hand.tap") { beat += 1 }
                                     .labelStyle(.iconOnly)
                                     .buttonStyle(.bordered)
@@ -230,42 +230,39 @@ extension FoundationsView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                 title.textRole(.header).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
                     .padding(.horizontal, Tokens.Spacing.l)
-                VStack(spacing: 0) { rows() }
-                    .padding(.horizontal, Tokens.Spacing.l)
-                    .inCard(padding: 0)
+                RowsCard { rows() }
             }
         }
 
-        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil, last: Bool = false) -> some View {
-            meaningRow(meaning, detail: detail, last: last) { EmptyView() }
+        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil) -> some View {
+            meaningRow(meaning, detail: detail) { EmptyView() }
         }
 
-        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil, last: Bool = false,
+        /// A row in the card: not a `LabeledContent`, so it insets itself as the card insets its rows.
+        private func meaningRow(_ meaning: SymbolMeaning, detail: Text? = nil,
                                 @ViewBuilder control: () -> some View) -> some View {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
                 : AnyLayout(HStackLayout(spacing: Tokens.Spacing.l))
-            return VStack(spacing: 0) {
-                layout {
-                    MeaningSymbol(meaning, trigger: beat)
-                        .font(.title)
-                        .frame(minWidth: Tokens.Size.hitTarget * 1.2, minHeight: Tokens.Size.hitTarget)
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                        HStack(spacing: Tokens.Spacing.s) {
-                            Text(meaning.title).font(.headline)
-                            if let detail { detail.font(.subheadline).monospacedDigit().foregroundStyle(.secondary) }
-                        }
-                        Text(verbatim: meaning.glyph.name).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        Text("\(meaning.behavior.motionDescription) · Reduce Motion: \(meaning.behavior.reducedDescription)")
-                            .font(.caption).foregroundStyle(.secondary)
+            return layout {
+                MeaningSymbol(meaning, trigger: beat)
+                    .font(.title)
+                    .frame(minWidth: Tokens.Size.hitTarget * 1.2, minHeight: Tokens.Size.hitTarget)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    HStack(spacing: Tokens.Spacing.s) {
+                        Text(meaning.title).font(.headline)
+                        if let detail { detail.font(.subheadline).monospacedDigit().foregroundStyle(.secondary) }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    control()
-                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : Tokens.Size.hitTarget * 4.5)
+                    Text(verbatim: meaning.glyph.name).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    Text("\(meaning.behavior.motionDescription) · Reduce Motion: \(meaning.behavior.reducedDescription)")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .padding(.vertical, Tokens.Spacing.s)
-                if !last { Divider() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                control()
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : Tokens.Size.hitTarget * 4.5)
             }
+            .padding(.vertical, Tokens.Spacing.s)
+            .padding(.horizontal, Tokens.Spacing.l)
         }
 
         // MARK: Rendering modes
