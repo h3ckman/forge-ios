@@ -171,7 +171,7 @@ private struct AccountSummary: View {
                     .font(.title3.weight(.semibold))
                 statusLine
                     .font(.subheadline)
-                    .foregroundStyle(status == .error ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(.secondary)
                     .contentTransition(.opacity)
             }
         } icon: {
@@ -180,7 +180,7 @@ private struct AccountSummary: View {
         }
         .labelStyle(.titleAndIcon)
         .padding(.vertical, Tokens.Spacing.xs)
-        .animation(.smooth, value: status)
+        .paced(value: status)
         .accessibilityElement(children: .combine)
     }
 
@@ -190,7 +190,12 @@ private struct AccountSummary: View {
         case .signingIn: Label(context.text("Signing in…"), systemImage: "person.badge.key")
         case .signedIn: Text(context.text("Up to date · Signed in with Apple"))
         case .syncing: Label(context.text("Syncing 12 changes…"), systemImage: "arrow.triangle.2.circlepath")
-        case .error: Label(context.text("Couldn't sync. Tap to see why."), systemImage: "exclamationmark.icloud.fill")
+        case .error:
+            Label {
+                Text(context.text("Couldn't sync. Tap to see why."))
+            } icon: {
+                Image(systemName: "exclamationmark.icloud.fill").foregroundStyle(.red)
+            }
         }
     }
 }

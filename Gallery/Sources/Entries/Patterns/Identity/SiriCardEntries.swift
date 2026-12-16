@@ -110,15 +110,18 @@ extension IdentityPatternEntries {
         variants: [Variant("hook", "Wall Hook"), Variant("box", "Box with Lid")],
         controls: [SiriLook.control, .textLength],
         rules: siriRules,
-        builtFrom: ["MakePartSnippet", "Grid", ".actionButton(.primary, fillsWidth: true)", "Canvas (the sample preview)"],
+        builtFrom: ["MakePartSnippet", "Button(intent:)", "Grid", ".actionButton(.primary, fillsWidth: true)", "Canvas (the sample preview)"],
         usedIn: ["Siri (Make a Part intent)", "Shortcuts", "Create's generators"],
         whenToUse: "The result of a generator run by voice: enough to judge it, and one button to carry on in the app.",
         whenNotToUse: "Editing: settings change in the app, not in the card.",
         motion: siriMotion,
         snippet: """
         MakePartSnippet(name: Text("Wall hook"), size: Text("40 × 18 × 52 mm"),
-                        settings: [(Text("Load"), Text("2 kg")), (Text("Screw"), Text("M4 countersunk"))],
-                        open: Text("Open on the Plate"), action: { … }) {
+                        settings: [(Text("Load"), Text("2 kg")), (Text("Screw"), Text("M4 countersunk"))]) {
+            Button(intent: OpenOnPlateIntent(part: part)) {
+                Label("Open on the Plate", systemImage: "square.on.square.dashed")
+            }
+        } preview: {
             PartPreview(part)
         }
         """,
@@ -134,9 +137,12 @@ extension IdentityPatternEntries {
                     ? [(Text(context.text("Walls")), Text(context.length(1.6))), (Text(context.text("Lid")), Text(context.text("Sliding"))),
                        (Text(context.text("Dividers")), Text(context.text("3")))]
                     : [(Text(context.text("Load")), Text(context.text("2 kg"))), (Text(context.text("Screw")), Text(context.text("M4 countersunk"))),
-                       (Text(context.text("Material")), Text(context.text("PETG")))],
-                open: Text(context.text("Open on the Plate")), action: {}
+                       (Text(context.text("Material")), Text(context.text("PETG")))]
             ) {
+                Button {} label: {
+                    Label(context.text("Open on the Plate"), systemImage: "square.on.square.dashed")
+                }
+            } preview: {
                 PartPreview(box: box)
             }
         }
@@ -285,14 +291,15 @@ extension IdentityPatternEntries {
                    Variant("app", "Needs the App"), Variant("locked", "Phone Locked")],
         controls: [SiriLook.control, .textLength],
         rules: [22] + siriRules,
-        builtFrom: ["SnippetMessage", ".actionButton(.secondary, fillsWidth: true)", "Label"],
+        builtFrom: ["SnippetMessage", "Button(intent:)", ".actionButton(.secondary, fillsWidth: true)", "Label"],
         usedIn: ["Siri (every printer intent)", "Shortcuts"],
         whenToUse: "Any intent that can't go ahead. The words work read aloud, too, since Siri may speak them without the card.",
         whenNotToUse: "Long troubleshooting: the button opens the app's own help.",
         motion: siriMotion,
         snippet: """
-        SnippetMessage(title: Text("Can't reach Ender 3 Pro"), message: Text("…"), systemImage: "wifi.exclamationmark",
-                       action: Text("Open Thingforge")) { … }
+        SnippetMessage(title: Text("Can't reach Ender 3 Pro"), message: Text("…"), systemImage: "wifi.exclamationmark") {
+            Button("Open Thingforge", intent: OpenPrinterIntent(printer: printer))
+        }
         """,
         stage: .inline(minHeight: 260), backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
@@ -302,11 +309,15 @@ extension IdentityPatternEntries {
             case "tailscale":
                 SnippetMessage(title: Text(context.text("You're away from home")),
                                message: Text(context.text("\(name) is only on your home network. Turn on Tailscale to reach it from here.")),
-                               systemImage: "network.slash", action: Text(context.text("Open Tailscale")), perform: {})
+                               systemImage: "network.slash") {
+                    Button(context.text("Open Tailscale")) {}
+                }
             case "app":
                 SnippetMessage(title: Text(context.text("This needs Thingforge open")),
                                message: Text(context.text("Starting a print checks the plate with you first, in the app.")),
-                               systemImage: "arrow.up.forward.app", action: Text(context.text("Open Thingforge")), perform: {})
+                               systemImage: "arrow.up.forward.app") {
+                    Button(context.text("Open Thingforge")) {}
+                }
             case "locked":
                 SnippetMessage(title: Text(context.text("Unlock your iPhone first")),
                                message: Text(context.text("Siri can't pause or heat a printer while your iPhone is locked.")),
@@ -314,7 +325,9 @@ extension IdentityPatternEntries {
             default:
                 SnippetMessage(title: Text(context.text("Can't reach \(name)")),
                                message: Text(context.text("It didn't answer on your network. Check that it's on and connected.")),
-                               systemImage: "wifi.exclamationmark", action: Text(context.text("Open Thingforge")), perform: {})
+                               systemImage: "wifi.exclamationmark") {
+                    Button(context.text("Open Thingforge")) {}
+                }
             }
         }
     }
@@ -328,7 +341,7 @@ extension IdentityPatternEntries {
         controls: [SiriLook.control, .textLength],
         rules: [32, 36, 42, 44],
         builtFrom: ["IndexedEntity", "CSSearchableItemAttributeSet", "IdentityBadge", "IconTile", "LabeledContent",
-                    "Group(subviews:transform:)"],
+                    "CardRows"],
         usedIn: ["Spotlight", "Siri suggestions"],
         whenToUse: "Checking what each indexed item says before it reaches Spotlight: the thumbnail is the printer's badge in its color, or the model's tile.",
         whenNotToUse: "Spotlight draws its own rows; this shows our data, not Spotlight's interface.",
@@ -356,7 +369,7 @@ extension IdentityPatternEntries {
         group: .glance, layer: .pattern, status: .needsReview,
         controls: [SiriLook.control, .textLength],
         rules: [29, 36, 44],
-        builtFrom: ["AppShortcutsProvider", "AppShortcut(intent:phrases:shortTitle:systemImageName:)", "IconTile", "Label"],
+        builtFrom: ["AppShortcutsProvider", "AppShortcut(intent:phrases:shortTitle:systemImageName:)", "CardRows", "IconTile", "Label"],
         usedIn: ["Siri", "Spotlight", "Shortcuts", "the Action button"],
         whenToUse: "Reviewing our App Shortcuts together: one per thing people ask most, each phrase naming the app.",
         whenNotToUse: "The Shortcuts app's own tiles, which iOS draws from these.",
@@ -487,7 +500,7 @@ private struct SiriConfirmationStage: View {
                 case nil: confirmation
                 }
             }
-            .animation(.smooth, value: answered)
+            .paced(value: answered)
             if answered == nil {
                 SiriAnswerBar(context: context, confirm: confirmWord, isDestructive: context.variant == "cancel",
                               onConfirm: { answered = true }, onCancel: { answered = false })
@@ -611,12 +624,7 @@ private struct SpotlightItems: View {
                 ContentUnavailableView(context.text("Nothing Indexed Yet"), systemImage: "magnifyingglass",
                                        description: Text(context.text("Printers, models and projects appear in Spotlight once they're added.")))
             } else {
-                Group(subviews: rows) { subviews in
-                    ForEach(subviews) { subview in
-                        if subview.id != subviews.first?.id { Divider() }
-                        subview
-                    }
-                }
+                CardRows(spacing: Tokens.Spacing.m) { rows }
             }
         }
     }
@@ -673,20 +681,21 @@ private struct AppShortcutList: View {
 
     var body: some View {
         SnippetCard {
-            ForEach(Array(shortcuts.enumerated()), id: \.offset) { index, shortcut in
-                if index > 0 { Divider() }
-                HStack(alignment: .top, spacing: Tokens.Spacing.m) {
-                    IconTile(systemImage: shortcut.symbol, color: shortcut.color)
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                        Text(context.text(shortcut.title)).font(.headline)
-                        ForEach(shortcut.phrases, id: \.self) { phrase in
-                            Label(context.text("\u{201C}\(phrase)\u{201D}"), systemImage: "waveform")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+            CardRows(spacing: Tokens.Spacing.m) {
+                ForEach(shortcuts, id: \.title) { shortcut in
+                    HStack(alignment: .top, spacing: Tokens.Spacing.m) {
+                        IconTile(systemImage: shortcut.symbol, color: shortcut.color)
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                            Text(context.text(shortcut.title)).font(.headline)
+                            ForEach(shortcut.phrases, id: \.self) { phrase in
+                                Label(context.text("\u{201C}\(phrase)\u{201D}"), systemImage: "waveform")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
     }

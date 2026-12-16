@@ -12,7 +12,7 @@ extension RowsAndStatusPatternEntries {
         states: [.full, .empty, .loading],
         controls: [.textLength, .toggle("live", "Live values", true), .toggle("symbols", "Symbols", true)],
         rules: [31, 32, 35, 41, 42, 44, 47],
-        builtFrom: ["MetricChip", "LabeledContent", "MetricChipLabeledContentStyle", ".labeledContentStyle(.metricChip)", "StatTile", "GroupBox", "CardGroupBoxStyle: GroupBoxStyle", "MetricStrip", "MetricGrid", "Sparkline", "StatChart", "Gauge", ".gaugeStyle(.accessoryLinearCapacity)",
+        builtFrom: ["MetricChip", "SectionHeader", "LabeledContent", "MetricChipLabeledContentStyle", ".labeledContentStyle(.metricChip)", "StatTile", "GroupBox", "CardGroupBoxStyle: GroupBoxStyle", "MetricStrip", "MetricGrid", "Sparkline", "StatChart", "Gauge", ".gaugeStyle(.accessoryLinearCapacity)",
                     ".gaugeStyle(.accessoryCircularCapacity)", ".tint(Gradient(colors:))", "Chart", "BarMark", "RuleMark", "LineMark", "AreaMark", ".contentTransition(.numericText(value:))",
                     "LazyVGrid(columns: [GridItem(.adaptive(minimum:))])"],
         usedIn: ["Printer tab (live temperatures, fan, speed)", "A print's summary", "Slicing results", "Filament (spools left)"],
@@ -74,7 +74,7 @@ private struct MetricsStage: View {
 
     private var strip: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            Text(context.text(Samples.printers[0].name)).textRole(.header).font(.headline)
+            SectionHeader(Text(context.text(Samples.printers[0].name)))
             MetricStrip {
                 temperature("Nozzle", print.nozzle, target: print.nozzleTarget, systemImage: "flame.fill")
                 temperature("Bed", print.bed, target: print.bedTarget, systemImage: "square.stack.fill")
@@ -146,7 +146,7 @@ private struct MetricsStage: View {
     private var gauges: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                Text(context.text("Heaters")).textRole(.header).font(.headline)
+                SectionHeader(Text(context.text("Heaters")))
                 MetricStrip {
                     temperature("Nozzle", print.nozzle, target: print.nozzleTarget, systemImage: "flame.fill", dial: true)
                     temperature("Bed", print.bed, target: print.bedTarget, systemImage: "square.stack.fill", dial: true)
@@ -154,7 +154,7 @@ private struct MetricsStage: View {
                 }
             }
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                Text(context.text("Spools")).textRole(.header).font(.headline)
+                SectionHeader(Text(context.text("Spools")))
                 MetricGrid(minimumWidth: Tokens.Size.thumbnail * 3) {
                     ForEach(Samples.filaments) { filament in
                         spool(filament)
@@ -206,7 +206,7 @@ private struct MetricsStage: View {
 
     private var chipGrid: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            Text(context.text(Samples.models[1].name)).textRole(.header).font(.headline)
+            SectionHeader(Text(context.text(Samples.models[1].name)))
             MetricGrid(minimumWidth: Tokens.Size.thumbnail * 2.75) {
                 MetricChip(Text(context.text("Print time")), value: shown(RowsAndStatusFormat.duration(seconds: 7_080, context)),
                            systemImage: symbol("clock"), tint: Color(Tokens.Color.Data.all[0]))

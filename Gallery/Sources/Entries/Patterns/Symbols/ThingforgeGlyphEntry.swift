@@ -14,11 +14,12 @@ extension SymbolEntries {
                    .toggle("spark", "Spark in the accent", false)],
         rules: [34, 35, 36, 37, 41],
         builtFrom: ["Image(ForgeSymbol.thingforge)", ".symbolRenderingMode(.monochrome)", ".symbolRenderingMode(.palette)",
-                    "Form", "Section", "ContentUnavailableView", "LabeledContent", ".symbolEffect(.bounce)"],
+                    "Form", "Section", "ContentUnavailableView", "LabeledContent", "WhatsNewSheet(hero: .init(image:color:))",
+                    "WhatsNewSheet.Feature(image:)"],
         usedIn: ["Settings (the header)", "About", "What's New", "Empty Projects, Library and Printer pages"],
         whenToUse: "Where Thingforge itself is speaking: the top of Settings, About and its version, the What's New header, an empty state that's the app's first word to someone.",
         whenNotToUse: "As an app icon (that's the full-color icon with its glow), as a button, or decorating content that's the person's own. Never recolored per theme or redrawn: it's the brand, all rights reserved.",
-        motion: "It appears with the page and holds still; on What's New it bounces once as the sheet arrives. With Reduce Motion it just appears.",
+        motion: "It appears with the page and holds still; on What's New, the hero tile bounces once as the sheet arrives and the features rise in. With Reduce Motion it just appears.",
         snippet: """
         Image(ForgeSymbol.thingforge)
             .symbolRenderingMode(.monochrome)
@@ -43,7 +44,6 @@ private struct ThingforgeGlyphStage: View {
     @Environment(\.forgeMotion) private var motion
     @Environment(\.isGallerySnapshot) private var isSnapshot
     @Environment(\.isGalleryThumbnail) private var isThumbnail
-    @State private var arrived = 0
 
     var body: some View {
         Group {
@@ -145,40 +145,28 @@ private struct ThingforgeGlyphStage: View {
         .padding(Tokens.Spacing.l)
     }
 
-    // MARK: What's New: the header that tops the sheet
+    // MARK: What's New: the kit's sheet, the glyph its hero
 
     private var whatsNew: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                glyph(.largeTitle)
-                    .imageScale(.large)
-                    .symbolEffect(.bounce, options: .nonRepeating, value: arrived)
-                Text(context.text("What's New in Thingforge")).font(.largeTitle.weight(.bold))
-                Text(context.text("Version 1.2")).font(.title3).foregroundStyle(.secondary)
-            }
-            if context.state != .empty {
-                feature(.layers, .orange, title: "Live Layers", detail: "Watch a print climb, layer by layer, from the Lock Screen.")
-                feature(.bedMesh, .teal, title: "Bed Mesh", detail: "See your bed's high and low spots after every probe.")
-                feature(.spool, .yellow, title: "Spools in Color", detail: "Every filament shows in its real color.")
-            }
-        }
-        .padding(Tokens.Spacing.l)
-        .task {
-            guard !isSnapshot, !isThumbnail, !motion.reduced, motion.speed > 0 else { return }
-            try? await Task.sleep(for: .seconds(motion.duration(Tokens.Motion.Duration.slow)))
-            arrived += 1
-        }
+        WhatsNewSheet(title: Text(context.text("What's New in Thingforge")), subtitle: Text(context.text("Version 1.2")),
+                      hero: .init(image: Image(ForgeSymbol.thingforge), color: .accentColor),
+                      features: context.state == .empty ? [] : [
+                          feature("layers", .layers, .orange, title: "Live Layers",
+                                  detail: "Watch a print climb, layer by layer, from the Lock Screen."),
+                          feature("bed-mesh", .bedMesh, .teal, title: "Bed Mesh",
+                                  detail: "See your bed's high and low spots after every probe."),
+                          feature("spools", .spool, .yellow, title: "Spools in Color",
+                                  detail: "Every filament shows in its real color."),
+                      ],
+                      openTitle: Text(context.text("Open")), continueTitle: Text(context.text("Continue"))) {}
+            // The rows rise in one after another; a snapshot shows them arrived, as speed 0 does.
+            .environment(\.forgeMotion, isSnapshot || isThumbnail ? MotionPolicy(speed: 0, reduced: motion.reduced) : motion)
+            .frame(height: 600)
     }
 
-    private func feature(_ symbol: ForgeSymbol, _ color: Color, title: String, detail: String) -> some View {
-        Label {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                Text(context.text(title)).font(.headline)
-                Text(context.text(detail)).foregroundStyle(.secondary)
-            }
-        } icon: {
-            IconTile(image: Image(symbol), color: color)
-        }
+    private func feature(_ id: String, _ symbol: ForgeSymbol, _ color: Color, title: String, detail: String) -> WhatsNewSheet.Feature {
+        WhatsNewSheet.Feature(id: id, title: Text(context.text(title)), detail: Text(context.text(detail)),
+                              image: Image(symbol), color: color)
     }
 
     // MARK: Empty state: the app's first word

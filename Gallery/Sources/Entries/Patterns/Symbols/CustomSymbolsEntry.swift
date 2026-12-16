@@ -15,7 +15,7 @@ extension SymbolEntries {
                    .choice("scale", "Scale", SymbolScale.allCases.map(\.rawValue), initial: SymbolScale.medium.rawValue),
                    .toggle("names", "Names", true)],
         rules: [35, 36, 37, 41, 43],
-        builtFrom: ["Image(ForgeSymbol.spool)", "Image(_:variableValue:)", "Label(_:forgeSymbol:)", "IconTile(image:color:)",
+        builtFrom: ["Image(ForgeSymbol.spool)", "Image(_:variableValue:)", "Label(_:forgeSymbol:)", "IconTile(image:color:)", "RowsCard",
                     ".symbolRenderingMode(_:)", ".symbolColorRenderingMode(.gradient)", ".font(_:).weight(_:)", ".imageScale(_:)",
                     "Symbols.xcassets (.symbolset)"],
         usedIn: ["Printer tab (hot end, bed, filament, fan)", "Calibration (bed mesh, Z offset, first layer)",
@@ -139,19 +139,14 @@ private struct CustomSymbolsStage: View {
                     } icon: {
                         IconTile(image: Image(symbol), color: color, size: .large)
                     }
-                    .labelStyle(.iconOnly, when: !context.flag("names"))
-                    .labelStyle(.symbolCaption)
+                    .labelStyle(.symbolGrid(showsTitle: context.flag("names")))
                 }
             }
-            VStack(spacing: 0) {
+            RowsCard {
                 tileRow(.hotEnd, .red, title: context.text("Hot End"), detail: context.temperature(215))
-                Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
                 tileRow(.bedMesh, .teal, title: context.text("Bed Mesh"), detail: context.text("Probed today", long: "Probed this morning, 25 points"))
-                Divider().padding(.leading, Tokens.Size.hitTarget + Tokens.Spacing.m)
                 tileRow(.spool, .yellow, title: context.text("Filament"), detail: context.text(context.filaments.first?.name ?? "None"))
             }
-            .padding(.horizontal, Tokens.Spacing.l)
-            .inCard(padding: 0)
         }
     }
 
@@ -161,7 +156,6 @@ private struct CustomSymbolsStage: View {
         } label: {
             Label { Text(title) } icon: { IconTile(image: Image(symbol), color: color) }
         }
-        .frame(minHeight: Tokens.Size.hitTarget)
         .padding(.vertical, Tokens.Spacing.xs)
     }
 

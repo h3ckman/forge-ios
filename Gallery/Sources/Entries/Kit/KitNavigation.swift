@@ -300,7 +300,7 @@ private struct HorizontalMenuStage: View {
                 .padding(.horizontal, Tokens.Spacing.l)
             card(shown).padding(.horizontal, Tokens.Spacing.l)
         }
-        .paced(.forge(), value: filters)
+        .paced(.forge(), value: filters, moves: true)
     }
 
     // MARK: Anchors
@@ -422,6 +422,7 @@ private struct AnchorSectionView: View {
 private struct AccessoryStatusStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.forgeMotion) private var motion
     @Environment(\.isGallerySnapshot) private var isSnapshot
     @State private var tab = 0
     @State private var position = ScrollPosition(edge: .top)
@@ -450,7 +451,7 @@ private struct AccessoryStatusStage: View {
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(600))
-                withAnimation { position.scrollTo(y: 600) }
+                withAnimation(motion.resolveMovement(.forge())) { position.scrollTo(y: 600) }
             }
             guard !isSnapshot else { return }
             while !Task.isCancelled {
