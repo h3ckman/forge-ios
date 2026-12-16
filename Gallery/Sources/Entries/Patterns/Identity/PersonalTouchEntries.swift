@@ -540,12 +540,17 @@ private struct PrinterPage: View {
                                    tint: Color.secondary)
                     }
                     .padding(.horizontal, Tokens.Spacing.l)
-                    RowsCard(Text(context.text("Recent Prints"))) {
-                        ForEach(Samples.prints.prefix(4)) { print in
-                            LabeledContent {
-                                Text(context.date(print.date))
-                            } label: {
-                                Label(context.text(print.model), systemImage: print.outcome == .done ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    // Rows at the page's margin, under the name and chips: a card's fill would
+                    // vanish on the page and indent them.
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                        SectionHeader(Text(context.text("Recent Prints")))
+                        CardRows {
+                            ForEach(Samples.prints.prefix(4)) { print in
+                                LabeledContent {
+                                    Text(context.date(print.date))
+                                } label: {
+                                    Label(context.text(print.model), systemImage: print.outcome == .done ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                }
                             }
                         }
                     }

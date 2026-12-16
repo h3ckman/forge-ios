@@ -51,7 +51,7 @@ private struct GlassCardStage: View {
     private var style: GlassGroupBoxStyle {
         switch context.variant {
         case "clear": .glass(.clear)
-        case "tinted": .glass(.regular.tint(tint.opacity(0.45)))
+        case "tinted": .glass(.regular.tint(tint.opacity(0.3)))
         case "solid": .solid
         default: .glass(.regular)
         }
@@ -128,6 +128,8 @@ private struct GlassCardStage: View {
                     Button(context.text("Stop"), systemImage: "stop.fill", role: .destructive) {}
                         .actionButton(.secondary, fillsWidth: true)
                 }
+                // On tinted glass the controls take the label color, not the tint they sit on (rule 41).
+                .tint(context.variant == "tinted" ? Color.primary : tintColor)
             }
         }
         .printingPlaceholder(isLoading: context.state == .loading)

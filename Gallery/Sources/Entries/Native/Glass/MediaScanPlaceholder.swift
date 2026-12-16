@@ -340,8 +340,8 @@ private struct DocumentCameraSample: View {
         }
         .padding(Tokens.Spacing.l)
         // Clear glass over a bright desk: the edges dim so the controls read (rule 33).
-        .background(alignment: .top) { MediaScrim(.top).frame(height: Tokens.Size.hitTarget * 4) }
-        .background(alignment: .bottom) { MediaScrim(.bottom).frame(height: Tokens.Size.hitTarget * 5) }
+        .background(alignment: .top) { MediaScrim(.top).frame(height: Tokens.Size.hitTarget * 4).ignoresSafeArea(edges: .top) }
+        .background(alignment: .bottom) { MediaScrim(.bottom).frame(height: Tokens.Size.hitTarget * 5).ignoresSafeArea(edges: .bottom) }
         .environment(\.colorScheme, .dark)
         .paced(.forge(), value: pages, moves: true)
         .onAppear { pages = context.count("pages") }
