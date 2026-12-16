@@ -206,7 +206,28 @@ Release build, iPhone 18 Pro Max simulator (iOS 27.2) on the development Mac, 70
 The blank window at launch is mostly the time before the Gallery's own code runs: on the simulator about 1.6 s passes between the process starting and `main`, with only system frameworks linked, so it's the simulator's start-up and isn't ours to cut (a device is faster). From `main`, Browse draws its first frame in about 0.7 s (the registry takes 5 ms and TipKit's setup returns at once); the cards then print themselves in instead of waiting as blank spinners, and on a second launch their pictures come from disk within half a second. Still to look at with Instruments on a device: the 0.25 s between Browse's body and its first cards appearing, and the frames over 50 ms left during the scroll, which come from laying out each new row of cards.
 
 ## Built to last
-The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, run the Gallery's snapshots on the new iOS beta's simulator and accept, fix or adopt each difference (Phase 0d writes the pass down).
+The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's show up at once. Each June, [the yearly iOS pass](#the-yearly-ios-pass) checks the kit against the new iOS.
+
+### The yearly iOS pass
+When the new iOS beta ships in June:
+1. Build ForgeUI and the Gallery with the new Xcode beta. Each new deprecation fails the build: move to today's spelling and note it in [`swiftui-conventions.md`](swiftui-conventions.md).
+2. Run the Gallery's snapshot matrix ([the matrix](#the-matrix)) on the new iOS beta's simulator. The differences show everything iOS changed, in one place.
+3. Take each difference as one of:
+   - **accepted:** Apple restyled it; record the new references;
+   - **fixed:** our pattern broke; fix it in ForgeUI or the entry;
+   - **adopted:** a new native control does what our pattern did; switch the pattern to it behind the same API, so screens don't change.
+4. Look through the new SDK for controls and styles the kit could adopt, and file each as an issue.
+5. Record what was accepted, fixed and adopted in the pass's issue, and open next June's.
+
+Most entries should need nothing. The first pass is the iOS 28 beta, in June 2027 (h3ckman/forge-ios#257).
+
+## Checks
+`GalleryTests` scans the source of ForgeUI and the Gallery in seconds, so a slip fails the `Unit` plan that every session and CI run:
+- **`SourceLintTests.noOldSpellings`:** no `.foregroundColor(`, view `.cornerRadius(`, `Section(header:`, `.navigationBarLeading` or `.navigationBarTrailing` (forge `docs/plans/polish/phase-0/conventions.md`, C6; the fixes are in [`swiftui-conventions.md`](swiftui-conventions.md)).
+- **`SourceLintTests.noLiterals`:** no color from components (`Color(red:`, `Color(hue:`, `Color(white:` with a number, `UIColor(red:`), hex or color literals ([rule 31](ui-rules.md#31-roles-not-values)), and no font of a fixed point size (`.system(size: 17)`, [rule 35](ui-rules.md#35-text-styles-only)).
+- **`RegistryTests.everyPublicStyleHasAnEntry`:** every `public struct …: …Style` in ForgeUI is named, by type or short form (`.buttonStyle(.shutter)`), in some entry's `builtFrom` or `snippet` ([rule 49](ui-rules.md#49-extend-a-native-control-before-building-one)).
+
+The scans skip comments and keep string literals, so a snippet teaching an old spelling fails too. Each failure names `path:line`, the rule and the fix. Deliberate exceptions, such as painted art and sample filaments' own colors, are in `Gallery/Tests/LintAllowlist.swift`, each with its reason, by file and pattern; an entry that no longer matches fails, so the list only shrinks.
 
 ## What comes next
 - **0b:** the System and Thingforge themes and two or three complexions as switches; the twenty-two starter pattern families; the ten scenes; the symbol language and our custom symbols; the overlay study. Camera pieces (overlays, controls, states and camera backdrops) follow [`plans/gallery-capture.md`](plans/gallery-capture.md), with live capture in a separate Capture lab target so the Gallery keeps to ForgeUI and ForgeTokens.
