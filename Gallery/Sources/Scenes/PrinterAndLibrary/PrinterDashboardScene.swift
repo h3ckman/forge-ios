@@ -39,6 +39,7 @@ struct PrinterDashboardPage: View {
             }
             .toolbarTitleDisplayMode(.inline)
             .toolbarTitleMenu { if printers.count > 1 { printerPicker } }
+            .settingsButton(context)
         }
         .fullScreenCover(item: $openCamera) { camera in
             GlassMediaLiveView(context: context,

@@ -57,7 +57,7 @@ private struct PlateEditorScene: View {
             Tab(context.text("Create"), systemImage: "plus.square.on.square", value: "create") {
                 NavigationStack {
                     // A cover can't open in a thumbnail, so the card shows the editor in place.
-                    if isThumbnail { PlateEditor(context: context) } else { createPage }
+                    if isThumbnail { ScenePlateEditor(context: context) } else { createPage }
                 }
             }
             Tab(context.text("Library"), systemImage: "books.vertical", value: "library") { placeholder("Library", "books.vertical") }
@@ -65,7 +65,7 @@ private struct PlateEditorScene: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .fullScreenCover(isPresented: $editsPlate) {
-            NavigationStack { PlateEditor(context: context) }
+            NavigationStack { ScenePlateEditor(context: context) }
                 .zoomTransition(from: "plate", in: zoom)
         }
         .onAppear { if presentsOnAppear { editsPlate = true } }
@@ -100,18 +100,34 @@ private struct PlateEditorScene: View {
 
 // MARK: - The editor
 
-private struct PlateEditor: View {
+/// The plate as an editor: present it as a full-screen cover in its own stack, zooming out of what
+/// opened it (rule 7). Its X dismisses the cover.
+struct ScenePlateEditor: View {
     let context: EntryContext
+    private let title: String
+    /// The name each part goes by, by its id.
+    private let names: [String: String]
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.dismiss) private var dismiss
-    @State private var parts = PlatePart.samples
-    @State private var selection: String? = "cube"
+    @State private var parts: [PlatePart]
+    @State private var selection: String?
     @State private var tool = "move"
     @State private var dock = HorizontalEdge.leading
     @State private var zoom = 1.0
     @State private var showsInspector = false
     @State private var history = PlateHistory()
+
+    /// A plate of `parts`, the first selected; by default the calibration cube and the
+    /// temperature tower.
+    init(context: EntryContext, title: String = "Plate 1", parts: [PlatePart] = PlatePart.samples,
+         names: [String: String] = ["cube": "Calibration cube", "tower": "Temperature tower"]) {
+        self.context = context
+        self.title = title
+        self.names = names
+        _parts = State(initialValue: parts)
+        _selection = State(initialValue: parts.first?.id)
+    }
 
     private var selected: Int? { parts.firstIndex { $0.id == selection } }
 
@@ -135,7 +151,7 @@ private struct PlateEditor: View {
                 viewControls.padding(Tokens.Spacing.m)
             }
             .paced(.forge(duration: Tokens.Motion.Duration.slow), value: dock)
-            .navigationTitle(Text(context.text("Plate 1")))
+            .navigationTitle(Text(context.text(title)))
             .navigationSubtitle(Text(context.text("\(parts.count) parts · fits Ender 3 Pro")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -199,7 +215,7 @@ private struct PlateEditor: View {
     }
 
     private func name(of part: PlatePart) -> String {
-        context.text(part.id == "cube" ? "Calibration cube" : "Temperature tower")
+        context.text(names[part.id] ?? part.id)
     }
 
     private func readout(_ part: PlatePart, _ tool: TransformTool) -> Text {

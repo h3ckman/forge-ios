@@ -31,14 +31,11 @@ extension FoundationsView {
                         .accessibilityIdentifier("foundations.type.lab")
                     scrubber
                     Block(Text("Text styles"), note: Text("The system's styles, at \(Text(size.name)). No fixed sizes anywhere (rule 35).")) {
-                        VStack(alignment: .leading, spacing: 0) {
+                        RowsCard {
                             ForEach(AppleTextStyle.allCases, id: \.self) { style in
                                 StyleRow(style: style, size: size, sample: sample)
-                                if style != AppleTextStyle.allCases.last { Divider() }
                             }
                         }
-                        .padding(.horizontal, Tokens.Spacing.l)
-                        .inCard(padding: 0)
                     }
                     Block(Text("Our type roles"), note: Text("Tokens.Typography: each role is a system style, so it scales the same way. Numbers that change in place use tabular digits.")) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -262,7 +259,8 @@ private struct TypeLabLink: View {
     }
 }
 
-/// A text style's row: its name, the point size iOS gives it at `size`, and a sample.
+/// A text style's row in its card: its name, the point size iOS gives it at `size`, and a sample. Not a
+/// `LabeledContent`, so it insets itself as the card insets its rows.
 private struct StyleRow: View {
     let style: AppleTextStyle
     let size: DynamicTypeSize
@@ -283,6 +281,7 @@ private struct StyleRow: View {
                 .dynamicTypeSize(size)
         }
         .padding(.vertical, Tokens.Spacing.m)
+        .padding(.horizontal, Tokens.Spacing.l)
         .accessibilityElement(children: .combine)
     }
 

@@ -96,11 +96,12 @@ enum PrinterAndLibraryScenes {
         rules: [7, 10, 23, 24, 33, 35, 39, 42, 43, 44],
         builtFrom: ["ExpandableText", "MetricChip", "CardMarks", "IconTileRow", "MediaScrim", ".buttonStyle(.glass)",
                     "GlassEffectContainer", "TabView(.page)", ".scrollEdgeEffectStyle(.soft, for: .top)",
-                    ".onScrollGeometryChange", "ToolbarItem(placement: .title)", ".actionButton(_:fillsWidth:)", "Link"],
+                    ".onScrollGeometryChange", "ToolbarItem(placement: .title)", ".actionButton(_:fillsWidth:)", "Link",
+                    ".fullScreenCover(isPresented:)", ".zoomSource / .zoomTransition"],
         usedIn: ["Discover", "Library", "Search"],
-        whenToUse: "A model's own page, opened from any card: its pictures first, then what you'd do with it, then what you'd want to know before printing it.",
+        whenToUse: "A model's own page, opened from any card: its pictures first, then what you'd do with it, then what you'd want to know before printing it. Open on the Plate opens the plate editor as a full-screen cover, never a push (rule 7).",
         whenNotToUse: "Editing the model (the plate) or a print's record (Library's Prints). Never put the license below the fold of the files: it decides whether the model may be remixed (D-33).",
-        motion: "The page zooms out of the card that opened it. Pictures page sideways; Like swaps its symbol with a tap of haptics; More opens the description in place. As the name scrolls under the bar it fades into the bar, and the bar's soft edge effect blurs what's under it. With Reduce Motion the description and title change at once.",
+        motion: "The page zooms out of the card that opened it. Pictures page sideways; Like swaps its symbol with a tap of haptics; More opens the description in place. As the name scrolls under the bar it fades into the bar, and the bar's soft edge effect blurs what's under it. Open on the Plate zooms the editor out of the button over the tab bar, and its X shrinks it back. With Reduce Motion the description and title change at once, and the zoom becomes a cross-fade.",
         snippet: """
         ScrollView { media; titles; actions; MetricStrip { MetricChip(…) }; license
                      ExpandableText(Text(description), lineLimit: 3, more: Text("More")); files }
@@ -119,7 +120,7 @@ enum PrinterAndLibraryScenes {
         group: .presentations, layer: .scene, status: .needsReview,
         rules: [8, 10, 15, 16, 17, 18, 20, 21, 25, 26, 32, 43],
         builtFrom: ["TaskSheet", "IconTileRow", "StatusRow", "IdentityBadge", "IdentityDot", "NavigationLink(value:)",
-                    ".navigationDestination(for:)", "Picker(.menu)", "Menu with an inline Picker", "SecureField",
+                    ".navigationDestination(for:)", "Picker(.menu)", "Picker(selection:content:label:currentValueLabel:)", "SecureField",
                     ".confirmationDialog", ".dismissalConfirmationDialog", "ToolbarItem(placement: .confirmationAction)",
                     ".zoomSource / .zoomTransition"],
         usedIn: ["Printer tab", "First run, when a printer is first needed (D-36)"],
