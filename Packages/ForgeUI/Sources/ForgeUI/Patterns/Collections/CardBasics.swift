@@ -23,11 +23,11 @@ public enum CardSize: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .compact: "Compact"
-        case .regular: "Regular"
-        case .large: "Large"
-        case .wide: "Wide"
-        case .fullBleed: "Full Bleed"
+        case .compact: LocalizedStringResource("Compact", bundle: .module, comment: "Card size: name")
+        case .regular: LocalizedStringResource("Regular", bundle: .module, comment: "Card size: name")
+        case .large: LocalizedStringResource("Large", bundle: .module, comment: "Card size: name")
+        case .wide: LocalizedStringResource("Wide", bundle: .module, comment: "Card size: name")
+        case .fullBleed: LocalizedStringResource("Full Bleed", bundle: .module, comment: "Card size: name")
         }
     }
 
@@ -55,6 +55,13 @@ public enum CardSize: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// `minimumWidth` at a text size: doubled at the accessibility sizes, so a column holds
+    /// fewer, wider cards and their words still fit (rule 44). Read `dynamicTypeSize` from the
+    /// environment and pass it here.
+    public func minimumWidth(for typeSize: DynamicTypeSize) -> CGFloat {
+        minimumWidth * (typeSize.isAccessibilitySize ? 2 : 1)
+    }
+
     /// The lines a card's title may take at this size.
     var titleLines: Int { self == .compact ? 1 : 2 }
 
@@ -77,10 +84,10 @@ public enum CardEdge: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .none: "None"
-        case .border: "Border"
-        case .shadow: "Shadow"
-        case .borderAndShadow: "Border and Shadow"
+        case .none: LocalizedStringResource("None", bundle: .module, comment: "Card edge: name")
+        case .border: LocalizedStringResource("Border", bundle: .module, comment: "Card edge: name")
+        case .shadow: LocalizedStringResource("Shadow", bundle: .module, comment: "Card edge: name")
+        case .borderAndShadow: LocalizedStringResource("Border and Shadow", bundle: .module, comment: "Card edge: name")
         }
     }
 
