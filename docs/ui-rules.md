@@ -171,7 +171,7 @@ Rows of things are a `List`, or a `Form` in settings and editors: `Section`s wit
 ## Color and glass
 
 ### 30. One accent
-The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: toggles stay green, and red is only for destructive actions. The tint is the app's AccentColor from its asset catalog, which leaves switches green; kit code never sets a tint of its own, and the app applies a person's choice with `.appAppearance(_:)` (rule 53). ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles))
+The tint goes on actions, selection, links and the confirm check, never on body text. System controls keep their system colors: with the app's own accent toggles stay green, and red is only for destructive actions. The tint is the app's AccentColor from its asset catalog, which leaves switches green. When a person chooses another accent, the app applies it with `.appAppearance(_:)` (rule 53) and switches take it too, as Apple documents: `.tint(_:)` is how SwiftUI tints a switch, in place of `SwitchToggleStyle(tint:)` ([tint(_:)](https://developer.apple.com/documentation/swiftui/view/tint(_:))). Keeping them green under a chosen accent would take a branch or a tint on each toggle, which rule 53 rules out. Kit code never sets a tint of its own. ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles))
 **Check:** The contrast check (0d); review.
 
 ### 31. Roles, not values
@@ -223,12 +223,15 @@ Use iOS's own motion: glass morphing, things growing from their source (`matched
 **Check:** Review, with Replay and Slow in the Gallery.
 
 ### 39. Every motion has a Reduce Motion version
-Where something would move, a quick fade instead; decorative loops stop. Information keeps updating, and nothing essential is shown only through motion ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)).
+Where something would move, scale or turn, it lands at once or fades instead; decorative loops stop. This is exact (rule 52): a break is a fix. Information keeps updating, and nothing essential is shown only through motion ([HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)).
 **Check:** Review with Reduce Motion on; the Gallery's Motion switch.
 
-### 40. Timing from tokens
-Durations and curves come from forge's motion tokens (quick, standard, slow), mapped to SwiftUI animations by ForgeUI. Our own rule.
-**Check:** The no-literals lint (0d).
+### 40. Timing through the kit's policy
+Motion is mostly a look, so most of it is chosen within Apple's range (rule 52). Our own rule, except Reduce Motion, which is Apple's (rule 39).
+- **The default:** kit pieces and patterns animate through ForgeUI's motion policy (`.paced(_:value:moves:)`, `motion.resolve`, `resolveMovement`, `transition`), with durations and curves from forge's motion tokens (quick, standard, slow), so the Gallery's Speed switch and Reduce Motion reach them.
+- **Allowed:** entries and scenes may animate directly, with `withAnimation`, `.animation(_:value:)` and a curve, duration or spring of their own, as long as they still honor Reduce Motion. Whether an animation goes through the policy, follows the Speed switch or uses the exact token is a note in review, never a fix.
+- **Never:** motion that ignores Reduce Motion (rule 39); an animation or a feature lost; a glitch, a jump or a flash.
+**Check:** Review with Reduce Motion on, and with Replay and Slow in the Gallery.
 
 ## Accessibility
 
