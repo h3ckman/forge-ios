@@ -48,17 +48,24 @@ When a rule can be checked by reading source, it becomes a test in `Gallery/Test
 
 Run them as plain commands in Claude Code's sandbox: no `cd` before, no redirect after ([`CLAUDE.md`](../../CLAUDE.md)). A full run takes a while; run it in the background.
 
+The app's tests, as CI runs them (the `Forge` plan, every test):
+
 ```bash
-# The app's tests, as CI runs them (the Forge plan, every test)
 xcodebuild test -project Forge.xcodeproj -scheme Forge -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
-# Without the snapshot suites
-xcodebuild test -project Forge.xcodeproj -scheme Forge -testPlan Unit -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
-# One package (the portable ones also run on Linux in CI)
-swift test --package-path Packages/<Name>
-# The repo check: the branch, what the pre-commit hook runs, or every file
-scripts/check.sh
-scripts/check.sh --staged
-scripts/check.sh --all
 ```
+
+Without the snapshot suites (the `Unit` plan):
+
+```bash
+xcodebuild test -project Forge.xcodeproj -scheme Forge -testPlan Unit -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+```
+
+One package (the portable ones also run on Linux in CI):
+
+```bash
+swift test --package-path Packages/<Name>
+```
+
+The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-commit hook runs, `--all` for every file.
 
 `ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md). Which CI jobs run when: [`CONVENTIONS.md`](../../CONVENTIONS.md), *Git, issues and pull requests*.
