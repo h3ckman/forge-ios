@@ -26,7 +26,7 @@ public struct HoldToConfirmButton: View {
     @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameters:
-    ///   - role: `.destructive` tints it with the critical color; otherwise the accent.
+    ///   - role: `.destructive` tints it with the critical color; otherwise the tint.
     ///   - hint: What holding does, for VoiceOver; defaults to a generic hint.
     ///   - duration: Seconds to hold; the motion token by default.
     public init(_ title: Text, systemImage: String, style: Style = .bar, role: ButtonRole? = nil, hint: Text? = nil,
@@ -40,8 +40,7 @@ public struct HoldToConfirmButton: View {
         self.action = action
     }
 
-    private var tint: AdaptiveColor { role == .destructive ? Tokens.Color.Status.critical : Tokens.Color.accent }
-    private var textTint: AdaptiveColor { role == .destructive ? Tokens.Color.Status.critical : Tokens.Color.accentText }
+    private var tint: AnyShapeStyle { role == .destructive ? AnyShapeStyle(Tokens.Color.Status.critical) : AnyShapeStyle(.tint) }
 
     public var body: some View {
         Group {
@@ -81,7 +80,7 @@ public struct HoldToConfirmButton: View {
             .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget)
         return ZStack {
             label
-                .foregroundStyle(textTint)
+                .foregroundStyle(tint)
                 .background(tint.opacity(0.15), in: .capsule)
             label
                 .foregroundStyle(Tokens.Color.onAccent)
@@ -115,7 +114,7 @@ private struct HoldToConfirmGallery: View {
 
     var body: some View {
         PreviewGallery {
-            PreviewCell(title: "Bar: destructive, accent, disabled") {
+            PreviewCell(title: "Bar: destructive, tint, disabled") {
                 VStack(spacing: Tokens.Spacing.m) {
                     HoldToConfirmButton(Text(verbatim: "Cancel print"), systemImage: "xmark.octagon", role: .destructive) { count += 1 }
                     HoldToConfirmButton(Text(verbatim: "Start print"), systemImage: "play.fill") { count += 1 }
