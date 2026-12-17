@@ -305,11 +305,11 @@ private struct CodeCaption: View {
     let onPhoto: Bool
 
     var body: some View {
-        Text(verbatim: text)
+        // Full size at every text size, breaking only before a dot, so an identifier stays whole.
+        Text(verbatim: text.replacingOccurrences(of: ".", with: "\u{200B}."))
             .font(.footnote.monospaced())
             .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, onPhoto ? Tokens.Spacing.xs : 0)
             .padding(.vertical, onPhoto ? Tokens.Spacing.xxs : 0)
             .background(onPhoto ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.clear),

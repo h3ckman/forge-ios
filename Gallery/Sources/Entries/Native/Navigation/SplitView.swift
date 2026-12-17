@@ -226,7 +226,6 @@ private struct AdaptableTabs: View {
 
     let context: EntryContext
     @State private var selection: Destination = .tab(.library)
-    @State private var query = ""
     private let folders = [("minis", "Minis", "figure.stand"), ("household", "Household", "house"),
                            ("workshop", "Workshop", "wrench.and.screwdriver")]
 
@@ -280,7 +279,6 @@ private struct AdaptableTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .searchable(text: $query, prompt: Text(context.text("Models, printers, filament")))
         .searchTabInOwnCircle()
         .tabViewSidebarBottomBar {
             Button(context.text("Settings"), systemImage: "gearshape") {}

@@ -283,9 +283,9 @@ private struct SettingsStep: View {
         }
     }
 
-    /// The popover variant opens on hop 5. It presents from the row once the row has appeared
-    /// and its layout pass has finished: on iPad a popover asked for before its anchor is in a
-    /// window has nothing to grow from. Once only, so scrolling the row back doesn't reopen it.
+    /// The popover variant opens on hop 5, from the row's own task, which runs once the row is
+    /// in the window: on iPad a popover asked for before its anchor is in a window has nothing to
+    /// grow from. Once only, so scrolling the row back doesn't reopen it.
     private func presentSpoolOnceAnchored() async {
         guard context.variant == "popover", !presentedSpool else { return }
         await Task.yield()

@@ -110,7 +110,6 @@ private struct SearchStage: View {
                     SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
                 }
             }
-            .modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
             .searchTabInOwnCircle()
         } else {
             SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
@@ -118,8 +117,8 @@ private struct SearchStage: View {
     }
 }
 
-/// The field, with its tokens: on the tab view when Search is a tab, which the search tab
-/// runs, and on the page otherwise.
+/// The field, with its tokens, on the search page, also when Search is a tab: there the search
+/// tab runs it, and on iPad no other tab shows a field.
 private struct SearchField: ViewModifier {
     let context: EntryContext
     @Binding var query: String
@@ -201,13 +200,9 @@ private struct SearchPage: View {
         }
     }
 
-    /// The page, with the field when Search isn't a tab.
-    @ViewBuilder private var page: some View {
-        if context.variant == "tab" {
-            content
-        } else {
-            content.modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
-        }
+    /// The page, with its field.
+    private var page: some View {
+        content.modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
     }
 
     @ViewBuilder private var content: some View {

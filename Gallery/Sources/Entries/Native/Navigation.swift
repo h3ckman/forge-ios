@@ -69,8 +69,6 @@ extension NavigationEntries {
             _selection = State(initialValue: selection)
         }
 
-        @State private var search = ""
-
         var body: some View {
             if options.minimizesOnScroll {
                 withSearch(tabs).minimizesTabBarOnScroll()
@@ -79,12 +77,11 @@ extension NavigationEntries {
             }
         }
 
-        /// The Search tab in its own circle, which turns into the field: the tab view is
-        /// searchable and activates search when the tab is selected.
+        /// The Search tab in its own circle, which turns into the field. The field is the search
+        /// page's own, so on iPad no other tab shows one.
         @ViewBuilder private func withSearch(_ tabs: some View) -> some View {
             if options.searchInCircle {
-                tabs.searchable(text: $search, prompt: Text(context.text("Models, printers, filament")))
-                    .searchTabInOwnCircle()
+                tabs.searchTabInOwnCircle()
             } else {
                 tabs
             }
@@ -205,7 +202,7 @@ extension NavigationEntries {
         /// A plain Search tab carries its own field. In its own circle, the tab view's field is
         /// the search tab's, so the page adds none.
         @ViewBuilder private func searchField(_ page: some View) -> some View {
-            if tab == .search && !options.searchInCircle {
+            if tab == .search {
                 page.searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
             } else {
                 page

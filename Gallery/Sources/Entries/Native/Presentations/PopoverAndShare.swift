@@ -102,10 +102,9 @@ private struct PopoverStage: View {
         }
     }
 
-    /// Presents from the button itself once it has appeared: a list's header joins the window a
-    /// layout pass after the list, and on iPad a popover asked for before its anchor is in a
-    /// window has nothing to grow from. The yield lets that pass finish; a header that left in
-    /// the meantime cancels the task. Once only, so scrolling the header back doesn't reopen it.
+    /// Presents from the button's own task, which runs once the button is in the window: on
+    /// iPad a popover asked for before its anchor is in a window has nothing to grow from. Once
+    /// only, so scrolling the header back doesn't reopen it.
     private func presentOnceAnchored() async {
         guard presentsOnAppear, !presentedOnAppear else { return }
         await Task.yield()

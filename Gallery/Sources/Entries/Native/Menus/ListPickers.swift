@@ -312,6 +312,8 @@ private struct ListPickersStage: View {
                     }
                 }
             }
+            // Nothing to choose while the cards load, for VoiceOver too.
+            .accessibilityHidden(loading)
             if context.flag("footer") {
                 Text(context.text("Each card names its material and what it's good for, so color is never the only cue."))
                     .font(.footnote)

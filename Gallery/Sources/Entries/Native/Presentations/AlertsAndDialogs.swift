@@ -280,9 +280,9 @@ private struct ConfirmationDialogsStage: View {
         .task { await presentOnceAnchored() }
     }
 
-    /// Presents from the row once it has appeared and its layout pass has finished: a list's
-    /// rows join the window after the list, and a dialog asked for before its anchor is in a
-    /// window has nothing to grow from. Once only, so scrolling the row back doesn't reopen it.
+    /// Presents from the row's own task, which runs once the row is in the window: a dialog
+    /// asked for before its anchor is in a window has nothing to grow from. Once only, so
+    /// scrolling the row back doesn't reopen it.
     private func presentOnceAnchored() async {
         guard presentsOnAppear, !presentedOnAppear else { return }
         await Task.yield()
