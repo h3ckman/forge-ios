@@ -1,6 +1,8 @@
 # Plan: repo-first Claude Code config for every Forge repo ([h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297), part 2)
 
-**Status:** approved by Alex 2026-12-16, not started · **Updated:** 2026-12-16
+**Status:** superseded (2026-12-17) · **Updated:** 2026-12-17
+
+**Outcome:** done through forge's own plan, forge `docs/plans/claude-config.md` ([h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128)), not here: the rules, skills, agents and hooks are copies of forge's `tools/claude/`, kept in step by its `sync-check.sh` ([#313](https://github.com/h3ckman/forge-ios/pull/313), [#315](https://github.com/h3ckman/forge-ios/pull/315), [#317](https://github.com/h3ckman/forge-ios/pull/317), [#318](https://github.com/h3ckman/forge-ios/pull/318), [#321](https://github.com/h3ckman/forge-ios/pull/321)). Nothing is left in this repo; removing the copies in `~/.claude/` is Alex's step.
 
 **Goal:** a fresh clone of any Forge repo brings working rules, skills, agents, hooks and plugin choices from the repo itself, laid out the way Claude Code's docs recommend. Each session loads only what it needs. `~/.claude/` keeps Alex's personal preferences only. This follows `agent-docs.md` in this folder (on `feat/ui-overhaul`), which built the rulebooks these rules load.
 

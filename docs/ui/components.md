@@ -55,7 +55,7 @@ How UI-49 is built; `CompactTipViewStyle` (TipKit's tip, restyled) is the model.
 | `GlassToggleStyle` | `.toggleStyle(.glass)` | Toggles in a capture or media HUD: iOS's own `Toggle` (`.toggleStyle(.button)`) in a circular glass button, tinted glass and the symbol's fill while on, with a selection haptic |
 
 ## Cards (UI-50 and UI-33)
-How UI-50 is built ([`conventions/swiftui.md`](../conventions/swiftui.md#cards), Gallery entry `kit.card`):
+How UI-50 is built ([`conventions/swiftui-layout.md`](../conventions/swiftui-layout.md#cards), Gallery entry `kit.card`):
 - **Shows something:** a `GroupBox` with `.groupBoxStyle(.card)`: the label above the content, padded (`Tokens.Spacing.l`, `m` at the compact size), full width. `.cardRows` for rows that pad themselves; `.inCard(padding:)` wraps a view in one. The Rows, Summary and Action cards, `IdentityCard` and `StatTile` (a number with its history: `chart: .bars(…)` or `.sparkline(…)`, and a `MetricTrend`) are built this way.
 - **Opens something:** a `NavigationLink` or `Button` with `.buttonStyle(.card)`. Its label is the card's content and pads itself (the Model, Editorial, Media and Printer kinds lay out their art with `ArtCardLayout`: inset, beside the words, or under them full bleed). It shrinks a little while pressed, lifts under a pointer, and gives a context menu's preview and a zoom transition the card's shape. `CardLink` is a navigation link with this style that a page zooms out of.
 - **Options in the environment,** set once on the container that holds the cards, like `controlSize`: `.cardEdge(_:)` (`none`, the default; `border`, a hairline in the separator color; `shadow`; `borderAndShadow`) and `.cardSize(_:)` (`compact`, `regular`, `large`, `wide`, `fullBleed`).

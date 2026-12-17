@@ -1,21 +1,21 @@
 # Conventions
 
-The rules for forge-ios, for people and agents. [`AGENTS.md`](AGENTS.md) is the front door; this page is the index of rulebooks and holds the repo-wide rules no other page owns. One rule, one place: where another page owns a rule, the line here links it. Cite these as `CONV-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
+The rules for forge-ios, for people and agents. [`AGENTS.md`](AGENTS.md) is the front door; this page is the index of rulebooks and holds the repo-wide rules no other page owns. One rule, one place: where another page owns a rule, the line here links it. Cite these as `CONV-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR. Packages, their kinds and licenses: [`Packages/README.md`](Packages/README.md). Mockups: [`docs/mockups/README.md`](docs/mockups/README.md). A prefix alone means this repo's rulebook; another repo's rules are cited with its name first: "forge DOC-n", as with "forge D-46".
 
 ## The rulebooks
 
 | Prefix | Rulebook | Read it when you touch |
 |---|---|---|
 | `UI` | [`docs/conventions/ui.md`](docs/conventions/ui.md) | a screen, ForgeUI, the Gallery |
-| —, cited by section (`swiftui.md#cards`) | [`docs/conventions/swiftui.md`](docs/conventions/swiftui.md) | SwiftUI code |
+| —, cited by section (`swiftui.md#data-flow`) | [`docs/conventions/swiftui.md`](docs/conventions/swiftui.md) | SwiftUI code: files, previews, data flow, spellings |
+| —, cited by section (`swiftui-layout.md#cards`) | [`docs/conventions/swiftui-layout.md`](docs/conventions/swiftui-layout.md) | SwiftUI stacks, layout, lists, cards |
+| —, cited by section | [`docs/conventions/swiftui-navigation.md`](docs/conventions/swiftui-navigation.md) | SwiftUI navigation, toolbars, search, sheets, editing |
+| —, cited by section | [`docs/conventions/swiftui-style.md`](docs/conventions/swiftui-style.md) | SwiftUI theming, glass, symbols, motion, accessibility |
 | `SWIFT` | [`docs/conventions/swift.md`](docs/conventions/swift.md) | any `.swift` file or `Package.swift` |
 | `TEST` | [`docs/conventions/testing.md`](docs/conventions/testing.md) | tests, snapshots, test plans |
 | `DOC` | [`docs/conventions/docs.md`](docs/conventions/docs.md), with forge's shared [doc rules](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md) | any `.md` file |
 
-Packages, their kinds and licenses: [`Packages/README.md`](Packages/README.md). Mockups: [`docs/mockups/README.md`](docs/mockups/README.md). A prefix alone means this repo's rulebook; another repo's rules are cited with its name first: "forge DOC-n", as with "forge D-46".
-
 ## Repos and architecture
-
 Views get their stores through the environment, never `.shared`: `SWIFT-7`.
 
 ### 1. One repo per job

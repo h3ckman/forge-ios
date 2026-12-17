@@ -1,6 +1,8 @@
 # Plan: an agent front door, rulebooks in docs/conventions, and a docs regroup ([h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297))
 
-**Status:** in progress (started 2026-12-16); Alex approved the shape on 2026-12-16 · **Updated:** 2026-12-16
+**Status:** done (2026-12-17) · **Updated:** 2026-12-17
+
+**Outcome:** landed in [#303](https://github.com/h3ckman/forge-ios/pull/303) on `feat/ui-overhaul`: `AGENTS.md`, `CONVENTIONS.md`, the rulebooks in `docs/conventions/` and the docs regroup. What's left is tracked in issues: the debt in [#305](https://github.com/h3ckman/forge-ios/issues/305), [#307](https://github.com/h3ckman/forge-ios/issues/307) and [#308](https://github.com/h3ckman/forge-ios/issues/308); the follow-ups [#309](https://github.com/h3ckman/forge-ios/issues/309) and [#310](https://github.com/h3ckman/forge-ios/issues/310); the other repos' rollout and [#297](https://github.com/h3ckman/forge-ios/issues/297)'s close-out with the director. The `swiftui.md` split came after, in [#320](https://github.com/h3ckman/forge-ios/issues/320).
 
 **Goal:** agent guidance and docs in forge-ios that are fast to find, short, in one obvious place each, and can't drift, without breaking anything that works today. One PR, #303, delivers it; forge and forge-android get one PR each.
 
