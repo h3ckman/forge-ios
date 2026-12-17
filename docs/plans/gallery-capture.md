@@ -147,17 +147,17 @@ Each is an entry state, so the Gallery's state tabs and snapshots cover it.
 - **Sizes:** an iPhone, an iPad, a folding iPhone open and closed. The Gallery's stage widths cover them (D-25).
 - **Accessibility:** every gesture has a button or a VoiceOver action (Phase 0's rule): magic tap takes the photo, the zoom dial is adjustable, callouts read their value and tolerance. Reduce Motion: the dial and selection change at once, no edge glow motion. Increase Contrast and Reduce Transparency: solid dark capsules, thicker strokes (rule 45).
 
-### Complexions on a camera screen
-A complexion sets color, type and density (0b). Over a camera it reaches less, on purpose:
+### The look on a camera screen
+Ember was picked at checkpoint 0b ([#256](https://github.com/h3ckman/forge-ios/issues/256)): one look, the app's accent with iOS's type and density. Over a camera it reaches less, on purpose:
 - **The feed is never themed.** No tint, filter or color grading. The picture is the evidence for a measurement.
 - **Capture surfaces are always dark.** The control layer runs in the dark appearance whatever the app's appearance is, as Camera and Measure do. Light Mode over a feed would mean white glass over a bright room.
 - **The accent appears only on selection:** the chosen mode, an active toggle, a locked focus. Everything else is white or vibrant. Camera's yellow is Camera's; ours is the theme's accent (rule 30).
 - **Data colors stay apart (rule 32):** the depth heat map, confidence and tolerance use the data and heat-scale tokens, not the theme. Color is never the only cue (rule 42): rough readings are dashed and say "±".
-- **Type:** the complexion's weight and width may reach the coaching capsule; decorative families (serif, rounded) don't reach live numbers. Numbers use monospaced digits so they don't jitter.
+- **Type:** the app's text styles reach the coaching capsule; decorative families (serif, rounded) don't reach live numbers. Numbers use monospaced digits so they don't jitter.
 - **Density:** it changes spacing in sheets and panels, never the size of capture targets or the shutter.
 - **Personal touches** (a printer's color and art) never reach capture.
 
-These are rule 48 in [`conventions/ui.md`](../conventions/ui.md), "Capture surfaces are dark", which every capture entry cites.
+These are [UI-48](../conventions/ui-style.md#48-capture-surfaces-are-dark), "Capture surfaces are dark", which every capture entry cites.
 
 ## 3. How the Gallery shows them
 ### Feeds: a placeholder and a generated scene
