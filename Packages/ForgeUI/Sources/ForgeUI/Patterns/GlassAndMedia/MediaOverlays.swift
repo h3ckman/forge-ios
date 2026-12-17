@@ -85,24 +85,43 @@ public enum OverlayMedia: String, CaseIterable, Identifiable, Sendable {
 
 /// A gradient that darkens one edge of a picture so white words on it read (rule 41). Stronger
 /// with Increase Contrast; it's not a transparency effect, so Reduce Transparency leaves it.
+///
+/// By default it fades across its whole height. With `fade`, it stays at its darkest and fades
+/// only over that last length, so a scrim sized to a block of words keeps every line on the
+/// dark part, however tall the words grow.
 public struct MediaScrim: View {
     private let edge: VerticalEdge
     private let strength: Double
+    private let fade: CGFloat?
     @Environment(\.colorSchemeContrast) private var contrast
 
-    /// - Parameter strength: the darkest the edge gets, 0…1.
-    public init(_ edge: VerticalEdge, strength: Double = 0.62) {
+    /// - Parameters:
+    ///   - strength: the darkest the edge gets, 0…1.
+    ///   - fade: the length at the far end over which it fades; nil fades across all of it.
+    public init(_ edge: VerticalEdge, strength: Double = 0.62, fade: CGFloat? = nil) {
         self.edge = edge
         self.strength = strength
+        self.fade = fade
     }
 
     public var body: some View {
         let dark = Color.black.opacity(min(0.92, strength + (contrast == .increased ? 0.22 : 0)))
-        LinearGradient(stops: [.init(color: dark, location: 0), .init(color: dark.opacity(0.55), location: 0.45),
-                               .init(color: .clear, location: 1)],
-                       startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        let gradient = LinearGradient(stops: [.init(color: dark, location: 0), .init(color: dark.opacity(0.55), location: 0.45),
+                                              .init(color: .clear, location: 1)],
+                                      startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
+        Group {
+            if let fade {
+                VStack(spacing: 0) {
+                    if edge == .bottom { gradient.frame(height: fade) }
+                    dark
+                    if edge == .top { gradient.frame(height: fade) }
+                }
+            } else {
+                gradient
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -314,7 +333,10 @@ public struct PrintStatusOverlay: View {
         .padding(Tokens.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .top) {
-            if treatment == .scrims { MediaScrim(.top).padding(.bottom, -Tokens.Spacing.xxl) }
+            // Dark under every line of the readout at any text size, fading out below it.
+            if treatment == .scrims {
+                MediaScrim(.top, fade: Tokens.Spacing.xxl * 2).padding(.bottom, -Tokens.Spacing.xxl * 2)
+            }
         }
         .accessibilityElement(children: .combine)
     }
