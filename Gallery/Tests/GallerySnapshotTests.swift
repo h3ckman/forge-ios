@@ -36,20 +36,13 @@ import UIKit
 
         // Measured without the backdrop, which takes whatever height it's offered.
         let size = Self.size(of: content, for: entry, in: environment)
-        // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
-        // An alert asked for on appear can arrive late on a slow host; wait for it (h3ckman/forge-ios#345).
+        // An alert asked for on appear arrives over two seconds late on CI's runner, past
+        // `Snapshot`'s wait for a presentation; wait for it (h3ckman/forge-ios#345).
         let presentsAlert = Self.presentingAlert.contains(snapshot.name)
-        let started = ContinuousClock.now
-        var seen = false
+        // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
                                               increasedContrast: environment.increasedContrast, scale: 1,
-                                              until: {
-            guard presentsAlert else { return true }
-            let shown = Self.alertIsShown()
-            if shown && !seen { seen = true; print("DIAG-345 \(snapshot.name) alert after \(ContinuousClock.now - started)") }
-            return shown
-        })
-        if presentsAlert && !seen { print("DIAG-345 \(snapshot.name) no alert; windows: \(Self.windowsDescription())") }
+                                              until: { !presentsAlert || Self.alertIsShown() })
         try Snapshot.assert(image, named: snapshot.name)
     }
 
@@ -64,7 +57,7 @@ import UIKit
 
     /// Whether any window on the app's scenes presents an alert.
     private static func alertIsShown() -> Bool {
-        windows().contains { window in
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).contains { window in
             var next = window.rootViewController?.presentedViewController
             while let shown = next {
                 if shown is UIAlertController { return true }
@@ -72,19 +65,6 @@ import UIKit
             }
             return false
         }
-    }
-
-    private static func windows() -> [UIWindow] {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-    }
-
-    private static func windowsDescription() -> String {
-        windows().map { window in
-            var chain = [String(describing: type(of: window))]
-            var next = window.rootViewController?.presentedViewController
-            while let shown = next { chain.append(String(describing: type(of: shown))); next = shown.presentedViewController }
-            return chain.joined(separator: ">")
-        }.joined(separator: ", ")
     }
 
     /// A whole-screen entry gets the device's window; anything else its stage: the window's
