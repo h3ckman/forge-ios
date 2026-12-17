@@ -229,6 +229,10 @@ struct CaptureScanScene: View {
         LastCaptureButton(Text(context.text("Photos")), count: shownPhotos) {} thumbnail: {
             CaptureThumbnail(yaw: CaptureViewpoint.standard.yaw + Double(shownPhotos) * 9)
         }
+        // A picture-sized control: its count stays the thumbnail's size, and a long press shows
+        // it large (UI-44, SWIFTUI-84).
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityShowsLargeContentViewer()
     }
 
     // MARK: Running the scan

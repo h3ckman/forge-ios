@@ -365,6 +365,10 @@ public struct StatusRow<Artwork: View>: View {
         self.artwork = artwork()
     }
 
+    /// From the largest standard size up, the badge goes under the name, so the name keeps the
+    /// row's width and never breaks mid-word (rule 44).
+    private var stacksBadge: Bool { typeSize >= .xxxLarge }
+
     public var body: some View {
         HStack(spacing: Tokens.Spacing.m) {
             artwork
@@ -373,18 +377,18 @@ public struct StatusRow<Artwork: View>: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                 title.textRole(.header).font(.headline).lineLimit(2)
                 if let detail { detail.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
-                if typeSize.isAccessibilitySize { badge }
+                if stacksBadge { badge.fixedSize(horizontal: false, vertical: true) }
             }
-            if !typeSize.isAccessibilitySize {
+            if !stacksBadge {
                 Spacer(minLength: Tokens.Spacing.s)
-                badge
+                badge.fixedSize()
             }
         }
         .accessibilityElement(children: .combine)
     }
 
     private var badge: some View {
-        PrinterStateBadge(state, label: stateLabel, detail: stateDetail, rolling: rolling).fixedSize()
+        PrinterStateBadge(state, label: stateLabel, detail: stateDetail, rolling: rolling)
     }
 }
 

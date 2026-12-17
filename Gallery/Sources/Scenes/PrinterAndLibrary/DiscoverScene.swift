@@ -36,6 +36,9 @@ struct DiscoverPage: View {
     }
 
     private var wide: Bool { sizeClass == .regular && !typeSize.isAccessibilitySize }
+    /// Model shelves show one card at a time at the accessibility sizes, so a card's title has
+    /// the width to wrap rather than cut (UI-44).
+    private var modelColumns: Int { wide ? 4 : typeSize.isAccessibilitySize ? 1 : 2 }
     private var models: [Samples.Model] { context.models }
 
     var body: some View {
@@ -83,13 +86,13 @@ struct DiscoverPage: View {
                     .accessibilityIdentifier(context.id("hero.\(story.id)"))
                 }
                 .contentMargins(.horizontal, Tokens.Spacing.l, for: .scrollContent)
-                ShelfSection(Text(context.text(DiscoverShelf.new.title)), count: models.count, models, columns: wide ? 4 : 2,
+                ShelfSection(Text(context.text(DiscoverShelf.new.title)), count: models.count, models, columns: modelColumns,
                              peeks: true, seeAll: { path.append(.section(.new)) }) { model in
                     modelCard(model, shelf: .new)
                 }
                 topRows
                 ShelfSection(Text(context.text(DiscoverShelf.fits.title)), subtitle: Text(context.text("Checked against its 220 mm bed")),
-                             count: fitting.count, fitting, columns: wide ? 4 : 2, peeks: true,
+                             count: fitting.count, fitting, columns: modelColumns, peeks: true,
                              seeAll: { path.append(.section(.fits)) }) { model in
                     modelCard(model, shelf: .fits)
                 }
