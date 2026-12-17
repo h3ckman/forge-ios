@@ -7,12 +7,13 @@ extension GlassAndOverlaysEntries {
         id: "native.materials", name: "Materials",
         summary: "Blurred layers for content over a picture, from ultra-thin to the bar.",
         group: .glassAndOverlays, layer: .native,
-        variants: [Variant("ladder", "Every material"), Variant("backdrops", "Over each backdrop"),
+        variants: [Variant("ladder", "Every material", note: Self.tertiaryNote),
+                   Variant("backdrops", "Over each backdrop", note: Self.tertiaryNote),
                    Variant("caption", "Caption over a render"), Variant("legend", "Legend over layers")],
         states: [.full],
         controls: [.textLength,
                    .choice("material", "Material", MaterialWeight.allCases.map(\.rawValue), initial: MaterialWeight.regular.rawValue),
-                   .toggle("tertiary", "Tertiary text", true)],
+                   .toggle("tertiary", "Tertiary text")],
         rules: [1, 31, 33, 35, 41, 45],
         builtFrom: [".ultraThinMaterial", ".thinMaterial", ".regularMaterial", ".thickMaterial", ".ultraThickMaterial", ".bar",
                     ".background(_:in:)", ".foregroundStyle(.secondary)", ".foregroundStyle(.tertiary)"],
@@ -32,6 +33,10 @@ extension GlassAndOverlaysEntries {
     ) { context in
         MaterialsStage(context: context)
     }
+
+    /// Why Tertiary text starts off: iOS draws the third level faint on the thinnest materials
+    /// over a bright picture. HIG Materials allows it there and warns only against quaternary.
+    private static let tertiaryNote: LocalizedStringResource = "Tertiary text starts off: on the thin materials over a bright picture, iOS draws it faint. Apple allows it there and keeps only quaternary off thin materials, so turn it on to see it as iOS draws it."
 }
 
 /// The materials from most see-through to most opaque, then the bar's.
