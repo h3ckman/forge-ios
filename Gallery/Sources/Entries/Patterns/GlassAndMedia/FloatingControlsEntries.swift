@@ -802,12 +802,15 @@ private struct CanvasEditorStage: View {
             if context.state == .empty {
                 // Over the empty plate, the words sit on a material so they read on the canvas.
                 // A material, not glass: the empty state is content, and glass stays on the
-                // control layer (rule 33). The regular one keeps its secondary words at 4.5:1
-                // over the dark plate, which the thin one doesn't.
+                // control layer (rule 33): the regular one, which keeps the most of the plate
+                // with the description readable.
                 ContentUnavailableView {
                     Label(context.text("Empty Plate"), systemImage: "square.dashed")
                 } description: {
+                    // Primary: the secondary level measured 3.7:1 on this material over the
+                    // plate, under UI-41's 4.5:1, and no material brought it there.
                     Text(context.text("Add a model from your library or Discover."))
+                        .foregroundStyle(.primary)
                 } actions: {
                     Button(context.text("Add Model")) {}.buttonStyle(.bordered)
                 }
