@@ -37,28 +37,55 @@ import UIKit
         // Measured without the backdrop, which takes whatever height it's offered.
         let size = Self.size(of: content, for: entry, in: environment)
         // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
-        let draw = {
-            let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
-                                                  increasedContrast: environment.increasedContrast, scale: 1)
-            try Snapshot.assert(image, named: snapshot.name)
-        }
-        if Self.alertsMissingOnCI.contains(snapshot.name) {
-            // Intermittent: a Mac draws them, CI's macOS 27 runner doesn't.
-            await withKnownIssue("The alert isn't drawn on CI (h3ckman/forge-ios#345)", isIntermittent: true) {
-                try await draw()
-            }
-        } else {
-            try await draw()
-        }
+        // An alert asked for on appear can arrive late on a slow host; wait for it (h3ckman/forge-ios#345).
+        let presentsAlert = Self.presentingAlert.contains(snapshot.name)
+        let started = ContinuousClock.now
+        var seen = false
+        let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
+                                              increasedContrast: environment.increasedContrast, scale: 1,
+                                              until: {
+            guard presentsAlert else { return true }
+            let shown = Self.alertIsShown()
+            if shown && !seen { seen = true; print("DIAG-345 \(snapshot.name) alert after \(ContinuousClock.now - started)") }
+            return shown
+        })
+        if presentsAlert && !seen { print("DIAG-345 \(snapshot.name) no alert; windows: \(Self.windowsDescription())") }
+        try Snapshot.assert(image, named: snapshot.name)
     }
 
-    private static let alertsMissingOnCI: Set<String> = [
+    /// The cases whose entry presents an alert on appear.
+    private static let presentingAlert: Set<String> = [
         "native.alerts--two--full--iphone-light-system", "native.alerts--two--full--iphone-dark",
         "native.alerts--one--full--iphone-light-system", "native.alerts--destructive--full--iphone-light-system",
         "native.alerts--text-field--full--iphone-light-system", "native.alerts--error--full--iphone-light-system",
         "native.alerts--three--full--iphone-light-system", "kit.delete-account--confirm--full--iphone-light-system",
         "kit.delete-account--confirm--full--iphone-dark", "kit.delete-account--confirm--error--iphone-light-system",
     ]
+
+    /// Whether any window on the app's scenes presents an alert.
+    private static func alertIsShown() -> Bool {
+        windows().contains { window in
+            var next = window.rootViewController?.presentedViewController
+            while let shown = next {
+                if shown is UIAlertController { return true }
+                next = shown.presentedViewController
+            }
+            return false
+        }
+    }
+
+    private static func windows() -> [UIWindow] {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+    }
+
+    private static func windowsDescription() -> String {
+        windows().map { window in
+            var chain = [String(describing: type(of: window))]
+            var next = window.rootViewController?.presentedViewController
+            while let shown = next { chain.append(String(describing: type(of: shown))); next = shown.presentedViewController }
+            return chain.joined(separator: ">")
+        }.joined(separator: ", ")
+    }
 
     /// A whole-screen entry gets the device's window; anything else its stage: the window's
     /// width (a form or list fills it edge to edge on iPhone, as on the stage), as tall as it

@@ -56,8 +56,9 @@ import UIKit
 
     /// Draws `view` at `size` with the given size classes and appearance.
     ///
-    /// - `ready`: for content a framework makes eligible on its own schedule (TipKit's tips),
-    ///   the frames to wait, at most `timeout`, until it holds. Everything else should have its
+    /// - `ready`: for content a framework makes eligible on its own schedule (TipKit's tips, an
+    ///   alert a slow host presents late), the frames to wait, at most `timeout`, until it holds,
+    ///   then until any presentation has finished arriving. Everything else should have its
     ///   data before it's drawn.
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
@@ -102,6 +103,8 @@ import UIKit
             let deadline = ContinuousClock.now + timeout
             while !ready() && ContinuousClock.now < deadline { try await frames(1) }
             try await frames(3)
+            // What it waited for may be a presentation that arrived late; let it finish arriving.
+            try await presentations(from: host, in: window)
         }
         if scrolledToEnd { try await scrollToEnd(in: window) }
         if let step { try await step(window); try await frames(2) }
