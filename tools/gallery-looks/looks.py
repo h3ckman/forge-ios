@@ -321,19 +321,33 @@ def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
     return shots
 
 
-def settle_and_take(udid: str, picture: Path, settle: float, tries: int = 4) -> None:
+def is_blank(picture: Path) -> bool:
+    """Whether everything between the status bar and the home indicator is one flat color: a launch
+    frame, not the Gallery."""
+    spread = run("magick", str(picture), "-crop", "+0+300", "+repage", "-gravity", "south", "-chop", "0x150",
+                 "-format", "%[fx:standard_deviation]", "info:")
+    return float(spread.strip() or 0) < 0.0005
+
+
+def settle_and_take(udid: str, picture: Path, settle: float, tries: int = 4, blank_tries: int = 8) -> None:
     """Waits `settle` seconds, then takes pictures until two in a row match, so a first launch
-    or a presentation still arriving is never caught halfway. An entry that never stops moving
+    or a presentation still arriving is never caught halfway. A blank frame never counts as
+    settled; after `blank_tries` it's kept and `blanks` lists it. An entry that never stops moving
     keeps the last picture, after `tries`."""
     time.sleep(settle)
     previous = None
-    for _ in range(tries):
+    taken = 0
+    while taken < tries + blank_tries:
         simctl("io", udid, "screenshot", "--type=png", str(picture))
+        taken += 1
+        blank = is_blank(picture)
         current = hashlib.sha256(picture.read_bytes()).digest()
-        if current == previous:
+        if current == previous and not blank:
+            return
+        if not blank and taken >= tries:
             return
         previous = current
-        time.sleep(0.5)
+        time.sleep(1.0 if blank else 0.5)
 
 
 # MARK: - The registry
@@ -484,8 +498,9 @@ def sheets(folder: Path, width: int, quality: int) -> list[Path]:
                 frames.append(layout.frame(picture, shot["label"], frames_dir / shot["file"], width))
             rows_of_frames.append(frames)
         out = folder / f"sheet-{part}.jpg"
+        commits = sorted({short(shot["commit"]) for shot_list in rows.values() for shot in shot_list})
         layout.sheet(rows_of_frames, f"{folder.parent.name} · {part.split('-', 1)[-1].replace('-', ' ')} · "
-                                     f"{short(manifest['commit'])}", out, quality)
+                                     f"{' and '.join(commits)}", out, quality)
         made.append(out)
         print(out)
     return made
@@ -600,6 +615,31 @@ def command_sheets(arguments: argparse.Namespace) -> None:
     sheets(Path(arguments.folder), arguments.width, arguments.quality)
 
 
+def blank_files(folder: Path) -> list[str]:
+    return [picture.name for picture in sorted(folder.glob("*.png")) if is_blank(picture)]
+
+
+def command_blanks(arguments: argparse.Namespace) -> None:
+    for name in blank_files(Path(arguments.folder)):
+        print(name)
+
+
+def command_retake(arguments: argparse.Namespace) -> None:
+    """Takes some of a folder's looks again, on the installed build, and lays its sheets out again;
+    each frame keeps the commit it was taken at."""
+    folder = Path(arguments.folder)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    wanted = set(arguments.files) | (set(blank_files(folder)) if arguments.blanks else set())
+    fields = set(Look.__dataclass_fields__)
+    looks = [Look(**{k: v for k, v in shot.items() if k in fields}) for shot in manifest["looks"] if shot["file"] in wanted]
+    missing = wanted - {shot["file"] for shot in manifest["looks"]}
+    if missing:
+        sys.exit("Not in the manifest: " + ", ".join(sorted(missing)))
+    print(f"Retaking {len(looks)} looks")
+    capture(looks, folder, arguments.settle)
+    sheets(folder, arguments.width, arguments.quality)
+
+
 def command_reset(_: argparse.Namespace) -> None:
     for udid in [udid for pool in workers().values() for udid in pool]:
         boot(udid)
@@ -668,6 +708,17 @@ def main() -> int:
     area.add_argument("--dry-run", action="store_true", help="list the looks without taking them")
     output_options(area)
     area.set_defaults(run=command_area)
+
+    blanks = commands.add_parser("blanks", help="list a capture folder's blank frames")
+    blanks.add_argument("folder")
+    blanks.set_defaults(run=command_blanks)
+
+    retake = commands.add_parser("retake", help="take some of a folder's looks again, then its sheets")
+    retake.add_argument("folder")
+    retake.add_argument("files", nargs="*", help="picture file names from the folder's manifest")
+    retake.add_argument("--blanks", action="store_true", help="every blank frame in the folder too")
+    output_options(retake)
+    retake.set_defaults(run=command_retake)
 
     sheet = commands.add_parser("sheets", help="contact sheets of a capture folder")
     sheet.add_argument("folder")
