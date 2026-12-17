@@ -27,7 +27,11 @@ tools/gallery-looks/looks.py build
 ```bash
 tools/gallery-looks/looks.py install
 ```
-`install` boots the simulators and installs the built `Gallery.app` on each, without building again, and records the last commit that changed what the Gallery is built from (`Gallery`, `Packages`, the project, `Config`, `TestSupport`), and whether those had uncommitted changes. Every picture names that commit, `+dirty` when there were changes, and the script warns when the sources have moved since. So build, install and capture from the same sources. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
+`install` boots the simulators and installs the built `Gallery.app` on each, without building again, and records the last commit that changed what the Gallery is built from (`Gallery`, `Packages`, the project, `Config`, `TestSupport`), and whether those had uncommitted changes. Every picture names that commit, `+dirty` when there were changes, and the script warns when the sources have moved since. So build, install and capture from the same sources. Each simulator keeps its own record, so two builds can be installed side by side (say, the integration branch on one iPhone and a fix branch on the rest), and each picture names its own simulator's build.
+
+**Two builds at once:** `install --only "<simulator>"` installs on one simulator (`--app <Gallery.app> --commit <sha>` installs one built elsewhere, such as a scratch build, and labels its pictures with that commit), `area … --devices iphone` takes only that device's looks, and `merge <folder> <into>` moves one folder's looks into another, replacing frames of the same name, then lays the sheets out again. So a re-take at a new head can run on a free simulator while a longer run goes on elsewhere, in a folder of its own.
+
+**Sharing a simulator:** `reserve "Looks iPhone 18 Pro Max"` sets a simulator aside while someone looks at it live; captures, installs and `reset` leave it alone until `release` gives it back (`release --all` for every one). A capture needs at least one free simulator of each device it draws on. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
 
 ## Capturing
 An area at the area matrix, with its sheets, is one command; `--dry-run` lists the looks first:
@@ -47,7 +51,7 @@ Any other look is `capture`:
 ```bash
 tools/gallery-looks/looks.py capture --entries native.glass-effect --device iphone ipad-medium ipad-regular --appearance light dark --sheets
 ```
-It takes `--group` or `--entries`, and `--variant`, `--state` (or `--all-variants`, `--all-states`), `--device`, `--appearance`, `--text-size` (the Gallery's names: `large`, `xxxLarge`, `accessibility5`…), `--backdrop`, `--theme system`, `--contrast`, `--reduce-transparency`, `--rtl`, `--try-it`, and `--step` for a scene. `--name` names the output folder and `--part` the sheet the pictures go on.
+It takes `--group` or `--entries`, and `--variant`, `--state` (or `--all-variants`, `--all-states`), `--device`, `--appearance`, `--text-size` (the Gallery's names: `large`, `xxxLarge`, `accessibility5`…), `--backdrop`, `--theme system`, `--contrast`, `--reduce-transparency`, `--rtl`, `--try-it`, `--step` for a scene, and `--launch-arg '-key value'` (repeatable) for any other launch argument, such as a scratch build's own; it goes into the picture's name and label. `--name` names the output folder and `--part` the sheet the pictures go on.
 
 Each picture is named for its look (`<entry>--<variant>--<state>--<device>--<appearance>--<size>[--settings]`), and `manifest.json` beside it lists every look with its label and commit. `sheets <folder>` lays a folder out again: one sheet per part, a row per entry, every frame labeled with the entry, variant, state, device and width, appearance, theme, text size, settings and commit. It reuses `tools/contact-sheets/sheets.py`'s frame and sheet layout.
 

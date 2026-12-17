@@ -24,20 +24,23 @@ Output goes to <temp>/gallery-looks/<area>/<commit>/, never into the repo.
 from __future__ import annotations
 
 import argparse
-import threading
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib.util
 import json
 import os
 import plistlib
+import re
+import shlex
+import shutil
 import subprocess
 import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ beside the tool, or beside sheets.py when it's imported
-import time
-from dataclasses import asdict, dataclass, field, replace
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 # The user's temp folder, the same inside and outside Claude Code's sandbox, so the build a plain
@@ -106,6 +109,7 @@ class Look:
     scene_step: str | None = None
     is_scene: bool = False
     part: str = "looks"
+    extra: str = ""  # more launch arguments, as "-key value -key value"
 
     @property
     def name(self) -> str:
@@ -124,6 +128,8 @@ class Look:
             bits.append("try-it")
         if self.scene_step:
             bits.append(self.scene_step)
+        if self.extra:
+            bits.append(re.sub(r"[^A-Za-z0-9.]+", "-", self.extra).strip("-"))
         return "--".join(bits)
 
     def label(self, commit: str) -> str:
@@ -136,6 +142,8 @@ class Look:
             settings.append("Try It")
         if self.scene_step:
             settings.append(f"step {self.scene_step}")
+        if self.extra:
+            settings.append(self.extra)
         lines = [
             f"{self.entry} · {self.variant} · {self.state}",
             f"{device['name'].removeprefix('Looks ')} · {device['class']} {device['width']} pt · "
@@ -179,13 +187,22 @@ def source_state() -> dict:
     return {"commit": built or commit(), "dirty": bool(dirty.strip())}
 
 
-def installed_commit() -> str:
-    """The commit the installed Gallery was built from, as `install` recorded it, so pictures name
-    what they show; it says so when that build had uncommitted changes or HEAD has moved since."""
+def installs() -> dict[str, dict]:
+    """What `install` recorded, by simulator UDID."""
     record = WORK / "installed.json"
     if not record.exists():
         sys.exit("No install recorded. Run `looks.py install` after building.")
-    installed = json.loads(record.read_text())
+    return json.loads(record.read_text())
+
+
+def installed_commit(udid: str | None = None) -> str:
+    """The commit the Gallery on `udid` (or the newest install) was built from, as `install`
+    recorded it, so pictures name what they show; it says so when that build had uncommitted
+    changes or the sources have moved since."""
+    records = installs()
+    if udid and udid not in records:
+        sys.exit(f"No install recorded on {udid}. Run `looks.py install`.")
+    installed = records[udid] if udid else max(records.values(), key=lambda r: r.get("at", 0))
     if installed["dirty"]:
         print(f"Note: the installed build had uncommitted changes on top of {installed['commit'][:9]}.", file=sys.stderr)
     if installed["commit"] != source_state()["commit"]:
@@ -221,13 +238,28 @@ def helper_name(key: str, number: int) -> str:
     return f"{DEVICES[key]['name']} {number}"
 
 
-def workers() -> dict[str, list[str]]:
-    """Each device key to its simulators: its own, then any helpers (`create --helpers N`), which
-    are the same device type and share its looks to take them in parallel."""
+def workers_all() -> dict[str, list[str]]:
+    """Every Looks simulator by device key, reserved ones included."""
     by_name = simulators()
     found = devices()
     return {key: [found[key]] + [by_name[helper_name(key, n)] for n in range(2, 10) if helper_name(key, n) in by_name]
             for key in DEVICES}
+
+
+def reserved() -> set[str]:
+    """Simulators set aside (`reserve`), say while someone looks at one live: captures and installs
+    leave them alone."""
+    record = WORK / "reserved.json"
+    return set(json.loads(record.read_text())) if record.exists() else set()
+
+
+def workers() -> dict[str, list[str]]:
+    """Each device key to its simulators: its own, then any helpers (`create --helpers N`), which
+    are the same device type and share its looks to take them in parallel. Reserved ones are left out."""
+    by_name = simulators()
+    held = {by_name[name] for name in reserved() if name in by_name}
+    pools = workers_all()
+    return {key: [udid for udid in udids if udid not in held] for key, udids in pools.items()}
 
 
 def boot(udid: str) -> None:
@@ -275,7 +307,7 @@ def launch_arguments(look: Look) -> list[str]:
             arguments += ["-GalleryBackdrop", look.backdrop]
         if look.try_it:
             arguments.append("-GalleryTryIt")
-    return arguments
+    return arguments + shlex.split(look.extra)
 
 
 def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
@@ -283,8 +315,11 @@ def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
     among its own simulator and its helpers."""
     pools = workers()
     bundle = bundle_id()
-    sha = installed_commit()
     out.mkdir(parents=True, exist_ok=True)
+    wanted = {look.device for look in looks}
+    empty = [DEVICES[key]["name"] for key in wanted if not pools[key]]
+    if empty:
+        sys.exit("Every simulator for " + ", ".join(empty) + " is reserved; `release` one first.")
     # Grouped so each device setting changes as rarely as possible, then cut into one run of
     # looks per simulator.
     def key(look: Look) -> tuple:
@@ -300,6 +335,7 @@ def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
     lock = threading.Lock()
 
     def take(udid: str, queue: list[Look]) -> None:
+        sha = installed_commit(udid)
         for look in queue:
             set_device(udid, look.appearance, look.text_size, look.contrast, look.reduce_transparency)
             simctl("launch", "--terminate-running-process", udid, bundle, *launch_arguments(look))
@@ -319,7 +355,8 @@ def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
     manifest = out / "manifest.json"
     previous = json.loads(manifest.read_text())["looks"] if manifest.exists() else []
     kept = [shot for shot in previous if shot["file"] not in {s["file"] for s in shots}]
-    manifest.write_text(json.dumps({"commit": sha, "looks": kept + shots}, indent=2))
+    commits = sorted({shot["commit"] for shot in kept + shots})
+    manifest.write_text(json.dumps({"commit": " and ".join(commits), "looks": kept + shots}, indent=2))
     return shots
 
 
@@ -361,16 +398,21 @@ def settle_and_take(udid: str, picture: Path, settle: float, tries: int = 4, bla
 # MARK: - The registry
 
 def registry(refresh: bool = False) -> dict:
-    """The registry as the built Gallery lists it (`-GalleryListEntries`), cached per build."""
+    """The registry as the installed Gallery lists it (`-GalleryListEntries`), cached per installed
+    build. The app's data folder outlives a reinstall, so the old listing is removed before asking."""
     bundle = bundle_id()
-    cache = WORK / "registry.json"
-    if cache.exists() and not refresh and cache.stat().st_mtime > (APP / "Info.plist").stat().st_mtime:
+    free = workers()["iphone"]
+    if not free:
+        sys.exit("Every iPhone is reserved; `release` one to read the registry.")
+    udid = free[0]
+    cache = WORK / f"registry-{installed_commit(udid).replace('+', '-')}.json"
+    if cache.exists() and not refresh:
         return json.loads(cache.read_text())
-    udid = devices()["iphone"]
     boot(udid)
-    simctl("launch", "--terminate-running-process", udid, bundle, "-GalleryListEntries", "registry.json")
     container = Path(simctl("get_app_container", udid, bundle, "data").strip())
     listing = container / "Documents/registry.json"
+    listing.unlink(missing_ok=True)
+    simctl("launch", "--terminate-running-process", udid, bundle, "-GalleryListEntries", "registry.json")
     for _ in range(40):
         if listing.exists():
             break
@@ -381,6 +423,7 @@ def registry(refresh: bool = False) -> dict:
     data = json.loads(listing.read_text())
     WORK.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(data, indent=2))
+    (WORK / "registry.json").write_text(json.dumps(data, indent=2))  # the newest, for scripts that read it
     return data
 
 
@@ -540,16 +583,47 @@ def command_delete(_: argparse.Namespace) -> None:
 
 def command_install(arguments: argparse.Namespace) -> None:
     pools = workers()
-    state = source_state()
+    names = {udid: name for name, udid in simulators().items()}
+    app = Path(arguments.app) if arguments.app else APP
+    if arguments.app and not arguments.commit:
+        sys.exit("--app needs --commit: the commit that app was built from, for its pictures' labels.")
+    state = {"commit": arguments.commit, "dirty": False} if arguments.commit else source_state()
+    state["at"] = time.time()
+    record = WORK / "installed.json"
+    records = json.loads(record.read_text()) if record.exists() else {}
+    if "commit" in records:  # the older, single record: it held for every simulator
+        records = {udid: records for pool in workers_all().values() for udid in pool}
+    only = set(arguments.only or [])
+    by_name = simulators()
+    if only - set(by_name):
+        sys.exit("No simulator named " + ", ".join(sorted(only - set(by_name))))
     for key in arguments.devices or list(DEVICES):
-        for number, udid in enumerate(pools[key], start=1):
+        for udid in pools[key]:
+            if only and udid not in {by_name[name] for name in only}:
+                continue
             boot(udid)
-            simctl("install", udid, str(APP))
-            name = DEVICES[key]["name"] if number == 1 else helper_name(key, number)
-            print(f"Installed {bundle_id()} on {name} at {state['commit'][:9]}"
+            simctl("install", udid, str(app))
+            # Assumes the build was made from the sources as they are now, as `build` says to.
+            records[udid] = state
+            print(f"Installed {app.name} on {names.get(udid, udid)} at {state['commit'][:9]}"
                   + (" with uncommitted changes" if state["dirty"] else ""))
-    # Assumes the build was made from the sources as they are now, as `build` says to.
-    (WORK / "installed.json").write_text(json.dumps(state))
+    record.write_text(json.dumps(records, indent=2))
+
+
+def command_reserve(arguments: argparse.Namespace) -> None:
+    held = reserved() | set(arguments.names)
+    unknown = held - set(simulators())
+    if unknown:
+        sys.exit("No simulator named " + ", ".join(sorted(unknown)))
+    WORK.mkdir(parents=True, exist_ok=True)
+    (WORK / "reserved.json").write_text(json.dumps(sorted(held)))
+    print("Reserved: " + ", ".join(sorted(held)))
+
+
+def command_release(arguments: argparse.Namespace) -> None:
+    held = set() if arguments.all else reserved() - set(arguments.names)
+    (WORK / "reserved.json").write_text(json.dumps(sorted(held)))
+    print("Reserved: " + (", ".join(sorted(held)) or "none"))
 
 
 def command_list(arguments: argparse.Namespace) -> None:
@@ -592,7 +666,8 @@ def command_capture(arguments: argparse.Namespace) -> None:
                                     contrast=arguments.contrast, reduce_transparency=arguments.reduce_transparency,
                                     rtl=arguments.rtl, backdrop=backdrop, is_scene=is_scene,
                                     try_it=arguments.try_it and entry["stage"] == "screen" and not is_scene,
-                                    scene_step=arguments.step, part=arguments.part))
+                                    scene_step=arguments.step, part=arguments.part,
+                                    extra=" ".join(arguments.launch_arg or [])))
     area = arguments.name or arguments.group or "entries"
     out = out_folder(area, installed_commit())
     capture(looks, out, arguments.settle)
@@ -608,6 +683,8 @@ def command_area(arguments: argparse.Namespace) -> None:
     transparency = arguments.glass_checks if arguments.glass_checks is not None else "glassAndOverlays" in groups
     looks = area_looks(entries, arguments.rtl, transparency, arguments.theme, not arguments.no_try_it,
                        arguments.ipad_both, arguments.ipad_variants)
+    if arguments.devices:
+        looks = [look for look in looks if look.device in arguments.devices]
     print(f"{len(looks)} looks of {len(entries)} entries")
     if arguments.dry_run:
         for look in looks:
@@ -617,6 +694,23 @@ def command_area(arguments: argparse.Namespace) -> None:
     capture(looks, out, arguments.settle)
     sheets(out, arguments.width, arguments.quality)
     print(out)
+
+
+def command_merge(arguments: argparse.Namespace) -> None:
+    """Moves one capture folder's looks into another, replacing any of the same name, and lays the
+    sheets out again: for a re-take taken apart (say, on another build while the main run went on)."""
+    source, target = Path(arguments.source), Path(arguments.target)
+    incoming = json.loads((source / "manifest.json").read_text())["looks"]
+    manifest = target / "manifest.json"
+    existing = json.loads(manifest.read_text())["looks"] if manifest.exists() else []
+    names = {shot["file"] for shot in incoming}
+    for shot in incoming:
+        shutil.copy2(source / shot["file"], target / shot["file"])
+    looks = [shot for shot in existing if shot["file"] not in names] + incoming
+    commits = sorted({shot["commit"] for shot in looks})
+    manifest.write_text(json.dumps({"commit": " and ".join(commits), "looks": looks}, indent=2))
+    print(f"Merged {len(incoming)} looks into {target}")
+    sheets(target, arguments.width, arguments.quality)
 
 
 def command_sheets(arguments: argparse.Namespace) -> None:
@@ -656,7 +750,7 @@ def command_reset(_: argparse.Namespace) -> None:
     for udid in [udid for pool in workers().values() for udid in pool]:
         boot(udid)
         set_device(udid, "light", "large", False, False)
-    print("Light · Large · standard contrast · Reduce Transparency off, on every Looks simulator")
+    print("Light · Large · standard contrast · Reduce Transparency off, on every Looks simulator not reserved")
 
 
 def main() -> int:
@@ -671,6 +765,9 @@ def main() -> int:
 
     install = commands.add_parser("install", help="install the built Gallery on the simulators")
     install.add_argument("--devices", nargs="+", choices=list(DEVICES))
+    install.add_argument("--only", nargs="+", metavar="NAME", help="install only on these simulators, by name")
+    install.add_argument("--app", help="a Gallery.app built elsewhere (a scratch build), instead of this tool's build")
+    install.add_argument("--commit", help="with --app: the commit it was built from")
     install.set_defaults(run=command_install)
 
     listing = commands.add_parser("list", help="list the registry")
@@ -701,6 +798,8 @@ def main() -> int:
     take.add_argument("--rtl", action="store_true", help="the Gallery's right-to-left switch")
     take.add_argument("--try-it", action="store_true", help="run whole-screen entries live, as Try It does")
     take.add_argument("--step", help="a scene's step (-GallerySceneStep)")
+    take.add_argument("--launch-arg", action="append", metavar="'-KEY VALUE'",
+                      help="more launch arguments for each look, such as a scratch build's '-scratch.holdFill 0.5'; repeatable")
     take.add_argument("--name", help="the output folder's name (default: the group, or 'entries')")
     take.add_argument("--part", default="looks", help="the sheet these pictures go on")
     take.add_argument("--sheets", action="store_true", help="lay out the folder's sheets afterwards")
@@ -717,6 +816,7 @@ def main() -> int:
     area.add_argument("--ipad-both", action="store_true", help="each iPad in Light and Dark, not one each")
     area.add_argument("--ipad-variants", action="store_true",
                       help="every other variant and state on both iPads too, for entries that branch at the regular width")
+    area.add_argument("--devices", nargs="+", choices=list(DEVICES), help="take only these devices' looks")
     area.add_argument("--name", help="the output folder's name, to add groups to an area already taken (default: the groups)")
     area.add_argument("--dry-run", action="store_true", help="list the looks without taking them")
     output_options(area)
@@ -733,6 +833,13 @@ def main() -> int:
     output_options(retake)
     retake.set_defaults(run=command_retake)
 
+    merge = commands.add_parser("merge", help="move one capture folder's looks into another, then its sheets")
+    merge.add_argument("source")
+    merge.add_argument("target")
+    merge.add_argument("--width", type=int, default=260)
+    merge.add_argument("--quality", type=int, default=80)
+    merge.set_defaults(run=command_merge)
+
     sheet = commands.add_parser("sheets", help="contact sheets of a capture folder")
     sheet.add_argument("folder")
     sheet.add_argument("--width", type=int, default=260)
@@ -740,6 +847,14 @@ def main() -> int:
     sheet.set_defaults(run=command_sheets)
 
     commands.add_parser("reset", help="put the simulators back to Light, Large, standard").set_defaults(run=command_reset)
+
+    reserve = commands.add_parser("reserve", help="set simulators aside, by name, for someone looking live")
+    reserve.add_argument("names", nargs="+")
+    reserve.set_defaults(run=command_reserve)
+    release = commands.add_parser("release", help="give reserved simulators back to captures")
+    release.add_argument("names", nargs="*")
+    release.add_argument("--all", action="store_true")
+    release.set_defaults(run=command_release)
 
     arguments = parser.parse_args()
     if getattr(arguments, "command", None) == "area" and not (arguments.group or arguments.entries):
