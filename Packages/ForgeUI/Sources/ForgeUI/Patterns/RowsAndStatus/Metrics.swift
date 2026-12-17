@@ -124,7 +124,9 @@ public struct MetricChip<Meter: View>: View {
         } label: {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Label {
-                    label.textRole(.caption).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    // The secondary label color itself: inside a labeled content's label the
+                    // hierarchical `.secondary` would soften a second time (rule 41).
+                    label.textRole(.caption).font(.caption.weight(.medium)).foregroundStyle(Color.secondary)
                 } icon: {
                     if let systemImage {
                         Image(systemName: systemImage).foregroundStyle(tint ?? .secondary).accessibilityHidden(true)
@@ -352,8 +354,8 @@ public struct Sparkline: View {
     }
 }
 
-/// Chips in a row that scrolls sideways past the edge; at accessibility text sizes they stack
-/// in a column instead (rule 44).
+/// Chips in a row; where the row doesn't fit, the chips wrap to more rows, whole; at the
+/// accessibility text sizes they stack in a column (rule 44).
 public struct MetricStrip<Content: View>: View {
     private let content: Content
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -366,11 +368,10 @@ public struct MetricStrip<Content: View>: View {
                 content.frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
-            ScrollView(.horizontal) {
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: Tokens.Spacing.s) { content }
+                FlowLayout(spacing: Tokens.Spacing.s) { content }
             }
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
         }
     }
 }

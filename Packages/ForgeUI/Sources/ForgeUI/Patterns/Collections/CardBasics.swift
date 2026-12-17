@@ -201,9 +201,13 @@ public struct CardMarks: View {
     }
 
     private func mark(_ mark: CardMark, showsTitle: Bool) -> some View {
-        Label { mark.title } icon: { Image(systemName: mark.systemImage) }
-            .labelStyle(.capsule(fill(mark.tone), size: .mini, tint: mark.tone == .neutral ? AnyShapeStyle(.secondary) : nil,
-                                 showsTitle: showsTitle))
+        // A status color as words on its own wash falls short of 4.5:1, so on a status mark the
+        // symbol carries the color and the words stay primary (rule 41).
+        let isStatus = mark.tone == .positive || mark.tone == .caution
+        return Label { mark.title } icon: { Image(systemName: mark.systemImage) }
+            .labelStyle(CapsuleLabelStyle(fill(mark.tone), size: .mini,
+                                          tint: mark.tone == .neutral ? AnyShapeStyle(.secondary) : nil,
+                                          tintsTitle: !isStatus, showsTitle: showsTitle))
     }
 
     private func fill(_ tone: CardMark.Tone) -> CapsuleLabelStyle.Fill {

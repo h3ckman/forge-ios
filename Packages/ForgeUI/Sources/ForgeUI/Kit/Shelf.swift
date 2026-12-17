@@ -8,6 +8,7 @@ public struct SectionHeader<Trailing: View>: View {
     private let subtitle: Text?
     private let count: Int?
     private let trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(_ title: Text, count: Int? = nil, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
@@ -26,7 +27,11 @@ public struct SectionHeader<Trailing: View>: View {
     }
 
     public var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
+        // The trailing control goes under the title at the accessibility sizes (rule 44).
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s))
+        return layout {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
                     title.textRole(.header).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
@@ -38,7 +43,7 @@ public struct SectionHeader<Trailing: View>: View {
                     subtitle.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: Tokens.Spacing.s)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: Tokens.Spacing.s) }
             trailing.font(.body)
         }
     }
