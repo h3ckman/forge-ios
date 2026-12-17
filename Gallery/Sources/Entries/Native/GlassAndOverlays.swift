@@ -373,6 +373,7 @@ private struct GlassToolPalette: View {
     @State private var tool: PlateTool = .move
     @State private var undoCount = 2
     @Namespace private var selection
+    @Namespace private var glass
 
     private var horizontal: Bool { context.choice("axis") == "Horizontal" }
 
@@ -386,10 +387,16 @@ private struct GlassToolPalette: View {
         GlassEffectContainer(spacing: Tokens.Spacing.m) {
             outer {
                 stack {
+                    // Each button has interactive glass of its own, so it answers its own touch,
+                    // and each group's glass unites into one capsule. A union draws its shape over
+                    // the group's bounds, so each piece is a capsule, a circle on its own.
                     group {
-                        ForEach(PlateTool.allCases) { item in toolButton(item) }
+                        ForEach(PlateTool.allCases) { item in
+                            toolButton(item)
+                                .glassEffect(.regular.interactive(), in: .capsule)
+                                .glassEffectUnion(id: "tools", namespace: glass)
+                        }
                     }
-                    .glassEffect(.regular.interactive(), in: .capsule)
                     // Icon-only glass keeps its size, as iOS's own bars do; a long press shows the
                     // large content viewer (SWIFTUI-84).
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -398,11 +405,14 @@ private struct GlassToolPalette: View {
                         historyButton(context.text("Undo"), systemImage: "arrow.uturn.backward", enabled: undoCount > 0) {
                             undoCount -= 1
                         }
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .glassEffectUnion(id: "history", namespace: glass)
                         historyButton(context.text("Redo"), systemImage: "arrow.uturn.forward", enabled: undoCount < 2) {
                             undoCount += 1
                         }
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .glassEffectUnion(id: "history", namespace: glass)
                     }
-                    .glassEffect(.regular.interactive(), in: .capsule)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
 
@@ -428,10 +438,7 @@ private struct GlassToolPalette: View {
         return Button {
             tool = item
         } label: {
-            Image(systemName: item.systemImage)
-                .font(.title3)
-                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            PaletteSymbol(systemImage: item.systemImage, selected: selected)
                 .background {
                     if selected {
                         Circle()
@@ -452,9 +459,7 @@ private struct GlassToolPalette: View {
     private func historyButton(_ title: String, systemImage: String, enabled: Bool,
                                action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.title3)
-                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
+            PaletteSymbol(systemImage: systemImage, selected: false)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -463,6 +468,22 @@ private struct GlassToolPalette: View {
         .accessibilityLabel(Text(title))
         .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
         .accessibilityIdentifier(context.id(systemImage.hasSuffix("backward") ? "undo" : "redo"))
+    }
+}
+
+/// A palette button's symbol. Glass keeps whatever foreground it's given, so the system's
+/// dimming can't reach it: the symbol reads `isEnabled` and dims to the secondary level itself,
+/// as the kit's `GlassToolPalette` does.
+private struct PaletteSymbol: View {
+    let systemImage: String
+    let selected: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.title3)
+            .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
+            .foregroundStyle(!isEnabled ? AnyShapeStyle(.secondary) : selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
     }
 }
 
@@ -966,6 +987,8 @@ private struct ModelHeroPage: View {
             .padding(.bottom, Tokens.Spacing.xl)
             .redacted(reason: context.state == .loading ? .placeholder : [])
         }
+        // The page starts under the bar, so at rest the hero already runs behind it.
+        .ignoresSafeArea(edges: .top)
         .background(Backdrop.groupedBackground)
         .scrollEdgeEffectStyle(context.edgeStyle, for: .top)
         .scrollEdgeEffectStyle(context.edgeStyle, for: .bottom)

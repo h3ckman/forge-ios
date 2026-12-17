@@ -723,6 +723,8 @@ private struct CanvasEditorStage: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tab = 1
     @State private var editsPlate = false
+    /// Whether the editor opens from a tap on its row, and so zooms out of it.
+    @State private var zoomsFromRow = false
     @State private var showsObjects = false
     @State private var showsInspector = false
     @State private var mode = "arrange"
@@ -762,8 +764,15 @@ private struct CanvasEditorStage: View {
             }
         }
         .fullScreenCover(isPresented: $editsPlate) {
-            NavigationStack { editor }
-                .zoomTransition(from: "plate", in: zoom)
+            if zoomsFromRow {
+                NavigationStack { editor }
+                    .zoomTransition(from: "plate", in: zoom)
+            } else {
+                // Opened on its own (Try It), with no tap to grow from: a zoom out of a row that's
+                // still sliding in with its sheet stalls halfway and leaves the editor's bars
+                // without touches, so it takes the cover's own transition.
+                NavigationStack { editor }
+            }
         }
         .onAppear { if presentsOnAppear { editsPlate = true } }
     }
@@ -778,7 +787,7 @@ private struct CanvasEditorStage: View {
     private var createPage: some View {
         List {
             Section(context.text("Plates")) {
-                Button { editsPlate = true } label: {
+                Button { zoomsFromRow = true; editsPlate = true } label: {
                     Label { Text(context.text("Plate 1")).foregroundStyle(.primary) } icon: { Image(systemName: "square.on.square.dashed") }
                 }
                 .zoomSource(id: "plate", in: zoom)
