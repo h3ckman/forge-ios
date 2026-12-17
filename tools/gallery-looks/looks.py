@@ -439,6 +439,16 @@ def contact_sheets_module():
     return module
 
 
+def frame_order(shot: dict) -> tuple:
+    """A row's frames in one order whatever order the simulators finished in: device, appearance,
+    text size, settings, backdrop, then variant and state."""
+    sizes = list(TEXT_SIZES)
+    backdrops = BACKDROPS + ["cameraFeed", "plate"]
+    return (list(DEVICES).index(shot["device"]), shot["appearance"] != "light", sizes.index(shot["text_size"]),
+            shot["contrast"], shot["reduce_transparency"], shot["rtl"],
+            backdrops.index(shot["backdrop"]) if shot["backdrop"] in backdrops else -1, shot["variant"], shot["state"])
+
+
 def sheets(folder: Path, width: int, quality: int) -> list[Path]:
     """One sheet per part of the matrix, one row per entry, each frame labeled."""
     manifest = json.loads((folder / "manifest.json").read_text())
@@ -453,7 +463,7 @@ def sheets(folder: Path, width: int, quality: int) -> list[Path]:
         rows_of_frames = []
         for entry, shots in rows.items():
             frames = []
-            for shot in shots:
+            for shot in sorted(shots, key=frame_order):
                 picture = folder / shot["file"]
                 # sheets.py gives a frame twice the width when its file name says iPad.
                 frames.append(layout.frame(picture, shot["label"], frames_dir / shot["file"], width))
