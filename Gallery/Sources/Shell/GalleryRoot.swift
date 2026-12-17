@@ -122,8 +122,25 @@ struct GalleryRoot: View {
         }
         .onChange(of: router.whatsNewRequests) { whatsNew = PendingWhatsNew(WhatsNewInGallery.latest(since: nil)) }
         .onAppear {
-            if let entry = GalleryRouter.launchEntry.flatMap(Registry.entry) {
-                router.open(entry, in: &selection)
+            let launch = GalleryLaunch.current
+            if let name = launch.listEntries {
+                do {
+                    try RegistryListing().write(named: name)
+                    exit(0)
+                } catch {
+                    print("Gallery: couldn't write the registry listing \(name): \(error)")
+                    exit(1)
+                }
+            }
+            launch.closeGalleryTips()
+            let entry = launch.entry.flatMap(Registry.entry)
+            let scene = launch.scene.flatMap(Registry.entry).flatMap { $0.layer == .scene ? $0 : nil }
+            if entry != nil || scene != nil {
+                if let entry {
+                    router.open(entry, opening: launch.entryOpening, in: &selection)
+                } else {
+                    selection = .scenes
+                }
                 library.markOpened()
                 EnvironmentTip.whatsNewClosed = true
                 return
@@ -156,18 +173,10 @@ private struct PendingWhatsNew: Identifiable {
     /// Counts requests to show What's New again (Browse's View menu).
     var whatsNewRequests = 0
 
-    /// The entry a `-GalleryOpenEntry <id>` launch argument asks for: the Gallery opens on its
-    /// page, with no What's New, for UI tests and quick looks from a terminal.
-    static var launchEntry: String? {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let index = arguments.firstIndex(of: "-GalleryOpenEntry"), arguments.indices.contains(index + 1) else { return nil }
-        return arguments[index + 1]
-    }
-
-    /// Shows `entry`'s page on the Browse tab.
-    func open(_ entry: GalleryEntry, in selection: inout GalleryRoot.Destination) {
+    /// Shows `entry`'s page on the Browse tab, opened as `opening` asks.
+    func open(_ entry: GalleryEntry, opening: EntryOpening = EntryOpening(), in selection: inout GalleryRoot.Destination) {
         selection = .browse
-        browsePath.append(EntryRoute(id: entry.id))
+        browsePath.append(EntryRoute(id: entry.id, opening: opening))
     }
 }
 
@@ -187,6 +196,8 @@ struct ShowSettingsAction: Equatable {
 /// A navigation value for an entry's page.
 struct EntryRoute: Hashable {
     let id: String
+    /// The variant, state and backdrop it opens on; the defaults unless a launch flag asks.
+    var opening = EntryOpening()
 }
 
 /// A navigation value for a group's See All page.
@@ -198,7 +209,7 @@ extension View {
     /// The pages every Gallery stack can push: entries and groups.
     func galleryDestinations() -> some View {
         navigationDestination(for: EntryRoute.self) { route in
-            if let entry = Registry.entry(route.id) { EntryPage(entry: entry) }
+            if let entry = Registry.entry(route.id) { EntryPage(entry: entry, opening: route.opening) }
         }
         .navigationDestination(for: GroupRoute.self) { route in
             GroupPage(group: route.group)

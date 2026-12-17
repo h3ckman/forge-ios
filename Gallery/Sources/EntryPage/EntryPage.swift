@@ -51,11 +51,17 @@ struct EntryPage: View {
     private let toolbarTip = EntryToolbarTip()
     @State private var capture = StageCapture()
 
-    init(entry: GalleryEntry) {
+    private let opensTryIt: Bool
+
+    /// The page for `entry`, on its default variant, state and backdrop unless `opening` names
+    /// others (launch flags, `GalleryLaunch`).
+    init(entry: GalleryEntry, opening: EntryOpening = EntryOpening()) {
         self.entry = entry
-        _variant = State(initialValue: entry.defaultVariant.id)
-        _state = State(initialValue: entry.defaultState)
-        _backdrop = State(initialValue: entry.backdrop)
+        let variant = opening.variant.map(entry.variant) ?? entry.defaultVariant
+        _variant = State(initialValue: variant.id)
+        _state = State(initialValue: opening.state.flatMap { entry.states.contains($0) ? $0 : nil } ?? entry.defaultState)
+        _backdrop = State(initialValue: opening.backdrop ?? entry.backdrop)
+        opensTryIt = opening.tryIt && entry.stage.isScreen
     }
 
     private var context: EntryContext {
@@ -143,8 +149,8 @@ struct EntryPage: View {
         }
         .onAppear {
             showsControls = sizeClass == .regular && !entry.controls.isEmpty
-            // Open directly: a whole-screen entry opened from a card runs live at once, once.
-            if tryIt?.style == .openDirectly, entry.stage.isScreen, !openedDirectly {
+            // Open directly, or Try It from a launch flag: a whole-screen entry runs live at once, once.
+            if tryIt?.style == .openDirectly || opensTryIt, entry.stage.isScreen, !openedDirectly {
                 openedDirectly = true
                 showsControls = false
                 openFullScreen(zooms: false)
