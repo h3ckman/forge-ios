@@ -801,6 +801,8 @@ private struct CanvasEditorStage: View {
         .overlay {
             if context.state == .empty {
                 // Over the empty plate, the words sit on a material so they read on the canvas.
+                // A material, not glass: the empty state is content, and glass stays on the
+                // control layer (rule 33). The thin one lets more of the plate show through.
                 ContentUnavailableView {
                     Label(context.text("Empty Plate"), systemImage: "square.dashed")
                 } description: {
@@ -809,7 +811,7 @@ private struct CanvasEditorStage: View {
                     Button(context.text("Add Model")) {}.buttonStyle(.bordered)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .background(.thinMaterial, in: .rect(cornerRadius: Tokens.Radius.xl))
                 // Clear of the view controls on the trailing edge, and as far in on the leading one.
                 .padding(.horizontal, Tokens.Size.hitTarget + Tokens.Spacing.xl)
             } else if context.state == .loading {
