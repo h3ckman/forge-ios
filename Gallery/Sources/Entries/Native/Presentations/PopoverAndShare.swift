@@ -135,11 +135,12 @@ private struct PopoverStage: View {
         } else if context.variant == "popover" {
             content.presentationCompactAdaptation(.popover)
         } else {
-            // Adapted to a sheet on iPhone: exactly as tall as the controls, with its grabber.
+            // Adapted to a sheet on iPhone: as tall as the controls, with its grabber, and able to
+            // grow to full height where the largest text sizes need more room.
             content
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { settingsHeight = $0 }
-                .presentationDetents([.height(settingsHeight)])
+                .presentationDetents([.height(settingsHeight), .large])
                 .presentationDragIndicator(.visible)
         }
     }
