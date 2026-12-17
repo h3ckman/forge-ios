@@ -67,6 +67,7 @@ struct StageSizingControls: View {
     @Binding var sizing: StageSizing
     let stress: () -> Void
     let reset: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Section {
@@ -79,17 +80,14 @@ struct StageSizingControls: View {
             length(Text("Height"), systemImage: "arrow.up.and.down", value: $sizing.height, range: StageSizing.lengths)
             length(Text("Padding"), systemImage: "square.dashed", value: $sizing.padding, range: StageSizing.spacings)
             length(Text("Margins"), systemImage: "rectangle.inset.filled", value: $sizing.margins, range: StageSizing.spacings)
-            // Side by side while both fit, else one above the other, so no word breaks at large text.
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    stressButton
-                    Spacer()
-                    resetButton
-                }
-                VStack(alignment: .leading) {
-                    stressButton
-                    resetButton
-                }
+            // Side by side up to XXL, one above the other from XXXL, where the panel is too narrow
+            // for both and their words would break.
+            let buttons = typeSize >= .xxxLarge ? AnyLayout(VStackLayout(alignment: .leading))
+                                                : AnyLayout(HStackLayout())
+            buttons {
+                stressButton
+                if typeSize < .xxxLarge { Spacer() }
+                resetButton
             }
         } header: {
             Text("Size")
