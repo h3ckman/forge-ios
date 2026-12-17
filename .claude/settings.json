@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledPlugins": {
+    "swift-lsp@claude-plugins-official": true,
+    "xcode@claude-plugins-official": false
+  },
+  "permissions": {
+    "allow": [
+      "mcp__plugin_xcode-integration_xcode__DocumentationSearch"
+    ],
+    "deny": [
+      "mcp__plugin_github_github"
+    ],
+    "ask": [
+      "mcp__plugin_xcode-integration_xcode__Xcode*",
+      "mcp__plugin_xcode-integration_xcode__Build*",
+      "mcp__plugin_xcode-integration_xcode__Run*",
+      "mcp__plugin_xcode-integration_xcode__Execute*",
+      "mcp__plugin_xcode-integration_xcode__Render*",
+      "mcp__plugin_xcode-integration_xcode__Get*"
+    ]
+  }
+}
