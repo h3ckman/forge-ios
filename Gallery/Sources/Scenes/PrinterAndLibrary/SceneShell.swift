@@ -152,6 +152,7 @@ private struct CreatePage: View {
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @State private var editor: Editor?
+    @State private var openedPlate = false
     @Namespace private var zoom
 
     private enum Editor: String, Identifiable {
@@ -168,7 +169,12 @@ private struct CreatePage: View {
             cover(editor)
                 .zoomTransition(from: editor.id, in: zoom)
         }
-        .onAppear { if opensPlate, presentsOnAppear { editor = .openPlate } }
+        // Once only: the page appears again when its tab comes back or the cover closes.
+        .onAppear {
+            guard opensPlate, presentsOnAppear, !openedPlate else { return }
+            openedPlate = true
+            editor = .openPlate
+        }
     }
 
     private var page: some View {
