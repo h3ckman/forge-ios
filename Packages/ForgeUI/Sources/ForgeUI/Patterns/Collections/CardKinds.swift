@@ -156,6 +156,7 @@ public struct EditorialCard<Art: View>: View {
     private let summary: Text?
     private let art: Art
     @Environment(\.cardSize) private var size
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(eyebrow: Text, headline: Text, summary: Text? = nil, @ViewBuilder art: () -> Art) {
         self.eyebrow = eyebrow
@@ -171,11 +172,11 @@ public struct EditorialCard<Art: View>: View {
                     .foregroundStyle(.secondary)
                 headline.textRole(.title)
                     .font(size == .large || size == .fullBleed ? .title2.bold() : .headline)
-                    .lineLimit(3)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 if let summary, size != .compact {
                     summary.textRole(.body).font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(size == .large ? 3 : 2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : (size == .large ? 3 : 2))
                 }
             }
         }
@@ -545,18 +546,23 @@ struct ArtCardLayout<Art: View, Words: View>: View {
 
     var body: some View {
         if size == .fullBleed {
-            box(aspect ?? size.artAspect)
-                .overlay(alignment: .bottomLeading) {
-                    words
-                        .foregroundStyle(.white)
-                        .padding(Tokens.Spacing.l)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(alignment: .bottom) {
-                            LinearGradient(colors: [.clear, .black.opacity(contrast == .increased ? 0.85 : 0.6)],
-                                           startPoint: .top, endPoint: .bottom)
-                                .padding(.top, -Tokens.Spacing.xxl)
-                        }
-                }
+            // The art's shape sets the card's least height; words that need more, as at the
+            // accessibility sizes, make the card taller and the art fills it, so they wrap rather
+            // than cut (UI-44).
+            ZStack(alignment: .bottomLeading) {
+                Color.clear.aspectRatio(aspect ?? size.artAspect, contentMode: .fit)
+                words
+                    .foregroundStyle(.white)
+                    .padding(Tokens.Spacing.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(alignment: .bottom) {
+                        LinearGradient(colors: [.clear, .black.opacity(contrast == .increased ? 0.85 : 0.6)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .padding(.top, -Tokens.Spacing.xxl)
+                    }
+            }
+            .background { art }
+            .clipShape(ConcentricRectangle())
         } else {
             // One layout whether the words sit beside the art or under it, so the art keeps its
             // state when the text size crosses into the accessibility sizes.

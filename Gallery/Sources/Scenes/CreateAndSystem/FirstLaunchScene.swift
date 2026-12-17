@@ -239,7 +239,7 @@ private struct FirstLibraryPage: View {
                         Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(.secondary)
                     }
                 }
-                Section(context.text("Recent")) {
+                Section {
                     ForEach(models) { model in
                         KitEntries.ModelRow(model: model, context: context)
                             .swipeActions(edge: .trailing) {
@@ -248,9 +248,14 @@ private struct FirstLibraryPage: View {
                             }
                             .accessibilityAction(named: Text(context.text("Print"))) { send(model) }
                     }
+                } header: {
+                    HStack {
+                        Text(context.text("Recent"))
+                        Spacer(minLength: 0)
+                        barTipAnchors
+                    }
                 }
             }
-            .overlay(alignment: .topTrailing) { barTipAnchors }
             .navigationTitle(Text(context.text("Library")))
             .navigationSubtitle(Text(tipNumber.map { context.text("Tip \($0) of 3") } ?? context.text("\(models.count) models")))
             .stickyBar { menuBar }
@@ -320,17 +325,17 @@ private struct FirstLibraryPage: View {
         .onChange(of: sort) { sorter.invalidate(reason: .actionPerformed) }
     }
 
-    /// Where the sort and filter tips point from: the top of the page's content, just under the
-    /// sticky bar and lined up with its two buttons. A popover tip on a view in the bar itself
-    /// doesn't show in a regular-width window (h3ckman/forge-ios#326), as one on a toolbar item
-    /// doesn't (ForgeUI's `toolbarTip(_:)`), so the tips anchor to content that's on screen in
-    /// every layout and point up at the buttons (UI-27).
+    /// Where the sort and filter tips point from: the trailing end of the first section's
+    /// header, just under the sticky bar and lined up with its two buttons. A popover tip on a
+    /// view in the bar itself doesn't show in a regular-width window (h3ckman/forge-ios#326), as
+    /// one on a toolbar item doesn't (ForgeUI's `toolbarTip(_:)`), and nor does one on an
+    /// overlay of the list, which reaches up under the bars; so the tips anchor to a row of the
+    /// list that's laid out on screen in every layout, and point up at the buttons (UI-27).
     private var barTipAnchors: some View {
         HStack(spacing: Tokens.Spacing.s) {
             tipAnchor.popoverTip(tips?.currentTip as? FirstSortTip, arrowEdge: .top)
             tipAnchor.popoverTip(tips?.currentTip as? FirstFilterTip, arrowEdge: .top)
         }
-        .padding(.trailing, Tokens.Spacing.l)
         .accessibilityHidden(true)
     }
 
