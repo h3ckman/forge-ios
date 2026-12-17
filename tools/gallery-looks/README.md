@@ -51,6 +51,8 @@ It takes `--group` or `--entries`, and `--variant`, `--state` (or `--all-variant
 
 Each picture is named for its look (`<entry>--<variant>--<state>--<device>--<appearance>--<size>[--settings]`), and `manifest.json` beside it lists every look with its label and commit. `sheets <folder>` lays a folder out again: one sheet per part, a row per entry, every frame labeled with the entry, variant, state, device and width, appearance, theme, text size, settings and commit. It reuses `tools/contact-sheets/sheets.py`'s frame and sheet layout.
 
+**Checking a folder:** a frame that's one flat color between the status bar and the home indicator is a launch frame, not the Gallery; the capture keeps trying past it, and `blanks <folder>` lists any left, with the looks where the Gallery quit (the script checks it's still running after each picture, and such a frame is labeled THE GALLERY QUIT). `retake <folder> <file> … [--blanks]` takes some looks again on the installed build and lays the sheets out again; each frame keeps the commit it was taken at, and a sheet's title names every commit on it.
+
 `reset` puts every Looks simulator back to Light, Large, standard contrast and Reduce Transparency off; run it before handing a simulator to someone.
 
 ## How each setting gets there

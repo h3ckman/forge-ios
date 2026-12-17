@@ -305,9 +305,11 @@ def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
             simctl("launch", "--terminate-running-process", udid, bundle, *launch_arguments(look))
             picture = out / f"{look.name}.png"
             settle_and_take(udid, picture, settle + (1.5 if look.try_it or look.is_scene else 0))
+            quit = not is_running(udid, bundle)
+            label = look.label(sha) + ("\nTHE GALLERY QUIT: the Home Screen, not the look" if quit else "")
             with lock:
-                done.append({**asdict(look), "file": picture.name, "label": look.label(sha), "commit": sha})
-                print(f"[{len(done)}/{len(looks)}] {picture.name}", flush=True)
+                done.append({**asdict(look), "file": picture.name, "label": label, "commit": sha, "quit": quit})
+                print(f"[{len(done)}/{len(looks)}] {picture.name}" + ("  <- the Gallery quit" if quit else ""), flush=True)
         simctl("terminate", udid, bundle, check=False)
 
     with ThreadPoolExecutor(max_workers=max(1, len(queues))) as pool:
@@ -319,6 +321,12 @@ def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
     kept = [shot for shot in previous if shot["file"] not in {s["file"] for s in shots}]
     manifest.write_text(json.dumps({"commit": sha, "looks": kept + shots}, indent=2))
     return shots
+
+
+def is_running(udid: str, bundle: str) -> bool:
+    """Whether the Gallery is still running after its picture: a launch that crashed shows the
+    Home Screen, which is no picture of the look."""
+    return f"UIKitApplication:{bundle}[" in simctl("spawn", udid, "launchctl", "list", check=False)
 
 
 def is_blank(picture: Path) -> bool:
@@ -620,8 +628,12 @@ def blank_files(folder: Path) -> list[str]:
 
 
 def command_blanks(arguments: argparse.Namespace) -> None:
-    for name in blank_files(Path(arguments.folder)):
+    folder = Path(arguments.folder)
+    for name in blank_files(folder):
         print(name)
+    for shot in json.loads((folder / "manifest.json").read_text())["looks"]:
+        if shot.get("quit"):
+            print(f"{shot['file']}  (the Gallery quit)")
 
 
 def command_retake(arguments: argparse.Namespace) -> None:
