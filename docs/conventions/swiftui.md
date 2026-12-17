@@ -50,7 +50,7 @@ Views never reach for `.shared`: [SWIFT-7](swift.md#7-views-never-reach-for-shar
 
 ### 6. Reference models are `@Observable` classes
 Owned by `@State` in their owner, handed down with `.environment(_:)` and read with `@Environment(Model.self)`; children write through `@Bindable`. Never `ObservableObject`, `@StateObject` or `@Published`: Apple doesn't deprecate them, so this is our rule. ([Making classes observable](https://developer.apple.com/tutorials/app-dev-training/making-classes-observable), [Managing model data in your app](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app))
-**Check:** The spelling lint, `SourceLintTests.noOldSpellings` (`ObservableObject`), in ForgeUI and the Gallery; Review elsewhere.
+**Check:** The spelling lint, `SourceLintTests.noOldSpellings` (`ObservableObject`), in ForgeUI and the Gallery, and the repo check's `rules` check (`scripts/check.repo.sh`) in `App/`, `Extensions/` and the other UI packages.
 
 ### 7. Options are environment values
 Declared with `@Entry` and read by the styles that need them, not parameters threaded through every view. Per-child options inside a container of ours are container values. ([EnvironmentValues](https://developer.apple.com/documentation/swiftui/environmentvalues), [Entry()](https://developer.apple.com/documentation/swiftui/entry()), [ContainerValues](https://developer.apple.com/documentation/swiftui/containervalues))
@@ -115,7 +115,7 @@ Our own rules, wider than Apple's deprecations: `ObservableObject` (SWIFTUI-6; A
 
 ### 17. Never a spelling from the left column
 Write the right column of the table above. Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
-**Check:** The build, for hard deprecations (errors in ForgeUI and the Gallery, UI-13); the spelling lint, `SourceLintTests.noOldSpellings`, for the rest in ForgeUI and the Gallery; Review elsewhere.
+**Check:** The build, for hard deprecations (errors in ForgeUI and the Gallery, UI-13); the spelling lint, `SourceLintTests.noOldSpellings`, for the rest in ForgeUI and the Gallery, and the repo check's `rules` check (`scripts/check.repo.sh`) in `App/`, `Extensions/` and the other UI packages.
 
 ## Apple's references
 **Tutorials and samples**
