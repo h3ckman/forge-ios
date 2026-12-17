@@ -4,9 +4,9 @@
 CHECK_XCODE_DESTINATION="platform=iOS Simulator,name=iPhone 18 Pro Max"
 CHECK_XCODE_ARCHS=arm64
 
-# The shaders need the Metal Toolchain. When a one-line shader doesn't compile here, as the build
-# would compile it, the sandboxed check leaves the build to the session's own xcodebuild runs, the
-# Stop hook's check and CI. `xcrun metal --version` isn't enough: it can succeed while compiling fails.
+# The check builds the app and the Gallery, shaders included, inside Claude Code's sandbox too. It
+# skips the xcode step only when a one-line shader doesn't compile here, as when the toolchain's
+# install or its asset lookup fails; `xcrun metal --version` can succeed while compiling fails.
 metal_compiles() {
   local dir rc
   dir=$(mktemp -d "${TMPDIR:-/tmp}/check-metal.XXXXXX") || return 1
@@ -16,9 +16,9 @@ metal_compiles() {
   rm -rf "$dir"
   return $rc
 }
-if [ "$CHECK_IN_SANDBOX" = 1 ] && [ "$CHECK_MODE" != staged ] && ! metal_compiles; then
+if [ "$CHECK_MODE" != staged ] && ! metal_compiles; then
   CHECK_SKIP="${CHECK_SKIP:+$CHECK_SKIP,}xcode"
-  printf 'skip  %-9s %s\n' xcode "the Metal Toolchain can't compile a shader here, so the shaders can't build"
+  printf 'skip  %-9s %s\n' xcode "the Metal toolchain can't compile (Alex: \`xcodebuild -downloadComponent MetalToolchain\`)"
 fi
 
 # The source lint's rules (Gallery/Tests/SourceLintTests.swift) where GalleryTests doesn't scan.
