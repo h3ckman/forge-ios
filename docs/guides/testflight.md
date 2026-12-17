@@ -7,7 +7,7 @@ The **Tester release** workflow ([`.github/workflows/tester-release.yml`](../../
 - it creates the GitHub pre-release `ios-v<version>` with the notes (forge D-57);
 - it sets the build's TestFlight "What to Test".
 
-Only Alex runs it: shipping the app to anyone needs him (forge `CLAUDE.md`). Until the four secrets exist, a run ends green after a few seconds and its summary lists the missing ones; nothing is built, uploaded or released.
+Only Alex runs it: shipping the app to anyone needs him (forge `AGENTS.md`). Until the four secrets exist, a run ends green after a few seconds and its summary lists the missing ones; nothing is built, uploaded or released.
 
 **How to use this page:** work through parts A to F once, in order, ticking each box. Part G is what to do for every later build. The Apple pages are described as they looked in December 2026; if a button has moved, look for the same words.
 
