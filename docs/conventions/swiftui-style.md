@@ -16,7 +16,7 @@ Where the tint goes and that it's the `AccentColor` asset: [UI-30](ui-style.md#3
 
 ### 63. System colors stay dynamic
 `.secondary`, the fills and the grouped backgrounds, never token copies of their values, which don't lift in sheets and popovers. ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color), [HIG: Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode))
-**Check:** The no-literals lint, `SourceLintTests.noLiterals`; Review for token copies.
+**Check:** The no-literals lint, `SourceLintTests.noLiterals`, in ForgeUI and the Gallery; Review elsewhere and for token copies.
 
 ### 64. Text over art uses hierarchical styles
 Set the foreground once and use `.secondary` under it, never a hand-picked white opacity. ([HierarchicalShapeStyle.secondary](https://developer.apple.com/documentation/swiftui/hierarchicalshapestyle/secondary))

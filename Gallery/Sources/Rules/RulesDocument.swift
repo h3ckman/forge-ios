@@ -6,7 +6,7 @@ import Foundation
 /// `ui-*.md` files it links, in its order, hold the rules. Each file's shape is the contract:
 /// `## Topic`, then `### N. Title`, the rule's text, and a last line starting `**Check:**`. A
 /// leading `---` frontmatter block is skipped, and a rule above a file's first topic goes under a
-/// topic named after the file's title.
+/// topic named after the file's title ("Rules" when it has none).
 struct RulesDocument: Sendable {
     struct Rule: Identifiable, Sendable {
         let number: Int
@@ -95,7 +95,7 @@ struct RulesDocument: Sendable {
                     .trimmingCharacters(in: .whitespaces)
             }
             let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-            let name = topic ?? title
+            let name = topic ?? (title.isEmpty ? "Rules" : title)
             topic = name
             rules.append(Rule(number: rule.number, title: rule.title, text: text, check: check, topic: name))
         }
