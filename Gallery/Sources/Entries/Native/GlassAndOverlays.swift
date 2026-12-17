@@ -68,8 +68,8 @@ enum GlassAndOverlaysEntries {
     }
 
     static let glassMorphing = GalleryEntry(
-        id: "native.glass-morphing", name: "Glass containers and morphing",
-        summary: "Glass that blends when close and morphs as controls come and go.",
+        id: "native.glass-morphing", name: "Glass morphing",
+        summary: "Glass containers and morphing: glass that blends when close and morphs as controls come and go.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("expand", "Expanding toolbar"), Variant("merge", "Merging shapes"), Variant("union", "Union"),
                    Variant("steps", "One action becomes three")],
@@ -105,8 +105,8 @@ enum GlassAndOverlaysEntries {
     }
 
     static let backgroundExtension = GalleryEntry(
-        id: "native.background-extension", name: "Background extension under bars",
-        summary: "Hero art that runs on under the bars, and the scroll edge effect.",
+        id: "native.background-extension", name: "Under the bars",
+        summary: "Background extension under bars: hero art that runs on under the bars, and the scroll edge effect.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("navigation-bar", "Under a navigation bar"), Variant("sidebar", "Under a sidebar"),
                    Variant("edge-effect", "Scroll edge effect"), Variant("bottom-bar", "Over a bottom bar")],

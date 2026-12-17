@@ -4,8 +4,8 @@ import SwiftUI
 
 extension GlassAndOverlaysEntries {
     static let mediaOverlays = GalleryEntry(
-        id: "native.media-overlays", name: "Scrims and overlays on media",
-        summary: "Words and marks over a photo or the camera: scrims, panels, labels, capsules, a reticle.",
+        id: "native.media-overlays", name: "Media overlays",
+        summary: "Scrims and overlays on media: words and marks over a photo or the camera, with scrims, panels, labels, capsules and a reticle.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("study", "All together"), Variant("scrims", "Gradient scrims"), Variant("panel", "Material panel"),
                    Variant("vibrant", "Vibrant label"), Variant("capsules", "Solid capsules"), Variant("reticle", "Outlined reticle")],
