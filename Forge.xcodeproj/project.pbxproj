@@ -23,6 +23,9 @@
 		7F0A1C000000000000000002 /* Thingforge.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7F0A1C000000000000000001 /* Thingforge.icon */; };
 		9A11E7000000000000000015 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = 9A11E7000000000000000014 /* ForgeUI */; };
 		9A11E7000000000000000016 /* ui.md in Resources */ = {isa = PBXBuildFile; fileRef = 9A11E7000000000000000003 /* ui.md */; };
+		9A11E70000000000000000A2 /* ui-structure.md in Resources */ = {isa = PBXBuildFile; fileRef = 9A11E70000000000000000A1 /* ui-structure.md */; };
+		9A11E70000000000000000A4 /* ui-presentation.md in Resources */ = {isa = PBXBuildFile; fileRef = 9A11E70000000000000000A3 /* ui-presentation.md */; };
+		9A11E70000000000000000A6 /* ui-style.md in Resources */ = {isa = PBXBuildFile; fileRef = 9A11E70000000000000000A5 /* ui-style.md */; };
 		A1A1E1000000000000000001 /* ForgeAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000003 /* ForgeAI */; };
 		A1A1E1000000000000000005 /* ForgeAIApple in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1E1000000000000000006 /* ForgeAIApple */; };
 		A7D0C70C1E5B4A2F9D3E6B10 /* PrinterDoctor in Frameworks */ = {isa = PBXBuildFile; productRef = A7D0C70C1E5B4A2F9D3E6B11 /* PrinterDoctor */; };
@@ -130,6 +133,9 @@
 		74ED7DDC0654AF88BA238106 /* ForgeUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeUI; path = Packages/ForgeUI; sourceTree = SOURCE_ROOT; };
 		7F0A1C000000000000000001 /* Thingforge.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Thingforge.icon; path = Resources/Thingforge.icon; sourceTree = "<group>"; };
 		9A11E7000000000000000003 /* ui.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = ui.md; path = docs/conventions/ui.md; sourceTree = SOURCE_ROOT; };
+		9A11E70000000000000000A1 /* ui-structure.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = ui-structure.md; path = docs/conventions/ui-structure.md; sourceTree = SOURCE_ROOT; };
+		9A11E70000000000000000A3 /* ui-presentation.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = ui-presentation.md; path = docs/conventions/ui-presentation.md; sourceTree = SOURCE_ROOT; };
+		9A11E70000000000000000A5 /* ui-style.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = ui-style.md; path = docs/conventions/ui-style.md; sourceTree = SOURCE_ROOT; };
 		9A11E7000000000000000005 /* Gallery.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gallery.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A11E7000000000000000006 /* GalleryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GalleryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1A1E1000000000000000002 /* ForgeAI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ForgeAI; path = Packages/ForgeAI; sourceTree = SOURCE_ROOT; };
@@ -356,6 +362,9 @@
 				9A11E7000000000000000001 /* Sources */,
 				9A11E7000000000000000002 /* Tests */,
 				9A11E7000000000000000003 /* ui.md */,
+				9A11E70000000000000000A1 /* ui-structure.md */,
+				9A11E70000000000000000A3 /* ui-presentation.md */,
+				9A11E70000000000000000A5 /* ui-style.md */,
 			);
 			path = Gallery;
 			sourceTree = "<group>";
@@ -711,6 +720,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				9A11E7000000000000000016 /* ui.md in Resources */,
+				9A11E70000000000000000A2 /* ui-structure.md in Resources */,
+				9A11E70000000000000000A4 /* ui-presentation.md in Resources */,
+				9A11E70000000000000000A6 /* ui-style.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

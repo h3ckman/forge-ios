@@ -5,9 +5,9 @@ paths:
 
 # How we write Swift
 
-**Status:** Current · **Updated:** 2026-12-16 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+**Status:** Current · **Updated:** 2026-12-17 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
 
-The rules for every `.swift` file and `Package.swift` in forge-ios: concurrency, where state lives, strings and accessibility ids. How SwiftUI views are written is [`swiftui.md`](swiftui.md); what people see is [`ui.md`](ui.md). Cite these rules as `SWIFT-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
+The rules for every `.swift` file and `Package.swift` in forge-ios: concurrency, where state lives, strings and accessibility ids. How SwiftUI views are written is [`swiftui.md`](swiftui.md) (SWIFTUI-n); what people see is [`ui.md`](ui.md) (UI-n). Cite these rules as `SWIFT-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
 ## Concurrency
 
@@ -16,7 +16,7 @@ Every target builds in the Swift 6 language mode with complete concurrency check
 **Check:** `Config/Base.xcconfig` (`SWIFT_VERSION`, `SWIFT_STRICT_CONCURRENCY`) and each `Package.swift`'s tools version; the compiler.
 
 ### 2. UI models are `@MainActor @Observable final class`
-A model a view reads is an `@Observable` class, isolated to the main actor and final. How views own and pass it is [`swiftui.md`](swiftui.md), *Data flow*.
+A model a view reads is an `@Observable` class, isolated to the main actor and final. How views own and pass it is [SWIFTUI-6](swiftui.md#6-reference-models-are-observable-classes).
 Examples: `App/Sources/Printer/PrinterStore.swift:10`, `Packages/CaptureKit/Sources/CaptureKit/LiveCamera.swift:22`, `Gallery/Sources/Shell/GalleryRoot.swift:153`.
 **Check:** Review.
 
@@ -70,7 +70,7 @@ Views that still do: [h3ckman/forge-ios#307](https://github.com/h3ckman/forge-io
 ## Strings
 
 ### 8. The English text is the key
-User-facing text is written in English in the source and looked up in the String Catalog ([`UI-29`](ui.md)). In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`.
+User-facing text is written in English in the source and looked up in the String Catalog, never typed into a view any other way. In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`. Today only packages have catalogs; the app, the Gallery and the extensions get theirs in forge's [`04-words`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/04-words.md).
 
 ```swift
 String(localized: "Not connected", bundle: .module, comment: "Printer state")

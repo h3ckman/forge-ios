@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The Rules tab: `docs/conventions/ui.md`, grouped by topic, each rule with its number, text, the
+/// The Rules tab: `docs/conventions/ui.md`'s parts, grouped by topic, each rule with its number, text, the
 /// entries that follow it, and the check that covers it.
 struct RulesView: View {
     @State private var topic = "All"
@@ -30,7 +30,7 @@ struct RulesView: View {
                 }
             }
             .navigationTitle("Rules")
-            .navigationSubtitle(Text("\(document.rules.count) rules · docs/conventions/ui.md"))
+            .navigationSubtitle(Text("\(document.rules.count) rules · docs/conventions/ui*.md"))
             .stickyBar {
                 HorizontalMenu(selection: $topic) {
                     Text("All").tag("All").menuCount(document.rules.count)
@@ -96,7 +96,7 @@ struct RulePage: View {
                 Label {
                     Text(LocalizedStringKey(rule.check))
                 } icon: {
-                    Image(systemName: rule.check.contains("(0c)") ? "clock" : "checkmark.circle")
+                    Image(systemName: rule.check.contains("(planned)") ? "clock" : "checkmark.circle")
                 }
             }
             Section {
