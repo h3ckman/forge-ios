@@ -47,7 +47,7 @@ extension MenusAndPickersEntries {
             }
             .pickerStyle(.navigationLink)
             """,
-        stage: .inline(minHeight: 420)
+        stage: .screen
     ) { context in
         ListPickersStage(context: context)
     }
@@ -87,20 +87,35 @@ private struct ListPickersStage: View {
     @State private var adhesion = "skirt"
     @State private var filament = Samples.filaments[0].id
 
+    @ScaledMetric(relativeTo: .subheadline) private var cardWidth = 140.0
+
     private var loading: Bool { context.state == .loading }
 
     var body: some View {
-        Group {
-            switch context.variant {
-            case "navigation": navigation
-            case "inline": inline
-            case "cards": cards
-            default: menus
+        NavigationStack {
+            Group {
+                switch context.variant {
+                case "navigation": navigation
+                case "inline": inline
+                case "cards": cards
+                default: menus
+                }
             }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .disabled(context.state != .full)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-        .frame(maxWidth: 520)
+        // A form stays disabled while it loads. Picture cards load under Apple's placeholder
+        // only, which a disabled card would gray out as well, so they just stop taking taps.
+        .disabled(context.state == .disabled || (loading && context.variant != "cards"))
+        .allowsHitTesting(!loading)
+    }
+
+    private var title: String {
+        switch context.variant {
+        case "navigation": context.text("Quality")
+        case "cards": context.text("Material")
+        default: context.text("Print Settings")
+        }
     }
 
     @ViewBuilder private func footer(_ text: String) -> some View {
@@ -149,62 +164,56 @@ private struct ListPickersStage: View {
             }
             .redacted(reason: loading ? .placeholder : [])
         }
-        .formsStageHeight(320)
     }
 
     // MARK: Pushed lists, each option explained
 
     private var navigation: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker(selection: $seam) {
-                        Section {
-                            ForEach(Seam.allCases) { seam in
-                                Label {
-                                    Text(context.text(seam.rawValue))
-                                    Text(context.text(seam.detail))
-                                } icon: {
-                                    Image(systemName: seam.systemImage)
-                                }
-                                .tag(seam)
+        Form {
+            Section {
+                Picker(selection: $seam) {
+                    Section {
+                        ForEach(Seam.allCases) { seam in
+                            Label {
+                                Text(context.text(seam.rawValue))
+                                Text(context.text(seam.detail))
+                            } icon: {
+                                Image(systemName: seam.systemImage)
                             }
-                        } footer: {
-                            Text(context.text("Where each layer starts and ends leaves a small mark. Choose where it goes."))
+                            .tag(seam)
                         }
-                    } label: {
-                        Label(context.text("Seam"), systemImage: "line.diagonal")
+                    } footer: {
+                        Text(context.text("Where each layer starts and ends leaves a small mark. Choose where it goes."))
                     }
-                    .pickerStyle(.navigationLink)
-                    .accessibilityIdentifier(context.id("seam"))
-                    Picker(selection: $nozzle) {
-                        Section {
-                            ForEach([0.2, 0.4, 0.6, 0.8], id: \.self) { size in
-                                Label {
-                                    Text("\(size, format: .number.precision(.fractionLength(1))) mm")
-                                    Text(context.text(nozzleDetail(size)))
-                                } icon: {
-                                    Image(systemName: "circle.circle")
-                                }
-                                .tag(size)
-                            }
-                        } footer: {
-                            Text(context.text("Match the nozzle fitted to the printer."))
-                        }
-                    } label: {
-                        Label(context.text("Nozzle"), systemImage: "circle.circle")
-                    }
-                    .pickerStyle(.navigationLink)
-                    .accessibilityIdentifier(context.id("nozzle"))
-                } footer: {
-                    footer(loading ? "Reading the printer's profiles…" : "Each option is explained on the page it opens.")
+                } label: {
+                    Label(context.text("Seam"), systemImage: "line.diagonal")
                 }
-                .redacted(reason: loading ? .placeholder : [])
+                .pickerStyle(.navigationLink)
+                .accessibilityIdentifier(context.id("seam"))
+                Picker(selection: $nozzle) {
+                    Section {
+                        ForEach([0.2, 0.4, 0.6, 0.8], id: \.self) { size in
+                            Label {
+                                Text("\(size, format: .number.precision(.fractionLength(1))) mm")
+                                Text(context.text(nozzleDetail(size)))
+                            } icon: {
+                                Image(systemName: "circle.circle")
+                            }
+                            .tag(size)
+                        }
+                    } footer: {
+                        Text(context.text("Match the nozzle fitted to the printer."))
+                    }
+                } label: {
+                    Label(context.text("Nozzle"), systemImage: "circle.circle")
+                }
+                .pickerStyle(.navigationLink)
+                .accessibilityIdentifier(context.id("nozzle"))
+            } footer: {
+                footer(loading ? "Reading the printer's profiles…" : "Each option is explained on the page it opens.")
             }
-            .navigationTitle(context.text("Quality"))
-            .navigationBarTitleDisplayMode(.inline)
+            .redacted(reason: loading ? .placeholder : [])
         }
-        .formsStageHeight(320)
     }
 
     private func nozzleDetail(_ size: Double) -> String {
@@ -250,30 +259,31 @@ private struct ListPickersStage: View {
             }
         }
         .redacted(reason: loading ? .placeholder : [])
-        .formsStageHeight(420)
     }
 
     // MARK: Picture cards
 
     private var cards: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            Text(context.text("Filament"))
-                .font(.headline)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
-                ForEach(Samples.filaments) { filament in
-                    MaterialCard(context: context, filament: filament, selected: self.filament == filament.id) {
-                        self.filament = filament.id
+        ScrollView {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                Text(context.text("Filament"))
+                    .font(.headline)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: cardWidth), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
+                    ForEach(Samples.filaments) { filament in
+                        MaterialCard(context: context, filament: filament, selected: self.filament == filament.id,
+                                     loading: loading) {
+                            self.filament = filament.id
+                        }
                     }
                 }
+                if context.flag("footer") {
+                    Text(context.text("Each card names its material and what it's good for, so color is never the only cue."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
-            .redacted(reason: loading ? .placeholder : [])
-            if context.flag("footer") {
-                Text(context.text("Each card names its material and what it's good for, so color is never the only cue."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            .padding()
         }
-        .padding(Tokens.Spacing.l)
         .background(Backdrop.groupedBackground)
     }
 }
@@ -281,12 +291,18 @@ private struct ListPickersStage: View {
 /// One filament as a picture card: a card in a tile-styled button, whose label is the swatch,
 /// the name, the material and its temperatures; the tile style rings and checks it when chosen
 /// and tells VoiceOver it's selected.
+///
+/// While loading, the words take Apple's placeholder inside the card: the card styles print
+/// themselves in when they see the placeholder reason, and a native entry shows only Apple's
+/// look (rule 47). Disabled, the ring and check gray out with the card.
 private struct MaterialCard: View {
     let context: EntryContext
     let filament: Samples.Filament
     let selected: Bool
+    let loading: Bool
     let choose: () -> Void
     @Environment(\.forgeMotion) private var motion
+    @Environment(\.isEnabled) private var isEnabled
 
     private var use: String {
         switch filament.material {
@@ -318,10 +334,12 @@ private struct MaterialCard: View {
                 }
                 .multilineTextAlignment(.leading)
             }
+            .redacted(reason: loading ? .placeholder : [])
             .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
             .cardEdge(.border)
         }
         .buttonStyle(.tile(selected: selected, cornerRadius: Tokens.Radius.l))
+        .saturation(isEnabled ? 1 : 0)
         .animation(motion.resolve(.forge()), value: selected)
         .accessibilityIdentifier(context.id("card-\(filament.id)"))
     }
