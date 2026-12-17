@@ -79,7 +79,7 @@ AI output carries its mark and names its provider, has a Beta capsule where it a
 **Check:** Review.
 
 ### 29. Words from the String Catalog
-User-facing text comes from the String Catalog, as [SWIFT-8](swift.md#8-the-english-text-is-the-key) says. Made-up sample data is UI-54.
+User-facing text comes from the String Catalog, as [SWIFT-8](swift.md#8-the-english-text-is-the-key) says. Made-up sample data is UI-54. Our own rule.
 **Check:** Review.
 
 ### 46. A spotlight shows where; a tip teaches how
