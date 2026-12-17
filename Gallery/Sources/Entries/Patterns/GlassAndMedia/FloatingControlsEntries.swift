@@ -141,7 +141,7 @@ extension GlassMediaPatternEntries {
         summary: "An editor that covers the tab bar: the plate full screen, zooming from its row, with glass controls, a sheet or an inspector.",
         group: .glassAndOverlays, layer: .pattern, status: .needsReview,
         variants: [Variant("takeover", "Editor Takes the Bottom"),
-                   Variant("sheet", "Detent Sheet", note: "The objects sheet stays up at its smallest detent; the plate stays touchable behind it up to medium."),
+                   Variant("sheet", "Detent Sheet", note: "The objects sheet stays up at its smallest detent; the plate stays touchable behind it up to medium. The bottom bar steps aside while the sheet covers it, and the view controls while it's raised past its smallest detent, as Maps' do."),
                    Variant("inspector", "Inspector", note: "A column on the trailing side in a regular width, a sheet in a compact one.")],
         states: [.full, .empty, .loading],
         controls: [.textLength, .toggle("slice", "Slice button", true)],
@@ -720,13 +720,29 @@ private struct CanvasEditorStage: View {
     let context: EntryContext
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tab = 1
     @State private var editsPlate = false
     @State private var showsObjects = false
     @State private var showsInspector = false
     @State private var mode = "arrange"
     @State private var selection: String? = "cube"
+    @State private var objectsDetent = Self.peekDetent
     @Namespace private var zoom
+
+    /// The objects sheet's smallest detent, where it rests over the bottom bar only.
+    private static let peekDetent = PresentationDetent.height(Tokens.Size.hitTarget * 3)
+
+    /// The inspector is a sheet in a compact width and a column beside the plate in a regular one.
+    private var inspectorIsSheet: Bool { showsInspector && sizeClass == .compact }
+
+    /// Whether a sheet sits over the bottom bar: it does at every detent, so the bar's mode switch
+    /// and Slice would only show through it as a blur.
+    private var sheetCoversBottomBar: Bool { showsObjects || inspectorIsSheet }
+
+    /// Whether a sheet reaches the view controls halfway up the trailing edge: above its smallest
+    /// detent it does. As Maps hides its floating controls beside its sheet, they go while it's up.
+    private var sheetCoversViewControls: Bool { (showsObjects && objectsDetent != Self.peekDetent) || inspectorIsSheet }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -805,16 +821,21 @@ private struct CanvasEditorStage: View {
             }
         }
         .overlay(alignment: .trailing) {
-            GlassButtonGroup(axis: .vertical) {
-                Button {} label: { Label("Fit the Plate", systemImage: "viewfinder") }
-                Button {} label: { Label("Show from Above", systemImage: "view.2d") }
-                Button {} label: { Label("Layers", systemImage: "square.3.layers.3d") }
+            if !sheetCoversViewControls {
+                GlassButtonGroup(axis: .vertical) {
+                    Button {} label: { Label("Fit the Plate", systemImage: "viewfinder") }
+                    Button {} label: { Label("Show from Above", systemImage: "view.2d") }
+                    Button {} label: { Label("Layers", systemImage: "square.3.layers.3d") }
+                }
+                .padding(Tokens.Spacing.m)
+                .transition(.opacity)
             }
-            .padding(Tokens.Spacing.m)
         }
+        .paced(.forge(), value: sheetCoversViewControls)
         .navigationTitle(context.text("Plate 1"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { editorToolbar }
+        .toolbarVisibility(sheetCoversBottomBar ? .hidden : .visible, for: .bottomBar)
         .sheet(isPresented: $showsObjects) { objectsSheet }
         .inspector(isPresented: $showsInspector) { inspector }
         .onAppear {
@@ -879,7 +900,7 @@ private struct CanvasEditorStage: View {
             .navigationTitle(context.text("Objects"))
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.height(Tokens.Size.hitTarget * 3), .medium, .large])
+        .presentationDetents([Self.peekDetent, .medium, .large], selection: $objectsDetent)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .interactiveDismissDisabled()
     }
