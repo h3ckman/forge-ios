@@ -580,7 +580,36 @@ private struct AccessoryLiveViewStage: View {
         }
     }
 
-    private func page(seed: Int) -> some View {
+    /// With nothing printing there's no accessory, so the Printer tab, where the stage opens,
+    /// says what's missing: above the bar, the status; opened, the live page it would open.
+    private var nothingPrinting: some View {
+        ContentUnavailableView {
+            if context.variant == "open" {
+                Label(context.text("No Live Print to Open"), systemImage: "play.slash")
+            } else {
+                Label(context.text("Nothing Printing"), systemImage: "printer")
+            }
+        } description: {
+            if context.variant == "open" {
+                Text(context.text("The live printer opens from the print status above the tab bar, which shows once a print starts."))
+            } else {
+                Text(context.text("When a print starts, its progress shows above the tab bar, and beside it once the bar shrinks."))
+            }
+        }
+    }
+
+    @ViewBuilder private func page(seed: Int) -> some View {
+        if seed == 1 && !printing {
+            NavigationStack {
+                nothingPrinting
+                    .navigationTitle(context.text("Printer"))
+            }
+        } else {
+            models(seed: seed)
+        }
+    }
+
+    private func models(seed: Int) -> some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: Tokens.Spacing.m) {

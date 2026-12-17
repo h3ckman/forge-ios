@@ -166,20 +166,29 @@ private struct SearchPage: View {
 
     private var isSearching: Bool { !query.isEmpty || !tokens.isEmpty || presented }
 
+    private var offersSuggestions: Bool { ["suggestions", "tab", "tokens"].contains(context.variant) }
+
+    /// The tokens not yet in the field that match what's typed.
+    private var suggestedTokens: [Token] {
+        Token.suggested.filter { !tokens.contains($0) && (query.isEmpty || $0.name.localizedStandardContains(query)) }
+    }
+
     var body: some View {
         NavigationStack {
             page
                 .navigationTitle(Text(context.text(context.variant == "field" ? "Library" : "Search")))
                 .modifier(Scopes(enabled: context.variant == "scopes", scope: $scope, context: context))
+                // Suggestions narrow as the person types, and a search with no results suggests
+                // nothing, so the page's "No Results" shows instead of them (SWIFTUI-50).
                 .searchSuggestions {
-                    if context.variant == "suggestions" || context.variant == "tab" || context.variant == "tokens" {
+                    if offersSuggestions && !results.isEmpty {
                         if query.isEmpty {
                             ForEach(["benchy", "gridfinity", "cable clip"], id: \.self) { recent in
                                 Label(context.text(recent), systemImage: "clock.arrow.circlepath")
                                     .searchCompletion(recent)
                             }
                         }
-                        ForEach(Token.suggested.filter { !tokens.contains($0) }) { token in
+                        ForEach(suggestedTokens) { token in
                             Label(context.text("Filter by \(token.name)"), systemImage: token.systemImage)
                                 .searchCompletion(token)
                         }
