@@ -8,7 +8,7 @@ The rules for forge-ios, for people and agents. [`AGENTS.md`](AGENTS.md) is the 
 |---|---|---|
 | `UI` | [`docs/conventions/ui.md`](docs/conventions/ui.md) | a screen, ForgeUI, the Gallery: the index, and how to read the UI rules |
 | `UI` | [`docs/conventions/ui-structure.md`](docs/conventions/ui-structure.md) | the same: structure and the shell (1–14, 49, 52) |
-| `UI` | [`docs/conventions/ui-presentation.md`](docs/conventions/ui-presentation.md) | the same: presentation and content (15–29, 46, 47, 50, 51) |
+| `UI` | [`docs/conventions/ui-presentation.md`](docs/conventions/ui-presentation.md) | the same: presentation and content (15–29, 46, 47, 50, 51, 54) |
 | `UI` | [`docs/conventions/ui-style.md`](docs/conventions/ui-style.md) | the same: color, glass, type, motion, accessibility (30–45, 48, 53) |
 | `SWIFTUI` | [`docs/conventions/swiftui.md`](docs/conventions/swiftui.md) | SwiftUI code: files, previews, data flow, extending, spellings (1–17) |
 | `SWIFTUI` | [`docs/conventions/swiftui-layout.md`](docs/conventions/swiftui-layout.md) | SwiftUI stacks, layout, lists, cards (18–39) |

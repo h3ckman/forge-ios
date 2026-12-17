@@ -124,7 +124,8 @@ import Testing
         let bundled = RulesDocument.bundled
         let numbers = bundled.rules.map(\.number)
         #expect(numbers.sorted() == headings.sorted())
-        #expect(numbers.sorted() == Array(1...(numbers.max() ?? 0)))
+        // Pinned on purpose: adding or retiring a UI rule is a deliberate change, made here too.
+        #expect(numbers.sorted() == Array(1...54))
         for rule in bundled.rules {
             #expect(!rule.topic.isEmpty, "UI-\(rule.number) has no topic")
             #expect(!rule.check.isEmpty, "UI-\(rule.number) has no Check line")

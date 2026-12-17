@@ -18,7 +18,7 @@ Navigation, toolbars, search, sheets and editing, SWIFTUI-40–62: part of [`swi
 **Check:** Review.
 
 ### 41. Links are data-driven
-`NavigationLink(value:)` with `navigationDestination(for:)` at the stack's root; never `NavigationLink(destination:)` or `NavigationLink { … } label:`. Apple's tutorials teach destination links, and Apple deprecates only the form that takes a view (iOS 27.3), not the closure form, so this is our rule: it gives deep links, restoration and the router. ([navigationDestination(for:destination:)](https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)))
+`NavigationLink(value:)` with `navigationDestination(for:)` at the stack's root; never `NavigationLink(destination:)` or `NavigationLink { … } label:`. Apple's tutorials teach destination links, and Apple deprecates only the forms that take a view (in iOS 27.3 in its docs; soft-deprecated in the iOS 27.2 SDK), not the closure forms, so this is our rule: it gives deep links, restoration and the router. ([navigationDestination(for:destination:)](https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)))
 **Check:** Review: `git grep -n -E 'NavigationLink\(destination:|NavigationLink *\{' -- '*.swift'`, and any `NavigationLink("…") { … }` without `value:`.
 
 ### 42. A route is the model, a typed id or a route enum

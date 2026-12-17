@@ -13,7 +13,7 @@ paths:
 
 **Status:** Current ([#233](https://github.com/h3ckman/forge-ios/issues/233), [#260](https://github.com/h3ckman/forge-ios/issues/260), [#310](https://github.com/h3ckman/forge-ios/issues/310)) · **Updated:** 2026-12-17 · **Part of:** forge D-63
 
-Presentation and content: sheets, menus, pickers, states, buttons, words, cards and lists: part of the UI rules, [`ui.md`](ui.md). Read its introduction first; cite these as UI-n.
+Presentation and content: sheets, menus, pickers, states, buttons, words, sample data, cards and lists: part of the UI rules, [`ui.md`](ui.md). Read its introduction first; cite these as UI-n.
 
 ## Presentation
 
@@ -79,7 +79,7 @@ AI output carries its mark and names its provider, has a Beta capsule where it a
 **Check:** Review.
 
 ### 29. Words from the String Catalog
-No user-facing text is typed into a view except through the String Catalog, written as [SWIFT-8](swift.md#8-the-english-text-is-the-key) says. Sample data in the Gallery is ours and made up: never Apple's assets and never a real person's details. Our own rule.
+User-facing text comes from the String Catalog, as [SWIFT-8](swift.md#8-the-english-text-is-the-key) says. Made-up sample data is UI-54. Our own rule.
 **Check:** Review.
 
 ### 46. A spotlight shows where; a tip teaches how
@@ -102,3 +102,7 @@ A card is a look on one of Apple's two containers, never a container of ours: ou
 ### 51. A list is a List
 Rows of things are a `List`, or a `Form` in settings and editors: `Section`s with titles, rows of `Label` and `LabeledContent`, swipe actions for row actions and `ContentUnavailableView` when it's empty (rule 22). Never stacks of rows with dividers drawn by hand (our own rule): a `List` brings separators, selection, editing, the grouped background and VoiceOver's row navigation ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)). The one exception is a few rows inside a card: ForgeUI's `RowsCard`, its rows laid out with `.cardRow`, and a row that opens something a `Button` or `NavigationLink` with `.buttonStyle(.linkRow)`; a whole page of rows is still a `List`. In a Siri snippet, a widget or a Live Activity the rows go without the card: ForgeUI's `CardRows`, the same rows `RowsCard` puts in its card. The system draws those views' platter, so a card would double it, and a scrolling `List` doesn't suit a glanceable view of fixed size ([HIG: Snippets](https://developer.apple.com/design/human-interface-guidelines/snippets), [HIG: Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets)). The rows and the card are ours; the platter and the size limits are Apple's.
 **Check:** Review.
+
+### 54. Sample data is made up
+Sample data in the Gallery is ours and made up: never Apple's assets and never a real person's details. Our own rule.
+**Check:** Review of `Gallery/Sources/SampleData` and each entry's samples.
