@@ -23,7 +23,7 @@ Use SwiftUI's controls, styles, colors, text styles, materials and glass as they
 
 ### 2. Kit first
 A screen is built only from kit pieces: native controls and our components and patterns in ForgeUI. A piece a screen needs and the kit lacks goes into ForgeUI and the Gallery first, with sample data, its variants and states, the rules it follows and its snapshots. Kit pieces take plain values, never app models. Our own rule (forge D-63).
-**Check:** Review; `RegistryTests.everyPublicStyleHasAnEntry` for styles; a registry check for every other ForgeUI component is planned.
+**Check:** Review; `RegistryTests.everyPublicStyleHasAnEntry` for styles; a registry check for every other ForgeUI component, once it exists (planned).
 
 ### 3. iPhone and iPad together
 Every screen has both layouts, laid out by its window, never by the device: iPad windows resize freely (forge D-25). Apple's size class, compact or regular, decides the structure: tab bar or sidebar, split-view columns, sheet or inspector ([HIG: Layout](https://developer.apple.com/design/human-interface-guidelines/layout#Size-classes)). Our four layout classes (compact, medium, expanded and large, plus compact height, from ForgeUI's `WorkspaceLayout`) decide density inside a column. They're our own, shared with Android and the web, and never called size classes.

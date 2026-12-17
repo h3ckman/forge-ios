@@ -84,6 +84,13 @@ import Testing
         #expect(document.rule(1)?.topic == "Structure")
     }
 
+    @Test func ruleAboveTheFirstTopicOfAnUntitledPageGoesUnderRules() {
+        let document = RulesDocument(markdown: "### 5. Early\nBefore any topic.\n**Check:** Review.\n")
+        #expect(document.topics.map(\.name) == ["Rules"])
+        #expect(document.rule(5)?.topic == "Rules")
+        #expect(document.rule(5)?.text == "Before any topic.")
+    }
+
     @Test func indexAndPartsReadAsOnePage() {
         let index = """
             # The rules

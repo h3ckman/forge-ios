@@ -111,17 +111,18 @@ struct LintPattern {
                     rule: "UI-53", fix: "leave `.tint(_:)` off, and apply it only to the view whose tint changes"),
     ]
 
-    /// Underscored members and types, and the runtime calls that reach Apple's private classes.
+    /// Underscored members and types, and the runtime calls that reach Apple's private classes. The
+    /// patterns spell out their word edges: `Regex`'s `\b` reads `a.b` as one word.
     static let privateAPI: [LintPattern] = [
-        LintPattern(id: "underscored API", regex: #"\b(?!self\b)[A-Za-z0-9_]+\)?\._[A-Za-z]|\b_(UI|NS|SwiftUI)[A-Z]|\b_printChanges\("#,
+        LintPattern(id: "underscored API", regex: #"(^|[^A-Za-z0-9_])(?!self\._)[A-Za-z0-9_]+\)?\._[A-Za-z]|(^|[^A-Za-z0-9_])_(UI|NS|SwiftUI)[A-Z]|_printChanges\("#,
                     rule: "UI-13", fix: "a public API, or a wrapper in `Kit/Adaptations.swift` that waits for one"),
-        LintPattern(id: "runtime lookup", regex: #"\bNS(ClassFromString|SelectorFromString)\(|\.value\(forKey: *""#,
+        LintPattern(id: "runtime lookup", regex: #"NS(ClassFromString|SelectorFromString)\(|\.value\(forKey: *""#,
                     rule: "UI-13", fix: "a public API; never look up Apple's classes or keys by name"),
     ]
 
     /// Swift concurrency instead, except after the frame commits, which says why (SWIFT-6).
     static let mainQueue: [LintPattern] = [
-        LintPattern(id: "DispatchQueue.main", regex: #"\bDispatchQueue\.main\b"#, rule: "SWIFT-6",
+        LintPattern(id: "DispatchQueue.main", regex: #"DispatchQueue\.main(?![A-Za-z0-9_])"#, rule: "SWIFT-6",
                     fix: "`@MainActor` or `await MainActor.run`; an exception in `LintAllowlist` says why"),
     ]
 

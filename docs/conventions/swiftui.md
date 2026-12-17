@@ -31,7 +31,7 @@ Named after it; views end in `View`. Extensions go in `Type+Purpose.swift` (`Pro
 
 ### 2. Sample data is a static on the model
 `static let sampleData`, immutable (`let`, never `static var`), and kept out of what the shipped app reads.
-**Check:** The compiler rejects a mutable `static var` (Swift 6); Review for sample data the shipped app reads.
+**Check:** The compiler rejects a mutable `static var` that isn't isolated to an actor (Swift 6); Review for sample data the shipped app reads.
 
 ### 3. Every app view has previews
 A `#Preview` for every app view, and for a screen one at each layout class (compact, medium, expanded, large, compact height) and at a large accessibility text size. A binding comes from `@Previewable @State`; a pushed view's preview wraps it in a `NavigationStack`. A kit view's preview is its Gallery entry, which shows every variant at every layout class, so `#Preview` is optional in ForgeUI. Which classes also get a snapshot: [TEST-5](testing.md#5-a-screen-is-previewed-at-every-layout-class). ([Previews in Xcode](https://developer.apple.com/documentation/swiftui/previews-in-xcode))
