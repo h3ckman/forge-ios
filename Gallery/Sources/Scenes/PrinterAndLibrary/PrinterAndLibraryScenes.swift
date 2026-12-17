@@ -10,10 +10,10 @@ enum PrinterAndLibraryScenes {
     static let printerDashboard = GalleryEntry(
         id: "scene.printer-dashboard", name: "Printer Dashboard",
         summary: "A printer in its own colors: the live print, its temperatures and camera, and the print in the accessory on every other tab.",
-        group: .statusAndData, layer: .scene, status: .needsReview,
+        group: .statusAndData, layer: .scene, status: .settled,
         rules: [3, 4, 6, 7, 9, 21, 23, 32, 34, 39, 42, 43, 44],
         builtFrom: ["StatusHero", "MetricChip", "TemperatureChart", "CameraTile", "IdentityHeroHeader", "Button(role: .destructive)", ".confirmationDialog",
-                    "AccessoryStatus", ".statusAccessory", ".toolbarTitleMenu", ".navigationSubtitle", "GlassMediaLiveView",
+                    "AccessoryStatus", ".statusAccessory", ".toolbarTitleMenu", "ToolbarItem(placement: .subtitle)", "GlassMediaLiveView",
                     ".zoomSource / .zoomTransition", "TabView", "LivePrintSession"],
         usedIn: ["Printer tab", "Every other tab, through the accessory"],
         whenToUse: "Watching a printer: switch printers from the title, read the print at a glance, pause it, stop it once you confirm, and open the camera. On the other tabs the print rides in the tab bar's accessory, which zooms open into the live camera.",
@@ -121,7 +121,7 @@ enum PrinterAndLibraryScenes {
     static let addPrinter = GalleryEntry(
         id: "scene.add-printer", name: "Add a Printer",
         summary: "The nested-presentations pattern end to end: a task sheet that finds printers, a pushed connection step, menus, and the check.",
-        group: .presentations, layer: .scene, status: .needsReview,
+        group: .presentations, layer: .scene, status: .settled,
         rules: [8, 10, 15, 16, 17, 18, 20, 21, 25, 26, 32, 43],
         builtFrom: ["TaskSheet", "IconTileRow", "StatusRow", "IdentityBadge", "IdentityDot", "NavigationLink(value:)",
                     ".navigationDestination(for:)", "Picker(.menu)", "Picker(selection:content:label:currentValueLabel:)", "SecureField",

@@ -250,6 +250,7 @@ private struct FirstLibraryPage: View {
                     }
                 }
             }
+            .overlay(alignment: .topTrailing) { barTipAnchors }
             .navigationTitle(Text(context.text("Library")))
             .navigationSubtitle(Text(tipNumber.map { context.text("Tip \($0) of 3") } ?? context.text("\(models.count) models")))
             .stickyBar { menuBar }
@@ -305,7 +306,6 @@ private struct FirstLibraryPage: View {
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
-            .popoverTip(tips?.currentTip as? FirstSortTip, arrowEdge: .top)
             .accessibilityIdentifier(context.id("sort"))
             Button { filter.invalidate(reason: .actionPerformed) } label: {
                 Label(context.text("Filter"), systemImage: "line.3.horizontal.decrease")
@@ -314,11 +314,28 @@ private struct FirstLibraryPage: View {
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
-            .popoverTip(tips?.currentTip as? FirstFilterTip, arrowEdge: .top)
             .padding(.trailing, Tokens.Spacing.l)
             .accessibilityIdentifier(context.id("filter"))
         }
         .onChange(of: sort) { sorter.invalidate(reason: .actionPerformed) }
+    }
+
+    /// Where the sort and filter tips point from: the top of the page's content, just under the
+    /// sticky bar and lined up with its two buttons. A popover tip on a view in the bar itself
+    /// doesn't show in a regular-width window (h3ckman/forge-ios#326), as one on a toolbar item
+    /// doesn't (ForgeUI's `toolbarTip(_:)`), so the tips anchor to content that's on screen in
+    /// every layout and point up at the buttons (UI-27).
+    private var barTipAnchors: some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            tipAnchor.popoverTip(tips?.currentTip as? FirstSortTip, arrowEdge: .top)
+            tipAnchor.popoverTip(tips?.currentTip as? FirstFilterTip, arrowEdge: .top)
+        }
+        .padding(.trailing, Tokens.Spacing.l)
+        .accessibilityHidden(true)
+    }
+
+    private var tipAnchor: some View {
+        Color.clear.frame(width: Tokens.Size.hitTarget, height: 1)
     }
 
     private func send(_ model: Samples.Model) {

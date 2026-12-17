@@ -15,6 +15,8 @@ struct SceneShell: View {
     let context: EntryContext
     /// A model page to open on Discover, for the model page scene.
     var openModel: String?
+    /// Opens Create's plate as it appears, for the plate editor scene.
+    var opensPlate = false
     @State private var tab: Destination
     @State private var session = LivePrintSession()
     @State private var printerID = Samples.printers[0].id
@@ -23,9 +25,10 @@ struct SceneShell: View {
     @State private var showsSettings = false
     @Namespace private var zoom
 
-    init(context: EntryContext, tab: Destination, openModel: String? = nil) {
+    init(context: EntryContext, tab: Destination, openModel: String? = nil, opensPlate: Bool = false) {
         self.context = context
         self.openModel = openModel
+        self.opensPlate = opensPlate
         _tab = State(initialValue: tab)
     }
 
@@ -39,7 +42,7 @@ struct SceneShell: View {
                 Label(context.text("Discover"), systemImage: "safari")
             }
             Tab(value: Destination.create) {
-                CreatePage(context: context)
+                CreatePage(context: context, opensPlate: opensPlate)
             } label: {
                 Label(context.text("Create"), systemImage: "plus.square.on.square")
             }
@@ -139,54 +142,70 @@ private struct PrintAccessory: View {
     }
 }
 
-/// The Create tab: the ways to make something. Each row opens its editor as a full-screen cover
-/// that zooms out of the row and closes with its X (rule 7).
+/// The Create tab: the ways to make something, and the plate in progress. Each row opens its
+/// editor as a full-screen cover that zooms out of the row and closes with its X (rule 7).
 private struct CreatePage: View {
     let context: EntryContext
+    /// Opens the plate in progress as the page appears.
+    let opensPlate: Bool
+    @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGalleryThumbnail) private var isThumbnail
     @State private var editor: Editor?
     @Namespace private var zoom
 
     private enum Editor: String, Identifiable {
-        case plate, capture, part
+        case plate, capture, part, openPlate = "open-plate"
         var id: String { rawValue }
     }
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    row(.plate, "New Plate", detail: "Arrange models and slice them", systemImage: "square.stack.3d.up.fill",
-                        color: .blue)
-                    row(.capture, "Capture an Object", detail: "Scan it with the camera", systemImage: "camera.viewfinder",
-                        color: .pink)
-                    row(.part, "Make a Part", detail: "Hooks, boxes, brackets, from a few numbers", systemImage: "wand.and.sparkles",
-                        color: .purple)
-                }
-            }
-            .navigationTitle(context.text("Create"))
-            .settingsButton(context)
+            // A cover can't open in a thumbnail, so the plate editor scene's card shows the editor in place.
+            if opensPlate, isThumbnail { ScenePlateEditor(context: context) } else { page }
         }
         .fullScreenCover(item: $editor) { editor in
             cover(editor)
                 .zoomTransition(from: editor.id, in: zoom)
         }
+        .onAppear { if opensPlate, presentsOnAppear { editor = .openPlate } }
+    }
+
+    private var page: some View {
+        List {
+            Section {
+                row(.plate, "New Plate", detail: "Arrange models and slice them", systemImage: "square.stack.3d.up.fill",
+                    color: .blue)
+                row(.capture, "Capture an Object", detail: "Scan it with the camera", systemImage: "camera.viewfinder",
+                    color: .pink)
+                row(.part, "Make a Part", detail: "Hooks, boxes, brackets, from a few numbers", systemImage: "wand.and.sparkles",
+                    color: .purple)
+            }
+            Section(context.text("Plates")) {
+                row(.openPlate, "Plate 1", detail: "Calibration cube and temperature tower",
+                    systemImage: "square.on.square.dashed", color: .orange, identifier: "open-plate")
+            }
+        }
+        .navigationTitle(context.text("Create"))
+        .settingsButton(context)
     }
 
     @ViewBuilder private func cover(_ editor: Editor) -> some View {
         switch editor {
-        case .plate: NavigationStack { ScenePlateEditor(context: context) }
+        case .plate, .openPlate: NavigationStack { ScenePlateEditor(context: context) }
         case .capture: CaptureScanScene(context: context)
         case .part: EditorPlaceholder(context: context, title: "Make a Part", systemImage: "wand.and.sparkles")
         }
     }
 
-    private func row(_ editor: Editor, _ title: String, detail: String, systemImage: String, color: Color) -> some View {
+    /// A row in the label's colors rather than the tint: its title primary, its detail secondary.
+    private func row(_ editor: Editor, _ title: String, detail: String, systemImage: String, color: Color,
+                     identifier: String? = nil) -> some View {
         Button { self.editor = editor } label: {
             IconTileRow(Text(context.text(title)), subtitle: Text(context.text(detail)), systemImage: systemImage, color: color)
         }
         .tint(.primary)
         .zoomSource(id: editor.id, in: zoom)
-        .accessibilityIdentifier(context.id("create.\(editor.id)"))
+        .accessibilityIdentifier(context.id(identifier ?? "create.\(editor.id)"))
     }
 }
 
