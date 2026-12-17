@@ -25,6 +25,7 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
   It depends only on ForgeUI and ForgeTokens, so it builds without SlicerKit's engine.
 - **Metal toolchain:** the shader entries compile a `.metal` file, which needs Apple's Metal toolchain, a separate download since Xcode 26. Run `xcodebuild -downloadComponent MetalToolchain` once per Mac; CI's macOS jobs do the same. In Claude Code, a plain `xcodebuild` (no `cd` before it, no redirect after it) runs outside the sandbox and finds the toolchain.
 - **iPhone or iPad:** the Gallery signs with the same gitignored `Config/Signing.local.xcconfig` as the app (copy the `.example` and set your Team ID). Its bundle id is `$(FORGE_BUNDLE_PREFIX).gallery`, so a free personal team spends one more App ID on it. Pick your device in Xcode's run destination and Run.
+- **Crash dialogs:** a crash in a simulator raises a macOS dialog; the README's [*Build and run*](../../README.md#build-and-run), step 4, says how to turn them off on your Mac.
 - It needs no printer, account, network or app data: its sample data is inside it, made up and ours.
 
 ### Launch flags
