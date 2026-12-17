@@ -9,7 +9,7 @@ import SwiftUI
 struct ScenesView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var running: GalleryEntry?
+    @State private var running: RunningScene?
     @Namespace private var zoom
 
     private var scenes: [GalleryEntry] { Registry.all.filter { $0.layer == .scene } }
@@ -23,7 +23,7 @@ struct ScenesView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: Tokens.Spacing.xl) {
                         ForEach(scenes) { scene in
-                            Button { running = scene } label: {
+                            Button { running = RunningScene(entry: scene) } label: {
                                 SceneCard(scene: scene)
                             }
                             .buttonStyle(.card)
@@ -39,11 +39,21 @@ struct ScenesView: View {
             .navigationTitle("Scenes")
             .navigationSubtitle(Text("\(scenes.count) live screens"))
         }
-        .fullScreenCover(item: $running) { scene in
-            SceneRunner(scene: scene) { running = nil }
-                .zoomTransition(from: scene.id, in: zoom)
+        .fullScreenCover(item: $running) { running in
+            SceneRunner(scene: running.entry, launchStep: running.step) { self.running = nil }
+                .zoomTransition(from: running.id, in: zoom)
+        }
+        .onAppear {
+            // Once per launch: the scene `-GalleryOpenScene` names runs at once.
+            guard !Self.launchHandled else { return }
+            Self.launchHandled = true
+            let launch = GalleryLaunch.current
+            guard let scene = launch.scene.flatMap(Registry.entry), scene.layer == .scene else { return }
+            running = RunningScene(entry: scene, step: launch.sceneStep)
         }
     }
+
+    @MainActor private static var launchHandled = false
 
     private var columns: [GridItem] {
         if sizeClass == .regular, !typeSize.isAccessibilitySize {
@@ -51,6 +61,13 @@ struct ScenesView: View {
         }
         return [GridItem(.flexible())]
     }
+}
+
+/// The scene running full screen, and the step it starts at (`-GallerySceneStep`).
+private struct RunningScene: Identifiable {
+    let entry: GalleryEntry
+    var step: String?
+    var id: String { entry.id }
 }
 
 /// A scene's editorial card, the label of a `.buttonStyle(.card)` button: the running scene's
@@ -93,6 +110,8 @@ private struct SceneCard: View {
 /// change while it runs.
 struct SceneRunner: View {
     let scene: GalleryEntry
+    /// Where a scene with steps starts, from `-GallerySceneStep`; nil starts at its first.
+    var launchStep: String?
     let close: () -> Void
     @Environment(GallerySettings.self) private var settings
     @Environment(\.sampleLanguage) private var sample
@@ -102,6 +121,7 @@ struct SceneRunner: View {
     var body: some View {
         scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
                                  conditions: conditions))
+            .environment(\.sceneLaunchStep, launchStep)
             .withoutGalleryAccessory()
             .environment(\.presentsOnAppear, false)
             .overlay {
