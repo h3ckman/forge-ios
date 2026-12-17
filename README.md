@@ -33,6 +33,7 @@ This app depends on published releases of SlicerKit through Swift Package Manage
 1. Clone this repo.
 2. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your Team ID. Simulator builds work without it. A free Apple account (a personal team) works too: the example file has the two extra lines it needs, including your own bundle-ID prefix. The real identifiers (`app.thingforge`, `group.app.thingforge`) belong to the paid developer account, and an ID registered by another team can never move to it, so any other team builds under its own prefix. The app uses no paid-only capability (no push, no iCloud); on a personal team, time-sensitive alerts arrive as normal ones and the app needs running from Xcode again every seven days.
 3. Open `Forge.xcodeproj` and run the **Forge** scheme. To work on the app and SlicerKit together, clone [SlicerKit](https://github.com/h3ckman/SlicerKit) beside this repo and open `Forge-dev.xcworkspace`.
+4. Optional, a setting for your own Mac: when sessions or tests run the app or the Gallery in simulators, every crash raises a macOS crash dialog. To turn those dialogs off, run `defaults write com.apple.CrashReporter DialogType none`; to bring them back, `defaults write com.apple.CrashReporter DialogType crashreport`. Crash reports are still written to `~/Library/Logs/DiagnosticReports`.
 
 ## Requirements (planned)
 - Xcode 27, iOS 27; iPhone and iPad designed together
