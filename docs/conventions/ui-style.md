@@ -22,7 +22,7 @@ The tint goes on actions, selection, links and the confirm check, never on body 
 **Check:** Review; the contrast check, once it exists (planned).
 
 ### 31. Roles, not values
-Colors come from the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds), the app's AccentColor from its asset catalog (forge's `color.accent`), and product colors straight from ForgeTokens (printer and job states, chart series, `HeatScale`). There's no theme object: iOS does the theming. The Gallery's System and complexion comparisons stay in the Gallery. ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color))
+Colors come from the system colors SwiftUI names (`.primary`, `.secondary`, `.tint`, the grouped backgrounds), the app's AccentColor from its asset catalog (forge's `color.accent`), and product colors straight from ForgeTokens (printer and job states, chart series, `HeatScale`). There's no theme object: iOS does the theming. The Gallery's System theme comparison stays in the Gallery. ([HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color))
 **Check:** The no-literals lint, `SourceLintTests.noLiterals` in the Gallery's tests.
 
 ### 32. Product colors stay apart

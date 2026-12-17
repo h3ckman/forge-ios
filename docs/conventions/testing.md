@@ -34,8 +34,9 @@ A connector replays its recorded sessions (plain JSON) through `PrinterKitConfor
 
 ## Snapshots and test plans
 
-### 5. A screen is previewed at every layout class
-Which previews a screen has, and how they're written, is [SWIFTUI-3](swiftui.md#3-every-app-view-has-previews). It also has snapshot tests at the layout classes it branches at ([UI-3](ui-structure.md#3-iphone-and-ipad-together)); which those are is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md).
+### 5. A screen is snapshot-tested where it branches
+Snapshot the layout classes a screen branches at, as [`ui/snapshot-tests.md`](../ui/snapshot-tests.md) says.
+Its previews: [SWIFTUI-3](swiftui.md#3-every-app-view-has-previews).
 **Check:** Review; the snapshot suites.
 
 ### 6. A snapshot suite is skipped in the `Unit` plan
