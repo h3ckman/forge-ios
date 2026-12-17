@@ -15,6 +15,19 @@ import Testing
         try check(LintPattern.literals)
     }
 
+    /// The value overload `NavigationLink(destination: view, label:)` is deprecated; the closure
+    /// form, with `destination:` before a `{` or as a trailing closure, is current and never flagged.
+    @Test func navigationLinkSpellingFlagsOnlyTheValueOverload() throws {
+        let pattern = try #require(LintPattern.oldSpellings.first { $0.id == "NavigationLink(destination:label:)" })
+        let regex = try Regex(pattern.regex)
+        #expect("NavigationLink(destination: DetailView(scrum: scrum)) {".contains(regex))
+        #expect("NavigationLink(destination: detail, label: { Text(\"Open\") })".contains(regex))
+        #expect(!"NavigationLink(destination: { DetailView() }, label: { Text(\"Open\") })".contains(regex))
+        #expect(!"NavigationLink(destination: {".contains(regex))
+        #expect(!"NavigationLink { DetailView() } label: {".contains(regex))
+        #expect(!"NavigationLink(value: route) {".contains(regex))
+    }
+
     @Test func noAppearanceBranches() throws {
         try check(LintPattern.appearanceBranches)
     }
@@ -86,6 +99,10 @@ struct LintPattern {
                     fix: "`#Preview` (docs/conventions/swiftui.md, SWIFTUI-17)"),
         LintPattern(id: "ObservableObject", regex: #"\bObservableObject\b"#, rule: "SWIFTUI-6",
                     fix: "`@Observable` (docs/conventions/swiftui.md, SWIFTUI-6)"),
+        LintPattern(id: "SwitchToggleStyle(tint:)", regex: #"SwitchToggleStyle\( *tint:"#, rule: "SWIFTUI-17",
+                    fix: "`.tint(_:)` on the toggle (docs/conventions/swiftui.md, SWIFTUI-17)"),
+        LintPattern(id: "NavigationLink(destination:label:)", regex: #"NavigationLink\( *destination:(?! *\{)"#, rule: "SWIFTUI-17",
+                    fix: "`NavigationLink(value:)` with `navigationDestination(for:)` (docs/conventions/swiftui.md, SWIFTUI-41)"),
     ]
 
     static let literals: [LintPattern] = [
