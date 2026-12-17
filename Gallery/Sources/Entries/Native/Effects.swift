@@ -217,18 +217,33 @@ private struct EffectPanel<Content: View>: View {
 }
 
 /// The call that draws what's on screen, as a caption under it, on a material so it reads over
-/// every backdrop (rule 33).
+/// every backdrop (rule 33). Code never breaks inside a word: at the accessibility sizes, where
+/// one name can be wider than the stage, it stays on one line that scrolls, as code does.
 private struct CodeCaption: View {
     let code: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                ScrollView(.horizontal) { text.lineLimit(1).fixedSize() }
+                    .scrollIndicators(.hidden)
+                    .environment(\.layoutDirection, .leftToRight)
+            } else {
+                text
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .padding(.horizontal, Tokens.Spacing.s)
+        .padding(.vertical, Tokens.Spacing.xxs)
+        .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.s))
+    }
+
+    private var text: some View {
         Text(verbatim: code)
             .font(.caption.monospaced())
             .foregroundStyle(.secondary)
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, Tokens.Spacing.s)
-            .padding(.vertical, Tokens.Spacing.xxs)
-            .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.s))
     }
 }
 
