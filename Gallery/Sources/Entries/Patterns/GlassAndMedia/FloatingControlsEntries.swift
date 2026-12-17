@@ -266,9 +266,11 @@ private struct FloatingGlassControlsStage: View {
     var body: some View {
         canvas
             .overlay { if context.state == .loading { loading } }
-            .overlay { if context.state != .loading { controls } }
+            // While the plate loads, the controls keep their places, disabled, so nothing jumps
+            // when it arrives (UI-22).
+            .overlay { controls }
             .canvasWindow(height: 440)
-            .disabled(context.state == .disabled)
+            .disabled(context.state != .full)
             .paced(.forge(), value: selected, moves: true)
             .paced(.forge(), value: tool, moves: true)
             .paced(.forge(duration: Tokens.Motion.Duration.slow), value: dock, moves: true)
