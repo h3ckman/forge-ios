@@ -124,8 +124,13 @@ struct GalleryRoot: View {
         .onAppear {
             let launch = GalleryLaunch.current
             if let name = launch.listEntries {
-                try? RegistryListing().write(named: name)
-                exit(0)
+                do {
+                    try RegistryListing().write(named: name)
+                    exit(0)
+                } catch {
+                    print("Gallery: couldn't write the registry listing \(name): \(error)")
+                    exit(1)
+                }
             }
             launch.closeGalleryTips()
             let entry = launch.entry.flatMap(Registry.entry)

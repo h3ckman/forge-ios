@@ -33,6 +33,8 @@ import os
 import plistlib
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True  # no __pycache__ beside the tool, or beside sheets.py when it's imported
 import time
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -246,6 +248,9 @@ def set_device(udid: str, appearance: str, text_size: str, contrast: bool, reduc
     transparency = "YES" if reduce_transparency else "NO"
     if _device_state.get((udid, "reduce_transparency")) != transparency:
         simctl("spawn", udid, "defaults", "write", REDUCE_TRANSPARENCY_DOMAIN, REDUCE_TRANSPARENCY_KEY, "-bool", transparency)
+        read = simctl("spawn", udid, "defaults", "read", REDUCE_TRANSPARENCY_DOMAIN, REDUCE_TRANSPARENCY_KEY).strip()
+        if read != ("1" if reduce_transparency else "0"):
+            sys.exit(f"Reduce Transparency didn't take on {udid}: wrote {transparency}, read back {read!r}.")
         _device_state[(udid, "reduce_transparency")] = transparency
 
 
@@ -405,9 +410,11 @@ def area_looks(entries: list[dict], rtl_entries: list[str] | None, transparency_
                     looks.append(replace(base, variant=variant["id"], state=state, device=phone_or_pad(entry, variant),
                                          part="3-variants-and-states"))
         if transparency_check and not is_scene:
+            # A whole-screen entry running live has no stage, so the backdrop can't reach it: once per setting.
+            backdrops = [None] if base.try_it else BACKDROPS
             for contrast, transparency in ((False, True), (True, False), (True, True)):
                 for appearance in ("light", "dark"):
-                    for backdrop in BACKDROPS:
+                    for backdrop in backdrops:
                         looks.append(replace(base, device=phone, appearance=appearance, contrast=contrast,
                                              reduce_transparency=transparency, backdrop=backdrop,
                                              part=GLASS_PARTS[(contrast, transparency)]))

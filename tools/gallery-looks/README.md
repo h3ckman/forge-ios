@@ -38,7 +38,7 @@ The area is a registry group (`looks.py list` prints them) or `--entries <id> â€
 1. **Default:** each entry's default variant and state on iPhone in Light and Dark, iPad medium in Dark, iPad regular in Light, at Large.
 2. **Text size:** the same on iPhone at XXXL and AX5, in Dark.
 3. **Variants and states:** every other variant and state on iPhone in Light at Large.
-4. **Glass checks** (on by default for `glassAndOverlays`, `--glass-checks` elsewhere): Reduce Transparency on, Increase Contrast on, and both, each over the five backdrops (plain, grouped, photo, dark photo, busy texture), on iPhone in Light and Dark (rule 33). One sheet per setting.
+4. **Glass checks** (on by default for `glassAndOverlays`, `--glass-checks` elsewhere): Reduce Transparency on, Increase Contrast on, and both, each over the five backdrops (plain, grouped, photo, dark photo, busy texture), on iPhone in Light and Dark (rule 33). A whole-screen entry running live has no stage for a backdrop, so it's taken once per setting. One sheet per setting.
 5. **Right to left:** a spot check of the area's first three entries, or the ones `--rtl <id> â€¦` names.
 
 A variant or entry for one platform is drawn on that platform. Whole-screen entries run live, as Try It runs them (`--no-try-it` shows the stage's picture instead); scenes run full screen. Glass & overlays is about 980 looks: every simulator works at once, and the iPhone's looks are shared with its helpers.
@@ -57,7 +57,7 @@ Each picture is named for its look (`<entry>--<variant>--<state>--<device>--<app
 | Setting | Route |
 |---|---|
 | Appearance, text size, Increase Contrast | `xcrun simctl ui <device> appearance / content_size / increase_contrast` |
-| Reduce Transparency | `simctl ui` has no option, so `simctl spawn <device> defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool YES`, which iOS reads at the next launch (the script relaunches for every picture). Checked: glass turns opaque. |
+| Reduce Transparency | `simctl ui` has no option, so `simctl spawn <device> defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool YES`, which iOS reads at the next launch (the script relaunches for every picture). The script reads the value back and stops if it didn't take. Checked: glass turns opaque. |
 | Right to left, theme | Tune's own switches (`-environment.direction rightToLeft`, `-environment.theme system`) |
 | Entry, variant, state, backdrop, Try It, a scene's step | The Gallery's launch flags |
 
