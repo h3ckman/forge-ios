@@ -54,10 +54,10 @@ struct LibraryPage: View {
                 .stickyBar {
                     if !items.isEmpty && !isSelecting { kinds }
                 }
-                // Library's own filter, inline under the title and above the chips, as the app's
-                // library has it: a field beside what it filters, not a second search in the bar
-                // (HIG Search fields).
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                // Library's own filter, under the title and above the chips: a field beside what it
+                // filters, not a second search in the bar (HIG Search fields). It comes in on a pull,
+                // as Mail's and Notes' do; always shown, it takes the large title's place on iPad.
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic),
                             prompt: Text(context.text("Search Library")))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
