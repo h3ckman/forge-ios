@@ -2,7 +2,8 @@
 import SwiftUI
 
 /// A control group as one interactive glass capsule, its buttons plain and shown as symbols at
-/// least 44 points across.
+/// least 44 points across. Like iOS's own bars, it keeps its size: the symbols grow no further
+/// than the first accessibility size, and a long press shows the large content viewer.
 public struct GlassControlGroupStyle: ControlGroupStyle {
     private let axis: Axis
 
@@ -15,6 +16,7 @@ public struct GlassControlGroupStyle: ControlGroupStyle {
             .buttonStyle(.plain)
             .padding(Tokens.Spacing.xxs)
             .glassEffect(.regular.interactive(), in: .capsule)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -34,5 +36,6 @@ private struct HitTargetIconLabelStyle: LabelStyle {
             .font(.body.weight(.medium))
             .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
             .contentShape(.rect)
+            .accessibilityShowsLargeContentViewer { Label(configuration).labelStyle(.titleAndIcon) }
     }
 }

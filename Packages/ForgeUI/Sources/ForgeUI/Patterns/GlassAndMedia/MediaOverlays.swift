@@ -324,11 +324,16 @@ public struct PrintStatusOverlay: View {
          (readout.timeLeft, "clock")]
     }
 
+    /// The title, state and progress in a line; one under another at the accessibility sizes,
+    /// where the title wraps instead of being cut.
     private var heading: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            readout.title.textRole(.header).font(.headline).lineLimit(1)
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xxs))
+                             : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
+        return layout {
+            readout.title.textRole(.header).font(.headline).lineLimit(stacked ? nil : 1)
             if let state = readout.state { state.textRole(.caption).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
-            Spacer(minLength: Tokens.Spacing.s)
+            if !stacked { Spacer(minLength: Tokens.Spacing.s) }
             Text(readout.progress, format: .percent.precision(.fractionLength(0)))
                 .textRole(.number).font(.headline).monospacedDigit()
         }

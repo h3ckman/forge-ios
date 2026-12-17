@@ -4,7 +4,7 @@ import SwiftUI
 
 extension Samples {
     /// The flow patterns' sample words: features for What's New and the welcome, onboarding's
-    /// goals, and the steps each goal brings. Made up, and ours (rule 29).
+    /// goals, and the steps each goal brings. Made up, and ours (rule 54).
     enum Flows {
         struct Feature: Identifiable {
             let id: String

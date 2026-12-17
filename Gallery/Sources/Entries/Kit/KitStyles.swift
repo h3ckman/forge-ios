@@ -101,7 +101,7 @@ extension KitEntries {
         usedIn: ["Horizontal menu", "Library and Discover filters"],
         whenToUse: "Filters you switch on and off, in a row under a title. One choice among a few is a selection, not toggles: `HorizontalMenu(selection:)`, which draws its chips in this style with a sliding highlight.",
         whenNotToUse: "Two to four fixed choices that switch the page: a segmented Picker. A setting: a Toggle as a switch.",
-        motion: "A filter's highlight fades in; one choice's highlight slides between chips. The words turn the tint and semibold. With Reduce Motion the highlight moves at once.",
+        motion: "A filter's highlight fades in; one choice's highlight slides between chips. The words turn semibold and stay primary. With Reduce Motion the highlight moves at once.",
         snippet: """
         Toggle("PLA", isOn: $pla).toggleStyle(.chip)
         HorizontalMenu(selection: $kind) {

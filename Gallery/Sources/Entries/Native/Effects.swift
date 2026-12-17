@@ -187,24 +187,37 @@ extension EntryContext {
     fileprivate var effectOn: Bool { flag("effect") }
 }
 
-/// The frame every effect draws in: the content backdrop, clipped to a rounded panel.
+/// The frame every effect draws in: the content backdrop, clipped to a rounded panel. A panel
+/// that `grows` takes `height` as its least, so content that reflows with the text size stays whole.
 private struct EffectPanel<Content: View>: View {
     let kind: BackdropKind
     var height: CGFloat = 240
+    var grows = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        ZStack {
-            Backdrop(kind)
+        panel
+            .frame(maxWidth: 520)
+            .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+    }
+
+    @ViewBuilder private var panel: some View {
+        if grows {
             content
+                .frame(maxWidth: .infinity, minHeight: height)
+                .background { Backdrop(kind) }
+        } else {
+            ZStack {
+                Backdrop(kind)
+                content
+            }
+            .frame(height: height)
         }
-        .frame(height: height)
-        .frame(maxWidth: 520)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 }
 
-/// The call that draws what's on screen, as a caption under it.
+/// The call that draws what's on screen, as a caption under it, on a material so it reads over
+/// every backdrop (rule 33).
 private struct CodeCaption: View {
     let code: String
     var body: some View {
@@ -213,6 +226,9 @@ private struct CodeCaption: View {
             .foregroundStyle(.secondary)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
+            .padding(.horizontal, Tokens.Spacing.s)
+            .padding(.vertical, Tokens.Spacing.xxs)
+            .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.s))
     }
 }
 
@@ -220,16 +236,20 @@ private struct CodeCaption: View {
 private struct SampleCard: View {
     let model: Samples.Model
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.m) {
+        // The tile goes above the words at the accessibility sizes, so a name never breaks mid-word.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                  : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+        layout {
             IconTile(systemImage: model.systemImage, color: model.color)
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(context.text(model.name)).font(.headline)
                 Text(verbatim: "\(model.material) · \(model.grams) g").font(.subheadline).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .accessibilityElement(children: .combine)
     }
@@ -440,18 +460,25 @@ private struct VisualEffectStage: View {
             EffectPanel(kind: context.contentBackdrop, height: 260) {
                 FlowLayout(spacing: Tokens.Spacing.s) {
                     ForEach(Samples.models) { model in
+                        // The fill's hue turns and the words stay dark, so they read on every hue.
                         Label(context.text(model.name), systemImage: model.systemImage)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .padding(.horizontal, Tokens.Spacing.m)
                             .padding(.vertical, Tokens.Spacing.s)
-                            .background(Color(Tokens.GCode.Feature.outerWall), in: .capsule)
+                            .background {
+                                Capsule()
+                                    .fill(Color(Tokens.GCode.Feature.outerWall))
+                                    .visualEffect { content, proxy in
+                                        let frame = proxy.frame(in: .named("effects.panel"))
+                                        let width = proxy.bounds(of: .named("effects.panel"))?.width ?? 1
+                                        return content.hueRotation(.degrees(frame.midX / max(width, 1) * 220 * strength))
+                                    }
+                            }
                             .visualEffect { content, proxy in
                                 let frame = proxy.frame(in: .named("effects.panel"))
                                 let width = proxy.bounds(of: .named("effects.panel"))?.width ?? 1
-                                return content
-                                    .hueRotation(.degrees(frame.midX / max(width, 1) * 220 * strength))
-                                    .rotationEffect(.degrees((frame.midX / max(width, 1) - 0.5) * 10 * strength))
+                                return content.rotationEffect(.degrees((frame.midX / max(width, 1) - 0.5) * 10 * strength))
                             }
                     }
                 }
@@ -721,7 +748,7 @@ private struct ShadowsStage: View {
 
     private var shadows: some View {
         VStack(spacing: Tokens.Spacing.s) {
-            EffectPanel(kind: context.contentBackdrop, height: 260) {
+            EffectPanel(kind: context.contentBackdrop, height: 260, grows: true) {
                 VStack(spacing: Tokens.Spacing.l) {
                     card(context.text("None"), radius: 0, y: 0)
                     card(context.text("Small"), radius: Tokens.Spacing.xs, y: Tokens.Spacing.xxs)
@@ -734,10 +761,12 @@ private struct ShadowsStage: View {
     }
 
     private func card(_ title: String, radius: CGFloat, y: CGFloat) -> some View {
-        HStack {
-            Text(title).font(.headline)
-            Spacer()
-            Text(verbatim: "radius \(Int(radius))").font(.caption.monospaced()).foregroundStyle(.secondary)
+        let name = Text(title).font(.headline)
+        let value = Text(verbatim: "radius \(Int(radius))").font(.caption.monospaced()).foregroundStyle(.secondary)
+        return ViewThatFits(in: .horizontal) {
+            HStack { name; Spacer(); value }
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { name; value }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .shadow(color: .black.opacity(radius > 0 ? 0.2 : 0), radius: radius, y: y)
@@ -790,10 +819,13 @@ private struct ShadowsStage: View {
         .clipped()
         return VStack(spacing: Tokens.Spacing.s) {
             EffectPanel(kind: context.contentBackdrop, height: 240) {
-                Group {
-                    if grouped { beads.drawingGroup() } else { beads }
+                // An overlay, so the shapes' own width never widens the page; the panel clips them.
+                Color.clear.overlay {
+                    Group {
+                        if grouped { beads.drawingGroup() } else { beads }
+                    }
+                    .scaleEffect(0.85)
                 }
-                .scaleEffect(0.85)
                 .accessibilityHidden(true)
             }
             CodeCaption(code: grouped ? "\(count) shapes, .drawingGroup()" : "\(count) shapes, one layer each")
