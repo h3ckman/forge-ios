@@ -773,17 +773,7 @@ private struct CanvasEditorStage: View {
 
     private var editor: some View {
         Group {
-            // An empty plate's words sit on the page's own ground, where they read; the
-            // canvas comes back with the first model.
-            if context.state == .empty {
-                ContentUnavailableView {
-                    Label(context.text("Empty Plate"), systemImage: "square.dashed")
-                } description: {
-                    Text(context.text("Add a model from your library or Discover."))
-                } actions: {
-                    Button(context.text("Add Model")) {}.buttonStyle(.bordered)
-                }
-            } else if mode == "preview" {
+            if mode == "preview" {
                 LayerPreview(layer: 210, layers: 300)
             } else {
                 BuildPlate(parts: parts, selection: selection)
@@ -791,7 +781,20 @@ private struct CanvasEditorStage: View {
         }
         .ignoresSafeArea()
         .overlay {
-            if context.state == .loading {
+            if context.state == .empty {
+                // Over the empty plate, the words sit on a material so they read on the canvas.
+                ContentUnavailableView {
+                    Label(context.text("Empty Plate"), systemImage: "square.dashed")
+                } description: {
+                    Text(context.text("Add a model from your library or Discover."))
+                } actions: {
+                    Button(context.text("Add Model")) {}.buttonStyle(.bordered)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.xl))
+                // Clear of the view controls on the trailing edge, and as far in on the leading one.
+                .padding(.horizontal, Tokens.Size.hitTarget + Tokens.Spacing.xl)
+            } else if context.state == .loading {
                 Label { Text(context.text("Loading the plate…")) } icon: { ProgressView() }
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, Tokens.Spacing.l)
