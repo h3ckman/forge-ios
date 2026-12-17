@@ -154,6 +154,8 @@ private struct CreatePage: View {
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @State private var editor: Editor?
     @State private var openedPlate = false
+    /// Whether the open editor was tapped open, and so zooms out of its row.
+    @State private var zoomsFromRow = false
     @Namespace private var zoom
 
     private enum Editor: String, Identifiable {
@@ -167,13 +169,21 @@ private struct CreatePage: View {
             if opensPlate, isThumbnail { ScenePlateEditor(context: context) } else { page }
         }
         .fullScreenCover(item: $editor) { editor in
-            cover(editor)
-                .zoomTransition(from: editor.id, in: zoom)
+            if zoomsFromRow {
+                cover(editor)
+                    .zoomTransition(from: editor.id, in: zoom)
+            } else {
+                // Opened on its own as the scene appears, with no tap to grow from: a zoom out
+                // of a row that's still sliding in stalls halfway and leaves the editor's bars
+                // without touches, so it takes the cover's own transition.
+                cover(editor)
+            }
         }
         // Once only: the page appears again when its tab comes back or the cover closes.
         .onAppear {
             guard opensPlate, presentsOnAppear, !openedPlate else { return }
             openedPlate = true
+            zoomsFromRow = false
             editor = .openPlate
         }
     }
@@ -208,7 +218,7 @@ private struct CreatePage: View {
     /// A row in the label's colors rather than the tint: its title primary, its detail secondary.
     private func row(_ editor: Editor, _ title: String, detail: String, systemImage: String, color: Color,
                      identifier: String? = nil) -> some View {
-        Button { self.editor = editor } label: {
+        Button { zoomsFromRow = true; self.editor = editor } label: {
             IconTileRow(Text(context.text(title)), subtitle: Text(context.text(detail)), systemImage: systemImage, color: color)
         }
         .tint(.primary)
