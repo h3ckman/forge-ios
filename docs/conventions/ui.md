@@ -25,5 +25,5 @@ The rules are split by topic into three pages, read in this order; this page hol
 | Page | Topics | Rules |
 |---|---|---|
 | [`ui-structure.md`](ui-structure.md) | Structure | 1–14, 49, 52 |
-| [`ui-presentation.md`](ui-presentation.md) | Presentation, Content | 15–29, 46, 47, 50, 51 |
+| [`ui-presentation.md`](ui-presentation.md) | Presentation, Content | 15–29, 46, 47, 50, 51, 54 |
 | [`ui-style.md`](ui-style.md) | Color and glass, Type and symbols, Motion, Accessibility | 30–45, 48, 53 |
