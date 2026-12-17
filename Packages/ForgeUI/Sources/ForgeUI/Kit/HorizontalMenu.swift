@@ -10,7 +10,8 @@ import SwiftUI
 ///
 /// - **One selected** (`selection: Binding<ID>`): switches what the page shows, like the top
 ///   menus in Health and Fitness. The highlight slides from chip to chip and the row scrolls
-///   the chosen one to the center; pair it with `crossFades(on:)` on the page below.
+///   the chosen one to the center; a row that opens on a chip out of view scrolls it into view.
+///   Pair it with `crossFades(on:)` on the page below.
 /// - **Filters** (`selection: Binding<Set<ID>>` and `all:`): chips that toggle, each chosen one
 ///   with a check, and All first, chosen while nothing else is; choosing All clears the rest.
 /// - **Anchors:** `AnchoredSections` puts it over a long page, where it jumps to a section and
@@ -95,6 +96,12 @@ public struct HorizontalMenu<ID: Hashable & Sendable, Content: View, All: View>:
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            .onAppear {
+                // Opened on a chip further along: bring it into view, at once. A chip already in
+                // view stays where it is.
+                guard case .one(let selection) = mode else { return }
+                proxy.scrollTo(ChipID.item(selection.wrappedValue), anchor: nil)
+            }
             .onChange(of: chosen) { _, new in
                 guard case .one = mode, let id = new.first else { return }
                 // A tapped chip comes to the center; one chosen from outside, such as by

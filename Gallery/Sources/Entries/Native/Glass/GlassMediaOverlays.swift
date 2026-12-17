@@ -4,8 +4,8 @@ import SwiftUI
 
 extension GlassAndOverlaysEntries {
     static let mediaOverlays = GalleryEntry(
-        id: "native.media-overlays", name: "Scrims and overlays on media",
-        summary: "Words and marks over a photo or the camera: scrims, panels, labels, capsules, a reticle.",
+        id: "native.media-overlays", name: "Media overlays",
+        summary: "Scrims and overlays on media: words and marks over a photo or the camera, with scrims, panels, labels, capsules and a reticle.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("study", "All together"), Variant("scrims", "Gradient scrims"), Variant("panel", "Material panel"),
                    Variant("vibrant", "Vibrant label"), Variant("capsules", "Solid capsules"), Variant("reticle", "Outlined reticle")],
@@ -65,11 +65,10 @@ private struct MediaOverlaysStage: View {
     private var scrim: Double { min(0.9, context.scrimOpacity + (contrast == .increased ? 0.2 : 0)) }
 
     var body: some View {
-        // Taller at the accessibility sizes, so every overlay keeps its place on the picture.
-        Backdrop(context.overlayBackdrop)
-            .aspectRatio(typeSize.isAccessibilitySize ? 9 / 16 : 3 / 4, contentMode: .fit)
-            .blur(radius: context.state == .full ? 0 : Tokens.Spacing.l)
-            .overlay {
+        // The picture keeps its shape, taller at the accessibility sizes, and grows further when
+        // the overlays need more room, so none of them is cut at the largest sizes (UI-44).
+        AtLeastAspectLayout(ratio: typeSize.isAccessibilitySize ? 9 / 16 : 3 / 4) {
+            Group {
                 switch context.state {
                 case .loading:
                     VStack(spacing: Tokens.Spacing.s) {
@@ -94,12 +93,18 @@ private struct MediaOverlaysStage: View {
                     EmptyView()
                 }
             }
-            .overlay { if context.state == .full { overlays } }
-            .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-            .environment(\.colorScheme, .dark)
-            .frame(maxWidth: Tokens.Spacing.xxxl * 8)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(context.id("media"))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if context.state == .full { overlays }
+        }
+        .background {
+            Backdrop(context.overlayBackdrop)
+                .blur(radius: context.state == .full ? 0 : Tokens.Spacing.l)
+        }
+        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .environment(\.colorScheme, .dark)
+        .frame(maxWidth: Tokens.Spacing.xxxl * 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(context.id("media"))
     }
 
     private var overlays: some View {
@@ -122,6 +127,7 @@ private struct MediaOverlaysStage: View {
                     Color.clear
                     if shows("reticle") { reticle }
                 }
+                .frame(minHeight: shows("reticle") ? Tokens.Size.hitTarget * 2 : 0)
                 if shows("panel") || shows("vibrant") { panel }
                 if shows("scrims") { caption }
             }
@@ -227,6 +233,26 @@ private struct StateCapsule: View {
             .padding(.horizontal, Tokens.Spacing.s)
             .padding(.vertical, Tokens.Spacing.xs)
             .background(color, in: .capsule)
+    }
+}
+
+/// Lays its views out at the given width-to-height ratio, fitting the space offered as
+/// `.aspectRatio(_:contentMode: .fit)` does, and taller when one of them needs more height at
+/// that width; every view gets the whole frame.
+private struct AtLeastAspectLayout: Layout {
+    let ratio: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        func finite(_ value: CGFloat?) -> CGFloat? { value.flatMap { $0.isFinite ? $0 : nil } }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        var width = finite(proposal.width) ?? ideal
+        if let height = finite(proposal.height) { width = min(width, height * ratio) }
+        let needed = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: max(width / ratio, needed))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
 

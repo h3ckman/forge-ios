@@ -29,6 +29,18 @@ import Testing
         }
     }
 
+    /// A variant that narrows the states keeps some, in the entry's order, starting with the
+    /// entry's default, so opening it on the default state always works.
+    @Test func everyVariantsStatesAreTheEntrys() {
+        for entry in Registry.all {
+            for variant in entry.variants {
+                let states = entry.states(for: variant)
+                #expect(states.first == entry.defaultState, "\(entry.id) · \(variant.id) doesn't start with the entry's default state")
+                #expect(states == entry.states.filter(states.contains), "\(entry.id) · \(variant.id) has a state the entry lacks, or out of order")
+            }
+        }
+    }
+
     @Test func everyEntryIsComplete() {
         for entry in Registry.all {
             #expect(!entry.rules.isEmpty, "\(entry.id) cites no rule")
