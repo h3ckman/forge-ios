@@ -23,7 +23,7 @@ Use SwiftUI's controls, styles, colors, text styles, materials and glass as they
 
 ### 2. Kit first
 A screen is built only from kit pieces: native controls and our components and patterns in ForgeUI. A piece a screen needs and the kit lacks goes into ForgeUI and the Gallery first, with sample data, its variants and states, the rules it follows and its snapshots. Kit pieces take plain values, never app models. Our own rule (forge D-63).
-**Check:** Review; `RegistryTests.everyPublicStyleHasAnEntry` for styles; a registry check for every other ForgeUI component is planned.
+**Check:** Review; `RegistryTests.everyPublicStyleHasAnEntry` for styles; a registry check for every other ForgeUI component, once it exists (planned).
 
 ### 3. iPhone and iPad together
 Every screen has both layouts, laid out by its window, never by the device: iPad windows resize freely (forge D-25). Apple's size class, compact or regular, decides the structure: tab bar or sidebar, split-view columns, sheet or inspector ([HIG: Layout](https://developer.apple.com/design/human-interface-guidelines/layout#Size-classes)). Our four layout classes (compact, medium, expanded and large, plus compact height, from ForgeUI's `WorkspaceLayout`) decide density inside a column. They're our own, shared with Android and the web, and never called size classes.
@@ -67,7 +67,7 @@ In select mode the title becomes the count, and the bottom actions wake when som
 
 ### 13. Built to last
 Compose Apple's parts and copy none of Apple's sizes: no bar heights or insets in our tokens, and containers size themselves. Outer shapes take our radius tokens; anything inside a container is concentric (`ConcentricRectangle`). Liquid Glass and iOS 26's button roles are the platform's core API and are used directly; only workarounds and `#available` branches sit behind one small wrapper of ours, in ForgeUI's `Kit/Adaptations.swift`. Nothing reaches into UIKit's view hierarchy or uses private API. Hard deprecations fail the build in ForgeUI and the Gallery; most of Apple's are soft, which the compiler doesn't flag, so the spelling lint catches those ([SWIFTUI-17](swiftui.md#17-never-a-spelling-from-the-left-column)). Our own rule.
-**Check:** The build (hard deprecations are errors); the spelling lint, `SourceLintTests`; the yearly pass on each new iOS beta, from the Gallery's snapshots.
+**Check:** The build (hard deprecations are errors); the spelling lint, `SourceLintTests.noOldSpellings`, and the private-API lint, `SourceLintTests.noPrivateAPI` (`._name` after anything but `self`; `_UI…`, `_NS…` and `_SwiftUI…` names; `_printChanges()`; `NSClassFromString`, `NSSelectorFromString`, `.value(forKey: "…")`), in ForgeUI and the Gallery; the yearly pass on each new iOS beta, from the Gallery's snapshots.
 
 ### 14. Apple's kit stays private
 Apple's design resources license allows its UI kits only for mock-ups, and forbids copying and derivative works. Nothing from them goes into git: no renders, no component or color-variable names, no measured values. Our values come from the SDK, the public HIG, or our own design, and say which. Our own rule, from Apple's [design resources](https://developer.apple.com/design/resources/) license.

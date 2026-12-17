@@ -38,7 +38,7 @@ Every `@unchecked Sendable` type says, in a comment above it or on its stored st
 ### 6. `DispatchQueue` only where an API needs one
 Use a `DispatchQueue` only where an Apple API takes one (AVFoundation, Network, a delegate queue), or as a private serial queue for blocking I/O, or as `DispatchQueue.main.async` to run after the current run-loop turn (after the frame commits), which Swift concurrency has no equivalent for; say why in a one-line comment. Everything else is Swift concurrency. Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-6).
 **Why:** `Task.yield()` on the main actor may resume within the same turn, before the frame is on screen.
-**Check:** `git grep -n DispatchQueue -- '*.swift'`; Review.
+**Check:** `SourceLintTests.noMainQueue` for `DispatchQueue.main` in ForgeUI and the Gallery, with each exception's reason in `LintAllowlist`; `git grep -n DispatchQueue -- '*.swift'` for the rest; Review.
 
 ## State
 
@@ -51,7 +51,7 @@ A view gets its stores through the environment or its `init`, never from a singl
 
 ### 8. The English text is the key
 User-facing text is written in English in the source and looked up in the String Catalog, never typed into a view any other way. In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`. Today only packages have catalogs; the app, the Gallery and the extensions get theirs in forge's [`04-words`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/04-words.md). Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-8).
-**Check:** Review; Xcode's extraction fills the package catalogs.
+**Check:** `SourceLintTests.noVerbatimTextInTheKit` for `Text(verbatim: "…")` with letters in ForgeUI, outside `#Preview` blocks and the DEBUG part of `#if DEBUG`; Review; Xcode's extraction fills the package catalogs.
 
 ## Accessibility
 

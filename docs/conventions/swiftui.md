@@ -31,7 +31,7 @@ Named after it; views end in `View`. Extensions go in `Type+Purpose.swift` (`Pro
 
 ### 2. Sample data is a static on the model
 `static let sampleData`, immutable (`let`, never `static var`), and kept out of what the shipped app reads.
-**Check:** The compiler rejects a mutable `static var` (Swift 6); Review for sample data the shipped app reads.
+**Check:** The compiler rejects a mutable `static var` that isn't isolated to an actor (Swift 6); Review for sample data the shipped app reads.
 
 ### 3. Every app view has previews
 A `#Preview` for every app view, and for a screen one at each layout class (compact, medium, expanded, large, compact height) and at a large accessibility text size. A binding comes from `@Previewable @State`; a pushed view's preview wraps it in a `NavigationStack`. A kit view's preview is its Gallery entry, which shows every variant at every layout class, so `#Preview` is optional in ForgeUI. Which classes also get a snapshot: [TEST-5](testing.md#5-a-screen-is-snapshot-tested-where-it-branches). ([Previews in Xcode](https://developer.apple.com/documentation/swiftui/previews-in-xcode))
@@ -108,8 +108,10 @@ Apple's docs mark the left column deprecated. Most are soft deprecations the com
 | `.mask(_:)` | [`mask(alignment:_:)`](https://developer.apple.com/documentation/swiftui/view/mask(alignment:_:)) |
 | `.system(_:design:)` | [`system(_:design:weight:)`](https://developer.apple.com/documentation/swiftui/font/system(_:design:weight:)) |
 | `PreviewProvider` | `#Preview` |
+| `SwitchToggleStyle(tint:)` | [`.tint(_:)`](https://developer.apple.com/documentation/swiftui/view/tint(_:)) on the toggle ([deprecated in iOS 27.3](https://developer.apple.com/documentation/swiftui/switchtogglestyle/init(tint:)): Apple's docs; soft-deprecated in the iOS 27.2 SDK) |
+| `NavigationLink` with a destination view: `init(destination: Destination, label:)`, `init(_ titleKey: LocalizedStringKey, destination: Destination)` and `init(_ title: some StringProtocol, destination: Destination)` (deprecated in iOS 27.3: Apple's docs; soft-deprecated in the iOS 27.2 SDK, "Pass a closure as the destination") | [`NavigationLink(value:)`](https://developer.apple.com/documentation/swiftui/navigationlink) with `navigationDestination(for:)` (SWIFTUI-41). Apple's other replacement, the closure forms (`init(destination: () -> Destination, label:)` and the title-and-closure ones), is current, but SWIFTUI-41 rules it out too |
 
-Our own rules, wider than Apple's deprecations: `ObservableObject` (SWIFTUI-6; Apple doesn't deprecate it; the lint catches it) and `NavigationLink(destination:)` (SWIFTUI-41; Apple deprecates only the form that takes a view; a review catches both).
+Our own rules, wider than Apple's deprecations: `ObservableObject` (SWIFTUI-6; Apple doesn't deprecate it; the lint catches it) and `NavigationLink`'s closure form (SWIFTUI-41; current in Apple's docs; a review catches it, while the lint catches the deprecated destination-view overloads above).
 
 ### 17. Never a spelling from the left column
 Write the right column of the table above. Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
