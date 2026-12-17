@@ -44,7 +44,9 @@ enum GlassAndOverlaysEntries {
         summary: "Liquid Glass behind a custom floating control.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("regular", "Regular"), Variant("clear", "Clear"), Variant("tinted", "Tinted"),
-                   Variant("interactive", "Interactive"), Variant("identity", "Identity (off)")],
+                   Variant("interactive", "Interactive"), Variant("identity", "Identity (off)"),
+                   Variant("tinted-all", "Don't: tint every piece",
+                           note: "Tint on every piece leaves nothing standing out. Tint only the one primary piece (HIG Color).")],
         states: [.full, .disabled],
         controls: [.textLength, .choice("shape", "Shape", ["Capsule", "Circle", "Rounded rectangle", "Concentric"]),
                    .choice("tint", "Tint", ["Accent", "Printing", "Heating"])],
@@ -509,12 +511,20 @@ private struct GlassEffectStage: View {
     private var glass: Glass {
         switch context.variant {
         case "clear": .clear
-        case "tinted": .regular.tint(tint)
+        case "tinted", "tinted-all": .regular.tint(tint)
         case "interactive": .regular.interactive()
         case "identity": glassOn ? .regular.interactive() : .identity
         default: .regular
         }
     }
+
+    /// The pieces beside the status. Only the one primary piece is tinted: "refrain from adding
+    /// color to the background of multiple controls" (HIG Color). The Don't variant tints them all.
+    private var pieceGlass: Glass {
+        context.variant == "tinted" ? .regular : glass
+    }
+
+    private var tinted: Bool { context.variant == "tinted" || context.variant == "tinted-all" }
 
     private var tint: Color {
         switch context.choice("tint") {
@@ -564,7 +574,8 @@ private struct GlassEffectStage: View {
     }
 
     @ViewBuilder private var pieces: some View {
-        piece(context.text("Nozzle 215 °C"), systemImage: "flame.fill", on: true) {}
+        // A no-break space keeps the number with its unit when the words wrap.
+        piece(context.text("Nozzle 215\u{00A0}°C"), systemImage: "flame.fill", on: true) {}
             .accessibilityIdentifier(context.id("nozzle"))
         switchPiece(context.text(lightOn ? "Light on" : "Light off"), name: context.text("Light"),
                     systemImage: lightOn ? "lightbulb.fill" : "lightbulb", isOn: $lightOn)
@@ -586,7 +597,7 @@ private struct GlassEffectStage: View {
                     // On tinted glass the secondary level falls short of 4.5:1, so the line stays primary.
                     Text(context.text(paused ? "Paused · 42 %" : "Printing · 42 %"))
                         .font(.subheadline)
-                        .foregroundStyle(context.variant == "tinted" ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(tinted ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                         .monospacedDigit()
                 }
             }
@@ -626,7 +637,7 @@ private struct GlassEffectStage: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .glassEffect(glass, in: shape)
+        .glassEffect(pieceGlass, in: shape)
         .accessibilityLabel(Text(accessibilityName ?? title))
     }
 }
