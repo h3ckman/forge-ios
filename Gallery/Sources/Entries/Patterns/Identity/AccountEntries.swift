@@ -115,7 +115,7 @@ extension IdentityPatternEntries {
             Button("Delete Account", role: .destructive) { delete() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your pins and synced searches are deleted from iCloud. Printers and projects stay on this iPhone.")
+            Text("Your pins and synced searches are deleted from iCloud. Printers and projects stay on this \\(UIDevice.current.localizedModel).")
         }
         """,
         stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"

@@ -497,6 +497,7 @@ private struct LiveCameraStage: View {
 
 private struct AccessoryLiveViewStage: View {
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.isGallerySnapshot) private var isSnapshot
@@ -609,20 +610,26 @@ private struct AccessoryLiveViewStage: View {
         }
     }
 
+    private var sampleRowLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                     : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+    }
+
     private func models(seed: Int) -> some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: Tokens.Spacing.m) {
                     ForEach(0..<24, id: \.self) { index in
                         let model = Samples.models[(index + seed) % Samples.models.count]
-                        HStack(spacing: Tokens.Spacing.m) {
+                        // The tile goes above the words at the accessibility sizes (UI-44).
+                        sampleRowLayout {
                             IconTile(systemImage: model.systemImage, color: model.color)
                             VStack(alignment: .leading) {
                                 Text(context.text(model.name)).font(.body)
                                 Text(context.text(model.author)).font(.subheadline).foregroundStyle(.secondary)
                             }
-                            Spacer()
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                     }
                 }
