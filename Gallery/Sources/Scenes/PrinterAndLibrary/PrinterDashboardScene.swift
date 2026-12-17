@@ -162,11 +162,7 @@ struct PrinterDashboardPage: View {
     }
 
     private func stopButton(_ live: LivePrint?) -> some View {
-        HoldToConfirmButton(Text(context.text("Hold to Stop")), systemImage: "stop.fill", role: .destructive,
-                            hint: Text(context.text("Stops the print. The part on the bed can't be finished."))) {
-            if let live { session.stop(live) }
-        }
-        .accessibilityIdentifier(context.id("stop"))
+        StopPrintButton(context: context) { if let live { session.stop(live) } }
     }
 
     private func temperatures(_ status: DashboardStatus) -> some View {
@@ -201,6 +197,25 @@ struct PrinterDashboardPage: View {
             .accessibilityHint(Text(context.text("Opens the live view.")))
             .accessibilityIdentifier(context.id("camera"))
         }
+    }
+}
+
+/// Stop Print, which asks first in a confirmation dialog anchored to it (UI-21, SWIFTUI-56): the
+/// same for a tap, VoiceOver and Switch Control.
+private struct StopPrintButton: View {
+    let context: EntryContext
+    let stop: () -> Void
+    @State private var confirmsStop = false
+
+    var body: some View {
+        Button(context.text("Stop Print"), systemImage: "stop.fill", role: .destructive) { confirmsStop = true }
+            .actionButton(.secondary)
+            .confirmationDialog(Text(context.text("Stop the print?")), isPresented: $confirmsStop, titleVisibility: .visible) {
+                Button(context.text("Stop Print"), role: .destructive, action: stop)
+            } message: {
+                Text(context.text("The part on the bed can't be finished."))
+            }
+            .accessibilityIdentifier(context.id("stop"))
     }
 }
 
