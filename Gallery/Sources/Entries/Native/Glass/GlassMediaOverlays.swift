@@ -236,14 +236,17 @@ private struct StateCapsule: View {
     }
 }
 
-/// Lays its views out at the given width-to-height ratio at the least, and taller when one of
-/// them needs more height at that width; every view gets the whole frame.
+/// Lays its views out at the given width-to-height ratio, fitting the space offered as
+/// `.aspectRatio(_:contentMode: .fit)` does, and taller when one of them needs more height at
+/// that width; every view gets the whole frame.
 private struct AtLeastAspectLayout: Layout {
     let ratio: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        func finite(_ value: CGFloat?) -> CGFloat? { value.flatMap { $0.isFinite ? $0 : nil } }
         let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
+        var width = finite(proposal.width) ?? ideal
+        if let height = finite(proposal.height) { width = min(width, height * ratio) }
         let needed = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }.max() ?? 0
         return CGSize(width: width, height: max(width / ratio, needed))
     }
