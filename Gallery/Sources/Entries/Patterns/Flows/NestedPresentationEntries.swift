@@ -84,6 +84,8 @@ private struct HopCaption: View {
                 Image(systemName: "\(number).circle.fill")
                     .foregroundStyle(.tint)
             }
+            // The number beside the words, above them at the accessibility sizes.
+            .labelStyle(.feature)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(context.id("hop-\(number)"))
         }
@@ -135,7 +137,15 @@ private struct NestedPresentationStage: View {
             PrintSheet(context: context) { sent = $0 }
                 .zoomTransition(from: "print", in: zoom)
         }
-        .onAppear { if presentsOnAppear { prints = true } }
+        .onAppear { if presentsOnAppear { presentOnAppear() } }
+    }
+
+    /// The popover variant opens on the sheet already in place, so the popover, the hop it's
+    /// about, can present at once instead of waiting for the sheet to finish rising.
+    private func presentOnAppear() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = context.variant == "popover"
+        withTransaction(transaction) { prints = true }
     }
 }
 
@@ -193,7 +203,10 @@ private struct PrintSheet: View {
                 }
             }
             .navigationDestination(for: Step.self) { _ in
-                SettingsStep(context: context, settings: $settings)
+                SettingsStep(context: context, settings: $settings, hasChanges: hasChanges,
+                             discardQuestion: context.text("Discard these print settings?")) {
+                    dismiss()
+                }
             }
         }
     }
@@ -206,12 +219,18 @@ private struct PrintSettings: Equatable {
     var spool = Samples.filaments[0].id
 }
 
-/// Hop 3: a step pushed inside the sheet. Its toolbar menu is hop 4; the spool row's popover
-/// is hop 5.
+/// Hop 3: a step pushed inside the sheet, the back circle leading and the sheet's X trailing
+/// (rule 16), with the ··· menu, hop 4, in the X's group. The spool row's popover is hop 5.
 private struct SettingsStep: View {
     let context: EntryContext
     @Binding var settings: PrintSettings
+    let hasChanges: Bool
+    let discardQuestion: String
+    /// Closes the whole sheet: `dismiss` here would only pop the step.
+    let close: () -> Void
     @State private var choosesSpool = false
+    @State private var confirmsDiscard = false
+    @State private var presentedSpool = false
 
     private var spool: Samples.Filament { Samples.filaments.first { $0.id == settings.spool } ?? Samples.filaments[0] }
 
@@ -242,19 +261,37 @@ private struct SettingsStep: View {
                     SpoolPopover(context: context, spool: $settings.spool)
                 }
                 .accessibilityIdentifier(context.id("spool"))
+                .task { await presentSpoolOnceAnchored() }
             } footer: {
                 Text(context.text("Choose Spool… in the menu opens the same popover from this row."))
             }
         }
         .navigationTitle(context.text("Slicing Settings"))
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { menu }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                menu
+                Button(role: .close) {
+                    if hasChanges { confirmsDiscard = true } else { close() }
+                }
+                .accessibilityIdentifier(context.id("step-close"))
+                // Anchored to the X, which started it (rule 21).
+                .confirmationDialog(Text(discardQuestion), isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                    Button(context.text("Discard"), role: .destructive) { close() }
+                    Button(context.text("Keep Editing"), role: .cancel) {}
+                }
+            }
         }
-        .task {
-            guard context.variant == "popover" else { return }
-            try? await Task.sleep(for: .milliseconds(700))
-            choosesSpool = true
-        }
+    }
+
+    /// The popover variant opens on hop 5, from the row's own task, which runs once the row is
+    /// in the window: on iPad a popover asked for before its anchor is in a window has nothing to
+    /// grow from. Once only, so scrolling the row back doesn't reopen it.
+    private func presentSpoolOnceAnchored() async {
+        guard context.variant == "popover", !presentedSpool else { return }
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        presentedSpool = true
+        choosesSpool = true
     }
 
     /// The layer height as an inline picker: checkmarks right in the menu.
@@ -368,6 +405,9 @@ private struct SpoolPopover: View {
                 Text(context.text("Ender 3 Pro is printing tower.3mf. Pause it first, then unload. (Hop 7 · Alert: only its buttons close it.)"))
             }
         }
+        // A popover takes its content's ideal size, and a list has none of its own: without one
+        // the popover on iPad shows only its bar.
+        .frame(idealWidth: Tokens.Size.inspectorWidth, idealHeight: Tokens.Size.inspectorWidth * 1.6)
     }
 
     private var name: String {

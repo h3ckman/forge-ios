@@ -11,7 +11,8 @@ extension PresentationsEntries {
         states: [.full],
         controls: [.textLength],
         rules: [3, 21, 25, 38],
-        builtFrom: [".popover(isPresented:arrowEdge:)", ".presentationDetents", ".presentationCompactAdaptation(.popover)",
+        builtFrom: [".popover(isPresented:arrowEdge:)", ".presentationDetents([.height(_:)])", ".presentationDragIndicator",
+                    ".onGeometryChange(for:of:action:)", ".presentationCompactAdaptation(.popover)",
                     "Toggle", "Form", "Stepper", "Picker"],
         usedIn: ["Printer quick settings", "Rule chips in the Gallery"],
         whenToUse: "A few quick controls or a short explanation tied to one button, where the page should stay in view.",
@@ -21,7 +22,8 @@ extension PresentationsEntries {
         Button("Quick Settings", systemImage: "slider.horizontal.3") { showsSettings = true }
             .popover(isPresented: $showsSettings) {
                 QuickSettings()
-                    .presentationDetents([.medium])
+                    .presentationDetents([.height(contentHeight)])
+                    .presentationDragIndicator(.visible)
             }
         """,
         stage: .screen, backdrop: .plain, branchesAtRegularWidth: true
@@ -56,6 +58,8 @@ private struct PopoverStage: View {
     let context: EntryContext
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @State private var presented = false
+    @State private var presentedOnAppear = false
+    @State private var settingsHeight: CGFloat = 200
     @State private var light = true
     @State private var fan = false
     @State private var speed = 100
@@ -84,15 +88,29 @@ private struct PopoverStage: View {
                         .textCase(nil)
                         .accessibilityIdentifier(context.id("open"))
                         .popover(isPresented: $presented, arrowEdge: .top) {
-                            quickSettings
+                            // The popover takes its environment from the section header it hangs
+                            // from, whose words are secondary; its rows start again from the label
+                            // color, so they read as live controls.
+                            quickSettings.foregroundStyle(Color.primary)
                         }
+                        .task { await presentOnceAnchored() }
                     }
                 }
             }
             .navigationTitle(context.text(printer.name))
             .navigationSubtitle("\(context.text("Printing")) · \(Int(printer.progress * 100)) %")
         }
-        .onAppear { if presentsOnAppear { presented = true } }
+    }
+
+    /// Presents from the button's own task, which runs once the button is in the window: on
+    /// iPad a popover asked for before its anchor is in a window has nothing to grow from. Once
+    /// only, so scrolling the header back doesn't reopen it.
+    private func presentOnceAnchored() async {
+        guard presentsOnAppear, !presentedOnAppear else { return }
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        presentedOnAppear = true
+        presented = true
     }
 
     @ViewBuilder private var quickSettings: some View {
@@ -116,7 +134,13 @@ private struct PopoverStage: View {
         } else if context.variant == "popover" {
             content.presentationCompactAdaptation(.popover)
         } else {
-            content.presentationDetents([.medium])
+            // Adapted to a sheet on iPhone: as tall as the controls, with its grabber, and able to
+            // grow to full height where the largest text sizes need more room.
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { settingsHeight = $0 }
+                .presentationDetents([.height(settingsHeight), .large])
+                .presentationDragIndicator(.visible)
         }
     }
 }

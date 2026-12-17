@@ -132,11 +132,14 @@ private struct MenuStylesStage: View {
     private var styleRows: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
             styleGroup([.borderless, .bordered, .prominent])
-            // Glass is for the layer over content (rule 33), so its rows sit on a photo.
-            styleGroup([.glass, .glassProminent])
+            // Glass is for the layer over content (rule 33), so its rows sit on a photo, their
+            // captions on a material so they read over it. The photo keeps a photo's proportions,
+            // cropped to the rows, rather than stretching to their wide, short shape.
+            styleGroup([.glass, .glassProminent], onPhoto: true)
                 .padding(Tokens.Spacing.m)
                 .background {
-                    Backdrop(.photo)
+                    Color.clear
+                        .overlay { Backdrop(.photo).aspectRatio(4 / 3, contentMode: .fill) }
                         .clipShape(.rect(cornerRadius: Tokens.Radius.m))
                         .accessibilityHidden(true)
                 }
@@ -144,14 +147,10 @@ private struct MenuStylesStage: View {
         }
     }
 
-    private func styleGroup(_ weights: [Weight]) -> some View {
+    private func styleGroup(_ weights: [Weight], onPhoto: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
             ForEach(weights) { weight in
-                HStack(spacing: Tokens.Spacing.m) {
-                    Text(weight.name)
-                        .font(.footnote.monospaced())
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                row(weight.name, onPhoto: onPhoto) {
                     styled(weight) {
                         Menu {
                             exportItems
@@ -281,13 +280,39 @@ private struct MenuStylesStage: View {
         }
     }
 
-    private func row(_ caption: String, @ViewBuilder _ menu: () -> some View) -> some View {
-        HStack(spacing: Tokens.Spacing.m) {
-            Text(caption)
-                .font(.footnote.monospaced())
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            menu()
+    /// A code caption beside its menu, or above it when the two don't fit side by side. Code
+    /// never breaks inside an identifier: past the screen's width it shrinks instead.
+    private func row(_ caption: String, onPhoto: Bool = false, @ViewBuilder _ menu: () -> some View) -> some View {
+        let control = menu()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Tokens.Spacing.m) {
+                CodeCaption(text: caption, onPhoto: onPhoto)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                control.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                CodeCaption(text: caption, onPhoto: onPhoto)
+                control
+            }
         }
+    }
+}
+
+/// A style's name in code, on one line. Over a photo it sits on a material, as words over a
+/// picture do (rule 33).
+private struct CodeCaption: View {
+    let text: String
+    let onPhoto: Bool
+
+    var body: some View {
+        // Full size at every text size, breaking only before a dot, so an identifier stays whole.
+        Text(verbatim: text.replacingOccurrences(of: ".", with: "\u{200B}."))
+            .font(.footnote.monospaced())
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, onPhoto ? Tokens.Spacing.xs : 0)
+            .padding(.vertical, onPhoto ? Tokens.Spacing.xxs : 0)
+            .background(onPhoto ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.clear),
+                        in: .rect(cornerRadius: Tokens.Radius.s))
     }
 }

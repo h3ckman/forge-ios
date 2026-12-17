@@ -44,7 +44,7 @@ extension MenusAndPickersEntries {
                 }
             }
             """,
-        stage: .inline(minHeight: 380)
+        stage: .screen
     ) { context in
         ToolbarPickersStage(context: context)
             .id("\(context.variant).\(context.state.rawValue)")
@@ -77,9 +77,6 @@ private struct ToolbarPickersStage: View {
                 .modifier(TitleMenu(active: context.variant == "title") { printerPicker })
         }
         .disabled(context.state == .disabled)
-        .formsStageHeight(380)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-        .frame(maxWidth: 520)
     }
 
     // MARK: The page under the bar

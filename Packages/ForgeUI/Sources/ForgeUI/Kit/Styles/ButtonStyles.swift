@@ -22,6 +22,7 @@ public struct TileButtonStyle: ButtonStyle {
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: StyleMetrics.selectionWidth)
+                    .modifier(DisabledLook())
             }
             .overlay(alignment: .topTrailing) {
                 if isSelected {
@@ -29,6 +30,7 @@ public struct TileButtonStyle: ButtonStyle {
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(.white, .tint)
                         .padding(Tokens.Spacing.xs)
+                        .modifier(DisabledLook())
                         .accessibilityHidden(true)
                 }
             }
@@ -154,6 +156,7 @@ public struct SwatchButtonStyle: ButtonStyle {
                 if isSelected { Circle().strokeBorder(.secondary, lineWidth: StyleMetrics.selectionWidth) }
             }
             .frame(width: side, height: side)
+            .modifier(DisabledLook())
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.circle)
             .accessibilityRepresentation { configuration.label }
@@ -189,6 +192,7 @@ public struct GlyphButtonStyle: ButtonStyle {
             .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
             .frame(width: side, height: side)
             .background(isSelected ? AnyShapeStyle(fill.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
+            .modifier(DisabledLook())
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.circle)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -199,5 +203,18 @@ public extension ButtonStyle where Self == GlyphButtonStyle {
     /// A symbol in a circle, filled with `fill` when selected: `.buttonStyle(.glyph(fill: color, selected: true))`.
     static func glyph(fill: Color, selected: Bool, side: Double = Tokens.Size.hitTarget) -> GlyphButtonStyle {
         GlyphButtonStyle(fill: fill, isSelected: selected, side: side)
+    }
+}
+
+/// How a picture choice looks while it can't be chosen: gray and faded, as the kit's link rows
+/// fade. A tile's own content dims through its card, so a tile takes this on its ring and check
+/// only.
+private struct DisabledLook: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content
+            .saturation(isEnabled ? 1 : 0)
+            .opacity(isEnabled ? 1 : 0.45)
     }
 }

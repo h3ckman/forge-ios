@@ -139,15 +139,7 @@ private struct ThreeColumns: View {
                                            description: Text(context.text("A printer's prints appear here.")))
                 } else {
                     List(Samples.prints, selection: $print) { item in
-                        Label {
-                            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                                Text(context.text(item.model))
-                                Text(context.text("\(item.date) · \(NavigationEntries.duration(item.minutes))"))
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            outcomeIcon(item.outcome)
-                        }
+                        PrintRow(item: item, context: context)
                     }
                     .accessibilityIdentifier(context.id("content"))
                 }
@@ -174,19 +166,52 @@ private struct ThreeColumns: View {
         }
     }
 
-    @ViewBuilder private func outcomeIcon(_ outcome: Samples.Print.Outcome) -> some View {
-        switch outcome {
-        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
-        case .canceled: Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-        }
-    }
-
     private func outcomeText(_ outcome: Samples.Print.Outcome) -> String {
         switch outcome {
         case .done: context.text("Done")
         case .failed: context.text("Failed")
         case .canceled: context.text("Canceled")
+        }
+    }
+}
+
+/// A print in the prints column: its outcome's symbol, the model, and when. On the selected
+/// row's accent (`backgroundProminence` is `.increased`) the symbol and the detail take the
+/// row's own foreground, as Mail's selected message does, so they stay legible.
+private struct PrintRow: View {
+    let item: Samples.Print
+    let context: EntryContext
+    @Environment(\.backgroundProminence) private var prominence
+
+    private var isProminent: Bool { prominence == .increased }
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(context.text(item.model))
+                Text(context.text("\(item.date) · \(NavigationEntries.duration(item.minutes))"))
+                    .font(.subheadline)
+                    .foregroundStyle(isProminent ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            }
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(isProminent ? AnyShapeStyle(.primary) : color)
+        }
+    }
+
+    private var symbol: String {
+        switch item.outcome {
+        case .done: "checkmark.circle.fill"
+        case .failed: "exclamationmark.triangle.fill"
+        case .canceled: "xmark.circle.fill"
+        }
+    }
+
+    private var color: AnyShapeStyle {
+        switch item.outcome {
+        case .done: AnyShapeStyle(.green)
+        case .failed: AnyShapeStyle(.red)
+        case .canceled: AnyShapeStyle(.secondary)
         }
     }
 }
@@ -255,7 +280,7 @@ private struct AdaptableTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .searchable(text: $query, prompt: Text(context.text("Models, printers, filament")))
+        .modifier(ShellSearchField(place: .tabView, text: $query, prompt: Text(context.text("Models, printers, prints"))))
         .searchTabInOwnCircle()
         .tabViewSidebarBottomBar {
             Button(context.text("Settings"), systemImage: "gearshape") {}

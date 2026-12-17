@@ -3,6 +3,7 @@ import AuthenticationServices
 import ForgeUI
 import PhotosUI
 import SwiftUI
+import UIKit
 
 // Starter pattern 21: profile and account. A mock account only: nothing is authenticated, sent
 // or stored, and Sign in with Apple's own request never runs. The catalog sites (forge D-59)
@@ -124,6 +125,9 @@ extension IdentityPatternEntries {
 }
 
 // MARK: - Shared
+
+/// The device the Gallery runs on, in the system's words ("iPhone", "iPad"), for what stays on it.
+@MainActor private var thisDevice: String { UIDevice.current.localizedModel }
 
 private extension AccountStatus {
     init(variant: String) {
@@ -292,7 +296,7 @@ private struct AccountPageStage: View {
                 ContentUnavailableView {
                     Label(context.text("Signed Out"), systemImage: "person.crop.circle.badge.checkmark")
                 } description: {
-                    Text(context.text("Your printers and projects are still on this iPhone."))
+                    Text(context.text("Your printers and projects are still on this \(thisDevice)."))
                 } actions: {
                     Button(context.text("Sign In Again")) { signedOut = false }.actionButton(.primary)
                 }
@@ -367,7 +371,7 @@ private struct AccountPageStage: View {
                     .confirmationDialog(context.text("Sign out?"), isPresented: $confirmsSignOut, titleVisibility: .visible) {
                         Button(context.text("Sign Out"), role: .destructive) { signedOut = true }
                     } message: {
-                        Text(context.text("Pins and searches stay on this iPhone and stop syncing."))
+                        Text(context.text("Pins and searches stay on this \(thisDevice) and stop syncing."))
                     }
             }
 
@@ -410,12 +414,12 @@ private struct AvatarEditLabel: View {
 }
 
 private extension View {
-    func deleteAccountAlert(context: EntryContext, isPresented: Binding<Bool>, onDelete: @escaping () -> Void) -> some View {
+    @MainActor func deleteAccountAlert(context: EntryContext, isPresented: Binding<Bool>, onDelete: @escaping () -> Void) -> some View {
         alert(context.text("Delete your account?"), isPresented: isPresented) {
             Button(context.text("Delete Account"), role: .destructive, action: onDelete)
             Button(context.text("Cancel"), role: .cancel) {}
         } message: {
-            Text(context.text("Your pins, synced searches and catalog sign-ins are deleted for good. Printers and projects stay on this iPhone."))
+            Text(context.text("Your pins, synced searches and catalog sign-ins are deleted for good. Printers and projects stay on this \(thisDevice)."))
         }
     }
 }
@@ -482,17 +486,27 @@ private struct DeleteAccountStage: View {
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @State private var phase: Phase
     @State private var confirms = false
-    @State private var failed = false
-    @State private var attempts = 0
+    /// The deletion failed: the page says so and offers Retry (rule 22).
+    @State private var failed: Bool
+    /// The account is gone, but one catalog site couldn't be signed out of.
+    @State private var signOutFailed: Bool
+    @State private var retryingSignOut = false
+    @State private var attempts: Int
 
+    /// The Error state opens on the failure: a deletion that didn't go through (Confirm and
+    /// Deleting), or one that did but left a catalog site signed in (Deleted). Retry succeeds.
     init(context: EntryContext) {
         self.context = context
+        let error = context.state == .error
         let phase: Phase = switch context.variant {
-        case "deleting": .deleting
+        case "deleting": error ? .account : .deleting
         case "deleted": .deleted
         default: .account
         }
         _phase = State(initialValue: phase)
+        _failed = State(initialValue: error && phase == .account)
+        _signOutFailed = State(initialValue: error && phase == .deleted)
+        _attempts = State(initialValue: error ? 1 : 0)
     }
 
     var body: some View {
@@ -502,12 +516,35 @@ private struct DeleteAccountStage: View {
                     ContentUnavailableView {
                         Label(context.text("Account Deleted"), systemImage: "checkmark.circle")
                     } description: {
-                        Text(context.text("Everything synced with it is gone. Your printers and projects are still on this iPhone."))
+                        Text(context.text("Everything synced with it is gone. Your printers and projects are still on this \(thisDevice)."))
+                        if signOutFailed {
+                            Label(context.text("Couldn't sign out of Printables on this \(thisDevice). Its own sign-in is still saved here."),
+                                  systemImage: "exclamationmark.triangle.fill")
+                                .symbolRenderingMode(.multicolor)
+                        }
                     } actions: {
+                        if signOutFailed {
+                            if retryingSignOut {
+                                ProgressView().accessibilityLabel(Text(context.text("Signing out")))
+                            } else {
+                                Button(context.text("Retry"), systemImage: "arrow.clockwise") { retrySignOut() }
+                                    .actionButton(.secondary)
+                                    .accessibilityIdentifier(context.id("retry"))
+                            }
+                        }
                         Button(context.text("Done")) { phase = .account }.actionButton(.primary)
                     }
                 } else {
                     Form {
+                        if failed {
+                            Section {
+                                Label(context.text("Couldn't delete your account: Thingforge couldn't reach iCloud. Nothing was deleted."),
+                                      systemImage: "exclamationmark.triangle.fill")
+                                    .symbolRenderingMode(.multicolor)
+                                Button(context.text("Retry"), systemImage: "arrow.clockwise") { delete() }
+                                    .accessibilityIdentifier(context.id("retry"))
+                            }
+                        }
                         Section {
                             AccountSummary(context: context, status: .signedIn, photo: nil)
                         }
@@ -530,18 +567,12 @@ private struct DeleteAccountStage: View {
             .toolbarTitleDisplayMode(.inline)
         }
         .deleteAccountAlert(context: context, isPresented: $confirms) { delete() }
-        .alert(context.text("Couldn't delete your account"), isPresented: $failed) {
-            Button(context.text("Try Again")) { delete() }
-            Button(context.text("Cancel"), role: .cancel) {}
-        } message: {
-            Text(context.text("Thingforge couldn't reach iCloud. Nothing was deleted."))
-        }
-        .onAppear { if presentsOnAppear, phase == .account { confirms = true } }
+        .onAppear { if presentsOnAppear, phase == .account, !failed { confirms = true } }
     }
 
     private func delete() {
         phase = .deleting
-        // The Error state fails the first try, so Try Again can be seen working.
+        failed = false
         let fails = context.state == .error && attempts == 0
         attempts += 1
         Task {
@@ -552,6 +583,15 @@ private struct DeleteAccountStage: View {
             } else {
                 phase = .deleted
             }
+        }
+    }
+
+    private func retrySignOut() {
+        retryingSignOut = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            retryingSignOut = false
+            signOutFailed = false
         }
     }
 }

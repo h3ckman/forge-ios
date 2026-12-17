@@ -721,12 +721,18 @@ private struct PrintOptionsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                // The chosen value wraps onto a second line at the largest text sizes rather
+                // than being cut mid-word.
                 Section {
                     Picker(context.text("Printer"), selection: $printer) {
                         ForEach(Samples.printers.prefix(4)) { Text(context.text($0.name)).tag($0.id) }
+                    } currentValueLabel: {
+                        Text(context.text(Samples.printers.first { $0.id == printer }?.name ?? "")).lineLimit(2)
                     }
                     Picker(context.text("Filament"), selection: $filament) {
                         ForEach(Samples.filaments) { Text(context.text($0.name)).tag($0.id) }
+                    } currentValueLabel: {
+                        Text(context.text(Samples.filaments.first { $0.id == filament }?.name ?? "")).lineLimit(2)
                     }
                     Stepper(value: $copies, in: 1...8) {
                         LabeledContent(context.text("Copies"), value: "\(copies)")

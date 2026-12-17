@@ -12,7 +12,8 @@ extension PresentationsEntries {
         controls: [.textLength],
         rules: [8, 15, 16, 17, 18, 21, 22, 25],
         builtFrom: [".sheet(isPresented:)", "NavigationStack(path:)", "Form", "TextField", "Picker", "Stepper", "ColorPicker",
-                    "Button(role: .close)", "Button(role: .confirm)", ".dismissalConfirmationDialog", ".interactiveDismissDisabled"],
+                    "Button(role: .close)", "Button(role: .confirm)", ".buttonStyle(.glassProminent)", ".dismissalConfirmationDialog",
+                    ".interactiveDismissDisabled", "ViewThatFits"],
         usedIn: ["Add Filament", "Edit Printer", "Add Printer", "New Project"],
         whenToUse: "Creating or editing one thing: a filament, a printer, a project. X closes, the check saves and stays gray until the form is valid and changed (rule 17). A setup of a few steps pushes inside the sheet, with Back as a circle and Done on the last step (rule 18).",
         whenNotToUse: "Not a single field (a custom detent or an alert with a field), not settings that apply at once (a page), and never a second sheet over this one (rule 15).",
@@ -151,7 +152,16 @@ private struct FilamentFormSheet: View {
                 }
                 Section {
                     Stepper(value: $nozzle, in: 180...300, step: 5) {
-                        LabeledContent(context.text("Nozzle"), value: ListSamples.celsius(nozzle))
+                        // Beside the stepper's buttons there's room for the label and the value in
+                        // one line at most sizes; at the largest the value goes under the label.
+                        ViewThatFits(in: .horizontal) {
+                            LabeledContent(context.text("Nozzle"), value: ListSamples.celsius(nozzle))
+                            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                                Text(context.text("Nozzle"))
+                                Text(ListSamples.celsius(nozzle)).foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
                     }
                     .accessibilityIdentifier(context.id("nozzle"))
                     Toggle(isOn: $dries) {
@@ -203,7 +213,8 @@ private struct FilamentFormSheet: View {
 }
 
 /// A setup in steps, pushed inside one sheet (rule 15): Back is a circle and the last step says
-/// Done (rule 18).
+/// Done (rule 18). A task's Next and Done fill as soon as the step is valid, changed or not
+/// (rule 17), since a step opens on defaults that may already be right.
 private struct SetupSheet: View {
     let context: EntryContext
     @Environment(\.dismiss) private var dismiss
@@ -241,6 +252,7 @@ private struct SetupSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(context.text("Next")) { path = [.address] }
+                        .buttonStyle(.glassProminent)
                         .accessibilityIdentifier(context.id("next"))
                 }
             }
@@ -279,6 +291,7 @@ private struct SetupSheet: View {
                     ProgressView().accessibilityLabel(Text(context.text("Checking the connection")))
                 } else {
                     Button(context.text("Next")) { path.append(.name) }
+                        .buttonStyle(.glassProminent)
                         .disabled(failed || address.isEmpty)
                 }
             }
@@ -294,6 +307,7 @@ private struct SetupSheet: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(context.text("Done")) { dismiss() }
+                    .buttonStyle(.glassProminent)
                     .disabled(name.isEmpty)
                     .accessibilityIdentifier(context.id("done"))
             }

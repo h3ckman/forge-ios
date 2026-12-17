@@ -31,15 +31,13 @@ public extension View {
         #endif
     }
 
-    /// Puts the Search tab (`Tab(role: .search)`) in its own circle at the tab bar's trailing
-    /// end; tapping it turns the circle into the search field, above the keyboard. Apply it to a
-    /// searchable `TabView`. In iOS 27 the search tab otherwise sits in the capsule like any tab.
-    @ViewBuilder func searchTabInOwnCircle() -> some View {
-        #if os(iOS)
-        tabViewSearchActivation(.searchTabSelection)
-        #else
-        self
-        #endif
+    /// Puts the Search tab (`Tab(role: .search)`) in its own circle at the trailing end of the
+    /// tab bar that floats at the bottom (compact width); tapping it turns the circle into the
+    /// search field, above the keyboard. In a regular-width window the sidebar-adaptable tab bar
+    /// places the search tab itself, so search shows once. Apply it to a searchable `TabView`.
+    /// In iOS 27 the search tab otherwise sits in the capsule like any tab.
+    func searchTabInOwnCircle() -> some View {
+        modifier(SearchTabActivation())
     }
 
     /// A bar that sticks to the top (or bottom) of a scrolling page, under the navigation bar,
@@ -107,6 +105,20 @@ public extension ToolbarContent {
     }
 }
 #endif
+
+/// The search tab's activation by size class: a value, not a branch, so the tab view keeps its
+/// identity and state as an iPad window is resized across compact and regular.
+private struct SearchTabActivation: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.tabViewSearchActivation(sizeClass == .compact ? .searchTabSelection : .automatic)
+        #else
+        content
+        #endif
+    }
+}
 
 /// One structure in every window, so resizing an iPad window keeps the page's state: the column
 /// sits in the trailing safe area when the width is regular, and the sheet shows only when it's
