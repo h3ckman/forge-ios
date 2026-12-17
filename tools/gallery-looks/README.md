@@ -27,7 +27,7 @@ tools/gallery-looks/looks.py build
 ```bash
 tools/gallery-looks/looks.py install
 ```
-`install` boots the simulators and installs the built `Gallery.app` on each, without building again, and records the commit the sources are at (and whether the app's sources had uncommitted changes). Every picture names that commit, `+dirty` when there were changes, and the script warns when HEAD has moved since. So build, install and capture from the same sources. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
+`install` boots the simulators and installs the built `Gallery.app` on each, without building again, and records the last commit that changed what the Gallery is built from (`Gallery`, `Packages`, the project, `Config`, `TestSupport`), and whether those had uncommitted changes. Every picture names that commit, `+dirty` when there were changes, and the script warns when the sources have moved since. So build, install and capture from the same sources. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
 
 ## Capturing
 An area at the area matrix, with its sheets, is one command; `--dry-run` lists the looks first:

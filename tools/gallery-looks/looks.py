@@ -167,10 +167,16 @@ def commit() -> str:
     return run("git", "-C", str(ROOT), "rev-parse", "HEAD").strip()
 
 
+APP_PATHS = ("Gallery", "Packages", "Forge.xcodeproj", "Config", "TestSupport")
+
+
 def source_state() -> dict:
-    """The commit the sources are at, and whether the app's sources have uncommitted changes."""
-    dirty = run("git", "-C", str(ROOT), "status", "--porcelain", "--", "Gallery", "Packages", "Forge.xcodeproj")
-    return {"commit": commit(), "dirty": bool(dirty.strip())}
+    """The last commit that changed what the Gallery is built from, and whether those sources have
+    uncommitted changes. A commit that changes only this tool or the docs leaves it alone, so the
+    pictures name a commit the Gallery really differs at."""
+    dirty = run("git", "-C", str(ROOT), "status", "--porcelain", "--", *APP_PATHS)
+    built = run("git", "-C", str(ROOT), "log", "-1", "--format=%H", "HEAD", "--", *APP_PATHS).strip()
+    return {"commit": built or commit(), "dirty": bool(dirty.strip())}
 
 
 def installed_commit() -> str:
@@ -182,9 +188,9 @@ def installed_commit() -> str:
     installed = json.loads(record.read_text())
     if installed["dirty"]:
         print(f"Note: the installed build had uncommitted changes on top of {installed['commit'][:9]}.", file=sys.stderr)
-    if installed["commit"] != commit():
-        print(f"Note: HEAD is {commit()[:9]}, but the installed build is {installed['commit'][:9]}; "
-              "the pictures name the build's.", file=sys.stderr)
+    if installed["commit"] != source_state()["commit"]:
+        print(f"Note: the Gallery's sources are at {source_state()['commit'][:9]}, but the installed build is "
+              f"{installed['commit'][:9]}; the pictures name the build's.", file=sys.stderr)
     return installed["commit"] + ("+dirty" if installed["dirty"] else "")
 
 
