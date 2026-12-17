@@ -60,6 +60,9 @@ public struct AccessoryStatus: View {
                 }
             }
         }
+        // The label's color, not the tint a button gives its label, so the detail's `.secondary`
+        // is the secondary label color, legible on the accessory's glass (rule 41).
+        .foregroundStyle(Color.primary)
         .font(.subheadline)
         .padding(.horizontal, Tokens.Spacing.l)
         .frame(maxHeight: .infinity)
