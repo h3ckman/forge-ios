@@ -162,6 +162,9 @@ private struct PickersStage: View {
                 }
             }
             .paced(.forge(), value: grid)
+            // The tiles keep their colors otherwise; they gray with the picker while it's disabled.
+            .saturation(context.state == .disabled ? 0 : 1)
+            .opacity(context.state == .disabled ? 0.45 : 1)
             if context.flag("footer") {
                 Text(context.text("Symbols alone need a label each for VoiceOver; keep to two or three."))
                     .font(.footnote)

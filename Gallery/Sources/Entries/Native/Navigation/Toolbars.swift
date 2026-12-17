@@ -115,6 +115,7 @@ private struct TopAndBottom: View {
 private struct Grouped: View {
     let context: EntryContext
     @State private var showsGrid = true
+    @Environment(\.tintColor) private var tintColor
 
     private var isDisabled: Bool { context.state == .disabled }
 
@@ -147,7 +148,10 @@ private struct Grouped: View {
                     }
                     ToolbarSpacer(.fixed, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
+                        // Its on state fills with the tint, which a disabled toggle keeps; gray
+                        // in the Disabled state, so it reads as disabled too.
                         Toggle(context.text("Grid"), systemImage: "grid", isOn: $showsGrid)
+                            .tint(isDisabled ? Color.secondary : tintColor)
                             .disabled(isDisabled)
                     }
                     ToolbarSpacer(.flexible, placement: .bottomBar)

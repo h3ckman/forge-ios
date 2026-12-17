@@ -63,6 +63,7 @@ public struct IdentityPresetStrip: View {
     @Binding private var selection: PersonalTouch
     private let presets: [PersonalTouch.Preset]
     @ScaledMetric(relativeTo: .body) private var width = 104.0
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(selection: Binding<PersonalTouch>, presets: [PersonalTouch.Preset] = PersonalTouch.presets) {
         _selection = selection
@@ -78,9 +79,13 @@ public struct IdentityPresetStrip: View {
                         Button {
                             selection = preset.touch
                         } label: {
+                            // Art isn't a card, which would dim it: it grays itself while the
+                            // presets can't be chosen.
                             IdentityHero(preset.touch)
                                 .frame(width: width, height: width * 0.66)
                                 .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+                                .saturation(isEnabled ? 1 : 0)
+                                .opacity(isEnabled ? 1 : 0.45)
                                 .overlay(alignment: .bottomLeading) {
                                     IdentityBadge(preset.touch, size: .small).padding(Tokens.Spacing.xs)
                                 }

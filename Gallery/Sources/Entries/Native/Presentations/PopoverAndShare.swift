@@ -60,6 +60,7 @@ private struct PopoverStage: View {
     @State private var presented = false
     @State private var presentedOnAppear = false
     @State private var settingsHeight: CGFloat = 200
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var light = true
     @State private var fan = false
     @State private var speed = 100
@@ -67,6 +68,11 @@ private struct PopoverStage: View {
     @State private var fanMode = "Auto"
 
     private var printer: Samples.Printer { Samples.printers[0] }
+
+    private var headerLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xs))
+                                     : AnyLayout(HStackLayout())
+    }
 
     var body: some View {
         NavigationStack {
@@ -76,9 +82,11 @@ private struct PopoverStage: View {
                     LabeledContent(context.text("Bed"), value: "\(printer.bed) °C")
                     LabeledContent(context.text("Time left"), value: "\(printer.minutesLeft ?? 0) min")
                 } header: {
-                    HStack {
+                    // The button goes under the words at the accessibility sizes; `AnyLayout`
+                    // keeps it, the popover's anchor, the same view as the layout changes.
+                    headerLayout {
                         Text(context.text("Printing"))
-                        Spacer()
+                        if !typeSize.isAccessibilitySize { Spacer() }
                         Button {
                             presented = true
                         } label: {
