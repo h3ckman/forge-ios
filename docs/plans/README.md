@@ -3,8 +3,6 @@
 Plans for work that spans sessions, one file per topic, each with a **Status:** line; start from forge's [plan template](https://github.com/h3ckman/forge/blob/main/docs/templates/plan.md). When the work lands, move what lasts into a kept-current doc or a decision, add an **Outcome:** line, and `git mv` the plan to `done/`. Plans are kept, never deleted (D-46).
 
 ## In progress
-- [`agent-docs.md`](agent-docs.md): an agent front door, rulebooks in `docs/conventions/`, and a docs regroup ([#297](https://github.com/h3ckman/forge-ios/issues/297)).
-- [`claude-config.md`](claude-config.md): repo-first Claude Code config for every Forge repo ([#297](https://github.com/h3ckman/forge-ios/issues/297), part 2).
 - [`create-camera.md`](create-camera.md): Create's camera and depth ([#142](https://github.com/h3ckman/forge-ios/issues/142)).
 - [`gallery-capture.md`](gallery-capture.md): camera, depth and AR in the Gallery and the kit ([#233](https://github.com/h3ckman/forge-ios/issues/233)).
 
@@ -12,6 +10,8 @@ Plans for work that spans sessions, one file per topic, each with a **Status:** 
 - [`snapshot-testing-library.md`](snapshot-testing-library.md): snapshot tests on swift-snapshot-testing, all in ([#209](https://github.com/h3ckman/forge-ios/issues/209)).
 
 ## Done
+- [`done/agent-docs.md`](done/agent-docs.md): an agent front door, rulebooks in `docs/conventions/`, and a docs regroup ([#297](https://github.com/h3ckman/forge-ios/issues/297)).
+- [`done/claude-config.md`](done/claude-config.md): superseded by forge's plan, which did the work ([#297](https://github.com/h3ckman/forge-ios/issues/297), part 2).
 - [`done/navigation-rework.md`](done/navigation-rework.md), [`done/navigation-build.md`](done/navigation-build.md) and [`done/navigation-rework-mockups.md`](done/navigation-rework-mockups.md): five tabs, Library, Search and Create's two goals ([#119](https://github.com/h3ckman/forge-ios/issues/119)).
 - [`done/create-library-polish.md`](done/create-library-polish.md): polish from device testing ([#227](https://github.com/h3ckman/forge-ios/issues/227)).
 - [`done/mockups-in-repo.md`](done/mockups-in-repo.md): design mockups as HTML in the repo ([#129](https://github.com/h3ckman/forge-ios/issues/129)).

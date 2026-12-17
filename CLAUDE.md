@@ -1,9 +1,9 @@
 # CLAUDE.md
 
 @AGENTS.md
-@CONVENTIONS.md
 
 ## Claude Code only
+- **The rules are in [`CONVENTIONS.md`](CONVENTIONS.md);** read it, and the rulebook it names, before changing what it covers.
 - **Start with `/kickoff`** from forge (`../forge/.claude/skills/kickoff/SKILL.md`): read the docs, check them against this machine, and write your reading, plan and doubts in plan mode before changing anything. The order of work across repos: forge `docs/guides/working-with-claude.md`.
 - **Session rules come from this repo's `.claude/rules/`,** synced from forge's `tools/claude/rules/` by its `sync-check.sh`: worktrees, branches and pull requests; commands in the sandbox; plan and docs passes; coordinating sessions. Copies installed in `~/.claude/rules/` load too, until they're removed. Track work with the `track-work` skill and forge's `tools/github/track.py`.
 - **The rulebooks load as path rules:** each `.claude/rules/<name>.md` links to `docs/conventions/<name>.md`, whose `paths:` decide when it loads.
