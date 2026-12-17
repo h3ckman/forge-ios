@@ -141,7 +141,7 @@ extension GlassMediaPatternEntries {
         summary: "An editor that covers the tab bar: the plate full screen, zooming from its row, with glass controls, a sheet or an inspector.",
         group: .glassAndOverlays, layer: .pattern, status: .needsReview,
         variants: [Variant("takeover", "Editor Takes the Bottom"),
-                   Variant("sheet", "Detent Sheet", note: "The objects sheet stays up at its smallest detent; the plate stays touchable behind it up to medium. The bottom bar steps aside while the sheet covers it, and the view controls while it's raised past its smallest detent, as Maps' do."),
+                   Variant("sheet", "Detent Sheet", note: "The objects sheet stays up at its smallest detent; the plate stays touchable behind it up to medium. While it covers the bottom bar, the mode switch and Slice move into the sheet's own bar, and the view controls step aside while it's raised past its smallest detent, as Maps' do."),
                    Variant("inspector", "Inspector", note: "A column on the trailing side in a regular width, a sheet in a compact one.")],
         states: [.full, .empty, .loading],
         controls: [.textLength, .toggle("slice", "Slice button", true)],
@@ -863,6 +863,12 @@ private struct CanvasEditorStage: View {
                 Button { showsObjects.toggle() } label: { Label("Objects", systemImage: "list.bullet") }
             }
         }
+        modeAndSlice
+    }
+
+    /// The mode switch and Slice, in whichever bottom bar is showing: the editor's, or, while a
+    /// sheet covers that one, the sheet's own, so a raised sheet never takes them away.
+    @ToolbarContentBuilder private var modeAndSlice: some ToolbarContent {
         ToolbarItem(placement: .bottomBar) {
             Picker("Mode", selection: $mode) {
                 Label(context.text("Arrange"), systemImage: "square.on.square.dashed").tag("arrange")
@@ -901,6 +907,7 @@ private struct CanvasEditorStage: View {
             }
             .navigationTitle(context.text("Objects"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { modeAndSlice }
         }
         .presentationDetents([Self.peekDetent, .medium, .large], selection: $objectsDetent)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
@@ -908,6 +915,19 @@ private struct CanvasEditorStage: View {
     }
 
     private var inspector: some View {
+        // A stack only for its bottom bar, which carries the mode switch and Slice while the
+        // inspector is a sheet over the editor's; a column beside the plate leaves that bar be.
+        NavigationStack {
+            inspectorForm
+                .toolbar { if inspectorIsSheet { modeAndSlice } }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+        }
+        .inspectorColumnWidth(ideal: Tokens.Size.inspectorWidth)
+        .presentationDetents([.medium, .large])
+        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+    }
+
+    private var inspectorForm: some View {
         Form {
             Section(context.text("Calibration cube")) {
                 LabeledContent("X", value: context.length(72, fractionDigits: 0))
@@ -920,8 +940,5 @@ private struct CanvasEditorStage: View {
                 Button(context.text("Center on Plate"), systemImage: "align.horizontal.center") {}
             }
         }
-        .inspectorColumnWidth(ideal: Tokens.Size.inspectorWidth)
-        .presentationDetents([.medium, .large])
-        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
     }
 }

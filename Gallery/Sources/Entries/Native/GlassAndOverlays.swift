@@ -108,7 +108,7 @@ enum GlassAndOverlaysEntries {
     }
 
     static let backgroundExtension = GalleryEntry(
-        id: "native.background-extension", name: "Under the bars",
+        id: "native.background-extension", name: "Background extension",
         summary: "Background extension under bars: hero art that runs on under the bars, and the scroll edge effect.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("navigation-bar", "Under a navigation bar"), Variant("sidebar", "Under a sidebar"),
