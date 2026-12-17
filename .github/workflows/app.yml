@@ -174,12 +174,15 @@ jobs:
 
       # A snapshot that no longer matches leaves <name>.failed.png beside its reference; keep
       # them so the new pictures can be checked and, when the change is intended, committed.
+      # The app's and the Gallery's land in App/ and Gallery/ inside the artifact.
       - name: Keep changed snapshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: changed-snapshots
-          path: App/Tests/Snapshots/*.failed.png
+          path: |
+            App/Tests/Snapshots/*.failed.png
+            Gallery/Tests/Snapshots/*.failed.png
           if-no-files-found: ignore
           retention-days: 14
 
