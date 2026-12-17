@@ -20,7 +20,7 @@ tools/gallery-looks/looks.py create --helpers 2
 | `ipad-regular` | Looks iPad Pro 13 | 1032 pt, portrait | regular size class, expanded layout class |
 
 ## Building and installing
-The script never runs `xcodebuild`: inside a script it would run in Claude Code's sandbox, where the Metal shaders can't build. It prints the one command; run that as a plain command (in the background in Claude Code), then install:
+The script never runs `xcodebuild`: inside a script it would run in Claude Code's sandbox, where the Metal toolchain's lookup (its asset query) can fail. It prints the one plain command to run outside the sandbox; run that as a plain command (in the background in Claude Code), then install:
 ```bash
 tools/gallery-looks/looks.py build
 ```

@@ -605,7 +605,7 @@ def command_area(arguments: argparse.Namespace) -> None:
         for look in looks:
             print(look.part, look.name)
         return
-    out = out_folder("+".join(groups) or "entries", installed_commit())
+    out = out_folder(arguments.name or "+".join(groups) or "entries", installed_commit())
     capture(looks, out, arguments.settle)
     sheets(out, arguments.width, arguments.quality)
     print(out)
@@ -705,6 +705,7 @@ def main() -> int:
     area.add_argument("--ipad-both", action="store_true", help="each iPad in Light and Dark, not one each")
     area.add_argument("--ipad-variants", action="store_true",
                       help="every other variant and state on both iPads too, for entries that branch at the regular width")
+    area.add_argument("--name", help="the output folder's name, to add groups to an area already taken (default: the groups)")
     area.add_argument("--dry-run", action="store_true", help="list the looks without taking them")
     output_options(area)
     area.set_defaults(run=command_area)
