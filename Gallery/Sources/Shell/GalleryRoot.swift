@@ -129,7 +129,7 @@ struct GalleryRoot: View {
             }
             launch.closeGalleryTips()
             let entry = launch.entry.flatMap(Registry.entry)
-            let scene = launch.scene.flatMap(Registry.entry)
+            let scene = launch.scene.flatMap(Registry.entry).flatMap { $0.layer == .scene ? $0 : nil }
             if entry != nil || scene != nil {
                 if let entry {
                     router.open(entry, opening: launch.entryOpening, in: &selection)

@@ -7,20 +7,15 @@ Pictures of the Gallery as it really draws: any entry or scene, in any variant a
 Pictures and sheets go to `<temp>/gallery-looks/<area>/<commit>/` (`<temp>` is `getconf DARWIN_USER_TEMP_DIR`, the same inside and outside Claude Code's sandbox), never into the repo. They show what the Gallery draws, which may include Apple's UI: keep them off GitHub.
 
 ## Setting up
-Once per Mac, the three simulators (iOS 27.2), named for this tool so no other session's are touched:
+Once per Mac, create the simulators (iOS 27.2), named for this tool so no other session's are touched; `--helpers 2` adds two more iPhone 18 Pro Max (`Looks iPhone 18 Pro Max 2` and `3`), the same device type, which share the iPhone's looks so an area takes a third of the time:
 ```bash
-xcrun simctl create "Looks iPhone 18 Pro Max" com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max com.apple.CoreSimulator.SimRuntime.iOS-27-2
+tools/gallery-looks/looks.py create --helpers 2
 ```
-```bash
-xcrun simctl create "Looks iPad Pro 11" com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB com.apple.CoreSimulator.SimRuntime.iOS-27-2
-```
-```bash
-xcrun simctl create "Looks iPad Pro 13" com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB com.apple.CoreSimulator.SimRuntime.iOS-27-2
-```
+`delete` removes them all when the work is done.
 
 | Key | Simulator | Window | Class |
 |---|---|---|---|
-| `iphone` | Looks iPhone 18 Pro Max | 440 pt, portrait | compact |
+| `iphone` | Looks iPhone 18 Pro Max (and its helpers) | 440 pt, portrait | compact |
 | `ipad-medium` | Looks iPad Pro 11 | 834 pt, portrait | regular size class, medium layout class |
 | `ipad-regular` | Looks iPad Pro 13 | 1032 pt, portrait | regular size class, expanded layout class |
 
@@ -32,7 +27,7 @@ tools/gallery-looks/looks.py build
 ```bash
 tools/gallery-looks/looks.py install
 ```
-`install` boots the three simulators and installs the built `Gallery.app` on each, without building again. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
+`install` boots the simulators and installs the built `Gallery.app` on each, without building again, and records the commit the sources are at (and whether the app's sources had uncommitted changes). Every picture names that commit, `+dirty` when there were changes, and the script warns when HEAD has moved since. So build, install and capture from the same sources. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
 
 ## Capturing
 An area at the area matrix, with its sheets, is one command; `--dry-run` lists the looks first:
@@ -46,7 +41,7 @@ The area is a registry group (`looks.py list` prints them) or `--entries <id> �
 4. **Glass checks** (on by default for `glassAndOverlays`, `--glass-checks` elsewhere): Reduce Transparency on, Increase Contrast on, and both, each over the five backdrops (plain, grouped, photo, dark photo, busy texture), on iPhone in Light and Dark (rule 33). One sheet per setting.
 5. **Right to left:** a spot check of the area's first three entries, or the ones `--rtl <id> …` names.
 
-A variant or entry for one platform is drawn on that platform. Whole-screen entries run live, as Try It runs them (`--no-try-it` shows the stage's picture instead); scenes run full screen. Glass & overlays is about 980 looks, about an hour.
+A variant or entry for one platform is drawn on that platform. Whole-screen entries run live, as Try It runs them (`--no-try-it` shows the stage's picture instead); scenes run full screen. Glass & overlays is about 980 looks: every simulator works at once, and the iPhone's looks are shared with its helpers.
 
 Any other look is `capture`:
 ```bash
@@ -56,7 +51,7 @@ It takes `--group` or `--entries`, and `--variant`, `--state` (or `--all-variant
 
 Each picture is named for its look (`<entry>--<variant>--<state>--<device>--<appearance>--<size>[--settings]`), and `manifest.json` beside it lists every look with its label and commit. `sheets <folder>` lays a folder out again: one sheet per part, a row per entry, every frame labeled with the entry, variant, state, device and width, appearance, theme, text size, settings and commit. It reuses `tools/contact-sheets/sheets.py`'s frame and sheet layout.
 
-`reset` puts the three devices back to Light, Large, standard contrast and Reduce Transparency off; run it before handing a simulator to someone.
+`reset` puts every Looks simulator back to Light, Large, standard contrast and Reduce Transparency off; run it before handing a simulator to someone.
 
 ## How each setting gets there
 | Setting | Route |
@@ -66,7 +61,7 @@ Each picture is named for its look (`<entry>--<variant>--<state>--<device>--<app
 | Right to left, theme | Tune's own switches (`-environment.direction rightToLeft`, `-environment.theme system`) |
 | Entry, variant, state, backdrop, Try It, a scene's step | The Gallery's launch flags |
 
-Every launch also pins Tune's other switches to the device (`-environment.<key> <value>`, launch-only), turns off the Gallery's own tips (`-GalleryHideTips`) and sets Try It's default style, so whatever someone tried live never leaks into a picture. After launching, the script waits (`--settle`, 3 s) and then takes pictures until two in a row match, so a first launch or a presentation still arriving is never caught halfway; an entry that never stops moving keeps the last of eight.
+Every launch also pins Tune's other switches to the device (`-environment.<key> <value>`, launch-only), turns off the Gallery's own tips (`-GalleryHideTips`) and sets Try It's default style, so whatever someone tried live never leaks into a picture. After launching, the script waits (`--settle`, 2 s) and then takes pictures until two in a row match, so a first launch or a presentation still arriving is never caught halfway; an entry that never stops moving keeps the last of four.
 
 ## Limits
 - **Landscape:** iPadOS doesn't let an app or `simctl` turn a resizable window, so every picture is portrait. A landscape iPad (1376 pt, the large layout class) is by hand: Simulator's Device › Rotate, or the Simulator tools.

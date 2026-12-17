@@ -37,6 +37,7 @@ private struct FirstLaunchScene: View {
     @Environment(\.sceneLaunchStep) private var launchStep
     @State private var step = Step.welcome
     @State private var outcome: String?
+    @State private var startedAtLaunchStep = false
 
     var body: some View {
         ZStack {
@@ -60,6 +61,8 @@ private struct FirstLaunchScene: View {
         }
         .accessibilityIdentifier(context.id("flow"))
         .onAppear {
+            guard !startedAtLaunchStep else { return }
+            startedAtLaunchStep = true
             if let start = launchStep.flatMap(Step.init(rawValue:)) { step = start }
         }
     }

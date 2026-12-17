@@ -9,6 +9,7 @@ and Reduce Transparency are set on the simulator, so iOS draws everything, bars 
 included, as a person would see it. See README.md.
 
 Commands:
+  create [--helpers N] create the simulators that are missing, and N helper iPhones
   build                print the one xcodebuild command to run
   install              boot the simulators and install the built Gallery
   list                 write the registry (entries, variants, states) as JSON
@@ -16,12 +17,15 @@ Commands:
   area <group>         an area at the area matrix, then its contact sheets
   sheets <folder>      contact sheets of a capture folder
   reset                put the simulators' settings back to Light, Large, standard
+  delete               delete every Looks simulator
 
 Output goes to <temp>/gallery-looks/<area>/<commit>/, never into the repo.
 """
 from __future__ import annotations
 
 import argparse
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib.util
 import json
@@ -114,6 +118,8 @@ class Look:
             bits.append("rtl")
         if self.backdrop:
             bits.append(self.backdrop)
+        if self.try_it:
+            bits.append("try-it")
         if self.scene_step:
             bits.append(self.scene_step)
         return "--".join(bits)
@@ -132,9 +138,14 @@ class Look:
             f"{self.entry} · {self.variant} · {self.state}",
             f"{device['name'].removeprefix('Looks ')} · {device['class']} {device['width']} pt · "
             f"{self.appearance.title()} · {self.theme.title()} · {TEXT_SIZES[self.text_size][1]}",
-            (" · ".join(settings) + " · " if settings else "") + f"at {commit[:9]}",
+            (" · ".join(settings) + " · " if settings else "") + f"at {short(commit)}",
         ]
         return "\n".join(lines)
+
+
+def short(sha: str) -> str:
+    """A commit as labels show it: nine characters, and "+dirty" for a build with uncommitted changes."""
+    return sha[:9] + ("+dirty" if sha.endswith("+dirty") else "")
 
 
 def run(*arguments: str, check: bool = True, quiet: bool = False) -> str:
@@ -154,6 +165,27 @@ def commit() -> str:
     return run("git", "-C", str(ROOT), "rev-parse", "HEAD").strip()
 
 
+def source_state() -> dict:
+    """The commit the sources are at, and whether the app's sources have uncommitted changes."""
+    dirty = run("git", "-C", str(ROOT), "status", "--porcelain", "--", "Gallery", "Packages", "Forge.xcodeproj")
+    return {"commit": commit(), "dirty": bool(dirty.strip())}
+
+
+def installed_commit() -> str:
+    """The commit the installed Gallery was built from, as `install` recorded it, so pictures name
+    what they show; it says so when that build had uncommitted changes or HEAD has moved since."""
+    record = WORK / "installed.json"
+    if not record.exists():
+        sys.exit("No install recorded. Run `looks.py install` after building.")
+    installed = json.loads(record.read_text())
+    if installed["dirty"]:
+        print(f"Note: the installed build had uncommitted changes on top of {installed['commit'][:9]}.", file=sys.stderr)
+    if installed["commit"] != commit():
+        print(f"Note: HEAD is {commit()[:9]}, but the installed build is {installed['commit'][:9]}; "
+              "the pictures name the build's.", file=sys.stderr)
+    return installed["commit"] + ("+dirty" if installed["dirty"] else "")
+
+
 def bundle_id() -> str:
     info = APP / "Info.plist"
     if not info.exists():
@@ -162,15 +194,32 @@ def bundle_id() -> str:
         return plistlib.load(file)["CFBundleIdentifier"]
 
 
+def simulators() -> dict[str, str]:
+    listing = json.loads(simctl("list", "devices", "--json"))
+    return {device["name"]: device["udid"]
+            for runtime in listing["devices"].values() for device in runtime if device.get("isAvailable", True)}
+
+
 def devices() -> dict[str, str]:
     """Each of our device keys to its simulator's UDID."""
-    listing = json.loads(simctl("list", "devices", "--json"))
-    by_name = {device["name"]: device["udid"]
-               for runtime in listing["devices"].values() for device in runtime if device.get("isAvailable", True)}
+    by_name = simulators()
     missing = [d["name"] for d in DEVICES.values() if d["name"] not in by_name]
     if missing:
-        sys.exit("Missing simulators: " + ", ".join(missing) + ". Create them as README.md says.")
+        sys.exit("Missing simulators: " + ", ".join(missing) + ". Run `looks.py create`.")
     return {key: by_name[d["name"]] for key, d in DEVICES.items()}
+
+
+def helper_name(key: str, number: int) -> str:
+    return f"{DEVICES[key]['name']} {number}"
+
+
+def workers() -> dict[str, list[str]]:
+    """Each device key to its simulators: its own, then any helpers (`create --helpers N`), which
+    are the same device type and share its looks to take them in parallel."""
+    by_name = simulators()
+    found = devices()
+    return {key: [found[key]] + [by_name[helper_name(key, n)] for n in range(2, 10) if helper_name(key, n) in by_name]
+            for key in DEVICES}
 
 
 def boot(udid: str) -> None:
@@ -219,26 +268,41 @@ def launch_arguments(look: Look) -> list[str]:
 
 
 def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
-    """Takes each look's picture into `out`, iPhone's looks first, then each iPad's."""
-    udids = devices()
+    """Takes each look's picture into `out`: every simulator at once, each device's looks shared
+    among its own simulator and its helpers."""
+    pools = workers()
     bundle = bundle_id()
-    sha = commit()
+    sha = installed_commit()
     out.mkdir(parents=True, exist_ok=True)
-    shots = []
-    order = list(DEVICES)
-    # Grouped so each device setting changes as rarely as possible.
+    # Grouped so each device setting changes as rarely as possible, then cut into one run of
+    # looks per simulator.
     def key(look: Look) -> tuple:
-        return (order.index(look.device), look.reduce_transparency, look.contrast, look.appearance, look.text_size)
-    for index, look in enumerate(sorted(looks, key=key)):
-        udid = udids[look.device]
-        set_device(udid, look.appearance, look.text_size, look.contrast, look.reduce_transparency)
-        simctl("launch", "--terminate-running-process", udid, bundle, *launch_arguments(look))
-        picture = out / f"{look.name}.png"
-        settle_and_take(udid, picture, settle + (1.5 if look.try_it or look.is_scene else 0))
-        shots.append({**asdict(look), "file": picture.name, "label": look.label(sha), "commit": sha})
-        print(f"[{index + 1}/{len(looks)}] {picture.name}", flush=True)
-    for udid in set(udids[look.device] for look in looks):
+        return (look.reduce_transparency, look.contrast, look.appearance, look.text_size, look.entry)
+    queues: list[tuple[str, list[Look]]] = []
+    for device, udids in pools.items():
+        mine = sorted((look for look in looks if look.device == device), key=key)
+        size = -(-len(mine) // len(udids)) if mine else 0
+        queues += [(udid, mine[i * size:(i + 1) * size]) for i, udid in enumerate(udids) if mine[i * size:(i + 1) * size]]
+    for udid, _ in queues:
+        boot(udid)
+    done = []
+    lock = threading.Lock()
+
+    def take(udid: str, queue: list[Look]) -> None:
+        for look in queue:
+            set_device(udid, look.appearance, look.text_size, look.contrast, look.reduce_transparency)
+            simctl("launch", "--terminate-running-process", udid, bundle, *launch_arguments(look))
+            picture = out / f"{look.name}.png"
+            settle_and_take(udid, picture, settle + (1.5 if look.try_it or look.is_scene else 0))
+            with lock:
+                done.append({**asdict(look), "file": picture.name, "label": look.label(sha), "commit": sha})
+                print(f"[{len(done)}/{len(looks)}] {picture.name}", flush=True)
         simctl("terminate", udid, bundle, check=False)
+
+    with ThreadPoolExecutor(max_workers=max(1, len(queues))) as pool:
+        for future in [pool.submit(take, udid, queue) for udid, queue in queues]:
+            future.result()
+    shots = done
     manifest = out / "manifest.json"
     previous = json.loads(manifest.read_text())["looks"] if manifest.exists() else []
     kept = [shot for shot in previous if shot["file"] not in {s["file"] for s in shots}]
@@ -246,7 +310,7 @@ def capture(looks: list[Look], out: Path, settle: float) -> list[dict]:
     return shots
 
 
-def settle_and_take(udid: str, picture: Path, settle: float, tries: int = 8) -> None:
+def settle_and_take(udid: str, picture: Path, settle: float, tries: int = 4) -> None:
     """Waits `settle` seconds, then takes pictures until two in a row match, so a first launch
     or a presentation still arriving is never caught halfway. An entry that never stops moving
     keeps the last picture, after `tries`."""
@@ -258,18 +322,18 @@ def settle_and_take(udid: str, picture: Path, settle: float, tries: int = 8) -> 
         if current == previous:
             return
         previous = current
-        time.sleep(0.8)
+        time.sleep(0.5)
 
 
 # MARK: - The registry
 
 def registry(refresh: bool = False) -> dict:
     """The registry as the built Gallery lists it (`-GalleryListEntries`), cached per build."""
+    bundle = bundle_id()
     cache = WORK / "registry.json"
     if cache.exists() and not refresh and cache.stat().st_mtime > (APP / "Info.plist").stat().st_mtime:
         return json.loads(cache.read_text())
     udid = devices()["iphone"]
-    bundle = bundle_id()
     boot(udid)
     simctl("launch", "--terminate-running-process", udid, bundle, "-GalleryListEntries", "registry.json")
     container = Path(simctl("get_app_container", udid, bundle, "data").strip())
@@ -389,7 +453,7 @@ def sheets(folder: Path, width: int, quality: int) -> list[Path]:
             rows_of_frames.append(frames)
         out = folder / f"sheet-{part}.jpg"
         layout.sheet(rows_of_frames, f"{folder.parent.name} · {part.split('-', 1)[-1].replace('-', ' ')} · "
-                                     f"{manifest['commit'][:9]}", out, quality)
+                                     f"{short(manifest['commit'])}", out, quality)
         made.append(out)
         print(out)
     return made
@@ -403,12 +467,34 @@ def command_build(_: argparse.Namespace) -> None:
           f"-derivedDataPath {BUILD} -quiet build")
 
 
+def command_create(arguments: argparse.Namespace) -> None:
+    existing = simulators()
+    names = [(d["name"], d["type"]) for d in DEVICES.values()]
+    names += [(helper_name("iphone", n), DEVICES["iphone"]["type"]) for n in range(2, arguments.helpers + 2)]
+    for name, device_type in names:
+        if name not in existing:
+            print(f"{name}: {simctl('create', name, device_type, RUNTIME).strip()}")
+
+
+def command_delete(_: argparse.Namespace) -> None:
+    for name, udid in simulators().items():
+        if name.startswith("Looks "):
+            simctl("delete", udid)
+            print(f"Deleted {name}")
+
+
 def command_install(arguments: argparse.Namespace) -> None:
-    udids = devices()
+    pools = workers()
+    state = source_state()
     for key in arguments.devices or list(DEVICES):
-        boot(udids[key])
-        simctl("install", udids[key], str(APP))
-        print(f"Installed {bundle_id()} on {DEVICES[key]['name']} at {commit()[:9]}")
+        for number, udid in enumerate(pools[key], start=1):
+            boot(udid)
+            simctl("install", udid, str(APP))
+            name = DEVICES[key]["name"] if number == 1 else helper_name(key, number)
+            print(f"Installed {bundle_id()} on {name} at {state['commit'][:9]}"
+                  + (" with uncommitted changes" if state["dirty"] else ""))
+    # Assumes the build was made from the sources as they are now, as `build` says to.
+    (WORK / "installed.json").write_text(json.dumps(state))
 
 
 def command_list(arguments: argparse.Namespace) -> None:
@@ -424,7 +510,7 @@ def command_list(arguments: argparse.Namespace) -> None:
 
 
 def out_folder(area: str, sha: str) -> Path:
-    return WORK / area / sha[:12]
+    return WORK / area / (sha[:12] + ("-dirty" if sha.endswith("+dirty") else ""))
 
 
 def command_capture(arguments: argparse.Namespace) -> None:
@@ -453,9 +539,7 @@ def command_capture(arguments: argparse.Namespace) -> None:
                                     try_it=arguments.try_it and entry["stage"] == "screen" and not is_scene,
                                     scene_step=arguments.step, part=arguments.part))
     area = arguments.name or arguments.group or "entries"
-    out = out_folder(area, commit())
-    for device in {look.device for look in looks}:
-        boot(devices()[device])
+    out = out_folder(area, installed_commit())
     capture(looks, out, arguments.settle)
     if arguments.sheets:
         sheets(out, arguments.width, arguments.quality)
@@ -472,9 +556,7 @@ def command_area(arguments: argparse.Namespace) -> None:
         for look in looks:
             print(look.part, look.name)
         return
-    for udid in devices().values():
-        boot(udid)
-    out = out_folder(arguments.group or "entries", commit())
+    out = out_folder(arguments.group or "entries", installed_commit())
     capture(looks, out, arguments.settle)
     sheets(out, arguments.width, arguments.quality)
     print(out)
@@ -485,7 +567,7 @@ def command_sheets(arguments: argparse.Namespace) -> None:
 
 
 def command_reset(_: argparse.Namespace) -> None:
-    for udid in devices().values():
+    for udid in [udid for pool in workers().values() for udid in pool]:
         boot(udid)
         set_device(udid, "light", "large", False, False)
     print("Light · Large · standard contrast · Reduce Transparency off, on every Looks simulator")
@@ -495,6 +577,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("build", help="print the build command").set_defaults(run=command_build)
+
+    create = commands.add_parser("create", help="create the simulators that are missing")
+    create.add_argument("--helpers", type=int, default=0, help="extra iPhones that share the iPhone's looks")
+    create.set_defaults(run=command_create)
+    commands.add_parser("delete", help="delete every Looks simulator").set_defaults(run=command_delete)
 
     install = commands.add_parser("install", help="install the built Gallery on the simulators")
     install.add_argument("--devices", nargs="+", choices=list(DEVICES))
@@ -506,7 +593,7 @@ def main() -> int:
     listing.set_defaults(run=command_list)
 
     def output_options(sub: argparse.ArgumentParser) -> None:
-        sub.add_argument("--settle", type=float, default=3.0, help="seconds to wait after launch (default 3)")
+        sub.add_argument("--settle", type=float, default=2.0, help="seconds to wait after launch (default 2)")
         sub.add_argument("--width", type=int, default=260, help="a frame's width on a sheet, in px (iPad twice)")
         sub.add_argument("--quality", type=int, default=80, help="JPEG quality of the sheets")
         sub.add_argument("--theme", choices=["thingforge", "system"], default="thingforge")
