@@ -252,6 +252,7 @@ struct EntryToolbarTip: Tip {
         Text("Replay draws it again. Controls opens its knobs. Pin, Compare and Share are under More.")
     }
     var image: Image? { Image(systemName: "hand.point.up.left") }
+    var rules: [Rule] { #Rule(GalleryTips.$hiddenAtLaunch) { !$0 } }
 }
 
 /// The entry live at full height in a sheet, at real size; a swipe, the grabber or Escape closes it.

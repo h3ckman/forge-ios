@@ -26,8 +26,8 @@ struct GalleryLaunch: Equatable {
     var scene: String?
     /// `-GallerySceneStep <step>`: where a scene with steps starts (`\.sceneLaunchStep`).
     var sceneStep: String?
-    /// `-GalleryHideTips`: closes the Gallery's own tips (Tune's and the entry toolbar's), so
-    /// pictures show the page; tips that entries show stay.
+    /// `-GalleryHideTips`: hides the Gallery's own tips (Tune's and the entry toolbar's) for that
+    /// launch, so pictures show the page; tips that entries show stay.
     var hidesGalleryTips = false
     /// `-GalleryListEntries <file>`: writes the registry as JSON into the app's Documents
     /// folder and quits.
@@ -61,13 +61,13 @@ struct GalleryLaunch: Equatable {
         EntryOpening(variant: variant, state: state, backdrop: backdrop, tryIt: tryIt, controls: controls)
     }
 
-    /// Closes the Gallery's own tips for good on this device; Settings › Developer › Reset Tips
-    /// brings them back.
-    @MainActor func closeGalleryTips() {
-        guard hidesGalleryTips else { return }
-        EnvironmentTip().invalidate(reason: .tipClosed)
-        EntryToolbarTip().invalidate(reason: .tipClosed)
-    }
+}
+
+/// What the Gallery's own tips share: whether this launch hides them (`-GalleryHideTips`). A rule
+/// rather than invalidating them, so it holds from the first frame, even before TipKit's store has
+/// loaded on a fresh install, and only for that launch.
+enum GalleryTips {
+    @Parameter static var hiddenAtLaunch: Bool = false
 }
 
 /// How an entry page opens: from launch flags, or the defaults.

@@ -38,7 +38,7 @@ Launch arguments open the Gallery straight on a look, for UI tests, quick looks 
 | `-GalleryTryIt` | A whole-screen entry running live, as Try It runs it |
 | `-GalleryControl <id>=<value>` | One of the entry's controls set as the Controls panel would (a choice's option, `true` or `false`, a count), for that launch only; repeat it for each control. An unknown id or value keeps the default: `-GalleryControl "feed=Dim Room"` |
 | `-GalleryOpenScene <id>`, `-GallerySceneStep <step>` | The scene running full screen, at a step where it has steps (First Launch: `welcome`, `notifications`, `library`; a scene reads `\.sceneLaunchStep`) |
-| `-GalleryHideTips` | The Gallery's own tips (Tune's and the entry toolbar's) closed, on that device until Settings › Developer › Reset Tips; tips that entries show stay |
+| `-GalleryHideTips` | The Gallery's own tips (Tune's and the entry toolbar's) hidden for that launch; tips that entries show stay |
 | `-GalleryListEntries <file>` | Writes the registry (ids, groups, variants, states, platforms, stage) as JSON to the app's Documents folder, and quits |
 | `-ForgeMotionSpeed 0` | Our animations finished at once |
 
