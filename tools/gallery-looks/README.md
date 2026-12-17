@@ -20,36 +20,42 @@ tools/gallery-looks/looks.py create --helpers 2
 | `ipad-regular` | Looks iPad Pro 13 | 1032 pt, portrait | regular size class, expanded layout class |
 
 ## Building and installing
-The script never runs `xcodebuild`: inside a script it would run in Claude Code's sandbox, where the Metal shaders can't build. It prints the one command; run that as a plain command (in the background in Claude Code), then install:
+The script never runs `xcodebuild`: inside a script it would run in Claude Code's sandbox, where the Metal toolchain's lookup (its asset query) can fail. It prints the one plain command to run outside the sandbox; run that as a plain command (in the background in Claude Code), then install:
 ```bash
 tools/gallery-looks/looks.py build
 ```
 ```bash
 tools/gallery-looks/looks.py install
 ```
-`install` boots the simulators and installs the built `Gallery.app` on each, without building again, and records the commit the sources are at (and whether the app's sources had uncommitted changes). Every picture names that commit, `+dirty` when there were changes, and the script warns when HEAD has moved since. So build, install and capture from the same sources. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
+`install` boots the simulators and installs the built `Gallery.app` on each, without building again, and records the last commit that changed what the Gallery is built from (`Gallery`, `Packages`, the project, `Config`, `TestSupport`), and whether those had uncommitted changes. Every picture names that commit, `+dirty` when there were changes, and the script warns when the sources have moved since. So build, install and capture from the same sources. Each simulator keeps its own record, so two builds can be installed side by side (say, the integration branch on one iPhone and a fix branch on the rest), and each picture names its own simulator's build.
+
+**Two builds at once:** `install --only "<simulator>"` installs on one simulator (`--app <Gallery.app> --commit <sha>` installs one built elsewhere, such as a scratch build, and labels its pictures with that commit), `area … --devices iphone` takes only that device's looks, and `merge <folder> <into>` moves one folder's looks into another, replacing frames of the same name, then lays the sheets out again. So a re-take at a new head can run on a free simulator while a longer run goes on elsewhere, in a folder of its own.
+
+**Sharing a simulator:** `reserve "Looks iPhone 18 Pro Max"` sets a simulator aside while someone looks at it live; captures, installs and `reset` leave it alone until `release` gives it back (`release --all` for every one). A capture needs at least one free simulator of each device it draws on. The Gallery stays installed, so anyone can look at it live there (Simulator, or the Simulator tools).
 
 ## Capturing
 An area at the area matrix, with its sheets, is one command; `--dry-run` lists the looks first:
 ```bash
 tools/gallery-looks/looks.py area glassAndOverlays
 ```
-The area is a registry group (`looks.py list` prints them) or `--entries <id> …`. The matrix:
+The area is one or more registry groups (`looks.py list` prints them; `area presentations navigation` is one area) or `--entries <id> …`. The matrix:
 1. **Default:** each entry's default variant and state on iPhone in Light and Dark, iPad medium in Dark, iPad regular in Light, at Large.
 2. **Text size:** the same on iPhone at XXXL and AX5, in Dark.
 3. **Variants and states:** every other variant and state on iPhone in Light at Large.
 4. **Glass checks** (on by default for `glassAndOverlays`, `--glass-checks` elsewhere): Reduce Transparency on, Increase Contrast on, and both, each over the five backdrops (plain, grouped, photo, dark photo, busy texture), on iPhone in Light and Dark (rule 33). A whole-screen entry running live has no stage for a backdrop, so it's taken once per setting. One sheet per setting.
 5. **Right to left:** a spot check of the area's first three entries, or the ones `--rtl <id> …` names.
 
-A variant or entry for one platform is drawn on that platform. Whole-screen entries run live, as Try It runs them (`--no-try-it` shows the stage's picture instead); scenes run full screen. Glass & overlays is about 980 looks: every simulator works at once, and the iPhone's looks are shared with its helpers.
+`--ipad-both` draws each iPad in Light and Dark in part 1, and `--ipad-variants` adds part 3 on both iPads for entries that branch at the regular width (where sheets, popovers and split views adapt). A variant or entry for one platform is drawn on that platform. Whole-screen entries run live, as Try It runs them (`--no-try-it` shows the stage's picture instead); scenes run full screen. Glass & overlays is about 980 looks: every simulator works at once, and the iPhone's looks are shared with its helpers.
 
 Any other look is `capture`:
 ```bash
 tools/gallery-looks/looks.py capture --entries native.glass-effect --device iphone ipad-medium ipad-regular --appearance light dark --sheets
 ```
-It takes `--group` or `--entries`, and `--variant`, `--state` (or `--all-variants`, `--all-states`), `--device`, `--appearance`, `--text-size` (the Gallery's names: `large`, `xxxLarge`, `accessibility5`…), `--backdrop`, `--theme system`, `--contrast`, `--reduce-transparency`, `--rtl`, `--try-it`, and `--step` for a scene. `--name` names the output folder and `--part` the sheet the pictures go on.
+It takes `--group` or `--entries`, and `--variant`, `--state` (or `--all-variants`, `--all-states`), `--device`, `--appearance`, `--text-size` (the Gallery's names: `large`, `xxxLarge`, `accessibility5`…), `--backdrop`, `--theme system`, `--contrast`, `--reduce-transparency`, `--rtl`, `--try-it`, `--step` for a scene, and `--launch-arg '-key value'` (repeatable) for any other launch argument, such as a scratch build's own; it goes into the picture's name and label. `--name` names the output folder and `--part` the sheet the pictures go on.
 
 Each picture is named for its look (`<entry>--<variant>--<state>--<device>--<appearance>--<size>[--settings]`), and `manifest.json` beside it lists every look with its label and commit. `sheets <folder>` lays a folder out again: one sheet per part, a row per entry, every frame labeled with the entry, variant, state, device and width, appearance, theme, text size, settings and commit. It reuses `tools/contact-sheets/sheets.py`'s frame and sheet layout.
+
+**Checking a folder:** a frame that's one flat color between the status bar and the home indicator is a launch frame, not the Gallery; the capture keeps trying past it, and `blanks <folder>` lists any left, with the looks where the Gallery quit (the script checks it's still running after each picture, and such a frame is labeled THE GALLERY QUIT). `retake <folder> <file> … [--blanks]` takes some looks again on the installed build and lays the sheets out again; each frame keeps the commit it was taken at, and a sheet's title names every commit on it.
 
 `reset` puts every Looks simulator back to Light, Large, standard contrast and Reduce Transparency off; run it before handing a simulator to someone.
 

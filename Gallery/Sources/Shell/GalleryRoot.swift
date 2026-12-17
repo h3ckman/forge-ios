@@ -25,6 +25,11 @@ struct GalleryRoot: View {
     @State private var tipShowing = false
     private let environmentTip = EnvironmentTip()
 
+    init() {
+        // Before the first body, so a launch that hides the Gallery's tips never shows one.
+        GalleryTips.hiddenAtLaunch = GalleryLaunch.current.hidesGalleryTips
+    }
+
     var body: some View {
         TabView(selection: $selection) {
             Tab("Browse", systemImage: "square.grid.2x2", value: Destination.browse) {
@@ -132,7 +137,6 @@ struct GalleryRoot: View {
                     exit(1)
                 }
             }
-            launch.closeGalleryTips()
             let entry = launch.entry.flatMap(Registry.entry)
             let scene = launch.scene.flatMap(Registry.entry).flatMap { $0.layer == .scene ? $0 : nil }
             if entry != nil || scene != nil {
@@ -232,5 +236,8 @@ struct EnvironmentTip: Tip {
     var title: Text { Text("Try the switches") }
     var message: Text? { Text("\(EnvironmentSheet.title) appearance, theme, text size and more here, for every page, with the page's own switches on top.") }
     var image: Image? { Image(systemName: EnvironmentSheet.systemImage) }
-    var rules: [Rule] { #Rule(Self.$whatsNewClosed) { $0 } }
+    var rules: [Rule] {
+        #Rule(Self.$whatsNewClosed) { $0 }
+        #Rule(GalleryTips.$hiddenAtLaunch) { !$0 }
+    }
 }

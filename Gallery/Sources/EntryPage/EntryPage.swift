@@ -53,14 +53,15 @@ struct EntryPage: View {
 
     private let opensTryIt: Bool
 
-    /// The page for `entry`, on its default variant, state and backdrop unless `opening` names
-    /// others (launch flags, `GalleryLaunch`).
+    /// The page for `entry`, on its default variant, state, backdrop and control values unless
+    /// `opening` names others (launch flags, `GalleryLaunch`).
     init(entry: GalleryEntry, opening: EntryOpening = EntryOpening()) {
         self.entry = entry
         let variant = opening.variant.map(entry.variant) ?? entry.defaultVariant
         _variant = State(initialValue: variant.id)
         _state = State(initialValue: opening.state.flatMap { entry.states.contains($0) ? $0 : nil } ?? entry.defaultState)
         _backdrop = State(initialValue: opening.backdrop ?? entry.backdrop)
+        _values = State(initialValue: opening.values(for: entry.controls))
         opensTryIt = opening.tryIt && entry.stage.isScreen
     }
 
@@ -251,6 +252,7 @@ struct EntryToolbarTip: Tip {
         Text("Replay draws it again. Controls opens its knobs. Pin, Compare and Share are under More.")
     }
     var image: Image? { Image(systemName: "hand.point.up.left") }
+    var rules: [Rule] { #Rule(GalleryTips.$hiddenAtLaunch) { !$0 } }
 }
 
 /// The entry live at full height in a sheet, at real size; a swipe, the grabber or Escape closes it.

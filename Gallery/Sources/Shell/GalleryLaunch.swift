@@ -19,12 +19,15 @@ struct GalleryLaunch: Equatable {
     var backdrop: BackdropKind?
     /// `-GalleryTryIt`: a whole-screen entry runs live at once, as Try It runs it.
     var tryIt = false
+    /// `-GalleryControl <id>=<value>`, once per control: the entry's controls as the Controls
+    /// panel would set them (a choice's option, `true` or `false`, a count).
+    var controls: [String: String] = [:]
     /// `-GalleryOpenScene <id>`: the scene to run full screen from the Scenes tab.
     var scene: String?
     /// `-GallerySceneStep <step>`: where a scene with steps starts (`\.sceneLaunchStep`).
     var sceneStep: String?
-    /// `-GalleryHideTips`: closes the Gallery's own tips (Tune's and the entry toolbar's), so
-    /// pictures show the page; tips that entries show stay.
+    /// `-GalleryHideTips`: hides the Gallery's own tips (Tune's and the entry toolbar's) for that
+    /// launch, so pictures show the page; tips that entries show stay.
     var hidesGalleryTips = false
     /// `-GalleryListEntries <file>`: writes the registry as JSON into the app's Documents
     /// folder and quits.
@@ -45,22 +48,26 @@ struct GalleryLaunch: Equatable {
         sceneStep = value("-GallerySceneStep")
         hidesGalleryTips = arguments.contains("-GalleryHideTips")
         listEntries = value("-GalleryListEntries")
+        for (index, argument) in arguments.enumerated() where argument == "-GalleryControl" && arguments.indices.contains(index + 1) {
+            let pair = arguments[index + 1].split(separator: "=", maxSplits: 1).map(String.init)
+            if pair.count == 2, !pair[0].isEmpty { controls[pair[0]] = pair[1] }
+        }
     }
 
     static let current = GalleryLaunch(arguments: ProcessInfo.processInfo.arguments)
 
     /// How the entry page opens: its variant, state, backdrop and Try It.
     var entryOpening: EntryOpening {
-        EntryOpening(variant: variant, state: state, backdrop: backdrop, tryIt: tryIt)
+        EntryOpening(variant: variant, state: state, backdrop: backdrop, tryIt: tryIt, controls: controls)
     }
 
-    /// Closes the Gallery's own tips for good on this device; Settings › Developer › Reset Tips
-    /// brings them back.
-    @MainActor func closeGalleryTips() {
-        guard hidesGalleryTips else { return }
-        EnvironmentTip().invalidate(reason: .tipClosed)
-        EntryToolbarTip().invalidate(reason: .tipClosed)
-    }
+}
+
+/// What the Gallery's own tips share: whether this launch hides them (`-GalleryHideTips`). A rule
+/// rather than invalidating them, so it holds from the first frame, even before TipKit's store has
+/// loaded on a fresh install, and only for that launch.
+enum GalleryTips {
+    @Parameter static var hiddenAtLaunch: Bool = false
 }
 
 /// How an entry page opens: from launch flags, or the defaults.
@@ -69,6 +76,26 @@ struct EntryOpening: Hashable {
     var state: EntryState?
     var backdrop: BackdropKind?
     var tryIt = false
+    /// Control values by control id, as `-GalleryControl` gives them.
+    var controls: [String: String] = [:]
+
+    /// The values for `controls` that `entry` has, typed by each control's kind; an unknown id, an
+    /// option it doesn't offer or a count out of range is left at its default.
+    func values(for controls: [EntryControl]) -> ControlValues {
+        var values = ControlValues()
+        for control in controls {
+            guard let raw = self.controls[control.id] else { continue }
+            switch control.kind {
+            case .toggle:
+                if let flag = Bool(raw) { values[control.id] = .flag(flag) }
+            case .choice(let options, _):
+                if options.contains(raw) { values[control.id] = .choice(raw) }
+            case .count(let range, _):
+                if let count = Int(raw), range.contains(count) { values[control.id] = .count(count) }
+            }
+        }
+        return values
+    }
 }
 
 extension EnvironmentValues {

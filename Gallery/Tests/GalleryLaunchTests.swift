@@ -39,6 +39,21 @@ import Testing
         #expect(launch.tryIt)
     }
 
+    @Test func setsAnEntrysControlsByKind() {
+        let launch = GalleryLaunch(arguments: ["-GalleryControl", "feed=Dim Room", "-GalleryControl", "distance=false",
+                                               "-GalleryControl", "items=50", "-GalleryControl", "feed2", "-GalleryControl", "=x"])
+        #expect(launch.controls == ["feed": "Dim Room", "distance": "false", "items": "50"])
+        let controls: [EntryControl] = [.choice("feed", "Feed", ["Desk", "Dim Room"]), .toggle("distance", "Distance", true),
+                                        .count("items", "Items", 0...10, initial: 3), .choice("text", "Text", ["Short"])]
+        let values = launch.entryOpening.values(for: controls)
+        #expect(values["feed"] == .choice("Dim Room"))
+        #expect(values["distance"] == .flag(false))
+        #expect(values["items"] == nil)  // 50 is out of range
+        #expect(values["text"] == nil)
+        let unknown = GalleryLaunch(arguments: ["-GalleryControl", "feed=Moon"]).entryOpening.values(for: controls)
+        #expect(unknown.isEmpty)
+    }
+
     @Test func tuneSwitchesNeedNoFlagOfOurs() {
         // `-environment.<key> <value>` lands in UserDefaults' argument domain, which
         // `GallerySettings` reads like any stored value; a suite stands in for it here.

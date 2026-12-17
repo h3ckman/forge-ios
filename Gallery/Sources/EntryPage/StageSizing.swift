@@ -67,6 +67,7 @@ struct StageSizingControls: View {
     @Binding var sizing: StageSizing
     let stress: () -> Void
     let reset: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Section {
@@ -79,14 +80,14 @@ struct StageSizingControls: View {
             length(Text("Height"), systemImage: "arrow.up.and.down", value: $sizing.height, range: StageSizing.lengths)
             length(Text("Padding"), systemImage: "square.dashed", value: $sizing.padding, range: StageSizing.spacings)
             length(Text("Margins"), systemImage: "rectangle.inset.filled", value: $sizing.margins, range: StageSizing.spacings)
-            HStack {
-                Button("Stress", systemImage: "bolt.trianglebadge.exclamationmark", action: stress)
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("controls.stress")
-                Spacer()
-                Button("Reset", systemImage: "arrow.counterclockwise", action: reset)
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("controls.reset")
+            // Side by side up to XXL, one above the other from XXXL, where the panel is too narrow
+            // for both and their words would break.
+            let buttons = typeSize >= .xxxLarge ? AnyLayout(VStackLayout(alignment: .leading))
+                                                : AnyLayout(HStackLayout())
+            buttons {
+                stressButton
+                if typeSize < .xxxLarge { Spacer() }
+                resetButton
             }
         } header: {
             Text("Size")
@@ -95,17 +96,40 @@ struct StageSizingControls: View {
         }
     }
 
+    private var stressButton: some View {
+        Button("Stress", systemImage: "bolt.trianglebadge.exclamationmark", action: stress)
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("controls.stress")
+    }
+
+    private var resetButton: some View {
+        Button("Reset", systemImage: "arrow.counterclockwise", action: reset)
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("controls.reset")
+    }
+
     /// A length that's either as designed (off) or a slider value.
     private func length(_ title: Text, systemImage: String, value: Binding<Double?>, range: ClosedRange<Double>) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-            Toggle(isOn: Binding(get: { value.wrappedValue != nil },
-                                 set: { value.wrappedValue = $0 ? (range.upperBound > 200 ? 320 : 16) : nil })) {
-                HStack {
-                    Label { title } icon: { Image(systemName: systemImage) }
-                    Spacer()
-                    if let current = value.wrappedValue {
-                        Text("\(Int(current)) pt").monospacedDigit().foregroundStyle(.secondary)
+        let isOn = Binding(get: { value.wrappedValue != nil },
+                           set: { value.wrappedValue = $0 ? (range.upperBound > 200 ? 320 : 16) : nil })
+        let label = Label { title } icon: { Image(systemName: systemImage) }
+        let reading = value.wrappedValue.map { Text("\(Int($0)) pt").monospacedDigit().foregroundStyle(.secondary) }
+        return VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+            // The label, its reading and the switch on one line while they fit; else the switch
+            // under them, still titled for VoiceOver, so no word breaks at large text.
+            ViewThatFits(in: .horizontal) {
+                Toggle(isOn: isOn) {
+                    HStack {
+                        label
+                        Spacer()
+                        reading
                     }
+                }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    label.accessibilityHidden(true)
+                    reading
+                    Toggle(isOn: isOn) { title }
+                        .labelsHidden()
                 }
             }
             if let current = value.wrappedValue {
