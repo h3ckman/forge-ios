@@ -88,7 +88,10 @@ private struct PopoverStage: View {
                         .textCase(nil)
                         .accessibilityIdentifier(context.id("open"))
                         .popover(isPresented: $presented, arrowEdge: .top) {
-                            quickSettings
+                            // The popover takes its environment from the section header it hangs
+                            // from, whose words are secondary; its rows start again from the label
+                            // color, so they read as live controls.
+                            quickSettings.foregroundStyle(Color.primary)
                         }
                         .task { await presentOnceAnchored() }
                     }
@@ -113,15 +116,14 @@ private struct PopoverStage: View {
 
     @ViewBuilder private var quickSettings: some View {
         let content = VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-            // Explicit styles, so the rows read as live controls on the sheet's glass too.
             Toggle(isOn: $light) {
-                Label(context.text("Light"), systemImage: "lightbulb").foregroundStyle(.primary)
-                Text(context.text("The light in the enclosure.")).foregroundStyle(.secondary)
+                Label(context.text("Light"), systemImage: "lightbulb")
+                Text(context.text("The light in the enclosure."))
             }
             .accessibilityIdentifier(context.id("light"))
             Toggle(isOn: $fan) {
-                Label(context.text("Fan"), systemImage: "fan").foregroundStyle(.primary)
-                Text(context.text("Cools each layer as it prints.")).foregroundStyle(.secondary)
+                Label(context.text("Fan"), systemImage: "fan")
+                Text(context.text("Cools each layer as it prints."))
             }
             .accessibilityIdentifier(context.id("fan"))
         }
