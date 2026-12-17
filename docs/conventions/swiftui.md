@@ -45,7 +45,7 @@ Exposed as a trait (`#Preview(traits: .sampleLibrary)`), with in-memory stores, 
 Views never reach for `.shared`: [SWIFT-7](swift.md#7-views-never-reach-for-shared).
 
 ### 5. One source of truth per value
-`@State private` where it's owned, `@Binding` for a child that writes, a plain `let` for one that only reads. ([Managing data flow between views](https://developer.apple.com/tutorials/app-dev-training/managing-data-flow-between-views))
+`@State private` where it's owned, `@Binding` for a child that writes, a plain `let` for one that only reads. ([Update the UI with state](https://developer.apple.com/tutorials/develop-in-swift/update-the-ui-with-state), [Customize views with properties](https://developer.apple.com/tutorials/develop-in-swift/customize-views-with-properties), [Managing data flow between views](https://developer.apple.com/tutorials/app-dev-training/managing-data-flow-between-views))
 **Check:** Review.
 
 ### 6. Reference models are `@Observable` classes
@@ -109,7 +109,7 @@ Apple's docs mark the left column deprecated. Most are soft deprecations the com
 | `.system(_:design:)` | [`system(_:design:weight:)`](https://developer.apple.com/documentation/swiftui/font/system(_:design:weight:)) |
 | `PreviewProvider` | `#Preview` |
 
-Our own rules, which Apple doesn't deprecate: `ObservableObject` (SWIFTUI-6, the lint catches it) and `NavigationLink(destination:)` (SWIFTUI-41, a review catches it).
+Our own rules, wider than Apple's deprecations: `ObservableObject` (SWIFTUI-6; Apple doesn't deprecate it; the lint catches it) and `NavigationLink(destination:)` (SWIFTUI-41; Apple deprecates only the form that takes a view; a review catches both).
 
 ### 17. Never a spelling from the left column
 Write the right column of the table above. Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
@@ -117,8 +117,8 @@ Write the right column of the table above. Swift Charts' own `cornerRadius(_:sty
 
 ## Apple's references
 **Tutorials and samples**
-- [Develop in Swift](https://developer.apple.com/tutorials/develop-in-swift): maintained, today's SwiftUI. Read first. It names Liquid Glass but doesn't teach its API; the glass sources are below.
-- [App Dev Training](https://developer.apple.com/tutorials/app-dev-training): Scrumdinger (SwiftUI) and Today (UIKit lists). The patterns, not every spelling: it's written for Xcode 16. Its chapters are linked in the rules; [Adopting collection views](https://developer.apple.com/tutorials/app-dev-training/adopting-collection-views) covers UIKit lists.
+- [Develop in Swift](https://developer.apple.com/tutorials/develop-in-swift): maintained, today's SwiftUI and SwiftData, with no deprecated spellings in the chapters we cite. Read first. It names Liquid Glass but doesn't teach its API; the glass sources are below.
+- [App Dev Training](https://developer.apple.com/tutorials/app-dev-training): Scrumdinger (SwiftUI) and Today (UIKit lists). The patterns, not every spelling: it's written for Xcode 16, and some chapters keep the spellings in SWIFTUI-17's table. Its chapters are linked in the rules; [Adopting collection views](https://developer.apple.com/tutorials/app-dev-training/adopting-collection-views) covers UIKit lists.
 - [Landmarks: Building an app with Liquid Glass](https://developer.apple.com/documentation/swiftui/landmarks-building-an-app-with-liquid-glass): Apple's current sample. The old [Introducing SwiftUI](https://developer.apple.com/tutorials/swiftui) tutorial, also Landmarks, is history only.
 - Reading them with tools: the pages render in the browser, so fetch their DocC JSON at `https://developer.apple.com/tutorials/data/tutorials/<course>/<chapter>.json` (`develop-in-swift` or `app-dev-training`).
 

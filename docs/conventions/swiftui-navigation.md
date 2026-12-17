@@ -18,7 +18,7 @@ Navigation, toolbars, search, sheets and editing, SWIFTUI-40–62: part of [`swi
 **Check:** Review.
 
 ### 41. Links are data-driven
-`NavigationLink(value:)` with `navigationDestination(for:)` at the stack's root; never `NavigationLink(destination:)` or `NavigationLink { … } label:`. Apple's tutorials teach destination links, and Apple doesn't deprecate them, so this is our rule: it gives deep links, restoration and the router. ([navigationDestination(for:destination:)](https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)))
+`NavigationLink(value:)` with `navigationDestination(for:)` at the stack's root; never `NavigationLink(destination:)` or `NavigationLink { … } label:`. Apple's tutorials teach destination links, and Apple deprecates only the form that takes a view (iOS 27.3), not the closure form, so this is our rule: it gives deep links, restoration and the router. ([navigationDestination(for:destination:)](https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)))
 **Check:** Review: `git grep -n 'NavigationLink(destination:' -- '*.swift'`.
 
 ### 42. A route is the model, a typed id or a route enum
@@ -71,7 +71,7 @@ It owns its stack, its title and its close and confirm buttons, and dismisses wi
 **Check:** Review: a sheet's content built inline in its presenter.
 
 ### 52. An optional model drives its sheet or alert
-`.sheet(item:)` and `.alert(_:item:)`, never a hand-made `Binding(get:set:)`. Confirmation dialogs, which have no `item:` form, take a `@State` Bool with `presenting:` the model they act on. ([sheet(item:onDismiss:content:)](https://developer.apple.com/documentation/swiftui/view/sheet(item:ondismiss:content:)), [alert(_:item:actions:message:)](https://developer.apple.com/documentation/swiftui/view/alert(_:item:actions:message:)), [confirmationDialog(_:isPresented:titleVisibility:presenting:actions:message:)](https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:presenting:actions:message:)))
+`.sheet(item:)` and `.alert(_:item:)`, never a hand-made `Binding(get:set:)`. Confirmation dialogs, which have no `item:` form, take a `@State` Bool with `presenting:` the model they act on. ([Create, update, and delete data](https://developer.apple.com/tutorials/develop-in-swift/create-update-and-delete-data), [sheet(item:onDismiss:content:)](https://developer.apple.com/documentation/swiftui/view/sheet(item:ondismiss:content:)), [alert(_:item:actions:message:)](https://developer.apple.com/documentation/swiftui/view/alert(_:item:actions:message:)), [confirmationDialog(_:isPresented:titleVisibility:presenting:actions:message:)](https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:presenting:actions:message:)))
 **Check:** Review: `git grep -n 'Binding(get:' -- '*.swift'`.
 
 ### 53. Errors that need an answer use `.alert(error:)`

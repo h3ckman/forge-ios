@@ -119,7 +119,7 @@ Such as the tab bar's accessory. ([accessibilityShowsLargeContentViewer()](https
 **Check:** Review, with VoiceOver.
 
 ### 86. A control drawn by hand reads as its native twin
-With `accessibilityRepresentation`; a toggle drawn from a button adds `toggleTraits(isOn:)`, and a selection style adds `.isSelected`. ([accessibilityRepresentation(representation:)](https://developer.apple.com/documentation/swiftui/view/accessibilityrepresentation(representation:)))
+With `accessibilityRepresentation`; a toggle drawn from a button adds ForgeUI's `toggleTraits(isOn:)` (UI-49), and a selection style adds `.isSelected`. ([accessibilityRepresentation(representation:)](https://developer.apple.com/documentation/swiftui/view/accessibilityrepresentation(representation:)))
 **Check:** Review, with VoiceOver.
 
 ### 87. Focus and reading order follow what matters
