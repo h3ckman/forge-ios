@@ -54,7 +54,11 @@ struct LibraryPage: View {
                 .stickyBar {
                     if !items.isEmpty && !isSelecting { kinds }
                 }
-                .searchable(text: $query, prompt: Text(context.text("Search Library")))
+                // Library's own filter, inline under the title and above the chips, as the app's
+                // library has it: a field beside what it filters, not a second search in the bar
+                // (HIG Search fields).
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: Text(context.text("Search Library")))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending) { sortOptions }
