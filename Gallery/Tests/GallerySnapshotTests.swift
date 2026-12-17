@@ -130,7 +130,7 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
             let variants = entry.variants.dropFirst().filter(\.snapshotted).map {
                 SnapshotCase(entry: entry.id, variant: $0.id, state: entry.defaultState, environment: runs($0).first ?? first)
             }
-            let states = entry.states.dropFirst().map {
+            let states = entry.states(for: entry.defaultVariant).dropFirst().map {
                 SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: $0, environment: first)
             }
             return main + variants + states
