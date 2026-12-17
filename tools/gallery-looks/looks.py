@@ -387,16 +387,20 @@ GLASS_PARTS = {(False, True): "4-glass-reduce-transparency", (True, False): "5-g
                (True, True): "6-glass-both"}
 
 def area_looks(entries: list[dict], rtl_entries: list[str] | None, transparency_check: bool,
-               theme: str, try_it: bool) -> list[Look]:
+               theme: str, try_it: bool, ipad_both: bool = False, ipad_variants: bool = False) -> list[Look]:
     """The area matrix (README.md): the default look on each device, two big text sizes, every
-    other variant and state, the glass checks and a right-to-left spot check."""
+    other variant and state, the glass checks and a right-to-left spot check. `ipad_both` draws
+    each iPad in Light and Dark; `ipad_variants` draws every other variant and state on both iPads
+    too, for entries that branch at the regular width."""
+    ipads = (("ipad-medium", "light"), ("ipad-medium", "dark"), ("ipad-regular", "light"), ("ipad-regular", "dark")) \
+        if ipad_both else (("ipad-medium", "dark"), ("ipad-regular", "light"))
     looks: list[Look] = []
     for entry in entries:
         is_scene = entry["layer"] == "scene"
         default_variant = entry["variants"][0]
         base = Look(entry=entry["id"], variant=default_variant["id"], state=entry["states"][0], theme=theme,
                     try_it=try_it and entry["stage"] == "screen" and not is_scene, is_scene=is_scene)
-        for device, appearance in (("iphone", "light"), ("iphone", "dark"), ("ipad-medium", "dark"), ("ipad-regular", "light")):
+        for device, appearance in (("iphone", "light"), ("iphone", "dark"), *ipads):
             if on(entry, device, default_variant):
                 looks.append(replace(base, device=device, appearance=appearance, part="1-default"))
         phone = phone_or_pad(entry, default_variant)
@@ -409,6 +413,11 @@ def area_looks(entries: list[dict], rtl_entries: list[str] | None, transparency_
                         continue
                     looks.append(replace(base, variant=variant["id"], state=state, device=phone_or_pad(entry, variant),
                                          part="3-variants-and-states"))
+                    if ipad_variants and entry["branchesAtRegularWidth"]:
+                        for device in ("ipad-medium", "ipad-regular"):
+                            if on(entry, device, variant):
+                                looks.append(replace(base, variant=variant["id"], state=state, device=device,
+                                                     part="3-variants-and-states-ipad"))
         if transparency_check and not is_scene:
             # A whole-screen entry running live has no stage, so the backdrop can't reach it: once per setting.
             backdrops = [None] if base.try_it else BACKDROPS
@@ -565,15 +574,17 @@ def command_capture(arguments: argparse.Namespace) -> None:
 
 def command_area(arguments: argparse.Namespace) -> None:
     data = registry()
-    entries = select(data, arguments.group, arguments.entries)
-    transparency = arguments.glass_checks if arguments.glass_checks is not None else arguments.group == "glassAndOverlays"
-    looks = area_looks(entries, arguments.rtl, transparency, arguments.theme, not arguments.no_try_it)
+    groups = arguments.group or []
+    entries = [entry for group in groups for entry in select(data, group, None)] if groups else select(data, None, arguments.entries)
+    transparency = arguments.glass_checks if arguments.glass_checks is not None else "glassAndOverlays" in groups
+    looks = area_looks(entries, arguments.rtl, transparency, arguments.theme, not arguments.no_try_it,
+                       arguments.ipad_both, arguments.ipad_variants)
     print(f"{len(looks)} looks of {len(entries)} entries")
     if arguments.dry_run:
         for look in looks:
             print(look.part, look.name)
         return
-    out = out_folder(arguments.group or "entries", installed_commit())
+    out = out_folder("+".join(groups) or "entries", installed_commit())
     capture(looks, out, arguments.settle)
     sheets(out, arguments.width, arguments.quality)
     print(out)
@@ -639,12 +650,15 @@ def main() -> int:
     take.set_defaults(run=command_capture)
 
     area = commands.add_parser("area", help="an area at the area matrix, with its sheets")
-    area.add_argument("group", nargs="?", help="a registry group, such as glassAndOverlays")
+    area.add_argument("group", nargs="*", help="one or more registry groups, such as glassAndOverlays")
     area.add_argument("--entries", nargs="+", help="entry ids instead of a group")
     area.add_argument("--rtl", nargs="*", help="the right-to-left spot check's entries (default: the first three)")
     area.add_argument("--glass-checks", action=argparse.BooleanOptionalAction, default=None,
                       help="Reduce Transparency and Increase Contrast over the five backdrops (default: on for glassAndOverlays)")
     area.add_argument("--no-try-it", action="store_true", help="show whole-screen entries' stage pictures, not Try It")
+    area.add_argument("--ipad-both", action="store_true", help="each iPad in Light and Dark, not one each")
+    area.add_argument("--ipad-variants", action="store_true",
+                      help="every other variant and state on both iPads too, for entries that branch at the regular width")
     area.add_argument("--dry-run", action="store_true", help="list the looks without taking them")
     output_options(area)
     area.set_defaults(run=command_area)

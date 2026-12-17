@@ -34,14 +34,14 @@ An area at the area matrix, with its sheets, is one command; `--dry-run` lists t
 ```bash
 tools/gallery-looks/looks.py area glassAndOverlays
 ```
-The area is a registry group (`looks.py list` prints them) or `--entries <id> …`. The matrix:
+The area is one or more registry groups (`looks.py list` prints them; `area presentations navigation` is one area) or `--entries <id> …`. The matrix:
 1. **Default:** each entry's default variant and state on iPhone in Light and Dark, iPad medium in Dark, iPad regular in Light, at Large.
 2. **Text size:** the same on iPhone at XXXL and AX5, in Dark.
 3. **Variants and states:** every other variant and state on iPhone in Light at Large.
 4. **Glass checks** (on by default for `glassAndOverlays`, `--glass-checks` elsewhere): Reduce Transparency on, Increase Contrast on, and both, each over the five backdrops (plain, grouped, photo, dark photo, busy texture), on iPhone in Light and Dark (rule 33). A whole-screen entry running live has no stage for a backdrop, so it's taken once per setting. One sheet per setting.
 5. **Right to left:** a spot check of the area's first three entries, or the ones `--rtl <id> …` names.
 
-A variant or entry for one platform is drawn on that platform. Whole-screen entries run live, as Try It runs them (`--no-try-it` shows the stage's picture instead); scenes run full screen. Glass & overlays is about 980 looks: every simulator works at once, and the iPhone's looks are shared with its helpers.
+`--ipad-both` draws each iPad in Light and Dark in part 1, and `--ipad-variants` adds part 3 on both iPads for entries that branch at the regular width (where sheets, popovers and split views adapt). A variant or entry for one platform is drawn on that platform. Whole-screen entries run live, as Try It runs them (`--no-try-it` shows the stage's picture instead); scenes run full screen. Glass & overlays is about 980 looks: every simulator works at once, and the iPhone's looks are shared with its helpers.
 
 Any other look is `capture`:
 ```bash
