@@ -802,7 +802,8 @@ private struct CanvasEditorStage: View {
             if context.state == .empty {
                 // Over the empty plate, the words sit on a material so they read on the canvas.
                 // A material, not glass: the empty state is content, and glass stays on the
-                // control layer (rule 33). The thin one lets more of the plate show through.
+                // control layer (rule 33). The regular one keeps its secondary words at 4.5:1
+                // over the dark plate, which the thin one doesn't.
                 ContentUnavailableView {
                     Label(context.text("Empty Plate"), systemImage: "square.dashed")
                 } description: {
@@ -811,7 +812,7 @@ private struct CanvasEditorStage: View {
                     Button(context.text("Add Model")) {}.buttonStyle(.bordered)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .background(.thinMaterial, in: .rect(cornerRadius: Tokens.Radius.xl))
+                .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.xl))
                 // Clear of the view controls on the trailing edge, and as far in on the leading one.
                 .padding(.horizontal, Tokens.Size.hitTarget + Tokens.Spacing.xl)
             } else if context.state == .loading {
@@ -837,7 +838,7 @@ private struct CanvasEditorStage: View {
         .navigationTitle(context.text("Plate 1"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { editorToolbar }
-        .toolbarVisibility(sheetCoversBottomBar ? .hidden : .visible, for: .bottomBar)
+        .toolbarVisibility(sheetCoversBottomBar ? .hidden : .automatic, for: .bottomBar)
         .sheet(isPresented: $showsObjects) { objectsSheet }
         .inspector(isPresented: $showsInspector) { inspector }
         .onAppear {
@@ -869,23 +870,27 @@ private struct CanvasEditorStage: View {
     /// The mode switch and Slice, in whichever bottom bar is showing: the editor's, or, while a
     /// sheet covers that one, the sheet's own, so a raised sheet never takes them away.
     @ToolbarContentBuilder private var modeAndSlice: some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) {
-            Picker("Mode", selection: $mode) {
-                Label(context.text("Arrange"), systemImage: "square.on.square.dashed").tag("arrange")
-                Label(context.text("Paint"), systemImage: "paintbrush.pointed").tag("paint")
-                Label(context.text("Preview"), systemImage: "square.3.layers.3d.down.right").tag("preview")
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-        }
+        ToolbarItem(placement: .bottomBar) { modePicker }
         if context.flag("slice") {
             ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
-                Button {} label: { Label(context.text("Slice"), systemImage: "square.stack.3d.down.right") }
-                    .buttonStyle(.glassProminent)
-                    .disabled(context.state != .full)
-            }
+            ToolbarItem(placement: .bottomBar) { sliceButton }
         }
+    }
+
+    private var modePicker: some View {
+        Picker("Mode", selection: $mode) {
+            Label(context.text("Arrange"), systemImage: "square.on.square.dashed").tag("arrange")
+            Label(context.text("Paint"), systemImage: "paintbrush.pointed").tag("paint")
+            Label(context.text("Preview"), systemImage: "square.3.layers.3d.down.right").tag("preview")
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+    }
+
+    private var sliceButton: some View {
+        Button {} label: { Label(context.text("Slice"), systemImage: "square.stack.3d.down.right") }
+            .buttonStyle(.glassProminent)
+            .disabled(context.state != .full)
     }
 
     private var objectsSheet: some View {
@@ -915,16 +920,23 @@ private struct CanvasEditorStage: View {
     }
 
     private var inspector: some View {
-        // A stack only for its bottom bar, which carries the mode switch and Slice while the
-        // inspector is a sheet over the editor's; a column beside the plate leaves that bar be.
-        NavigationStack {
-            inspectorForm
-                .toolbar { if inspectorIsSheet { modeAndSlice } }
-                .toolbarVisibility(.hidden, for: .navigationBar)
-        }
-        .inspectorColumnWidth(ideal: Tokens.Size.inspectorWidth)
-        .presentationDetents([.medium, .large])
-        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        inspectorForm
+            // An inspector's sheet draws no toolbar of its own, so while it's a sheet over the
+            // editor's bottom bar, the mode switch and Slice ride in a bar pinned to its bottom.
+            .safeAreaBar(edge: .bottom) {
+                if inspectorIsSheet {
+                    HStack {
+                        modePicker
+                        Spacer(minLength: Tokens.Spacing.m)
+                        if context.flag("slice") { sliceButton }
+                    }
+                    .padding(.horizontal)
+                    .padding(.vertical, Tokens.Spacing.s)
+                }
+            }
+            .inspectorColumnWidth(ideal: Tokens.Size.inspectorWidth)
+            .presentationDetents([.medium, .large])
+            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
     }
 
     private var inspectorForm: some View {
