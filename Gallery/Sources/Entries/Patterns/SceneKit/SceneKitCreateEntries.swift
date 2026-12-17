@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 
 /// Kit pieces the scenes needed that the kit didn't have yet, each with its entry (kit first).
 enum SceneKitCreateEntries {
@@ -57,6 +58,9 @@ private struct WelcomeScreenStage: View {
 
     private var knobs: PrintKnobs { PrintKnobs(finale: true, endsAs: context.variant == "tile" ? .tile : .mark) }
 
+    /// The device it runs on, in the system's words: "iPhone", "iPad".
+    private var device: String { UIDevice.current.localizedModel }
+
     /// Snapshots and cards show the icon once it has printed.
     private var progress: Double? { isSnapshot || isThumbnail ? 1 : nil }
 
@@ -66,7 +70,7 @@ private struct WelcomeScreenStage: View {
             subtitle: Text(context.text("Find things to make, make them yours, and print them.")),
             features: Array(allFeatures.prefix(context.count("features"))),
             note: context.flag("note")
-                ? .init(Text(context.text("Your models, prints and printers stay on this iPhone. Nothing leaves it unless you share it.")),
+                ? .init(Text(context.text("Your models, prints and printers stay on this \(device). Nothing leaves it unless you share it.")),
                         systemImage: "hand.raised.fill")
                 : nil,
             continueTitle: Text(context.text("Continue")),

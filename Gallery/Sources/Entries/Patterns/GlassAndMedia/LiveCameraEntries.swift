@@ -497,6 +497,7 @@ private struct LiveCameraStage: View {
 
 private struct AccessoryLiveViewStage: View {
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.isGallerySnapshot) private var isSnapshot
@@ -580,20 +581,55 @@ private struct AccessoryLiveViewStage: View {
         }
     }
 
-    private func page(seed: Int) -> some View {
+    /// With nothing printing there's no accessory, so the Printer tab, where the stage opens,
+    /// says what's missing: above the bar, the status; opened, the live page it would open.
+    private var nothingPrinting: some View {
+        ContentUnavailableView {
+            if context.variant == "open" {
+                Label(context.text("No Live Print to Open"), systemImage: "play.slash")
+            } else {
+                Label(context.text("Nothing Printing"), systemImage: "printer")
+            }
+        } description: {
+            if context.variant == "open" {
+                Text(context.text("The live printer opens from the print status above the tab bar, which shows once a print starts."))
+            } else {
+                Text(context.text("When a print starts, its progress shows above the tab bar, and beside it once the bar shrinks."))
+            }
+        }
+    }
+
+    @ViewBuilder private func page(seed: Int) -> some View {
+        if seed == 1 && !printing {
+            NavigationStack {
+                nothingPrinting
+                    .navigationTitle(context.text("Printer"))
+            }
+        } else {
+            models(seed: seed)
+        }
+    }
+
+    private var sampleRowLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                     : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+    }
+
+    private func models(seed: Int) -> some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: Tokens.Spacing.m) {
                     ForEach(0..<24, id: \.self) { index in
                         let model = Samples.models[(index + seed) % Samples.models.count]
-                        HStack(spacing: Tokens.Spacing.m) {
+                        // The tile goes above the words at the accessibility sizes (UI-44).
+                        sampleRowLayout {
                             IconTile(systemImage: model.systemImage, color: model.color)
                             VStack(alignment: .leading) {
                                 Text(context.text(model.name)).font(.body)
                                 Text(context.text(model.author)).font(.subheadline).foregroundStyle(.secondary)
                             }
-                            Spacer()
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                     }
                 }

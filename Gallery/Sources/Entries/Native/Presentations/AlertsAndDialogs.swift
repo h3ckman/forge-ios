@@ -198,6 +198,7 @@ private struct ConfirmationDialogsStage: View {
     let context: EntryContext
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @State private var presented = false
+    @State private var presentedOnAppear = false
 
     private var printer: Samples.Printer { Samples.printers[0] }
     private var model: Samples.Model { Samples.models[0] }
@@ -223,18 +224,23 @@ private struct ConfirmationDialogsStage: View {
                     LabeledContent(context.text("Nozzle"), value: "\(printer.nozzle) °C")
                     LabeledContent(context.text("Bed"), value: "\(printer.bed) °C")
                 }
+                if context.variant == "stop" {
+                    Section { stopRow }
+                }
             }
             .navigationTitle(context.text(printer.name))
             .navigationSubtitle("\(context.text("Printing")) · \(Int(printer.progress * 100)) %")
             .toolbar {
                 if context.variant == "toolbar" {
-                    ToolbarItem(placement: .primaryAction) {
+                    // In the bottom toolbar, clear of a sheet's rounded corners.
+                    ToolbarItem(placement: .bottomBar) {
                         Button(role: .destructive) {
                             presented = true
                         } label: {
                             Label(context.text("Delete"), systemImage: "trash")
                         }
                         .accessibilityIdentifier(context.id("open"))
+                        .task { await presentOnceAnchored() }
                         .confirmationDialog(Text(context.text("Delete \(model.name)?")), isPresented: $presented,
                                             titleVisibility: titleVisibility) {
                             Button(context.text("Delete Model"), role: .destructive) {}
@@ -253,7 +259,38 @@ private struct ConfirmationDialogsStage: View {
                 }
             }
         }
-        .onAppear { if presentsOnAppear { presented = true } }
+        .onAppear { if presentsOnAppear && context.variant != "stop" && context.variant != "toolbar" { presented = true } }
+    }
+
+    /// Stop sits in the list, away from the filled Pause at the bottom, so its dialog grows over
+    /// the plain page rather than over the tinted button.
+    private var stopRow: some View {
+        Button(role: .destructive) {
+            presented = true
+        } label: {
+            Label(context.text("Stop"), systemImage: "stop.fill")
+        }
+        .accessibilityIdentifier(context.id("open"))
+        .confirmationDialog(Text(context.text("Stop print?")), isPresented: $presented, titleVisibility: titleVisibility) {
+            Button(context.text("Stop Print"), role: .destructive) {}
+            Button(context.text("Keep Printing"), role: .cancel) {}
+        } message: {
+            if context.flag("message") {
+                Text(context.text("\(printer.job ?? "") is \(Int(printer.progress * 100)) % done. The part stays on the bed; stopping can't be undone."))
+            }
+        }
+        .task { await presentOnceAnchored() }
+    }
+
+    /// Presents from its button's own task, which runs once the button is in the window: a dialog
+    /// asked for before its anchor is in a window has nothing to grow from, and on iPad shows
+    /// centered instead. Once only, so the button coming back doesn't reopen it.
+    private func presentOnceAnchored() async {
+        guard presentsOnAppear, !presentedOnAppear else { return }
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        presentedOnAppear = true
+        presented = true
     }
 
     @ViewBuilder private var bottomButtons: some View {
@@ -286,25 +323,7 @@ private struct ConfirmationDialogsStage: View {
                 if context.flag("message") { Text(context.text("tower.3mf, sliced for \(printer.name).")) }
             }
         } else {
-            VStack(spacing: Tokens.Spacing.s) {
-                PresentationsEntries.BottomButton(title: context.text("Pause"), systemImage: "pause.fill", id: context.id("pause")) {}
-                Button(role: .destructive) {
-                    presented = true
-                } label: {
-                    Label(context.text("Stop"), systemImage: "stop.fill").frame(maxWidth: .infinity)
-                }
-                .controlSize(.large)
-                .buttonStyle(.glass)
-                .accessibilityIdentifier(context.id("open"))
-                .confirmationDialog(Text(context.text("Stop print?")), isPresented: $presented, titleVisibility: titleVisibility) {
-                    Button(context.text("Stop Print"), role: .destructive) {}
-                    Button(context.text("Keep Printing"), role: .cancel) {}
-                } message: {
-                    if context.flag("message") {
-                        Text(context.text("\(printer.job ?? "") is \(Int(printer.progress * 100)) % done. The part stays on the bed; stopping can't be undone."))
-                    }
-                }
-            }
+            PresentationsEntries.BottomButton(title: context.text("Pause"), systemImage: "pause.fill", id: context.id("pause")) {}
         }
     }
 }

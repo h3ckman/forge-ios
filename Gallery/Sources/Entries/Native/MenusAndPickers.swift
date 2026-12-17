@@ -6,5 +6,5 @@ import SwiftUI
 /// Each entry and its stage live in `Forms/` and `Menus/`.
 enum MenusAndPickersEntries {
     static let all: [GalleryEntry] = [menus, menuStyles, sortFilterMenus, toolbarPickers, contextMenus, editMenu,
-                                      pickers, listPickers]
+                                      pickers, pushedPickers, listPickers, pushedListPickers]
 }

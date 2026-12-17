@@ -96,6 +96,12 @@ private struct NestedMenuStage: View {
 
     private var currentPrinter: Samples.Printer { Samples.printers.first { $0.id == printer } ?? Samples.printers[0] }
 
+    /// The printers the title menu switches between: none yet when the page is empty.
+    private var printers: [Samples.Printer] { context.state == .empty ? [] : Array(context.printers.prefix(6)) }
+
+    /// The tiles the context menu variant shows: none yet when the library is empty.
+    private var tileModels: [Samples.Model] { context.state == .empty ? [] : context.models }
+
     var body: some View {
         NavigationStack {
             page
@@ -107,16 +113,20 @@ private struct NestedMenuStage: View {
     }
 
     private var title: String {
-        context.variant == "title" ? context.text(currentPrinter.name) : context.text("Library")
+        guard context.variant == "title" else { return context.text("Library") }
+        return printers.isEmpty ? context.text("Printer") : context.text(currentPrinter.name)
     }
 
     private var subtitle: String {
         switch context.variant {
         case "title":
+            if printers.isEmpty { return context.text("No printers yet") }
             if let job = currentPrinter.job, currentPrinter.state == .printing {
                 return context.text("Printing \(job) · \(Int(currentPrinter.progress * 100))%")
             }
             return context.text(currentPrinter.state.rawValue.capitalized)
+        case "context":
+            return context.text("\(tileModels.count) models")
         default:
             return context.text("\(models.count) models")
         }
@@ -277,7 +287,7 @@ private struct NestedMenuStage: View {
 
     @ViewBuilder private var titleMenu: some View {
         Picker(selection: $printer) {
-            ForEach(context.printers.prefix(6)) { printer in
+            ForEach(printers) { printer in
                 Label {
                     Text(context.text(printer.name))
                     Text(context.text(printer.state.rawValue.capitalized))
@@ -294,7 +304,23 @@ private struct NestedMenuStage: View {
         Button(context.text("Add Printer…"), systemImage: "plus") {}
     }
 
-    private var printerPage: some View {
+    @ViewBuilder private var printerPage: some View {
+        if printers.isEmpty {
+            ContentUnavailableView {
+                Label(context.text("No Printers"), systemImage: "printer")
+            } description: {
+                Text(context.text("Add a printer to see its temperatures here and switch between printers from the title."))
+            } actions: {
+                Button(context.text("Add Printer")) {}
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier(context.id("add-printer"))
+            }
+        } else {
+            printerDetails
+        }
+    }
+
+    private var printerDetails: some View {
         List {
             Section {
                 HStack(spacing: Tokens.Spacing.m) {
@@ -313,11 +339,27 @@ private struct NestedMenuStage: View {
         .paced(.forge(), value: printer)
     }
 
-    private var tiles: some View {
+    @ViewBuilder private var tiles: some View {
+        if tileModels.isEmpty {
+            ContentUnavailableView {
+                Label(context.text("No Models"), systemImage: "cube")
+            } description: {
+                Text(context.text("Models you import show up here; touch and hold one for its actions."))
+            } actions: {
+                Button(context.text("Import a Model")) {}
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier(context.id("import"))
+            }
+        } else {
+            tileGrid
+        }
+    }
+
+    private var tileGrid: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth(for: typeSize)), spacing: Tokens.Spacing.m)],
                       spacing: Tokens.Spacing.m) {
-                ForEach(context.models) { model in
+                ForEach(tileModels) { model in
                     tile(model)
                         .contextMenu {
                             Button(context.text("Open on the Plate"), systemImage: "cube") {}

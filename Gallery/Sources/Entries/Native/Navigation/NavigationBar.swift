@@ -215,18 +215,19 @@ private struct ScrollEdge: View {
         }
     }
 
-    /// The models whose colors carry white text.
-    private var models: [Samples.Model] { Samples.models.filter { $0.color != .yellow } }
+    /// The tile colors light enough that white text on them fails contrast (rule 41); their
+    /// labels are black.
+    private static let lightTiles: [Color] = [.orange, .yellow, .teal, .cyan, .mint, .green]
 
     private func swatch(_ index: Int) -> some View {
-        let model = models[index % models.count]
+        let model = Samples.models[index % Samples.models.count]
         return VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
             Image(systemName: model.systemImage).font(.title2)
             Spacer(minLength: Tokens.Spacing.xxl)
             Text(context.text(model.name)).font(.subheadline.weight(.semibold))
             Text(context.text(model.material)).font(.caption)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Self.lightTiles.contains(model.color) ? Color.black : Color.white)
         .padding(Tokens.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))

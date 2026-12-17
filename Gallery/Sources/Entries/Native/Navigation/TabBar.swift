@@ -29,7 +29,6 @@ extension NavigationEntries {
                 .badge(lastPrintFailed ? Text("!") : nil)
             Tab(value: .search, role: .search) { SearchPage() }
         }
-        .searchable(text: $query)
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory(isEnabled: isPrinting) { PrintStatusButton() }
@@ -91,30 +90,43 @@ private struct TabBarStage: View {
 }
 
 /// Both tab bars side by side, each in a phone-shaped frame drawn at a phone's size and scaled
-/// to fit, with a caption under it.
+/// to fit, with a caption under it. At the accessibility text sizes the two stack, and the page
+/// scrolls from its top so nothing starts above the stage.
 private struct TabBarChoiceStage: View {
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var optionsLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.xl))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.l))
+    }
 
     var body: some View {
-        VStack(spacing: Tokens.Spacing.l) {
-            VStack(spacing: Tokens.Spacing.xxs) {
-                Text("Checkpoint 0a · Pick one")
-                    .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
-                Text("Where Search sits in the tab bar")
-                    .font(.title3.weight(.semibold))
-                    .multilineTextAlignment(.center)
+        ScrollView {
+            VStack(spacing: Tokens.Spacing.l) {
+                VStack(spacing: Tokens.Spacing.xxs) {
+                    Text("Checkpoint 0a · Pick one")
+                        .font(.caption.weight(.semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.secondary)
+                    Text("Where Search sits in the tab bar")
+                        .font(.title3.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                }
+                optionsLayout {
+                    option(letter: "A", searchInCircle: true, title: Text("Search in its own circle"),
+                           detail: Text("Four tabs, and Search apart at the trailing end: iOS's own search tab."))
+                    option(letter: "B", searchInCircle: false, title: Text("Five equal tabs"),
+                           detail: Text("Search as a fifth tab like the others: D-33's option."))
+                }
             }
-            HStack(alignment: .top, spacing: Tokens.Spacing.l) {
-                option(letter: "A", searchInCircle: true, title: Text("Search in its own circle"),
-                       detail: Text("Four tabs, and Search apart at the trailing end: iOS's own search tab."))
-                option(letter: "B", searchInCircle: false, title: Text("Five equal tabs"),
-                       detail: Text("Search as a fifth tab like the others: D-33's option."))
-            }
+            // Padding, not `contentMargins`: margins reach every scroll view inside, and would
+            // inset the lists in the phone frames too.
+            .padding(Tokens.Spacing.l)
+            .frame(maxWidth: .infinity)
         }
-        .padding(Tokens.Spacing.l)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func option(letter: String, searchInCircle: Bool, title: Text, detail: Text) -> some View {
