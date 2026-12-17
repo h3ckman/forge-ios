@@ -773,14 +773,8 @@ private struct CanvasEditorStage: View {
 
     private var editor: some View {
         Group {
-            if mode == "preview" {
-                LayerPreview(layer: 210, layers: 300)
-            } else {
-                BuildPlate(parts: parts, selection: selection)
-            }
-        }
-        .ignoresSafeArea()
-        .overlay {
+            // An empty plate's words sit on the page's own ground, where they read; the
+            // canvas comes back with the first model.
             if context.state == .empty {
                 ContentUnavailableView {
                     Label(context.text("Empty Plate"), systemImage: "square.dashed")
@@ -789,7 +783,15 @@ private struct CanvasEditorStage: View {
                 } actions: {
                     Button(context.text("Add Model")) {}.buttonStyle(.bordered)
                 }
-            } else if context.state == .loading {
+            } else if mode == "preview" {
+                LayerPreview(layer: 210, layers: 300)
+            } else {
+                BuildPlate(parts: parts, selection: selection)
+            }
+        }
+        .ignoresSafeArea()
+        .overlay {
+            if context.state == .loading {
                 Label { Text(context.text("Loading the plate…")) } icon: { ProgressView() }
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, Tokens.Spacing.l)

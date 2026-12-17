@@ -316,7 +316,8 @@ private struct GlassToggleChips: View {
 
     var body: some View {
         VStack(spacing: Tokens.Spacing.l) {
-            HStack(spacing: Tokens.Spacing.s) {
+            // Chips that don't fit go to the next line whole, so a label never breaks mid-word.
+            FlowLayout(spacing: Tokens.Spacing.s) {
                 chip(context.text("Grid"), "grid", $grid)
                 chip(context.text("Build volume"), "cube.transparent", $volume)
                 chip(context.text("Labels"), "tag", $labels)
@@ -384,6 +385,9 @@ private struct GlassToolPalette: View {
                         ForEach(PlateTool.allCases) { item in toolButton(item) }
                     }
                     .glassEffect(.regular.interactive(), in: .capsule)
+                    // Icon-only glass keeps its size, as iOS's own bars do; a long press shows the
+                    // large content viewer (SWIFTUI-84).
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
                     group {
                         historyButton(context.text("Undo"), systemImage: "arrow.uturn.backward", enabled: undoCount > 0) {
@@ -394,6 +398,7 @@ private struct GlassToolPalette: View {
                         }
                     }
                     .glassEffect(.regular.interactive(), in: .capsule)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
 
                 VStack(spacing: Tokens.Spacing.m) {
@@ -434,6 +439,7 @@ private struct GlassToolPalette: View {
         .buttonStyle(.plain)
         .padding(Tokens.Spacing.xxs)
         .accessibilityLabel(Text(context.text(item.name)))
+        .accessibilityShowsLargeContentViewer { Label(context.text(item.name), systemImage: item.systemImage) }
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(context.id("tool-\(item.rawValue)"))
     }
@@ -450,6 +456,7 @@ private struct GlassToolPalette: View {
         .padding(Tokens.Spacing.xxs)
         .disabled(!enabled)
         .accessibilityLabel(Text(title))
+        .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
         .accessibilityIdentifier(context.id(systemImage.hasSuffix("backward") ? "undo" : "redo"))
     }
 }
@@ -534,15 +541,10 @@ private struct GlassEffectStage: View {
                     .glassEffect(glass, in: shape)
                     .accessibilityIdentifier(context.id("status"))
 
-                HStack(spacing: Tokens.Spacing.m) {
-                    piece(context.text("Nozzle 215 °C"), systemImage: "flame.fill", on: true) {}
-                        .accessibilityIdentifier(context.id("nozzle"))
-                    switchPiece(context.text(lightOn ? "Light on" : "Light off"), name: context.text("Light"),
-                                systemImage: lightOn ? "lightbulb.fill" : "lightbulb", isOn: $lightOn)
-                        .accessibilityIdentifier(context.id("light"))
-                    switchPiece(context.text("Camera"), name: context.text("Camera"),
-                                systemImage: watching ? "video.fill" : "video", isOn: $watching)
-                        .accessibilityIdentifier(context.id("camera"))
+                // Side by side while their words fit on one line; stacked when they don't.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Tokens.Spacing.m) { pieces }
+                    VStack(spacing: Tokens.Spacing.m) { pieces }
                 }
 
                 if context.variant == "identity" {
@@ -561,6 +563,17 @@ private struct GlassEffectStage: View {
         .paced(.forge(), value: glassOn)
     }
 
+    @ViewBuilder private var pieces: some View {
+        piece(context.text("Nozzle 215 °C"), systemImage: "flame.fill", on: true) {}
+            .accessibilityIdentifier(context.id("nozzle"))
+        switchPiece(context.text(lightOn ? "Light on" : "Light off"), name: context.text("Light"),
+                    systemImage: lightOn ? "lightbulb.fill" : "lightbulb", isOn: $lightOn)
+            .accessibilityIdentifier(context.id("light"))
+        switchPiece(context.text("Camera"), name: context.text("Camera"),
+                    systemImage: watching ? "video.fill" : "video", isOn: $watching)
+            .accessibilityIdentifier(context.id("camera"))
+    }
+
     private var status: some View {
         HStack(spacing: Tokens.Spacing.m) {
             Image(systemName: paused ? "pause.fill" : printer.systemImage)
@@ -570,9 +583,10 @@ private struct GlassEffectStage: View {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     Text(context.text(printer.name, long: "\(printer.name) in the workshop"))
                         .font(.headline)
+                    // On tinted glass the secondary level falls short of 4.5:1, so the line stays primary.
                     Text(context.text(paused ? "Paused · 42 %" : "Printing · 42 %"))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(context.variant == "tinted" ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                         .monospacedDigit()
                 }
             }
@@ -675,6 +689,7 @@ private struct GlassExpandSample: View {
                             .glassEffectID(tool.id, in: namespace)
                             .glassEffectTransition(transition)
                             .accessibilityLabel(Text(context.text(tool.name)))
+                            .accessibilityShowsLargeContentViewer { Label(context.text(tool.name), systemImage: tool.systemImage) }
                             .accessibilityIdentifier(context.id("tool-\(tool.rawValue)"))
                         }
                     }
@@ -690,8 +705,13 @@ private struct GlassExpandSample: View {
                     .glassEffect(.regular.interactive(), in: .circle)
                     .glassEffectID("toggle", in: namespace)
                     .accessibilityLabel(Text(context.text(expanded ? "Hide tools" : "Show tools")))
+                    .accessibilityShowsLargeContentViewer {
+                        Label(context.text(expanded ? "Hide tools" : "Show tools"),
+                              systemImage: expanded ? "xmark" : "wrench.and.screwdriver.fill")
+                    }
                     .accessibilityIdentifier(context.id("toggle"))
                 }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             if expanded {
                 Text(context.text("Pick a tool, then drag on the plate.", long: "Pick a tool, then drag on the plate to move, turn or resize the model."))

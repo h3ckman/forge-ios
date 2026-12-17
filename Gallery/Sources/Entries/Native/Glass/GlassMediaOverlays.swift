@@ -57,6 +57,7 @@ private extension EntryContext {
 private struct MediaOverlaysStage: View {
     let context: EntryContext
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var printer: Samples.Printer { Samples.printers[0] }
     private var shows: (String) -> Bool { { part in context.variant == "study" || context.variant == part } }
@@ -64,8 +65,9 @@ private struct MediaOverlaysStage: View {
     private var scrim: Double { min(0.9, context.scrimOpacity + (contrast == .increased ? 0.2 : 0)) }
 
     var body: some View {
+        // Taller at the accessibility sizes, so every overlay keeps its place on the picture.
         Backdrop(context.overlayBackdrop)
-            .aspectRatio(3 / 4, contentMode: .fit)
+            .aspectRatio(typeSize.isAccessibilitySize ? 9 / 16 : 3 / 4, contentMode: .fit)
             .blur(radius: context.state == .full ? 0 : Tokens.Spacing.l)
             .overlay {
                 switch context.state {
@@ -112,10 +114,14 @@ private struct MediaOverlaysStage: View {
                 }
                 .accessibilityHidden(true)
             }
-            if shows("reticle") { reticle }
+            // The reticle frames the space between the top row and the readings, so its corners
+            // never cross the words at any text size.
             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                 topRow
-                Spacer()
+                ZStack {
+                    Color.clear
+                    if shows("reticle") { reticle }
+                }
                 if shows("panel") || shows("vibrant") { panel }
                 if shows("scrims") { caption }
             }
@@ -125,14 +131,17 @@ private struct MediaOverlaysStage: View {
 
     /// On the top scrim: the solid Live and state capsules, and glass controls.
     private var topRow: some View {
-        HStack(spacing: Tokens.Spacing.s) {
+        HStack(alignment: .top, spacing: Tokens.Spacing.s) {
             if shows("capsules") {
-                StateCapsule(text: context.text("Live"), systemImage: "dot.radiowaves.left.and.right",
-                             color: Color(Tokens.Color.Printer.error))
-                StateCapsule(text: context.text("Printing"), systemImage: "printer.fill",
-                             color: Color(Tokens.Color.Printer.printing))
+                // The capsules wrap whole to the next line where they don't fit side by side.
+                FlowLayout(spacing: Tokens.Spacing.s) {
+                    StateCapsule(text: context.text("Live"), systemImage: "dot.radiowaves.left.and.right",
+                                 color: Color(Tokens.Color.Printer.error))
+                    StateCapsule(text: context.text("Printing"), systemImage: "printer.fill",
+                                 color: Color(Tokens.Color.Printer.printing))
+                }
             }
-            Spacer()
+            Spacer(minLength: 0)
             if context.variant == "study" || context.variant == "scrims" {
                 Button(context.text("Snapshot"), systemImage: "camera") {}
                     .labelStyle(.iconOnly)
@@ -147,7 +156,7 @@ private struct MediaOverlaysStage: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             if shows("panel") {
-                HStack(spacing: Tokens.Spacing.l) {
+                FlowLayout(spacing: Tokens.Spacing.l) {
                     reading(context.text("Nozzle"), "\(printer.nozzle) °C", "flame.fill")
                     reading(context.text("Bed"), "\(printer.bed) °C", "square.bottomhalf.filled")
                     reading(context.text("Layer"), "112/240", "square.3.layers.3d")
@@ -191,7 +200,8 @@ private struct MediaOverlaysStage: View {
             OverlayBrackets()
                 .stroke(.white, style: StrokeStyle(lineWidth: Tokens.Spacing.xxs + 1, lineCap: .round))
                 .shadow(color: .black.opacity(0.5), radius: Tokens.Spacing.xxs)
-                .padding(Tokens.Spacing.xxxl)
+                .padding(.horizontal, Tokens.Spacing.xxl)
+                .padding(.vertical, Tokens.Spacing.l)
             Image(systemName: "plus")
                 .font(.title2.weight(.light))
                 .foregroundStyle(.white)
@@ -203,7 +213,8 @@ private struct MediaOverlaysStage: View {
 }
 
 /// A solid capsule for a state that must be seen at once: a color and words and a symbol
-/// (rule 42), solid because it's content, not a control.
+/// (rule 42), solid because it's content, not a control. The words are dark: the state colors
+/// lighten under Increase Contrast, where white on them falls short of 4.5:1.
 private struct StateCapsule: View {
     let text: String
     let systemImage: String
@@ -212,7 +223,7 @@ private struct StateCapsule: View {
     var body: some View {
         Label(text, systemImage: systemImage)
             .font(.caption.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(.black)
             .padding(.horizontal, Tokens.Spacing.s)
             .padding(.vertical, Tokens.Spacing.xs)
             .background(color, in: .capsule)

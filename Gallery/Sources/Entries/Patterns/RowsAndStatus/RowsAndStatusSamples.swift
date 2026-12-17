@@ -126,7 +126,7 @@ enum RowsAndStatusFormat {
     }
 }
 
-/// A sample model's picture: its symbol on its color, ours (rule 29).
+/// A sample model's picture: its symbol on its color, ours (rule 54).
 struct RowsAndStatusArt: View {
     let systemImage: String
     let color: Color

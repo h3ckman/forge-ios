@@ -68,6 +68,7 @@ private extension EntryContext {
 
 private struct MaterialsStage: View {
     let context: EntryContext
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
@@ -91,14 +92,16 @@ private struct MaterialsStage: View {
         }
     }
 
-    /// The chosen material over each of the five backdrops.
+    /// The chosen material over each of the five backdrops, named as the stage's backdrop menu
+    /// names them; one to a row at compact width, where two would break their names.
     private var overBackdrops: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Tokens.Spacing.xxxl * 3.5), spacing: Tokens.Spacing.s)],
-                  spacing: Tokens.Spacing.s) {
+        let column = sizeClass == .compact ? GridItem(.flexible(), spacing: Tokens.Spacing.s)
+                                           : GridItem(.adaptive(minimum: Tokens.Spacing.xxxl * 3.5), spacing: Tokens.Spacing.s)
+        return LazyVGrid(columns: [column], spacing: Tokens.Spacing.s) {
             ForEach(BackdropKind.allCases) { kind in
                 Backdrop(kind)
                     .frame(minHeight: Tokens.Spacing.xxxl * 2.4)
-                    .overlay { MaterialSwatch(context: context, weight: context.materialWeight, caption: kind.rawValue).padding(Tokens.Spacing.s) }
+                    .overlay { MaterialSwatch(context: context, weight: context.materialWeight, caption: Text(kind.name)).padding(Tokens.Spacing.s) }
                     .clipShape(.rect(cornerRadius: Tokens.Radius.l))
                     .accessibilityIdentifier(context.id("over-\(kind.rawValue)"))
             }
@@ -110,14 +113,19 @@ private struct MaterialsStage: View {
 private struct MaterialSwatch: View {
     let context: EntryContext
     let weight: MaterialWeight
-    var caption: String?
+    var caption: Text?
 
     var body: some View {
+        let title = (caption ?? Text(context.text(weight.rawValue))).font(.headline)
+        let code = Text(verbatim: weight.code).font(.caption.monospaced()).foregroundStyle(.secondary)
         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(context.text(caption ?? weight.rawValue)).font(.headline)
-                Spacer(minLength: Tokens.Spacing.xs)
-                Text(verbatim: weight.code).font(.caption.monospaced()).foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    title
+                    Spacer(minLength: Tokens.Spacing.xs)
+                    code
+                }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { title; code }
             }
             Text(context.text("Nozzle 215 °C · Bed 60 °C")).font(.subheadline).foregroundStyle(.secondary)
             if context.flag("tertiary") {

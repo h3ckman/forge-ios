@@ -16,6 +16,7 @@ public struct GlassToolPalette<ID: Hashable & Sendable, Content: View>: View {
     @State private var drag: CGFloat = 0
     @Environment(\.forgeMotion) private var motion
     @Environment(\.tintColor) private var tintColor
+    @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameter dock: the side the palette sits on; give it to show the grabber that moves it.
     public init(selection: Binding<ID>, axis: Axis = .vertical, dock: Binding<HorizontalEdge>? = nil,
@@ -35,6 +36,10 @@ public struct GlassToolPalette<ID: Hashable & Sendable, Content: View>: View {
                 ForEach(subviews: content) { tool in
                     let id = tool.containerValues.tag(for: ID.self)
                     let current = id == selection
+                    // Disabled, no tool is marked and the symbols dim to the secondary level, as the
+                    // plain buttons beside the palette (undo and redo) do: a glass button keeps any
+                    // foreground it's given, so the dimming has to be said.
+                    let marked = current && isEnabled
                     Button { if let id { selection = id } } label: {
                         tool
                             .labelStyle(.iconOnly)
@@ -42,12 +47,16 @@ public struct GlassToolPalette<ID: Hashable & Sendable, Content: View>: View {
                     }
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-                    .foregroundStyle(current ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                    .buttonStyle(.glass(current ? .regular.tint(tintColor).interactive() : .regular.interactive()))
+                    .foregroundStyle(marked ? AnyShapeStyle(.white) : isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                    .buttonStyle(.glass(marked ? .regular.tint(tintColor).interactive() : .regular.interactive()))
                     .accessibilityAddTraits(current ? .isSelected : [])
+                    .accessibilityShowsLargeContentViewer()
                 }
             }
         }
+        // The tools keep their size, as iOS's own bars do: their symbols grow no further than the
+        // first accessibility size, and a long press shows the large content viewer.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .offset(x: drag)
         .paced(.forge(), value: selection)
         .sensoryFeedback(.selection, trigger: selection)
@@ -203,6 +212,8 @@ public struct LayerScrubber: View {
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .accessibilityShowsLargeContentViewer()
                 }
                 slider
                 GlassButtonGroup {

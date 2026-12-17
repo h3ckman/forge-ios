@@ -112,26 +112,31 @@ private struct GlassStatesPanel: View {
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 
-    /// The row at its size, then at the regular size, then on two lines where even that doesn't
-    /// fit (a phone's width), rather than labels broken a letter to a line or cut short.
+    /// The row at its size, then at the regular size, then on two lines, then one piece to a line
+    /// where even that doesn't fit (a phone at the accessibility sizes), rather than labels broken
+    /// a letter to a line or cut short.
     private func row(_ state: GlassRowState) -> some View {
         ViewThatFits(in: .horizontal) {
-            buttons(state, wraps: false).controlSize(compact ? .regular : .large)
-            buttons(state, wraps: false).controlSize(.regular)
-            buttons(state, wraps: true).controlSize(.regular)
+            buttons(state, .line).controlSize(compact ? .regular : .large)
+            buttons(state, .line).controlSize(.regular)
+            buttons(state, .twoLines).controlSize(.regular)
+            buttons(state, .column).controlSize(.regular)
         }
     }
 
-    private func buttons(_ state: GlassRowState, wraps: Bool) -> some View {
+    private func buttons(_ state: GlassRowState, _ arrangement: RowArrangement) -> some View {
         GlassEffectContainer(spacing: Tokens.Spacing.s) {
-            let layout = wraps
+            let outer = arrangement == .line
+                ? AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+            let inner = arrangement == .column
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
                 : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
-            layout {
-                HStack(spacing: Tokens.Spacing.s) { actions(state) }
-                HStack(spacing: Tokens.Spacing.s) { pieces(state) }
+            outer {
+                inner { actions(state) }
+                inner { pieces(state) }
             }
-            .lineLimit(1)
+            .lineLimit(arrangement == .column ? nil : 1)
         }
     }
 
@@ -164,6 +169,8 @@ private struct GlassStatesPanel: View {
         }
         .labelStyle(.iconOnly)
         .buttonBorderShape(.circle)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityShowsLargeContentViewer()
         if !compact {
             GlassStatusPiece(context: context, selected: selected, disabled: state == .disabled)
         }
@@ -195,4 +202,8 @@ private struct GlassStatusPiece: View {
         .glassEffect(glass, in: .capsule)
         .opacity(disabled ? 0.5 : 1)
     }
+}
+
+private enum RowArrangement {
+    case line, twoLines, column
 }

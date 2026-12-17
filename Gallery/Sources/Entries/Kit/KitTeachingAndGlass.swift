@@ -107,7 +107,7 @@ extension KitEntries {
         group: .glassAndOverlays, layer: .component,
         variants: BackdropKind.allCases.map { Variant($0.rawValue, $0.name) },
         states: [.full],
-        rules: [33, 45, 29],
+        rules: [33, 45, 54],
         builtFrom: ["Backdrop(_:)", "BackdropKind", "Canvas", "Backdrop.groupedBackground", "Backdrop.groupedSurface"],
         usedIn: ["Gallery: stage", "Gallery: cards", "Gallery: Foundations (glass)", "Snapshots"],
         whenToUse: "Behind a control or pattern being judged, above all glass: it has to read over real content, not only a plain page.",

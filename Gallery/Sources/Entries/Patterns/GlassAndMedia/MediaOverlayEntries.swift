@@ -87,6 +87,7 @@ private struct OverlayStudyStage: View {
                 Text(treatment.studyNote)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .studyCaptionGround()
                     .frame(maxWidth: 560, alignment: .leading)
             } else {
                 ViewThatFits(in: .horizontal) {
@@ -110,16 +111,29 @@ private struct OverlayStudyStage: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                 OverlayStudyCell(treatment: media.recommended, backdrop: media.studyBackdrop, readout: readout)
                     .environment(\.colorScheme, media == .camera ? .dark : colorScheme)
-                    .frame(width: OverlayStudyCell.width, height: OverlayStudyCell.height)
-                Label { Text(media.name) } icon: { Image(systemName: media.systemImage) }
-                    .font(.headline)
-                Text(media.recommended.name).font(.subheadline).foregroundStyle(.secondary)
+                    .overlayStudyCellFrame()
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    Label { Text(media.name) } icon: { Image(systemName: media.systemImage) }
+                        .font(.headline)
+                    Text(media.recommended.name).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .studyCaptionGround()
             }
             .accessibilityElement(children: .combine)
         }
     }
 
     @Environment(\.colorScheme) private var colorScheme
+}
+
+private extension View {
+    /// Words under a cell sit on a material, so they read over every backdrop the stage shows
+    /// (rule 33).
+    func studyCaptionGround() -> some View {
+        padding(.horizontal, Tokens.Spacing.s)
+            .padding(.vertical, Tokens.Spacing.xs)
+            .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.m))
+    }
 }
 
 // MARK: - Media HUD

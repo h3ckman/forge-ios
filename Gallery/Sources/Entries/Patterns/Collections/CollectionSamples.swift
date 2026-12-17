@@ -3,7 +3,7 @@ import ForgeUI
 import SwiftUI
 
 // Sample data and art for the collection patterns: Discover's stories, print timelapses, how
-// each model fits the sample printer, and art drawn in code (no assets, rule 29).
+// each model fits the sample printer, and art drawn in code (no assets, rule 54).
 
 extension Samples {
     /// A story on Discover: a kicker, a headline and a line, drawn over its own art.
