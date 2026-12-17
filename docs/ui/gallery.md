@@ -36,6 +36,7 @@ Launch arguments open the Gallery straight on a look, for UI tests, quick looks 
 | `-GalleryVariant <id>`, `-GalleryState <state>` | That variant and state of it (`full`, `empty`, `loading`, `error`, `disabled`); an unknown one keeps the default |
 | `-GalleryBackdrop <kind>` | The stage on that backdrop (`plain`, `grouped`, `photo`, `darkPhoto`, `busyTexture`, `cameraFeed`, `plate`) |
 | `-GalleryTryIt` | A whole-screen entry running live, as Try It runs it |
+| `-GalleryControl <id>=<value>` | One of the entry's controls set as the Controls panel would (a choice's option, `true` or `false`, a count), for that launch only; repeat it for each control. An unknown id or value keeps the default: `-GalleryControl "feed=Dim Room"` |
 | `-GalleryOpenScene <id>`, `-GallerySceneStep <step>` | The scene running full screen, at a step where it has steps (First Launch: `welcome`, `notifications`, `library`; a scene reads `\.sceneLaunchStep`) |
 | `-GalleryHideTips` | The Gallery's own tips (Tune's and the entry toolbar's) closed, on that device until Settings › Developer › Reset Tips; tips that entries show stay |
 | `-GalleryListEntries <file>` | Writes the registry (ids, groups, variants, states, platforms, stage) as JSON to the app's Documents folder, and quits |
