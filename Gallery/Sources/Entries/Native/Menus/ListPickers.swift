@@ -9,7 +9,6 @@ extension MenusAndPickersEntries {
         group: .menusAndPickers, layer: .native,
         variants: [
             Variant("menu", "Menu rows"),
-            Variant("navigation", "Pushed lists"),
             Variant("inline", "Checkmark sections"),
             Variant("cards", "Picture cards"),
         ],
@@ -25,7 +24,8 @@ extension MenusAndPickersEntries {
             its value trailing. Options that need a sentence each: a pushed list, a subtitle under each option \
             and a footer under them. A handful that should stay visible: checkmark rows in their own section. \
             Options people judge by eye, like materials or infill: picture cards, built from tile-styled buttons, \
-            each with a name and a word on what it's for.
+            each with a name and a word on what it's for. Pushed lists need the page's own stack, so they run \
+            whole screen: Pushed Lists in Rows.
             """,
         whenNotToUse: """
             On or off (a toggle), a number (a stepper or a field), or more than a dozen options in a menu \
@@ -47,9 +47,52 @@ extension MenusAndPickersEntries {
             }
             .pickerStyle(.navigationLink)
             """,
-        stage: .screen
+        stage: .inline(minHeight: 420)
     ) { context in
         ListPickersStage(context: context)
+    }
+
+    static let pushedListPickers = GalleryEntry(
+        id: "native.list-pickers-pushed", name: "Pushed Lists in Rows",
+        summary: "A setting whose options need a sentence each: a row that pushes a list, a subtitle under each option.",
+        group: .menusAndPickers, layer: .native,
+        variants: [Variant("navigation", "Pushed lists")],
+        states: [.full, .loading, .disabled],
+        controls: [.textLength, .toggle("footer", "Explain it", true)],
+        rules: [20, 22, 25, 42, 43],
+        builtFrom: ["Form", "Section(content:header:footer:)", "Picker", ".pickerStyle(.navigationLink)",
+                    "Label(title:icon:) with a subtitle", "NavigationStack", ".redacted(reason: .placeholder)"],
+        usedIn: ["Slicing settings", "Printer setup"],
+        whenToUse: """
+            Options that need a sentence each: a pushed list, a subtitle under each option and a footer under \
+            them. It needs the page's own stack, so it runs whole screen; the other row styles are on Pickers \
+            in Lists.
+            """,
+        whenNotToUse: """
+            A few short options (a menu in the row), or a handful that should stay visible (checkmark rows).
+            """,
+        motion: """
+            The pushed list slides in and back after the choice. With Reduce Motion pushes cross-fade.
+            """,
+        snippet: """
+            Picker("Seam", selection: $seam) {
+                Section {
+                    ForEach(Seam.allCases) { seam in
+                        Label { Text(seam.name); Text(seam.detail) } icon: { Image(systemName: seam.symbol) }
+                            .tag(seam)
+                    }
+                } footer: { Text("Where each layer starts and ends.") }
+            }
+            .pickerStyle(.navigationLink)
+            """,
+        stage: .screen,
+        added: "2026-12-17", changed: "2026-12-17"
+    ) { context in
+        NavigationStack {
+            ListPickersStage(context: context, isPage: true)
+                .navigationTitle(context.text("Quality"))
+                .navigationBarTitleDisplayMode(.inline)
+        }
     }
 }
 
@@ -78,6 +121,8 @@ private struct ListPickersStage: View {
     }
 
     let context: EntryContext
+    /// Whole screen, in a page's own stack, rather than a card on the stage.
+    var isPage = false
     @State private var printer = Samples.printers[0].id
     @State private var material = "PLA"
     @State private var preset = "standard"
@@ -92,30 +137,20 @@ private struct ListPickersStage: View {
     private var loading: Bool { context.state == .loading }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                switch context.variant {
-                case "navigation": navigation
-                case "inline": inline
-                case "cards": cards
-                default: menus
-                }
+        Group {
+            switch context.variant {
+            case "navigation": navigation
+            case "inline": inline
+            case "cards": cards
+            default: menus
             }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
         }
         // A form stays disabled while it loads. Picture cards load under Apple's placeholder
         // only, which a disabled card would gray out as well, so they just stop taking taps.
         .disabled(context.state == .disabled || (loading && context.variant != "cards"))
         .allowsHitTesting(!loading)
-    }
-
-    private var title: String {
-        switch context.variant {
-        case "navigation": context.text("Quality")
-        case "cards": context.text("Material")
-        default: context.text("Print Settings")
-        }
+        .clipShape(.rect(cornerRadius: isPage ? 0 : Tokens.Radius.l))
+        .frame(maxWidth: isPage ? nil : 520)
     }
 
     @ViewBuilder private func footer(_ text: String) -> some View {
@@ -164,6 +199,7 @@ private struct ListPickersStage: View {
             }
             .redacted(reason: loading ? .placeholder : [])
         }
+        .formsStageHeight(320)
     }
 
     // MARK: Pushed lists, each option explained
@@ -259,31 +295,30 @@ private struct ListPickersStage: View {
             }
         }
         .redacted(reason: loading ? .placeholder : [])
+        .formsStageHeight(420)
     }
 
     // MARK: Picture cards
 
     private var cards: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-                Text(context.text("Filament"))
-                    .font(.headline)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: cardWidth), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
-                    ForEach(Samples.filaments) { filament in
-                        MaterialCard(context: context, filament: filament, selected: self.filament == filament.id,
-                                     loading: loading) {
-                            self.filament = filament.id
-                        }
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            Text(context.text("Filament"))
+                .font(.headline)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: cardWidth), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
+                ForEach(Samples.filaments) { filament in
+                    MaterialCard(context: context, filament: filament, selected: self.filament == filament.id,
+                                 loading: loading) {
+                        self.filament = filament.id
                     }
                 }
-                if context.flag("footer") {
-                    Text(context.text("Each card names its material and what it's good for, so color is never the only cue."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
-            .padding()
+            if context.flag("footer") {
+                Text(context.text("Each card names its material and what it's good for, so color is never the only cue."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
+        .padding(Tokens.Spacing.l)
         .background(Backdrop.groupedBackground)
     }
 }

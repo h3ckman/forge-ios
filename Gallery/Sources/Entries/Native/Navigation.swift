@@ -274,6 +274,7 @@ extension NavigationEntries {
     private struct FeaturedCard: View {
         let model: Samples.Model
         let context: EntryContext
+        @ScaledMetric(relativeTo: .subheadline) private var width = 150.0
 
         var body: some View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
@@ -282,10 +283,10 @@ extension NavigationEntries {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 96)
                     .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))
-                Text(context.text(model.name)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(context.text(model.name)).font(.subheadline.weight(.semibold)).lineLimit(2, reservesSpace: true)
                 Text(context.text(model.license)).font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 150)
+            .frame(width: width)
             .accessibilityElement(children: .combine)
         }
     }
@@ -441,9 +442,13 @@ extension NavigationEntries {
         let model: Samples.Model
         let context: EntryContext
         var suffix: String?
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
-            HStack(spacing: Tokens.Spacing.m) {
+            // The tile goes above the words at the accessibility sizes, so a name never breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+            return layout {
                 IconTile(systemImage: model.systemImage, color: model.color)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     Text(context.text(model.name) + (suffix ?? ""))
@@ -458,9 +463,13 @@ extension NavigationEntries {
     struct PrinterRow: View {
         let printer: Samples.Printer
         let context: EntryContext
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
-            HStack(spacing: Tokens.Spacing.m) {
+            // The tile goes above the words at the accessibility sizes, so a name never breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+            return layout {
                 IconTile(systemImage: printer.systemImage, color: printer.color)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     Text(context.text(printer.name))
@@ -524,8 +533,8 @@ extension NavigationEntries {
                     }
                 }
                 Section {
-                    LabeledContent(context.text("Nozzle"), value: "\(printer.nozzle) °C")
-                    LabeledContent(context.text("Bed"), value: "\(printer.bed) °C")
+                    LabeledContent(context.text("Nozzle"), value: "\(printer.nozzle)\u{00A0}°C")
+                    LabeledContent(context.text("Bed"), value: "\(printer.bed)\u{00A0}°C")
                 } header: {
                     Text(context.text("Temperatures"))
                 }
@@ -546,7 +555,7 @@ extension NavigationEntries {
         let percent = Int((printer.progress * 100).rounded())
         switch printer.state {
         case .printing: return context.text("Printing · \(percent)%")
-        case .heating: return context.text("Heating · nozzle \(printer.nozzle) °C")
+        case .heating: return context.text("Heating · nozzle \(printer.nozzle)\u{00A0}°C")
         case .paused: return context.text("Paused · \(percent)%")
         case .idle: return context.text("Ready")
         case .done: return context.text("Done")
