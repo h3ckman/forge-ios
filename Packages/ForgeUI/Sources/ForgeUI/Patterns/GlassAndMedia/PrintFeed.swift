@@ -265,9 +265,11 @@ struct PrintFeedScene {
 
         if let osd {
             let text = Text(verbatim: osd).font(.system(.caption2, design: .monospaced))
-            let origin = CGPoint(x: max(6, w * 0.025), y: max(6, h * 0.03))
-            context.draw(text.foregroundStyle(.black.opacity(0.8)), at: CGPoint(x: origin.x + 1, y: origin.y + 1), anchor: .topLeading)
-            context.draw(text.foregroundStyle(.white.opacity(0.9)), at: origin, anchor: .topLeading)
+            // Burned into the picture's bottom corner, where printer cameras put it, clear of the
+            // titles that overlays set along the top.
+            let origin = CGPoint(x: w - max(6, w * 0.025), y: h - max(6, h * 0.03))
+            context.draw(text.foregroundStyle(.black.opacity(0.8)), at: CGPoint(x: origin.x + 1, y: origin.y + 1), anchor: .bottomTrailing)
+            context.draw(text.foregroundStyle(.white.opacity(0.9)), at: origin, anchor: .bottomTrailing)
         }
     }
 
