@@ -57,7 +57,8 @@ private struct ToolbarsStage: View {
 }
 
 /// Library in select mode: the count as the title, and the bottom actions wake when something
-/// is selected (rule 12). The Disabled state starts with nothing selected.
+/// is selected (rule 12). The Disabled state starts with nothing selected and the whole page
+/// disabled, the bar's items included.
 private struct TopAndBottom: View {
     let context: EntryContext
     @State private var selection: Set<String>
@@ -68,33 +69,40 @@ private struct TopAndBottom: View {
         _selection = State(initialValue: context.state == .disabled ? [] : [Samples.models[0].id, Samples.models[2].id])
     }
 
+    private var isDisabled: Bool { context.state == .disabled }
+
     var body: some View {
         NavigationStack {
             List(Samples.models, selection: $selection) { model in
                 NavigationEntries.ModelRow(model: model, context: context)
             }
             .environment(\.editMode, $editMode)
+            .disabled(isDisabled)
             .navigationTitle(selection.isEmpty ? Text(context.text("Select Models")) : Text(context.text("\(selection.count) Selected")))
             .navigationBarTitleDisplayMode(.inline)
+            // Each item takes `.disabled` itself, so the bar draws every one dimmed, the
+            // prominent ones included.
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(context.text("Select All")) {
                         selection = Set(Samples.models.map(\.id))
                     }
+                    .disabled(isDisabled)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) {}
+                        .disabled(isDisabled)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     Button(context.text("Share"), systemImage: "square.and.arrow.up") {}
-                        .disabled(selection.isEmpty)
+                        .disabled(isDisabled || selection.isEmpty)
                     Button(context.text("Move"), systemImage: "folder") {}
-                        .disabled(selection.isEmpty)
+                        .disabled(isDisabled || selection.isEmpty)
                 }
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button(context.text("Delete"), systemImage: "trash", role: .destructive) {}
-                        .disabled(selection.isEmpty)
+                        .disabled(isDisabled || selection.isEmpty)
                         .accessibilityIdentifier(context.id("delete"))
                 }
             }
@@ -107,36 +115,53 @@ private struct TopAndBottom: View {
 private struct Grouped: View {
     let context: EntryContext
     @State private var showsGrid = true
+    @Environment(\.tintColor) private var tintColor
+
+    private var isDisabled: Bool { context.state == .disabled }
 
     var body: some View {
         NavigationStack {
             NavigationEntries.PrinterDetail(printer: Samples.printers[0], context: context)
+                .disabled(isDisabled)
+                // Each item takes `.disabled` itself, so the bar draws every one dimmed, the
+                // grid toggle's on state and Slice's fill included.
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button(context.text("Pause"), systemImage: "pause.fill") {}
+                            .disabled(isDisabled)
                         Button(context.text("Camera"), systemImage: "video") {}
+                            .disabled(isDisabled)
                     }
                     ToolbarItemGroup(placement: .secondaryAction) {
                         Button(context.text("Open in Fluidd"), systemImage: "arrow.up.right.square") {}
+                            .disabled(isDisabled)
                         Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) {}
+                            .disabled(isDisabled)
                     }
                     ToolbarItemGroup(placement: .bottomBar) {
                         Button(context.text("Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
+                            .disabled(isDisabled)
                         Button(context.text("Rotate"), systemImage: "rotate.3d") {}
+                            .disabled(isDisabled)
                         Button(context.text("Scale"), systemImage: "arrow.up.left.and.arrow.down.right") {}
+                            .disabled(isDisabled)
                     }
                     ToolbarSpacer(.fixed, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
+                        // Its on state fills with the tint, which a disabled toggle keeps; gray
+                        // in the Disabled state, so it reads as disabled too.
                         Toggle(context.text("Grid"), systemImage: "grid", isOn: $showsGrid)
+                            .tint(isDisabled ? Color.secondary : tintColor)
+                            .disabled(isDisabled)
                     }
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         Button(context.text("Slice"), systemImage: "square.stack.3d.up") {}
                             .buttonStyle(.glassProminent)
+                            .disabled(isDisabled)
                             .accessibilityIdentifier(context.id("slice"))
                     }
                 }
-                .disabled(context.state == .disabled)
         }
     }
 }

@@ -146,9 +146,14 @@ extension KitEntries {
     struct ModelRow: View {
         let model: Samples.Model
         let context: EntryContext
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
-            HStack(spacing: Tokens.Spacing.m) {
+            // The picture goes above the words at the accessibility sizes, so a name keeps the
+            // row's width and never breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+            return layout {
                 ModelArt(model: model)
                     .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
                     .clipShape(.rect(cornerRadius: Tokens.Radius.m))
@@ -159,8 +164,8 @@ extension KitEntries {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
         }
     }

@@ -200,8 +200,14 @@ private struct KeyboardShortcutsStage: View {
 
 private struct HoverEffectsStage: View {
     let context: EntryContext
+    /// The tiles' width range grows with the text, so the grid drops to fewer, wider tiles at
+    /// the largest sizes instead of breaking words.
+    @ScaledMetric(relativeTo: .subheadline) private var tileMinimum: CGFloat = 120
+    @ScaledMetric(relativeTo: .subheadline) private var tileMaximum: CGFloat = 180
 
-    private let columns = [GridItem(.adaptive(minimum: 120, maximum: 180), spacing: Tokens.Spacing.m)]
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: tileMinimum, maximum: tileMaximum), spacing: Tokens.Spacing.m)]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
@@ -233,6 +239,7 @@ private struct HoverEffectsStage: View {
                         Text(context.text(model.material)).font(.caption).foregroundStyle(.secondary)
                     }
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity)
                 .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
@@ -264,7 +271,9 @@ private struct Hover: ViewModifier {
 
 private struct WindowSizesStage: View {
     let context: EntryContext
-    @State private var width: CGFloat = 0
+    /// The narrowest window's least width, which keeps its caption's words whole; it grows with
+    /// the caption's text.
+    @ScaledMetric(relativeTo: .caption) private var leastWindowWidth: CGFloat = 96
 
     /// A width inside each class, from the layout tokens.
     private static func canvasWidth(_ layout: WorkspaceLayout) -> CGFloat {
@@ -279,28 +288,36 @@ private struct WindowSizesStage: View {
     private static let canvasHeight: CGFloat = 720
 
     var body: some View {
-        if let layout = WorkspaceLayout(rawValue: context.variant) {
-            window(layout)
-                .frame(maxWidth: layout == .compact ? 320 : .infinity)
-        } else {
-            // One row at one scale where there's room; two rows of two below the medium width.
+        ScrollView {
             Group {
-                if width >= WorkspaceLayout.mediumMinWidth {
-                    row(WorkspaceLayout.allCases)
+                if let layout = WorkspaceLayout(rawValue: context.variant) {
+                    window(layout)
+                        .frame(maxWidth: layout == .compact ? 320 : .infinity)
                 } else {
-                    VStack(spacing: Tokens.Spacing.l) {
-                        row([.compact, .medium])
-                        row([.expanded, .large])
+                    // One row at one scale where it fits, then two rows of two, then one row
+                    // that scrolls sideways.
+                    ViewThatFits(in: .horizontal) {
+                        row(WorkspaceLayout.allCases)
+                        VStack(spacing: Tokens.Spacing.l) {
+                            row([.compact, .medium])
+                            row([.expanded, .large])
+                        }
+                        ScrollView(.horizontal) {
+                            row(WorkspaceLayout.allCases)
+                        }
+                        .contentMargins(0, for: .scrollContent)
+                        .scrollClipDisabled()
                     }
                 }
             }
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
+        .contentMargins(Tokens.Spacing.l, for: .scrollContent)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func row(_ layouts: [WorkspaceLayout]) -> some View {
-        ProportionalRow(weights: layouts.map(Self.canvasWidth), spacing: Tokens.Spacing.m) {
+        ProportionalRow(weights: layouts.map(Self.canvasWidth), leastWidth: leastWindowWidth, spacing: Tokens.Spacing.m) {
             ForEach(layouts, id: \.self) { layout in
                 window(layout)
             }
@@ -315,7 +332,9 @@ private struct WindowSizesStage: View {
             .clipShape(.rect(cornerRadius: Tokens.Radius.m))
             .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.m).strokeBorder(.separator, lineWidth: 1) }
             Text(name(layout)).font(.caption.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
             Text(range(layout)).font(.caption2).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(context.id(layout.rawValue))
@@ -344,19 +363,32 @@ private struct WindowSizesStage: View {
 }
 
 /// Lays its views out in a row, each as wide as its weight's share of the row, so windows of
-/// different widths are drawn at one scale.
+/// different widths are drawn at one scale. Its least width gives the narrowest view
+/// `leastWidth`; it asks for that much when it's offered less or nothing, so `ViewThatFits` and
+/// a sideways scroll view can tell when the row doesn't fit.
 private struct ProportionalRow: Layout {
     let weights: [CGFloat]
+    let leastWidth: CGFloat
     let spacing: CGFloat
+
+    private func gaps(_ count: Int) -> CGFloat { spacing * CGFloat(max(0, count - 1)) }
+
+    private func rowLeastWidth(count: Int) -> CGFloat {
+        let used = weights.prefix(count)
+        guard let smallest = used.min(), smallest > 0 else { return gaps(count) }
+        return leastWidth * used.reduce(0, +) / smallest + gaps(count)
+    }
 
     private func widths(for width: CGFloat, count: Int) -> [CGFloat] {
         let total = weights.prefix(count).reduce(0, +)
-        let available = max(0, width - spacing * CGFloat(max(0, count - 1)))
+        let available = max(0, width - gaps(count))
         return weights.prefix(count).map { total > 0 ? available * $0 / total : 0 }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 640
+        let least = rowLeastWidth(count: subviews.count)
+        let offered = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? least
+        let width = max(offered, least)
         let widths = widths(for: width, count: subviews.count)
         let height = zip(subviews, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max() ?? 0
         return CGSize(width: width, height: height)

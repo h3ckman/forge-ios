@@ -64,6 +64,8 @@ private struct ContextMenusStage: View {
     @State private var last: String?
     @State private var selection: Set<String> = []
     @State private var editMode = EditMode.inactive
+    /// The tiles' least width grows with the text, so names wrap whole words, not syllables.
+    @ScaledMetric(relativeTo: .subheadline) private var tileWidth = 104.0
 
     init(context: EntryContext) {
         self.context = context
@@ -79,7 +81,7 @@ private struct ContextMenusStage: View {
             if context.variant == "printer" {
                 PrinterContextMenus(context: context)
             } else if context.state == .loading {
-                loadingGrid
+                if context.variant == "selection" { loadingList } else { loadingGrid }
             } else if context.state == .error {
                 ContentUnavailableView {
                     Label(context.text("Can't Read the Folder"), systemImage: "exclamationmark.icloud")
@@ -95,6 +97,10 @@ private struct ContextMenusStage: View {
                     Label(context.text("No Models"), systemImage: "cube")
                 } description: {
                     Text(context.text("Models you import show up here."))
+                } actions: {
+                    Button(context.text("Import a Model")) {}
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier(context.id("import"))
                 }
             } else if context.variant == "selection" {
                 selectionList
@@ -130,7 +136,7 @@ private struct ContextMenusStage: View {
 
     /// While the folder is read: the grid's layout with placeholder tiles, and no menus yet.
     private var loadingGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: Tokens.Spacing.m, alignment: .top)],
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: Tokens.Spacing.m, alignment: .top)],
                   spacing: Tokens.Spacing.m) {
             ForEach(Samples.models.prefix(3)) { model in
                 ContextModelTile(model: model, context: context)
@@ -143,7 +149,7 @@ private struct ContextMenusStage: View {
 
     private var grid: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: Tokens.Spacing.m, alignment: .top)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: Tokens.Spacing.m, alignment: .top)],
                       spacing: Tokens.Spacing.m) {
                 ForEach(items.prefix(6)) { item in
                     tile(item)
@@ -207,15 +213,7 @@ private struct ContextMenusStage: View {
             }
             List(selection: $selection) {
                 ForEach(items) { item in
-                    HStack(spacing: Tokens.Spacing.m) {
-                        IconTile(systemImage: item.model.systemImage, color: item.model.color, size: .small)
-                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                            Text(context.text(item.model.name))
-                            Text("\(item.model.material) · \(item.model.minutes) min")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                    modelRow(item.model)
                 }
             }
             .contextMenu(forSelectionType: String.self) { ids in
@@ -246,6 +244,41 @@ private struct ContextMenusStage: View {
             .formsStageHeight(300)
             .clipShape(.rect(cornerRadius: Tokens.Radius.l))
             .accessibilityIdentifier(context.id("list"))
+        }
+    }
+
+    /// While the folder is read: the list's layout with placeholder rows, and no menus yet.
+    private var loadingList: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            HStack {
+                Text(context.text("Reading the folder…"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button(context.text("Select")) {}
+                    .disabled(true)
+            }
+            List {
+                ForEach(Samples.models.prefix(3)) { model in
+                    modelRow(model)
+                }
+            }
+            .redacted(reason: .placeholder)
+            .formsStageHeight(300)
+            .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+            .accessibilityLabel(Text(context.text("Loading models")))
+        }
+    }
+
+    private func modelRow(_ model: Samples.Model) -> some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            IconTile(systemImage: model.systemImage, color: model.color, size: .small)
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(context.text(model.name))
+                Text("\(model.material) · \(model.minutes) min")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -346,6 +379,15 @@ private struct PrinterContextMenus: View {
                 }
             } else {
                 List {
+                    if context.state == .error {
+                        Section {
+                            Label(context.text("\(Samples.printers[0].name) didn't answer"), systemImage: "wifi.slash")
+                            Button(context.text("Retry"), systemImage: "arrow.clockwise") { last = context.text("Retry") }
+                                .accessibilityIdentifier(context.id("retry"))
+                        } footer: {
+                            Text(context.text("Check that it's on and on the same network. The other printers are fine."))
+                        }
+                    }
                     Section {
                         ForEach(printers) { printer in
                             row(printer)
@@ -364,7 +406,7 @@ private struct PrinterContextMenus: View {
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .scrollDisabled(true)
-                .formsStageHeight(420)
+                .formsStageHeight(context.state == .error ? 580 : 420)
             }
         }
         .frame(maxWidth: 460)

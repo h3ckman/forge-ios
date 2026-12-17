@@ -721,12 +721,18 @@ private struct PrintOptionsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                // Each picker is a menu whose row is labeled content, which wraps its value and
+                // stacks it under the name at the largest text sizes, rather than cutting it.
                 Section {
-                    Picker(context.text("Printer"), selection: $printer) {
-                        ForEach(Samples.printers.prefix(4)) { Text(context.text($0.name)).tag($0.id) }
+                    menuRow(context.text("Printer"), value: context.text(Samples.printers.first { $0.id == printer }?.name ?? "")) {
+                        Picker(context.text("Printer"), selection: $printer) {
+                            ForEach(Samples.printers.prefix(4)) { Text(context.text($0.name)).tag($0.id) }
+                        }
                     }
-                    Picker(context.text("Filament"), selection: $filament) {
-                        ForEach(Samples.filaments) { Text(context.text($0.name)).tag($0.id) }
+                    menuRow(context.text("Filament"), value: context.text(Samples.filaments.first { $0.id == filament }?.name ?? "")) {
+                        Picker(context.text("Filament"), selection: $filament) {
+                            ForEach(Samples.filaments) { Text(context.text($0.name)).tag($0.id) }
+                        }
                     }
                     Stepper(value: $copies, in: 1...8) {
                         LabeledContent(context.text("Copies"), value: "\(copies)")
@@ -751,6 +757,19 @@ private struct PrintOptionsSheet: View {
                 }
             }
         }
+    }
+
+    /// A row that opens `picker` as a menu, its value beside the name, or under it at the
+    /// largest text sizes.
+    private func menuRow(_ title: String, value: String, @ViewBuilder picker: () -> some View) -> some View {
+        Menu {
+            picker()
+        } label: {
+            LabeledContent(title) {
+                Text(value).foregroundStyle(.secondary)
+            }
+        }
+        .tint(.primary)
     }
 }
 
