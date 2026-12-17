@@ -110,6 +110,7 @@ private struct SearchStage: View {
                     SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
                 }
             }
+            .modifier(SearchField(context: context, place: .tabView, query: $query, tokens: $tokens, presented: $presented))
             .searchTabInOwnCircle()
         } else {
             SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
@@ -117,18 +118,36 @@ private struct SearchStage: View {
     }
 }
 
-/// The field, with its tokens, on the search page, also when Search is a tab: there the search
-/// tab runs it, and on iPad no other tab shows a field.
+/// The field, with its tokens. As a search tab's, it's in one of its two places by size class
+/// (`SearchFieldPlace`): on the tab view at compact width, on the page's bar drawer at regular
+/// width. On its own page, the stage can open it (`isPresented`).
 private struct SearchField: ViewModifier {
     let context: EntryContext
+    /// Where this one sits when Search is a tab; nil on a page of its own.
+    let place: SearchFieldPlace?
     @Binding var query: String
     @Binding var tokens: [Token]
     @Binding var presented: Bool
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private var prompt: Text { Text(context.text("Models, printers, prints")) }
 
     func body(content: Content) -> some View {
-        content.searchable(text: $query, tokens: $tokens, isPresented: $presented,
-                           prompt: Text(context.text("Models, printers, prints"))) { token in
-            Label(context.text(token.name), systemImage: token.systemImage)
+        if let place, !place.carries(in: sizeClass) {
+            content
+        } else if place == .tabView {
+            content.searchable(text: $query, tokens: $tokens, prompt: prompt) { token in
+                Label(context.text(token.name), systemImage: token.systemImage)
+            }
+        } else if place == .page {
+            content.searchable(text: $query, tokens: $tokens, placement: .navigationBarDrawer(displayMode: .always),
+                               prompt: prompt) { token in
+                Label(context.text(token.name), systemImage: token.systemImage)
+            }
+        } else {
+            content.searchable(text: $query, tokens: $tokens, isPresented: $presented, prompt: prompt) { token in
+                Label(context.text(token.name), systemImage: token.systemImage)
+            }
         }
     }
 }
@@ -202,7 +221,8 @@ private struct SearchPage: View {
 
     /// The page, with its field.
     private var page: some View {
-        content.modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
+        content.modifier(SearchField(context: context, place: context.variant == "tab" ? .page : nil,
+                                     query: $query, tokens: $tokens, presented: $presented))
     }
 
     @ViewBuilder private var content: some View {

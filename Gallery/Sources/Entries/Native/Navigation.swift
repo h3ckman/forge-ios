@@ -62,6 +62,7 @@ extension NavigationEntries {
         let context: EntryContext
         let options: ShellOptions
         @State private var selection: ShellTab
+        @State private var search = ""
 
         init(context: EntryContext, options: ShellOptions, selection: ShellTab) {
             self.context = context
@@ -77,11 +78,12 @@ extension NavigationEntries {
             }
         }
 
-        /// The Search tab in its own circle, which turns into the field. The field is the search
-        /// page's own, so on iPad no other tab shows one.
+        /// The Search tab in its own circle, which turns into the field: the tab view's field at
+        /// compact width, the search page's at regular width (`SearchFieldPlace`).
         @ViewBuilder private func withSearch(_ tabs: some View) -> some View {
             if options.searchInCircle {
-                tabs.searchTabInOwnCircle()
+                tabs.modifier(ShellSearchField(place: .tabView, text: $search, prompt: Text(context.text("Models, printers, prints"))))
+                    .searchTabInOwnCircle()
             } else {
                 tabs
             }
@@ -199,10 +201,12 @@ extension NavigationEntries {
             }
         }
 
-        /// The Search tab's page carries the field, as a plain tab or in its own circle, so on
-        /// iPad no other tab shows one.
+        /// A plain Search tab carries its own field. In its own circle, the search page carries it
+        /// at regular width only (`SearchFieldPlace`).
         @ViewBuilder private func searchField(_ page: some View) -> some View {
-            if tab == .search {
+            if tab == .search && options.searchInCircle {
+                page.modifier(ShellSearchField(place: .page, text: $query, prompt: Text(context.text("Models, printers, prints"))))
+            } else if tab == .search {
                 page.searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
             } else {
                 page
@@ -564,5 +568,35 @@ extension NavigationEntries {
     /// "1 h 12 min" from minutes.
     static func duration(_ minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+}
+
+/// Where a search tab's field lives, by size class, as Apple pairs them: at compact width on the
+/// tab view, which the search tab in its own circle (`.searchTabSelection`) turns into the field;
+/// at regular width on the Search page, in its bar's drawer, so no other tab shows one. One of the
+/// two places carries it, never both.
+enum SearchFieldPlace {
+    case tabView, page
+
+    func carries(in sizeClass: UserInterfaceSizeClass?) -> Bool {
+        (sizeClass == .compact) == (self == .tabView)
+    }
+}
+
+/// A shell's search field in one of its two places (`SearchFieldPlace`).
+struct ShellSearchField: ViewModifier {
+    let place: SearchFieldPlace
+    @Binding var text: String
+    let prompt: Text
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        if !place.carries(in: sizeClass) {
+            content
+        } else if place == .tabView {
+            content.searchable(text: $text, prompt: prompt)
+        } else {
+            content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        }
     }
 }

@@ -232,13 +232,15 @@ private struct ConfirmationDialogsStage: View {
             .navigationSubtitle("\(context.text("Printing")) · \(Int(printer.progress * 100)) %")
             .toolbar {
                 if context.variant == "toolbar" {
-                    ToolbarItem(placement: .primaryAction) {
+                    // In the bottom toolbar, clear of a sheet's rounded corners.
+                    ToolbarItem(placement: .bottomBar) {
                         Button(role: .destructive) {
                             presented = true
                         } label: {
                             Label(context.text("Delete"), systemImage: "trash")
                         }
                         .accessibilityIdentifier(context.id("open"))
+                        .task { await presentOnceAnchored() }
                         .confirmationDialog(Text(context.text("Delete \(model.name)?")), isPresented: $presented,
                                             titleVisibility: titleVisibility) {
                             Button(context.text("Delete Model"), role: .destructive) {}
@@ -257,7 +259,7 @@ private struct ConfirmationDialogsStage: View {
                 }
             }
         }
-        .onAppear { if presentsOnAppear && context.variant != "stop" { presented = true } }
+        .onAppear { if presentsOnAppear && context.variant != "stop" && context.variant != "toolbar" { presented = true } }
     }
 
     /// Stop sits in the list, away from the filled Pause at the bottom, so its dialog grows over
@@ -280,9 +282,9 @@ private struct ConfirmationDialogsStage: View {
         .task { await presentOnceAnchored() }
     }
 
-    /// Presents from the row's own task, which runs once the row is in the window: a dialog
-    /// asked for before its anchor is in a window has nothing to grow from. Once only, so
-    /// scrolling the row back doesn't reopen it.
+    /// Presents from its button's own task, which runs once the button is in the window: a dialog
+    /// asked for before its anchor is in a window has nothing to grow from, and on iPad shows
+    /// centered instead. Once only, so the button coming back doesn't reopen it.
     private func presentOnceAnchored() async {
         guard presentsOnAppear, !presentedOnAppear else { return }
         await Task.yield()

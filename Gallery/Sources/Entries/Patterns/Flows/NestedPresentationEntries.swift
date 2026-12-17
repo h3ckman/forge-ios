@@ -405,6 +405,9 @@ private struct SpoolPopover: View {
                 Text(context.text("Ender 3 Pro is printing tower.3mf. Pause it first, then unload. (Hop 7 · Alert: only its buttons close it.)"))
             }
         }
+        // A popover takes its content's ideal size, and a list has none of its own: without one
+        // the popover on iPad shows only its bar.
+        .frame(idealWidth: Tokens.Size.inspectorWidth, idealHeight: Tokens.Size.inspectorWidth * 1.6)
     }
 
     private var name: String {
