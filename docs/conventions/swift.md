@@ -51,7 +51,7 @@ Sites without one yet: [h3ckman/forge-ios#305](https://github.com/h3ckman/forge-
 Use a `DispatchQueue` only where an Apple API takes one (AVFoundation, Network, a delegate queue), or as a private serial queue for blocking I/O, or as `DispatchQueue.main.async` to run after the current run-loop turn (after the frame commits), which Swift concurrency has no equivalent for; say why in a one-line comment. Everything else is Swift concurrency.
 **Why:** `Task.yield()` on the main actor may resume within the same turn, before the frame is on screen.
 Examples: `Packages/CaptureKit/Sources/CaptureKit/PhotoCamera.swift:195` (AVFoundation), `App/Sources/Printer/BonjourPrinterDiscovery.swift:34` (Network), `Packages/CaptureKit/Sources/CaptureKit/ARFrameRecorder.swift:121` (file writes), `Gallery/Sources/Shell/GalleryPerformance.swift:111` (after the first frame commits).
-**Check:** `git grep -n DispatchQueue -- '*.swift'`; Review.
+**Check:** `SourceLintTests.noMainQueue` for `DispatchQueue.main` in ForgeUI and the Gallery, with each exception's reason in `LintAllowlist`; `git grep -n DispatchQueue -- '*.swift'` for the rest; Review.
 
 ## State
 
@@ -77,7 +77,7 @@ String(localized: "Not connected", bundle: .module, comment: "Printer state")
 ```
 
 Examples: `App/Sources/ForgeApp.swift:29`, `Packages/ForgeUI/Sources/ForgeUI/Components/PrinterStateBadge.swift:18`, `Packages/ModelViewer/Sources/ModelViewer/Canvas/PlateCanvas.swift:39`.
-**Check:** Review; Xcode's extraction fills the package catalogs.
+**Check:** `SourceLintTests.kitTextComesFromItsCatalog` for `Text(verbatim:)` in ForgeUI's shipped code; Review; Xcode's extraction fills the package catalogs.
 
 ## Accessibility
 

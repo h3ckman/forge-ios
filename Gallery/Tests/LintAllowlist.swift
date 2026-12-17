@@ -13,13 +13,13 @@ enum LintAllowlist {
     private static let chartMarks = "Swift Charts' ChartContent.cornerRadius on its marks, the current API, not the view modifier."
 
     static let exceptions: [Exception] = [
-        // Old spellings (C6)
+        // Old spellings (SWIFTUI-17)
         Exception(path: "Packages/ForgeUI/Sources/ForgeUI/Patterns/RowsAndStatus/Metrics.swift", pattern: ".cornerRadius(",
                   reason: chartMarks),
         Exception(path: "Gallery/Sources/Entries/Native/ChartComposites.swift", pattern: ".cornerRadius(", reason: chartMarks),
         Exception(path: "Gallery/Sources/Entries/Native/StatusAndData.swift", pattern: ".cornerRadius(", reason: chartMarks),
 
-        // Literal colors (rule 31): painted art and sample data, not interface color
+        // Literal colors (UI-31): painted art and sample data, not interface color
         Exception(path: "Packages/ForgeUI/Sources/ForgeUI/Kit/Backdrop.swift", pattern: "color components",
                   reason: "The painted sky and night backdrops glass is reviewed over (rule 33)."),
         Exception(path: "Packages/ForgeUI/Sources/ForgeUI/Patterns/Capture/CaptureScene.swift", pattern: "color components",
@@ -39,6 +39,9 @@ enum LintAllowlist {
         Exception(path: "Gallery/Sources/Settings/IconTemplates.swift", pattern: "color components",
                   reason: "App icon designs: art, not interface color."),
 
+        // The main queue (SWIFT-6)
+        Exception(path: "Gallery/Sources/Shell/GalleryPerformance.swift", pattern: "DispatchQueue.main",
+                  reason: "Runs after the run-loop turn, once the first frame commits, which Swift concurrency has no way to wait for."),
     ]
 
     static func reason(for path: String, pattern: String) -> String? {
