@@ -2,6 +2,7 @@
 import ForgeUI
 import SwiftUI
 import TipKit
+import UIKit
 
 extension CreateAndSystemScenes {
     static let firstLaunch = GalleryEntry(
@@ -80,11 +81,14 @@ private struct FirstLaunchWelcome: View {
     @Environment(\.isGallerySnapshot) private var isSnapshot
     @Environment(\.isGalleryThumbnail) private var isThumbnail
 
+    /// The device it runs on, by its own name: iPhone, iPad.
+    private var device: String { UIDevice.current.localizedModel }
+
     var body: some View {
         WelcomeScreen(
             title: Text(context.text("Welcome to Thingforge")),
             subtitle: Text(context.text("Find things to make, make them yours, and print them.",
-                                        long: "Find things to make, change them to fit, slice them on this iPhone and print them.")),
+                                        long: "Find things to make, change them to fit, slice them on this \(device) and print them.")),
             features: [
                 .init(id: "discover", title: Text(context.text("Discover")),
                       detail: Text(context.text("Models from the sites you use, each with its license.")),
@@ -96,7 +100,7 @@ private struct FirstLaunchWelcome: View {
                       detail: Text(context.text("Watch and control your printer, at home or away.")),
                       systemImage: "printer.fill", color: .blue),
             ],
-            note: .init(Text(context.text("Your models, prints and printers stay on this iPhone. Nothing leaves it unless you share it.")),
+            note: .init(Text(context.text("Your models, prints and printers stay on this \(device). Nothing leaves it unless you share it.")),
                         systemImage: "hand.raised.fill"),
             continueTitle: Text(context.text("Continue")),
             onContinue: onContinue
@@ -114,6 +118,9 @@ private struct NotificationPrimer: View {
     let context: EntryContext
     let onAnswer: (Bool) -> Void
 
+    /// The device it runs on, by its own name: iPhone, iPad.
+    private var device: String { UIDevice.current.localizedModel }
+
     var body: some View {
         WhatsNewSheet(
             title: Text(context.text("Know when a print is done")),
@@ -126,7 +133,7 @@ private struct NotificationPrimer: View {
                       detail: Text(context.text("When the nozzle and bed are hot.")),
                       systemImage: "flame.fill", color: Color(Tokens.Color.Printer.heating)),
             ],
-            note: .init(Text(context.text("Notifications come from your printer to this iPhone. Nothing about your prints passes through anyone's servers.")),
+            note: .init(Text(context.text("Notifications come from your printer to this \(device). Nothing about your prints passes through anyone's servers.")),
                         systemImage: "hand.raised.fill"),
             openTitle: Text(context.text("Open")),
             continueTitle: Text(context.text("Turn On Notifications")),
