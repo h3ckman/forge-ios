@@ -57,11 +57,12 @@ struct SceneShell: View {
                 Label(context.text("Printer"), systemImage: "printer")
             }
             Tab(value: Destination.search, role: .search) {
+                // The field is the search page's own, so on iPad no other tab shows one.
                 SceneSearchPage(context: context, query: $query)
+                    .searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory(isEnabled: livePrinter != nil && tab != .printer && !session.isStopped) {
@@ -232,7 +233,7 @@ private struct EditorPlaceholder: View {
 }
 
 /// The Search tab: models and printers matching what's typed, or suggestions before anything is.
-/// The field is the tab view's, which the search tab runs.
+/// Its field is on this page, which the search tab runs.
 private struct SceneSearchPage: View {
     let context: EntryContext
     @Binding var query: String
