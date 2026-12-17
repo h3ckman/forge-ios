@@ -27,6 +27,25 @@ A screen is built only from kit pieces (rule 2). When it needs something the kit
 - **iPhone or iPad:** the Gallery signs with the same gitignored `Config/Signing.local.xcconfig` as the app (copy the `.example` and set your Team ID). Its bundle id is `$(FORGE_BUNDLE_PREFIX).gallery`, so a free personal team spends one more App ID on it. Pick your device in Xcode's run destination and Run.
 - It needs no printer, account, network or app data: its sample data is inside it, made up and ours.
 
+### Launch flags
+Launch arguments open the Gallery straight on a look, for UI tests, quick looks from a terminal and [`tools/gallery-looks`](../../tools/gallery-looks/README.md), which takes pictures and contact sheets with them. They're read by `GalleryLaunch` (`Gallery/Sources/Shell/GalleryLaunch.swift`):
+
+| Flag | Opens |
+|---|---|
+| `-GalleryOpenEntry <id>` | The entry's page on Browse, with no What's New |
+| `-GalleryVariant <id>`, `-GalleryState <state>` | That variant and state of it (`full`, `empty`, `loading`, `error`, `disabled`); an unknown one keeps the default |
+| `-GalleryBackdrop <kind>` | The stage on that backdrop (`plain`, `grouped`, `photo`, `darkPhoto`, `busyTexture`, `cameraFeed`, `plate`) |
+| `-GalleryTryIt` | A whole-screen entry running live, as Try It runs it |
+| `-GalleryOpenScene <id>`, `-GallerySceneStep <step>` | The scene running full screen, at a step where it has steps (First Launch: `welcome`, `notifications`, `library`; a scene reads `\.sceneLaunchStep`) |
+| `-GalleryHideTips` | The Gallery's own tips (Tune's and the entry toolbar's) closed, on that device until Settings › Developer › Reset Tips; tips that entries show stay |
+| `-GalleryListEntries <file>` | Writes the registry (ids, groups, variants, states, platforms, stage) as JSON to the app's Documents folder, and quits |
+| `-ForgeMotionSpeed 0` | Our animations finished at once |
+
+Tune's switches need no flag of ours: they're `UserDefaults` keys, so `-environment.<key> <value>` sets one for that launch (UserDefaults' argument domain), with `GallerySettings`' raw values: `-environment.appearance dark`, `-environment.theme system`, `-environment.textSize accessibility5`, `-environment.contrast increased`, `-environment.direction rightToLeft`, `-environment.stageWidth compact`. They last for that launch only, until a switch is changed in Tune, which saves every switch, those included. For example:
+```bash
+xcrun simctl launch booted app.thingforge.gallery -GalleryOpenEntry native.glass-effect -GalleryVariant clear -GalleryBackdrop photo -environment.appearance dark
+```
+
 ## What's in it
 - **The shell:** Browse · Scenes · Foundations · Rules, and Search in its own circle (`Tab(role: .search)` on a searchable `TabView` with ForgeUI's `searchTabInOwnCircle()`; in iOS 27 the search tab otherwise sits in the capsule). On iPad the tabs become a sidebar (`.sidebarAdaptable`) that lists Browse's groups. On iPhone the bar minimizes as you scroll.
 - **The Tune bar** sits in the tab bar's bottom accessory: it shows the switches that differ from the device ("Dark · Thingforge · AX2 · °F · Busy") and opens **Tune**, the sheet that tunes the app live, with the page's own switches on top ([below](#tune)). Its wrench wiggles once when a switch changes, breathes while anything differs from the device, and wiggles while the first tip points at it (ForgeUI's `AccessoryStatus.Attention`), all at the Gallery's motion speed and still when motion is reduced.

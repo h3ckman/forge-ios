@@ -30,12 +30,14 @@ extension CreateAndSystemScenes {
 
 /// Thingforge's first minutes: the welcome, the notification primer, then the first page.
 private struct FirstLaunchScene: View {
-    enum Step { case welcome, notifications, library }
+    enum Step: String { case welcome, notifications, library }
 
     let context: EntryContext
     @Environment(\.forgeMotion) private var motion
+    @Environment(\.sceneLaunchStep) private var launchStep
     @State private var step = Step.welcome
     @State private var outcome: String?
+    @State private var startedAtLaunchStep = false
 
     var body: some View {
         ZStack {
@@ -58,6 +60,11 @@ private struct FirstLaunchScene: View {
             }
         }
         .accessibilityIdentifier(context.id("flow"))
+        .onAppear {
+            guard !startedAtLaunchStep else { return }
+            startedAtLaunchStep = true
+            if let start = launchStep.flatMap(Step.init(rawValue:)) { step = start }
+        }
     }
 
     private func go(to next: Step) {
