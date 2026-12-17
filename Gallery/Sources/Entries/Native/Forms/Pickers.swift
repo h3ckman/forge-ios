@@ -14,15 +14,12 @@ extension MenusAndPickersEntries {
             Variant("inline", "Inline"),
             Variant("wheel", "Wheel"),
             Variant("palette", "Palette"),
-            Variant("navigation", "Navigation link"),
-            Variant("tabs", "Tabs"),
         ],
         states: [.full, .disabled],
         controls: [.textLength, .toggle("footer", "Explain it", true)],
         rules: [20, 19, 42, 43],
         builtFrom: ["Picker", ".pickerStyle(.segmented)", ".pickerStyle(.menu)", ".pickerStyle(.inline)",
-                    ".pickerStyle(.wheel)", ".pickerStyle(.palette)", ".paletteSelectionEffect(.symbolVariant(.fill))",
-                    ".pickerStyle(.navigationLink)", ".tabsPickerStyle() (ForgeUI, .pickerStyle(.tabs))"],
+                    ".pickerStyle(.wheel)", ".pickerStyle(.palette)", ".paletteSelectionEffect(.symbolVariant(.fill))"],
         usedIn: ["Slicing settings", "Printer setup", "Projects (sort)", "Printer (graphs)", "Edit Filament"],
         whenToUse: """
             Pick the style by kind (rule 20). A few options: a menu in the row, showing the current value. \
@@ -30,7 +27,8 @@ extension MenusAndPickersEntries {
             switches in content: segmented. A short list that stays visible: inline, also the checkmark group \
             inside a menu. Two to five quick choices heading a menu, often symbols like filament colors: \
             palette. Switching a page's view from its toolbar: tabs. An ordered run people scroll through, \
-            with room for it: wheel.
+            with room for it: wheel. The pickers that push a list or sit in a page's bar (navigation link and \
+            tabs) run in a page of their own: Pickers That Push.
             """,
         whenNotToUse: """
             Actions (a menu of buttons), on or off (a toggle), visual options like infill patterns (picture \
@@ -49,7 +47,7 @@ extension MenusAndPickersEntries {
             }
             .pickerStyle(.menu)
             """,
-        stage: .screen
+        stage: .fill(minHeight: 260)
     ) { context in
         PickersStage(context: context)
     }
@@ -57,7 +55,6 @@ extension MenusAndPickersEntries {
 
 private struct PickersStage: View {
     enum Graph: Hashable { case nozzle, bed, chamber }
-    enum Scope: Hashable { case models, prints }
     enum Sort: Hashable { case added, printed }
 
     let context: EntryContext
@@ -68,52 +65,23 @@ private struct PickersStage: View {
     @State private var copies = 3
     @State private var filament = Samples.filaments[0].id
     @State private var sort = Sort.added
-    @State private var nozzle = 0.4
-    @State private var bedShape = "rect"
-    @State private var scope = Scope.models
     @State private var grid = true
 
     private let printer = Samples.printers[0]
 
     var body: some View {
-        NavigationStack {
-            Group {
-                switch context.variant {
-                case "menu": menu
-                case "inline": inline
-                case "wheel": wheel
-                case "palette": standalone(palette)
-                case "navigation": navigation
-                case "tabs": tabs
-                case "symbols": standalone(symbols)
-                default: standalone(segmented)
-                }
+        Group {
+            switch context.variant {
+            case "menu": menu
+            case "inline": inline
+            case "wheel": wheel
+            // Forms fill the stage; the pickers that stand alone keep the inline stage's padding.
+            case "palette": palette.onStage(.inline())
+            case "symbols": symbols.onStage(.inline())
+            default: segmented.onStage(.inline())
             }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
         }
         .disabled(context.state == .disabled)
-    }
-
-    private var title: String {
-        switch context.variant {
-        case "menu", "wheel": context.text("Benchy")
-        case "inline": context.text("Settings")
-        case "palette": context.text("Filament")
-        case "symbols", "tabs": context.text("Library")
-        default: context.text(printer.name)
-        }
-    }
-
-    /// A picker that stands alone, on the page at its own size.
-    private func standalone(_ content: some View) -> some View {
-        ScrollView {
-            content
-                .frame(maxWidth: .infinity)
-                .padding()
-        }
-        .background(Backdrop.groupedBackground)
     }
 
     @ViewBuilder private func footer(_ text: String) -> some View {
@@ -226,6 +194,7 @@ private struct PickersStage: View {
                 footer(context.text("The row shows the current choice; the menu grows from it."))
             }
         }
+        .formsStageHeight(220)
     }
 
     // MARK: Inline: a short list that stays visible
@@ -246,6 +215,7 @@ private struct PickersStage: View {
                 footer(context.text("Thingforge works in millimeters; inches only change what's shown."))
             }
         }
+        .formsStageHeight(220)
     }
 
     // MARK: Wheel: an ordered run
@@ -270,6 +240,7 @@ private struct PickersStage: View {
                 footer(context.text("Copies are spread across the plate when you slice."))
             }
         }
+        .formsStageHeight(320)
     }
 
     // MARK: Palette: quick choices heading a menu
@@ -326,78 +297,5 @@ private struct PickersStage: View {
             }
         }
         .frame(maxWidth: 440)
-    }
-
-    // MARK: Navigation link: options that need explaining
-
-    private var navigation: some View {
-        Form {
-            Section {
-                Picker(context.text("Nozzle"), selection: $nozzle) {
-                    Section {
-                        ForEach([0.2, 0.4, 0.6, 0.8], id: \.self) { size in
-                            Text("\(size, format: .number.precision(.fractionLength(1))) mm").tag(size)
-                        }
-                    } footer: {
-                        Text(context.text("Match the nozzle on the printer. 0.4 mm is the usual size; bigger prints faster with thicker lines."))
-                    }
-                }
-                .pickerStyle(.navigationLink)
-                .accessibilityIdentifier(context.id("nozzle"))
-                Picker(context.text("Bed shape"), selection: $bedShape) {
-                    Section {
-                        Text(context.text("Rectangle")).tag("rect")
-                        Text(context.text("Circle")).tag("circle")
-                    } footer: {
-                        Text(context.text("Delta printers have round beds; most others are rectangles."))
-                    }
-                }
-                .pickerStyle(.navigationLink)
-                .accessibilityIdentifier(context.id("bed-shape"))
-            } footer: {
-                footer(context.text("Each option is explained on the page it opens."))
-            }
-        }
-    }
-
-    // MARK: Tabs: a page's views from its toolbar
-
-    private var tabs: some View {
-        List {
-            if scope == .models {
-                ForEach(Samples.models.prefix(4)) { model in
-                    Label {
-                        Text(context.text(model.name))
-                        Text("\(model.material) · \(model.minutes) min")
-                    } icon: {
-                        Image(systemName: model.systemImage)
-                    }
-                }
-            } else {
-                ForEach(Samples.prints.prefix(4)) { print in
-                    Label {
-                        Text(context.text(print.model))
-                        Text(context.text(print.printer))
-                    } icon: {
-                        Image(systemName: print.outcome == .done ? "checkmark.circle" : "xmark.circle")
-                    }
-                }
-            }
-        }
-        .paced(value: scope)
-    }
-
-    /// The tabs variant switches the page's views from the middle of its bar.
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if context.variant == "tabs" {
-            ToolbarItem(placement: .principal) {
-                Picker(context.text("Show"), selection: $scope) {
-                    Text(context.text("Models")).tag(Scope.models)
-                    Text(context.text("Prints")).tag(Scope.prints)
-                }
-                .tabsPickerStyle()
-                .accessibilityIdentifier(context.id("scope"))
-            }
-        }
     }
 }
