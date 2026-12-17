@@ -38,7 +38,7 @@ Every `@unchecked Sendable` type says, in a comment above it or on its stored st
 ### 6. `DispatchQueue` only where an API needs one
 Use a `DispatchQueue` only where an Apple API takes one (AVFoundation, Network, a delegate queue), or as a private serial queue for blocking I/O, or as `DispatchQueue.main.async` to run after the current run-loop turn (after the frame commits), which Swift concurrency has no equivalent for; say why in a one-line comment. Everything else is Swift concurrency. Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-6).
 **Why:** `Task.yield()` on the main actor may resume within the same turn, before the frame is on screen.
-**Check:** `SourceLintTests.noMainQueue` for `DispatchQueue.main` in ForgeUI and the Gallery, with each exception's reason in `LintAllowlist`; `git grep -n DispatchQueue -- '*.swift'` for the rest; Review.
+**Check:** `SourceLintTests.noMainQueue` for `DispatchQueue.main` in ForgeUI and the Gallery, with each exception's reason in `LintAllowlist`, and the repo check's `rules` check (`scripts/check.repo.sh`) in `App/`, `Extensions/` and the other UI packages; `git grep -n DispatchQueue -- '*.swift'` for the rest; Review.
 
 ## State
 
