@@ -199,8 +199,8 @@ extension NavigationEntries {
             }
         }
 
-        /// A plain Search tab carries its own field. In its own circle, the tab view's field is
-        /// the search tab's, so the page adds none.
+        /// The Search tab's page carries the field, as a plain tab or in its own circle, so on
+        /// iPad no other tab shows one.
         @ViewBuilder private func searchField(_ page: some View) -> some View {
             if tab == .search {
                 page.searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))

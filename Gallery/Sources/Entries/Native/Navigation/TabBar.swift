@@ -29,7 +29,6 @@ extension NavigationEntries {
                 .badge(lastPrintFailed ? Text("!") : nil)
             Tab(value: .search, role: .search) { SearchPage() }
         }
-        .searchable(text: $query)
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory(isEnabled: isPrinting) { PrintStatusButton() }
