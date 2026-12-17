@@ -77,7 +77,7 @@ String(localized: "Not connected", bundle: .module, comment: "Printer state")
 ```
 
 Examples: `App/Sources/ForgeApp.swift:29`, `Packages/ForgeUI/Sources/ForgeUI/Components/PrinterStateBadge.swift:18`, `Packages/ModelViewer/Sources/ModelViewer/Canvas/PlateCanvas.swift:39`.
-**Check:** `SourceLintTests.kitTextComesFromItsCatalog` for `Text(verbatim:)` in ForgeUI's shipped code; Review; Xcode's extraction fills the package catalogs.
+**Check:** `SourceLintTests.noVerbatimTextInTheKit` for `Text(verbatim: "…")` with letters in ForgeUI, outside `#Preview` blocks and the DEBUG part of `#if DEBUG`; Review; Xcode's extraction fills the package catalogs.
 
 ## Accessibility
 

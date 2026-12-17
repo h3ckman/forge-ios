@@ -15,17 +15,46 @@ import Testing
         try check(LintPattern.literals)
     }
 
-    /// The value overload `NavigationLink(destination: view, label:)` is deprecated; the closure
-    /// form, with `destination:` before a `{` or as a trailing closure, is current and never flagged.
-    @Test func navigationLinkSpellingFlagsOnlyTheValueOverload() throws {
-        let pattern = try #require(LintPattern.oldSpellings.first { $0.id == "NavigationLink(destination:label:)" })
+    /// NavigationLink's overloads that take a destination view are deprecated; the closure forms,
+    /// with `destination:` before a `{` or as a trailing closure, are current and never flagged.
+    @Test func navigationLinkSpellingFlagsOnlyTheViewOverloads() throws {
+        try expectMatches(LintPattern.oldSpellings, "NavigationLink(destination: view)", flagged: [
+            "NavigationLink(destination: DetailView(scrum: scrum)) {",
+            "NavigationLink(destination: detail, label: { Text(\"Open\") })",
+            "NavigationLink(\"Open\", destination: DetailView())",
+            "NavigationLink(String(localized: \"Open\"), destination: DetailView())",
+        ], passed: [
+            "NavigationLink(destination: { DetailView() }, label: { Text(\"Open\") })",
+            "NavigationLink(destination: {",
+            "NavigationLink(\"Open\", destination: { DetailView() })",
+            "NavigationLink(\"Open\") { DetailView() }",
+            "NavigationLink { DetailView() } label: {",
+            "NavigationLink(value: route) {",
+        ])
+    }
+
+    @Test func nilTintSamples() throws {
+        try expectMatches(LintPattern.nilTint, "nil tint", flagged: [
+            ".tint(nil)", ".tint(isOn ? .red : nil)", ".tint(isOn ? nil : .red)", ".tint(isOn ? Color(.red) : nil)",
+        ], passed: [
+            ".tint(tint)", ".tint(isOn ? .red : .blue)", ".tint(appearance.accent)", ".tint(isOn ? Color(.red) : .blue)",
+        ])
+    }
+
+    @Test func privateAPISamples() throws {
+        try expectMatches(LintPattern.privateAPI, "underscored API", flagged: [
+            "            ._colorMatrix(matrix)", "foo()._bar()", "view._overlay(x)", "x = _UIHostingView()",
+            "Self._printChanges()",
+        ], passed: [
+            "self._value = State(initialValue: value)", "_selection = State(initialValue: selection)", "let a = b.c",
+        ])
+    }
+
+    private func expectMatches(_ patterns: [LintPattern], _ id: String, flagged: [String], passed: [String]) throws {
+        let pattern = try #require(patterns.first { $0.id == id })
         let regex = try Regex(pattern.regex)
-        #expect("NavigationLink(destination: DetailView(scrum: scrum)) {".contains(regex))
-        #expect("NavigationLink(destination: detail, label: { Text(\"Open\") })".contains(regex))
-        #expect(!"NavigationLink(destination: { DetailView() }, label: { Text(\"Open\") })".contains(regex))
-        #expect(!"NavigationLink(destination: {".contains(regex))
-        #expect(!"NavigationLink { DetailView() } label: {".contains(regex))
-        #expect(!"NavigationLink(value: route) {".contains(regex))
+        for line in flagged { #expect(line.contains(regex), "\(id) should flag: \(line)") }
+        for line in passed { #expect(!line.contains(regex), "\(id) should pass: \(line)") }
     }
 
     @Test func noAppearanceBranches() throws {
@@ -44,9 +73,9 @@ import Testing
         try check(LintPattern.mainQueue)
     }
 
-    /// ForgeUI has its String Catalog; the Gallery gets one in forge's 04-words, and previews and
-    /// sample data are made up, so they're left out.
-    @Test func kitTextComesFromItsCatalog() throws {
+    /// `Text(verbatim:)` with words skips the String Catalog. ForgeUI has its catalog; the Gallery gets
+    /// one in forge's 04-words, and previews and sample data are made up, so they're left out.
+    @Test func noVerbatimTextInTheKit() throws {
         try check(LintPattern.uncatalogedText,
                   in: SourceFile.files(under: "Packages/ForgeUI/Sources").map(\.outsidePreviews))
     }
@@ -101,7 +130,7 @@ struct LintPattern {
                     fix: "`@Observable` (docs/conventions/swiftui.md, SWIFTUI-6)"),
         LintPattern(id: "SwitchToggleStyle(tint:)", regex: #"SwitchToggleStyle\( *tint:"#, rule: "SWIFTUI-17",
                     fix: "`.tint(_:)` on the toggle (docs/conventions/swiftui.md, SWIFTUI-17)"),
-        LintPattern(id: "NavigationLink(destination:label:)", regex: #"NavigationLink\( *destination:(?! *\{)"#, rule: "SWIFTUI-17",
+        LintPattern(id: "NavigationLink(destination: view)", regex: #"NavigationLink\((?:(?:[^()]|\([^()]*\))*[^A-Za-z0-9_])?destination:(?! *\{)"#, rule: "SWIFTUI-17",
                     fix: "`NavigationLink(value:)` with `navigationDestination(for:)` (docs/conventions/swiftui.md, SWIFTUI-41)"),
     ]
 
@@ -122,16 +151,18 @@ struct LintPattern {
                     rule: "UI-53", fix: "set the value unconditionally (`.tint(tint)` takes an optional), or `.appAppearance(_:)` at the root"),
     ]
 
-    /// A nil tint below the root clears every tint above it, a conditional one included.
+    /// A nil tint below the root clears every tint above it, a conditional one included: `nil`
+    /// on either side of a `?:`, with one level of parentheses inside the call.
     static let nilTint: [LintPattern] = [
-        LintPattern(id: "nil tint", regex: #"\.tint\( *nil *\)|\.tint\([^()]*\? *[^():]*: *nil *\)"#,
+        LintPattern(id: "nil tint", regex: #"\.tint\( *nil *\)|\.tint\((?:[^()]|\([^()]*\))*\?(?:[^()]|\([^()]*\))*[^A-Za-z0-9_.]nil(?![A-Za-z0-9_])"#,
                     rule: "UI-53", fix: "leave `.tint(_:)` off, and apply it only to the view whose tint changes"),
     ]
 
-    /// Underscored members and types, and the runtime calls that reach Apple's private classes. The
-    /// patterns spell out their word edges: `Regex`'s `\b` reads `a.b` as one word.
+    /// Underscored members and types, and the runtime calls that reach Apple's private classes: `._name`
+    /// after anything but `self` (a property wrapper's storage), on its own line too. The patterns spell
+    /// out their edges: `Regex`'s `\b` reads `a.b` as one word, and it has no lookbehind for `self`.
     static let privateAPI: [LintPattern] = [
-        LintPattern(id: "underscored API", regex: #"(^|[^A-Za-z0-9_])(?!self\._)[A-Za-z0-9_]+\)?\._[A-Za-z]|(^|[^A-Za-z0-9_])_(UI|NS|SwiftUI)[A-Z]|_printChanges\("#,
+        LintPattern(id: "underscored API", regex: #"(^|[^f]|[^l]f|[^e]lf|[^s]elf)\._[A-Za-z]|(^|[^A-Za-z0-9_])_(UI|NS|SwiftUI)[A-Z]|_printChanges\("#,
                     rule: "UI-13", fix: "a public API, or a wrapper in `Kit/Adaptations.swift` that waits for one"),
         LintPattern(id: "runtime lookup", regex: #"NS(ClassFromString|SelectorFromString)\(|\.value\(forKey: *""#,
                     rule: "UI-13", fix: "a public API; never look up Apple's classes or keys by name"),
@@ -160,8 +191,8 @@ struct SourceFile {
     static let repositoryRoot = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// The file with its `#Preview` and `#if DEBUG` blocks blanked out, keeping its line numbers:
-    /// the code a release build ships.
+    /// The file with its `#Preview` blocks and the `#if DEBUG` part of a conditional blanked out
+    /// (its `#else` part is kept), keeping its line numbers: the code a release build ships.
     var outsidePreviews: SourceFile {
         var lines: [String] = []
         var start: Int?
@@ -174,6 +205,8 @@ struct SourceFile {
             if directive.hasPrefix("#if") {
                 conditionals += 1
                 if debugDepth == 0, directive == "#if DEBUG" { debugDepth = conditionals }
+            } else if directive.hasPrefix("#else") || directive.hasPrefix("#elseif") {
+                if debugDepth == conditionals { debugDepth = 0; lines.append(""); continue }
             } else if directive.hasPrefix("#endif") {
                 if debugDepth == conditionals { debugDepth = 0; conditionals -= 1; lines.append(""); continue }
                 conditionals -= 1

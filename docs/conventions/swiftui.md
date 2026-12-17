@@ -109,9 +109,9 @@ Apple's docs mark the left column deprecated. Most are soft deprecations the com
 | `.system(_:design:)` | [`system(_:design:weight:)`](https://developer.apple.com/documentation/swiftui/font/system(_:design:weight:)) |
 | `PreviewProvider` | `#Preview` |
 | `SwitchToggleStyle(tint:)` | [`.tint(_:)`](https://developer.apple.com/documentation/swiftui/view/tint(_:)) on the toggle ([deprecated in iOS 27.3](https://developer.apple.com/documentation/swiftui/switchtogglestyle/init(tint:))) |
-| `NavigationLink(destination: view, label:)`, the value overload `init(destination: Destination, label:)` (deprecated in iOS 27.3) | [`NavigationLink(value:)`](https://developer.apple.com/documentation/swiftui/navigationlink) with `navigationDestination(for:)` (SWIFTUI-41). Apple's other replacement, the closure form `init(destination: () -> Destination, label:)`, is current, but SWIFTUI-41 rules it out too |
+| `NavigationLink` with a destination view: `init(destination: Destination, label:)`, `init(_ titleKey: LocalizedStringKey, destination: Destination)` and `init(_ title: some StringProtocol, destination: Destination)` (deprecated in iOS 27.3: "Pass a closure as the destination") | [`NavigationLink(value:)`](https://developer.apple.com/documentation/swiftui/navigationlink) with `navigationDestination(for:)` (SWIFTUI-41). Apple's other replacement, the closure forms (`init(destination: () -> Destination, label:)` and the title-and-closure ones), is current, but SWIFTUI-41 rules it out too |
 
-Our own rules, wider than Apple's deprecations: `ObservableObject` (SWIFTUI-6; Apple doesn't deprecate it; the lint catches it) and `NavigationLink`'s closure form (SWIFTUI-41; current in Apple's docs; a review catches it, while the lint catches the deprecated value overload above).
+Our own rules, wider than Apple's deprecations: `ObservableObject` (SWIFTUI-6; Apple doesn't deprecate it; the lint catches it) and `NavigationLink`'s closure form (SWIFTUI-41; current in Apple's docs; a review catches it, while the lint catches the deprecated destination-view overloads above).
 
 ### 17. Never a spelling from the left column
 Write the right column of the table above. Swift Charts' own `cornerRadius(_:style:)` on a mark is current and stays.
