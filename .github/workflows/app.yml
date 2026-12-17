@@ -98,7 +98,8 @@ jobs:
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
     # XCODE_VERSION repository variables override both.
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
-    timeout-minutes: 40
+    # The full plan, with the Gallery's matrix, runs close to 40 minutes.
+    timeout-minutes: 55
     env:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
     steps:
@@ -176,7 +177,7 @@ jobs:
       # them so the new pictures can be checked and, when the change is intended, committed.
       # The app's and the Gallery's land in App/ and Gallery/ inside the artifact.
       - name: Keep changed snapshots
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: changed-snapshots

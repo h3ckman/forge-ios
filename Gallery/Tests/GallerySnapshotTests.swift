@@ -40,10 +40,20 @@ import UIKit
         // `Snapshot`'s wait for a presentation; wait for it (h3ckman/forge-ios#345).
         let presentsAlert = Self.presentingAlert.contains(snapshot.name)
         // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
+        let started = ContinuousClock.now
+        var arrived: Duration?
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
                                               increasedContrast: environment.increasedContrast, scale: 1,
-                                              until: { !presentsAlert || Self.alertIsShown() })
+                                              timeout: .seconds(15), until: {
+            guard presentsAlert else { return true }
+            if arrived == nil && Self.alertIsShown() { arrived = ContinuousClock.now - started }
+            return arrived != nil
+        })
         try Snapshot.assert(image, named: snapshot.name)
+        let failed = Snapshot.directory(for: #filePath).appendingPathComponent("\(snapshot.name).failed.png")
+        if presentsAlert && FileManager.default.fileExists(atPath: failed.path) {
+            print("DIAG-345 \(snapshot.name) failed; alert \(arrived.map { "after \($0)" } ?? "never shown")")
+        }
     }
 
     /// The cases whose entry presents an alert on appear.
