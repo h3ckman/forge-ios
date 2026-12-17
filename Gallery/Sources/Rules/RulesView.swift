@@ -96,7 +96,7 @@ struct RulePage: View {
                 Label {
                     Text(LocalizedStringKey(rule.check))
                 } icon: {
-                    Image(systemName: rule.check.contains("(0c)") ? "clock" : "checkmark.circle")
+                    Image(systemName: rule.check.contains("(planned)") ? "clock" : "checkmark.circle")
                 }
             }
             Section {

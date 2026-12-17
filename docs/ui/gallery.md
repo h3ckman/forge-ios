@@ -112,7 +112,7 @@ The controls are drawn in the sheet's form, bound to the page's own state, and c
 | Foundations › Glass | Backdrop · Together · Unite the first two · Gap |
 | Rules | Topic |
 
-The Symbols page's Draw effects (`.drawOn`, the draw variable mode) play only on Apple's symbols: our custom symbols use template v5.0, with no Draw annotations ([`conventions/ui.md`](../conventions/ui.md) rule 37).
+The Symbols page's Draw effects (`.drawOn`, the draw variable mode) play only on Apple's symbols: our custom symbols use template v5.0, with no Draw annotations ([UI-37](../conventions/ui-style.md#37-our-symbols-are-ours)).
 
 The entry page's backdrop and size controls belong there too. In `EntryPage`'s body, beside its other modifiers:
 ```swift
@@ -210,11 +210,11 @@ Release build, iPhone 18 Pro Max simulator (iOS 27.2) on the development Mac, 70
 The blank window at launch is mostly the time before the Gallery's own code runs: on the simulator about 1.6 s passes between the process starting and `main`, with only system frameworks linked, so it's the simulator's start-up and isn't ours to cut (a device is faster). From `main`, Browse draws its first frame in about 0.7 s (the registry takes 5 ms and TipKit's setup returns at once); the cards then print themselves in instead of waiting as blank spinners, and on a second launch their pictures come from disk within half a second. Still to look at with Instruments on a device: the 0.25 s between Browse's body and its first cards appearing, and the frames over 50 ms left during the scroll, which come from laying out each new row of cards.
 
 ## Built to last
-The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's hard deprecations show up at once. Most of Apple's are soft, which the compiler doesn't flag; the spelling lint (`SourceLintTests`) catches those ([`conventions/swiftui.md`](../conventions/swiftui.md#spellings)). Each June, [the yearly iOS pass](#the-yearly-ios-pass) checks the kit against the new iOS.
+The kit composes Apple's parts and copies none of Apple's sizes, so when iOS restyles its controls the Gallery and the app follow. Each API likely to change sits behind one wrapper in `Packages/ForgeUI/Sources/ForgeUI/Kit/Adaptations.swift` (the tab bar's minimizing and accessory, Search in its own circle, sticky bars and their spacing, the adaptive panel, zoom transitions, a tip for the toolbar, the tabs picker style). Deprecations are errors in ForgeUI (`treatWarning("DeprecatedDeclaration", as: .error)`) and the Gallery (`-Werror DeprecatedDeclaration`), so a new SDK's hard deprecations show up at once. Most of Apple's are soft, which the compiler doesn't flag; the spelling lint (`SourceLintTests`) catches those ([SWIFTUI-17](../conventions/swiftui.md#17-never-a-spelling-from-the-left-column)). Each June, [the yearly iOS pass](#the-yearly-ios-pass) checks the kit against the new iOS.
 
 ### The yearly iOS pass
 When the new iOS beta ships in June:
-1. Build ForgeUI and the Gallery with the new Xcode beta. Each new hard deprecation fails the build. Soft ones don't: search the SDK's `.swiftinterface` files for `deprecated: 100000`, add each new one to the spelling lint, move to today's spelling, and note it in [`conventions/swiftui.md`](../conventions/swiftui.md#spellings).
+1. Build ForgeUI and the Gallery with the new Xcode beta. Each new hard deprecation fails the build. Soft ones don't: search the SDK's `.swiftinterface` files for `deprecated: 100000`, add each new one to the spelling lint, move to today's spelling, and note it in SWIFTUI-17's table ([`conventions/swiftui.md`](../conventions/swiftui.md#spellings)).
 2. Run the Gallery's snapshot matrix ([the matrix](#the-matrix)) on the new iOS beta's simulator. The differences show everything iOS changed, in one place.
 3. Take each difference as one of:
    - **accepted:** Apple restyled it; record the new references;
@@ -227,9 +227,9 @@ Most entries should need nothing. The first pass is the iOS 28 beta, in June 202
 
 ## Checks
 `GalleryTests` scans the source of ForgeUI and the Gallery in seconds, so a slip fails the `Unit` plan that every session and CI run:
-- **`SourceLintTests.noOldSpellings`:** no `.foregroundColor(`, view `.cornerRadius(`, `Section(header:`, `.navigationBarLeading` or `.navigationBarTrailing` (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6; the fixes are in [`conventions/swiftui.md`](../conventions/swiftui.md)).
-- **`SourceLintTests.noLiterals`:** no color from components (`Color(red:`, `Color(hue:`, `Color(white:` with a number, `UIColor(red:`), hex or color literals ([rule 31](../conventions/ui.md#31-roles-not-values)), and no font of a fixed point size (`.system(size: 17)`, or a spacing token used as one, [rule 35](../conventions/ui.md#35-text-styles-only)).
-- **`RegistryTests.everyPublicStyleHasAnEntry`:** every `public struct …: …Style` in ForgeUI is named, by type or short form (`.buttonStyle(.shutter)`), in some entry's `builtFrom` or `snippet` ([rule 49](../conventions/ui.md#49-extend-a-native-control-before-building-one)).
+- **`SourceLintTests.noOldSpellings`:** no `.foregroundColor(`, view `.cornerRadius(`, `Section(header:`, `.navigationBarLeading` or `.navigationBarTrailing` (forge `docs/plans/ui-overhaul/phase-0/conventions.md`, C6; the fixes are SWIFTUI-17's table, [`conventions/swiftui.md`](../conventions/swiftui.md#spellings)).
+- **`SourceLintTests.noLiterals`:** no color from components (`Color(red:`, `Color(hue:`, `Color(white:` with a number, `UIColor(red:`), hex or color literals ([UI-31](../conventions/ui-style.md#31-roles-not-values)), and no font of a fixed point size (`.system(size: 17)`, or a spacing token used as one, [UI-35](../conventions/ui-style.md#35-text-styles-only)).
+- **`RegistryTests.everyPublicStyleHasAnEntry`:** every `public struct …: …Style` in ForgeUI is named, by type or short form (`.buttonStyle(.shutter)`), in some entry's `builtFrom` or `snippet` ([UI-49](../conventions/ui-structure.md#49-extend-a-native-control-before-building-one)).
 
 The scans skip comments and keep string literals, so a snippet teaching an old spelling fails too. Each failure names `path:line`, the rule and the fix. Deliberate exceptions, such as painted art and sample filaments' own colors, are in `Gallery/Tests/LintAllowlist.swift`, each with its reason, by file and pattern; an entry that no longer matches fails, so the list only shrinks.
 
