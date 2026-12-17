@@ -81,6 +81,7 @@ private struct PlateEditor: View {
     @State private var clipboard: Samples.Model?
     @State private var nextID = 10
     @State private var last: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(context: EntryContext) {
         self.context = context
@@ -129,8 +130,10 @@ private struct PlateEditor: View {
     private var status: String {
         if let last { return last }
         if readOnly { return context.text("Printing: the plate is read-only. Copy still works.") }
-        return selection == nil ? context.text("Tap an object to select it.")
-            : context.text("Touch and hold an object for its edit menu.")
+        guard let selected = objects.first(where: { $0.id == selection }) else {
+            return context.text("Tap an object to select it.")
+        }
+        return context.text("\(selected.model.name) is selected. Touch and hold it for its edit menu.")
     }
 
     private var plate: some View {
@@ -159,8 +162,10 @@ private struct PlateEditor: View {
             selection = object.id
         } label: {
             VStack(spacing: Tokens.Spacing.xxs) {
+                // The object keeps its size on the plate, as a part does on a real bed.
                 Image(systemName: object.model.systemImage)
                     .font(.title)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(.white)
                     .frame(width: Tokens.Size.hitTarget * 1.5, height: Tokens.Size.hitTarget * 1.5)
                     .background(object.model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.m))
@@ -171,13 +176,20 @@ private struct PlateEditor: View {
                                 .padding(-Tokens.Spacing.xs)
                         }
                     }
-                Text(context.text(object.model.name))
-                    .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
+                // At the accessibility sizes the names would cover each other and run off the
+                // plate; the line under the plate names the selected object instead.
+                if !typeSize.isAccessibilitySize {
+                    Text(context.text(object.model.name))
+                        .font(.caption2.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .frame(maxWidth: Tokens.Size.hitTarget * 2.5)
+                }
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(context.text(object.model.name)))
         .contextMenu { objectMenu(object) }
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(context.id("object-\(object.id)"))
@@ -288,6 +300,10 @@ private struct SelectableText: View {
                     Label(context.text("No G-code Yet"), systemImage: "doc.text")
                 } description: {
                     Text(context.text("Slice the plate to see the start of its G-code here."))
+                } actions: {
+                    Button(context.text("Slice the Plate")) {}
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier(context.id("slice"))
                 }
             } else {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {

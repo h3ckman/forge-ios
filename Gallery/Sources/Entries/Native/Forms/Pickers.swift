@@ -49,7 +49,7 @@ extension MenusAndPickersEntries {
             }
             .pickerStyle(.menu)
             """,
-        stage: .fill(minHeight: 260)
+        stage: .screen
     ) { context in
         PickersStage(context: context)
     }
@@ -76,20 +76,44 @@ private struct PickersStage: View {
     private let printer = Samples.printers[0]
 
     var body: some View {
-        Group {
-            switch context.variant {
-            case "menu": menu
-            case "inline": inline
-            case "wheel": wheel
-            // Forms fill the stage; the pickers that stand alone keep the inline stage's padding.
-            case "palette": palette.onStage(.inline())
-            case "navigation": navigation
-            case "tabs": tabs
-            case "symbols": symbols.onStage(.inline())
-            default: segmented.onStage(.inline())
+        NavigationStack {
+            Group {
+                switch context.variant {
+                case "menu": menu
+                case "inline": inline
+                case "wheel": wheel
+                case "palette": standalone(palette)
+                case "navigation": navigation
+                case "tabs": tabs
+                case "symbols": standalone(symbols)
+                default: standalone(segmented)
+                }
             }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
         }
         .disabled(context.state == .disabled)
+    }
+
+    private var title: String {
+        switch context.variant {
+        case "menu", "wheel": context.text("Benchy")
+        case "inline": context.text("Settings")
+        case "palette": context.text("Filament")
+        case "symbols", "tabs": context.text("Library")
+        default: context.text(printer.name)
+        }
+    }
+
+    /// A picker that stands alone, on the page at its own size.
+    private func standalone(_ content: some View) -> some View {
+        ScrollView {
+            content
+                .frame(maxWidth: .infinity)
+                .padding()
+        }
+        .background(Backdrop.groupedBackground)
     }
 
     @ViewBuilder private func footer(_ text: String) -> some View {
@@ -202,7 +226,6 @@ private struct PickersStage: View {
                 footer(context.text("The row shows the current choice; the menu grows from it."))
             }
         }
-        .formsStageHeight(220)
     }
 
     // MARK: Inline: a short list that stays visible
@@ -223,7 +246,6 @@ private struct PickersStage: View {
                 footer(context.text("Thingforge works in millimeters; inches only change what's shown."))
             }
         }
-        .formsStageHeight(220)
     }
 
     // MARK: Wheel: an ordered run
@@ -231,8 +253,14 @@ private struct PickersStage: View {
     private var wheel: some View {
         Form {
             Section {
+                // The wheel draws its rows as they come and doesn't dim them when disabled, so the
+                // rows take the disabled controls' gray themselves.
                 Picker(context.text("Copies"), selection: $copies) {
-                    ForEach(1...20, id: \.self) { Text("\($0)").tag($0) }
+                    ForEach(1...20, id: \.self) { count in
+                        Text("\(count)")
+                            .foregroundStyle(context.state == .disabled ? .tertiary : .primary)
+                            .tag(count)
+                    }
                 }
                 .pickerStyle(.wheel)
                 .accessibilityIdentifier(context.id("copies"))
@@ -242,7 +270,6 @@ private struct PickersStage: View {
                 footer(context.text("Copies are spread across the plate when you slice."))
             }
         }
-        .formsStageHeight(320)
     }
 
     // MARK: Palette: quick choices heading a menu
@@ -304,80 +331,73 @@ private struct PickersStage: View {
     // MARK: Navigation link: options that need explaining
 
     private var navigation: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker(context.text("Nozzle"), selection: $nozzle) {
-                        Section {
-                            ForEach([0.2, 0.4, 0.6, 0.8], id: \.self) { size in
-                                Text("\(size, format: .number.precision(.fractionLength(1))) mm").tag(size)
-                            }
-                        } footer: {
-                            Text(context.text("Match the nozzle on the printer. 0.4 mm is the usual size; bigger prints faster with thicker lines."))
+        Form {
+            Section {
+                Picker(context.text("Nozzle"), selection: $nozzle) {
+                    Section {
+                        ForEach([0.2, 0.4, 0.6, 0.8], id: \.self) { size in
+                            Text("\(size, format: .number.precision(.fractionLength(1))) mm").tag(size)
                         }
+                    } footer: {
+                        Text(context.text("Match the nozzle on the printer. 0.4 mm is the usual size; bigger prints faster with thicker lines."))
                     }
-                    .pickerStyle(.navigationLink)
-                    .accessibilityIdentifier(context.id("nozzle"))
-                    Picker(context.text("Bed shape"), selection: $bedShape) {
-                        Section {
-                            Text(context.text("Rectangle")).tag("rect")
-                            Text(context.text("Circle")).tag("circle")
-                        } footer: {
-                            Text(context.text("Delta printers have round beds; most others are rectangles."))
-                        }
-                    }
-                    .pickerStyle(.navigationLink)
-                    .accessibilityIdentifier(context.id("bed-shape"))
-                } footer: {
-                    footer(context.text("Each option is explained on the page it opens."))
                 }
+                .pickerStyle(.navigationLink)
+                .accessibilityIdentifier(context.id("nozzle"))
+                Picker(context.text("Bed shape"), selection: $bedShape) {
+                    Section {
+                        Text(context.text("Rectangle")).tag("rect")
+                        Text(context.text("Circle")).tag("circle")
+                    } footer: {
+                        Text(context.text("Delta printers have round beds; most others are rectangles."))
+                    }
+                }
+                .pickerStyle(.navigationLink)
+                .accessibilityIdentifier(context.id("bed-shape"))
+            } footer: {
+                footer(context.text("Each option is explained on the page it opens."))
             }
-            .navigationTitle(context.text(printer.name))
-            .navigationBarTitleDisplayMode(.inline)
         }
-        .formsStageHeight(300)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
     }
 
     // MARK: Tabs: a page's views from its toolbar
 
     private var tabs: some View {
-        NavigationStack {
-            List {
-                if scope == .models {
-                    ForEach(Samples.models.prefix(4)) { model in
-                        Label {
-                            Text(context.text(model.name))
-                            Text("\(model.material) · \(model.minutes) min")
-                        } icon: {
-                            Image(systemName: model.systemImage)
-                        }
-                    }
-                } else {
-                    ForEach(Samples.prints.prefix(4)) { print in
-                        Label {
-                            Text(context.text(print.model))
-                            Text(context.text(print.printer))
-                        } icon: {
-                            Image(systemName: print.outcome == .done ? "checkmark.circle" : "xmark.circle")
-                        }
+        List {
+            if scope == .models {
+                ForEach(Samples.models.prefix(4)) { model in
+                    Label {
+                        Text(context.text(model.name))
+                        Text("\(model.material) · \(model.minutes) min")
+                    } icon: {
+                        Image(systemName: model.systemImage)
                     }
                 }
-            }
-            .paced(value: scope)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker(context.text("Show"), selection: $scope) {
-                        Text(context.text("Models")).tag(Scope.models)
-                        Text(context.text("Prints")).tag(Scope.prints)
+            } else {
+                ForEach(Samples.prints.prefix(4)) { print in
+                    Label {
+                        Text(context.text(print.model))
+                        Text(context.text(print.printer))
+                    } icon: {
+                        Image(systemName: print.outcome == .done ? "checkmark.circle" : "xmark.circle")
                     }
-                    .tabsPickerStyle()
-                    .accessibilityIdentifier(context.id("scope"))
                 }
             }
         }
-        .formsStageHeight(320)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+        .paced(value: scope)
+    }
+
+    /// The tabs variant switches the page's views from the middle of its bar.
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if context.variant == "tabs" {
+            ToolbarItem(placement: .principal) {
+                Picker(context.text("Show"), selection: $scope) {
+                    Text(context.text("Models")).tag(Scope.models)
+                    Text(context.text("Prints")).tag(Scope.prints)
+                }
+                .tabsPickerStyle()
+                .accessibilityIdentifier(context.id("scope"))
+            }
+        }
     }
 }

@@ -251,6 +251,7 @@ private struct IdentityPickersStage: View {
     let context: EntryContext
     @State private var touch: PersonalTouch
     @State private var photo: Image?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(context: EntryContext) {
         self.context = context
@@ -262,13 +263,18 @@ private struct IdentityPickersStage: View {
     var body: some View {
         Form {
             Section {
-                HStack(spacing: Tokens.Spacing.m) {
+                // At the accessibility sizes the badge, name and hero stack, so the name keeps
+                // the row's width instead of a syllable per line.
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.m))
+                    : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+                layout {
                     IdentityBadge(touch, size: .large)
                     VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                         Text(context.text(Samples.printers[2].name)).font(.headline)
                         Text(touch.color.name).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     IdentityHero(touch, photo: photo)
                         .frame(width: Tokens.Size.thumbnail * 2, height: Tokens.Size.thumbnail * 1.25)
                         .clipShape(.rect(cornerRadius: Tokens.Radius.m))

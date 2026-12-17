@@ -51,7 +51,7 @@ extension MenusAndPickersEntries {
                                                       : "line.3.horizontal.decrease.circle")
             }
             """,
-        stage: .inline(minHeight: 420)
+        stage: .screen
     ) { context in
         SortFilterStage(context: context)
             .id("\(context.variant).\(context.state.rawValue).\(context.flag("filtered"))")
@@ -120,9 +120,6 @@ private struct SortFilterStage: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
         }
-        .formsStageHeight(420)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-        .frame(maxWidth: 520)
     }
 
     private var subtitle: String {
