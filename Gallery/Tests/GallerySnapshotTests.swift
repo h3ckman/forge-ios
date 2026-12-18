@@ -47,7 +47,7 @@ import UIKit
         var found: Duration?
         var elsewhere: String?
         let diagnosis = AlertDiagnosis()
-        let describe: @MainActor @Sendable (UIWindow) async throws -> Void = { diagnosis.seen = Self.alertState(in: $0) }
+        let describe: @MainActor @Sendable (UIWindow) async throws -> Void = { try await diagnosis.look(in: $0) }
         // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
                                               increasedContrast: environment.increasedContrast, scale: 1,
@@ -64,31 +64,53 @@ import UIKit
             // "found" is when the alert was first looked for, not when it arrived.
             let other = elsewhere.map { "; an alert was in another window, \($0)" } ?? ""
             print("DIAG-345 \(snapshot.name) failed; alert \(found.map { "found after \($0)" } ?? "never shown")\(other); before drawing: \(diagnosis.seen)")
+            for (kind, picture) in diagnosis.pictures {
+                try picture.pngData()?.write(to: failed.deletingLastPathComponent().appendingPathComponent("\(snapshot.name).\(kind).failed.png"))
+            }
         }
     }
 
-    /// What an alert case's window held just before its picture was drawn, for its DIAG-345 line.
-    @MainActor private final class AlertDiagnosis { var seen = "not reached" }
+    /// What an alert case's window held just before its picture was drawn, for its DIAG-345 line,
+    /// and the same moment drawn three other ways, kept beside a failed picture: the alert's
+    /// container alone, the alert alone, and the window's `snapshotView` in a window of its own.
+    @MainActor private final class AlertDiagnosis {
+        var seen = "not reached"
+        var pictures: [(String, UIImage)] = []
 
-    /// The alert's opacity (as set, then as on screen), its container's, the animations still
-    /// running in the window, and whether the window draws completely.
-    private static func alertState(in window: UIWindow) -> String {
-        var next = window.rootViewController?.presentedViewController
-        while let shown = next, !(shown is UIAlertController) { next = shown.presentedViewController }
-        guard let alert = next else { return "no alert in the window" }
-        func opacity(_ view: UIView) -> String { "\(view.layer.opacity)/\(view.layer.presentation()?.opacity ?? -1)" }
-        func animations(_ layer: CALayer) -> [String] {
-            let own = (layer.animationKeys() ?? []).filter { layer.animation(forKey: $0)?.duration.isFinite == true }
-            return own.map { "\(type(of: layer)).\($0)" } + (layer.sublayers ?? []).flatMap(animations)
+        /// The alert's opacity (as set, then as on screen), its container's, the animations still
+        /// running in the window, whether the window draws completely, and the three pictures.
+        func look(in window: UIWindow) async throws {
+            var next = window.rootViewController?.presentedViewController
+            while let shown = next, !(shown is UIAlertController) { next = shown.presentedViewController }
+            guard let alert = next, let container = alert.view.superview else { seen = "no alert in the window"; return }
+            func opacity(_ view: UIView) -> String { "\(view.layer.opacity)/\(view.layer.presentation()?.opacity ?? -1)" }
+            func animations(_ layer: CALayer) -> [String] {
+                let own = (layer.animationKeys() ?? []).filter { layer.animation(forKey: $0)?.duration.isFinite == true }
+                return own.map { "\(type(of: layer)).\($0)" } + (layer.sublayers ?? []).flatMap(animations)
+            }
+            let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
+            format.scale = 1
+            func drawn(_ view: UIView) -> (UIImage, Bool) {
+                var complete = false
+                let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
+                    complete = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+                }
+                return (image, complete)
+            }
+            let (_, complete) = drawn(window)
+            pictures = [("container", drawn(container).0), ("alert", drawn(alert.view).0)]
+            if let scene = window.windowScene, let copy = window.snapshotView(afterScreenUpdates: true) {
+                let holder = UIWindow(windowScene: scene)
+                holder.frame = window.frame
+                holder.addSubview(copy)
+                holder.isHidden = false
+                try await Snapshot.frames(2)
+                pictures.append(("snapshot-view", drawn(holder).0))
+                holder.isHidden = true
+            }
+            seen = "alert opacity \(opacity(alert.view)), container \(opacity(container)), "
+                + "finite animations \(animations(window.layer).prefix(8)), drawn completely \(complete)"
         }
-        let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
-        format.scale = 1
-        var complete = false
-        _ = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            complete = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
-        return "alert opacity \(opacity(alert.view)), container \(alert.view.superview.map(opacity) ?? "none"), "
-            + "finite animations \(animations(window.layer).prefix(8)), drawn completely \(complete)"
     }
 
     /// The cases whose entry presents an alert on appear.
