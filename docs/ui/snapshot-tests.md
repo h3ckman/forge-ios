@@ -7,7 +7,7 @@ How the app's snapshot tests draw a screen, which sizes each screen snapshots, a
 
 The rules that keep a snapshot to its first frame:
 - **Give the view its data before drawing it.** Await the model's load in the test (`await model.load()`), or pass the data in the way previews do (`SearchView(found:)`, `CreatePreviewHost`). No network: catalogue images stay placeholders (`loadsImages = false`).
-- **Don't sleep.** If a view fills itself in from a `.task`, give it the data instead. The one exception is TipKit, which makes a tip eligible on its own schedule: pass `until: { tip.shouldDisplay }`, a bounded wait counted in frames. The test host starts TipKit with an empty store and Show tips off, so no tip appears unless its test asks with `Tips.showTipsForTesting([SomeTip.self])` (and hides it again after); never `showAllTipsForTesting()`, which outlives the test and puts tips into every later snapshot.
+- **Don't sleep.** If a view fills itself in from a `.task`, give it the data instead. The exceptions are what a framework shows on its own schedule. TipKit makes a tip eligible when it chooses: pass `until: { tip.shouldDisplay }`, a bounded wait counted in frames. An alert asked for on appear can arrive seconds late on CI's runner: the Gallery's alert cases wait with `until` for the alert, and `render` then waits for it to finish arriving ([#345](https://github.com/h3ckman/forge-ios/issues/345)). The test host starts TipKit with an empty store and Show tips off, so no tip appears unless its test asks with `Tips.showTipsForTesting([SomeTip.self])` (and hides it again after); never `showAllTipsForTesting()`, which outlives the test and puts tips into every later snapshot.
 - **The plate canvas is a placeholder** (`drawsCanvas: false`). RealityKit and Metal don't draw into a snapshot.
 
 ## Which sizes a screen snapshots
@@ -20,7 +20,25 @@ The rules that keep a snapshot to its first frame:
 | dark | The screen draws its own colours rather than the system's (Create, Discover's home, the welcome). |
 | Each state | Once at compact, plus expanded where the state's layout changes (empty, sliced, a sheet). |
 
-Every class is still designed and previewed (D-25): each screen has Xcode previews at all of them. A reference image is kept only where it can catch something the others can't. Shared `ForgeUI` components are drawn by the Gallery's matrix from its registry (iPhone Light and Dark, and iPad where a component's layout branches at the regular width; `accessibility3` and Increased Contrast aren't committed, Phase 0c draws them on demand), so screens built from them needn't repeat it. When a screen gains a branch on a class, it gains that snapshot in the same change.
+Every class is still designed and previewed (D-25): each screen has Xcode previews at all of them. A reference image is kept only where it can catch something the others can't. Shared `ForgeUI` components are drawn by the Gallery's matrix from its registry (iPhone Light and Dark, and iPad where a component's layout branches at the regular width; `accessibility3` and Increased Contrast aren't committed, they're drawn on demand at the polish pass's final gate), so screens built from them needn't repeat it. When a screen gains a branch on a class, it gains that snapshot in the same change.
+
+## How it waits
+After the first three frames, `render` waits for what the view presents (alerts, dialogs, popovers, sheets) to finish arriving, all the way up the chain. A presentation counts as settled once the chain has stayed put, with nothing in the window still animating, for 6 frames in a row, or 15 while nothing is presented yet, since a slow runner can start a presentation asked for on appear late. The wait gives up after 120 frames, about two seconds at 60 Hz.
+
+`until` waits longer, for what a framework shows on its own schedule: it checks its condition every frame, at most 5 s by default (`timeout`), then waits three frames more. The Gallery's alert cases pass a 15 s `timeout` and an `until` that holds once an alert is presented in any of the app's windows, since an alert asked for on appear arrives over two seconds late on CI's runner, past those 120 frames ([#345](https://github.com/h3ckman/forge-ios/issues/345)). After an `until` wait, `render` waits again for the presentation to finish arriving, so the alert's dimming and the page's tint have settled before it draws. When an alert case fails, its test prints `DIAG-345` with how long the alert took to appear, or that it never did.
+
+## What "noticeably" means
+A pixel differs when any color channel moves by more than 8 of 255. A test fails when more than 2 % of its pixels differ, and its failure gives the share (`… differs from its reference by 40 % of pixels`). The share says what kind of change it is: a few percent is usually a control that moved or changed color; a presentation that's missing fails at nearly 100 % in Light, where the alert's dimming covers the whole page, and less in Dark (#351's runs gave 99 % and 40 %).
+
+## Reading and accepting a failure
+A failed snapshot writes `<name>.failed.png` beside its reference in `Snapshots/`. Open it next to the reference and find what changed. If the change is intended, copy it over the reference, look at it again, and commit it. Never re-record blind (deleting references and running again): that accepts whatever the run drew, a missing alert included. References are recorded on the iPhone 18 Pro Max simulator with Xcode 27.2, the same as CI, so a picture from another device or Xcode fails them.
+
+## What CI keeps
+The App workflow's macOS job keeps two artifacts:
+- **Keep changed snapshots** uploads the app's `.failed.png` files (`App/Tests/Snapshots/`) as `changed-snapshots` when a run fails or is cancelled. They're kept 14 days.
+- **Keep the test results** uploads `Forge.xcresult` as `test-results` on every run, kept 5 days. Each test's timing is in it: `xcrun xcresulttool get test-results tests --path Forge.xcresult`.
+
+Fetch one with `gh run download <run> --repo h3ckman/forge-ios --name changed-snapshots --dir <a folder outside the repo>`. Copy any picture worth keeping outside the repo before it expires.
 
 ## Adding a screen
 1. Build its data in the test (a fixture, a preview store, or an awaited `load()`).
@@ -37,6 +55,8 @@ Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simula
 | First frame ([#200](https://github.com/h3ckman/forge-ios/pull/200)) | 223 | 210 | 176 s |
 | The size policy at 2× | 236 | 148 | about 81 s |
 | Bytes compared before pixels ([#202](https://github.com/h3ckman/forge-ios/issues/202)) | 248 | 154 | about 72 s (86 s before, same tests) |
+
+On CI, the full plan's run for [#351](https://github.com/h3ckman/forge-ios/pull/351) (job 50184038816) took a 7.2-minute build, the app's 265 tests in 451 s and the Gallery's 1169 cases in 975 s: a 44-minute job, so the job's limit (`timeout-minutes` in `.github/workflows/app.yml`) is 55.
 
 A snapshot now costs about 0.3 s, so a screen at its three default layouts adds about a second. The plan runs serially. Parallel testing was measured and is slower: xcodebuild runs Swift Testing's suites concurrently in one simulator clone rather than spreading them across clones, and suites that share app state fail ([`plans/done/fast-snapshots.md`](../plans/done/fast-snapshots.md), step 3).
 
