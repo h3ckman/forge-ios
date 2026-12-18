@@ -1,30 +1,35 @@
 # Plan: How we build, test and look on the iOS Simulator ([h3ckman/forge-ios#353](https://github.com/h3ckman/forge-ios/issues/353))
 
-**Status:** proposed (2026-12-17), revised the same day to lead with Xcode's MCP server (Alex); its trial passed with conditions ([results](https://github.com/h3ckman/forge-ios/issues/353#issuecomment-7828068144)) · **Updated:** 2026-12-17
+**Status:** proposed (2026-12-17); merged the same day with the director's review, the Xcode MCP trial and Alex's decisions · **Updated:** 2026-12-17
 
-**Goal:** answer Alex's question of 2026-12-17, "Are we doing iOS simulator testing correctly?", and his follow-up: make Xcode's own MCP server the way Claude sessions build, test, preview and drive the Simulator. It maps how Apple and the community work today, compares that with forge-ios, and proposes what to adopt, keep, change or drop. Nothing here changes the baseline's tests or references before the `design/baseline` tag; each step says when it can land.
+**Goal:** answer Alex's question of 2026-12-17, "Are we doing iOS simulator testing correctly?", and his follow-up about Xcode's own MCP server. It maps how Apple and the community work today, compares that with forge-ios, and sets out what we adopt, keep, change, defer or drop. Nothing here changes the baseline's tests or references before the `design/baseline` tag; each step says when it lands.
 
-Scope: how sessions build, run tests, render previews and look at the app; unit, UI and snapshot tests; accessibility checks; test plans, `xcodebuild` and `simctl`; CI on GitHub's macOS runners. Out of scope: SlicerKit's engine tests, Android, the hub, and real devices (named only where they change a recommendation). Related: [#326](https://github.com/h3ckman/forge-ios/issues/326) (the baseline finish), [#345](https://github.com/h3ckman/forge-ios/issues/345) (the late alerts), [#209](https://github.com/h3ckman/forge-ios/issues/209) ([`snapshot-testing-library.md`](snapshot-testing-library.md)). First version: [#354](https://github.com/h3ckman/forge-ios/pull/354).
+Scope: how sessions build, run tests, render previews and look at the app; unit, UI and snapshot tests; accessibility checks; test plans, `xcodebuild` and `simctl`; CI on GitHub's macOS runners. Out of scope: SlicerKit's engine tests, Android, the hub, and real devices (named only where they change a step). Related: [#326](https://github.com/h3ckman/forge-ios/issues/326) (the baseline finish), [#345](https://github.com/h3ckman/forge-ios/issues/345) (the late alerts), [#209](https://github.com/h3ckman/forge-ios/issues/209) ([`done/snapshot-testing-library.md`](done/snapshot-testing-library.md), not taken). First version: [#354](https://github.com/h3ckman/forge-ios/pull/354). The session rules for Xcode's server: forge's [`docs/plans/xcode-mcp-sessions.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/xcode-mcp-sessions.md) ([h3ckman/forge#249](https://github.com/h3ckman/forge/pull/249)).
 
 ## In short
-**Make Xcode 27's MCP server the session's driver's seat (option A).** Run in its headless mode, it gives a session Xcode's own understanding of the project: builds and tests that come back as structured results instead of thousands of log lines, SwiftUI previews rendered to images as a design loop, the Simulator to tap and screenshot, the debugger, build settings, targets and String Catalogs. Plain `xcodebuild` stays as the fallback and on CI, which has no MCP server.
+- **Correctness first (B).** Close the holes in how snapshot tests are pinned and reported. Now, on `main`: CI names its simulator runtime, the Gallery's matrix runs only when the kit changes, and a reference recorded on CI fails the run ([#359](https://github.com/h3ckman/forge-ios/pull/359)). After the tag: the helper checks the device it runs on, never records on CI, and attaches failures; the app's snapshots get the window's tint ([#358](https://github.com/h3ckman/forge-ios/issues/358)); ForgeUI's String Catalog is put back in sync ([#356](https://github.com/h3ckman/forge-ios/issues/356)).
+- **Xcode's MCP server is a second lane (A),** for interactive work while Alex is present, one session at a time until two sessions at once has been tried. Unattended children, every verifier, and any check another session relies on use plain `xcodebuild`. The lane and its ten rules are forge's ([`xcode-mcp-sessions.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/xcode-mcp-sessions.md)); this plan doesn't repeat them.
+- **Alongside: one map from changed files to Gallery entries,** sizing a pull request's snapshot suites, the verifier's screen check and CI's split alike.
+- **Later (C):** UI tests, VoiceOver first, after Phase 1 or 2. The experiment says it works on today's Xcode ([below](#later)).
+- **Out:** swift-snapshot-testing (D; [#209](https://github.com/h3ckman/forge-ios/issues/209) closes as not taken) and community MCP servers and tools (E).
 
-**Keep the snapshot tests as the gate, and harden them (option B).** Previews replace most of the looking we do before a pull request, not the tests: a preview shows the screen you're changing, a snapshot test proves nothing else changed, on every pull request and on CI. CI should name its simulator runtime, a run should check it's on the device its references came from, CI should never record a missing reference, and failures should be attachments.
-
-**Then add what Xcode 27 makes cheap (option C):** UI tests in Swift Testing with accessibility audits and VoiceOver checks. **Park** swift-snapshot-testing (D) and **don't adopt** community MCP servers or tools that click Xcode's permission dialogs for you (E).
-
-Alex turned the headless server on, and [the trial](#the-trial) passed with conditions on 2026-12-17: the session rules it adds are kit rules, in forge's plan ([h3ckman/forge#249](https://github.com/h3ckman/forge/pull/249)). What it found for this repo is in [What the trial found for forge-ios](#what-the-trial-found-for-forge-ios).
-
-## Alex's direction (2026-12-17)
-What Alex wants from Xcode's MCP server, and what this plan does with each:
-
-| Alex wants | What the plan does |
+## Decided (Alex, 2026-12-17)
+| What | Decision |
 |---|---|
-| Edits that go through Xcode's project, so a new file lands in its target and nobody "mucks around the `project.pbxproj`" | Adopted for what still needs the project file: targets, packages, build settings, entitlements, Info.plist keys (A3). Our source folders are synchronized folders, so a new Swift file in `App/Sources` already joins its target without touching `project.pbxproj`; that part is already solved. Code edits stay on Claude's own Edit tool, which the sandbox and hooks check. |
-| Structured build and test results instead of piped logs, per-test results with the `.xcresult` path | Adopted (A2): sessions build and test through the server and ask for errors, warnings and failures only. |
-| SwiftUI previews as a feedback loop: change, render, look, iterate, in any appearance, text size, orientation or language | Adopted (A4), and it replaces most of the looking before a pull request: see [What happens to the snapshot step before a pull request](#what-happens-to-the-snapshot-step-before-a-pull-request). |
-| The rest of Xcode 27: schemes and run destinations, run and stop, console and OSLog, LLDB, targets from templates, String Catalogs, crash and performance data | Adopted with the rest of A; crash and performance data waits until there is a build in testers' hands (TestFlight is Alex's call). |
-| Why wasn't this option 1? | It should have been for the sessions half of the question. The first version answered "are we testing correctly" and treated the server as one more tool to trial, because it was an early preview that needs `sudo` and acts outside the sandbox. Those are still true; they're now the trial's checks and the guardrails below, not reasons to put it last. |
+| Xcode's MCP server | A second lane for interactive work with Alex present, under forge's rules; he turned on the headless server and granted `~/Development/forge-ios` |
+| The Xcode plugin and MCP registrations | Stay as they are: no per-project scoping, no `.mcp.json` |
+| swift-snapshot-testing ([#209](https://github.com/h3ckman/forge-ios/issues/209)) | Not taken; its plan moves to `done/` |
+| UI tests (C), VoiceOver included | Deferred until after Phase 1 or 2, no date |
+| CI's runtime pin, Gallery split and recorded-reference guard | On `main` now ([#359](https://github.com/h3ckman/forge-ios/pull/359)) |
+
+## What Alex asked of Xcode's server, and where it landed
+| Alex wants | Where it landed |
+|---|---|
+| Edits that go through Xcode's project, so a new file lands in its target and nobody "mucks around the `project.pbxproj`" | Allowed, not required. Our source folders are synchronized, so a new Swift file already joins its target without a project edit; for targets, packages and settings the trial's template came out with Swift 5, a placeholder bundle ID and a header, and Xcode staged it in git by itself, so each change is fixed and reviewed by hand. Source edits, deletes and moves stay on Claude's own tools. |
+| Structured build and test results instead of piped logs | In the lane: a compile error came back as 0.4 KB against `xcodebuild -quiet`'s 30 KB; per-test results carry the `.xcresult` path. |
+| SwiftUI previews as a feedback loop | In the lane, for looking: they render reliably, but aren't repeatable while their sample data is live, so they're never evidence ([below](#what-the-trial-found-for-forge-ios)). |
+| The rest of Xcode 27: schemes, run and stop, console, LLDB, targets, String Catalogs, crash data | In the lane, as needed; crash and performance data once testers have a build (TestFlight is Alex's call). |
+| Why wasn't this option 1? | It led the revised plan; the trial then showed why it's a lane, not the default: Xcode asks Alex to approve every new session and reconnect, its builds and writes bypass the sandbox and `guard-bash`, two sessions at once is untested, and much of our work runs unattended. |
 
 ## Landscape (read 2026-12-17)
 Mapped first, by two researchers who saw none of our code, then checked at the primary source for every claim the options rest on, and extended the same day with Xcode's MCP server as people use it. All pages were read on 2026-12-17; `[secondary]` marks blogs and other projects' pull requests.
@@ -88,7 +93,7 @@ Read at `main` (`da225f5`) and at the baseline's `feat/baseline-finish` (`c78ffb
 - **CI** (`.github/workflows/app.yml`): a Linux job decides whether the app is affected and whether the change touches UI (the `Forge` plan) or not (`Unit`). The macOS job runs on `xcode-27`, selects Xcode 27.2, finds the iPhone 18 Pro Max on the newest iOS runtime that has one, runs `build-for-testing`, boots the simulator after the build (overlapping them made the build 2–5× slower, [#213](https://github.com/h3ckman/forge-ios/issues/213)), then `test-without-building` with a result bundle. It caches Swift packages, not DerivedData; keeps `.failed.png` files 14 days and the `.xcresult` 5 days. Drafts and pull requests into integration branches skip it; the nightly runs everything on `main`. The full plan's last run (job 50184038816): a 7.2-minute build, the app's 265 tests in 451 s, the Gallery's 1,169 cases in 975 s, 44 minutes in all, so the limit went from 40 to 55 minutes. No retries, no sharding.
 - **Locally and in sessions:** plain `xcodebuild` and `swift` commands run outside Claude's sandbox; each session creates its own simulator with `xcrun simctl create` and deletes it after; the family shares 2 build slots and needs 20 GB free ([`.claude/rules/sandbox-and-commands.md`](../../.claude/rules/sandbox-and-commands.md)). Looking at the app is the snapshot pictures by default; the Simulator panel's tools only when a brief asks (Verifier · Live used them on 2026-12-17). Apple's Xcode MCP tools are limited to documentation search, since `mcpbridge` acts on the workspace open in Xcode rather than the session's worktree. Build and test output reaches the session as `xcodebuild`'s log, cut with `-quiet`. On the baseline, `tools/gallery-looks/looks.py` drives its own simulators with `simctl` (`ui` for appearance, text size and contrast; `spawn … defaults write` for Reduce Transparency; `io screenshot`) for live pictures of the Gallery; it doesn't override the status bar.
 - **The project file:** `App/Sources`, `App/Tests`, `Gallery/Sources`, `Gallery/Tests` and `Extensions/ForgeWidgets` are synchronized folders, so adding, moving or deleting a file there never edits `project.pbxproj` (`CLAUDE.md`, Commands). Targets, packages, build settings and schemes are still edited by hand, and `.github/workflows/update-slicerkit.yml` edits the SlicerKit pin in `project.pbxproj`.
-- **What we learned the hard way:** a picture that depends on the host's timing can pass on a desk (macOS 26.6) and fail on CI's macOS 27 VM with the same simulator runtime ([#345](https://github.com/h3ckman/forge-ios/issues/345)); the snapshot window had no tint, so the System theme drew mixed colors (PR [#350](https://github.com/h3ckman/forge-ios/pull/350)); parallel testing ran Swift Testing's suites concurrently in one clone, which was slower and broke suites that share state ([`done/fast-snapshots.md`](done/fast-snapshots.md), step 3); swift-snapshot-testing's own drawing lost the safe area and Liquid Glass ([`snapshot-testing-library.md`](snapshot-testing-library.md)).
+- **What we learned the hard way:** a picture that depends on the host's timing can pass on a desk (macOS 26.6) and fail on CI's macOS 27 VM with the same simulator runtime ([#345](https://github.com/h3ckman/forge-ios/issues/345)); the snapshot window had no tint, so the System theme drew mixed colors (PR [#350](https://github.com/h3ckman/forge-ios/pull/350)); parallel testing ran Swift Testing's suites concurrently in one clone, which was slower and broke suites that share state ([`done/fast-snapshots.md`](done/fast-snapshots.md), step 3); swift-snapshot-testing's own drawing lost the safe area and Liquid Glass ([`done/snapshot-testing-library.md`](done/snapshot-testing-library.md)).
 
 ## Gap table
 Each practice from the landscape, against what we do. "Same": we do it. "Different, and fine": we do it another way, for a reason that holds. "Missing": we don't do it, and should. "Different, and shouldn't be": we do it another way, and the common way is better. The last column names the option that closes it.
@@ -127,9 +132,11 @@ Each practice from the landscape, against what we do. "Same": we do it. "Differe
 | One simulator per job or agent; clones for parallel runs | One per session, created and deleted (`sandbox-and-commands.md`); no clones | Same (and avoids Xcode 27.2's clone bug) | — |
 
 ## Options
-Each option is a direction; they combine, and the recommendation takes A, B and C. Costs use the numbers above: the full plan is 44 minutes on CI, macOS runners are shared with SlicerKit, ViewportKit and OrcaCore, and the family has 2 build slots.
+The options as weighed, each with its decision. They combine: the plan takes B now, A as a lane, and C later. Costs use the numbers above: the full plan is 44 minutes on CI, macOS runners are shared with SlicerKit, ViewportKit and OrcaCore, and the family has 2 build slots.
 
 ### A. Sessions build, test, preview and drive the Simulator through Xcode's MCP server
+**Decision:** adopted as a second lane for interactive work with Alex present, not the default (the trial; forge's [`xcode-mcp-sessions.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/xcode-mcp-sessions.md)). Project changes through Xcode are allowed, not required (A3). Registration stays as it is (A7).
+
 **What changes:**
 1. **The headless server, scoped to our repos.** Alex runs `sudo xcrun mcp-server enable` and grants `~/Development/forge-ios` with `allow-folder`, so every worktree under it is served without an Xcode window. The grant doesn't remove Xcode's prompt: approval is per connection, so each new session waits for Alex to approve its first `XcodeOpenWorkspace` (the trial, check 1b). Never `--unsafe-always-allow-all-agents` on Alex's Mac (Apple: "not a recommended configuration for at-desk use"), and never a script or tool that clicks Xcode's permission dialog (E).
 2. **Builds and tests through the server.** A session builds its scheme and reads back the errors and warnings, not the log; it runs a plan, a suite or one test and reads per-test results, opening the `.xcresult` only for a failure. Each session sets its own run destination: its own simulator, as today, or the iPhone 18 Pro Max kind for snapshot suites.
@@ -148,9 +155,11 @@ Each option is a direction; they combine, and the recommendation takes A, B and 
 - **Context.** 54 tools; their definitions are about 147 KB, likely tens of thousands of tokens in every session that has them. Per call it's far cheaper than logs: a compile error came back as 0.4 KB against `xcodebuild -quiet`'s 30 KB, though a green `Unit` run still returns about 25 KB.
 - **Previews aren't the app.** A preview renders in Xcode's preview host with preview data, not in the app with its stores and scene; it misses what only the running app shows (TipKit's timing, a presentation from a real flow, the plate canvas). Hence B stays.
 
-**When:** the trial now (it touches no file in the repo); adoption once it passes, for new sessions; sessions already running keep `xcodebuild`.
+**When:** the trial ran on 2026-12-17 and passed with conditions; the lane starts with forge's rules in kit 1.2.0, one session at a time.
 
 ### B. Keep the snapshot helper, and harden how a run is pinned and reported
+**Decision:** adopted, first: B1 and B6 now in [#359](https://github.com/h3ckman/forge-ios/pull/359), with a guard that catches recorded references; B2–B4 after the tag.
+
 CI and the final gate have no MCP server, so the tests themselves still need this.
 1. **CI names its runtime.** `app.yml` picks the iPhone 18 Pro Max on iOS 27.2 by version (`-destination 'platform=iOS Simulator,name=iPhone 18 Pro Max,OS=27.2'`) instead of the newest runtime with that device, fails clearly without it, and can download it (`xcodebuild -downloadPlatform iOS -buildVersion …`). The image will add 27.3; another project's nightly snapshots failed for 15 nights the day its image did the same ([Pulse#564](https://github.com/BrunoCerberus/Pulse/pull/564)).
 2. **The helper checks where it runs.** Before the first picture, a snapshot suite checks the device model (`SIMULATOR_MODEL_IDENTIFIER`), the OS version and build, and the scale against what the references were recorded on, and fails once with both instead of hundreds of pixel differences.
@@ -164,9 +173,11 @@ CI and the final gate have no MCP server, so the tests themselves still need thi
 **Cost:** small; a few hours a step. CI minutes go down (6). No dependency.
 **Risk to the references:** none when the pinned runtime is the recorded one (27.2, 24B8117).
 **How it fails:** a helper only we maintain, with timing constants tuned to today's runner (#345).
-**When:** 1 and 6 are ruled for `main` now (the director, 2026-12-17); 7's text waits until `feat/ui-overhaul` reaches `main`, which moves the snapshot doc to `docs/ui/`; 2–5 change `TestSupport/Snapshot.swift` and the test plans, so after the tag; 8 on the baseline or after the tag.
+**When:** 1 and 6 on `main` now ([#359](https://github.com/h3ckman/forge-ios/pull/359)); 7's text waits until `feat/ui-overhaul` reaches `main`, which moves the snapshot doc to `docs/ui/`; 2–5 change `TestSupport/Snapshot.swift` and the test plans, so after the tag; 8 on the baseline or after the tag.
 
 ### C. UI tests in Swift Testing and XCUIAutomation, with accessibility audits
+**Decision:** deferred until after Phase 1 or 2 (Alex), VoiceOver first; the experiment's result is in [Later](#later).
+
 A small UI-test target and `UI.xctestplan`, nightly and on demand, never on pull requests at first:
 1. **Accessibility audits over the Gallery:** one parameterized test opens each entry with the Gallery's launch flags (`-GalleryOpenEntry`, `-GalleryVariant`, `-GalleryState`) and runs `performAccessibilityAudit`; exceptions in an allowlist with reasons, like `LintAllowlist.swift`.
 2. **VoiceOver checks** with `XCUIVoiceOverService` on what the live pass could only judge from the code: the floating scene control, the tab bar, a sheet's focus order.
@@ -176,16 +187,20 @@ A small UI-test target and `UI.xctestplan`, nightly and on demand, never on pull
 **Cost:** medium: a target and a plan; 5–10 minutes nightly for the audits (to be measured). Needs Xcode 27.3, an RC on the runner today. Sessions run and read these through A's per-test results.
 **Risk to the references:** none directly; the move to 27.3 re-records whatever its runtime draws differently, as its own step.
 **How it fails:** UI tests are slower and flakier than unit tests, and the audit reports things we accept, so its allowlist needs care.
-**When:** Phase 1, after the tag and the move to Xcode 27.3.
+**When:** after Phase 1 or 2 (Alex); VoiceOver checks can start in XCTest on 27.2, the rest on Xcode 27.3.
 
 ### D. Move the snapshot tests onto swift-snapshot-testing
-The draft [`snapshot-testing-library.md`](snapshot-testing-library.md) ([#209](https://github.com/h3ckman/forge-ios/issues/209)), all in.
+**Decision:** not taken (Alex); [#209](https://github.com/h3ckman/forge-ios/issues/209) closes.
+
+The draft [`done/snapshot-testing-library.md`](done/snapshot-testing-library.md) ([#209](https://github.com/h3ckman/forge-ios/issues/209)), all in.
 **Cost:** large. Its drawing lost the safe area and Liquid Glass in our trial, so a custom strategy would redo our helper in its terms; all 1,330 references move and each is compared first; CI time doesn't drop.
 **Risk to the references:** high: every reference is replaced.
 **How it fails:** its open issues become ours: perceptual precision misreporting ([#673](https://github.com/pointfreeco/swift-snapshot-testing/issues/673)), a run passing in Xcode and failing under another runner ([#810](https://github.com/pointfreeco/swift-snapshot-testing/issues/810)), on iOS 27 `NavigationStack` content pushed down because its window has no scene ([#1125](https://github.com/pointfreeco/swift-snapshot-testing/issues/1125)).
-**When:** parked. B takes its record modes and attachments without the dependency.
+**When:** not taken. B takes its record modes and attachments without the dependency.
 
 ### E. Community MCP servers and tools
+**Decision:** not adopted.
+
 MobileBuildMCP (formerly XcodeBuildMCP), ios-simulator-mcp, Maestro, and the small helpers around Xcode's server.
 **What they'd add over A:** installing on a physical device (out of this plan's scope) and coverage reports (`xcresulttool` gives them). Everything else A has natively.
 **Cost:** Node, Python or Java tooling in every session; MobileBuildMCP's opt-out Sentry telemetry; AXe (GPL-3.0) and idb built on Apple's private frameworks, which broke on Xcode 27 once already.
@@ -204,46 +219,52 @@ Alex asked whether previews let us drop it. They let us drop most of the **looki
 | Leaves a record | No | References in git, failures as attachments |
 
 So the step changes like this:
-1. **While working:** render previews, look, iterate (A4). No snapshot runs, no recording, no Simulator panel.
-2. **Before the pull request:** run only the snapshot suites the change can affect, through the server with the `Forge` plan (the `Unit` plan skips them) (one call, per-test results; `GALLERY_SNAPSHOT_ONLY` for kit entries). Accept intended changes with `SNAPSHOT_TESTING_RECORD=failed`, after looking at each attachment.
+1. **While working, in the lane with Alex present:** render previews, look, iterate (A4); previews are for looking, not evidence. Unattended, there are no previews: look at the snapshot suites' pictures instead.
+2. **Before the pull request:** run only the snapshot suites the change can affect on the `Forge` plan (the `Unit` plan skips them), through the lane or with `xcodebuild -only-testing` (one call, per-test results; `GALLERY_SNAPSHOT_ONLY` for kit entries). Accept intended changes with `SNAPSHOT_TESTING_RECORD=failed`, after looking at each attachment.
 3. **On the pull request:** CI runs the app's snapshots, and the Gallery's matrix when the kit changed (B6), and never records (B3).
 4. **Nightly and at the final gate:** everything, as today.
 
 What disappears: the local full-matrix runs, looking at pictures one by one in Finder, and most `looks.py` captures during work. A shared ForgeUI change still needs the Gallery's matrix, because it ripples into entries nobody opened; that's what the matrix is for.
 
-Later, previews could become the snapshot tests' input as well (SnapshotPreviews and Prefire do this), so a screen's preview and its snapshot can't drift apart. That's a change to the helper and every suite, after B, and the trial found previews aren't deterministic yet ([below](#what-the-trial-found-for-forge-ios)).
+Later, previews could become the snapshot tests' input as well (SnapshotPreviews and Prefire do this), so a screen's preview and its snapshot can't drift apart. That's a change to the helper and every suite, after B, and only once a preview's sample data is pinned ([below](#what-the-trial-found-for-forge-ios)).
 
-## Recommendation
-**A, B and C, in that order of urgency; D parked; E not adopted.**
+## The plan
 
-### Now (before the tag; changes no baseline test or reference)
-| # | Step | Where | Who decides | State |
-|---|---|---|---|---|
-| 1 | CI names its runtime (B1) | `app.yml` on `main` | Director | Ruled: on `main` now, by an engineer session |
-| 2 | The Gallery's matrix runs only when the kit or the Gallery changes (B6) | `app.yml` on `main` | Director | Ruled: with step 1, one PR |
-| 3 | Turn on the headless server and grant `~/Development/forge-ios` (A1) | Alex's Mac, `sudo` | **Alex** | Done (2026-12-17) |
-| 4 | The trial ([below](#the-trial)), in one session with a build slot | No repo change | Director | Passed with conditions ([results](https://github.com/h3ckman/forge-ios/issues/353#issuecomment-7828068144)); checks 10 and 11 not run |
-| 5 | Close [#209](https://github.com/h3ckman/forge-ios/issues/209)'s plan as not taken for now (D) | `docs/plans/` | **Alex** | Open |
+### Now, on `main`
+- [#359](https://github.com/h3ckman/forge-ios/pull/359): CI names its runtime (B1), the Gallery's matrix runs only when ForgeUI, ForgeTokens, `Gallery/` or `TestSupport/` change (B6), and a step after the tests fails when `git ls-files --others --exclude-standard -- App/Tests/Snapshots Gallery/Tests/Snapshots` lists anything: a reference the helper recorded because none was committed (`*.failed.png` is ignored, so only recorded references show).
 
-### Phase 1 (after the trial, and after the `design/baseline` tag where noted)
-| # | Step | Changes the baseline's tests? |
-|---|---|---|
-| 6 | The session rules the trial adds, in forge's kit ([h3ckman/forge#249](https://github.com/h3ckman/forge/pull/249)); new sessions use the server, `xcodebuild` is the fallback | No; may start before the tag |
-| 7 | The snapshot step before a pull request becomes previews for looking plus the touched suites on the `Forge` plan ([above](#what-happens-to-the-snapshot-step-before-a-pull-request)) | No; docs only, after `feat/ui-overhaul` reaches `main` |
-| 8 | The helper checks its device (B2), never records on CI (B3), attaches failures (B4) | Yes: `TestSupport/Snapshot.swift`, no references |
-| 9 | The test plans state their assumptions (B5); the flake procedure in the docs (B7) | Yes: the `.xctestplan` files |
-| 10 | Move to Xcode 27.3 once it's GA on the runner, re-recording what its runtime draws differently in one looked-at PR | Yes: references |
-| 11 | The UI-test target with audits, VoiceOver checks and three journeys (C) | New tests only |
+### Decided
+- The plugin and MCP registrations stay as they are.
+- [#209](https://github.com/h3ckman/forge-ios/issues/209) closes as not taken; [`done/snapshot-testing-library.md`](done/snapshot-testing-library.md).
 
-### Later, and more suggestions
-- **Apple's agent skills.** Xcode 27's accessibility and localization specialists are exactly our D-25 and String Catalog work. Exporting them (`xcrun agent skills export`) puts them in every session; their licence and fit with our rules need a look first. Alex's call.
-- **The JSON project format (`.xcproj`, Xcode 27.2).** With A3 the hand edits mostly stop, but `project.pbxproj` still conflicts when two branches add targets or packages, and `update-slicerkit.yml` edits it. Worth a small spike after the tag: convert a scratch copy, build it on CI's Xcode, and adapt `update-slicerkit.yml`.
-- **Crash and performance data** through the server, once testers have a build (TestFlight is Alex's call).
-- **Previews as the snapshot input** (above), after B, and only once previews render deterministically; the trial's didn't.
-- **Shard the Gallery's matrix,** or run the nightly on a paid `-xlarge` runner (Alex's call), if the full plan passes 30 minutes.
+### After the `design/baseline` tag
+| Step | Changes the baseline's tests? |
+|---|---|
+| B2–B4: the helper checks its device, OS and scale; `SNAPSHOT_TESTING_RECORD` (`never` on CI); failures as attachments | Yes: `TestSupport/Snapshot.swift`, no references |
+| [#358](https://github.com/h3ckman/forge-ios/issues/358): the app's snapshot suites pass the window's tint (`tint:`), as the Gallery's do since [#350](https://github.com/h3ckman/forge-ios/pull/350); every app reference that shows the accent is re-recorded and looked at | Yes: references |
+| [#356](https://github.com/h3ckman/forge-ios/issues/356): ForgeUI's String Catalog matches its source, so a build through Xcode leaves it unchanged; before the lane widens past one session | No |
+
+### The Xcode lane
+The lane, its ten rules and what stays are forge's: [`docs/plans/xcode-mcp-sessions.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/xcode-mcp-sessions.md), "The lane" and "The rules", headed for the kit's `sandbox-and-commands.md` in kit 1.2.0. What the trial found that's specific to this repo is [below](#what-the-trial-found-for-forge-ios). Before more than one session at a time uses the lane: the trial's check 10, two sessions at once.
+
+### Alongside
+**One map from changed files to Gallery entries.** It sizes three things that each guess today: a pull request's snapshot suites (`GALLERY_SNAPSHOT_ONLY`), the verifier's screen check (a full capture is about 4,100 looks and 11 hours) and CI's split (B6). The registry already names every entry; the map adds which sources each one draws. Built once Verifier · Final's screen-check proposal lands, so all three share one table instead of three.
+
+### Later
+- **C, after Phase 1 or 2 (Alex), VoiceOver first.** The experiment of 2026-12-17 settled that it can be done today:
+  - **Pass on Xcode 27.2, iOS 27.2 simulator, in XCTest.** A throwaway UI test launched the Gallery and called `XCUIDevice.shared.voiceOverService`: `enable()`, six `moveForward()` calls that returned real utterances ("Nested Menus, Sort and filter menus…", "Open Button", "Chip Selection, …"), `currentSpeech()`, `disable()`; 33 s, and a screenshot showed VoiceOver's focus ring on the button it named.
+  - **The API** (`XCUIAutomation`, iOS 27): `enable()`, `disable()`, `isEnabled`, `moveForward()`, `moveBackward()`, `moveIn()`, `moveOut()`, `currentSpeech()`, each returning `Output` with its `utterance`; errors `failedToStart`, `notRunning`, `noSpeech`, `failedToStop`.
+  - **The bundle-ID gotcha:** a local build without `Config/Signing.local.xcconfig` takes the default bundle prefix, so a test that launches the Gallery must read its bundle ID from the build, not hard-code `app.thingforge.gallery`.
+  - VoiceOver checks can be XCTest UI tests on 27.2 (TEST-1 allows XCTest for UI tests) and move to Swift Testing with the rest of C on Xcode 27.3. Then accessibility audits over the Gallery, then journeys.
+- **Not yet scheduled:** the test plans state their assumptions (B5); the flake procedure in the docs (B7, after `feat/ui-overhaul` reaches `main`); `looks.py` pins the status bar (B8); the move to Xcode 27.3 once it's GA on the runner, re-recording what its runtime draws differently.
+- **Suggestions:** a spike on Xcode 27.2's JSON project format (`.xcproj`) after the tag, adapting `update-slicerkit.yml`; crash and performance data through the lane once testers have a build; sharding the Gallery's matrix, or a paid `-xlarge` nightly runner (Alex's call), if the full plan passes 30 minutes.
+
+### Out
+- **D, swift-snapshot-testing:** not taken (Alex); B takes its record modes and attachments without the dependency.
+- **E, community MCP servers and tools:** not adopted; Xcode's own server covers the same ground, and the lane's rules forbid tools that click Xcode's dialogs.
 
 ## The trial
-One session, started by the director after step 3, with a build slot and its own simulator, on a worktree of `main`. It changes no file in the repo and reports each check as pass or fail with evidence:
+One session, started by the director once Alex had turned the headless server on, with a build slot and its own simulator, on a worktree of `main`. It changes no file in the repo and reports each check as pass or fail with evidence:
 1. **Setup:** register the server for this session only (`claude mcp add --scope local xcode -- xcrun mcpbridge`); `xcrun mcp-server status` shows headless on and the folder granted; no Xcode window is open; no prompt appears for a worktree under the grant.
 2. **Tools and context:** list the tools; record how much context they take at the start of a session.
 3. **Build:** build the `Forge` scheme for the session's simulator, once clean and once with a deliberate compile error; compare what comes back with `xcodebuild -quiet`'s output for the same error.
@@ -258,30 +279,30 @@ One session, started by the director after step 3, with a build slot and its own
 
 **Passes when** 1–7 and 10 pass and 9 shows the server stays within the grant. 8 and 11 are recorded, not required.
 
-**Result (2026-12-17): passed, with conditions** ([the trial's results](https://github.com/h3ckman/forge-ios/issues/353#issuecomment-7828068144), Engineer · Xcode MCP trial, at `main` `2264973`, Xcode 27.2). Checks 1–7 passed and 9 stayed within the grant: the file tools reach only what's in the open workspace's navigator. Check 10 (two sessions at once) wasn't run, for want of a build slot, and 11 (recovery) is Alex's; 10 is still owed before more than one session at a time works through the server. The conditions are session rules, which live in forge's kit plan ([h3ckman/forge#249](https://github.com/h3ckman/forge/pull/249), `docs/plans/xcode-mcp-sessions.md`, "Session rules the trial adds"): Xcode asks Alex to approve each new connection; calls must name the session's own workspace, since the server also sees Alex's Xcode windows; Xcode's source control stages template files in git; build slots and the 20 GB check still apply.
+**Result (2026-12-17): passed, with conditions** ([the trial's results](https://github.com/h3ckman/forge-ios/issues/353#issuecomment-7828068144), Engineer · Xcode MCP trial, at `main` `2264973`, Xcode 27.2). Checks 1–7 passed and 9 stayed within the grant: the file tools reach only what's in the open workspace's navigator. Check 10 (two sessions at once) wasn't run, for want of a build slot, and 11 (recovery) is Alex's; 10 is still owed before more than one session at a time works through the server. The conditions became the lane and its ten rules, in forge's [`xcode-mcp-sessions.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/xcode-mcp-sessions.md) ([h3ckman/forge#249](https://github.com/h3ckman/forge/pull/249)), among them: Xcode asks Alex to approve each new connection; calls must name the session's own workspace, since the server also sees Alex's Xcode windows; Xcode's source control stages template files in git; build slots and the 20 GB check still apply.
 
 ## What the trial found for forge-ios
 - **Snapshot suites need the `Forge` plan.** The `Unit` plan skips them, so a session switches the workspace to `Forge` to run one, and switching a plan or scheme is a persistent change to that workspace. Name the plan on every run rather than relying on what's selected.
-- **Previews are for looking only.** They render in Xcode's preview host, in a device frame, at another scale, and not repeatably: the demo printer's state changed between renders, and the tint was orange where the snapshot reference is blue. They can't stand in for a snapshot or be compared with one. Pass `preferredRenderDestination` so they render on the iPhone 18 Pro Max. This keeps [What happens to the snapshot step before a pull request](#what-happens-to-the-snapshot-step-before-a-pull-request) as written, and rules out using previews as the snapshot input (Later) until they're deterministic.
-- **Builds through Xcode rewrite ForgeUI's String Catalog.** Xcode's string extraction removed `Step`, added `Time` and `Target`, and reordered keys in `Packages/ForgeUI`'s `Localizable.xcstrings`; `xcodebuild` doesn't write source catalogs, so the drift went unseen. The catalog is out of sync with ForgeUI's source today: [#356](https://github.com/h3ckman/forge-ios/issues/356). Until it's fixed, every session that builds through the server sees that diff; review or discard it, never commit it by accident.
+- **Previews are for looking, not evidence.** They render reliably, in Xcode's preview host and a device frame, but aren't repeatable while their sample data is live: the demo printer read "Ready" in one render and "Printing 37 %" in the next. That data can be pinned in the preview. They're never compared with snapshot references. Pass `preferredRenderDestination`, or they render on another iPhone. The orange tint the preview drew was right: the app's snapshot references are blue because the app's suites don't set the window's tint ([#358](https://github.com/h3ckman/forge-ios/issues/358)).
+- **Builds through Xcode rewrite ForgeUI's String Catalog.** Xcode's string extraction removed `Step`, added `Time` and `Target`, and reordered keys in `Packages/ForgeUI`'s `Localizable.xcstrings`; `xcodebuild` doesn't write source catalogs, so the drift went unseen. The catalog is out of sync with ForgeUI's source today: [#356](https://github.com/h3ckman/forge-ios/issues/356). Until it's fixed, every session that builds through the server sees that diff; stage files by name so it stays out of commits (forge's rule 3).
 - **The Simulator tools work,** with two habits: pass `activationBundleId` so the app comes to the front, and take another capture when one lands mid-transition, since captures don't wait for animations.
 
 ## Proposed conventions
 Text for the director to file as each step is adopted.
 
-**For forge's session rules:** the trial turned these into kit rules, kept in forge's plan ([h3ckman/forge#249](https://github.com/h3ckman/forge/pull/249), `docs/plans/xcode-mcp-sessions.md`, "Session rules the trial adds"). This plan no longer proposes its own text for them.
+**Session rules for Xcode's server:** forge's [`xcode-mcp-sessions.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/xcode-mcp-sessions.md), "The rules", for the kit. Not repeated here.
 
-**For `docs/conventions/testing.md`** (on the baseline; TEST-1 changes, TEST-9 onward are new):
-- **TEST-1 (changed, with step 11): Swift Testing everywhere.** Unit, snapshot, package and UI tests use Swift Testing; UI tests drive the app with XCUIAutomation (Xcode 27.3 and later). XCTest stays only in files that haven't moved yet, listed here: `App/UITests/StoreScreenshots.swift`. **Check:** `git grep -l 'import XCTest' -- '*.swift'` lists only those.
-- **TEST-9 (steps 1 and 8): References name their device, and a run checks it.** Recorded on one device, OS build and scale, written once in the helper (iPhone 18 Pro Max, iOS 27.2 24B8117, arm64); CI's destination names that OS; a suite fails once, with both, anywhere else. A new Xcode or runtime updates the helper, CI and the references in one change. **Check:** the snapshot suites; `app.yml`.
-- **TEST-10 (step 8): CI never records.** `SNAPSHOT_TESTING_RECORD`: `missing` locally, `never` on CI, `failed` to accept changes you've looked at. Never re-record blind. **Check:** a pull request adding a snapshot without its reference fails.
-- **TEST-11 (step 8): A failure carries its pictures** (new, reference, difference) as attachments, in Xcode's report, the server's results and CI's `changed-snapshots`. **Check:** the helper.
-- **TEST-12 (step 9): Find a flake by repeating it, never by retrying it.** `-test-iterations 20 -run-tests-until-failure` on the one test; an understood flake gets `withKnownIssue(isIntermittent: true)` with its issue. **Check:** review; no `-retry-tests-on-failure` in `.github`.
-- **TEST-13 (step 9): A test plan says what it assumes:** language, region, a default time allowance, crash severity, interop (complete); CI passes `-collect-test-diagnostics never`. **Check:** review of the `.xctestplan` files.
-- **TEST-14 (step 11): Every kit entry passes an accessibility audit,** with exceptions in an allowlist that only shrinks. **Check:** the UI plan's nightly run.
-- **TEST-15 (step 7): Previews while you work, tests before the pull request.** Look at your change through its previews at the classes it branches at, on the pinned device; previews are for looking and are never compared with references. Before the pull request, run the snapshot suites it can affect on the `Forge` plan and accept changes only after looking at each. CI and the nightly run the rest. **Check:** review.
+**For `docs/conventions/testing.md`** (on the baseline; TEST-1 changes with C, TEST-9 onward are new; TEST-14 is held for C's audit rule):
+- **TEST-1 (changed, when C is scheduled): Swift Testing everywhere.** Unit, snapshot, package and UI tests use Swift Testing; UI tests drive the app with XCUIAutomation (Xcode 27.3 and later). XCTest stays only in files that haven't moved yet, listed here: `App/UITests/StoreScreenshots.swift`. **Check:** `git grep -l 'import XCTest' -- '*.swift'` lists only those.
+- **TEST-9 (#359, then B2): References name their device, and a run checks it.** Recorded on one device, OS build and scale, written once in the helper (iPhone 18 Pro Max, iOS 27.2 24B8117, arm64); CI's destination names that OS; a suite fails once, with both, anywhere else. A new Xcode or runtime updates the helper, CI and the references in one change. **Check:** the snapshot suites; `app.yml`.
+- **TEST-10 (B3): CI never records.** `SNAPSHOT_TESTING_RECORD`: `missing` locally, `never` on CI, `failed` to accept changes you've looked at. Never re-record blind. **Check:** a pull request adding a snapshot without its reference fails.
+- **TEST-11 (B4): A failure carries its pictures** (new, reference, difference) as attachments, in Xcode's report, the server's results and CI's `changed-snapshots`. **Check:** the helper.
+- **TEST-12 (B7): Find a flake by repeating it, never by retrying it.** `-test-iterations 20 -run-tests-until-failure` on the one test; an understood flake gets `withKnownIssue(isIntermittent: true)` with its issue. **Check:** review; no `-retry-tests-on-failure` in `.github`.
+- **TEST-13 (B5): A test plan says what it assumes:** language, region, a default time allowance, crash severity, interop (complete); CI passes `-collect-test-diagnostics never`. **Check:** review of the `.xctestplan` files.
+- **TEST-15: Previews while you work, tests before the pull request.** In Xcode's lane, with Alex present, look at your change through its previews at the classes it branches at, rendered on the iPhone 18 Pro Max; previews are for looking, not evidence, and are never compared with references. Unattended sessions look at snapshot pictures instead. Before the pull request, run the snapshot suites the change can affect on the `Forge` plan, through the lane or `xcodebuild -only-testing`, and accept changes only after looking at each. CI and the nightly run the rest. **Check:** review.
 
 ## How we'll know it's done
-- A new session in a forge-ios worktree builds, tests and renders previews through Xcode's server after Alex approves its connection, and its context shows errors and failing tests, not logs.
-- A pull request that touches only app views runs without the Gallery's matrix; one that adds a snapshot without its reference fails on CI; a snapshot run on the wrong runtime fails once, saying so.
-- The UI plan runs nightly with every Gallery entry audited.
+- A pull request that touches only app views runs without the Gallery's matrix, and one that adds a snapshot without its reference fails on CI ([#359](https://github.com/h3ckman/forge-ios/pull/359)).
+- A snapshot run on the wrong runtime fails once, saying so; a failing snapshot shows its pictures in the result (B2–B4).
+- A build through Xcode leaves ForgeUI's String Catalog unchanged ([#356](https://github.com/h3ckman/forge-ios/issues/356)), and the app's references show its accent ([#358](https://github.com/h3ckman/forge-ios/issues/358)).
+- Sessions in the lane follow forge's rules; unattended children and verifiers use `xcodebuild`.

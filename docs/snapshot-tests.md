@@ -41,7 +41,7 @@ Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simula
 A snapshot now costs about 0.3 s, so a screen at its three default layouts adds about a second. The plan runs serially. Parallel testing was measured and is slower: xcodebuild runs Swift Testing's suites concurrently in one simulator clone rather than spreading them across clones, and suites that share app state fail ([`plans/done/fast-snapshots.md`](plans/done/fast-snapshots.md), step 3).
 
 ## swift-snapshot-testing, as tried
-The direction is to move onto it, solving what's below with the library itself: [`plans/snapshot-testing-library.md`](plans/snapshot-testing-library.md).
+Not taken (2026-12-17): [`plans/done/snapshot-testing-library.md`](plans/done/snapshot-testing-library.md), and why in [`plans/ios-testing.md`](plans/ios-testing.md).
 
 Point-Free's [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) (MIT, which forge D-23 allows in tests) was tried on Library's snapshots at 1.19.7 ([#202](https://github.com/h3ckman/forge-ios/issues/202)):
 - **Its own drawing** (`.image(size:traits:)` on a `UIHostingController`) lays the view out once and draws the layer at once, in a window with no scene: no safe area, and no Liquid Glass, so Library's toolbar buttons and search field were missing and buttons lost their tint. It was faster (0.15 s for the three empty-Library pictures against 0.9 s) because it waits for nothing, which is also why it misses what appears a frame later.
