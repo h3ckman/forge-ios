@@ -29,15 +29,24 @@ final class PrintActivityController {
     /// design draws it (`OverhaulSwitch.phase1`). Both are fixed for the activity's life.
     typealias Appearance = @MainActor (_ printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool)
 
+    /// The defaults key for Settings › Notifications › Live Activity; missing means on.
+    static let settingKey = "notifications.liveActivity"
+
     private let host: any PrintActivityHost
     private let appearance: Appearance
+    private let defaults: UserDefaults
     private var current: (id: String, info: PrintActivityInfo)?
     private var lastState: PrintActivityState?
 
-    init(host: any PrintActivityHost = SystemActivityHost(), appearance: @escaping Appearance = PrintActivityController.savedAppearance) {
+    init(host: any PrintActivityHost = SystemActivityHost(), appearance: @escaping Appearance = PrintActivityController.savedAppearance,
+         defaults: UserDefaults = .standard) {
         self.host = host
         self.appearance = appearance
+        self.defaults = defaults
     }
+
+    /// Whether the person wants a new print on the Lock Screen and in the Dynamic Island.
+    var isSwitchedOn: Bool { defaults.object(forKey: Self.settingKey) as? Bool ?? true }
 
     /// The selected printer's look, when it's the printer the activity follows, and the switch.
     static func savedAppearance(printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool) {
@@ -138,6 +147,8 @@ final class PrintActivityController {
             show(state, now: now)
             return
         }
+        // Switched off in Settings: no new activity. One already running still ends as usual.
+        guard isSwitchedOn else { return }
         let (look, usesKitLook) = appearance(info.printerName)
         let attributes = PrintActivityAttributes(info: info, look: look, usesKitLook: usesKitLook)
         guard host.isEnabled, let id = host.request(attributes, state: state, staleDate: Self.staleDate(state, now: now)) else { return }

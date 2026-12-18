@@ -6,7 +6,7 @@ import UserNotifications
 
 /// The kinds of print notification, each switchable in Settings › Notifications.
 enum PrintNotificationKind: String, CaseIterable, Identifiable, Sendable {
-    case finished, failed, cancelled, paused, firstLayer
+    case finished, failed, cancelled, paused, firstLayer, ready
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum PrintNotificationKind: String, CaseIterable, Identifiable, Sendable {
         case .cancelled: String(localized: "Print cancelled")
         case .paused: String(localized: "Print paused")
         case .firstLayer: String(localized: "First layer done")
+        case .ready: String(localized: "Ready to Print")
         }
     }
 
@@ -68,8 +69,58 @@ struct PrintNotice: Equatable, Sendable {
         title = kind.title
     }
 
+    /// The printer reached every temperature it was asked for (`ReadyToPrintDetector`).
+    static func ready(printer: String) -> PrintNotice {
+        PrintNotice(kind: .ready, title: PrintNotificationKind.ready.title,
+                    body: String(localized: "\(printer): nozzle and bed are at temperature."))
+    }
+
+    private init(kind: PrintNotificationKind, title: String, body: String) {
+        self.kind = kind
+        self.title = title
+        self.body = body
+    }
+
     private static func duration(_ seconds: TimeInterval) -> String {
         Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
+}
+
+/// Tells when a heat-up is done: every heater with a target above ambient is within 2 °C of
+/// it, after at least one wasn't. Once per heat-up, so a temperature that wanders a little
+/// says nothing twice; a new target starts a new heat-up. Only with no job running: a print's
+/// own G-code heats the printer and then prints, with nothing to tell.
+struct ReadyToPrintDetector: Sendable {
+    /// A target above this is a heat-up, not a heater left at room temperature.
+    static let ambientCelsius = 40.0
+    /// How close to its target a heater counts as there.
+    static let toleranceCelsius = 2.0
+
+    private var targets: [Heater.ID: Double] = [:]
+    private var sawHeating = false
+    private var told = false
+
+    /// True once, for the snapshot that finishes a heat-up.
+    mutating func receive(_ snapshot: PrinterSnapshot) -> Bool {
+        let heating = snapshot.heaters.filter { ($0.target ?? 0) > Self.ambientCelsius }
+        let current = Dictionary(heating.map { ($0.id, $0.target ?? 0) }, uniquingKeysWith: { first, _ in first })
+        if current != targets {
+            targets = current
+            sawHeating = false
+            told = false
+        }
+        guard !heating.isEmpty, !snapshot.hasActiveJob else { return false }
+        let there = heating.allSatisfy { heater in
+            guard let actual = heater.actual, let target = heater.target else { return false }
+            return abs(actual - target) <= Self.toleranceCelsius
+        }
+        guard there else {
+            sawHeating = true
+            return false
+        }
+        guard sawHeating, !told else { return false }
+        told = true
+        return true
     }
 }
 

@@ -16,7 +16,11 @@ final class PrintMonitor {
     /// How long to wait for the doctor's findings after a job ends.
     var findingTimeout: Duration = .seconds(20)
 
+    /// Whether Ready to Print is sent: it arrives with the rebuilt Settings (`OverhaulSwitch.phase1`).
+    var sendsReadyToPrint: () -> Bool = { OverhaulSwitch.phase1.isOn }
+
     private var detector = PrintEventDetector()
+    private var readiness = ReadyToPrintDetector()
 
     init(activities: PrintActivityController = PrintActivityController(),
          deliver: @escaping (PrintNotice, UUID?) -> Void = { PrintNotifier.shared.post($0, printerID: $1) }) {
@@ -28,6 +32,9 @@ final class PrintMonitor {
         let connected = store.link == .connected
         activities.update(snapshot: snapshot, connected: connected, printerName: store.printerName)
         for event in detector.receive(snapshot) { handle(event, from: store) }
+        if readiness.receive(snapshot), sendsReadyToPrint() {
+            deliver(.ready(printer: store.printerName), store.printerID)
+        }
     }
 
     /// The link went down. The detector keeps its baseline, so a reconnect mid-print
@@ -39,6 +46,7 @@ final class PrintMonitor {
     /// Another printer, or none: start again from the next snapshot.
     func reset() {
         detector = PrintEventDetector()
+        readiness = ReadyToPrintDetector()
         activities.lostConnection()
     }
 
