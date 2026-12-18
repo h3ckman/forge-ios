@@ -10,8 +10,12 @@ struct PrinterDestinations: ViewModifier {
     func body(content: Content) -> some View {
         content.navigationDestination(for: PrinterRoute.self) { route in
             switch route {
-            case .health: PrinterHealthView(store: store)
-            case .log(let highlight): LogViewer(doctor: store.doctor, highlight: highlight)
+            case .health:
+                if phase1 { PrinterHealthPageView() } else { PrinterHealthView(store: store) }
+            case .log(let highlight):
+                if phase1 { LogTextView(highlight: highlight) } else { LogViewer(doctor: store.doctor, highlight: highlight) }
+            case .logFile(let name):
+                if phase1 { LogTextView(file: name) } else { LogViewer(doctor: store.doctor, file: name) }
             case .printers:
                 if phase1 { PrintersView(library: library) } else { PrinterListView(library: library) }
             case .help(let topic):
