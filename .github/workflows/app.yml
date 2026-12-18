@@ -179,6 +179,7 @@ jobs:
         run: time xcrun simctl bootstatus "$SIMULATOR" -b
 
       - name: Test
+        id: test
         env:
           TEST_PLAN: ${{ needs.changes.outputs.plan }}
         run: |
@@ -188,6 +189,19 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/Forge.xcresult" \
             ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      # The helper records a missing reference and passes, so a new snapshot without one would
+      # stay green; any reference this run wrote fails it. `*.failed.png` is ignored in git.
+      - name: Check for new references
+        if: always() && steps.test.outcome != 'skipped'
+        run: |
+          new=$(git ls-files --others --exclude-standard -- App/Tests/Snapshots Gallery/Tests/Snapshots)
+          if [ -n "$new" ]; then
+            while IFS= read -r file; do
+              echo "::error file=$file::$file has no committed reference, so this run recorded it. Record it locally, look at it, and commit it."
+            done <<< "$new"
+            exit 1
+          fi
 
       # Saved even when a test fails: the packages resolved all the same.
       - name: Save Swift packages
