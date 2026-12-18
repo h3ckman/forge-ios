@@ -43,6 +43,7 @@ struct ForgeApp: App {
                      && !DemoMode.shared.fromLaunchArgument)
                 .measuresWorkspaceLayout()
                 .appMotionPolicy()
+                .appPreferences()
                 .environment(\.aiServices, ai)
                 .environment(\.wgpuPlateView, WGPUPlate.view)
                 .environment(AppServices.shared.printer)

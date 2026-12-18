@@ -24,6 +24,8 @@ final class PrinterStore {
     private(set) var connection: (any PrinterConnection)?
     /// The latest webcam list, when the connection has cameras.
     private(set) var webcams: [Webcam] = []
+    /// The last minute of the heaters' temperatures, for the chart.
+    private(set) var readings = HeaterReadings()
     /// The printer doctor's checks over this printer's logs and jobs (forge D-50).
     let doctor = PrinterDoctorStore()
     /// Notifications and the Live Activity follow this store when set (the app's own
@@ -144,6 +146,7 @@ final class PrinterStore {
         capabilities = []
         identity = nil
         webcams = []
+        readings = HeaterReadings()
         lastJobState = nil
         doctor.reset()
         monitor?.reset()
@@ -154,6 +157,7 @@ final class PrinterStore {
     private func receive(_ new: PrinterSnapshot) {
         let before = lastJobState
         snapshot = new
+        readings.record(new.heaters, at: .now)
         lastJobState = new.job?.state
         monitor?.receive(new, from: self)
         // A job just ended: read the logs again for what ended it.
