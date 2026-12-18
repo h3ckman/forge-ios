@@ -60,8 +60,9 @@ import Testing
 
     /// A prominent button fills with the accent's fill, so its white label keeps its contrast (UI-41):
     /// the kit's short form, `.prominentButton(_:)`. Native entries are exempt when the same control
-    /// carries `.tint(.accentFill)`: they show Apple's spelling on purpose. Lists of names (a quoted
-    /// style) aren't code.
+    /// carries `.tint(.accentFill)` on the same line: they show Apple's spelling on purpose. The lint
+    /// reads one line at a time, so a fill on the next line is flagged. Lists of names (a quoted
+    /// style) aren't code. The app's own prominent buttons (`App/`) move to the short form in Phase 1.
     @Test func noRawProminentButtons() throws {
         let files = try SourceFile.kitAndGallery()
         try check(LintPattern.rawProminent, in: files)

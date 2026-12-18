@@ -62,8 +62,11 @@ import UIKit
     ///   data before it's drawn.
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
+    /// - `tint`: the window's tint, for what UIKit draws (an alert's preferred action, its fill):
+    ///   the accent a `.tint(_:)` gives the view, as `.appAppearance(_:)` sets a real window's. Nil
+    ///   leaves the app's AccentColor.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                       increasedContrast: Bool = false, scale: CGFloat = 2, scrolledToEnd: Bool = false,
+                       increasedContrast: Bool = false, tint: UIColor? = nil, scale: CGFloat = 2, scrolledToEnd: Bool = false,
                        timeout: Duration = .seconds(5),
                        until ready: @MainActor () -> Bool = { true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
@@ -71,6 +74,7 @@ import UIKit
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
+        window.tintColor = tint
         // SwiftUI's animations are off; UIKit's stay on. With `UIView.setAnimationsEnabled(false)`
         // Create's camera page sometimes kept the navigation bar it hides (forge-ios#199), and
         // SwiftUI presents sheets and inspectors without animating once its own are off.
