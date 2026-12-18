@@ -19,6 +19,8 @@ struct PrintAgainView: View {
     @State private var choosingFolder = false
     @State private var status: String?
     @State private var working = false
+    @State private var preflight: PreflightRoute?
+    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -51,6 +53,12 @@ struct PrintAgainView: View {
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
             if case .success(let folder) = result { Task { await save(to: folder) } }
         }
+        .navigationDestination(item: $preflight) { route in
+            PreflightView(store: store, record: printer, filename: route.filename, data: route.data,
+                          requirements: route.requirements) { result in
+                status = String(localized: "Printing \(result.file.path) on \(printer?.name ?? store.printerName).")
+            }
+        }
     }
 
     private var canPrint: Bool { printer != nil && !store.isExportOnly && store.canUploadAndPrint }
@@ -74,7 +82,12 @@ struct PrintAgainView: View {
         Section {
             switch store.link {
             case .connected:
-                if store.canUploadAndPrint, let data, let staged {
+                if store.canUploadAndPrint, let data, let staged, phase1 {
+                    Button("Upload and Print…", systemImage: "play.fill") {
+                        preflight = PreflightRoute(filename: file.name, data: data, requirements: PrintRequirements(gcodeAt: staged))
+                    }
+                    .accessibilityIdentifier("print-again.preflight")
+                } else if store.canUploadAndPrint, let data, let staged {
                     NavigationLink {
                         PreflightSheet(store: store, record: printer, filename: file.name, data: data,
                                        requirements: PrintRequirements(gcodeAt: staged)) { result in

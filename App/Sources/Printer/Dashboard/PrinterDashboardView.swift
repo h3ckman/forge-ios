@@ -58,10 +58,8 @@ struct PrinterDashboardView: View {
         }
         .sheet(isPresented: $preflighting) {
             if let data = sending.data, let staged = sending.staged {
-                NavigationStack {
-                    PreflightSheet(store: store, record: record, filename: staged.lastPathComponent, data: data,
-                                   requirements: sending.requirements) { sending.started($0) }
-                }
+                PreflightView(store: store, record: record, filename: staged.lastPathComponent, data: data,
+                              requirements: sending.requirements, isSheet: true) { sending.started($0) }
             }
         }
         .sheet(item: $editing) { heater in
