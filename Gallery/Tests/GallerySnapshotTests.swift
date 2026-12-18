@@ -114,7 +114,7 @@ import UIKit
     }
 
     /// The cases whose entry presents an alert on appear.
-    private static let presentingAlert: Set<String> = [
+    nonisolated static let presentingAlert: Set<String> = [
         "native.alerts--two--full--iphone-light-system", "native.alerts--two--full--iphone-dark",
         "native.alerts--one--full--iphone-light-system", "native.alerts--destructive--full--iphone-light-system",
         "native.alerts--text-field--full--iphone-light-system", "native.alerts--error--full--iphone-light-system",
@@ -200,11 +200,17 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
 
     /// The cases a run draws: the whole matrix, or with `GALLERY_SNAPSHOT_ONLY` (entry ids,
     /// comma-separated; the Gallery test plan passes the build setting of that name, and an empty
-    /// one means the whole matrix) only those entries' cases, in matrix order.
+    /// one means the whole matrix) only those entries' cases, in matrix order. On CI (`CI=true`,
+    /// which the Forge test plan passes) the alert cases are left out: CI's runner draws the page
+    /// without the alert, and they run on a Mac instead (h3ckman/forge-ios#345).
     static var all: [SnapshotCase] {
-        let ids = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        let environment = ProcessInfo.processInfo.environment
+        let ids = environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
         let only = ids?.isEmpty == false ? ids : nil
-        return matrix().filter { only?.contains($0.entry) ?? true }
+        let onCI = environment["CI"] == "true"
+        return matrix().filter {
+            (only?.contains($0.entry) ?? true) && !(onCI && GallerySnapshotTests.presentingAlert.contains($0.name))
+        }
     }
 
     /// Every case, from the registry: the default variant and state on iPhone in Light with the
