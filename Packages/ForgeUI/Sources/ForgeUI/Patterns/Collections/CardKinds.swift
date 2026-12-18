@@ -556,9 +556,9 @@ struct ArtCardLayout<Art: View, Words: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     // Darkest under every line, the eyebrow included, fading only above them, so
                     // the words keep their contrast at every text size (UI-41), as the print
-                    // readout's scrim does.
+                    // readout's scrim does; dark enough for the secondary eyebrow's 4.5:1 over bright art.
                     .background(alignment: .bottom) {
-                        MediaScrim(.bottom, fade: Tokens.Spacing.xxl)
+                        MediaScrim(.bottom, strength: 0.75, fade: Tokens.Spacing.xxl)
                             .padding(.top, -Tokens.Spacing.xxl)
                     }
             }

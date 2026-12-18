@@ -90,6 +90,9 @@ public struct PrintFeed: View {
                            osd: showsTimestamp ? [label, clock].compactMap { $0 }.joined(separator: "  ") : nil)
                 .draw(&context, size: size)
         }
+        // The timestamp is burned into the camera's picture, so it keeps the picture's size at every
+        // text size, as the rest of the frame does; the readouts over the feed carry the words that scale.
+        .dynamicTypeSize(.large)
     }
 
     /// The timestamp of every still frame, so stills draw the same on any machine.
@@ -268,18 +271,8 @@ struct PrintFeedScene {
             // Burned into the picture's bottom corner, where printer cameras put it, clear of the
             // titles that overlays set along the top.
             let origin = CGPoint(x: w - max(6, w * 0.025), y: h - max(6, h * 0.03))
-            let room = origin.x - (w - origin.x)
-            let resolved = context.resolve(text)
-            if resolved.measure(in: CGSize(width: CGFloat.infinity, height: h)).width <= room {
-                context.draw(text.foregroundStyle(.black.opacity(0.8)), at: CGPoint(x: origin.x + 1, y: origin.y + 1), anchor: .bottomTrailing)
-                context.draw(text.foregroundStyle(.white.opacity(0.9)), at: origin, anchor: .bottomTrailing)
-            } else {
-                // Too long for one line at a large text size: it wraps up from the corner, never cut off (UI-44).
-                let size = resolved.measure(in: CGSize(width: room, height: h))
-                let frame = CGRect(x: origin.x - size.width, y: origin.y - size.height, width: size.width, height: size.height)
-                context.draw(text.foregroundStyle(.black.opacity(0.8)), in: frame.offsetBy(dx: 1, dy: 1))
-                context.draw(text.foregroundStyle(.white.opacity(0.9)), in: frame)
-            }
+            context.draw(text.foregroundStyle(.black.opacity(0.8)), at: CGPoint(x: origin.x + 1, y: origin.y + 1), anchor: .bottomTrailing)
+            context.draw(text.foregroundStyle(.white.opacity(0.9)), at: origin, anchor: .bottomTrailing)
         }
     }
 

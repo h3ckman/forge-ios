@@ -122,10 +122,7 @@ private struct MaterialSwatch: View {
 
     var body: some View {
         let title = (caption ?? Text(context.text(weight.rawValue))).font(.headline)
-        // Breaks only before a dot, as the menu styles' captions do, so a long name wraps whole at
-        // the largest text sizes instead of being cut (UI-44).
-        let code = Text(verbatim: weight.code.replacingOccurrences(of: ".", with: "\u{200B}."))
-            .font(.caption.monospaced()).foregroundStyle(.secondary)
+        let code = CodeName(code: weight.code)
         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
@@ -133,17 +130,33 @@ private struct MaterialSwatch: View {
                     Spacer(minLength: Tokens.Spacing.xs)
                     code
                 }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { title; code.fixedSize(horizontal: false, vertical: true) }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { title; code }
             }
             Text(context.text("Nozzle 215 °C · Bed 60 °C")).font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if context.flag("tertiary") {
                 Text(context.text("Updated a moment ago")).font(.caption).foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, Tokens.Spacing.m)
         .padding(.vertical, Tokens.Spacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(weight.material, in: .rect(cornerRadius: Tokens.Radius.m))
+    }
+}
+
+/// A material's name in code, on one line and never broken inside it: past the swatch's width
+/// at the largest text sizes it scrolls instead of being cut (UI-44).
+private struct CodeName: View {
+    let code: String
+
+    var body: some View {
+        let text = Text(verbatim: code).font(.caption.monospaced()).foregroundStyle(.secondary).fixedSize()
+        ViewThatFits(in: .horizontal) {
+            text
+            ScrollView(.horizontal) { text }.scrollIndicators(.hidden)
+        }
     }
 }
 
