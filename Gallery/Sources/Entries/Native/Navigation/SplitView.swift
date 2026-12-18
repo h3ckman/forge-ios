@@ -69,7 +69,7 @@ private struct NoPrinters: View {
         } description: {
             Text("Add a printer to watch and control it here.")
         } actions: {
-            Button("Add Printer") {}.buttonStyle(.borderedProminent)
+            Button("Add Printer") {}.buttonStyle(.borderedProminent).tint(.accentFill)
         }
     }
 }

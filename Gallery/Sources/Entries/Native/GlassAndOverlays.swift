@@ -20,7 +20,7 @@ enum GlassAndOverlaysEntries {
         states: [.full, .loading, .disabled],
         controls: [.textLength, .choice("axis", "Palette", ["Vertical", "Horizontal"])],
         rules: [1, 13, 23, 33, 38, 43, 45],
-        builtFrom: [".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", ".glass(.clear)", ".buttonBorderShape(_:)",
+        builtFrom: [".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)", ".glass(.clear)", ".buttonBorderShape(_:)",
                     ".controlSize(_:)", "GlassEffectContainer", ".glassEffect(.regular.interactive(), in: .capsule)",
                     "Menu", "Toggle(isOn:).toggleStyle(.button)", "ProgressView"],
         usedIn: ["Plate", "Model page", "Capture", "Live printer"],
@@ -35,7 +35,7 @@ enum GlassAndOverlaysEntries {
             .glassEffect(.regular.interactive(), in: .capsule)
         }
         Button("Slice") { slice() }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
         """,
         backdrop: .photo
     ) { context in
@@ -169,7 +169,7 @@ private struct GlassButtonsStage: View {
                 Button(context.text("Share"), systemImage: "square.and.arrow.up") {}
                     .buttonStyle(.glass)
                 Button(context.text("Print"), systemImage: "printer.fill") {}
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.glassProminent).tint(.accentFill)
             }
             HStack(spacing: Tokens.Spacing.m) {
                 Button(context.text("Clear glass", long: "Clear glass over the photo"), systemImage: "camera.aperture") {}
@@ -200,7 +200,7 @@ private struct GlassButtonsStage: View {
                 Button(context.text("Rounded"), systemImage: "app.fill") {}
                     .buttonBorderShape(.roundedRectangle)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
         }
         .accessibilityIdentifier(context.id("shapes"))
     }
@@ -210,7 +210,7 @@ private struct GlassButtonsStage: View {
             ForEach(GlassControlSize.allCases) { size in
                 HStack(spacing: Tokens.Spacing.m) {
                     Button(context.text("Slice")) {}
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                     Button(context.text("Preview")) {}
                         .buttonStyle(.glass)
                     Button(context.text("More"), systemImage: "ellipsis") {}
@@ -240,15 +240,15 @@ private struct GlassSliceButton: View {
                     Text(context.text("Slicing · 42 %", long: "Slicing for Ender 3 Pro · 42 %")).monospacedDigit()
                 }
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
             .accessibilityLabel(Text(context.text("Slicing, 42 %")))
             .accessibilityHint(Text(context.text("Cancels slicing")))
         } else if showsSymbol {
             Button(context.text("Slice", long: "Slice for Ender 3 Pro"), systemImage: "square.stack.3d.up.fill") {}
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glassProminent).tint(.accentFill)
         } else {
             Button(context.text("Slice", long: "Slice for Ender 3 Pro")) {}
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glassProminent).tint(.accentFill)
         }
     }
 }
@@ -903,7 +903,7 @@ private struct GlassStepsSample: View {
     private func stepButton(_ title: String, id: String, prominent: Bool, action: @escaping () -> Void) -> some View {
         Group {
             if prominent {
-                Button(context.text(title), action: action).buttonStyle(.glassProminent)
+                Button(context.text(title), action: action).buttonStyle(.glassProminent).tint(.accentFill)
             } else {
                 Button(context.text(title), action: action).buttonStyle(.glass)
             }
@@ -1025,7 +1025,7 @@ private struct PrintBar: View {
             }
             Spacer(minLength: Tokens.Spacing.s)
             Button(context.text("Print"), systemImage: "printer.fill") {}
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glassProminent).tint(.accentFill)
                 .controlSize(.large)
                 .disabled(context.state == .loading)
                 .accessibilityIdentifier(context.id("print"))

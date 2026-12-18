@@ -253,7 +253,7 @@ private struct ScrimShape: Shape {
     @Previewable @State var presented = true
     VStack(spacing: Tokens.Spacing.xl) {
         Button("Slice", systemImage: "square.stack.3d.up") {}
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .spotlightTarget("slice")
         Button("Print", systemImage: "printer") { presented = true }
             .buttonStyle(.bordered)

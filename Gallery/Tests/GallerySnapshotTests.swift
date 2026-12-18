@@ -25,7 +25,7 @@ import UIKit
             .motionPolicy(speed: 0, reduced: false)
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
-            .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system))
+            .galleryLook(environment.look)
         // An inline entry is drawn the way its stage shows it, with no window around it: the
         // window's safe areas don't apply.
         let view = ZStack {
@@ -43,7 +43,8 @@ import UIKit
         let started = ContinuousClock.now
         var arrived: Duration?
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
-                                              increasedContrast: environment.increasedContrast, scale: 1,
+                                              increasedContrast: environment.increasedContrast,
+                                              tint: environment.look.tint.map(UIColor.init), scale: 1,
                                               timeout: .seconds(15), until: {
             guard presentsAlert else { return true }
             if arrived == nil && Self.alertIsShown() { arrived = ContinuousClock.now - started }
@@ -124,6 +125,9 @@ struct SnapshotEnvironment: Sendable {
     static let committed: [SnapshotEnvironment] = [.iPhoneLightSystem, .iPhoneDark, .iPadLight]
 
     var platform: Platform { ipad ? .iPad : .iPhone }
+    /// The theme's look: its tint reaches SwiftUI with `.galleryLook(_:)` and what UIKit draws
+    /// (an alert's preferred action) through the window's tint, as `.appAppearance(_:)` does live.
+    var look: GalleryLook { thingforge ? .app : GalleryLook(theme: .system) }
 }
 
 /// One picture in the matrix.

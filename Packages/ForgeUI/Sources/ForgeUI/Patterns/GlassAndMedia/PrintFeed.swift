@@ -90,6 +90,9 @@ public struct PrintFeed: View {
                            osd: showsTimestamp ? [label, clock].compactMap { $0 }.joined(separator: "  ") : nil)
                 .draw(&context, size: size)
         }
+        // The timestamp is burned into the camera's picture, so it keeps the picture's size at every
+        // text size, as the rest of the frame does; the readouts over the feed carry the words that scale.
+        .dynamicTypeSize(.large)
     }
 
     /// The timestamp of every still frame, so stills draw the same on any machine.

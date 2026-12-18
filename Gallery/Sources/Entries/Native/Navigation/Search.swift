@@ -119,8 +119,7 @@ private struct SearchStage: View {
 }
 
 /// The field, with its tokens. As a search tab's, it's in one of its two places by size class
-/// (`SearchFieldPlace`): on the tab view at compact width, on the page's bar drawer at regular
-/// width. On its own page, the stage can open it (`isPresented`).
+/// (`ShellSearchField`); on its own page, the stage can open it (`isPresented`).
 private struct SearchField: ViewModifier {
     let context: EntryContext
     /// Where this one sits when Search is a tab; nil on a page of its own.
@@ -128,27 +127,19 @@ private struct SearchField: ViewModifier {
     @Binding var query: String
     @Binding var tokens: [Token]
     @Binding var presented: Bool
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var prompt: Text { Text(context.text("Models, printers, prints")) }
 
     func body(content: Content) -> some View {
-        if let place, !place.carries(in: sizeClass) {
-            content
-        } else if place == .tabView {
-            content.searchable(text: $query, tokens: $tokens, prompt: prompt) { token in
-                Label(context.text(token.name), systemImage: token.systemImage)
-            }
-        } else if place == .page {
-            content.searchable(text: $query, tokens: $tokens, placement: .navigationBarDrawer(displayMode: .always),
-                               prompt: prompt) { token in
-                Label(context.text(token.name), systemImage: token.systemImage)
-            }
+        if let place {
+            content.modifier(ShellSearchField(place: place, text: $query, tokens: $tokens, prompt: prompt, token: label))
         } else {
-            content.searchable(text: $query, tokens: $tokens, isPresented: $presented, prompt: prompt) { token in
-                Label(context.text(token.name), systemImage: token.systemImage)
-            }
+            content.searchable(text: $query, tokens: $tokens, isPresented: $presented, prompt: prompt, token: label)
         }
+    }
+
+    private func label(_ token: Token) -> some View {
+        Label(context.text(token.name), systemImage: token.systemImage)
     }
 }
 

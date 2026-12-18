@@ -479,7 +479,7 @@ def area_looks(entries: list[dict], rtl_entries: list[str] | None, transparency_
             looks.append(replace(base, device=phone, appearance="dark", text_size=size, part="2-text-size"))
         if not is_scene:
             for variant in entry["variants"]:
-                for state in entry["states"]:
+                for state in variant_states(entry, variant):
                     if (variant["id"], state) == (default_variant["id"], entry["states"][0]):
                         continue
                     looks.append(replace(base, variant=variant["id"], state=state, device=phone_or_pad(entry, variant),
@@ -642,6 +642,10 @@ def out_folder(area: str, sha: str) -> Path:
     return WORK / area / (sha[:12] + ("-dirty" if sha.endswith("+dirty") else ""))
 
 
+def variant_states(entry: dict, variant: dict) -> list[str]:
+    """The states a variant shows: its own list where the registry gives one, else the entry's."""
+    return variant.get("states") or entry["states"]
+
 def command_capture(arguments: argparse.Namespace) -> None:
     data = registry()
     entries = select(data, arguments.group, arguments.entries)
@@ -650,9 +654,9 @@ def command_capture(arguments: argparse.Namespace) -> None:
         is_scene = entry["layer"] == "scene"
         variants = entry["variants"] if arguments.all_variants else [
             next((v for v in entry["variants"] if v["id"] == arguments.variant), entry["variants"][0])]
-        states = entry["states"] if arguments.all_states else [
-            arguments.state if arguments.state in entry["states"] else entry["states"][0]]
         for variant in variants:
+            shown = variant_states(entry, variant)
+            states = shown if arguments.all_states else [arguments.state if arguments.state in shown else shown[0]]
             for state in states:
                 for device in arguments.device:
                     if not on(entry, device, variant):

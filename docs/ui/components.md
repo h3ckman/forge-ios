@@ -9,7 +9,6 @@ Screens use system controls first and kit pieces second ([`conventions/ui.md`](.
 | Printer-state badge | `printer-state-badge.md` | `PrinterStateBadge(.printing, detail: Text("62 %"))` | Not yet: the Printer header (follow-up) |
 | Slice summary | `slice-summary.md` | `SliceSummary(.init(printTime:filamentGrams:layers:slicer:slicerVersion:warnings:))` | Workspace inspector |
 | Number entry | `number-entry.md` | `NumberEntry(Text("Nozzle"), value: $t, in: 0...300, step: 5, unit: "°C")` | Not yet: temperatures, inspector numbers (follow-ups) |
-| Hold-to-confirm button | `hold-to-confirm-button.md` | `Button(role: .destructive) { … } label: { Label("…", systemImage: "…") }.buttonStyle(.holdToConfirm(.ring))`; `HoldToConfirmButton(Text("…"), systemImage: "…", style: .ring, role: .destructive) { … }` is a thin wrapper over it | Printer tab emergency stop |
 | Buttons by role | `buttons.md` | `.actionButton(.primary)` or `.secondary` on any `Button`, `Menu`, `NavigationLink` or `ShareLink`; other actions take no style | Every bordered button in the app |
 | Empty state | `empty-state.md` | `ContentUnavailableView` with one `.actionButton(.primary)` and plain buttons | Every empty screen and pane |
 
@@ -44,7 +43,6 @@ How UI-49 is built; `CompactTipViewStyle` (TipKit's tip, restyled) is the model.
 | `GlassGroupBoxStyle` | `.groupBoxStyle(.glass)`, `.glass(_ glass: Glass)` taking Apple's `Glass` (`.glass(.regular.tint(c.opacity(0.45)))`); `GlassGroupBoxStyle.solid` only for the Gallery's comparison | A glass card over imagery, such as a print's status over its camera: rule 33's one exception; iOS's glass adapts to Reduce Transparency and Increase Contrast by itself |
 | `CardRowLabeledContentStyle` | `.labeledContentStyle(.cardRow)` | The layout of a row inside a card (a `RowsCard`, or `CardRows` without the card); rows on a page that can be a `List` go in a `List` (rule 51) |
 | `LinkRowButtonStyle` | `.buttonStyle(.linkRow)`, `.linkRow(.web)` (↗, opens Safari) | A row in a card that opens something: a `Button` or `NavigationLink` around a `LabeledContent`, with the pressed fill and the row end |
-| `HoldToConfirmButtonStyle` | `.buttonStyle(.holdToConfirm(.ring))` | A `PrimitiveButtonStyle`: the action runs when the hold completes; the emergency stop |
 | `ChipToggleStyle` | `.toggleStyle(.chip)`, `.chip(sliding:)` | Filter chips; one choice among several |
 | `TileButtonStyle` | `.buttonStyle(.tile(selected:))` | Picture cards you choose by looking (rule 20) |
 | `SwatchButtonStyle`, `GlyphButtonStyle` | `.buttonStyle(.swatch(_:selected:))`, `.buttonStyle(.glyph(fill:selected:))` | A curated grid of colors or symbols: personal touches, filaments |

@@ -12,7 +12,7 @@ extension GlassAndOverlaysEntries {
         controls: [.textLength, .choice("behind", "Behind", ["Photo", "Dark photo", "Busy texture"]),
                    .toggle("labels", "Name the states", true)],
         rules: [1, 30, 33, 41, 42, 43, 45],
-        builtFrom: [".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", "Toggle(isOn:).toggleStyle(.button)",
+        builtFrom: [".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)", "Toggle(isOn:).toggleStyle(.button)",
                     ".glassEffect(.regular.interactive(), in: .capsule)", "Glass.tint(_:)", ".disabled(_:)",
                     ".environment(\\.colorScheme, _:)"],
         usedIn: ["Plate", "Capture", "Live printer", "G-code view"],
@@ -27,7 +27,7 @@ extension GlassAndOverlaysEntries {
         .buttonStyle(.glass)
 
         Button("Slice") { slice() }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
             .disabled(plate.isEmpty)
         """,
         stage: .inline(minHeight: 420), backdrop: .grouped
@@ -152,7 +152,7 @@ private struct GlassStatesPanel: View {
         }
         if !compact {
             Button(context.text(selected ? "Sliced" : "Slice"), systemImage: selected ? "checkmark" : "square.stack.3d.up.fill") {}
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glassProminent).tint(.accentFill)
         }
     }
 
@@ -161,7 +161,7 @@ private struct GlassStatesPanel: View {
         Group {
             if selected {
                 Button(context.text("Move, selected"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.glassProminent).tint(.accentFill)
             } else {
                 Button(context.text("Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
                     .buttonStyle(.glass)

@@ -140,7 +140,7 @@ private struct SortFilterStage: View {
                 Text(context.text("Models you import show up here, ready to sort and filter."))
             } actions: {
                 Button(context.text("Import a Model")) {}
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(.accentFill)
             }
         } else if models.isEmpty {
             FilteredEmptyState(title: Text(context.text("No Matching Models")), filters: activeFilters.map { Text($0) },

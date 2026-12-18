@@ -182,7 +182,7 @@ extension NavigationEntries {
                 } description: {
                     Text(context.text("Models you scan, make or import appear here."))
                 } actions: {
-                    Button(context.text("Import a File")) {}.buttonStyle(.borderedProminent)
+                    Button(context.text("Import a File")) {}.buttonStyle(.borderedProminent).tint(.accentFill)
                 }
             case .printer:
                 ContentUnavailableView {
@@ -190,7 +190,7 @@ extension NavigationEntries {
                 } description: {
                     Text(context.text("Add a printer to watch and control its prints, or export G-code without one."))
                 } actions: {
-                    Button(context.text("Add Printer")) {}.buttonStyle(.borderedProminent)
+                    Button(context.text("Add Printer")) {}.buttonStyle(.borderedProminent).tint(.accentFill)
                 }
             case .search, .create:
                 ContentUnavailableView {
@@ -574,29 +574,65 @@ extension NavigationEntries {
 /// Where a search tab's field lives, by size class, as Apple pairs them: at compact width on the
 /// tab view, which the search tab in its own circle (`.searchTabSelection`) turns into the field;
 /// at regular width on the Search page, in its bar's drawer, so no other tab shows one. One of the
-/// two places carries it, never both.
+/// two places carries it, never both (SWIFTUI-49).
 enum SearchFieldPlace {
     case tabView, page
 
     func carries(in sizeClass: UserInterfaceSizeClass?) -> Bool {
         (sizeClass == .compact) == (self == .tabView)
     }
+
+    /// Where the field goes when this place carries it.
+    var placement: SearchFieldPlacement {
+        self == .tabView ? .automatic : .navigationBarDrawer(displayMode: .always)
+    }
 }
 
-/// A shell's search field in one of its two places (`SearchFieldPlace`).
-struct ShellSearchField: ViewModifier {
+/// A shell's search field in one of its two places (`SearchFieldPlace`), with or without tokens:
+/// the one helper the Gallery's shells, its own root and the Search entry share.
+struct ShellSearchField<Tokens: RandomAccessCollection & RangeReplaceableCollection, TokenLabel: View>: ViewModifier
+where Tokens.Element: Identifiable {
     let place: SearchFieldPlace
     @Binding var text: String
+    /// Nil for a field without tokens.
+    let tokens: Binding<Tokens>?
     let prompt: Text
+    let token: (Tokens.Element) -> TokenLabel
     @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// A field with tokens, each drawn by `token`.
+    init(place: SearchFieldPlace, text: Binding<String>, tokens: Binding<Tokens>, prompt: Text,
+         @ViewBuilder token: @escaping (Tokens.Element) -> TokenLabel) {
+        self.place = place
+        _text = text
+        self.tokens = tokens
+        self.prompt = prompt
+        self.token = token
+    }
 
     func body(content: Content) -> some View {
         if !place.carries(in: sizeClass) {
             content
-        } else if place == .tabView {
-            content.searchable(text: $text, prompt: prompt)
+        } else if let tokens {
+            content.searchable(text: $text, tokens: tokens, placement: place.placement, prompt: prompt, token: token)
         } else {
-            content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+            content.searchable(text: $text, placement: place.placement, prompt: prompt)
         }
     }
+}
+
+extension ShellSearchField where Tokens == [NoSearchToken], TokenLabel == EmptyView {
+    /// A field without tokens.
+    init(place: SearchFieldPlace, text: Binding<String>, prompt: Text) {
+        self.place = place
+        _text = text
+        tokens = nil
+        self.prompt = prompt
+        token = { _ in EmptyView() }
+    }
+}
+
+/// The token type of a field without tokens.
+struct NoSearchToken: Identifiable {
+    let id: Never
 }

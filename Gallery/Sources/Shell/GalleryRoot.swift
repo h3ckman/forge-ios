@@ -68,9 +68,7 @@ struct GalleryRoot: View {
             Button("Settings", systemImage: "gearshape") { showsSettings = true }
                 .accessibilityIdentifier("sidebar.settings")
         }
-        .searchable(text: $search.text, tokens: $search.tokens, prompt: Text("Entries, rules, group:, rule:7")) { token in
-            Label { Text(verbatim: token.text) } icon: { Image(systemName: token.kind.systemImage) }
-        }
+        .modifier(search.field(.tabView))
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory {

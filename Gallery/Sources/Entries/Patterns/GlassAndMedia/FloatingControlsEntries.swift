@@ -17,7 +17,7 @@ extension GlassMediaPatternEntries {
                    .toggle("selected", "A part selected", true)],
         rules: [1, 7, 33, 38, 39, 43, 45],
         builtFrom: ["GlassEffectContainer", ".glassEffect(.regular.interactive(), in:)", ".glassEffectID(_:in:)",
-                    ".buttonStyle(.glassProminent)", "GlassToolPalette", "GlassButtonGroup", ".sensoryFeedback(.selection, trigger:)",
+                    ".prominentButton(.glass)", "GlassToolPalette", "GlassButtonGroup", ".sensoryFeedback(.selection, trigger:)",
                     ".matchedGeometryEffect"],
         usedIn: ["The plate", "The model viewer", "Capture"],
         whenToUse: "Over a canvas, a camera or a photo that fills the screen: the tools float in glass at the edges and the content runs under them. A palette for picking one tool, groups for related actions (undo and redo, zoom, the view), a strip at the bottom when the tools have options, and controls that appear only when there's something for them to act on.",
@@ -172,7 +172,7 @@ extension GlassMediaPatternEntries {
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button("Slice", systemImage: "square.stack.3d.down.right") { slice() }
-                        .buttonStyle(.glassProminent)
+                        .prominentButton(.glass)
                 }
             }
             .sheet(isPresented: .constant(true)) {
@@ -369,7 +369,7 @@ private struct FloatingGlassControlsStage: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             Button {} label: { Label("Add Model", systemImage: "plus") }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.glassProminent)
+                .prominentButton(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
                 .padding(Tokens.Spacing.m)
@@ -901,7 +901,7 @@ private struct CanvasEditorStage: View {
 
     private var sliceButton: some View {
         Button {} label: { Label(context.text("Slice"), systemImage: "square.stack.3d.down.right") }
-            .buttonStyle(.glassProminent)
+            .prominentButton(.glass)
             .disabled(context.state != .full)
     }
 

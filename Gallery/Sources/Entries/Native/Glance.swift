@@ -379,7 +379,7 @@ private struct ActivityDetails: View {
                 }
                 if look.alert {
                     Button(context.text("Camera"), systemImage: "video.fill") {}
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("camera"))
                 } else {
                     Button(context.text("Camera"), systemImage: "video.fill") {}

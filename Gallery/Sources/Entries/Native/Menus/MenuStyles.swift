@@ -18,7 +18,7 @@ extension MenusAndPickersEntries {
         controls: [.textLength, .choice("label", "Label", ["Title and icon", "Icon only", "Title only"])],
         rules: [19, 23, 33, 43],
         builtFrom: ["Menu", ".menuStyle(.button)", ".buttonStyle(.borderless)", ".buttonStyle(.bordered)",
-                    ".buttonStyle(.borderedProminent)", ".buttonStyle(.glass)", ".buttonStyle(.glassProminent)",
+                    ".buttonStyle(.borderedProminent)", ".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)",
                     "Menu(content:label:primaryAction:)", ".menuIndicator(_:)", ".menuOrder(.fixed)",
                     ".menuOrder(.priority)", ".controlSize(_:)"],
         usedIn: ["Plate (Print)", "Projects (Add)", "Model detail (Export)", "Printer (More)"],
@@ -169,9 +169,9 @@ private struct MenuStylesStage: View {
         switch weight {
         case .borderless: menu().buttonStyle(.borderless)
         case .bordered: menu().buttonStyle(.bordered)
-        case .prominent: menu().buttonStyle(.borderedProminent)
+        case .prominent: menu().buttonStyle(.borderedProminent).tint(.accentFill)
         case .glass: menu().buttonStyle(.glass)
-        case .glassProminent: menu().buttonStyle(.glassProminent)
+        case .glassProminent: menu().buttonStyle(.glassProminent).tint(.accentFill)
         }
     }
 
@@ -188,7 +188,7 @@ private struct MenuStylesStage: View {
             } primaryAction: {
                 last = context.text("New Model")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(.accentFill)
             .accessibilityIdentifier(context.id("new"))
             Menu {
                 ForEach(Samples.printers.dropFirst().prefix(3)) { printer in
@@ -202,7 +202,7 @@ private struct MenuStylesStage: View {
             } primaryAction: {
                 last = context.text("Print on Ender 3 Pro")
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
             .accessibilityIdentifier(context.id("print"))
             Menu {
                 exportItems

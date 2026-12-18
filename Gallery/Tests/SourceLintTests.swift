@@ -4,7 +4,8 @@ import Testing
 
 /// The rules a scan of the source can decide, in ForgeUI and the Gallery: the old spellings
 /// (SWIFTUI-17), literal colors and font sizes (UI-31, UI-35), appearance applied by branching
-/// and a nil tint below the root (UI-53), private API (UI-13), the main queue (SWIFT-6), and, in
+/// and a nil tint below the root (UI-53), prominent buttons without the accent's fill (UI-41),
+/// private API (UI-13), the main queue (SWIFT-6), and, in
 /// ForgeUI, text that skips its String Catalog (SWIFT-8). Deliberate exceptions are in `LintAllowlist`.
 @Suite("Source lint") struct SourceLintTests {
     @Test func noOldSpellings() throws {
@@ -55,6 +56,30 @@ import Testing
         let regex = try Regex(pattern.regex)
         for line in flagged { #expect(line.contains(regex), "\(id) should flag: \(line)") }
         for line in passed { #expect(!line.contains(regex), "\(id) should pass: \(line)") }
+    }
+
+    /// A prominent button fills with the accent's fill, so its white label keeps its contrast (UI-41):
+    /// the kit's short form, `.prominentButton(_:)`. Native entries are exempt when the same control
+    /// carries `.tint(.accentFill)` on the same line: they show Apple's spelling on purpose. The lint
+    /// reads one line at a time, so a fill on the next line is flagged. Lists of names (a quoted
+    /// style) aren't code. The app's own prominent buttons (`App/`) move to the short form in Phase 1.
+    @Test func noRawProminentButtons() throws {
+        let files = try SourceFile.kitAndGallery()
+        try check(LintPattern.rawProminent, in: files)
+        try check(LintPattern.nativeProminent, in: files.filter { !$0.path.hasPrefix("Gallery/Sources/Entries/Native/") })
+    }
+
+    @Test func rawProminentSamples() throws {
+        try expectMatches(LintPattern.rawProminent, "raw prominent button", flagged: [
+            "Button(\"Go\") {}.buttonStyle(.borderedProminent)", "    .buttonStyle(.glassProminent)",
+            ".buttonStyle(.glassProminent).controlSize(.large)",
+        ], passed: [
+            ".prominentButton()", ".prominentButton(.glass)", ".buttonStyle(.borderedProminent).tint(.accentFill)",
+            ".buttonStyle(.glassProminent).tint(.accentFill)", "builtFrom: [\".buttonStyle(.glassProminent)\", \"Label\"]",
+        ])
+        try expectMatches(LintPattern.nativeProminent, "prominent button spelled out", flagged: [
+            ".buttonStyle(.borderedProminent).tint(.accentFill)",
+        ], passed: [".prominentButton()", "builtFrom: [\".buttonStyle(.glassProminent)\", \".tint(.accentFill)\"]"])
     }
 
     @Test func noAppearanceBranches() throws {
@@ -149,6 +174,19 @@ struct LintPattern {
     static let appearanceBranches: [LintPattern] = [
         LintPattern(id: "appearance branch", regex: #"\bif (let (tint|accent)\b|[^{]*\bcolorScheme\b)[^{]*\{ *content\b"#,
                     rule: "UI-53", fix: "set the value unconditionally (`.tint(tint)` takes an optional), or `.appAppearance(_:)` at the root"),
+    ]
+
+    /// iOS's prominent styles without the accent's fill: white on the accent fails contrast in Dark
+    /// and with Increase Contrast (forge `color.accentFill`).
+    static let rawProminent: [LintPattern] = [
+        LintPattern(id: "raw prominent button", regex: #"(^|[^"])\.buttonStyle\(\.(bordered|glass)Prominent\)(?!\.tint\(\.accentFill\))"#,
+                    rule: "UI-41", fix: "`.prominentButton()` or `.prominentButton(.glass)` (ForgeUI's `AccentFill.swift`); a native entry adds `.tint(.accentFill)` on the same line"),
+    ]
+
+    /// Apple's spelling with the fill, which only native entries show; kit and pattern code uses the short form.
+    static let nativeProminent: [LintPattern] = [
+        LintPattern(id: "prominent button spelled out", regex: #"(^|[^"])\.buttonStyle\(\.(bordered|glass)Prominent\)\.tint\(\.accentFill\)"#,
+                    rule: "UI-41", fix: "`.prominentButton()` or `.prominentButton(.glass)`; only native entries spell out Apple's style"),
     ]
 
     /// A nil tint below the root clears every tint above it, a conditional one included: `nil`

@@ -147,7 +147,7 @@ struct CaptureScanScene: View {
             Spacer(minLength: 0)
             if done, scan {
                 Button(context.text("Finish Scan"), systemImage: "checkmark") { restart() }
-                    .buttonStyle(.glassProminent)
+                    .prominentButton(.glass)
                     .controlSize(.large)
                     .accessibilityIdentifier(context.id("finish"))
             }
