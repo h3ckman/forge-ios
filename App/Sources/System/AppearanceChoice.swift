@@ -18,7 +18,7 @@ enum AppearanceChoice: String, CaseIterable, Identifiable {
 
     var title: LocalizedStringResource {
         switch self {
-        case .system: "Automatic"
+        case .system: "Match Device"
         case .light: "Light"
         case .dark: "Dark"
         }

@@ -42,6 +42,8 @@ struct RootView: View {
     /// Library's folders for the sidebar; `nil` for every folder Library reads.
     var folders: [SidebarFolder]?
     @State private var showingSettings = false
+    @State private var settingsAskedForWelcome = false
+    @State private var showingWelcome = false
     @State private var workspace: WorkspaceSession?
     @State private var printBar = PrintBarRequests()
     /// What keeps the sidebar's rows out of the top tab bar (`defaultVisibility` needs it);
@@ -170,7 +172,23 @@ struct RootView: View {
             if case .library = router.tab { router.tab = .projects }
             if case .savedPrinter = router.tab { router.tab = .printer }
         }
-        .sheet(isPresented: $showingSettings) { SettingsView() }
+        // The rebuilt Settings asks for the welcome by closing; it opens once Settings has gone (UI-15).
+        .sheet(isPresented: $showingSettings, onDismiss: {
+            if settingsAskedForWelcome {
+                settingsAskedForWelcome = false
+                showingWelcome = true
+            }
+        }) {
+            if phase1 {
+                AppSettingsView(library: library, sites: .shared) {
+                    settingsAskedForWelcome = true
+                    showingSettings = false
+                }
+            } else {
+                SettingsView()
+            }
+        }
+        .welcomeSheet(isPresented: $showingWelcome, isRevisit: true)
         .fullScreenCover(item: $workspace) { session in
             WorkspaceView(model: session.model)
         }
