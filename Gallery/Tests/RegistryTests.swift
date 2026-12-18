@@ -29,6 +29,29 @@ import Testing
         }
     }
 
+    /// A variant that narrows the states keeps some, in the entry's order, starting with the
+    /// entry's default, so opening it on the default state always works.
+    @Test func everyVariantsStatesAreTheEntrys() {
+        for entry in Registry.all {
+            for variant in entry.variants {
+                let states = entry.states(for: variant)
+                #expect(states.first == entry.defaultState, "\(entry.id) · \(variant.id) doesn't start with the entry's default state")
+                #expect(states == entry.states.filter(states.contains), "\(entry.id) · \(variant.id) has a state the entry lacks, or out of order")
+            }
+        }
+    }
+
+    /// The entry page offers each variant only its own states, so every state of the entry must
+    /// belong to some variant, or it can't be reached in the Gallery.
+    @Test func everyStateIsReachable() {
+        for entry in Registry.all {
+            let shown = Set(entry.variants.flatMap { entry.states(for: $0) })
+            for state in entry.states {
+                #expect(shown.contains(state), "\(entry.id): no variant shows the \(state.rawValue) state")
+            }
+        }
+    }
+
     @Test func everyEntryIsComplete() {
         for entry in Registry.all {
             #expect(!entry.rules.isEmpty, "\(entry.id) cites no rule")

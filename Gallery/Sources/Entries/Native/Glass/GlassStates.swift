@@ -12,7 +12,7 @@ extension GlassAndOverlaysEntries {
         controls: [.textLength, .choice("behind", "Behind", ["Photo", "Dark photo", "Busy texture"]),
                    .toggle("labels", "Name the states", true)],
         rules: [1, 30, 33, 41, 42, 43, 45],
-        builtFrom: [".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", "Toggle(isOn:).toggleStyle(.button)",
+        builtFrom: [".buttonStyle(.glass)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)", "Toggle(isOn:).toggleStyle(.button)",
                     ".glassEffect(.regular.interactive(), in: .capsule)", "Glass.tint(_:)", ".disabled(_:)",
                     ".environment(\\.colorScheme, _:)"],
         usedIn: ["Plate", "Capture", "Live printer", "G-code view"],
@@ -27,7 +27,7 @@ extension GlassAndOverlaysEntries {
         .buttonStyle(.glass)
 
         Button("Slice") { slice() }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
             .disabled(plate.isEmpty)
         """,
         stage: .inline(minHeight: 420), backdrop: .grouped
@@ -112,26 +112,31 @@ private struct GlassStatesPanel: View {
         .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 
-    /// The row at its size, then at the regular size, then on two lines where even that doesn't
-    /// fit (a phone's width), rather than labels broken a letter to a line or cut short.
+    /// The row at its size, then at the regular size, then on two lines, then one piece to a line
+    /// where even that doesn't fit (a phone at the accessibility sizes), rather than labels broken
+    /// a letter to a line or cut short.
     private func row(_ state: GlassRowState) -> some View {
         ViewThatFits(in: .horizontal) {
-            buttons(state, wraps: false).controlSize(compact ? .regular : .large)
-            buttons(state, wraps: false).controlSize(.regular)
-            buttons(state, wraps: true).controlSize(.regular)
+            buttons(state, .line).controlSize(compact ? .regular : .large)
+            buttons(state, .line).controlSize(.regular)
+            buttons(state, .twoLines).controlSize(.regular)
+            buttons(state, .column).controlSize(.regular)
         }
     }
 
-    private func buttons(_ state: GlassRowState, wraps: Bool) -> some View {
+    private func buttons(_ state: GlassRowState, _ arrangement: RowArrangement) -> some View {
         GlassEffectContainer(spacing: Tokens.Spacing.s) {
-            let layout = wraps
+            let outer = arrangement == .line
+                ? AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+            let inner = arrangement == .column
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
                 : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
-            layout {
-                HStack(spacing: Tokens.Spacing.s) { actions(state) }
-                HStack(spacing: Tokens.Spacing.s) { pieces(state) }
+            outer {
+                inner { actions(state) }
+                inner { pieces(state) }
             }
-            .lineLimit(1)
+            .lineLimit(arrangement == .column ? nil : 1)
         }
     }
 
@@ -147,7 +152,7 @@ private struct GlassStatesPanel: View {
         }
         if !compact {
             Button(context.text(selected ? "Sliced" : "Slice"), systemImage: selected ? "checkmark" : "square.stack.3d.up.fill") {}
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glassProminent).tint(.accentFill)
         }
     }
 
@@ -156,7 +161,7 @@ private struct GlassStatesPanel: View {
         Group {
             if selected {
                 Button(context.text("Move, selected"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.glassProminent).tint(.accentFill)
             } else {
                 Button(context.text("Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
                     .buttonStyle(.glass)
@@ -164,6 +169,8 @@ private struct GlassStatesPanel: View {
         }
         .labelStyle(.iconOnly)
         .buttonBorderShape(.circle)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityShowsLargeContentViewer()
         if !compact {
             GlassStatusPiece(context: context, selected: selected, disabled: state == .disabled)
         }
@@ -195,4 +202,8 @@ private struct GlassStatusPiece: View {
         .glassEffect(glass, in: .capsule)
         .opacity(disabled ? 0.5 : 1)
     }
+}
+
+private enum RowArrangement {
+    case line, twoLines, column
 }

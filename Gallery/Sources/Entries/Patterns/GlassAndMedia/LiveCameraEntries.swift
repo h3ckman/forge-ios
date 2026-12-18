@@ -39,7 +39,7 @@ extension GlassMediaPatternEntries {
         summary: "The full-screen live view: the print's status on top, zoom, rotate and flip, Snapshot, Share, the print controls.",
         group: .mediaAndCapture, layer: .pattern, status: .needsReview,
         variants: [Variant("live", "Live View"),
-                   Variant("controls", "Print Controls", note: "Cancel asks first; the emergency stop shows only for a printer that has one, and is held to confirm."),
+                   Variant("controls", "Print Controls", note: "Cancel asks first; the emergency stop shows only for a printer that has one, and asks first too."),
                    Variant("states", "Camera States", note: "Pick a state in Controls: connecting, live, snapshots, offline, no access, only at home."),
                    Variant("grid", "Camera Grid")],
         states: [.full, .loading, .error],
@@ -49,7 +49,7 @@ extension GlassMediaPatternEntries {
         rules: [7, 21, 22, 33, 38, 39, 42, 43, 45],
         builtFrom: ["NavigationStack", ".toolbarTitleMenu", ".navigationSubtitle", "ToolbarItemGroup(placement: .bottomBar)",
                     "ShareLink", "ImageRenderer", ".zoomableMedia(scale:offset:quarterTurns:flipped:)", "PrintStatusOverlay",
-                    "MediaScrim", "CameraStateMessage", ".confirmationDialog", "HoldToConfirmButton", "GlassEffectContainer",
+                    "MediaScrim", "CameraStateMessage", ".confirmationDialog", "GlassEffectContainer",
                     ".buttonStyle(.glass)", ".sensoryFeedback"],
         usedIn: ["Printer tab", "The live printer page", "Monitor mode (later)"],
         whenToUse: "Watching a print: the camera fills the screen, the print's status sits on a top scrim (the overlay study's camera treatment), and the controls float in glass. Pinch or double-tap to zoom, rotate and flip a camera mounted sideways, switch cameras from the title, take a snapshot and share it. Pause and Cancel are here, with their safety rules.",
@@ -179,6 +179,7 @@ struct GlassMediaLiveView: View {
     @State private var flipped = false
     @State private var paused = false
     @State private var confirmsCancel = false
+    @State private var confirmsEmergencyStop = false
     @State private var flashes = 0
     @State private var snapshots = 0
     @State private var shared: Image?
@@ -352,8 +353,17 @@ struct GlassMediaLiveView: View {
                     Text("The part on the bed can't be finished, and the printer cools down.")
                 }
                 if showsEmergencyStop {
-                    HoldToConfirmButton(Text("Emergency Stop"), systemImage: "exclamationmark.octagon.fill", style: .ring,
-                                        role: .destructive, hint: Text("Hold to stop the printer at once. It needs a restart after.")) {}
+                    Button(role: .destructive) { confirmsEmergencyStop = true } label: {
+                        Label("Emergency Stop", systemImage: "exclamationmark.octagon.fill")
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .confirmationDialog("Stop the printer now?", isPresented: $confirmsEmergencyStop, titleVisibility: .visible) {
+                        Button("Emergency Stop", role: .destructive) {}
+                    } message: {
+                        Text("Heaters and motors stop at once, and the printer needs a restart after.")
+                    }
                 }
             }
         }
@@ -497,6 +507,7 @@ private struct LiveCameraStage: View {
 
 private struct AccessoryLiveViewStage: View {
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.isGallerySnapshot) private var isSnapshot
@@ -580,20 +591,55 @@ private struct AccessoryLiveViewStage: View {
         }
     }
 
-    private func page(seed: Int) -> some View {
+    /// With nothing printing there's no accessory, so the Printer tab, where the stage opens,
+    /// says what's missing: above the bar, the status; opened, the live page it would open.
+    private var nothingPrinting: some View {
+        ContentUnavailableView {
+            if context.variant == "open" {
+                Label(context.text("No Live Print to Open"), systemImage: "play.slash")
+            } else {
+                Label(context.text("Nothing Printing"), systemImage: "printer")
+            }
+        } description: {
+            if context.variant == "open" {
+                Text(context.text("The live printer opens from the print status above the tab bar, which shows once a print starts."))
+            } else {
+                Text(context.text("When a print starts, its progress shows above the tab bar, and beside it once the bar shrinks."))
+            }
+        }
+    }
+
+    @ViewBuilder private func page(seed: Int) -> some View {
+        if seed == 1 && !printing {
+            NavigationStack {
+                nothingPrinting
+                    .navigationTitle(context.text("Printer"))
+            }
+        } else {
+            models(seed: seed)
+        }
+    }
+
+    private var sampleRowLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                     : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+    }
+
+    private func models(seed: Int) -> some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: Tokens.Spacing.m) {
                     ForEach(0..<24, id: \.self) { index in
                         let model = Samples.models[(index + seed) % Samples.models.count]
-                        HStack(spacing: Tokens.Spacing.m) {
+                        // The tile goes above the words at the accessibility sizes (UI-44).
+                        sampleRowLayout {
                             IconTile(systemImage: model.systemImage, color: model.color)
                             VStack(alignment: .leading) {
                                 Text(context.text(model.name)).font(.body)
                                 Text(context.text(model.author)).font(.subheadline).foregroundStyle(.secondary)
                             }
-                            Spacer()
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                     }
                 }

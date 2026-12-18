@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 import TipKit
 
 extension FlowPatternEntries {
@@ -164,7 +165,7 @@ private struct Onboarding: View {
             pages.append(.init(id: "step-\(goal.id)", hero: .init(systemImage: step.systemImage, color: step.color),
                                title: Text(context.text(step.title)), message: Text(context.text(step.detail)),
                                note: goal.id == "scan"
-                                   ? WhatsNewSheet.Note(Text(context.text("Photos and scans stay on this iPhone.")), systemImage: "hand.raised.fill")
+                                   ? WhatsNewSheet.Note(Text(context.text("Photos and scans stay on this \(UIDevice.current.localizedModel).")), systemImage: "hand.raised.fill")
                                    : nil,
                                isSkippable: true))
         }
@@ -487,7 +488,7 @@ private struct PlateEditorGuide: View {
                     .padding(.horizontal, Tokens.Spacing.s)
                     .frame(minHeight: Tokens.Size.hitTarget)
             }
-            .buttonStyle(.glassProminent)
+            .prominentButton(.glass)
             .spotlightTarget("slice")
             .popoverTip(level == .tips ? group?.currentTip as? PlateSliceTip : nil, arrowEdge: .bottom)
             .accessibilityIdentifier(context.id("slice"))

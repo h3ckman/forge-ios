@@ -33,6 +33,10 @@ public struct CodeBlock: View {
             // It scrolls sideways only, so a bar above it never blurs its first line.
             .scrollEdgeEffectHidden(true, for: .vertical)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Code reads left to right in every language, as Xcode shows it. In a right-to-left
+            // layout a sideways scroll view of code with an empty line gets a NaN offset and
+            // UIKit stops the app (h3ckman/forge-ios#260).
+            .environment(\.layoutDirection, .leftToRight)
             Button {
                 #if canImport(UIKit)
                 UIPasteboard.general.string = code

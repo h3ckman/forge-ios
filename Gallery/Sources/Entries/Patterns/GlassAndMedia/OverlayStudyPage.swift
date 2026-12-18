@@ -84,7 +84,7 @@ struct OverlayStudyPage: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                 OverlayStudyCell(treatment: media.recommended, backdrop: media.studyBackdrop, readout: readout)
                     .environment(\.colorScheme, media == .camera ? .dark : colorScheme)
-                    .frame(width: OverlayStudyCell.width, height: OverlayStudyCell.height)
+                    .overlayStudyCellFrame()
                 Label { Text(media.name) } icon: { Image(systemName: media.systemImage) }
                     .font(.headline)
                 Label { Text(media.recommended.name) } icon: { Image(systemName: media.recommended.systemImage) }
@@ -120,7 +120,7 @@ struct OverlayStudyPage: View {
                             ForEach(StudyBackdrop.allCases) { backdrop in
                                 shown.apply(OverlayStudyCell(treatment: treatment, backdrop: backdrop, readout: readout),
                                             scheme: colorScheme)
-                                    .frame(width: OverlayStudyCell.width, height: OverlayStudyCell.height)
+                                    .overlayStudyCellFrame()
                             }
                         }
                     }
@@ -142,7 +142,6 @@ struct OverlayStudyCell: View {
     let readout: PrintReadout
 
     static let width = Tokens.Size.inspectorWidth
-    static let height = Tokens.Size.inspectorWidth * 0.75
 
     var body: some View {
         Backdrop(backdrop.kind)
@@ -158,14 +157,16 @@ struct OverlayStudyCell: View {
                 HStack(spacing: Tokens.Spacing.s) {
                     LiveMark()
                     Spacer(minLength: 0)
-                    Button {} label: { Label("Switch Camera", systemImage: "arrow.triangle.2.circlepath.camera") }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
-                    Button {} label: { Label("Snapshot", systemImage: "camera") }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
+                    // The camera's buttons keep their size, as iOS's own bars do (SWIFTUI-84).
+                    Group {
+                        Button {} label: { Label("Switch Camera", systemImage: "arrow.triangle.2.circlepath.camera") }
+                        Button {} label: { Label("Snapshot", systemImage: "camera") }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .accessibilityShowsLargeContentViewer()
                 }
                 .padding(Tokens.Spacing.s)
                 .background(alignment: .bottom) {
@@ -175,6 +176,22 @@ struct OverlayStudyCell: View {
             .clipShape(.rect(cornerRadius: Tokens.Radius.l))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("\(treatment.name) over \(backdrop.name)"))
+    }
+}
+
+extension View {
+    /// A study cell's size: a 4:3 picture as wide as an inspector, taller as the text grows, so
+    /// the readout and the camera's buttons never overlap.
+    func overlayStudyCellFrame() -> some View {
+        modifier(OverlayStudyCellFrame())
+    }
+}
+
+private struct OverlayStudyCellFrame: ViewModifier {
+    @ScaledMetric(relativeTo: .body) private var height = OverlayStudyCell.width * 0.75
+
+    func body(content: Content) -> some View {
+        content.frame(width: OverlayStudyCell.width, height: height)
     }
 }
 

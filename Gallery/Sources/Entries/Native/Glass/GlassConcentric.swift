@@ -23,7 +23,7 @@ extension GlassAndOverlaysEntries {
         VStack {
             art.clipShape(ConcentricRectangle())
             Button("Open") {}
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glassProminent).tint(.accentFill)
         }
         .padding(8)
         .containerShape(.rect(cornerRadius: 20))
@@ -76,7 +76,7 @@ private struct ConcentricStage: View {
             Button {} label: {
                 Text(context.text("Open on the Plate")).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(.accentFill)
             .buttonBorderShape(.roundedRectangle)
             .clipShape(ConcentricRectangle())
             .controlSize(.large)

@@ -8,7 +8,7 @@ paths:
 
 # How we test
 
-**Status:** Current · **Updated:** 2026-12-16 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+**Status:** Current · **Updated:** 2026-12-17 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
 
 The rules for tests in forge-ios: which framework, what a test fakes, snapshots and test plans, lint tests, previews, and the commands that run them. How a snapshot is drawn and which sizes a screen records is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md); the Gallery's matrix is [`ui/gallery.md`](../ui/gallery.md). Cite these rules as `TEST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
@@ -34,8 +34,9 @@ A connector replays its recorded sessions (plain JSON) through `PrinterKitConfor
 
 ## Snapshots and test plans
 
-### 5. A screen is previewed at every layout class
-Every screen has Xcode previews at each layout class (compact, medium, expanded, large, compact height) and at a large accessibility text size, and snapshot tests at the classes it branches at ([`UI-3`](ui.md)). How the previews are written is [`swiftui.md`](swiftui.md), *Files and previews*; which classes get a snapshot is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md).
+### 5. A screen is snapshot-tested where it branches
+Snapshot the layout classes a screen branches at, as [`ui/snapshot-tests.md`](../ui/snapshot-tests.md) says.
+Its previews: [SWIFTUI-3](swiftui.md#3-every-app-view-has-previews).
 **Check:** Review; the snapshot suites.
 
 ### 6. A snapshot suite is skipped in the `Unit` plan
@@ -82,4 +83,4 @@ The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-c
 git config core.hooksPath .githooks
 ```
 
-`ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md). Which CI jobs run when: [`CONVENTIONS.md`](../../CONVENTIONS.md), *Git, issues and pull requests*.
+`ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md). Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).

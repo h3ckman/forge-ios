@@ -89,14 +89,15 @@ private let contactSheetsOut: URL? = ProcessInfo.processInfo.environment["CONTAC
             .motionPolicy(speed: 0, reduced: false)
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
-            .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system))
+            .galleryLook(environment.look)
         let view = ZStack {
             Backdrop(entry.backdrop)
             content
         }
         .ignoresSafeArea(entry.stage.isScreen ? [] : .all)
         let image = try await Snapshot.render(view, size: GallerySnapshotTests.size(of: content, for: entry, in: environment),
-                                              regular: environment.ipad, dark: environment.dark, scale: 1)
+                                              regular: environment.ipad, dark: environment.dark,
+                                              tint: environment.look.tint.map(UIColor.init), scale: 1)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         try #require(image.pngData()).write(to: out.appendingPathComponent(picture.fileName))
     }

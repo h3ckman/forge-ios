@@ -14,7 +14,6 @@ extension FoundationsView {
             ("quick", Tokens.Motion.Duration.quick, "Small changes: a chip, a check, a fade."),
             ("standard", Tokens.Motion.Duration.standard, "Most of the kit's own motion."),
             ("slow", Tokens.Motion.Duration.slow, "Bigger moves: rows arriving, the stage's Replay."),
-            ("holdToConfirm", Tokens.Motion.Duration.holdToConfirm, "How long a hold-to-confirm button fills."),
         ]
         private static let easings: [(String, CubicBezier, LocalizedStringResource)] = [
             ("standard", Tokens.Motion.Easing.standard, "Moving within the screen."),
@@ -113,7 +112,7 @@ extension FoundationsView {
                     Text("Results")
                 }
                 Section {
-                    HapticRow(name: "Heavy impact", code: ".impact(weight: .heavy)", use: "A hold-to-confirm button acting",
+                    HapticRow(name: "Heavy impact", code: ".impact(weight: .heavy)", use: "The emergency stop, once confirmed",
                               systemImage: "hand.raised", feedback: .impact(weight: .heavy))
                     HapticRow(name: "Light impact", code: ".impact(weight: .light)", use: "Pressing an action button",
                               systemImage: "hand.tap", feedback: .impact(weight: .light))

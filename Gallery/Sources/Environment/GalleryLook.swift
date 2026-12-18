@@ -42,6 +42,7 @@ extension View {
     func galleryLook(_ look: GalleryLook) -> some View {
         tint(look.tint)
             .environment(\.tintColor, look.tint ?? .assetAccent)
+            .environment(\.accentFillColor, look.tint ?? .assetAccentFill)
             .environment(\.galleryLook, look)
     }
 }

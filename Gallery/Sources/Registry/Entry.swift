@@ -91,6 +91,10 @@ struct GalleryEntry: Identifiable, Sendable {
     /// The variant with `id`, or the default.
     func variant(_ id: String) -> Variant { variants.first { $0.id == id } ?? defaultVariant }
 
+    /// The states `variant` shows: its own list where it narrows the entry's, else the entry's.
+    /// Every reader (the entry page, the snapshot matrix, the listing) asks here.
+    func states(for variant: Variant) -> [EntryState] { variant.states ?? states }
+
     /// The context for the default variant and state with every control at its default.
     var defaultContext: EntryContext { context(variant: defaultVariant, state: defaultState) }
 
@@ -221,14 +225,19 @@ struct Variant: Identifiable, Hashable, Sendable {
     /// Whether the snapshot matrix draws it. Off only for a variant whose first frame UIKit
     /// animates on its own, so no two pictures of it match; say why where it's turned off.
     var snapshotted: Bool
+    /// The entry's states this variant shows, in the entry's order, when some mean nothing for
+    /// it (a Loading state where nothing loads); nil for all of them. Read through
+    /// `GalleryEntry.states(for:)`.
+    var states: [EntryState]?
 
     init(_ id: String, _ name: LocalizedStringResource, platforms: Set<Platform> = [.iPhone, .iPad],
-         note: LocalizedStringResource? = nil, snapshotted: Bool = true) {
+         note: LocalizedStringResource? = nil, snapshotted: Bool = true, states: [EntryState]? = nil) {
         self.id = id
         self.name = name
         self.platforms = platforms
         self.note = note
         self.snapshotted = snapshotted
+        self.states = states
     }
 
     static let standard = Variant("standard", "Standard")

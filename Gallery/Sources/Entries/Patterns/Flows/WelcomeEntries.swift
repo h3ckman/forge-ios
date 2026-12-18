@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 import TipKit
 
 extension FlowPatternEntries {
@@ -191,7 +192,7 @@ private struct WelcomeSheetContent: View {
 
     /// What stays on the device, at every first launch (rule 26).
     private var privacy: WhatsNewSheet.Note? {
-        firstLaunch ? WhatsNewSheet.Note(Text(context.text("Your models, scans and printers stay on this iPhone. Nothing is sent anywhere unless you connect it.")),
+        firstLaunch ? WhatsNewSheet.Note(Text(context.text("Your models, scans and printers stay on this \(UIDevice.current.localizedModel). Nothing is sent anywhere unless you connect it.")),
                                          systemImage: "hand.raised.fill") : nil
     }
 
@@ -211,7 +212,7 @@ private struct WelcomeSheetContent: View {
             WhatsNewSheet(title: Text(context.text("Measure Anything", long: "Measure anything on your desk")),
                           subtitle: Text(context.text("Point the camera at a part, mark two edges, and model a fit around it.")),
                           hero: .init(systemImages: ["camera.viewfinder", "ruler.fill", "cube.fill", "printer.fill"], color: .orange),
-                          features: [], note: privacy ?? WhatsNewSheet.Note(Text(context.text("Measurements stay on this iPhone.")),
+                          features: [], note: privacy ?? WhatsNewSheet.Note(Text(context.text("Measurements stay on this \(UIDevice.current.localizedModel).")),
                                                                             systemImage: "lock.fill"),
                           openTitle: Text(context.text("Open")), continueTitle: Text(context.text("Try Measure")),
                           secondary: FlowAction(Text(context.text("Not Now"))) { close(nil) }) {

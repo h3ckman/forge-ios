@@ -22,6 +22,22 @@ import UIKit
         try await Self.draw(render)
     }
 
+    /// Every entry's snippet as its About section shows it, right to left. A sideways scroll view
+    /// of code with an empty line gets a NaN offset in a right-to-left layout, and UIKit stops the
+    /// app for it, so `CodeBlock` lays code out left to right (h3ckman/forge-ios#260).
+    @Test func snippetsRightToLeft() async throws {
+        let snippets = Registry.all.map(\.snippet).filter { !$0.isEmpty }
+        #expect(snippets.contains { $0.contains("\n\n") })
+        for snippet in snippets {
+            try await Self.show(
+                ScrollView {
+                    CodeBlock(snippet, copyTitle: Text(verbatim: "Copy"), copiedTitle: Text(verbatim: "Copied"))
+                }
+                .environment(\.layoutDirection, .rightToLeft)
+            )
+        }
+    }
+
     private static func draw(_ render: RenderCase) async throws {
         let entry = try #require(Registry.entry(render.entry))
         let variant = try #require(entry.variants.first { $0.id == render.variant })
@@ -30,7 +46,11 @@ import UIKit
             .environment(\.isGallerySnapshot, true)
             .motionPolicy(speed: 0, reduced: false)
             .galleryLook(render.theme.look)
+        try await show(view)
+    }
 
+    /// Lays `view` out in a window of its own for a few frames.
+    private static func show(_ view: some View) async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: Snapshot.Layout.compact.size)
@@ -69,11 +89,13 @@ struct RenderCase: CustomTestStringConvertible, Sendable {
     var testDescription: String { "\(entry)--\(variant)--\(state.rawValue)--\(theme.rawValue)" }
 
     /// Every entry, including scenes: each variant in its default state, each other state in the
-    /// default variant, under each theme.
+    /// first variant that shows it (`states(for:)`), under each theme.
     static var all: [RenderCase] {
         Registry.all.flatMap { entry -> [RenderCase] in
             let variants = entry.variants.map { (variant: $0.id, state: entry.defaultState) }
-            let states = entry.states.dropFirst().map { (variant: entry.defaultVariant.id, state: $0) }
+            let states = entry.states.dropFirst().compactMap { state in
+                entry.variants.first { entry.states(for: $0).contains(state) }.map { (variant: $0.id, state: state) }
+            }
             return (variants + states).flatMap { pair in
                 Theme.allCases.map { RenderCase(entry: entry.id, variant: pair.variant, state: pair.state, theme: $0) }
             }

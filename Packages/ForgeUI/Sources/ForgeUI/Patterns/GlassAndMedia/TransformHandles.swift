@@ -155,8 +155,10 @@ public struct TransformHandles: View {
     }
 
     private func handle(_ tool: TransformTool) -> some View {
+        // A handle keeps its size: its symbol grows no further than the first accessibility size.
         Image(systemName: tool.systemImage)
             .font(.subheadline.weight(.semibold))
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
             .glassEffect(active == tool ? .regular.tint(tintColor).interactive() : .regular.interactive(), in: .circle)
             .contentShape(.circle)

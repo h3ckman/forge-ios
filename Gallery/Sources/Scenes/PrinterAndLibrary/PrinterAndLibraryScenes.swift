@@ -10,13 +10,13 @@ enum PrinterAndLibraryScenes {
     static let printerDashboard = GalleryEntry(
         id: "scene.printer-dashboard", name: "Printer Dashboard",
         summary: "A printer in its own colors: the live print, its temperatures and camera, and the print in the accessory on every other tab.",
-        group: .statusAndData, layer: .scene, status: .needsReview,
+        group: .statusAndData, layer: .scene, status: .settled,
         rules: [3, 4, 6, 7, 9, 21, 23, 32, 34, 39, 42, 43, 44],
-        builtFrom: ["StatusHero", "MetricChip", "TemperatureChart", "CameraTile", "IdentityHeroHeader", "HoldToConfirmButton",
-                    "AccessoryStatus", ".statusAccessory", ".toolbarTitleMenu", ".navigationSubtitle", "GlassMediaLiveView",
+        builtFrom: ["StatusHero", "MetricChip", "TemperatureChart", "CameraTile", "IdentityHeroHeader", "Button(role: .destructive)", ".confirmationDialog",
+                    "AccessoryStatus", ".statusAccessory", ".toolbarTitleMenu", "ToolbarItem(placement: .subtitle)", "GlassMediaLiveView",
                     ".zoomSource / .zoomTransition", "TabView", "LivePrintSession"],
         usedIn: ["Printer tab", "Every other tab, through the accessory"],
-        whenToUse: "Watching a printer: switch printers from the title, read the print at a glance, pause it, stop it with a hold, and open the camera. On the other tabs the print rides in the tab bar's accessory, which zooms open into the live camera.",
+        whenToUse: "Watching a printer: switch printers from the title, read the print at a glance, pause it, stop it once you confirm, and open the camera. On the other tabs the print rides in the tab bar's accessory, which zooms open into the live camera.",
         whenNotToUse: "Setting a printer up (a sheet, rule 8) or a print's history (Library's Prints). Never start a print from here without the preflight (D-17).",
         motion: "Progress, temperatures and time left roll in place once a second; the temperature lines drift in from the trailing edge. After a minute the print finishes: the ring fills, the state's symbol draws its check, and the success haptic plays, here or from the accessory. The camera zooms out of its tile. With Reduce Motion the values hold still and pages fade.",
         snippet: """
@@ -28,7 +28,11 @@ enum PrinterAndLibraryScenes {
             MetricChip(Text("Nozzle"), value: Text("215"), unit: Text("°C"), systemImage: "flame.fill")
         } actions: {
             Button("Pause", systemImage: "pause.fill") { … }.actionButton(.primary)
-            HoldToConfirmButton(Text("Hold to Stop"), systemImage: "stop.fill", role: .destructive) { … }
+            Button("Stop Print", systemImage: "stop.fill", role: .destructive) { confirmsStop = true }
+                .actionButton(.secondary)
+                .confirmationDialog("Stop the print?", isPresented: $confirmsStop, titleVisibility: .visible) {
+                    Button("Stop Print", role: .destructive) { … }
+                }
         }
         TemperatureChart([nozzle, bed])
         """,
@@ -117,7 +121,7 @@ enum PrinterAndLibraryScenes {
     static let addPrinter = GalleryEntry(
         id: "scene.add-printer", name: "Add a Printer",
         summary: "The nested-presentations pattern end to end: a task sheet that finds printers, a pushed connection step, menus, and the check.",
-        group: .presentations, layer: .scene, status: .needsReview,
+        group: .presentations, layer: .scene, status: .settled,
         rules: [8, 10, 15, 16, 17, 18, 20, 21, 25, 26, 32, 43],
         builtFrom: ["TaskSheet", "IconTileRow", "StatusRow", "IdentityBadge", "IdentityDot", "NavigationLink(value:)",
                     ".navigationDestination(for:)", "Picker(.menu)", "Picker(selection:content:label:currentValueLabel:)", "SecureField",

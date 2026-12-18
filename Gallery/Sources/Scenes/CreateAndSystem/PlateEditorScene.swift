@@ -7,11 +7,11 @@ extension CreateAndSystemScenes {
         id: "scene.plate-editor", name: "Plate Editor",
         summary: "The plate full screen: a glass tool palette, handles on the part, undo and redo in the bottom strip, and the inspector.",
         group: .glassAndOverlays, layer: .scene, status: .needsReview,
-        rules: [7, 3, 15, 23, 33, 38, 39, 43],
+        rules: [7, 3, 4, 15, 23, 33, 38, 39, 43],
         builtFrom: ["Canvas Editor", "Floating Glass Controls", "BuildPlate", "TransformHandles", "GlassToolPalette", "GlassButtonGroup",
                     "NumberEntry", "TabView", ".fullScreenCover(isPresented:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
                     "Button(role: .close)", "ToolbarItemGroup(placement: .bottomBar)",
-                    "ToolbarSpacer", ".buttonStyle(.glassProminent)", ".inspector(isPresented:)", ".presentationDetents",
+                    "ToolbarSpacer", ".prominentButton(.glass)", ".inspector(isPresented:)", ".presentationDetents",
                     ".presentationBackgroundInteraction"],
         usedIn: ["Create: the plate"],
         whenToUse: "To try the plate as an editor: it opens from Create as a full-screen cover that zooms out of its row, its bottom strip where the tab bar was, and closes with an X; the tools float in glass; drag the part's handles, then undo and redo; numbers in the inspector follow the handles and move them.",
@@ -31,70 +31,13 @@ extension CreateAndSystemScenes {
             ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
             ToolbarItemGroup(placement: .bottomBar) { undoButton; redoButton }
             ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) { Button("Slice", systemImage: "square.stack.3d.down.right") {}.buttonStyle(.glassProminent) }
+            ToolbarItem(placement: .bottomBar) { Button("Slice", systemImage: "square.stack.3d.down.right") {}.prominentButton(.glass) }
         }
         .inspector(isPresented: $showsInspector) { PartInspector(part: $parts[selected]) }
         """,
         stage: .screen, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
-        PlateEditorScene(context: context)
-    }
-}
-
-/// Thingforge's shell on Create, with the plate open: the editor covers the tab bar, zooming out of
-/// its row, and its X shrinks it back to Create.
-private struct PlateEditorScene: View {
-    let context: EntryContext
-    @Environment(\.presentsOnAppear) private var presentsOnAppear
-    @Environment(\.isGalleryThumbnail) private var isThumbnail
-    @State private var tab = "create"
-    @State private var editsPlate = false
-    @Namespace private var zoom
-
-    var body: some View {
-        TabView(selection: $tab) {
-            Tab(context.text("Discover"), systemImage: "sparkles", value: "discover") { placeholder("Discover", "sparkles") }
-            Tab(context.text("Create"), systemImage: "plus.square.on.square", value: "create") {
-                NavigationStack {
-                    // A cover can't open in a thumbnail, so the card shows the editor in place.
-                    if isThumbnail { ScenePlateEditor(context: context) } else { createPage }
-                }
-            }
-            Tab(context.text("Library"), systemImage: "books.vertical", value: "library") { placeholder("Library", "books.vertical") }
-            Tab(context.text("Printer"), systemImage: "printer", value: "printer") { placeholder("Printer", "printer") }
-        }
-        .tabViewStyle(.sidebarAdaptable)
-        .fullScreenCover(isPresented: $editsPlate) {
-            NavigationStack { ScenePlateEditor(context: context) }
-                .zoomTransition(from: "plate", in: zoom)
-        }
-        .onAppear { if presentsOnAppear { editsPlate = true } }
-    }
-
-    private func placeholder(_ title: String, _ systemImage: String) -> some View {
-        NavigationStack {
-            ContentUnavailableView(context.text(title), systemImage: systemImage,
-                                   description: Text(context.text("Go back to Create to open the plate.")))
-                .navigationTitle(Text(context.text(title)))
-        }
-    }
-
-    private var createPage: some View {
-        List {
-            Section(context.text("Plates")) {
-                Button { editsPlate = true } label: {
-                    Label {
-                        Text(context.text("Plate 1")).foregroundStyle(.primary)
-                        Text(context.text("Calibration cube and temperature tower")).foregroundStyle(.secondary)
-                    } icon: {
-                        IconTile(systemImage: "square.on.square.dashed", color: .orange, size: .small)
-                    }
-                }
-                .zoomSource(id: "plate", in: zoom)
-                .accessibilityIdentifier(context.id("open-plate"))
-            }
-        }
-        .navigationTitle(Text(context.text("Create")))
+        SceneShell(context: context, tab: .create, opensPlate: true)
     }
 }
 
@@ -271,7 +214,7 @@ struct ScenePlateEditor: View {
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             Button {} label: { Label(context.text("Slice"), systemImage: "square.stack.3d.down.right") }
-                .buttonStyle(.glassProminent)
+                .prominentButton(.glass)
         }
     }
 

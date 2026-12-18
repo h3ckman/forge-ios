@@ -121,7 +121,7 @@ private struct EditorCover: View {
                         } label: {
                             Label(context.text("Slice"), systemImage: "square.stack.3d.up")
                         }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("slice"))
                     }
                     ToolbarItemGroup(placement: .bottomBar) {
@@ -228,17 +228,20 @@ private struct InspectorStage: View {
         .onAppear { if presentsOnAppear { presented = true } }
     }
 
+    /// On iPhone the inspector is a sheet that rests at medium, keeps the plate in view and
+    /// shows its grabber (SWIFTUI-55); on iPad the presentation modifiers have no effect.
     @ViewBuilder private func sized(_ content: some View) -> some View {
+        let sheet = content
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         switch context.variant {
         case "column":
-            content.inspectorColumnWidth(min: Tokens.Size.inspectorWidth * 0.85, ideal: Tokens.Size.inspectorWidth,
-                                         max: Tokens.Size.inspectorWidth * 1.4)
+            sheet.inspectorColumnWidth(min: Tokens.Size.inspectorWidth * 0.85, ideal: Tokens.Size.inspectorWidth,
+                                       max: Tokens.Size.inspectorWidth * 1.4)
         case "detents":
-            content
-                .presentationDetents([.medium, .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+            sheet.presentationBackgroundInteraction(.enabled(upThrough: .medium))
         default:
-            content
+            sheet
         }
     }
 

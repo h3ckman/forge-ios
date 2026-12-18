@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 
 extension MenusAndPickersEntries {
     static let menus = GalleryEntry(
@@ -58,6 +59,7 @@ private struct MenusStage: View {
     enum Layout: Hashable { case icons, list }
 
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var last: String?
     @State private var confirming = false
     @State private var sort = Sort.added
@@ -100,15 +102,21 @@ private struct MenusStage: View {
 
     private func card(_ symbol: String, _ color: Color, _ title: String, subtitle: String,
                       @ViewBuilder menu: () -> some View) -> some View {
-        HStack(spacing: Tokens.Spacing.m) {
+        // The tile, the words and the menu stack at the accessibility sizes, so the words keep the
+        // card's width and never break mid-word.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                             : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+        return layout {
             IconTile(systemImage: symbol, color: color)
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(title).font(.headline)
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             }
-            Spacer(minLength: Tokens.Spacing.s)
+            if !stacked { Spacer(minLength: Tokens.Spacing.s) }
             menu()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Tokens.Spacing.l)
         .background(.background, in: .rect(cornerRadius: Tokens.Radius.l))
     }
@@ -274,7 +282,7 @@ private struct MenusStage: View {
             } primaryAction: {
                 last = context.text("Print on \(printer.name)")
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
             .controlSize(.large)
             .accessibilityIdentifier(context.id("print"))
             .confirmationDialog(context.text("Discard the slice?"), isPresented: $confirming, titleVisibility: .visible) {
@@ -303,7 +311,7 @@ private struct MenusStage: View {
                         Button {} label: {
                             Label {
                                 Text(context.text("Text Plate"))
-                                Text(context.text("Needs Design on this iPhone"))
+                                Text(context.text("Needs Design on this \(UIDevice.current.localizedModel)"))
                             } icon: {
                                 Image(systemName: "textformat")
                             }
@@ -317,7 +325,7 @@ private struct MenusStage: View {
             } label: {
                 moreLabel(context.text("Add"), systemImage: "plus")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(.accentFill)
             .buttonBorderShape(.circle)
             .accessibilityIdentifier(context.id("add"))
         }

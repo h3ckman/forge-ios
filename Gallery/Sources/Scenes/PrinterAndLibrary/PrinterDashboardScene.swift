@@ -10,6 +10,9 @@ struct PrinterDashboardPage: View {
     let session: LivePrintSession
     @Binding var printerID: String
     @State private var openCamera: Samples.Camera?
+    /// Whether the page's status line has scrolled under the bar, which then shows it as its subtitle.
+    @State private var statusInBar = false
+    @Environment(\.forgeMotion) private var motion
     @Namespace private var zoom
 
     private var printers: [Samples.Printer] { context.printers }
@@ -74,6 +77,19 @@ struct PrinterDashboardPage: View {
                         Text(context.text(printer.name, long: "\(printer.name) in the workshop"))
                             .textRole(.title)
                             .font(.largeTitle.bold())
+                        // The live status under the large title, on the page's own ground (UI-9).
+                        // The bar sits over the hero's art, where a subtitle can't be read, so it
+                        // takes the status only once this line has scrolled under it.
+                        status.subtitle
+                            .textRole(.body)
+                            .font(.headline)
+                            .contentTransition(.numericText())
+                            .onGeometryChange(for: Bool.self) { proxy in
+                                proxy.frame(in: .scrollView(axis: .vertical)).maxY < Tokens.Size.hitTarget * 2
+                            } action: { under in
+                                withAnimation(motion.resolve(.forge())) { statusInBar = under }
+                            }
+                            .accessibilityIdentifier(context.id("status"))
                         Text(context.text("\(printer.model) · \(printer.connector)"))
                             .textRole(.body)
                             .font(.subheadline)
@@ -93,7 +109,13 @@ struct PrinterDashboardPage: View {
         .ignoresSafeArea(edges: .top)
         .background(Backdrop.groupedBackground)
         .navigationTitle(context.text(printer.name))
-        .navigationSubtitle(status.subtitle)
+        .toolbar {
+            ToolbarItem(placement: .subtitle) {
+                status.subtitle
+                    .opacity(statusInBar ? 1 : 0)
+                    .accessibilityHidden(!statusInBar)
+            }
+        }
         .sensoryFeedback(.selection, trigger: printer.id)
         .id(printer.id)
     }
@@ -162,11 +184,7 @@ struct PrinterDashboardPage: View {
     }
 
     private func stopButton(_ live: LivePrint?) -> some View {
-        HoldToConfirmButton(Text(context.text("Hold to Stop")), systemImage: "stop.fill", role: .destructive,
-                            hint: Text(context.text("Stops the print. The part on the bed can't be finished."))) {
-            if let live { session.stop(live) }
-        }
-        .accessibilityIdentifier(context.id("stop"))
+        StopPrintButton(context: context) { if let live { session.stop(live) } }
     }
 
     private func temperatures(_ status: DashboardStatus) -> some View {
@@ -201,6 +219,25 @@ struct PrinterDashboardPage: View {
             .accessibilityHint(Text(context.text("Opens the live view.")))
             .accessibilityIdentifier(context.id("camera"))
         }
+    }
+}
+
+/// Stop Print, which asks first in a confirmation dialog anchored to it (UI-21, SWIFTUI-56): the
+/// same for a tap, VoiceOver and Switch Control.
+private struct StopPrintButton: View {
+    let context: EntryContext
+    let stop: () -> Void
+    @State private var confirmsStop = false
+
+    var body: some View {
+        Button(context.text("Stop Print"), systemImage: "stop.fill", role: .destructive) { confirmsStop = true }
+            .actionButton(.secondary)
+            .confirmationDialog(Text(context.text("Stop the print?")), isPresented: $confirmsStop, titleVisibility: .visible) {
+                Button(context.text("Stop Print"), role: .destructive, action: stop)
+            } message: {
+                Text(context.text("The part on the bed can't be finished."))
+            }
+            .accessibilityIdentifier(context.id("stop"))
     }
 }
 

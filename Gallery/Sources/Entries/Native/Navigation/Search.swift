@@ -110,7 +110,7 @@ private struct SearchStage: View {
                     SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
                 }
             }
-            .modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
+            .modifier(SearchField(context: context, place: .tabView, query: $query, tokens: $tokens, presented: $presented))
             .searchTabInOwnCircle()
         } else {
             SearchPage(context: context, query: $query, tokens: $tokens, presented: $presented)
@@ -118,19 +118,28 @@ private struct SearchStage: View {
     }
 }
 
-/// The field, with its tokens: on the tab view when Search is a tab, which the search tab
-/// runs, and on the page otherwise.
+/// The field, with its tokens. As a search tab's, it's in one of its two places by size class
+/// (`ShellSearchField`); on its own page, the stage can open it (`isPresented`).
 private struct SearchField: ViewModifier {
     let context: EntryContext
+    /// Where this one sits when Search is a tab; nil on a page of its own.
+    let place: SearchFieldPlace?
     @Binding var query: String
     @Binding var tokens: [Token]
     @Binding var presented: Bool
 
+    private var prompt: Text { Text(context.text("Models, printers, prints")) }
+
     func body(content: Content) -> some View {
-        content.searchable(text: $query, tokens: $tokens, isPresented: $presented,
-                           prompt: Text(context.text("Models, printers, prints"))) { token in
-            Label(context.text(token.name), systemImage: token.systemImage)
+        if let place {
+            content.modifier(ShellSearchField(place: place, text: $query, tokens: $tokens, prompt: prompt, token: label))
+        } else {
+            content.searchable(text: $query, tokens: $tokens, isPresented: $presented, prompt: prompt, token: label)
         }
+    }
+
+    private func label(_ token: Token) -> some View {
+        Label(context.text(token.name), systemImage: token.systemImage)
     }
 }
 
@@ -166,20 +175,29 @@ private struct SearchPage: View {
 
     private var isSearching: Bool { !query.isEmpty || !tokens.isEmpty || presented }
 
+    private var offersSuggestions: Bool { ["suggestions", "tab", "tokens"].contains(context.variant) }
+
+    /// The tokens not yet in the field that match what's typed.
+    private var suggestedTokens: [Token] {
+        Token.suggested.filter { !tokens.contains($0) && (query.isEmpty || $0.name.localizedStandardContains(query)) }
+    }
+
     var body: some View {
         NavigationStack {
             page
                 .navigationTitle(Text(context.text(context.variant == "field" ? "Library" : "Search")))
                 .modifier(Scopes(enabled: context.variant == "scopes", scope: $scope, context: context))
+                // Suggestions narrow as the person types, and a search with no results suggests
+                // nothing, so the page's "No Results" shows instead of them (SWIFTUI-50).
                 .searchSuggestions {
-                    if context.variant == "suggestions" || context.variant == "tab" || context.variant == "tokens" {
+                    if offersSuggestions && !results.isEmpty {
                         if query.isEmpty {
                             ForEach(["benchy", "gridfinity", "cable clip"], id: \.self) { recent in
                                 Label(context.text(recent), systemImage: "clock.arrow.circlepath")
                                     .searchCompletion(recent)
                             }
                         }
-                        ForEach(Token.suggested.filter { !tokens.contains($0) }) { token in
+                        ForEach(suggestedTokens) { token in
                             Label(context.text("Filter by \(token.name)"), systemImage: token.systemImage)
                                 .searchCompletion(token)
                         }
@@ -192,13 +210,10 @@ private struct SearchPage: View {
         }
     }
 
-    /// The page, with the field when Search isn't a tab.
-    @ViewBuilder private var page: some View {
-        if context.variant == "tab" {
-            content
-        } else {
-            content.modifier(SearchField(context: context, query: $query, tokens: $tokens, presented: $presented))
-        }
+    /// The page, with its field.
+    private var page: some View {
+        content.modifier(SearchField(context: context, place: context.variant == "tab" ? .page : nil,
+                                     query: $query, tokens: $tokens, presented: $presented))
     }
 
     @ViewBuilder private var content: some View {

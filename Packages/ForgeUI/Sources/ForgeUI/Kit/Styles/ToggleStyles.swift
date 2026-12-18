@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// A chip, for the horizontal menu and filters anywhere: a `Toggle` drawn as a glass capsule, in
-/// the tint and semibold while on. A filter shows it's on with the glass's own tint and reads as a
-/// toggle to VoiceOver. One choice among several has a tinted capsule that slides from chip to
+/// A chip, for the horizontal menu and filters anywhere: a `Toggle` drawn as a glass capsule,
+/// tinted and semibold while on, its words primary. A filter shows it's on with the glass's own
+/// tint and reads as a toggle to VoiceOver. One choice among several has a tinted capsule that slides from chip to
 /// chip (`matchedGeometryEffect`), since a glass tint can't move between shapes; with Reduce
 /// Motion it fades onto the new chip instead.
 public struct ChipToggleStyle: ToggleStyle {
@@ -66,7 +66,9 @@ private struct Chip: View {
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        // The capsule carries the accent and the words stay primary, as a selected segment's do:
+        // the accent's words on its own wash fall short of 4.5:1.
+        .foregroundStyle(.primary)
         .glassEffect(tintsGlass ? .regular.tint(tintColor.opacity(StyleMetrics.tintWash)).interactive() : .regular.interactive(),
                      in: .capsule)
         .modifier(ChipTraits(isOn: configuration.isOn, isFilter: isFilter))

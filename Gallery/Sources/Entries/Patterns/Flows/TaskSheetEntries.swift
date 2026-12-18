@@ -121,7 +121,7 @@ private struct TaskSheetStage: View {
     }
 }
 
-/// The form in the sheet. Saving takes a moment; the Error state fails the first save.
+/// The form in the sheet. Saving takes a moment; the Error state opens on a failed first save.
 private struct TaskSheetForm: View {
     let context: EntryContext
     let saved: (String) -> Void
@@ -152,13 +152,17 @@ private struct TaskSheetForm: View {
         default: ("", "", "PLA", 0)
         }
         original = start
-        let changed = context.flag("changed")
+        // The Error state opens on a save that has just failed: the form filled in, the message
+        // and Retry above it, and the next save going through.
+        let failedSave = context.state == .error
+        let changed = context.flag("changed") || failedSave
         _name = State(initialValue: changed && context.variant != "edit-filament" ? context.text("Workshop Voron") : start.name)
         _address = State(initialValue: changed && context.variant == "add-printer" ? "voron.local" : start.address)
         _material = State(initialValue: start.material)
         _nozzle = State(initialValue: changed && context.variant == "edit-filament" ? start.nozzle + 5 : start.nozzle)
         _saving = State(initialValue: context.state == .loading)
-        _failed = State(initialValue: false)
+        _failed = State(initialValue: failedSave)
+        _attempts = State(initialValue: failedSave ? 1 : 0)
     }
 
     private var isValid: Bool {

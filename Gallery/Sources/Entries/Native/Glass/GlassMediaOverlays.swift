@@ -4,8 +4,8 @@ import SwiftUI
 
 extension GlassAndOverlaysEntries {
     static let mediaOverlays = GalleryEntry(
-        id: "native.media-overlays", name: "Scrims and overlays on media",
-        summary: "Words and marks over a photo or the camera: scrims, panels, labels, capsules, a reticle.",
+        id: "native.media-overlays", name: "Media overlays",
+        summary: "Scrims and overlays on media: words and marks over a photo or the camera, with scrims, panels, labels, capsules and a reticle.",
         group: .glassAndOverlays, layer: .native,
         variants: [Variant("study", "All together"), Variant("scrims", "Gradient scrims"), Variant("panel", "Material panel"),
                    Variant("vibrant", "Vibrant label"), Variant("capsules", "Solid capsules"), Variant("reticle", "Outlined reticle")],
@@ -57,6 +57,7 @@ private extension EntryContext {
 private struct MediaOverlaysStage: View {
     let context: EntryContext
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var printer: Samples.Printer { Samples.printers[0] }
     private var shows: (String) -> Bool { { part in context.variant == "study" || context.variant == part } }
@@ -64,10 +65,10 @@ private struct MediaOverlaysStage: View {
     private var scrim: Double { min(0.9, context.scrimOpacity + (contrast == .increased ? 0.2 : 0)) }
 
     var body: some View {
-        Backdrop(context.overlayBackdrop)
-            .aspectRatio(3 / 4, contentMode: .fit)
-            .blur(radius: context.state == .full ? 0 : Tokens.Spacing.l)
-            .overlay {
+        // The picture keeps its shape, taller at the accessibility sizes, and grows further when
+        // the overlays need more room, so none of them is cut at the largest sizes (UI-44).
+        AtLeastAspectLayout(ratio: typeSize.isAccessibilitySize ? 9 / 16 : 3 / 4) {
+            Group {
                 switch context.state {
                 case .loading:
                     VStack(spacing: Tokens.Spacing.s) {
@@ -92,12 +93,18 @@ private struct MediaOverlaysStage: View {
                     EmptyView()
                 }
             }
-            .overlay { if context.state == .full { overlays } }
-            .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-            .environment(\.colorScheme, .dark)
-            .frame(maxWidth: Tokens.Spacing.xxxl * 8)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(context.id("media"))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if context.state == .full { overlays }
+        }
+        .background {
+            Backdrop(context.overlayBackdrop)
+                .blur(radius: context.state == .full ? 0 : Tokens.Spacing.l)
+        }
+        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .environment(\.colorScheme, .dark)
+        .frame(maxWidth: Tokens.Spacing.xxxl * 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(context.id("media"))
     }
 
     private var overlays: some View {
@@ -112,10 +119,15 @@ private struct MediaOverlaysStage: View {
                 }
                 .accessibilityHidden(true)
             }
-            if shows("reticle") { reticle }
+            // The reticle frames the space between the top row and the readings, so its corners
+            // never cross the words at any text size.
             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                 topRow
-                Spacer()
+                ZStack {
+                    Color.clear
+                    if shows("reticle") { reticle }
+                }
+                .frame(minHeight: shows("reticle") ? Tokens.Size.hitTarget * 2 : 0)
                 if shows("panel") || shows("vibrant") { panel }
                 if shows("scrims") { caption }
             }
@@ -125,14 +137,17 @@ private struct MediaOverlaysStage: View {
 
     /// On the top scrim: the solid Live and state capsules, and glass controls.
     private var topRow: some View {
-        HStack(spacing: Tokens.Spacing.s) {
+        HStack(alignment: .top, spacing: Tokens.Spacing.s) {
             if shows("capsules") {
-                StateCapsule(text: context.text("Live"), systemImage: "dot.radiowaves.left.and.right",
-                             color: Color(Tokens.Color.Printer.error))
-                StateCapsule(text: context.text("Printing"), systemImage: "printer.fill",
-                             color: Color(Tokens.Color.Printer.printing))
+                // The capsules wrap whole to the next line where they don't fit side by side.
+                FlowLayout(spacing: Tokens.Spacing.s) {
+                    StateCapsule(text: context.text("Live"), systemImage: "dot.radiowaves.left.and.right",
+                                 color: Color(Tokens.Color.Printer.error))
+                    StateCapsule(text: context.text("Printing"), systemImage: "printer.fill",
+                                 color: Color(Tokens.Color.Printer.printing))
+                }
             }
-            Spacer()
+            Spacer(minLength: 0)
             if context.variant == "study" || context.variant == "scrims" {
                 Button(context.text("Snapshot"), systemImage: "camera") {}
                     .labelStyle(.iconOnly)
@@ -147,7 +162,7 @@ private struct MediaOverlaysStage: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             if shows("panel") {
-                HStack(spacing: Tokens.Spacing.l) {
+                FlowLayout(spacing: Tokens.Spacing.l) {
                     reading(context.text("Nozzle"), "\(printer.nozzle) °C", "flame.fill")
                     reading(context.text("Bed"), "\(printer.bed) °C", "square.bottomhalf.filled")
                     reading(context.text("Layer"), "112/240", "square.3.layers.3d")
@@ -191,7 +206,8 @@ private struct MediaOverlaysStage: View {
             OverlayBrackets()
                 .stroke(.white, style: StrokeStyle(lineWidth: Tokens.Spacing.xxs + 1, lineCap: .round))
                 .shadow(color: .black.opacity(0.5), radius: Tokens.Spacing.xxs)
-                .padding(Tokens.Spacing.xxxl)
+                .padding(.horizontal, Tokens.Spacing.xxl)
+                .padding(.vertical, Tokens.Spacing.l)
             Image(systemName: "plus")
                 .font(.title2.weight(.light))
                 .foregroundStyle(.white)
@@ -203,7 +219,8 @@ private struct MediaOverlaysStage: View {
 }
 
 /// A solid capsule for a state that must be seen at once: a color and words and a symbol
-/// (rule 42), solid because it's content, not a control.
+/// (rule 42), solid because it's content, not a control. The words are dark: the state colors
+/// lighten under Increase Contrast, where white on them falls short of 4.5:1.
 private struct StateCapsule: View {
     let text: String
     let systemImage: String
@@ -212,10 +229,30 @@ private struct StateCapsule: View {
     var body: some View {
         Label(text, systemImage: systemImage)
             .font(.caption.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(.black)
             .padding(.horizontal, Tokens.Spacing.s)
             .padding(.vertical, Tokens.Spacing.xs)
             .background(color, in: .capsule)
+    }
+}
+
+/// Lays its views out at the given width-to-height ratio, fitting the space offered as
+/// `.aspectRatio(_:contentMode: .fit)` does, and taller when one of them needs more height at
+/// that width; every view gets the whole frame.
+private struct AtLeastAspectLayout: Layout {
+    let ratio: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        func finite(_ value: CGFloat?) -> CGFloat? { value.flatMap { $0.isFinite ? $0 : nil } }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        var width = finite(proposal.width) ?? ideal
+        if let height = finite(proposal.height) { width = min(width, height * ratio) }
+        let needed = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: max(width / ratio, needed))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
 

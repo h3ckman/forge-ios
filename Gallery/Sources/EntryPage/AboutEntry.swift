@@ -51,7 +51,7 @@ struct AboutEntry: View {
             section("Checks", systemImage: "checkmark.shield") {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                     check(Text("Snapshots"), passed: entry.layer != .scene,
-                          detail: Text("\(entry.variants.count + entry.states.count - 1) pictures, five environments"))
+                          detail: Text("\(entry.variants.count + entry.states(for: entry.defaultVariant).count - 1) pictures, five environments"))
                     check(Text("Accessibility audit"), passed: nil, detail: Text("Phase 0c"))
                     check(Text("Contrast"), passed: nil, detail: Text("Phase 0c"))
                     check(Text("Hit targets"), passed: nil, detail: Text("Phase 0c"))

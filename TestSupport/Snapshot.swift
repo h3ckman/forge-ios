@@ -51,25 +51,31 @@ import UIKit
             .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
         return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
                                 increasedContrast: layout.increasedContrast,
-                                scrolledToEnd: scrolledToEnd, until: ready, then: step)
+                                scrolledToEnd: scrolledToEnd, until: { _ in ready() }, then: step)
     }
 
     /// Draws `view` at `size` with the given size classes and appearance.
     ///
-    /// - `ready`: for content a framework makes eligible on its own schedule (TipKit's tips),
-    ///   the frames to wait, at most `timeout`, until it holds. Everything else should have its
-    ///   data before it's drawn.
+    /// - `ready`: for content a framework makes eligible on its own schedule (TipKit's tips, an
+    ///   alert a slow host presents late), the frames to wait, at most `timeout`, until it holds,
+    ///   then until any presentation has finished arriving. It's given the window the picture is
+    ///   drawn from, so it can look for what it waits for there and nowhere else. Everything else
+    ///   should have its data before it's drawn.
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
+    /// - `tint`: the window's tint, for what UIKit draws (an alert's preferred action, its fill):
+    ///   the accent a `.tint(_:)` gives the view, as `.appAppearance(_:)` sets a real window's. Nil
+    ///   leaves the app's AccentColor.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                       increasedContrast: Bool = false, scale: CGFloat = 2, scrolledToEnd: Bool = false,
+                       increasedContrast: Bool = false, tint: UIColor? = nil, scale: CGFloat = 2, scrolledToEnd: Bool = false,
                        timeout: Duration = .seconds(5),
-                       until ready: @MainActor () -> Bool = { true },
+                       until ready: @MainActor (UIWindow) -> Bool = { _ in true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
+        window.tintColor = tint
         // SwiftUI's animations are off; UIKit's stay on. With `UIView.setAnimationsEnabled(false)`
         // Create's camera page sometimes kept the navigation bar it hides (forge-ios#199), and
         // SwiftUI presents sheets and inspectors without animating once its own are off.
@@ -87,6 +93,8 @@ import UIKit
             if let root = leftover.rootViewController { try await dismissPresentations(from: root) }
         }
         window.rootViewController = host
+        // Shown but not key: in a key window an alert's text field takes the keyboard, and the
+        // alert and the page move up out of the place their references hold them.
         window.isHidden = false
         defer {
             host.presentedViewController?.dismiss(animated: false)
@@ -98,10 +106,12 @@ import UIKit
         // the next ones present what it presents (sheets, inspectors) and run its `onAppear`.
         try await frames(3)
         try await presentations(from: host, in: window)
-        if !ready() {
+        if !ready(window) {
             let deadline = ContinuousClock.now + timeout
-            while !ready() && ContinuousClock.now < deadline { try await frames(1) }
+            while !ready(window) && ContinuousClock.now < deadline { try await frames(1) }
             try await frames(3)
+            // What it waited for may be a presentation that arrived late; let it finish arriving.
+            try await presentations(from: host, in: window)
         }
         if scrolledToEnd { try await scrollToEnd(in: window) }
         if let step { try await step(window); try await frames(2) }

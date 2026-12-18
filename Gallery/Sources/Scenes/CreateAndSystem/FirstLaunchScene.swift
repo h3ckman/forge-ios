@@ -2,6 +2,7 @@
 import ForgeUI
 import SwiftUI
 import TipKit
+import UIKit
 
 extension CreateAndSystemScenes {
     static let firstLaunch = GalleryEntry(
@@ -30,12 +31,14 @@ extension CreateAndSystemScenes {
 
 /// Thingforge's first minutes: the welcome, the notification primer, then the first page.
 private struct FirstLaunchScene: View {
-    enum Step { case welcome, notifications, library }
+    enum Step: String { case welcome, notifications, library }
 
     let context: EntryContext
     @Environment(\.forgeMotion) private var motion
+    @Environment(\.sceneLaunchStep) private var launchStep
     @State private var step = Step.welcome
     @State private var outcome: String?
+    @State private var startedAtLaunchStep = false
 
     var body: some View {
         ZStack {
@@ -58,6 +61,11 @@ private struct FirstLaunchScene: View {
             }
         }
         .accessibilityIdentifier(context.id("flow"))
+        .onAppear {
+            guard !startedAtLaunchStep else { return }
+            startedAtLaunchStep = true
+            if let start = launchStep.flatMap(Step.init(rawValue:)) { step = start }
+        }
     }
 
     private func go(to next: Step) {
@@ -73,11 +81,14 @@ private struct FirstLaunchWelcome: View {
     @Environment(\.isGallerySnapshot) private var isSnapshot
     @Environment(\.isGalleryThumbnail) private var isThumbnail
 
+    /// The device it runs on, by its own name: iPhone, iPad.
+    private var device: String { UIDevice.current.localizedModel }
+
     var body: some View {
         WelcomeScreen(
             title: Text(context.text("Welcome to Thingforge")),
             subtitle: Text(context.text("Find things to make, make them yours, and print them.",
-                                        long: "Find things to make, change them to fit, slice them on this iPhone and print them.")),
+                                        long: "Find things to make, change them to fit, slice them on this \(device) and print them.")),
             features: [
                 .init(id: "discover", title: Text(context.text("Discover")),
                       detail: Text(context.text("Models from the sites you use, each with its license.")),
@@ -89,7 +100,7 @@ private struct FirstLaunchWelcome: View {
                       detail: Text(context.text("Watch and control your printer, at home or away.")),
                       systemImage: "printer.fill", color: .blue),
             ],
-            note: .init(Text(context.text("Your models, prints and printers stay on this iPhone. Nothing leaves it unless you share it.")),
+            note: .init(Text(context.text("Your models, prints and printers stay on this \(device). Nothing leaves it unless you share it.")),
                         systemImage: "hand.raised.fill"),
             continueTitle: Text(context.text("Continue")),
             onContinue: onContinue
@@ -107,6 +118,9 @@ private struct NotificationPrimer: View {
     let context: EntryContext
     let onAnswer: (Bool) -> Void
 
+    /// The device it runs on, by its own name: iPhone, iPad.
+    private var device: String { UIDevice.current.localizedModel }
+
     var body: some View {
         WhatsNewSheet(
             title: Text(context.text("Know when a print is done")),
@@ -119,7 +133,7 @@ private struct NotificationPrimer: View {
                       detail: Text(context.text("When the nozzle and bed are hot.")),
                       systemImage: "flame.fill", color: Color(Tokens.Color.Printer.heating)),
             ],
-            note: .init(Text(context.text("Notifications come from your printer to this iPhone. Nothing about your prints passes through anyone's servers.")),
+            note: .init(Text(context.text("Notifications come from your printer to this \(device). Nothing about your prints passes through anyone's servers.")),
                         systemImage: "hand.raised.fill"),
             openTitle: Text(context.text("Open")),
             continueTitle: Text(context.text("Turn On Notifications")),
@@ -225,7 +239,7 @@ private struct FirstLibraryPage: View {
                         Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(.secondary)
                     }
                 }
-                Section(context.text("Recent")) {
+                Section {
                     ForEach(models) { model in
                         KitEntries.ModelRow(model: model, context: context)
                             .swipeActions(edge: .trailing) {
@@ -233,6 +247,12 @@ private struct FirstLibraryPage: View {
                                     .tint(tintColor)
                             }
                             .accessibilityAction(named: Text(context.text("Print"))) { send(model) }
+                    }
+                } header: {
+                    HStack {
+                        Text(context.text("Recent"))
+                        Spacer(minLength: 0)
+                        barTipAnchors
                     }
                 }
             }
@@ -291,7 +311,6 @@ private struct FirstLibraryPage: View {
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
-            .popoverTip(tips?.currentTip as? FirstSortTip, arrowEdge: .top)
             .accessibilityIdentifier(context.id("sort"))
             Button { filter.invalidate(reason: .actionPerformed) } label: {
                 Label(context.text("Filter"), systemImage: "line.3.horizontal.decrease")
@@ -300,11 +319,28 @@ private struct FirstLibraryPage: View {
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
-            .popoverTip(tips?.currentTip as? FirstFilterTip, arrowEdge: .top)
             .padding(.trailing, Tokens.Spacing.l)
             .accessibilityIdentifier(context.id("filter"))
         }
         .onChange(of: sort) { sorter.invalidate(reason: .actionPerformed) }
+    }
+
+    /// Where the sort and filter tips point from: the trailing end of the first section's
+    /// header, just under the sticky bar and lined up with its two buttons. A popover tip on a
+    /// view in the bar itself doesn't show in a regular-width window (h3ckman/forge-ios#326), as
+    /// one on a toolbar item doesn't (ForgeUI's `toolbarTip(_:)`), and nor does one on an
+    /// overlay of the list, which reaches up under the bars; so the tips anchor to a row of the
+    /// list that's laid out on screen in every layout, and point up at the buttons (UI-27).
+    private var barTipAnchors: some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            tipAnchor.popoverTip(tips?.currentTip as? FirstSortTip, arrowEdge: .top)
+            tipAnchor.popoverTip(tips?.currentTip as? FirstFilterTip, arrowEdge: .top)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var tipAnchor: some View {
+        Color.clear.frame(width: Tokens.Size.hitTarget, height: 1)
     }
 
     private func send(_ model: Samples.Model) {
