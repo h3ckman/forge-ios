@@ -129,3 +129,32 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Apple's apps:** Safari's History (rows by day); Files (name with date and size).
 - **Rules:** UI-22, UI-42, UI-47.
 - **Not yet:** value-based navigation; the rows keep closure links until Search gets its own routes (Phase 2).
+
+## The print outside the app
+
+### Live Activity: Lock Screen
+- **Code:** `Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityLockScreenView.swift`, `PrintPhaseBadgeView`, `PrintActivityAnswerView`, `PrintActivityFactsView`, `PrintActivityHeatersView`, `PrintActivityStyle+Kit`; chosen in `PrintActivityWidget` by the attributes' `usesKitLook`, which `App/Sources/System/PrintActivityController.swift` sets with the printer's `look`.
+- **Built from:** a header of `IdentityBadge(.small)` in the printer's color, its name, and the phase as a still `Label` capsule tinted by the phase; the file in `.headline` with the countdown or percent; a `ProgressView` tinted by the phase; a facts line (percent · layer, then "Done about 14:32") in a `ViewThatFits`; then the message, the heaters on `HeatScale`, or the stale note.
+- **Modeled on:** `native.live-activity` (the Lock Screen and stale variants).
+- **Apple's apps:** Clock's timer and Maps' directions on the Lock Screen (one live number trailing, the rest in a quiet line).
+- **Rules:** UI-32, UI-35, UI-36, UI-42, UI-44, UI-51; SWIFTUI-19, SWIFTUI-24, SWIFTUI-70; HIG Live Activities (160 pt, 14 pt margins).
+- **Choices within Apple's range:** facts as one line rather than `CardRows`, whose 44 pt rows can't fit 160 pt; text capped at `.xLarge`; "Not up to date. Open Thingforge to check." when stale, since the state carries no update time.
+- **Not yet:** the person's temperature unit (the extension can't read it; °C as today); "Updated n min ago"; a check on a real Lock Screen.
+
+### Live Activity: Dynamic Island
+- **Code:** `PrintActivityWidget+KitIsland.swift`, `PrintActivityRingView.swift`.
+- **Built from:** compact leading and minimal, a ring in the printer's color around the phase's symbol; compact trailing, the countdown or percent in that color; expanded, the phase capsule and percent leading, an `IdentityDot`, the name and time left trailing, the file in the center, and the bar with one line (stale note, message, or layer and heaters); the key line in the printer's color.
+- **Modeled on:** `native.live-activity` (compact, minimal and expanded variants).
+- **Apple's apps:** Clock's timer in the island (a ring leading, the countdown trailing, one color).
+- **Rules:** UI-32, UI-42; HIG Live Activities (one updating piece of information; no continuous animation).
+- **Choices within Apple's range:** the heaters stay on the expanded island's bottom line, as today's island has them (UI-52).
+- **Not yet:** a check on a device.
+
+### Siri: printer snippets
+- **Code:** `App/Sources/Intents/PrinterSnippetView.swift`, `PrinterSnippets.swift`, `PrintStatus+Printer.swift`, `DisplayUnits+Saved.swift`; used in `PrinterIntents.swift`.
+- **Built from:** `PrintStatusSnippet` filled from `PrinterDashboardStatus` (the printer's look, state, file, progress, time left as the headline, layer, heaters in the person's units, the reason for an error or a pause); `ConfirmationSnippet` in Pause and Resume's confirmation; `SnippetMessage` when the print can't be paused or resumed.
+- **Modeled on:** `scene.ask-siri` ("How's my print?", "Pause it" and its declined answer).
+- **Apple's apps:** Siri's Weather and timer answers.
+- **Rules:** UI-28, UI-32, UI-42, UI-51; HIG Snippets (under 400 pt, no repeating the dialog).
+- **Choices within Apple's range:** text capped at `.xxxLarge` to stay under 400 pt; the confirmation card names the action, its consequence and the printer, while the dialog names the file and percent; no status card after a successful Pause or Resume, since the printer may not have caught up.
+- **Not yet:** a check with Siri on a device, including that the empty snippet draws nothing with the switch off.
