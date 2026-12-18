@@ -1,10 +1,10 @@
 # Gallery looks
 
-Status: in use, for the Phase 0 finish's area-by-area visual pass ([h3ckman/forge-ios#326](https://github.com/h3ckman/forge-ios/issues/326)).
+Status: in use. It took the pictures for the Phase 0 finish's area-by-area visual pass, which ended in the design baseline signed off on 2026-12-18 ([h3ckman/forge-ios#326](https://github.com/h3ckman/forge-ios/issues/326)).
 
 Pictures of the Gallery as it really draws: any entry or scene, in any variant and state, on iPhone or iPad, in Light or Dark, at any text size, with Increase Contrast, Reduce Transparency or right to left, and contact sheets of a whole area. The Gallery runs in simulators of this tool's own and opens straight on what's asked with its launch flags ([`docs/ui/gallery.md`](../../docs/ui/gallery.md#launch-flags)); the device's own settings are set with `xcrun simctl`, so iOS draws bars, glass and presentations as a person sees them. Nothing here draws offscreen, unlike the snapshot tests and `tools/contact-sheets`.
 
-Pictures and sheets go to `<temp>/gallery-looks/<area>/<commit>/` (`<temp>` is `getconf DARWIN_USER_TEMP_DIR`, the same inside and outside Claude Code's sandbox), never into the repo. They show what the Gallery draws, which may include Apple's UI: keep them off GitHub.
+Pictures and sheets go to `<temp>/gallery-looks/<area>/<commit>/` (`<temp>` is `getconf DARWIN_USER_TEMP_DIR`, the same inside and outside Claude Code's sandbox), never into the repo. They show what the Gallery draws, which may include Apple's UI, so they stay private, off GitHub, unless Alex says otherwise. He did once: the design baseline's showcase, the [`design/baseline` pre-release](https://github.com/h3ckman/forge-ios/releases/tag/design%2Fbaseline) and [`docs/reports/2026-12-18-gallery-baseline.md`](../../docs/reports/2026-12-18-gallery-baseline.md), is published on his call ("Publish it", 2026-12-18).
 
 ## Setting up
 Once per Mac, create the simulators (iOS 27.2), named for this tool so no other session's are touched; `--helpers 2` adds two more iPhone 18 Pro Max (`Looks iPhone 18 Pro Max 2` and `3`), the same device type, which share the iPhone's looks so an area takes a third of the time:
