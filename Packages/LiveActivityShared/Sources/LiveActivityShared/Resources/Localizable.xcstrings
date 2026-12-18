@@ -33,6 +33,10 @@
       "comment": "Live Activity: printer state",
       "extractionState": "manual"
     },
+    "Not up to date. Open Thingforge to check.": {
+      "comment": "Live Activity: shown once the activity is out of date",
+      "extractionState": "manual"
+    },
     "Nozzle": {
       "comment": "Live Activity: nozzle temperature",
       "extractionState": "manual"
@@ -43,6 +47,10 @@
     },
     "Printing": {
       "comment": "Live Activity: printer state",
+      "extractionState": "manual"
+    },
+    "Progress": {
+      "comment": "Live Activity: the progress bar",
       "extractionState": "manual"
     },
     "Stopped": {

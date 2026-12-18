@@ -1,0 +1,11 @@
+{
+  "info": {
+    "printerName": "Ender 3 Pro",
+    "file": "gears/planetary-carrier_0.2mm_PLA.gcode"
+  },
+  "look": {
+    "color": "teal",
+    "symbol": "cube.fill"
+  },
+  "usesKitLook": true
+}
