@@ -81,7 +81,7 @@ struct TabBarSnapshotTests {
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        let image = try await Snapshot.render(view, in: c)
+        let image = try await AppSnapshot.render(view, in: c)
         try Snapshot.assert(image, named: "tab-bar-\(name)-\(c.name)")
     }
 
@@ -100,7 +100,7 @@ struct TabBarSnapshotTests {
     func fiveTabs(_ c: Case) async throws {
         let view = try await root(on: .discover, c)
         var titles: [String] = []
-        _ = try await Snapshot.render(view, in: c, then: { window in
+        _ = try await AppSnapshot.render(view, in: c, then: { window in
             let controller = try #require(Self.tabBarController(in: window.rootViewController))
             titles = controller.tabs.filter { !$0.isHidden }.map(\.title)
         })

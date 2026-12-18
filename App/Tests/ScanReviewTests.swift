@@ -158,13 +158,13 @@ import Testing
     @Test(arguments: [Snapshot.Layout.compact, .compactHeight, .expanded, .compactAX])
     func photoScan(_ c: Snapshot.Layout) async throws {
         let view = ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
-        let image = try await Snapshot.render(view, in: c)
+        let image = try await AppSnapshot.render(view, in: c)
         try Snapshot.assert(image, named: "review-photos-\(c.name)")
     }
 
     @Test(arguments: [Snapshot.Layout.compact, .compactHeight, .expanded, .compactAX])
     func walkAround(_ c: Snapshot.Layout) async throws {
-        let image = try await Snapshot.render(WalkAroundReviewSample(review: .sampleWalkAround), in: c)
+        let image = try await AppSnapshot.render(WalkAroundReviewSample(review: .sampleWalkAround), in: c)
         try Snapshot.assert(image, named: "review-walkaround-\(c.name)")
     }
 }

@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+import UIKit
+import ForgeUI
+
+/// The app's snapshots, drawn with the shared helper (`TestSupport/Snapshot.swift`) in a window
+/// tinted with the app's AccentColor, as `.appAppearance(_:)` tints the app's real windows.
+/// Without it, what UIKit draws in the snapshot's window takes iOS's blue (forge-ios#358).
+enum AppSnapshot {
+    /// The asset catalog's AccentColor, from the app the tests run in.
+    @MainActor static var accent: UIColor? { UIColor(named: "AccentColor", in: .main, compatibleWith: nil) }
+
+    /// `Snapshot.render(_:in:)`, in the accent's window.
+    @MainActor static func render(_ view: some View, in layout: Snapshot.Layout, scrolledToEnd: Bool = false,
+                                  until ready: @MainActor () -> Bool = { true },
+                                  then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
+        let view = view
+            .environment(\.workspaceLayout, layout.layout)
+            .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
+        return try await Snapshot.render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
+                                         increasedContrast: layout.increasedContrast, tint: accent,
+                                         scrolledToEnd: scrolledToEnd, until: { _ in ready() }, then: step)
+    }
+
+    /// `Snapshot.render(_:size:regular:)`, in the accent's window.
+    @MainActor static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
+                                  increasedContrast: Bool = false, scrolledToEnd: Bool = false,
+                                  timeout: Duration = .seconds(5),
+                                  until ready: @MainActor (UIWindow) -> Bool = { _ in true },
+                                  then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
+        try await Snapshot.render(view, size: size, regular: regular, dark: dark, increasedContrast: increasedContrast,
+                                  tint: accent, scrolledToEnd: scrolledToEnd, timeout: timeout, until: ready, then: step)
+    }
+}

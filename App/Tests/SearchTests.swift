@@ -36,7 +36,7 @@ struct SearchSnapshotTests {
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
         // The app's tip style, set once at its root.
-        let image = try await Snapshot.render(view.forgeTipStyle().appStores(), in: c)
+        let image = try await AppSnapshot.render(view.forgeTipStyle().appStores(), in: c)
         try Snapshot.assert(image, named: "search-\(name)-\(c.name)")
     }
 
@@ -71,7 +71,7 @@ struct SearchSnapshotTests {
             SearchView(model: model, router: AppRouter(), browseState: state).navigationTitle("Search")
         }
         // On a fresh device TipKit fades the card in on its first showing; let that pass.
-        _ = try await Snapshot.render(view.appStores(), in: c)
+        _ = try await AppSnapshot.render(view.appStores(), in: c)
         try await snapshot(view, c, "browse-bare")
     }
 
@@ -114,7 +114,7 @@ struct SearchTests {
         let model = DiscoverModel(savedFile: nil, projects: { [] })
         model.loadsImages = false
         let view = NavigationStack { SearchView(model: model, router: router, browseState: SearchBrowseState()) }
-        _ = try await Snapshot.render(view.appStores(), size: CGSize(width: 393, height: 852), regular: false)
+        _ = try await AppSnapshot.render(view.appStores(), size: CGSize(width: 393, height: 852), regular: false)
         #expect(router.searchQuery == nil)
     }
 

@@ -67,7 +67,7 @@ import ProjectStore
     /// don't depend on running after this one.
     private func render(_ view: some View, _ layout: Snapshot.Layout, named name: String) async throws {
         defer { ProjectsStore.shared.showSamples(false) }
-        let image = try await Snapshot.render(view.environment(\.drawsLibraryThumbnails, false).appStores(), in: layout)
+        let image = try await AppSnapshot.render(view.environment(\.drawsLibraryThumbnails, false).appStores(), in: layout)
         try Snapshot.assert(image, named: "\(name)-\(layout.name)")
     }
 

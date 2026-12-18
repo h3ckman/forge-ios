@@ -21,7 +21,7 @@ import ModelViewer
             model.startSlice()
             await model.waitForSlice()
         }
-        let image = try await Snapshot.render(WorkspaceView(model: model, drawsCanvas: false), in: layout)
+        let image = try await AppSnapshot.render(WorkspaceView(model: model, drawsCanvas: false), in: layout)
         try Snapshot.assert(image, named: "\(name)-\(layout.name)")
     }
 

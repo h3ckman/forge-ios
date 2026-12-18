@@ -126,7 +126,7 @@ import Testing
         let session = ScanModelSession.sample()
         await session.settled()
         let view = ScanModelView(session: session, onUse: { _ in }, onClose: {})
-        let image = try await Snapshot.render(view, in: c)
+        let image = try await AppSnapshot.render(view, in: c)
         try Snapshot.assert(image, named: "scan-\(c.name)")
     }
 }

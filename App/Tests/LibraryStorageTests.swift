@@ -240,7 +240,7 @@ struct LibraryStorageTests {
             }
             .navigationTitle("Save")
         }
-        let image = try await Snapshot.render(view, in: layout)
+        let image = try await AppSnapshot.render(view, in: layout)
         try Snapshot.assert(image, named: "library-save-\(layout.name)")
     }
 }

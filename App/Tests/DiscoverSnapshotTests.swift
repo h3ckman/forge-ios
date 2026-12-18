@@ -46,7 +46,7 @@ struct DiscoverSnapshotTests {
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String, scrolledToEnd: Bool = false,
                           until ready: @MainActor () -> Bool = { true }) async throws {
-        let image = try await Snapshot.render(view.appStores(), in: c, scrolledToEnd: scrolledToEnd, until: ready)
+        let image = try await AppSnapshot.render(view.appStores(), in: c, scrolledToEnd: scrolledToEnd, until: ready)
         try Snapshot.assert(image, named: "discover-\(name)-\(c.name)")
     }
 

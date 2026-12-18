@@ -75,19 +75,19 @@ import ProjectFormat
 
     @Test(arguments: Snapshot.Layout.screen)
     func welcome(_ layout: Snapshot.Layout) async throws {
-        let image = try await Snapshot.render(Self.welcome(regular: layout.regular), in: layout)
+        let image = try await AppSnapshot.render(Self.welcome(regular: layout.regular), in: layout)
         try Snapshot.assert(image, named: "welcome-\(layout.name)")
     }
 
     /// Reopened from Settings › Help: the button reads Done.
     @Test func reopened() async throws {
         let view = Self.welcome(regular: false, isRevisit: true)
-        let image = try await Snapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        let image = try await AppSnapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
         try Snapshot.assert(image, named: "welcome-reopened")
     }
 
     @Test func dark() async throws {
-        let image = try await Snapshot.render(Self.welcome(regular: false), in: .compactDark)
+        let image = try await AppSnapshot.render(Self.welcome(regular: false), in: .compactDark)
         try Snapshot.assert(image, named: "welcome-compact-dark")
     }
 }
@@ -120,7 +120,7 @@ private struct WelcomeStage<Content: View>: View {
     @Test(arguments: [("compact", CGSize(width: 393, height: 852), false), ("expanded", CGSize(width: 1180, height: 820), true)])
     func gettingStarted(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
         let page = try #require(HelpPage(.gettingStarted))
-        let image = try await Snapshot.render(NavigationStack { HelpView(page) }, size: size, regular: regular)
+        let image = try await AppSnapshot.render(NavigationStack { HelpView(page) }, size: size, regular: regular)
         try Snapshot.assert(image, named: "help-page-\(name)")
     }
 }
@@ -142,7 +142,7 @@ private struct WelcomeStage<Content: View>: View {
     @Test func qwenLicence() async throws {
         let notice = try #require(ThirdPartyNotice.localModel.first { $0.licence == "Apache-2.0" })
         let view = NavigationStack { LicenceTextView(notice: notice) }
-        let image = try await Snapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
+        let image = try await AppSnapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
         try Snapshot.assert(image, named: "licence-qwen-compact")
     }
 }

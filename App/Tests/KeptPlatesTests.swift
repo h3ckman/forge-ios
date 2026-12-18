@@ -186,7 +186,7 @@ import simd
     @Test(arguments: Snapshot.Layout.screen)
     func keepPrompt(_ layout: Snapshot.Layout) async throws {
         let model = await KeptPlatesTests.editedPlate()
-        let image = try await Snapshot.render(WorkspaceView(model: model, drawsCanvas: false, askingToKeep: true), in: layout)
+        let image = try await AppSnapshot.render(WorkspaceView(model: model, drawsCanvas: false, askingToKeep: true), in: layout)
         try Snapshot.assert(image, named: "keep-plate-\(layout.name)")
     }
 
@@ -207,7 +207,7 @@ import simd
             }
             .navigationTitle("Library")
         }
-        let image = try await Snapshot.render(view, in: layout)
+        let image = try await AppSnapshot.render(view, in: layout)
         try Snapshot.assert(image, named: "continue-\(layout.name)")
     }
 }

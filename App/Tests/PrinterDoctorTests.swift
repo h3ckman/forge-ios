@@ -84,7 +84,7 @@ import PrinterKit
     func dashboard(_ layout: Snapshot.Layout) async throws {
         let store = await PrinterStore.doctorPreview()
         let view = NavigationStack { PrinterDashboard(store: store).navigationTitle("Printer") }
-        let image = try await Snapshot.render(view, in: layout)
+        let image = try await AppSnapshot.render(view, in: layout)
         try Snapshot.assert(image, named: "printer-doctor-\(layout.name)")
     }
 
@@ -93,7 +93,7 @@ import PrinterKit
         let store = await PrinterStore.doctorPreview()
         let evidence = store.doctor.diagnosis?.lastJob?.jobID.flatMap { store.doctor.diagnosis?.jobEvidence[$0]?.first }
         let view = NavigationStack { LogViewer(doctor: store.doctor, highlight: evidence) }
-        let image = try await Snapshot.render(view, in: layout)
+        let image = try await AppSnapshot.render(view, in: layout)
         try Snapshot.assert(image, named: "printer-log-\(layout.name)")
     }
 }
