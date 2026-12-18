@@ -36,29 +36,46 @@ import UIKit
 
         // Measured without the backdrop, which takes whatever height it's offered.
         let size = Self.size(of: content, for: entry, in: environment)
+        // An alert asked for on appear arrives over two seconds late on CI's runner, past
+        // `Snapshot`'s wait for a presentation; wait for it (h3ckman/forge-ios#345).
+        let presentsAlert = Self.presentingAlert.contains(snapshot.name)
         // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
-        let draw = {
-            let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
-                                                  increasedContrast: environment.increasedContrast, scale: 1)
-            try Snapshot.assert(image, named: snapshot.name)
-        }
-        if Self.alertsMissingOnCI.contains(snapshot.name) {
-            // Intermittent: a Mac draws them, CI's macOS 27 runner doesn't.
-            await withKnownIssue("The alert isn't drawn on CI (h3ckman/forge-ios#345)", isIntermittent: true) {
-                try await draw()
-            }
-        } else {
-            try await draw()
+        let started = ContinuousClock.now
+        var arrived: Duration?
+        let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
+                                              increasedContrast: environment.increasedContrast, scale: 1,
+                                              timeout: .seconds(15), until: {
+            guard presentsAlert else { return true }
+            if arrived == nil && Self.alertIsShown() { arrived = ContinuousClock.now - started }
+            return arrived != nil
+        })
+        try Snapshot.assert(image, named: snapshot.name)
+        let failed = Snapshot.directory(for: #filePath).appendingPathComponent("\(snapshot.name).failed.png")
+        if presentsAlert && FileManager.default.fileExists(atPath: failed.path) {
+            print("DIAG-345 \(snapshot.name) failed; alert \(arrived.map { "after \($0)" } ?? "never shown")")
         }
     }
 
-    private static let alertsMissingOnCI: Set<String> = [
+    /// The cases whose entry presents an alert on appear.
+    private static let presentingAlert: Set<String> = [
         "native.alerts--two--full--iphone-light-system", "native.alerts--two--full--iphone-dark",
         "native.alerts--one--full--iphone-light-system", "native.alerts--destructive--full--iphone-light-system",
         "native.alerts--text-field--full--iphone-light-system", "native.alerts--error--full--iphone-light-system",
         "native.alerts--three--full--iphone-light-system", "kit.delete-account--confirm--full--iphone-light-system",
         "kit.delete-account--confirm--full--iphone-dark", "kit.delete-account--confirm--error--iphone-light-system",
     ]
+
+    /// Whether any window on the app's scenes presents an alert.
+    private static func alertIsShown() -> Bool {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).contains { window in
+            var next = window.rootViewController?.presentedViewController
+            while let shown = next {
+                if shown is UIAlertController { return true }
+                next = shown.presentedViewController
+            }
+            return false
+        }
+    }
 
     /// A whole-screen entry gets the device's window; anything else its stage: the window's
     /// width (a form or list fills it edge to edge on iPhone, as on the stage), as tall as it
