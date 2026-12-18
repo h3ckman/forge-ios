@@ -1,6 +1,6 @@
 # System surfaces: notifications, the Live Activity, App Intents
 
-**Status:** first version built ([h3ckman/forge-ios#46](https://github.com/h3ckman/forge-ios/issues/46)) · **Updated:** 2026-12-12
+**Status:** first version built ([h3ckman/forge-ios#46](https://github.com/h3ckman/forge-ios/issues/46)) · **Updated:** 2026-12-17
 
 Where Forge shows up outside its own screens while a print runs, from forge's [`research/apple-frameworks.md`](https://github.com/h3ckman/forge/blob/main/docs/research/apple-frameworks.md). Everything here is local: the app follows the printer over its own connection while it runs or was just in use. With the app closed, iOS suspends it, so remote updates need a push sender on the hub or a relay (forge D-13), opt-in (D-24). The seam for that is in; the sender isn't.
 
@@ -42,4 +42,4 @@ Inside the app the print shows in the bar above the tab bar (`App/Sources/System
 - Entities: `PrinterEntity` (saved printers) and `ProjectEntity` (project folders, id = folder path), both `IndexedEntity`, handed to Spotlight at launch and when Library reads its folders. Spotlight describes a project as "In your Thingforge library".
 
 ## Not yet
-Remote pushes (the hub's sender and the opt-in, D-13); Home Screen, Lock Screen and StandBy widgets; a Control Center control (never one that starts a print; stop needs hold-to-confirm, D-17); notification actions (View, Pause with confirmation); macro-triggered alerts (`forge_notify`); a check on a real iPhone of the Dynamic Island and the time-sensitive delivery.
+Remote pushes (the hub's sender and the opt-in, D-13); Home Screen, Lock Screen and StandBy widgets; a Control Center control (never one that starts a print; stop asks for confirmation first, UI-21); notification actions (View, Pause with confirmation); macro-triggered alerts (`forge_notify`); a check on a real iPhone of the Dynamic Island and the time-sensitive delivery.

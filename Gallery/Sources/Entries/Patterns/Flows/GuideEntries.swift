@@ -488,7 +488,7 @@ private struct PlateEditorGuide: View {
                     .padding(.horizontal, Tokens.Spacing.s)
                     .frame(minHeight: Tokens.Size.hitTarget)
             }
-            .buttonStyle(.glassProminent)
+            .prominentButton(.glass)
             .spotlightTarget("slice")
             .popoverTip(level == .tips ? group?.currentTip as? PlateSliceTip : nil, arrowEdge: .bottom)
             .accessibilityIdentifier(context.id("slice"))

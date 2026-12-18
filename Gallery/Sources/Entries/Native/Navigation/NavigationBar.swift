@@ -208,7 +208,7 @@ private struct ScrollEdge: View {
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button(context.text("Import"), systemImage: "plus") {}
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                 }
             }
             .accessibilityIdentifier(context.id("scroll"))

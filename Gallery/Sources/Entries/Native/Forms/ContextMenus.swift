@@ -89,7 +89,7 @@ private struct ContextMenusStage: View {
                     Text(context.text("iCloud Drive didn't answer. Your models are safe; try again in a moment."))
                 } actions: {
                     Button(context.text("Try Again")) {}
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("retry"))
                 }
             } else if items.isEmpty {
@@ -375,7 +375,7 @@ private struct PrinterContextMenus: View {
                     Text(context.text("Add a Moonraker or OctoPrint printer, or export files only."))
                 } actions: {
                     Button(context.text("Add Printer")) {}
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(.accentFill)
                 }
             } else {
                 List {

@@ -185,7 +185,7 @@ private struct ThingforgeGlyphStage: View {
         } actions: {
             if context.state != .empty {
                 Button {} label: { Label(context.text("Browse Discover"), systemImage: "safari") }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
                 Button {} label: { Label(context.text("Make Something"), systemImage: "wand.and.stars") }
                     .buttonStyle(.bordered)
             }

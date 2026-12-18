@@ -401,7 +401,7 @@ extension FoundationsView {
                         Button {} label: { Label("Z Offset", forgeSymbol: .zOffset) }
                             .buttonStyle(.glass)
                         Button {} label: { Label("Load Filament", forgeSymbol: .filament) }
-                            .buttonStyle(.borderedProminent)
+                            .prominentButton()
                     }
                 }
                 .inCard()

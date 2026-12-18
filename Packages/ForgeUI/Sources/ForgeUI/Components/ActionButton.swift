@@ -6,7 +6,7 @@ import SwiftUI
 /// apart screen by screen.
 public enum ActionButton: Sendable {
     /// The one thing a page, card or empty state is for: Slice, Open, Choose G-code.
-    /// `.borderedProminent`.
+    /// `.borderedProminent`, filled with the accent's fill (`prominentButton()`).
     case primary
     /// Any other bordered button: beside a primary one, a card's actions when none leads, or
     /// a button in a row (Print Again, Sign In). `.bordered`.
@@ -39,7 +39,7 @@ public extension View {
             if fillsWidth { labelStyle(.titleAndIcon) } else { self }
         }
         switch kind {
-        case .primary: styled.buttonStyle(.borderedProminent).controlSize(size).buttonSizing(sizing)
+        case .primary: styled.prominentButton().controlSize(size).buttonSizing(sizing)
         case .secondary: styled.buttonStyle(.bordered).controlSize(size).buttonSizing(sizing)
         }
     }

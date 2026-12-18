@@ -246,11 +246,12 @@ private struct GalleryTip: Tip {
 private struct CompactTipStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @State private var confirmsStop = false
 
     private var tip: GalleryTip {
         GalleryTip(key: context.variant,
-                   titleText: context.text("Hold to stop", long: "Hold the button to stop the printer"),
-                   messageText: context.text("Press and hold Emergency Stop until the ring closes."),
+                   titleText: context.text("Stop at once", long: "Stop the printer at once from here"),
+                   messageText: context.text("Tap Emergency Stop, then confirm. Heaters and motors stop at once."),
                    link: context.variant == "actions" ? context.text("Learn More") : nil)
     }
 
@@ -261,10 +262,16 @@ private struct CompactTipStage: View {
             HStack {
                 Text(context.text("Ender 3 Pro")).font(.headline)
                 Spacer()
-                Button(role: .destructive) {} label: {
+                Button(role: .destructive) { confirmsStop = true } label: {
                     Label { Text(context.text("Emergency Stop")) } icon: { Image(systemName: "exclamationmark.octagon.fill") }
                 }
-                .buttonStyle(.holdToConfirm(.ring))
+                .labelStyle(.iconOnly)
+                .confirmationDialog(Text(context.text("Stop the printer now?")), isPresented: $confirmsStop,
+                                    titleVisibility: .visible) {
+                    Button(context.text("Emergency Stop"), role: .destructive) {}
+                } message: {
+                    Text(context.text("Heaters and motors stop at once."))
+                }
             }
             .inCard(padding: Tokens.Spacing.m)
             Button("Show the Tip Again", systemImage: "arrow.counterclockwise") {

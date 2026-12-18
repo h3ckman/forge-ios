@@ -41,6 +41,17 @@ import Testing
         }
     }
 
+    /// The entry page offers each variant only its own states, so every state of the entry must
+    /// belong to some variant, or it can't be reached in the Gallery.
+    @Test func everyStateIsReachable() {
+        for entry in Registry.all {
+            let shown = Set(entry.variants.flatMap { entry.states(for: $0) })
+            for state in entry.states {
+                #expect(shown.contains(state), "\(entry.id): no variant shows the \(state.rawValue) state")
+            }
+        }
+    }
+
     @Test func everyEntryIsComplete() {
         for entry in Registry.all {
             #expect(!entry.rules.isEmpty, "\(entry.id) cites no rule")

@@ -36,6 +36,7 @@ struct SearchView: View {
         NavigationStack(path: $router.searchPath) {
             content
                 .navigationTitle("Search")
+                .modifier(search.field(.page))
                 .searchScopes($search.scope, activation: .onSearchPresentation) {
                     ForEach(Scope.allCases) { Text($0.name).tag($0) }
                 }
@@ -186,12 +187,21 @@ struct SearchView: View {
 }
 
 /// What's being searched for: the field, its tokens and its scope. The shell owns it, because
-/// iOS puts the Search tab in its own circle, and turns it into the field, only when the tab
-/// view itself is searchable.
+/// at compact width iOS puts the Search tab in its own circle, and turns it into the field, only
+/// when the tab view itself is searchable; at regular width the Search page carries the field.
 @Observable @MainActor final class SearchState {
     var text = ""
     var tokens: [SearchToken] = []
     var scope = SearchView.Scope.all
+
+    /// The Gallery's field in `place`, with its tokens (`ShellSearchField`).
+    func field(_ place: SearchFieldPlace) -> some ViewModifier {
+        @Bindable var search = self
+        return ShellSearchField(place: place, text: $search.text, tokens: $search.tokens,
+                                prompt: Text("Entries, rules, group:, rule:7")) { token in
+            Label { Text(verbatim: token.text) } icon: { Image(systemName: token.kind.systemImage) }
+        }
+    }
 }
 
 /// An exact search: `group:menusAndPickers`, `status:draft`, `layer:native` or `rule:7`.

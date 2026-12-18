@@ -282,7 +282,7 @@ private struct MenusStage: View {
             } primaryAction: {
                 last = context.text("Print on \(printer.name)")
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).tint(.accentFill)
             .controlSize(.large)
             .accessibilityIdentifier(context.id("print"))
             .confirmationDialog(context.text("Discard the slice?"), isPresented: $confirming, titleVisibility: .visible) {
@@ -325,7 +325,7 @@ private struct MenusStage: View {
             } label: {
                 moreLabel(context.text("Add"), systemImage: "plus")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(.accentFill)
             .buttonBorderShape(.circle)
             .accessibilityIdentifier(context.id("add"))
         }

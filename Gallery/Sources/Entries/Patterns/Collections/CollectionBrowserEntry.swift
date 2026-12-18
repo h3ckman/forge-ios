@@ -196,7 +196,7 @@ private struct BrowserStage: View {
             } description: {
                 Text(context.text("Import a model, or save one from Discover."))
             } actions: {
-                Button(context.text("Import a Model"), systemImage: "square.and.arrow.down") {}.buttonStyle(.borderedProminent)
+                Button(context.text("Import a Model"), systemImage: "square.and.arrow.down") {}.prominentButton()
             }
         } else if shown.isEmpty {
             FilteredEmptyState(title: Text(query.isEmpty ? context.text("No Matching Models") : context.text("No Results")),

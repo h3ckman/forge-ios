@@ -45,6 +45,7 @@ struct PrinterDashboard: View {
     private let tourTip = TourPrinterTip()
     @State private var editing: Heater?
     @State private var confirmingCancel = false
+    @State private var confirmingEmergencyStop = false
 
     var body: some View {
         if store.isExportOnly {
@@ -78,12 +79,19 @@ struct PrinterDashboard: View {
             // Only where the stop is immediate (EmergencyStopping); never a queued M112.
             if store.can(.emergencyStopping) {
                 ToolbarItem(placement: .topBarLeading) {
-                    HoldToConfirmButton(Text("Emergency stop"), systemImage: "exclamationmark.octagon.fill", style: .ring,
-                                        role: .destructive,
-                                        hint: Text("Press and hold for one second. Stops the printer immediately.")) {
-                        Task { await store.emergencyStop() }
+                    Button("Emergency stop", systemImage: "exclamationmark.octagon.fill", role: .destructive) {
+                        confirmingEmergencyStop = true
                     }
-                        .disabled(store.link != .connected)
+                    .disabled(store.link != .connected)
+                    // Asks first, anchored to the button (UI-21): the same for a tap, VoiceOver and Switch Control.
+                    .confirmationDialog("Stop the printer now?", isPresented: $confirmingEmergencyStop,
+                                        titleVisibility: .visible) {
+                        Button("Emergency stop", role: .destructive) {
+                            Task { await store.emergencyStop() }
+                        }
+                    } message: {
+                        Text("Heaters and motors stop at once, and the printer needs a restart before it prints again.")
+                    }
                 }
             }
         }

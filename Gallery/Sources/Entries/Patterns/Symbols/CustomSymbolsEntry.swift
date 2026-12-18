@@ -165,7 +165,7 @@ private struct CustomSymbolsStage: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
             FlowLayout(spacing: Tokens.Spacing.m, lineSpacing: Tokens.Spacing.m) {
                 Button {} label: { Label(Text(context.text("Probe Bed Mesh")), forgeSymbol: .bedMesh) }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
                 Button {} label: { Label(Text(context.text("Adjust Z Offset")), forgeSymbol: .zOffset) }
                     .buttonStyle(.glass)
                 Button {} label: { Label(Text(context.text("Load Filament")), forgeSymbol: .filament) }

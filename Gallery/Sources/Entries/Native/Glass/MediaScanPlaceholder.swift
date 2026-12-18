@@ -18,7 +18,7 @@ extension MediaAndCaptureEntries {
                    .count("pages", "Pages", 0...12, initial: 3)],
         rules: [1, 22, 24, 26, 33, 39, 42, 43],
         builtFrom: ["GlassEffectContainer", ".background(_:in: .capsule)", ".glassEffect(.regular, in: .capsule)",
-                    ".glassEffectID(_:in:)", ".buttonStyle(.glassProminent)", ".buttonStyle(.glass)", "Button(role: .close)",
+                    ".glassEffectID(_:in:)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)", ".buttonStyle(.glass)", "Button(role: .close)",
                     ".sensoryFeedback(_:trigger:condition:)", "ProgressView(value:)", ".accessibilityLabel(_:)", "ContentUnavailableView"],
         usedIn: ["Create › Scan", "Project › Add Drawing"],
         whenToUse: "Laying out and reviewing the screens around Apple's scanners without a camera: the floating controls, the one coaching line, the coverage dial, the page strip and the progress while the model builds. In the app, Object Capture's and VisionKit's own views take the place of the drawn feed.",
@@ -33,7 +33,7 @@ extension MediaAndCaptureEntries {
             Spacer()
             GlassEffectContainer {
                 Button("Start Capturing") { session.startCapturing() }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.glassProminent).tint(.accentFill)
                     .glassEffectID("action", in: namespace)
             }
         }
@@ -223,7 +223,7 @@ private struct ObjectCaptureSample: View {
     private func action(_ title: String, prominent: Bool, perform: @escaping () -> Void) -> some View {
         Group {
             if prominent {
-                Button(context.text(title), action: perform).buttonStyle(.glassProminent)
+                Button(context.text(title), action: perform).buttonStyle(.glassProminent).tint(.accentFill)
             } else {
                 Button(context.text(title), action: perform)
                     .foregroundStyle(.white)
@@ -320,7 +320,7 @@ private struct DocumentCameraSample: View {
                 strip
                 Spacer()
                 Button(context.text("Save (\(pages))"), systemImage: "checkmark") {}
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.glassProminent).tint(.accentFill)
                     .controlSize(.large)
                     .disabled(pages == 0)
                     .accessibilityIdentifier(context.id("save"))

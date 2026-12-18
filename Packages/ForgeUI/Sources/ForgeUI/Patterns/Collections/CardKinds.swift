@@ -536,7 +536,6 @@ struct ArtCardLayout<Art: View, Words: View>: View {
     let words: Words
     @Environment(\.cardSize) private var size
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorSchemeContrast) private var contrast
 
     init(aspect: CGFloat? = nil, art: Art, @ViewBuilder words: () -> Words) {
         self.aspect = aspect
@@ -555,9 +554,11 @@ struct ArtCardLayout<Art: View, Words: View>: View {
                     .foregroundStyle(.white)
                     .padding(Tokens.Spacing.l)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // Darkest under every line, the eyebrow included, fading only above them, so
+                    // the words keep their contrast at every text size (UI-41), as the print
+                    // readout's scrim does.
                     .background(alignment: .bottom) {
-                        LinearGradient(colors: [.clear, .black.opacity(contrast == .increased ? 0.85 : 0.6)],
-                                       startPoint: .top, endPoint: .bottom)
+                        MediaScrim(.bottom, fade: Tokens.Spacing.xxl)
                             .padding(.top, -Tokens.Spacing.xxl)
                     }
             }

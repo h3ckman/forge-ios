@@ -78,7 +78,7 @@ private struct ShelvesStage: View {
                     } description: {
                         Text(context.text("Add a catalog site to see new and popular models here."))
                     } actions: {
-                        Button(context.text("Add a Catalog"), systemImage: "plus") {}.buttonStyle(.borderedProminent)
+                        Button(context.text("Add a Catalog"), systemImage: "plus") {}.prominentButton()
                     }
                 } else {
                     ScrollView {

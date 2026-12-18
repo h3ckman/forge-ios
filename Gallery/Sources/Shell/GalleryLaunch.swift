@@ -122,6 +122,8 @@ struct RegistryListing: Encodable {
         let id: String
         let name: String
         let platforms: [String]
+        /// The states this variant shows (`GalleryEntry.states(for:)`).
+        let states: [String]
     }
 
     let entries: [Entry]
@@ -139,7 +141,8 @@ struct RegistryListing: Encodable {
                          layer: entry.layer.rawValue, stage: stage, backdrop: entry.backdrop.rawValue,
                          platforms: platforms(entry.platforms), branchesAtRegularWidth: entry.branchesAtRegularWidth,
                          variants: entry.variants.map {
-                             Variant(id: $0.id, name: String(localized: $0.name), platforms: platforms($0.platforms))
+                             Variant(id: $0.id, name: String(localized: $0.name), platforms: platforms($0.platforms),
+                                     states: entry.states(for: $0).map(\.rawValue))
                          },
                          states: entry.states.map(\.rawValue))
         }

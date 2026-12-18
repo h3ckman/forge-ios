@@ -17,7 +17,7 @@ extension CaptureEntries {
         controls: [.textLength, .captureFeed, .choice("reason", "Tracking reason", ["Starting Up", "Moving Fast", "Plain Surface", "Too Dark"])],
         rules: [48, 22, 26, 23, 42, 39, 21],
         builtFrom: ["ContentUnavailableView", "CoachingCapsule", "CaptureBadge", "CaptureShutter", "ProgressView",
-                    ".blur(radius:)", ".buttonStyle(.glassProminent)", ".symbolEffect(.pulse)", "CaptureScene.project(_:from:in:)"],
+                    ".blur(radius:)", ".prominentButton(.glass)", ".symbolEffect(.pulse)", "CaptureScene.project(_:from:in:)"],
         usedIn: ["Create"],
         whenToUse: "Every state the camera can be in, each saying what's happening and the one thing to do. Problems the person can fix coach over the running feed; ones that stop the camera use `ContentUnavailableView` on the dark surface, with what still works without a camera (D-36) and, when it's off, the privacy line (rule 26).",
         whenNotToUse: "Not alerts for any of these, and never a blank black screen.",
@@ -28,7 +28,7 @@ extension CaptureEntries {
         } description: {
             Text("Thingforge uses the camera only while you measure or scan. Photos stay on this iPhone.")
         } actions: {
-            Button("Open Settings") { openSettings() }.buttonStyle(.glassProminent)
+            Button("Open Settings") { openSettings() }.prominentButton(.glass)
         }
         .captureSurface()
         """,
@@ -263,7 +263,7 @@ private struct StatesStage: View {
                                   long: "This device has no camera Thingforge can use. Import photos or a model, or type the sizes you know."))
             } actions: {
                 Button(context.text("Import Photos"), systemImage: "photo.on.rectangle") {}
-                    .buttonStyle(.glassProminent)
+                    .prominentButton(.glass)
                 Button(context.text("Type Sizes"), systemImage: "keyboard") {}
                     .buttonStyle(.glass)
             }
@@ -275,7 +275,7 @@ private struct StatesStage: View {
                                   long: "Thingforge uses the camera only while you measure or scan, and the photos and depth stay on this iPhone unless you share them."))
             } actions: {
                 Button(context.text("Open Settings")) {}
-                    .buttonStyle(.glassProminent)
+                    .prominentButton(.glass)
                 Button(context.text("Import Instead"), systemImage: "photo.on.rectangle") {}
                     .buttonStyle(.glass)
             }
@@ -320,7 +320,7 @@ private struct PermissionPrimerStage: View {
                                       detail: Text(context.text("The system's own camera alert appears now; Thingforge never draws it.",
                                                                 long: "The system's own camera alert appears now, with the words from the app's usage description. Thingforge never draws it.")))
                     Button(context.text("Allowed")) { step = .camera }
-                        .buttonStyle(.glassProminent)
+                        .prominentButton(.glass)
                         .controlSize(.large)
                     Button(context.text("Not Allowed")) { step = .notNow }
                         .buttonStyle(.glass)
@@ -344,7 +344,7 @@ private struct PermissionPrimerStage: View {
                                       long: "Everything else in Create works without the camera: import photos or a model, or type the sizes. Turn the camera on in Settings anytime."))
                 } actions: {
                     Button(context.text("Import Photos"), systemImage: "photo.on.rectangle") {}
-                        .buttonStyle(.glassProminent)
+                        .prominentButton(.glass)
                     Button(context.text("Ask Again")) { step = .primer }
                         .buttonStyle(.glass)
                 }
@@ -413,7 +413,7 @@ private struct CaptureScreenStage: View {
                 Spacer()
                 if measuring {
                     Button(context.text("Use These Sizes"), systemImage: "checkmark") {}
-                        .buttonStyle(.glassProminent)
+                        .prominentButton(.glass)
                         .controlSize(.large)
                 } else if !scan {
                     ZoomDial(zoom: $zoom)

@@ -40,6 +40,7 @@ private struct AppAppearanceModifier: ViewModifier {
             .tint(appearance.accent)
             .preferredColorScheme(appearance.colorScheme)
             .environment(\.tintColor, appearance.accent ?? .assetAccent)
+            .environment(\.accentFillColor, appearance.accent ?? .assetAccentFill)
             .onChange(of: appearance, initial: true) { _, new in WindowAppearance.apply(new) }
     }
 }

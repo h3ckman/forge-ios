@@ -13,7 +13,7 @@ extension PresentationsEntries {
         controls: [.textLength],
         rules: [16, 23, 24, 26, 27],
         builtFrom: [".sheet(isPresented:)", ".presentationDetents([.height(_:)])", ".onGeometryChange(for:of:action:)",
-                    "Label", "Button(role: .close)", ".buttonStyle(.glassProminent)", "ScrollView", ".safeAreaBar(edge: .bottom)"],
+                    "Label", "Button(role: .close)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)", "ScrollView", ".safeAreaBar(edge: .bottom)"],
         usedIn: ["First use of the plate's Measure", "Finding printers on the network", "Supports help"],
         whenToUse: "Once, the first time a feature is in reach: what it does in two or three lines, and Continue. Before the system asks for a permission: why Thingforge needs it and what stays on the device (rule 26). A help page for one setting, at a medium detent.",
         whenNotToUse: "Not to teach one control (a tip, rule 27), not on every launch, and not for news or promotions. Never in front of a task someone is trying to finish.",

@@ -122,7 +122,10 @@ private struct MaterialSwatch: View {
 
     var body: some View {
         let title = (caption ?? Text(context.text(weight.rawValue))).font(.headline)
-        let code = Text(verbatim: weight.code).font(.caption.monospaced()).foregroundStyle(.secondary)
+        // Breaks only before a dot, as the menu styles' captions do, so a long name wraps whole at
+        // the largest text sizes instead of being cut (UI-44).
+        let code = Text(verbatim: weight.code.replacingOccurrences(of: ".", with: "\u{200B}."))
+            .font(.caption.monospaced()).foregroundStyle(.secondary)
         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
@@ -130,7 +133,7 @@ private struct MaterialSwatch: View {
                     Spacer(minLength: Tokens.Spacing.xs)
                     code
                 }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { title; code }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { title; code.fixedSize(horizontal: false, vertical: true) }
             }
             Text(context.text("Nozzle 215 °C · Bed 60 °C")).font(.subheadline).foregroundStyle(.secondary)
             if context.flag("tertiary") {

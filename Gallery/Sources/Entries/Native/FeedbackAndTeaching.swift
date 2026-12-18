@@ -1034,7 +1034,7 @@ private struct ProgressFeedbackStage: View {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                     Label(context.text("Uploaded tower.3mf to Ender 3 Pro."), systemImage: "checkmark.circle.fill")
                     Button(context.text("Start Print")) {}
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("start"))
                 }
             }

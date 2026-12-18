@@ -121,7 +121,7 @@ private struct EditorCover: View {
                         } label: {
                             Label(context.text("Slice"), systemImage: "square.stack.3d.up")
                         }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("slice"))
                     }
                     ToolbarItemGroup(placement: .bottomBar) {

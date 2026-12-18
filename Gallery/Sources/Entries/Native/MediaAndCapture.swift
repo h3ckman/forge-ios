@@ -51,7 +51,7 @@ enum MediaAndCaptureEntries {
         builtFrom: [".buttonStyle(.glass)", ".buttonBorderShape(.circle)", ".glassEffect(.clear.interactive(), in: .circle)",
                     "GlassEffectContainer", "Button(role: .close)", ".background(_:in: .capsule)",
                     ".sensoryFeedback(_:trigger:)", "ContentUnavailableView",
-                    ".stickyBar(.bottom) (ForgeUI, on .safeAreaBar)", ".buttonStyle(.borderedProminent)"],
+                    ".stickyBar(.bottom) (ForgeUI, on .safeAreaBar)", ".buttonStyle(.borderedProminent)", ".tint(.accentFill)"],
         usedIn: ["Capture", "Scan", "Measure"],
         whenToUse: "Capture screens: the camera fills the screen and every control floats over it in glass, with one short instruction on a dark capsule that reads over any picture. The shutter is the one big target; modes sit in a strip above it.",
         whenNotToUse: "Not for showing a finished photo or the printer's camera, which are content. Never ask for the camera before the person reaches this screen and knows why: Before Asking says what it's for and what stays on the device, then iOS asks (rule 26). When it's off, say so with the same privacy line and a way to Settings; with no camera at all, offer import instead.",
@@ -468,7 +468,7 @@ private struct CameraPlaceholderStage: View {
                                       long: "Thingforge uses the camera only to photograph the object you scan, and the photos stay on this iPhone unless you share them."))
                 } actions: {
                     Button(context.text("Open Settings")) {}
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("settings"))
                 }
                 .environment(\.colorScheme, .dark)
@@ -530,7 +530,7 @@ private struct CameraPermissionPrimer: View {
                 Button {} label: {
                     Text(context.text("Continue")).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(.accentFill)
                 .controlSize(.large)
                 .accessibilityIdentifier(context.id("continue"))
                 Button(context.text("Not Now")) {}

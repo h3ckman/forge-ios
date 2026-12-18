@@ -11,7 +11,7 @@ extension CreateAndSystemScenes {
         builtFrom: ["Canvas Editor", "Floating Glass Controls", "BuildPlate", "TransformHandles", "GlassToolPalette", "GlassButtonGroup",
                     "NumberEntry", "TabView", ".fullScreenCover(isPresented:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
                     "Button(role: .close)", "ToolbarItemGroup(placement: .bottomBar)",
-                    "ToolbarSpacer", ".buttonStyle(.glassProminent)", ".inspector(isPresented:)", ".presentationDetents",
+                    "ToolbarSpacer", ".prominentButton(.glass)", ".inspector(isPresented:)", ".presentationDetents",
                     ".presentationBackgroundInteraction"],
         usedIn: ["Create: the plate"],
         whenToUse: "To try the plate as an editor: it opens from Create as a full-screen cover that zooms out of its row, its bottom strip where the tab bar was, and closes with an X; the tools float in glass; drag the part's handles, then undo and redo; numbers in the inspector follow the handles and move them.",
@@ -31,7 +31,7 @@ extension CreateAndSystemScenes {
             ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
             ToolbarItemGroup(placement: .bottomBar) { undoButton; redoButton }
             ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) { Button("Slice", systemImage: "square.stack.3d.down.right") {}.buttonStyle(.glassProminent) }
+            ToolbarItem(placement: .bottomBar) { Button("Slice", systemImage: "square.stack.3d.down.right") {}.prominentButton(.glass) }
         }
         .inspector(isPresented: $showsInspector) { PartInspector(part: $parts[selected]) }
         """,
@@ -214,7 +214,7 @@ struct ScenePlateEditor: View {
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             Button {} label: { Label(context.text("Slice"), systemImage: "square.stack.3d.down.right") }
-                .buttonStyle(.glassProminent)
+                .prominentButton(.glass)
         }
     }
 

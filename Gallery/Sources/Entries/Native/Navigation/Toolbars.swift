@@ -157,7 +157,7 @@ private struct Grouped: View {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         Button(context.text("Slice"), systemImage: "square.stack.3d.up") {}
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.glassProminent).tint(.accentFill)
                             .disabled(isDisabled)
                             .accessibilityIdentifier(context.id("slice"))
                     }
@@ -272,7 +272,7 @@ private struct Minimizing: View {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         Button(context.text("Import"), systemImage: "plus") {}
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.glassProminent).tint(.accentFill)
                     }
                 }
                 .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)

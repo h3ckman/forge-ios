@@ -12,7 +12,7 @@ extension PresentationsEntries {
         controls: [.textLength],
         rules: [8, 15, 16, 17, 18, 21, 22, 25],
         builtFrom: [".sheet(isPresented:)", "NavigationStack(path:)", "Form", "TextField", "Picker", "Stepper", "ColorPicker",
-                    "Button(role: .close)", "Button(role: .confirm)", ".buttonStyle(.glassProminent)", ".dismissalConfirmationDialog",
+                    "Button(role: .close)", "Button(role: .confirm)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)", ".dismissalConfirmationDialog",
                     ".interactiveDismissDisabled", "ViewThatFits"],
         usedIn: ["Add Filament", "Edit Printer", "Add Printer", "New Project"],
         whenToUse: "Creating or editing one thing: a filament, a printer, a project. X closes, the check saves and stays gray until the form is valid and changed (rule 17). A setup of a few steps pushes inside the sheet, with Back as a circle and Done on the last step (rule 18).",
@@ -252,7 +252,7 @@ private struct SetupSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(context.text("Next")) { path = [.address] }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("next"))
                 }
             }
@@ -291,7 +291,7 @@ private struct SetupSheet: View {
                     ProgressView().accessibilityLabel(Text(context.text("Checking the connection")))
                 } else {
                     Button(context.text("Next")) { path.append(.name) }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                         .disabled(failed || address.isEmpty)
                 }
             }
@@ -307,7 +307,7 @@ private struct SetupSheet: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(context.text("Done")) { dismiss() }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.glassProminent).tint(.accentFill)
                     .disabled(name.isEmpty)
                     .accessibilityIdentifier(context.id("done"))
             }

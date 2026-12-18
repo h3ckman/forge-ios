@@ -106,7 +106,7 @@ extension FlowPatternEntries {
                    .toggle("recipe", "Show the recipe")],
         rules: [8, 15, 16, 23, 24, 38, 39],
         builtFrom: [".zoomSource(id:in:)", "ToolbarContent.zoomSource(id:in:)", ".zoomTransition(from:in:)", ".sheet",
-                    ".presentationDetents", "TaskSheet", "SliceSummary", ".buttonStyle(.glassProminent)"],
+                    ".presentationDetents", "TaskSheet", "SliceSummary", ".prominentButton(.glass)"],
         usedIn: ["Model page (Print)", "Plate editor (Slice)", "Printer tab (Add Printer)", "Library (Add)"],
         whenToUse: """
             The main buttons that open a task: the sheet grows out of the button that asked, so the task reads as \
@@ -671,7 +671,7 @@ private struct ButtonToSheetStage: View {
                         .padding(.horizontal, Tokens.Spacing.s)
                         .frame(minHeight: Tokens.Size.hitTarget)
                 }
-                .buttonStyle(.glassProminent)
+                .prominentButton(.glass)
                 .zoomSource(id: "slice", in: zoom)
                 .padding(Tokens.Spacing.l)
                 .accessibilityIdentifier(context.id("slice"))

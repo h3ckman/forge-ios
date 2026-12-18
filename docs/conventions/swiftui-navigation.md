@@ -55,8 +55,8 @@ On the trailing side, with `.glassProminent`; `ToolbarSpacer` between groups, an
 ## Search
 Where search sits and how it looks (its own tab in its own circle, focusing the field at once; scopes, tokens and suggestions from the system): [UI-11](ui-structure.md#11-search).
 
-### 49. `.searchable` goes on the `TabView`
-With the search-role tab holding a `NavigationStack` and ForgeUI's `searchTabInOwnCircle()`. Pages in the search tab don't add a second `.searchable`; other tabs never get the field. ([TabRole.search](https://developer.apple.com/documentation/swiftui/tabrole/search), [tabViewSearchActivation(_:)](https://developer.apple.com/documentation/swiftui/view/tabviewsearchactivation(_:)), [HIG: Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields))
+### 49. One global search field, in one place by size class
+The global search field: on the TabView at compact width, in the Search page's drawer at regular width, never both. A page may add an inline filter for its own content (`.navigationBarDrawer`), never a toolbar magnifier. At compact width the search-role tab holds a `NavigationStack` and ForgeUI's `searchTabInOwnCircle()` turns it into the field. ([TabRole.search](https://developer.apple.com/documentation/swiftui/tabrole/search), [tabViewSearchActivation(_:)](https://developer.apple.com/documentation/swiftui/view/tabviewsearchactivation(_:)), [searchable(text:placement:prompt:)](https://developer.apple.com/documentation/swiftui/view/searchable(text:placement:prompt:)-18a8f), [HIG: Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields))
 **Check:** Review: `git grep -n '\.searchable' -- '*.swift'`.
 
 ### 50. No results is `ContentUnavailableView.search`
