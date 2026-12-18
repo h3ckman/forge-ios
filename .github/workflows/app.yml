@@ -9,8 +9,10 @@
 # is tested once, when its umbrella branch goes to main. A small Linux job decides first
 # whether the app is affected; the macOS job runs only when it is, since macOS runners are
 # scarce. A pull request that touches no UI path runs the Unit test plan, which skips the
-# snapshot suites, and ForgeLocalModel's
-# tests run only when that package changed; the nightly and on-demand runs do everything.
+# snapshot suites; one that touches UI but not the kit (ForgeUI, ForgeTokens, the Gallery,
+# TestSupport, the test plans, this file) runs the Forge plan without the Gallery's matrix,
+# which only the kit can change. ForgeLocalModel's tests run only when that package changed;
+# the nightly and on-demand runs do everything.
 # Merges to main don't run it: a pull request already tested its merge commit
 # (h3ckman/forge-ios#213). A draft pull request waits: its gate fails until it's marked ready
 # for review, which runs the tests. The gate passes when the tests passed or weren't needed,
@@ -46,6 +48,7 @@ jobs:
       app: ${{ github.event_name != 'pull_request' || steps.filter.outputs.app == 'true' }}
       draft: ${{ github.event.pull_request.draft == true }}
       plan: ${{ steps.ui.outputs.ui == 'false' && 'Unit' || 'Forge' }}
+      gallery: ${{ github.event_name != 'pull_request' || steps.filter.outputs.gallery == 'true' }}
       local-model: ${{ github.event_name != 'pull_request' || steps.filter.outputs.local-model == 'true' }}
     steps:
       # On a pull request paths-filter lists the files through the API, so no checkout.
@@ -67,6 +70,16 @@ jobs:
               - ".github/workflows/app.yml"
             local-model:
               - "Packages/ForgeLocalModel/**"
+            # What the Gallery's matrix draws from: it builds from its own sources, TestSupport
+            # and the kit, never the app's views. When in doubt a path belongs here.
+            gallery:
+              - "Packages/ForgeUI/**"
+              - "Packages/ForgeTokens/**"
+              - "Gallery/**"
+              - "TestSupport/**"
+              - "*.xctestplan"
+              - "docs/ui-rules.md"
+              - ".github/workflows/app.yml"
 
       # What the snapshot suites draw: views, their strings and sample data, ForgeUI, the
       # tokens, the Gallery and its bundled rules, the references and the test plans. A file
@@ -102,6 +115,11 @@ jobs:
     timeout-minutes: 55
     env:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      # The iOS runtime the snapshot references were recorded on (24B8117, TEST-7); a newer
+      # runtime on the image would draw them differently.
+      SNAPSHOT_IOS: "27.2"
+      # The Forge plan skips the Gallery's matrix when the change can't affect it.
+      SKIP_GALLERY: ${{ needs.changes.outputs.plan == 'Forge' && needs.changes.outputs.gallery != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -126,19 +144,23 @@ jobs:
       # The simulator boots after the build, not during it: a fresh simulator keeps the
       # runner's three cores busy for minutes, and overlapped with the build it made the build
       # 2-5x slower, more than the boot it hid (h3ckman/forge-ios#213).
-      # The newest iOS runtime's iPhone 18 Pro Max, the device the snapshot references come
-      # from (what `-destination name=` would pick).
+      # The iPhone 18 Pro Max on the SNAPSHOT_IOS runtime, where the snapshot references come
+      # from. A missing runtime or device fails here rather than being downloaded: it means the
+      # image changed, which is worth a look before the references are trusted again.
       - name: Find the simulator
         run: |
           udid=$(xcrun simctl list devices available --json | python3 -Ic '
-          import json, re, sys
+          import json, os, sys
           devices = json.load(sys.stdin)["devices"]
-          def version(runtime):  # iOS-27-2 (before a device-specific iOS-27-2-iPhone19-4)
-              name = runtime.split(".iOS-")[1]
-              number = re.match(r"\d+(-\d+)*", name).group()
-              return [int(n) for n in number.split("-")], name == number
-          runtimes = sorted((r for r in devices if ".iOS-" in r), key=version)
-          print(next(d["udid"] for r in reversed(runtimes) for d in devices[r] if d["name"] == "iPhone 18 Pro Max"))')
+          device, wanted = "iPhone 18 Pro Max", os.environ["SNAPSHOT_IOS"]
+          runtime = "com.apple.CoreSimulator.SimRuntime.iOS-" + wanted.replace(".", "-")
+          match = [d["udid"] for d in devices.get(runtime, []) if d["name"] == device]
+          if not match:
+              found = sorted(r.rsplit(".", 1)[-1] + ": " + (", ".join(sorted(d["name"] for d in ds)) or "no devices")
+                             for r, ds in devices.items() if ".iOS-" in r)
+              sys.exit("::error::No " + device + " on iOS " + wanted + " (SNAPSHOT_IOS). iOS runtimes found:\n" + "\n".join(found))
+          print(match[0])')
+          echo "Destination: $udid, $(xcrun simctl list devices available | grep "$udid" | sed 's/^ *//') on iOS $SNAPSHOT_IOS"
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
 
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
@@ -146,7 +168,9 @@ jobs:
         env:
           TEST_PLAN: ${{ needs.changes.outputs.plan }}
         run: |
-          xcodebuild build-for-testing -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" \
+          skip=(); if [ "$SKIP_GALLERY" = true ]; then skip=(-skip-testing:GalleryTests/GallerySnapshotTests); fi
+          echo "Plan: $TEST_PLAN, skipping: ${skip[*]:-nothing beyond the plan}"
+          xcodebuild build-for-testing -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" "${skip[@]}" \
             -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
@@ -155,13 +179,29 @@ jobs:
         run: time xcrun simctl bootstatus "$SIMULATOR" -b
 
       - name: Test
+        id: test
         env:
           TEST_PLAN: ${{ needs.changes.outputs.plan }}
         run: |
-          xcodebuild test-without-building -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" \
+          skip=(); if [ "$SKIP_GALLERY" = true ]; then skip=(-skip-testing:GalleryTests/GallerySnapshotTests); fi
+          echo "Plan: $TEST_PLAN, skipping: ${skip[*]:-nothing beyond the plan}"
+          xcodebuild test-without-building -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" "${skip[@]}" \
             -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/Forge.xcresult" \
             ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      # The helper records a missing reference and passes, so a new snapshot without one would
+      # stay green; any reference this run wrote fails it. `*.failed.png` is ignored in git.
+      - name: Check for new references
+        if: always() && steps.test.outcome != 'skipped'
+        run: |
+          new=$(git ls-files --others --exclude-standard -- App/Tests/Snapshots Gallery/Tests/Snapshots)
+          if [ -n "$new" ]; then
+            while IFS= read -r file; do
+              echo "::error file=$file::$file has no committed reference, so this run recorded it. Record it locally, look at it, and commit it."
+            done <<< "$new"
+            exit 1
+          fi
 
       # Saved even when a test fails: the packages resolved all the same.
       - name: Save Swift packages
