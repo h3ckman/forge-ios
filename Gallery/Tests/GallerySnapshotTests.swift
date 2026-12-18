@@ -42,18 +42,21 @@ import UIKit
         // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
         let started = ContinuousClock.now
         var arrived: Duration?
+        var elsewhere: String?
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
                                               increasedContrast: environment.increasedContrast,
                                               tint: environment.look.tint.map(UIColor.init), scale: 1,
-                                              timeout: .seconds(15), until: {
+                                              timeout: .seconds(15), until: { window in
             guard presentsAlert else { return true }
-            if arrived == nil && Self.alertIsShown() { arrived = ContinuousClock.now - started }
+            if arrived == nil && Self.alertIsShown(in: window) { arrived = ContinuousClock.now - started }
+            if arrived == nil, elsewhere == nil { elsewhere = Self.windowShowingAlert(besides: window) }
             return arrived != nil
         })
         try Snapshot.assert(image, named: snapshot.name)
         let failed = Snapshot.directory(for: #filePath).appendingPathComponent("\(snapshot.name).failed.png")
         if presentsAlert && FileManager.default.fileExists(atPath: failed.path) {
-            print("DIAG-345 \(snapshot.name) failed; alert \(arrived.map { "after \($0)" } ?? "never shown")")
+            let other = elsewhere.map { "; an alert was in another window, \($0)" } ?? ""
+            print("DIAG-345 \(snapshot.name) failed; alert \(arrived.map { "after \($0)" } ?? "never shown")\(other)")
         }
     }
 
@@ -66,16 +69,21 @@ import UIKit
         "kit.delete-account--confirm--full--iphone-dark", "kit.delete-account--confirm--error--iphone-light-system",
     ]
 
-    /// Whether any window on the app's scenes presents an alert.
-    private static func alertIsShown() -> Bool {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).contains { window in
-            var next = window.rootViewController?.presentedViewController
-            while let shown = next {
-                if shown is UIAlertController { return true }
-                next = shown.presentedViewController
-            }
-            return false
+    /// Whether `window`, the one the picture is drawn from, presents an alert.
+    private static func alertIsShown(in window: UIWindow) -> Bool {
+        var next = window.rootViewController?.presentedViewController
+        while let shown = next {
+            if shown is UIAlertController { return true }
+            next = shown.presentedViewController
         }
+        return false
+    }
+
+    /// Another window on the app's scenes that presents an alert, described for the DIAG line.
+    private static func windowShowingAlert(besides window: UIWindow) -> String? {
+        let other = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .first { $0 !== window && alertIsShown(in: $0) }
+        return other.map { "\(type(of: $0)), key \($0.isKeyWindow), hidden \($0.isHidden), root \($0.rootViewController.map { "\(type(of: $0))" } ?? "none")" }
     }
 
     /// A whole-screen entry gets the device's window; anything else its stage: the window's
