@@ -51,21 +51,22 @@ import UIKit
             .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
         return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
                                 increasedContrast: layout.increasedContrast,
-                                scrolledToEnd: scrolledToEnd, until: ready, then: step)
+                                scrolledToEnd: scrolledToEnd, until: { _ in ready() }, then: step)
     }
 
     /// Draws `view` at `size` with the given size classes and appearance.
     ///
     /// - `ready`: for content a framework makes eligible on its own schedule (TipKit's tips, an
     ///   alert a slow host presents late), the frames to wait, at most `timeout`, until it holds,
-    ///   then until any presentation has finished arriving. Everything else should have its
-    ///   data before it's drawn.
+    ///   then until any presentation has finished arriving. It's given the window the picture is
+    ///   drawn from, so it can look for what it waits for there and nowhere else. Everything else
+    ///   should have its data before it's drawn.
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
                        increasedContrast: Bool = false, scale: CGFloat = 2, scrolledToEnd: Bool = false,
                        timeout: Duration = .seconds(5),
-                       until ready: @MainActor () -> Bool = { true },
+                       until ready: @MainActor (UIWindow) -> Bool = { _ in true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
@@ -88,6 +89,8 @@ import UIKit
             if let root = leftover.rootViewController { try await dismissPresentations(from: root) }
         }
         window.rootViewController = host
+        // Shown but not key: in a key window an alert's text field takes the keyboard, and the
+        // alert and the page move up out of the place their references hold them.
         window.isHidden = false
         defer {
             host.presentedViewController?.dismiss(animated: false)
@@ -99,9 +102,9 @@ import UIKit
         // the next ones present what it presents (sheets, inspectors) and run its `onAppear`.
         try await frames(3)
         try await presentations(from: host, in: window)
-        if !ready() {
+        if !ready(window) {
             let deadline = ContinuousClock.now + timeout
-            while !ready() && ContinuousClock.now < deadline { try await frames(1) }
+            while !ready(window) && ContinuousClock.now < deadline { try await frames(1) }
             try await frames(3)
             // What it waited for may be a presentation that arrived late; let it finish arriving.
             try await presentations(from: host, in: window)

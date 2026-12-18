@@ -36,28 +36,85 @@ import UIKit
 
         // Measured without the backdrop, which takes whatever height it's offered.
         let size = Self.size(of: content, for: entry, in: environment)
-        // An alert asked for on appear arrives over two seconds late on CI's runner, past
-        // `Snapshot`'s wait for a presentation; wait for it (h3ckman/forge-ios#345).
+        // The alert cases wait for their alert in the snapshot's window (h3ckman/forge-ios#345).
         let presentsAlert = Self.presentingAlert.contains(snapshot.name)
-        // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
+        // UIKit animates an alert's arrival whatever SwiftUI's transaction says. Without UIKit's
+        // animations the alert and its dimming are in place the frame it's presented, so the
+        // picture doesn't depend on how far a runner's render server got through them (#345).
+        if presentsAlert { UIView.setAnimationsEnabled(false) }
+        defer { if presentsAlert { UIView.setAnimationsEnabled(true) } }
         let started = ContinuousClock.now
-        var arrived: Duration?
+        var found: Duration?
+        var elsewhere: String?
+        let diagnosis = AlertDiagnosis()
+        let describe: @MainActor @Sendable (UIWindow) async throws -> Void = { try await diagnosis.look(in: $0) }
+        // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
                                               increasedContrast: environment.increasedContrast, scale: 1,
-                                              timeout: .seconds(15), until: {
+                                              timeout: .seconds(15), until: { window in
             guard presentsAlert else { return true }
-            if arrived == nil && Self.alertIsShown() { arrived = ContinuousClock.now - started }
-            return arrived != nil
-        })
+            if found == nil && Self.alertIsShown(in: window) { found = ContinuousClock.now - started }
+            if found == nil, elsewhere == nil { elsewhere = Self.windowShowingAlert(besides: window) }
+            return found != nil
+        }, then: presentsAlert ? describe : nil)
         try Snapshot.assert(image, named: snapshot.name)
         let failed = Snapshot.directory(for: #filePath).appendingPathComponent("\(snapshot.name).failed.png")
         if presentsAlert && FileManager.default.fileExists(atPath: failed.path) {
-            print("DIAG-345 \(snapshot.name) failed; alert \(arrived.map { "after \($0)" } ?? "never shown")")
+            // `until` is first asked once `render`'s own wait for presentations is over, so
+            // "found" is when the alert was first looked for, not when it arrived.
+            let other = elsewhere.map { "; an alert was in another window, \($0)" } ?? ""
+            print("DIAG-345 \(snapshot.name) failed; alert \(found.map { "found after \($0)" } ?? "never shown")\(other); before drawing: \(diagnosis.seen)")
+            for (kind, picture) in diagnosis.pictures {
+                try picture.pngData()?.write(to: failed.deletingLastPathComponent().appendingPathComponent("\(snapshot.name).\(kind).failed.png"))
+            }
+        }
+    }
+
+    /// What an alert case's window held just before its picture was drawn, for its DIAG-345 line,
+    /// and the same moment drawn three other ways, kept beside a failed picture: the alert's
+    /// container alone, the alert alone, and the window's `snapshotView` in a window of its own.
+    @MainActor private final class AlertDiagnosis {
+        var seen = "not reached"
+        var pictures: [(String, UIImage)] = []
+
+        /// The alert's opacity (as set, then as on screen), its container's, the animations still
+        /// running in the window, whether the window draws completely, and the three pictures.
+        func look(in window: UIWindow) async throws {
+            var next = window.rootViewController?.presentedViewController
+            while let shown = next, !(shown is UIAlertController) { next = shown.presentedViewController }
+            guard let alert = next, let container = alert.view.superview else { seen = "no alert in the window"; return }
+            func opacity(_ view: UIView) -> String { "\(view.layer.opacity)/\(view.layer.presentation()?.opacity ?? -1)" }
+            func animations(_ layer: CALayer) -> [String] {
+                let own = (layer.animationKeys() ?? []).filter { layer.animation(forKey: $0)?.duration.isFinite == true }
+                return own.map { "\(type(of: layer)).\($0)" } + (layer.sublayers ?? []).flatMap(animations)
+            }
+            let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
+            format.scale = 1
+            func drawn(_ view: UIView) -> (UIImage, Bool) {
+                var complete = false
+                let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
+                    complete = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+                }
+                return (image, complete)
+            }
+            let (_, complete) = drawn(window)
+            pictures = [("container", drawn(container).0), ("alert", drawn(alert.view).0)]
+            if let scene = window.windowScene, let copy = window.snapshotView(afterScreenUpdates: true) {
+                let holder = UIWindow(windowScene: scene)
+                holder.frame = window.frame
+                holder.addSubview(copy)
+                holder.isHidden = false
+                try await Snapshot.frames(2)
+                pictures.append(("snapshot-view", drawn(holder).0))
+                holder.isHidden = true
+            }
+            seen = "alert opacity \(opacity(alert.view)), container \(opacity(container)), "
+                + "finite animations \(animations(window.layer).prefix(8)), drawn completely \(complete)"
         }
     }
 
     /// The cases whose entry presents an alert on appear.
-    private static let presentingAlert: Set<String> = [
+    nonisolated static let presentingAlert: Set<String> = [
         "native.alerts--two--full--iphone-light-system", "native.alerts--two--full--iphone-dark",
         "native.alerts--one--full--iphone-light-system", "native.alerts--destructive--full--iphone-light-system",
         "native.alerts--text-field--full--iphone-light-system", "native.alerts--error--full--iphone-light-system",
@@ -65,16 +122,21 @@ import UIKit
         "kit.delete-account--confirm--full--iphone-dark", "kit.delete-account--confirm--error--iphone-light-system",
     ]
 
-    /// Whether any window on the app's scenes presents an alert.
-    private static func alertIsShown() -> Bool {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).contains { window in
-            var next = window.rootViewController?.presentedViewController
-            while let shown = next {
-                if shown is UIAlertController { return true }
-                next = shown.presentedViewController
-            }
-            return false
+    /// Whether `window`, the one the picture is drawn from, presents an alert.
+    private static func alertIsShown(in window: UIWindow) -> Bool {
+        var next = window.rootViewController?.presentedViewController
+        while let shown = next {
+            if shown is UIAlertController { return true }
+            next = shown.presentedViewController
         }
+        return false
+    }
+
+    /// Another window on the app's scenes that presents an alert, described for the DIAG line.
+    private static func windowShowingAlert(besides window: UIWindow) -> String? {
+        let other = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .first { $0 !== window && alertIsShown(in: $0) }
+        return other.map { "\(type(of: $0)), key \($0.isKeyWindow), hidden \($0.isHidden), root \($0.rootViewController.map { "\(type(of: $0))" } ?? "none")" }
     }
 
     /// A whole-screen entry gets the device's window; anything else its stage: the window's
@@ -138,11 +200,17 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
 
     /// The cases a run draws: the whole matrix, or with `GALLERY_SNAPSHOT_ONLY` (entry ids,
     /// comma-separated; the Gallery test plan passes the build setting of that name, and an empty
-    /// one means the whole matrix) only those entries' cases, in matrix order.
+    /// one means the whole matrix) only those entries' cases, in matrix order. On CI (`CI=true`,
+    /// which the Forge test plan passes) the alert cases are left out: CI's runner draws the page
+    /// without the alert, and they run on a Mac instead (h3ckman/forge-ios#345).
     static var all: [SnapshotCase] {
-        let ids = ProcessInfo.processInfo.environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        let environment = ProcessInfo.processInfo.environment
+        let ids = environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
         let only = ids?.isEmpty == false ? ids : nil
-        return matrix().filter { only?.contains($0.entry) ?? true }
+        let onCI = environment["CI"] == "true"
+        return matrix().filter {
+            (only?.contains($0.entry) ?? true) && !(onCI && GallerySnapshotTests.presentingAlert.contains($0.name))
+        }
     }
 
     /// Every case, from the registry: the default variant and state on iPhone in Light with the
