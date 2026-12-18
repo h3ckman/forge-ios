@@ -9,7 +9,17 @@
     }
   ],
   "defaultOptions" : {
-
+    "environmentVariableEntries" : [
+      {
+        "key" : "CI",
+        "value" : "$(CI)"
+      }
+    ],
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Forge.xcodeproj",
+      "identifier" : "9A11E7000000000000000020",
+      "name" : "GalleryTests"
+    }
   },
   "testTargets" : [
     {
