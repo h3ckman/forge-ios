@@ -49,6 +49,7 @@ struct RootView: View {
     @State private var customization = TabViewCustomization()
     @Environment(\.aiServices) private var ai
     @AppStorage(TipsSetting.key) private var showsTips = true
+    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
@@ -110,7 +111,9 @@ struct RootView: View {
                 .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             }
             Tab("Printer", systemImage: "printer", value: .printer) {
-                TabRoot(title: "Printer", showingSettings: $showingSettings) { PrinterView() }
+                TabRoot(title: "Printer", showingSettings: $showingSettings) {
+                    if phase1 { PrinterDashboardView(library: library) } else { PrinterView() }
+                }
             }
             .customizationID("printer")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -118,9 +121,15 @@ struct RootView: View {
                 TabSection("Printers") {
                     ForEach(library.records) { record in
                         Tab(value: Section.savedPrinter(record.id)) {
-                            TabRoot(title: "Printer", showingSettings: $showingSettings) { PrinterView() }
+                            TabRoot(title: "Printer", showingSettings: $showingSettings) {
+                                if phase1 { PrinterDashboardView(library: library) } else { PrinterView() }
+                            }
                         } label: {
-                            SidebarPrinterLabel(record: record, store: printer, isSelected: record.id == library.selected?.id)
+                            if phase1 {
+                                SidebarPrinterRowView(record: record, store: printer, isSelected: record.id == library.selected?.id)
+                            } else {
+                                SidebarPrinterLabel(record: record, store: printer, isSelected: record.id == library.selected?.id)
+                            }
                         }
                         .customizationID("printer.\(record.id)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -147,7 +156,11 @@ struct RootView: View {
                 .padding(.horizontal)
         }
         .statusAccessory(isEnabled: showsPrintBar) {
-            PrintAccessory(store: printer) { router.tab = .printer }
+            if phase1 {
+                PrintStatusAccessoryView(store: printer, record: library.selected) { router.tab = .printer }
+            } else {
+                PrintAccessory(store: printer) { router.tab = .printer }
+            }
         }
         .environment(\.printBarRequests, printBar)
         .onChange(of: router.tab) { _, tab in follow(tab) }
