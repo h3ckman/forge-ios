@@ -6,10 +6,11 @@ Plans for work that spans sessions, one file per topic, each with a **Status:** 
 - [`create-camera.md`](create-camera.md): Create's camera and depth ([#142](https://github.com/h3ckman/forge-ios/issues/142)).
 - [`gallery-capture.md`](gallery-capture.md): camera, depth and AR in the Gallery and the kit ([#233](https://github.com/h3ckman/forge-ios/issues/233)).
 
-## Draft
-- [`snapshot-testing-library.md`](snapshot-testing-library.md): snapshot tests on swift-snapshot-testing, all in ([#209](https://github.com/h3ckman/forge-ios/issues/209)).
+## Proposed
+- [`ios-testing.md`](ios-testing.md): how we harden the snapshot tests, Xcode's MCP server as a second lane, and what's deferred ([#353](https://github.com/h3ckman/forge-ios/issues/353)).
 
 ## Done
+- [`done/snapshot-testing-library.md`](done/snapshot-testing-library.md): not taken; snapshot tests on swift-snapshot-testing ([#209](https://github.com/h3ckman/forge-ios/issues/209)).
 - [`done/agent-docs.md`](done/agent-docs.md): an agent front door, rulebooks in `docs/conventions/`, and a docs regroup ([#297](https://github.com/h3ckman/forge-ios/issues/297)).
 - [`done/claude-config.md`](done/claude-config.md): superseded by forge's plan, which did the work ([#297](https://github.com/h3ckman/forge-ios/issues/297), part 2).
 - [`done/navigation-rework.md`](done/navigation-rework.md), [`done/navigation-build.md`](done/navigation-build.md) and [`done/navigation-rework-mockups.md`](done/navigation-rework-mockups.md): five tabs, Library, Search and Create's two goals ([#119](https://github.com/h3ckman/forge-ios/issues/119)).
