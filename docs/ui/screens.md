@@ -158,3 +158,26 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Rules:** UI-28, UI-32, UI-42, UI-51; HIG Snippets (under 400 pt, no repeating the dialog).
 - **Choices within Apple's range:** text capped at `.xxxLarge` to stay under 400 pt; the confirmation card names the action, its consequence and the printer, while the dialog names the file and percent; no status card after a successful Pause or Resume, since the printer may not have caught up.
 - **Not yet:** a check with Siri on a device, including that the empty snippet draws nothing with the switch off.
+
+## Settings
+
+### Settings
+- **Code:** `App/Sources/Settings/AppSettingsView.swift`, `SettingsRoute`, `SettingsTileLabel`, `SettingsHelpSection`, `SettingsDeveloperSection`, `DefaultMaterial`; the switch point in `RootView.swift`.
+- **Built from:** `NavigationStack(path:)` with `navigationDestination(for: SettingsRoute.self)`; a large title with `Button(role: .close)` trailing; a `Form` of `IconTileRow`s in `NavigationLink(value:)` (Printers with the selected printer's live line and the count; Notifications); `.menu` pickers for temperature and length; an `.inline` Appearance picker; a `.navigationLink` Default Material picker; AI, Sources and Hidden; Help (Show Tips, Reset Tips, Help Pages, the welcome, Problem Reports with the unseen count); Demo Mode; Developer; About (version, Source Code ↗, Licenses).
+- **Modeled on:** `scene.settings`, `kit.settings-form`.
+- **Apple's apps:** Settings' Accessibility (full-color tiles); Maps' Preferences (large title, X trailing, inline single choice with a footer); Settings' About (version and build).
+- **Rules:** UI-15, UI-16, UI-25, UI-36, UI-53; SWIFTUI-41, SWIFTUI-42, SWIFTUI-45, SWIFTUI-52; SWIFT-7.
+- **Choices within Apple's range:** the welcome opens from the root once Settings has closed, not over it (UI-15); tiles on the top-level rows, plain rows in Developer; units as menus, Appearance inline, the material pushed.
+
+### Notifications
+- **Code:** `SettingsNotificationsView`, `SettingsNotificationToggle`, `PrintNotificationKind+Settings`; the new kind in `System/PrintNotifications.swift` and `PrintMonitor.swift`; the Live Activity switch in `PrintActivityController.swift`.
+- **Built from:** permission rows with their footers; one `Toggle` per kind with an `IconTile` in the printer state colors, its line, and "Time Sensitive" under it; Ready to Print (new, sent once per heat-up, never during a print, only with the switch on); the Live Activity toggle in its own section.
+- **Apple's apps:** Settings' Notifications for an app (allow first; Time Sensitive marked).
+- **Rules:** UI-25, UI-36; SWIFTUI-52.
+- **Choices within Apple's range:** switches show off and disabled while iOS doesn't allow notifications.
+
+### AI, Discover Sources, Hidden, Licenses, Developer
+- **Code:** `SettingsAIView`, `SettingsLocalModelSection`, `SettingsAIAdvancedView`, `AIServices+Settings`; `SettingsDiscoverSourcesView`, `SettingsHiddenView`; `SettingsLicensesView`, `SettingsLicenseTextView`; `SettingsDeveloperSection`, `SettingsAnimationSpeedView`.
+- **Built from:** AI as an inline `Picker` with its footer and every on-device model state (download, waiting, progress, ready, delete with its dialog, failure); Advanced behind a value link (the Claude toggle, the key, where requests go). Sources as `LabeledContent` rows with Sign In or Out in the row and Browse in Safari ↗. Hidden as a `List` with swipe and Edit, `ContentUnavailableView` when empty. Licenses as value links to selectable text. Developer's switches each explained; Animation Speed with a `Slider` and segmented presets.
+- **Apple's apps:** Home's Apple Intelligence (the explanation with the choice); Settings' account rows.
+- **Rules:** UI-10, UI-20, UI-21, UI-23, UI-25, UI-28, UI-39, UI-47; forge D-23.
