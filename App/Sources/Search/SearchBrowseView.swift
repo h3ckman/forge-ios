@@ -20,6 +20,7 @@ struct SearchBrowseView: View {
     /// Whether the sign-in card is drawn (TipKit decides; a hidden `TipView` has no height).
     /// The space under it follows, so a closed card leaves no gap.
     @State private var showsSignIn = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
 
     private var compact: Bool { layout == .compact }
     private var margin: CGFloat { compact ? Tokens.Spacing.l : Tokens.Spacing.xl }
@@ -119,16 +120,24 @@ struct SearchBrowseView: View {
 
     private func printer(_ printer: SearchBrowseState.Printer) -> some View {
         BrowseGroup("Printer") {
+            // The lists take the printer's loaders, which a route value can't carry; and a
+            // destination can't sit in this lazy grid, so these rows keep the closure form.
             if printer.offers(.fileUploading) {
-                NavigationLink { PrinterListPage.files(printer) } label: {
+                NavigationLink {
+                    if rebuilt { PrinterFilesListView(printer: printer) } else { PrinterListPage.files(printer) }
+                } label: {
                     BrowseRow("Files", symbol: "doc.text", subtitle: String(localized: "On \(printer.name)"))
                 }
             }
             if printer.offers(.macroRunning) {
-                NavigationLink { PrinterListPage.macros(printer) } label: { BrowseRow("Macros", symbol: "number") }
+                NavigationLink {
+                    if rebuilt { PrinterMacrosListView(printer: printer) } else { PrinterListPage.macros(printer) }
+                } label: { BrowseRow("Macros", symbol: "number") }
             }
             if printer.offers(.jobHistory) {
-                NavigationLink { PrinterListPage.history(printer) } label: { BrowseRow("History", symbol: "clock") }
+                NavigationLink {
+                    if rebuilt { PrinterHistoryListView(printer: printer) } else { PrinterListPage.history(printer) }
+                } label: { BrowseRow("History", symbol: "clock") }
             }
         }
     }

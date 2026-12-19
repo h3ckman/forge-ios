@@ -42,6 +42,8 @@ struct RootView: View {
     /// Library's folders for the sidebar; `nil` for every folder Library reads.
     var folders: [SidebarFolder]?
     @State private var showingSettings = false
+    @State private var settingsAskedForWelcome = false
+    @State private var showingWelcome = false
     @State private var workspace: WorkspaceSession?
     @State private var printBar = PrintBarRequests()
     /// What keeps the sidebar's rows out of the top tab bar (`defaultVisibility` needs it);
@@ -49,6 +51,7 @@ struct RootView: View {
     @State private var customization = TabViewCustomization()
     @Environment(\.aiServices) private var ai
     @AppStorage(TipsSetting.key) private var showsTips = true
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
@@ -110,7 +113,9 @@ struct RootView: View {
                 .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             }
             Tab("Printer", systemImage: "printer", value: .printer) {
-                TabRoot(title: "Printer", showingSettings: $showingSettings) { PrinterView() }
+                TabRoot(title: "Printer", showingSettings: $showingSettings) {
+                    if rebuilt { PrinterDashboardView(library: library) } else { PrinterView() }
+                }
             }
             .customizationID("printer")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -118,9 +123,15 @@ struct RootView: View {
                 TabSection("Printers") {
                     ForEach(library.records) { record in
                         Tab(value: Section.savedPrinter(record.id)) {
-                            TabRoot(title: "Printer", showingSettings: $showingSettings) { PrinterView() }
+                            TabRoot(title: "Printer", showingSettings: $showingSettings) {
+                                if rebuilt { PrinterDashboardView(library: library) } else { PrinterView() }
+                            }
                         } label: {
-                            SidebarPrinterLabel(record: record, store: printer, isSelected: record.id == library.selected?.id)
+                            if rebuilt {
+                                SidebarPrinterRowView(record: record, store: printer, isSelected: record.id == library.selected?.id)
+                            } else {
+                                SidebarPrinterLabel(record: record, store: printer, isSelected: record.id == library.selected?.id)
+                            }
                         }
                         .customizationID("printer.\(record.id)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -147,7 +158,11 @@ struct RootView: View {
                 .padding(.horizontal)
         }
         .statusAccessory(isEnabled: showsPrintBar) {
-            PrintAccessory(store: printer) { router.tab = .printer }
+            if rebuilt {
+                PrintStatusAccessoryView(store: printer, record: library.selected) { router.tab = .printer }
+            } else {
+                PrintAccessory(store: printer) { router.tab = .printer }
+            }
         }
         .environment(\.printBarRequests, printBar)
         .onChange(of: router.tab) { _, tab in follow(tab) }
@@ -157,7 +172,23 @@ struct RootView: View {
             if case .library = router.tab { router.tab = .projects }
             if case .savedPrinter = router.tab { router.tab = .printer }
         }
-        .sheet(isPresented: $showingSettings) { SettingsView() }
+        // The rebuilt Settings asks for the welcome by closing; it opens once Settings has gone (UI-15).
+        .sheet(isPresented: $showingSettings, onDismiss: {
+            if settingsAskedForWelcome {
+                settingsAskedForWelcome = false
+                showingWelcome = true
+            }
+        }) {
+            if rebuilt {
+                AppSettingsView(library: library, sites: .shared) {
+                    settingsAskedForWelcome = true
+                    showingSettings = false
+                }
+            } else {
+                SettingsView()
+            }
+        }
+        .welcomeScreenSheet(isPresented: $showingWelcome, isRevisit: true)
         .fullScreenCover(item: $workspace) { session in
             WorkspaceView(model: session.model)
         }
@@ -182,7 +213,7 @@ struct RootView: View {
         .onChange(of: workspace == nil) { _, closed in
             if closed { problems.showing(ReportContextTags.screen(router.tab)) }
         }
-        .sheet(item: $problems.offer) { ProblemReportOfferSheet(report: $0) }
+        .sheet(item: $problems.offer) { if rebuilt { ProblemReportOfferView(report: $0) } else { ProblemReportOfferSheet(report: $0) } }
         .firstSaveNote()
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -202,7 +233,8 @@ struct RootView: View {
             workspace = WorkspaceSession(model: model)
             Task { await model.importFiles([file]) }
         }
-        .welcomeOnFirstLaunch(enabled: showsWelcome)
+        .welcomeOnFirstLaunch(enabled: showsWelcome && !rebuilt)
+        .welcomeScreenOnLaunch(enabled: showsWelcome && rebuilt)
         .helpSheet()
         .task(id: settingsState) {
             TourPrinterTip.update(printers: library)

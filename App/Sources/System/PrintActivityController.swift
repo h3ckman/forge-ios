@@ -25,12 +25,33 @@ final class PrintActivityController {
         didSet { host.relay = relay }
     }
 
+    /// The printer's look for a new activity, by the printer's name, and whether the rebuilt
+    /// design draws it (`OverhaulSwitch.rebuilt`). Both are fixed for the activity's life.
+    typealias Appearance = @MainActor (_ printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool)
+
+    /// The defaults key for Settings › Notifications › Live Activity; missing means on.
+    static let settingKey = "notifications.liveActivity"
+
     private let host: any PrintActivityHost
+    private let appearance: Appearance
+    private let defaults: UserDefaults
     private var current: (id: String, info: PrintActivityInfo)?
     private var lastState: PrintActivityState?
 
-    init(host: any PrintActivityHost = SystemActivityHost()) {
+    init(host: any PrintActivityHost = SystemActivityHost(), appearance: @escaping Appearance = PrintActivityController.savedAppearance,
+         defaults: UserDefaults = .standard) {
         self.host = host
+        self.appearance = appearance
+        self.defaults = defaults
+    }
+
+    /// Whether the person wants a new print on the Lock Screen and in the Dynamic Island.
+    var isSwitchedOn: Bool { defaults.object(forKey: Self.settingKey) as? Bool ?? true }
+
+    /// The selected printer's look, when it's the printer the activity follows, and the switch.
+    static func savedAppearance(printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool) {
+        let record = PrinterLibrary.shared.selected.flatMap { $0.name == printerName ? $0 : nil }
+        return (record.map { PrintActivityLook($0.touch) }, OverhaulSwitch.rebuilt.isOn)
     }
 
     /// Follows the printer. `connected` is false while the link is down: the activity then
@@ -126,7 +147,11 @@ final class PrintActivityController {
             show(state, now: now)
             return
         }
-        guard host.isEnabled, let id = host.request(info, state: state, staleDate: Self.staleDate(state, now: now)) else { return }
+        // Switched off in Settings: no new activity. One already running still ends as usual.
+        guard isSwitchedOn else { return }
+        let (look, usesKitLook) = appearance(info.printerName)
+        let attributes = PrintActivityAttributes(info: info, look: look, usesKitLook: usesKitLook)
+        guard host.isEnabled, let id = host.request(attributes, state: state, staleDate: Self.staleDate(state, now: now)) else { return }
         current = (id, info)
         lastState = state
     }
@@ -155,9 +180,18 @@ protocol PrintActivityHost: AnyObject {
     func existing(_ info: PrintActivityInfo) -> String?
     /// Starts an activity; its id, or nil if the system refused.
     func request(_ info: PrintActivityInfo, state: PrintActivityState, staleDate: Date?) -> String?
+    /// Starts an activity with the printer's look and the design that draws it.
+    func request(_ attributes: PrintActivityAttributes, state: PrintActivityState, staleDate: Date?) -> String?
     func update(_ id: String, state: PrintActivityState, staleDate: Date?)
     /// Ends it; `dismissAfter` nil takes it away now.
     func end(_ id: String, state: PrintActivityState?, dismissAfter: Date?)
+}
+
+extension PrintActivityHost {
+    /// A host that only records requests takes the print's info alone.
+    func request(_ attributes: PrintActivityAttributes, state: PrintActivityState, staleDate: Date?) -> String? {
+        request(attributes.info, state: state, staleDate: staleDate)
+    }
 }
 
 /// ActivityKit itself. Calls run one after another, in the order made, and find the
@@ -179,8 +213,13 @@ final class SystemActivityHost: PrintActivityHost {
     }
 
     func request(_ info: PrintActivityInfo, state: PrintActivityState, staleDate: Date?) -> String? {
+        request(PrintActivityAttributes(info: info), state: state, staleDate: staleDate)
+    }
+
+    func request(_ attributes: PrintActivityAttributes, state: PrintActivityState, staleDate: Date?) -> String? {
+        let info = attributes.info
         do {
-            let activity = try Activity.request(attributes: PrintActivityAttributes(info: info),
+            let activity = try Activity.request(attributes: attributes,
                                                 content: ActivityContent(state: state, staleDate: staleDate),
                                                 pushType: relay == nil ? nil : .token)
             let id = activity.id

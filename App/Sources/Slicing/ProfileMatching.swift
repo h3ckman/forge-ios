@@ -4,20 +4,26 @@ import PrinterKit
 
 /// Picks the profiles a plate starts with: the machine from the saved printer (its record's
 /// engine profile, else its model and nozzle), the engine's standard process, and the
-/// filament that's loaded. Choices the person already made stay while they still apply.
+/// filament: Settings' default material, else the one that's loaded. Choices the person
+/// already made stay while they still apply.
 enum ProfileMatching {
     /// The machine to fall back on with no saved printer: Alex's Ender-3 Pro, which is also
     /// the Workspace's default build volume.
     static let fallbackPrinterModel = "Ender-3 Pro"
 
+    /// - Parameter defaultMaterial: Settings › Printing Defaults › Default Material; nil for the
+    ///   printer's loaded material.
     static func selection(in profiles: SlicerProfiles, record: PrinterRecord?,
-                          keeping current: ProfileSelection? = nil) -> ProfileSelection? {
+                          keeping current: ProfileSelection? = nil,
+                          defaultMaterial: String? = UserDefaults.standard.string(forKey: Preferences.defaultMaterialKey))
+        -> ProfileSelection? {
         guard let printer = printer(in: profiles, record: record, keeping: current?.printer) else { return nil }
         let processes = profiles.processes(for: printer.id)
         let filaments = profiles.filaments(for: printer.id)
         guard let process = choose(processes, keeping: current?.process, preferring: ["0.20mm standard", "standard", "0.20"]),
               let filament = choose(filaments, keeping: current?.filament,
-                                    preferring: filamentPreferences(record?.hardware.loadedMaterial))
+                                    preferring: filamentPreferences(defaultMaterial: defaultMaterial,
+                                                                    loaded: record?.hardware.loadedMaterial))
         else { return nil }
         return ProfileSelection(printer: printer.id, process: process.id, filament: filament.id)
     }
@@ -47,8 +53,9 @@ enum ProfileMatching {
         return ranked.first ?? profiles.printers.first
     }
 
-    private static func filamentPreferences(_ loaded: String?) -> [String] {
-        let material = (loaded?.isEmpty == false ? loaded! : "PLA").lowercased()
+    /// The filament names to look for, from the default material, else the loaded one, else PLA.
+    static func filamentPreferences(defaultMaterial: String?, loaded: String?) -> [String] {
+        let material = ([defaultMaterial, loaded].compactMap(\.self).first { !$0.isEmpty } ?? "PLA").lowercased()
         return ["generic \(material) @system", "generic \(material)", material]
     }
 

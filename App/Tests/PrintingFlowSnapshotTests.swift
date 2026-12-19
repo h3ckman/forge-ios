@@ -22,7 +22,7 @@ struct PrintingFlowSnapshotTests {
     }
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        let image = try await Snapshot.render(view, in: c)
+        let image = try await AppSnapshot.render(view, in: c)
         try Snapshot.assert(image, named: "printing-\(name)-\(c.name)")
     }
 

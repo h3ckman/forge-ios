@@ -15,27 +15,27 @@ import ProjectFormat
 
     @Test(arguments: Snapshot.Layout.screen)
     func typingPage(_ layout: Snapshot.Layout) async throws {
-        let image = try await Snapshot.render(CreatePreviewHost(page: .typing), in: layout)
+        let image = try await AppSnapshot.render(CreatePreviewHost(page: .typing), in: layout)
         try Snapshot.assert(image, named: "create-typing-\(layout.name)")
     }
 
     @Test(arguments: Snapshot.Layout.screen + [.compactHeight, .medium])
     func cameraPage(_ layout: Snapshot.Layout) async throws {
-        let image = try await Snapshot.render(CreatePreviewHost(page: .camera), in: layout)
+        let image = try await AppSnapshot.render(CreatePreviewHost(page: .camera), in: layout)
         try Snapshot.assert(image, named: "create-camera-\(layout.name)")
     }
 
     /// Before anything is typed: the question, the starter chips, the way to the camera.
     @Test func typingPageEmpty() async throws {
         let view = CreatePreviewHost(session: CaptureSession(), page: .typing)
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false)
         try Snapshot.assert(image, named: "create-typing-empty")
     }
 
     /// The typing page follows the system appearance.
     @Test func typingPageDark() async throws {
         let view = CreatePreviewHost(page: .typing)
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false, dark: true)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false, dark: true)
         try Snapshot.assert(image, named: "create-typing-dark")
     }
 
@@ -46,7 +46,7 @@ import ProjectFormat
         let controls = PhotoControls(lenses: PhotoLensHardware.proWithLiDAR.lenses, isMacroActive: true)
         let point = CGPoint(x: c.size.width * 0.35, y: c.size.height * 0.55)
         let view = CreatePreviewHost(goal: .scan, photoControls: controls, focusMark: FocusMark(point: point, locked: true))
-        let image = try await Snapshot.render(view, in: c)
+        let image = try await AppSnapshot.render(view, in: c)
         try Snapshot.assert(image, named: "create-camera-scan-lenses-\(c.name)")
     }
 
@@ -55,7 +55,7 @@ import ProjectFormat
         let controls = PhotoControls(lenses: PhotoLensHardware.proWithLiDAR.lenses, selected: .zoom(5))
         let view = CreatePreviewHost(goal: .scan, photoControls: controls,
                                      focusMark: FocusMark(point: CGPoint(x: 120, y: 420), locked: false))
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false)
         try Snapshot.assert(image, named: "create-camera-scan-five-times")
     }
 
@@ -67,35 +67,35 @@ import ProjectFormat
             Color(white: 0.2).ignoresSafeArea()
             HintPill(conditions: conditions, backend: .lidar, measuring: nil)
         }
-        let image = try await Snapshot.render(view, size: CGSize(width: 393, height: 120), regular: false)
+        let image = try await AppSnapshot.render(view, size: CGSize(width: 393, height: 120), regular: false)
         try Snapshot.assert(image, named: "create-camera-hint-phone-warm")
     }
 
     /// Scan: Photos, the shutter and Walk around.
     @Test func cameraScan() async throws {
         let view = CreatePreviewHost(goal: .scan)
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false)
         try Snapshot.assert(image, named: "create-camera-scan")
     }
 
     /// On a phone the panel opens as a sheet, titled with the description.
     @Test func cameraPanel() async throws {
         let view = CreatePreviewHost(showsDetails: true)
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false)
         try Snapshot.assert(image, named: "create-camera-panel")
     }
 
     /// Full screen: the camera and the shutter, and the small button that restores.
     @Test func cameraFullScreen() async throws {
         let view = CreatePreviewHost(fullScreen: true)
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false)
         try Snapshot.assert(image, named: "create-camera-full-screen")
     }
 
     /// Measuring: the instruction, **+**, Done; the rest steps aside.
     @Test func cameraMeasuring() async throws {
         let view = CreatePreviewHost(measuring: true)
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false)
         try Snapshot.assert(image, named: "create-camera-measuring")
     }
 
@@ -104,7 +104,7 @@ import ProjectFormat
         let session = CaptureSession.sample()
         session.pendingMeasurement = .init(valueMM: 23.7, toleranceMM: 10)
         let view = DimensionEntrySheet(session: session, entry: .naming)
-        let image = try await Snapshot.render(view, size: Self.phone, regular: false, dark: true)
+        let image = try await AppSnapshot.render(view, size: Self.phone, regular: false, dark: true)
         try Snapshot.assert(image, named: "create-naming-too-uncertain")
     }
 }

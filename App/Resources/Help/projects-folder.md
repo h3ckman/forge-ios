@@ -1,4 +1,4 @@
-# Your library
+# Your Library
 Library shows your models, prints and captures from every folder it reads, in one place.
 
 - **Thingforge's folder on this device:** always there, and where new projects save until you choose otherwise. It shows in the Files app under On My iPhone › Thingforge (On My iPad on an iPad). Deleting the app deletes this folder, so keep anything you want to hold on to somewhere else as well.

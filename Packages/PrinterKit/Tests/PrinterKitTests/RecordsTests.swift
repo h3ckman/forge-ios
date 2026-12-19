@@ -56,6 +56,24 @@ struct RecordsTests {
         #expect(String(decoding: data, as: UTF8.self).contains("\"connector\":\"moonraker\""), "connector ids are stored as plain strings")
     }
 
+    @Test("A printer's look round-trips, and records saved before it had one still read")
+    func look() throws {
+        var list = PrinterRecords()
+        var a = record("Ender")
+        a.look = PrinterRecord.Look(color: "orange", symbol: "printer.fill", hero: "art")
+        list.save(a)
+        list.save(record("Plain"))
+        let back = try PrinterRecords.decoded(from: list.encoded())
+        #expect(back == list)
+        #expect(back.records[0].look?.color == "orange")
+        #expect(back.records[1].look == nil)
+
+        let saved = #"{"version":1,"records":[{"id":"6E1F2C4A-0000-4000-8000-000000000001","name":"Old","connection":{"connector":"moonraker","address":"old.local"},"machine":{},"hardware":{}}]}"#
+        let old = try PrinterRecords.decoded(from: Data(saved.utf8))
+        #expect(old.records.first?.name == "Old")
+        #expect(old.records.first?.look == nil)
+    }
+
     @Test("A changed key makes the connection different, so the app reconnects")
     func credentialsChange() {
         var list = PrinterRecords()

@@ -14,6 +14,8 @@ struct SliceHandOffView: View {
     @State private var choosingFolder = false
     @State private var status: String?
     @State private var working = false
+    @State private var preflight: PreflightRoute?
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
 
     var body: some View {
         Form {
@@ -56,6 +58,12 @@ struct SliceHandOffView: View {
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
             if case .success(let folder) = result { Task { await save(to: folder) } }
         }
+        .navigationDestination(item: $preflight) { route in
+            PreflightView(store: store, record: model.printer, filename: route.filename, data: route.data,
+                          requirements: route.requirements) { result in
+                status = String(localized: "Printing \(result.file.path) on \(model.printer?.name ?? store.printerName).")
+            }
+        }
     }
 
     // MARK: Printer
@@ -66,7 +74,14 @@ struct SliceHandOffView: View {
             Section {
                 switch store.link {
                 case .connected:
-                    if store.canUploadAndPrint, let data {
+                    if store.canUploadAndPrint, let data, rebuilt {
+                        // The inspector's stack has a typed path, which takes only its own pages,
+                        // so the preflight is pushed by `navigationDestination(item:)`.
+                        Button("Upload and Print…", systemImage: "play.fill") {
+                            preflight = PreflightRoute(filename: model.gcodeFilename, data: data, requirements: requirements)
+                        }
+                        .accessibilityIdentifier("hand-off.preflight")
+                    } else if store.canUploadAndPrint, let data {
                         NavigationLink {
                             PreflightSheet(store: store, record: printer, filename: model.gcodeFilename, data: data,
                                            requirements: requirements) { result in

@@ -43,7 +43,17 @@
             "printerName": { "type": "string" },
             "file": { "description": "The file printing, as the host names it.", "type": "string" }
           }
-        }
+        },
+        "look": {
+          "description": "The printer's own look, as the person picked it or its name suggests. Optional; without it the activity draws in its state colors. Example: examples/print-activity-attributes.json.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color": { "description": "An identity color's id.", "enum": ["red", "orange", "yellow", "green", "mint", "teal", "blue", "indigo", "purple", "pink", "brown", "graphite"] },
+            "symbol": { "description": "An SF Symbol name, such as printer.fill.", "type": "string" }
+          }
+        },
+        "usesKitLook": { "description": "True draws the rebuilt activity (the UI overhaul's phase 1); false or missing, the first design.", "type": "boolean" }
       }
     }
   }

@@ -126,7 +126,7 @@ struct ProblemReportsSnapshotTests {
         let view = view
             .environment(\.timeZone, TimeZone(identifier: "UTC")!)
             .environment(\.locale, Locale(identifier: "en_US"))
-        let image = try await Snapshot.render(view, in: c)
+        let image = try await AppSnapshot.render(view, in: c)
         try Snapshot.assert(image, named: "problem-reports-\(name)-\(c.name)")
     }
 

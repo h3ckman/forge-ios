@@ -1,4 +1,4 @@
-# Moving around the plate
+# Moving Around the Plate
 On the plate, your fingers move the view and the parts.
 
 - **Drag** on empty space to turn the plate.

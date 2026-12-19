@@ -13,16 +13,40 @@ public struct PrinterRecord: Sendable, Hashable, Codable, Identifiable {
     public var connection: Connection
     public var machine: MachineDefinition
     public var hardware: HardwareSnapshot
+    /// The look the person picked for it. Nil until they pick one; apps then give the printer
+    /// a look worked out from its name.
+    public var look: Look?
 
     public init(
         id: UUID = UUID(), name: String, connection: Connection,
-        machine: MachineDefinition = MachineDefinition(), hardware: HardwareSnapshot = HardwareSnapshot()
+        machine: MachineDefinition = MachineDefinition(), hardware: HardwareSnapshot = HardwareSnapshot(),
+        look: Look? = nil
     ) {
         self.id = id
         self.name = name
         self.connection = connection
         self.machine = machine
         self.hardware = hardware
+        self.look = look
+    }
+
+    /// How the printer looks in the app: its identity, never the app's accent. Plain names, so
+    /// each platform maps them to its own colors and symbols, and an app that doesn't know a
+    /// name falls back to the look from the printer's name instead of failing to read it.
+    public struct Look: Sendable, Hashable, Codable {
+        /// A color from the app's identity palette, such as `"orange"`.
+        public var color: String?
+        /// A symbol's name, such as `"printer.fill"`.
+        public var symbol: String?
+        /// What fills its hero: `"art"`, `"color"` or `"photo"` (the photo itself stays in the
+        /// app's own storage, by the printer's id).
+        public var hero: String?
+
+        public init(color: String? = nil, symbol: String? = nil, hero: String? = nil) {
+            self.color = color
+            self.symbol = symbol
+            self.hero = hero
+        }
     }
 
     /// How Forge reaches the printer.

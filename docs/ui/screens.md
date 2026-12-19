@@ -1,0 +1,223 @@
+# Thingforge's screens: what each is built from, and why
+
+**Status:** Current for the screens rebuilt so far (the UI overhaul's Phase 1, behind `overhaul.rebuilt`) · **Updated:** 2026-12-18 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
+
+Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the Gallery scene or entries it's modeled on, the Apple apps it borrows from (in words: Alex's reference shots stay private), the rules that decided something, and the choices made where Apple's guidance is loose ([UI-52](../conventions/ui-structure.md#52-follow-apple-in-spirit)). The Gallery and ForgeUI are frozen references for the overhaul (Alex, 2026-12-18): new combinations live in the app, and a kit defect gets an arrangement in the app that avoids it, listed here. The kit's pieces are in [`components.md`](components.md); the Gallery is [`gallery.md`](gallery.md).
+
+## The Printer tab
+
+### Printer dashboard
+- **Code:** `App/Sources/Printer/Dashboard/PrinterDashboardView.swift`, `PrinterDashboardColumns`, `PrinterDashboardStatus`; routes in `Printer/PrinterRoute.swift` and `PrinterDestinations.swift`.
+- **Built from:** a `ScrollView` with `IdentityHeroHeader` (the printer's look), the name in `.largeTitle.bold()`, the live status line (`.headline`, rolling digits) and "model · connector · address"; the tour tip; two columns through `AnyLayout` (side by side at regular width and standard text, stacked otherwise); the status moving into `ToolbarItem(placement: .subtitle)` once it scrolls under the bar; `.toolbarTitleMenu` with a `Picker` of printers and No Printer (Export Only); the Emergency Stop at the leading end with its anchored dialog; value-based routes.
+- **Modeled on:** `scene.printer-dashboard` (hero header, status to the subtitle on scroll, the columns, the title menu, the camera's zoom).
+- **Apple's apps:** Home's tab (status lines under the large title; cameras as tiles showing only their age); Weather's conditions page (a hero over tiles).
+- **Rules:** UI-9, UI-21, UI-50; SWIFTUI-25, SWIFTUI-41, SWIFTUI-42, SWIFTUI-56; SWIFT-7.
+- **Choices within Apple's range:** an inline title over the hero, the status moving into the subtitle (Home); the title menu kept with a single printer, as the tab had it; Settings at the trailing end, where App Store, Fitness and Health put their account button (the Gallery's `SceneShell` puts it leading).
+- **States:** connecting, reconnecting, can't connect (Try Again), firmware halted, starting up or offline (Restart Firmware), ready, heating, printing, paused, finished, cancelled, print error; read-only printers (no controls); export only.
+
+### Status hero
+- **Code:** `PrinterStatusHeroView`, `PrinterReadingsCardView`, `StopPrintButton`.
+- **Built from:** `StatusHero` (ring) with a `MetricChip` per heater (a `Gauge` tinted with the heat scale, inside a button that opens the temperature sheet), Fan as a dial `Gauge`, Speed; actions by weight through `.actionButton`. At accessibility sizes the chips move into a `RowsCard` of link rows under the hero.
+- **Modeled on:** the dashboard scene's hero and its Stop button.
+- **Apple's apps:** Weather's tiles (icon and label, a big value, a gauge).
+- **Rules:** UI-23, UI-42, UI-44; SWIFTUI-36, SWIFTUI-56.
+- **Choices within Apple's range:** Pause or Resume filled, Stop Print bordered and destructive, its dialog naming the file and percent.
+- **Kit defects avoided:** `StatusHero`'s chips cramp at accessibility sizes (#298), hence the rows card. `MetricStrip` keeps one row in the expanded layout's half column, where the Fan dial's label clips to "F…" (left as it is; for the kit).
+
+### Temperatures card and sheet
+- **Code:** `PrinterTemperaturesCardView`; `TemperatureSheetView`, `TemperatureTarget`.
+- **Built from:** a `GroupBox` with `.groupBoxStyle(.card())`, `TemperatureChart` from the store's last minute of readings, and `CardRows` of heaters (link rows when the printer takes targets). The sheet: a `Form` with `NumberEntry` in the person's unit, presets as `.chip` toggles in a `FlowLayout`, X leading (`Button(role: .close)`), the check (`Button(role: .confirm)`) gray until the value is valid and changed, medium and large detents with the grabber.
+- **Modeled on:** the dashboard scene's temperatures; the Gallery's editor sheets.
+- **Apple's apps:** Home's New Home form (X leading, the check gray until it's valid).
+- **Rules:** UI-16, UI-17, UI-32, UI-50, UI-51; SWIFTUI-45, SWIFTUI-51, SWIFTUI-55.
+- **Choices within Apple's range:** rows under the chart, so a heater can be set even with the chips off screen; presets fill the field and the check sends it.
+
+### Camera card and live view
+- **Code:** `PrinterCameraCardView`, `PrinterCameraLiveView`, `CameraStillFeedView`, `PrinterCameraPictureView`, `PrinterCamera`.
+- **Built from:** `CameraTile` in a plain button with `.zoomSource`, its still refreshed once a second by a `TimelineView` while on screen; the live view a `fullScreenCover` with `.zoomTransition`: the picture with `.zoomableMedia`, `MediaScrim`s, `PrintStatusOverlay`, `CameraStateMessage`, the camera's name as the title with a camera menu, `Button(role: .close)`, Actual Size in the overflow, Pause and Stop on glass in a `GlassEffectContainer` (stacked at accessibility sizes); dark.
+- **Modeled on:** the Gallery's `GlassMediaLiveView` (`kit.live-camera`) and the dashboard scene's camera.
+- **Apple's apps:** Home's camera viewer (glass X leading, the camera's name with a chevron menu, a subtitle, letterboxed on black).
+- **Rules:** UI-33, UI-48; SWIFTUI-59, SWIFTUI-67, SWIFTUI-76, SWIFTUI-77.
+- **Choices within Apple's range:** stills from the printer host, not video (streams wait for cameras from anywhere, forge#141).
+- **Kit defects avoided:** `CameraTile` clips its name and age at accessibility sizes, so they show as text under the tile there.
+
+### Health and last-job cards
+- **Code:** `PrinterHealthCardView`, `LastJobCardView`.
+- **Built from:** `NavigationLink(value:)` with `.buttonStyle(.card)` once there's something behind it, else a `GroupBox` card; the severity as a symbol, a color and words; a spinner while checking; the health tip.
+- **Modeled on:** the Gallery's tappable cards (`kit.card`).
+- **Rules:** UI-42, UI-50; SWIFTUI-41.
+- **Choices within Apple's range:** the whole card opens its page, in place of separate Details and Logs buttons.
+
+### Send G-code and export only
+- **Code:** `SendGCodeCardView`, `PrinterExportOnlyView`, `Printer/GCodeSending.swift`.
+- **Built from:** a card with the staged file and its actions in a `ViewThatFits` (Upload and Print… filled; Send to Printer, Save to Files or SD Card…, Share bordered); with no printer, a centered `ContentUnavailableView` with Choose G-code… filled and links to set up a printer and to help.
+- **Modeled on:** the Gallery's empty states (`kit.content-states`).
+- **Apple's apps:** Health's Records (a filled action in an empty state).
+- **Rules:** UI-22, UI-23; forge D-17, D-36.
+
+### Print accessory and sidebar rows
+- **Code:** `App/Sources/System/PrintStatusAccessoryView.swift`, `Printer/Dashboard/PrintStatusAccessoryText.swift`; `Printer/SidebarPrinterRowView.swift`.
+- **Built from:** `AccessoryStatus` (the printer's symbol, name, progress and time left, a ring, attention) in a plain button that opens the Printer tab, with Pause or Resume beside it; the sidebar row a `Label` with the printer's `IdentityBadge`.
+- **Modeled on:** `SceneShell`'s print accessory; the identity entries.
+- **Apple's apps:** Music's mini player (its play button beside the track).
+- **Rules:** UI-6, UI-36, UI-42; SWIFTUI-81, SWIFTUI-84.
+- **Choices within Apple's range:** Pause kept beside the status, as the bar had it (UI-52: nothing a person has is lost).
+
+## Printer setup
+
+### Printers
+- **Code:** `Printer/Setup/PrintersView.swift`, `PrinterRowView.swift`.
+- **Built from:** a `List` of row buttons (`LabeledContent`, `Label`, `IdentityBadge(.small)`), `PrinterStateBadge` on the connected printer only, swipe to Forget with a `confirmationDialog(presenting:)`; an empty `ContentUnavailableView` with Add Printer filled; + in the toolbar zooming into the Add sheet.
+- **Modeled on:** the Gallery's Add Printer scene (the Printers page, its empty state, + growing the sheet) and the Settings scene's Printers page.
+- **Apple's apps:** Find My's Devices (round icon, name, a line, status); Settings' account rows.
+- **Rules:** UI-21, UI-22, UI-23, UI-36, UI-44, UI-51; SWIFTUI-33, SWIFTUI-52.
+- **Choices within Apple's range:** the state shows only on the connected printer, as Find My shows one live device; rows aren't `StatusRow`, which needs a state for every row.
+
+### Add Printer
+- **Code:** `AddPrinterSheetView.swift`, `AddPrinterRoute.swift`, `PrinterNotFoundSectionView.swift`, `DiscoveredPrinter+Setup.swift`.
+- **Built from:** `TaskSheet` and a `Form`: printers found as `IconTileRow`s in `NavigationLink(value:)` (already added marked, unsupported dimmed with their note), Looking… with a spinner in place, Local Network blocked with Open Settings, nothing found with the zeroconf help, and Enter an Address (one row; the step has a Connector menu).
+- **Modeled on:** the Gallery's Add Printer scene (On This Network, Other Ways, the privacy footer).
+- **Apple's apps:** Home's Add Accessory (searches at once, a help step for what isn't shown).
+- **Rules:** UI-10, UI-15, UI-16, UI-17, UI-21, UI-22, UI-26; SWIFTUI-41, SWIFTUI-42.
+- **Choices within Apple's range:** from Settings the sheet opens over the Settings sheet, as today, breaking UI-15's one sheet at a time; from the Printer tab it's one sheet.
+
+### Connection step
+- **Code:** `PrinterConnectionStepView.swift` and its sections: `PrinterIdentitySectionView`, `PrinterConnectionSectionView`, `PrinterTestSectionView`, `PrinterMachineSectionView`, `PrinterHardwareSectionView`, `PrinterFieldRowView`; the logic in `PrinterDraft.swift` and `PrinterConnectionTest.swift`.
+- **Built from:** a `Form`: the badge with the name field, a color menu ("From the Name" or a color), connector, address, `SecureField` key and OctoPrint's key request; Test Connection, which really connects (15 s limit) and fills the empty machine fields; build volume as `TextField(value:format:)`; confirm enabled once valid.
+- **Modeled on:** the Add Printer scene's connection step.
+- **Apple's apps:** Settings' and Contacts' edit rows.
+- **Rules:** UI-16, UI-17, UI-20, UI-44; SWIFTUI-25, SWIFTUI-45.
+- **Choices within Apple's range:** the test's result ("model · firmware · host") in the section's footer.
+
+### Printer Settings
+- **Code:** `PrinterSettingsSheetView.swift`, `PrinterSettingsHeaderView.swift`, `PrinterSettingsRoute.swift`.
+- **Built from:** `TaskSheet` (X leading, the name as inline title, the check gray until changed and valid); a header of `IdentityBadge(.large)`, name, `PrinterStateBadge` and connector · address; the name row; Look, pushing the kit's `PersonalTouchEditor`; the connection and hardware sections; Forget Printer alone at the end with its dialog.
+- **Modeled on:** `kit.identity-editor`; the Add Printer scene's sections.
+- **Apple's apps:** Home's accessory settings (icon, name and status on top; Remove alone in the last section with a footer).
+- **Rules:** UI-16, UI-17, UI-21.
+- **Choices within Apple's range:** the X leading, since an editor's check takes the trailing spot (UI-16).
+- **Kit gaps worked around:** `PersonalTouchEditor` returns the photo as an `Image`, so the app redraws it to save it (resolution and metadata are lost); it also re-picks the name's look on every keystroke, which `PrinterDraft` ignores while the look follows the name.
+
+## Printing and the printer doctor
+
+### Before Printing (the preflight)
+- **Code:** `Printer/Preflight/PreflightView.swift`, `PreflightCheckRowView.swift`, `PreflightRow.swift`, `PreflightCameraView.swift`, `PreflightRoute.swift`.
+- **Built from:** a `Form`: File and Printer as `LabeledContent` (the printer with its `IdentityBadge`); the checks as `Label` rows, or `Toggle`s for what the person confirms; the bed's `CameraTile` still; `.stickyBar(.bottom)` with Start Print full width, and a failure's words above it, so Start Print works as Retry.
+- **Modeled on:** `kit.task-sheet` (the bar), `kit.camera-tile`, `kit.state-changes`.
+- **Apple's apps:** Health's checklist (a symbol and words per item); Health's questionnaire start (the full-width button at the bottom, gray until the consent row is ticked).
+- **Rules:** UI-16, UI-23, UI-24, UI-42, UI-44; SWIFTUI-28, SWIFTUI-45, SWIFTUI-52, SWIFTUI-54; forge D-17 (only Start Print calls `uploadAndPrint`).
+- **Choices within Apple's range:** an X when it's a sheet, Back when pushed (from Print Again and the slice hand-off, through `navigationDestination(item:)`, since the Workspace inspector's stack is typed).
+
+### Printer Health
+- **Code:** `Printer/Doctor/PrinterHealthPageView.swift`, `PrinterFindingRow.swift`, `PrinterFindingRowView.swift`, `PrintJobRowView.swift`, `JobEnd+Look.swift`.
+- **Built from:** an inset `List`: a summary row, then Findings, Recent Jobs and Logs sections; each finding a whole-row `NavigationLink(value:)` ending in "Show in the Log (n places)"; Check Again in the toolbar.
+- **Modeled on:** `kit.rich-rows`, `kit.siri-why-failed` (cause, next step, log line).
+- **Apple's apps:** Health's checklist; Settings' iCloud+ status rows.
+- **Rules:** UI-10, UI-42, UI-44; SWIFTUI-41, SWIFTUI-44.
+
+### Printer Log
+- **Code:** `Printer/Doctor/LogTextView.swift`, `LogLineRowView.swift`, `LogWorkBarView.swift`.
+- **Built from:** a plain `List` in a `ScrollViewReader`; `.searchable`; a Filter menu (level, log, Share, open in the browser); `.stickyBar(.bottom)` for work in progress with Stop; `LogBrowser` unchanged.
+- **Modeled on:** `native.search`, `kit.filtered-empty-state`.
+- **Apple's apps:** Quick Look's find bar.
+- **Rules:** UI-42 (errors and warnings by symbol and color, evidence lines flagged), UI-44; SWIFTUI-25, SWIFTUI-28, SWIFTUI-50.
+
+### Search's printer Files, Macros and History
+- **Code:** `Search/PrinterRemoteListView.swift`, `PrinterFilesListView.swift`, `PrinterFileRowView.swift`, `PrinterMacrosListView.swift`, `PrinterMacroRowView.swift`, `PrinterHistoryListView.swift`, `PrinterHistoryRowView.swift`, `PrinterHistoryDay.swift`, `PrinterJobOutcome.swift`.
+- **Built from:** the kit's `ContentStateView` (not connected, loading as redacted rows, couldn't load with Retry, empty) around a `List`; History by day in a plain `List`; `.refreshable`.
+- **Modeled on:** `kit.content-states`, `native.sections`.
+- **Apple's apps:** Safari's History (rows by day); Files (name with date and size).
+- **Rules:** UI-22, UI-42, UI-47.
+- **Not yet:** value-based navigation; the rows keep closure links until Search gets its own routes (Phase 2).
+
+## The print outside the app
+
+### Live Activity: Lock Screen
+- **Code:** `Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityLockScreenView.swift`, `PrintPhaseBadgeView`, `PrintActivityAnswerView`, `PrintActivityFactsView`, `PrintActivityHeatersView`, `PrintActivityStyle+Kit`; chosen in `PrintActivityWidget` by the attributes' `usesKitLook`, which `App/Sources/System/PrintActivityController.swift` sets with the printer's `look`.
+- **Built from:** a header of `IdentityBadge(.small)` in the printer's color, its name, and the phase as a still `Label` capsule tinted by the phase; the file in `.headline` with the countdown or percent; a `ProgressView` tinted by the phase; a facts line (percent · layer, then "Done about 14:32") in a `ViewThatFits`; then the message, the heaters on `HeatScale`, or the stale note.
+- **Modeled on:** `native.live-activity` (the Lock Screen and stale variants).
+- **Apple's apps:** Clock's timer and Maps' directions on the Lock Screen (one live number trailing, the rest in a quiet line).
+- **Rules:** UI-32, UI-35, UI-36, UI-42, UI-44, UI-51; SWIFTUI-19, SWIFTUI-24, SWIFTUI-70; HIG Live Activities (160 pt, 14 pt margins).
+- **Choices within Apple's range:** facts as one line rather than `CardRows`, whose 44 pt rows can't fit 160 pt; text capped at `.xLarge`; "Not up to date. Open Thingforge to check." when stale, since the state carries no update time.
+- **Not yet:** the person's temperature unit (the extension can't read it; °C as today); "Updated n min ago"; a check on a real Lock Screen.
+
+### Live Activity: Dynamic Island
+- **Code:** `PrintActivityWidget+KitIsland.swift`, `PrintActivityRingView.swift`.
+- **Built from:** compact leading and minimal, a ring in the printer's color around the phase's symbol; compact trailing, the countdown or percent in that color; expanded, the phase capsule and percent leading, an `IdentityDot`, the name and time left trailing, the file in the center, and the bar with one line (stale note, message, or layer and heaters); the key line in the printer's color.
+- **Modeled on:** `native.live-activity` (compact, minimal and expanded variants).
+- **Apple's apps:** Clock's timer in the island (a ring leading, the countdown trailing, one color).
+- **Rules:** UI-32, UI-42; HIG Live Activities (one updating piece of information; no continuous animation).
+- **Choices within Apple's range:** the heaters stay on the expanded island's bottom line, as today's island has them (UI-52).
+- **Not yet:** a check on a device.
+
+### Siri: printer snippets
+- **Code:** `App/Sources/Intents/PrinterSnippetView.swift`, `PrinterSnippets.swift`, `PrintStatus+Printer.swift`, `DisplayUnits+Saved.swift`; used in `PrinterIntents.swift`.
+- **Built from:** `PrintStatusSnippet` filled from `PrinterDashboardStatus` (the printer's look, state, file, progress, time left as the headline, layer, heaters in the person's units, the reason for an error or a pause); `ConfirmationSnippet` in Pause and Resume's confirmation; `SnippetMessage` when the print can't be paused or resumed.
+- **Modeled on:** `scene.ask-siri` ("How's my print?", "Pause it" and its declined answer).
+- **Apple's apps:** Siri's Weather and timer answers.
+- **Rules:** UI-28, UI-32, UI-42, UI-51; HIG Snippets (under 400 pt, no repeating the dialog).
+- **Choices within Apple's range:** text capped at `.xxxLarge` to stay under 400 pt; the confirmation card names the action, its consequence and the printer, while the dialog names the file and percent; no status card after a successful Pause or Resume, since the printer may not have caught up.
+- **Not yet:** a check with Siri on a device, including that the empty snippet draws nothing with the switch off.
+
+## Settings
+
+### Settings
+- **Code:** `App/Sources/Settings/AppSettingsView.swift`, `SettingsRoute`, `SettingsTileLabel`, `SettingsHelpSection`, `SettingsDeveloperSection`, `DefaultMaterial`; the switch point in `RootView.swift`.
+- **Built from:** `NavigationStack(path:)` with `navigationDestination(for: SettingsRoute.self)`; a large title with `Button(role: .close)` trailing; a `Form` of `IconTileRow`s in `NavigationLink(value:)` (Printers with the selected printer's live line and the count; Notifications); `.menu` pickers for temperature and length; an `.inline` Appearance picker; a `.navigationLink` Default Material picker; AI, Sources and Hidden; Help (Show Tips, Reset Tips, Help Pages, the welcome, Problem Reports with the unseen count); Demo Mode; Developer; About (version, Source Code ↗, Licenses).
+- **Modeled on:** `scene.settings`, `kit.settings-form`.
+- **Apple's apps:** Settings' Accessibility (full-color tiles); Maps' Preferences (large title, X trailing, inline single choice with a footer); Settings' About (version and build).
+- **Rules:** UI-15, UI-16, UI-25, UI-36, UI-53; SWIFTUI-41, SWIFTUI-42, SWIFTUI-45, SWIFTUI-52; SWIFT-7.
+- **Choices within Apple's range:** the welcome opens from the root once Settings has closed, not over it (UI-15); tiles on the top-level rows, plain rows in Developer; units as menus, Appearance inline, the material pushed.
+
+### Notifications
+- **Code:** `SettingsNotificationsView`, `SettingsNotificationToggle`, `PrintNotificationKind+Settings`; the new kind in `System/PrintNotifications.swift` and `PrintMonitor.swift`; the Live Activity switch in `PrintActivityController.swift`.
+- **Built from:** permission rows with their footers; one `Toggle` per kind with an `IconTile` in the printer state colors, its line, and "Time Sensitive" under it; Ready to Print (new, sent once per heat-up, never during a print, only with the switch on); the Live Activity toggle in its own section.
+- **Apple's apps:** Settings' Notifications for an app (allow first; Time Sensitive marked).
+- **Rules:** UI-25, UI-36; SWIFTUI-52.
+- **Choices within Apple's range:** switches show off and disabled while iOS doesn't allow notifications.
+
+### AI, Discover Sources, Hidden, Licenses, Developer
+- **Code:** `SettingsAIView`, `SettingsLocalModelSection`, `SettingsAIAdvancedView`, `AIServices+Settings`; `SettingsDiscoverSourcesView`, `SettingsHiddenView`; `SettingsLicensesView`, `SettingsLicenseTextView`; `SettingsDeveloperSection`, `SettingsAnimationSpeedView`.
+- **Built from:** AI as an inline `Picker` with its footer and every on-device model state (download, waiting, progress, ready, delete with its dialog, failure); Advanced behind a value link (the Claude toggle, the key, where requests go). Sources as `LabeledContent` rows with Sign In or Out in the row and Browse in Safari ↗. Hidden as a `List` with swipe and Edit, `ContentUnavailableView` when empty. Licenses as value links to selectable text. Developer's switches each explained; Animation Speed with a `Slider` and segmented presets.
+- **Apple's apps:** Home's Apple Intelligence (the explanation with the choice); Settings' account rows.
+- **Rules:** UI-10, UI-20, UI-21, UI-23, UI-25, UI-28, UI-39, UI-47; forge D-23.
+
+## First launch and help
+
+### Welcome
+- **Code:** `App/Sources/Welcome/WelcomeScreenView.swift`, `View+WelcomeScreen.swift` (`welcomeScreenOnLaunch`, `welcomeScreenSheet`); switch points in `RootView.swift`.
+- **Built from:** `WelcomeScreen` with `PrintedMark(.mark)` printing itself in (finished at once with Reduce Motion); the title, the D-36 line ("Every tab works on its own: no printer or account needed."), three feature tiles (Discover, Create, Print), a note naming the device with Learn More pushing the privacy page; Continue (Done when reopened); Try the Demo Printer the first time, while demo mode is off.
+- **Modeled on:** `scene.first-launch`, `kit.welcome-screen`.
+- **Apple's apps:** Apple Support's first launch (three rows, the privacy note above a full-width Continue).
+- **Rules:** UI-15, UI-23, UI-24, UI-26, UI-39; forge D-25, D-36, D-49.
+- **Choices within Apple's range:** a full-screen cover at compact width and a form sheet at regular width, with no swipe-away; Learn More inline in the note.
+- **Kit gap:** at iPhone landscape the kit's hero stays full size and the title scrolls under the bar.
+
+### What's New and the notification primer
+- **Code:** `Welcome/WhatsNew.swift`, `WhatsNewView.swift`, `NotificationPrimer.swift`, `NotificationPrimerView.swift`; the primer shown by `Printer/Preflight/PreflightView.swift`.
+- **Built from:** `WhatsNewSheet`. What's New: "Thingforge <version>", three tiles (the Printer tab, the printer's look, Appearance and Units), Continue; once per version, never on a first install. The primer: a bell hero, Finished or Stopped and Ready to Print, the note on when notifications arrive, Turn On Notifications filled, Not Now; it replaces the preflight's content in place after the first successful start (no sheet on a sheet, UI-15), only while iOS hasn't asked.
+- **Modeled on:** `kit.whats-new-sheet`, `kit.camera-permission-primer`, `scene.first-launch`.
+- **Apple's apps:** Pages' What's New; Apple Support's notification pre-prompt.
+- **Rules:** UI-15, UI-23, UI-24, UI-26.
+
+### Tips
+- **Code:** `Help/TipsSetting.swift` (`TipsSetting.tour`), `Discover/DiscoverView.swift`, `Printer/Dashboard/PrinterDashboardView.swift`, `Workspace/SliceInspector.swift`.
+- **Built from:** the tour's tips in a `TipGroup(.ordered)`, inline `TipView`s read from its `currentTip` (Discover's first, then the Printer tab's); `.popoverTip` on Print/Export for the first slice. Every other tip and its rules are unchanged.
+- **Modeled on:** `kit.tips`, `scene.first-launch`.
+- **Apple's apps:** Clips (a tooltip pointing at the record control).
+- **Rules:** UI-27; SWIFTUI-60.
+- **Choices within Apple's range:** tips that explain a page stay inline; only the tip that teaches a control is a popover.
+
+### Help Pages and a help page
+- **Code:** `Help/HelpPagesView.swift`, `HelpShelf.swift`, `HelpArticleView.swift`; the sheet in `Help/OpenHelp.swift`.
+- **Built from:** a `List` in sections (Getting Started, Making, Printing, More), `.searchable` with `ContentUnavailableView.search`; a page as a `ScrollView` held to a readable line length, headings and lists in text styles, `forge-help://` links pushed in place; the help sheet with `Button(role: .close)` trailing. Settings pushes pages by value (`SettingsRoute.helpPage`).
+- **Modeled on:** `kit.settings-form`; the Gallery's search states.
+- **Apple's apps:** Apple Support's article reader.
+- **Rules:** UI-16, UI-22, UI-51; SWIFTUI-41.
+
+### Problem Reports
+- **Code:** `App/Sources/ProblemReports/` (`ProblemReportListView`, `ProblemReportRowView`, `ProblemReportView`, `ProblemReportRouteView`, `PerformanceSummaryView`, `ProblemReportOfferView`); switch points in `Settings/AppSettingsView.swift` and `RootView.swift`.
+- **Built from:** a `Form` of `IconTileRow`s per grouped report (bold while unread; date, version, count, Sent), swipe to delete, the offer toggle explained, Performance, Delete All with its anchored dialog; the report page with what Thingforge was doing, where, the raw report and what's sent, then Send Report…, Email and Delete; the offer as a sheet with Not Now leading. Pushed by value (`SettingsRoute.problemReport`, `.performance`).
+- **Modeled on:** `scene.settings`, `kit.settings-form`.
+- **Apple's apps:** Settings' Analytics Data (reports, then the raw text).
+- **Rules:** UI-16, UI-21, UI-22, UI-25, UI-30; SWIFTUI-41; forge D-60.

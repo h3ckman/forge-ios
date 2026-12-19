@@ -17,7 +17,7 @@ struct PrinterSetupSnapshotTests {
     }
 
     private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String) async throws {
-        let image = try await Snapshot.render(view, in: layout)
+        let image = try await AppSnapshot.render(view, in: layout)
         try Snapshot.assert(image, named: "printer-setup-\(name)-\(layout.name)")
     }
 

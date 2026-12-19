@@ -229,7 +229,7 @@ _Built for [forge-ios#40](https://github.com/h3ckman/forge-ios/issues/40), 2026-
 **Needs a device check:** the walk-around review (the point cloud turning with a drag, Scan the Bottom continuing the session, Make a Model after finishing), Object Capture → reconstruction end to end, building from library photos after #59 (whether error 6 was the photos or their format), the poses pass on imported photos (whether library photos carry gravity, so "above" is right), background continuation, ModelIO's reading of Object Capture's USDZ (units and transforms), the base suggestion and scale on real scans (forge spike S2), and time and memory at `.reduced`.
 
 ## Not yet
-- AI: building the part from the suggested template (DesignKit, D-09), an AI conversation behind *Answer a few questions*, cloud generation and gap-filling as an opt-in (D-38); plain-language controls such as accuracy ↔ speed.
+- AI: building the part from the suggested generator (the generators core, D-61; Make It is being rethought), an AI conversation behind *Answer a few questions*, cloud generation and gap-filling as an opt-in (D-38); plain-language controls such as accuracy ↔ speed.
 - The Mac helper itself (D-19), scale transfer (ICP), and `scan` readings taken off the reconstructed model; reopening a saved capture's model to change its cut or size.
 - Saving into an existing project (as a new capture there), and restoring an unsaved capture after the app is closed (staging is in the temporary folder).
 - Turntable mode, scale-reference detection, snapping measuring points to edges.

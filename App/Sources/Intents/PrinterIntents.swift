@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AppIntents
+import ForgeUI
 import Foundation
 import PrinterKit
+import SwiftUI
 import UniformTypeIdentifiers
 
 // Forge's intents (forge D-51: how Siri, Shortcuts and a person's own assistant drive Forge).
 // None starts a print or moves the printer on its own (D-17): reading needs nothing, Pause and
 // Resume ask first, and Slice a File opens Forge where the person carries on.
+// With the overhaul switch on (`OverhaulSwitch.rebuilt`), the printer intents also show the kit's
+// snippet cards; with it off, their snippet is `EmptyView`, the API's default for none.
 
 struct PrintTimeLeftIntent: AppIntent {
     static let title: LocalizedStringResource = "Time Left on Print"
@@ -18,11 +22,12 @@ struct PrintTimeLeftIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Time left on \(\.$printer)") }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = try await PrinterAccess.with(printer?.id) { store in
-            PrinterAnswers.timeLeft(store.snapshot, printer: store.printerName)
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
+        let (answer, snippet) = try await PrinterAccess.with(printer?.id) { store in
+            (PrinterAnswers.timeLeft(store.snapshot, printer: store.printerName), PrinterSnippets.status(of: store))
         }
-        return .result(value: answer, dialog: "\(answer)")
+        guard let snippet else { return .result(value: answer, dialog: "\(answer)", view: EmptyView()) }
+        return .result(value: answer, dialog: "\(answer)", view: snippet)
     }
 }
 
@@ -36,11 +41,13 @@ struct PrinterStatusIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Status of \(\.$printer)") }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = try await PrinterAccess.with(printer?.id) { store in
-            PrinterAnswers.status(store.snapshot, printer: store.printerName, exportOnly: store.isExportOnly)
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
+        let (answer, snippet) = try await PrinterAccess.with(printer?.id) { store in
+            (PrinterAnswers.status(store.snapshot, printer: store.printerName, exportOnly: store.isExportOnly),
+             store.isExportOnly ? nil : PrinterSnippets.status(of: store))
         }
-        return .result(value: answer, dialog: "\(answer)")
+        guard let snippet else { return .result(value: answer, dialog: "\(answer)", view: EmptyView()) }
+        return .result(value: answer, dialog: "\(answer)", view: snippet)
     }
 }
 
@@ -49,14 +56,30 @@ struct PrinterStatusIntent: AppIntent {
 enum JobIntentCheck {
     enum Action { case pause, resume }
 
+    /// Why the action can't run now.
+    enum Reason: Equatable { case cannotControl, alreadyPaused, alreadyPrinting, nothingPrinting }
+
     /// Why the action can't run now, in words; nil when it can.
     static func blocker(_ action: Action, snapshot: PrinterSnapshot, canControl: Bool, printer: String) -> String? {
-        guard canControl else { return String(localized: "Thingforge can't pause or resume prints on \(printer).") }
+        reason(action, snapshot: snapshot, canControl: canControl).map { words($0, printer: printer) }
+    }
+
+    static func reason(_ action: Action, snapshot: PrinterSnapshot, canControl: Bool) -> Reason? {
+        guard canControl else { return .cannotControl }
         switch (action, snapshot.job?.state) {
         case (.pause, .printing), (.resume, .paused): return nil
-        case (.pause, .paused): return String(localized: "\(printer) is already paused.")
-        case (.resume, .printing): return String(localized: "\(printer) is already printing.")
-        default: return String(localized: "\(printer) isn't printing anything.")
+        case (.pause, .paused): return .alreadyPaused
+        case (.resume, .printing): return .alreadyPrinting
+        default: return .nothingPrinting
+        }
+    }
+
+    static func words(_ reason: Reason, printer: String) -> String {
+        switch reason {
+        case .cannotControl: String(localized: "Thingforge can't pause or resume prints on \(printer).")
+        case .alreadyPaused: String(localized: "\(printer) is already paused.")
+        case .alreadyPrinting: String(localized: "\(printer) is already printing.")
+        case .nothingPrinting: String(localized: "\(printer) isn't printing anything.")
         }
     }
 }
@@ -71,21 +94,30 @@ struct PausePrintIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Pause the print on \(\.$printer)") }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        let done = try await PrinterAccess.with(printer?.id) { store in
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let (done, snippet) = try await PrinterAccess.with(printer?.id) { store -> (String, PrinterSnippetView?) in
             let name = store.printerName
-            if let blocker = JobIntentCheck.blocker(.pause, snapshot: store.snapshot, canControl: store.can(.jobControlling), printer: name) {
-                throw PrinterAccessError.cannot(blocker)
+            if let reason = JobIntentCheck.reason(.pause, snapshot: store.snapshot, canControl: store.can(.jobControlling)) {
+                // With the switch on, the print's state is an answer with its card; off, an error as before.
+                guard PrinterSnippets.isOn else { throw PrinterAccessError.cannot(JobIntentCheck.words(reason, printer: name)) }
+                return (JobIntentCheck.words(reason, printer: name), PrinterSnippets.blocked(reason))
             }
             let file = store.snapshot.job?.file.map(PrinterAnswers.display) ?? String(localized: "the print")
-            try await requestConfirmation(
-                actionName: .custom(acceptLabel: "Pause", acceptAlternatives: [], denyLabel: "Keep Printing", denyAlternatives: []),
-                dialog: "Pause \(file) on \(name) at \(PrinterAnswers.percent(store.progress))?")
+            let actionName = ConfirmationActionName.custom(acceptLabel: "Pause", acceptAlternatives: [], denyLabel: "Keep Printing",
+                                                           denyAlternatives: [])
+            let dialog: IntentDialog = "Pause \(file) on \(name) at \(PrinterAnswers.percent(store.progress))?"
+            if PrinterSnippets.isOn {
+                let card = PrinterSnippets.confirmation(.pause, store: store)
+                try await requestConfirmation(actionName: actionName, dialog: dialog) { @Sendable in card }
+            } else {
+                try await requestConfirmation(actionName: actionName, dialog: dialog)
+            }
             await store.pause()
             if let error = store.lastError { throw PrinterAccessError.cannot(error) }
-            return String(localized: "Paused \(file) on \(name).")
+            return (String(localized: "Paused \(file) on \(name)."), nil)
         }
-        return .result(dialog: "\(done)")
+        guard let snippet else { return .result(dialog: "\(done)", view: EmptyView()) }
+        return .result(dialog: "\(done)", view: snippet)
     }
 }
 
@@ -99,22 +131,30 @@ struct ResumePrintIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Resume the print on \(\.$printer)") }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        let done = try await PrinterAccess.with(printer?.id) { store in
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let (done, snippet) = try await PrinterAccess.with(printer?.id) { store -> (String, PrinterSnippetView?) in
             let name = store.printerName
-            if let blocker = JobIntentCheck.blocker(.resume, snapshot: store.snapshot, canControl: store.can(.jobControlling), printer: name) {
-                throw PrinterAccessError.cannot(blocker)
+            if let reason = JobIntentCheck.reason(.resume, snapshot: store.snapshot, canControl: store.can(.jobControlling)) {
+                guard PrinterSnippets.isOn else { throw PrinterAccessError.cannot(JobIntentCheck.words(reason, printer: name)) }
+                return (JobIntentCheck.words(reason, printer: name), PrinterSnippets.blocked(reason))
             }
             let file = store.snapshot.job?.file.map(PrinterAnswers.display) ?? String(localized: "the print")
             // Resuming moves the printer: ask, every time (D-17).
-            try await requestConfirmation(
-                actionName: .custom(acceptLabel: "Resume", acceptAlternatives: [], denyLabel: "Stay Paused", denyAlternatives: []),
-                dialog: "Resume \(file) on \(name)? The printer will move again.")
+            let actionName = ConfirmationActionName.custom(acceptLabel: "Resume", acceptAlternatives: [], denyLabel: "Stay Paused",
+                                                           denyAlternatives: [])
+            let dialog: IntentDialog = "Resume \(file) on \(name)? The printer will move again."
+            if PrinterSnippets.isOn {
+                let card = PrinterSnippets.confirmation(.resume, store: store)
+                try await requestConfirmation(actionName: actionName, dialog: dialog) { @Sendable in card }
+            } else {
+                try await requestConfirmation(actionName: actionName, dialog: dialog)
+            }
             await store.resume()
             if let error = store.lastError { throw PrinterAccessError.cannot(error) }
-            return String(localized: "Resumed \(file) on \(name).")
+            return (String(localized: "Resumed \(file) on \(name)."), nil)
         }
-        return .result(dialog: "\(done)")
+        guard let snippet else { return .result(dialog: "\(done)", view: EmptyView()) }
+        return .result(dialog: "\(done)", view: snippet)
     }
 }
 

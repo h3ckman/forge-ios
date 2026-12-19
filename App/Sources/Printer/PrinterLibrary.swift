@@ -48,6 +48,7 @@ final class PrinterLibrary {
 
     func remove(_ id: UUID) {
         PrinterKeychain.setAPIKey(nil, for: id)
+        PrinterPhotos.delete(for: id)
         list.remove(id)
         persist()
     }

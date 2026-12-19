@@ -1,4 +1,4 @@
-# Turn on zeroconf
+# Turn On Zeroconf
 Thingforge finds Klipper printers when Moonraker announces them on your network. Moonraker does that only when its configuration, `moonraker.conf`, has a `[zeroconf]` section. Thingforge's own printer setup adds it; many other Klipper installs leave it out, so the printer doesn't show up by itself.
 
 ## Enter the address instead
