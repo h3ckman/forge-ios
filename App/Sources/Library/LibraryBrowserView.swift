@@ -19,7 +19,10 @@ struct LibraryBrowserView: View {
     var labels = LibraryLabels()
     /// The tab's root: Select leading, + and Settings, Continue on top.
     var root: LibraryRootActions?
+    /// Continue on top of the root; a sidebar row's root has none.
+    var showsContinue = true
     let keptPlates: KeptPlates
+    let printers: PrinterLibrary
     @Binding var path: NavigationPath
     /// Get Info's item, shown in the stack's inspector.
     @Binding var info: LibraryItem?
@@ -83,7 +86,7 @@ struct LibraryBrowserView: View {
                 if joined != showEverything { showEverything = joined }
             }
             .sheet(item: $printing) { file in
-                NavigationStack { PrintAgainView(file: file, location: store.location(of: file.url)) }
+                LibraryPrintSheetView(file: file, location: store.location(of: file.url), printers: printers)
             }
             .fullScreenCover(item: $viewing, onDismiss: printAfterLooking) { file in
                 ModelViewerCoverView(file: file, projects: store, print: { printAfterViewing = file })
@@ -139,7 +142,7 @@ struct LibraryBrowserView: View {
         if items.isEmpty {
             nothingHere
         } else if effectiveLayout == .columns, !contents.isFlat {
-            LibraryColumnsView(root: library, context: itemContext, opener: opener) { group in
+            LibraryColumnsView(root: library, context: itemContext, printers: printers) { group in
                 LibraryContents(library: group, sort: sort, details: details.details, flattens: false, foldersFirst: foldersFirst).items
             }
         } else if effectiveLayout == .list {
@@ -158,8 +161,8 @@ struct LibraryBrowserView: View {
     }
 
     @ViewBuilder private var header: some View {
-        if root != nil, trimmedQuery.isEmpty, !isSelecting {
-            ContinueSection(store: keptPlates)
+        if root != nil, showsContinue, trimmedQuery.isEmpty, !isSelecting {
+            LibraryContinueCardView(store: keptPlates)
         }
     }
 

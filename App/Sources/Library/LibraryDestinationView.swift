@@ -5,11 +5,12 @@ import ProjectStore
 import SwiftUI
 
 /// A page pushed on Library's stack, read from the store each time so a re-read updates it: a
-/// folder or a kind is a browser; a project is today's project page until L2. A folder or a
-/// project zooms out of the card it was opened from.
+/// folder or a kind is a browser, a folder's with its path as the title menu; a project is its
+/// page. A folder or a project zooms out of the card it was opened from.
 struct LibraryDestinationView: View {
     let page: LibraryPage
     let keptPlates: KeptPlates
+    let printers: PrinterLibrary
     @Binding var path: NavigationPath
     @Binding var info: LibraryItem?
     let zoom: Namespace.ID
@@ -26,20 +27,23 @@ struct LibraryDestinationView: View {
         case .folder(let url):
             if let group = store.group(at: url) {
                 LibraryBrowserView(library: group, key: LibraryFolder.path(of: url), title: Text(folderName(url)), wholeLibrary: merged,
-                                   keptPlates: keptPlates, path: $path, info: $info, zoom: zoom)
+                                   keptPlates: keptPlates, printers: printers, path: $path, info: $info, zoom: zoom)
+                    .toolbarTitleMenu {
+                        LibraryPathMenuView(group: group, name: folderName(url), store: store, path: $path) { info = .folder(group) }
+                    }
             } else {
                 LibraryMissingView(store: store).navigationTitle(Text(url.lastPathComponent))
             }
         case .project(let url):
             if let project = store.project(at: url) {
-                ProjectDetailView(project: project, store: store).navigationTitle(Text(url.lastPathComponent))
+                LibraryProjectPageView(project: project, store: store, printers: printers, path: $path, info: $info)
             } else {
                 LibraryMissingView(store: store, title: "This Project Isn't in Library").navigationTitle(Text(url.lastPathComponent))
             }
         case .kind(let scope):
             if let merged {
                 LibraryBrowserView(library: merged, key: "", title: Text(scope.libraryTitle), fixedScope: scope,
-                                   keptPlates: keptPlates, path: $path, info: $info, zoom: zoom)
+                                   keptPlates: keptPlates, printers: printers, path: $path, info: $info, zoom: zoom)
             } else {
                 LibraryMissingView(store: store).navigationTitle(Text(scope.libraryTitle))
             }
