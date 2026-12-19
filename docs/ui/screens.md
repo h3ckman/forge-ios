@@ -181,3 +181,43 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Built from:** AI as an inline `Picker` with its footer and every on-device model state (download, waiting, progress, ready, delete with its dialog, failure); Advanced behind a value link (the Claude toggle, the key, where requests go). Sources as `LabeledContent` rows with Sign In or Out in the row and Browse in Safari ↗. Hidden as a `List` with swipe and Edit, `ContentUnavailableView` when empty. Licenses as value links to selectable text. Developer's switches each explained; Animation Speed with a `Slider` and segmented presets.
 - **Apple's apps:** Home's Apple Intelligence (the explanation with the choice); Settings' account rows.
 - **Rules:** UI-10, UI-20, UI-21, UI-23, UI-25, UI-28, UI-39, UI-47; forge D-23.
+
+## First launch and help
+
+### Welcome
+- **Code:** `App/Sources/Welcome/WelcomeScreenView.swift`, `View+WelcomeScreen.swift` (`welcomeScreenOnLaunch`, `welcomeScreenSheet`); switch points in `RootView.swift`.
+- **Built from:** `WelcomeScreen` with `PrintedMark(.mark)` printing itself in (finished at once with Reduce Motion); the title, the D-36 line ("Every tab works on its own: no printer or account needed."), three feature tiles (Discover, Create, Print), a note naming the device with Learn More pushing the privacy page; Continue (Done when reopened); Try the Demo Printer the first time, while demo mode is off.
+- **Modeled on:** `scene.first-launch`, `kit.welcome-screen`.
+- **Apple's apps:** Apple Support's first launch (three rows, the privacy note above a full-width Continue).
+- **Rules:** UI-15, UI-23, UI-24, UI-26, UI-39; forge D-25, D-36, D-49.
+- **Choices within Apple's range:** a full-screen cover at compact width and a form sheet at regular width, with no swipe-away; Learn More inline in the note.
+- **Kit gap:** at iPhone landscape the kit's hero stays full size and the title scrolls under the bar.
+
+### What's New and the notification primer
+- **Code:** `Welcome/WhatsNew.swift`, `WhatsNewView.swift`, `NotificationPrimer.swift`, `NotificationPrimerView.swift`; the primer shown by `Printer/Preflight/PreflightView.swift`.
+- **Built from:** `WhatsNewSheet`. What's New: "Thingforge <version>", three tiles (the Printer tab, the printer's look, Appearance and Units), Continue; once per version, never on a first install. The primer: a bell hero, Finished or Stopped and Ready to Print, the note on when notifications arrive, Turn On Notifications filled, Not Now; it replaces the preflight's content in place after the first successful start (no sheet on a sheet, UI-15), only while iOS hasn't asked.
+- **Modeled on:** `kit.whats-new-sheet`, `kit.camera-permission-primer`, `scene.first-launch`.
+- **Apple's apps:** Pages' What's New; Apple Support's notification pre-prompt.
+- **Rules:** UI-15, UI-23, UI-24, UI-26.
+
+### Tips
+- **Code:** `Help/TipsSetting.swift` (`TipsSetting.tour`), `Discover/DiscoverView.swift`, `Printer/Dashboard/PrinterDashboardView.swift`, `Workspace/SliceInspector.swift`.
+- **Built from:** the tour's tips in a `TipGroup(.ordered)`, inline `TipView`s read from its `currentTip` (Discover's first, then the Printer tab's); `.popoverTip` on Print/Export for the first slice. Every other tip and its rules are unchanged.
+- **Modeled on:** `kit.tips`, `scene.first-launch`.
+- **Apple's apps:** Clips (a tooltip pointing at the record control).
+- **Rules:** UI-27; SWIFTUI-60.
+- **Choices within Apple's range:** tips that explain a page stay inline; only the tip that teaches a control is a popover.
+
+### Help Pages and a help page
+- **Code:** `Help/HelpPagesView.swift`, `HelpShelf.swift`, `HelpArticleView.swift`; the sheet in `Help/OpenHelp.swift`.
+- **Built from:** a `List` in sections (Getting Started, Making, Printing, More), `.searchable` with `ContentUnavailableView.search`; a page as a `ScrollView` held to a readable line length, headings and lists in text styles, `forge-help://` links pushed in place; the help sheet with `Button(role: .close)` trailing. Settings pushes pages by value (`SettingsRoute.helpPage`).
+- **Modeled on:** `kit.settings-form`; the Gallery's search states.
+- **Apple's apps:** Apple Support's article reader.
+- **Rules:** UI-16, UI-22, UI-51; SWIFTUI-41.
+
+### Problem Reports
+- **Code:** `App/Sources/ProblemReports/` (`ProblemReportListView`, `ProblemReportRowView`, `ProblemReportView`, `ProblemReportRouteView`, `PerformanceSummaryView`, `ProblemReportOfferView`); switch points in `Settings/AppSettingsView.swift` and `RootView.swift`.
+- **Built from:** a `Form` of `IconTileRow`s per grouped report (bold while unread; date, version, count, Sent), swipe to delete, the offer toggle explained, Performance, Delete All with its anchored dialog; the report page with what Thingforge was doing, where, the raw report and what's sent, then Send Report…, Email and Delete; the offer as a sheet with Not Now leading. Pushed by value (`SettingsRoute.problemReport`, `.performance`).
+- **Modeled on:** `scene.settings`, `kit.settings-form`.
+- **Apple's apps:** Settings' Analytics Data (reports, then the raw text).
+- **Rules:** UI-16, UI-21, UI-22, UI-25, UI-30; SWIFTUI-41; forge D-60.
