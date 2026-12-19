@@ -1,4 +1,4 @@
-# Getting started
+# Getting Started
 Thingforge has five tabs. Each works on its own, so start with the one you need.
 
 - **Discover:** find something to print.

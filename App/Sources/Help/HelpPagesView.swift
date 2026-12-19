@@ -66,8 +66,8 @@ struct HelpPagesView: View {
 
 private enum HelpPagesPreviewData {
     static let pages = [
-        HelpPage(topic: .gettingStarted, markdown: "# Getting started\nEach tab works on its own."),
-        HelpPage(topic: .privacy, markdown: "# How Thingforge handles your data\nIt stays on this device."),
+        HelpPage(topic: .gettingStarted, markdown: "# Getting Started\nEach tab works on its own."),
+        HelpPage(topic: .privacy, markdown: "# How Thingforge Handles Your Data\nIt stays on this device."),
         HelpPage(topic: .slicing, markdown: "# Slicing\nSlicing turns the plate into G-code."),
         HelpPage(topic: .printers, markdown: "# Printers\nThingforge connects to printers on your network."),
     ]

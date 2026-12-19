@@ -1,4 +1,4 @@
-# How Thingforge handles your data
+# How Thingforge Handles Your Data
 Thingforge works on your device. Your models, scans, projects and slices stay on this iPhone or iPad unless you send them somewhere.
 
 ## What stays on the device
