@@ -17,6 +17,9 @@ struct GCodeLayerControlsView: View {
     /// Only the top layer, not the layers under it.
     var layerAlone = false
     @State private var marks: [Int] = []
+    /// The scrubber's layer and move, counted from 1, kept in step with the preview's indices.
+    @State private var shownLayer = 1
+    @State private var shownMove = 1
     @Environment(\.displayUnits) private var units
 
     private var top: Int { min(layers.upperBound, max(document.layers.count - 1, 0)) }
@@ -36,18 +39,22 @@ struct GCodeLayerControlsView: View {
             .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("gcode.moves")
             if showsMoves, let moves = topMoves, moves.count > 0 {
-                LayerScrubber(layer: moveBinding(moves), layers: moves.count) { index in
+                LayerScrubber(layer: $shownMove, layers: moves.count) { index in
                     Text("Move \(index) of \(moves.count)", tableName: "Plate", comment: "G-code: the scrubbed move, then the layer's moves")
                 }
                 .id(top)
             } else {
-                LayerScrubber(layer: layerBinding, layers: document.layers.count, marks: marks) { layer in
+                LayerScrubber(layer: $shownLayer, layers: document.layers.count, marks: marks) { layer in
                     Self.describe(layer: layer, in: document, units: units)
                 }
             }
         }
         .accessibilityIdentifier("gcode.scrubber")
         .onChange(of: layerAlone) { _, alone in layers = (alone ? top : 0)...top }
+        .onChange(of: layers, initial: true) { syncFromPreview() }
+        .onChange(of: move, initial: true) { syncFromPreview() }
+        .onChange(of: shownLayer) { _, layer in showLayer(layer) }
+        .onChange(of: shownMove) { _, index in showMove(index) }
         .onChange(of: showsMoves) { _, _ in move = nil }
         .task(id: document.layers.count) { marks = await Self.toolChanges(in: document) }
     }
@@ -58,20 +65,27 @@ struct GCodeLayerControlsView: View {
         return (range.lowerBound, range.count)
     }
 
-    /// The scrubber's layer, counted from 1, as the preview's index.
-    private var layerBinding: Binding<Int> {
-        Binding(get: { top + 1 }, set: { layer in
-            let index = min(max(layer - 1, 0), max(document.layers.count - 1, 0))
-            layers = (layerAlone ? index : 0)...index
-            move = nil
-        })
+    /// The scrubber's numbers from the preview's: the top layer, and the move in it (the last
+    /// when the whole layer shows).
+    private func syncFromPreview() {
+        if shownLayer != top + 1 { shownLayer = top + 1 }
+        let index = topMoves.map { moves in move.map { $0 - moves.lowerBound + 1 } ?? moves.count } ?? 1
+        if shownMove != index { shownMove = index }
     }
 
-    /// The scrubber's move in the top layer, counted from 1; the last one draws the whole layer.
-    private func moveBinding(_ moves: (lowerBound: Int, count: Int)) -> Binding<Int> {
-        Binding(get: { move.map { $0 - moves.lowerBound + 1 } ?? moves.count }, set: { index in
-            move = index >= moves.count ? nil : moves.lowerBound + max(index, 1) - 1
-        })
+    /// A scrubbed layer, counted from 1, as the preview's layers; the whole layer shows.
+    private func showLayer(_ layer: Int) {
+        let index = min(max(layer - 1, 0), max(document.layers.count - 1, 0))
+        guard index != top || layers.lowerBound != (layerAlone ? index : 0) else { return }
+        layers = (layerAlone ? index : 0)...index
+        move = nil
+    }
+
+    /// A scrubbed move in the top layer, counted from 1; the last draws the whole layer.
+    private func showMove(_ index: Int) {
+        guard let moves = topMoves else { return }
+        let wanted = index >= moves.count ? nil : moves.lowerBound + max(index, 1) - 1
+        if move != wanted { move = wanted }
     }
 
     /// "Layer 128 · 25.6 mm": the layer, counted from 1, and its height in the person's unit.
