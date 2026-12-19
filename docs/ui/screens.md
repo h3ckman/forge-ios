@@ -128,7 +128,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Modeled on:** `kit.content-states`, `native.sections`.
 - **Apple's apps:** Safari's History (rows by day); Files (name with date and size).
 - **Rules:** UI-22, UI-42, UI-47.
-- **Not yet:** value-based navigation; the rows keep closure links until Search gets its own routes (Phase 2).
+- **Pushed by:** `SearchRoute` in the rebuilt Search (Phase 2, D3), with Files' See All from the results filtered to the query; the old Browse page keeps its closure links until the switch goes.
 
 ## The print outside the app
 
@@ -306,5 +306,30 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
   - The home's messages (offline, failed, empty) fill the screen inside the scroll view, so pull to refresh still works under them.
   - At the accessibility sizes every shelf shows one card across, and the tiles one column.
 - **Not yet:**
-  - Search's landing and results (D3) reuse `CategoryTileView`, `CatalogError+Explained`, `rebuiltCatalogDestinations` and the sources sheet.
   - The snapshot step's references.
+
+## Search (Phase 2, D3)
+
+### Search's landing, results and recent searches
+- **Code:** `App/Sources/Search/` (`SearchPageView`, `SearchLandingView`, `SearchResultsView`, `SearchResultsLayout`, `SearchScope`, `SearchRoute`, `SearchDestinations`, `SearchRecents`, `SearchRecentsListView`, `AppSearchField`, `AppRouter+TakeSearchQuery`, `SearchPreviews`); `PrinterFilesListView`'s `matching` filter; the switch points in `RootView.swift`.
+- **Built from:**
+  - **The field:** `AppSearchField`, on the tab view at compact width (the Search circle becomes the field) and in the page's drawer at regular width, never both; scopes (All, Thingforge, each signed-in site) on text entry.
+  - **The landing:** a `ScrollView` on the grouped background: the sign-in card inline; Suggested as a `RowsCard` of four Featured `MediaRow`s with the license chip; Recent Searches, the latest three with Clear, and See All past three; Browse by Category as an adaptive grid of `CategoryTileView`s; then Sources (`IconTileRow`s, Sign In in a site's row), Your Library with counts, Printer (by capability) and Help, each a `SectionHeader` over a `RowsCard`, two across at regular width.
+  - **Results:** an inset `List` at a readable width: `TopResultRow` (kind "Model"), Your Library as Library's rows, each source with See All in its header and its attribution as the footer, rows as `MediaRow`s with "creator · license" and the fit as a chip with its symbol and word; Printer Files and Help in scope All; "Searching <sites>…" while sources are out.
+  - **A failed source:** its section stays, with D2's explanation and Try Again (that source again) or Sign In.
+  - **Recent searches:** up to 20 on this device (`search.recents`), kept when a result or See All opens or Search is pressed; See All lists them all, with swipe to remove and Clear.
+- **Modeled on:** `SceneSearchPage` and `ShellSearchField` in `scene.shell`; `native.search`; `kit.rich-rows`, `kit.catalog-sign-ins`, `kit.content-states`.
+- **Apple's apps:**
+  - **App Store:** Search's landing, a large title and the field, a few suggested rows with an icon, a name and a line, then Browse as two columns of tinted tiles with a drawing and a bold name.
+  - **News:** results in sections with See More at the trailing end, the rows inside one rounded group, a close circle beside the active field.
+  - **TV:** results as rows with a poster, a title and a gray line of kind and details.
+- **Rules:** UI-10, UI-11, UI-36, UI-42, UI-44, UI-47, UI-51; SWIFTUI-14, SWIFTUI-41, SWIFTUI-42, SWIFTUI-49, SWIFTUI-50.
+- **Choices within Apple's range:**
+  - Recent searches sit under Suggested as three short rows, so Suggested and the tiles stay the page's weight; they aren't search suggestions, which would cover the page while the field is focused.
+  - Rows in results push without a zoom: the same model can show in two sources' sections.
+  - Help pages open in the rebuilt reader (`HelpArticleView`).
+  - Your Library's See All opens Library, since Library's search can't take a query yet.
+- **States:** landing signed in, with the sign-in card, with no sites in this build, with no printer, an empty Library; typing (three redacted rows); streaming; a failed source; no results (`ContentUnavailableView.search`); offline (only sites fail, each in its own section).
+- **Not yet:**
+  - The snapshot step's references; the old `SearchView` and `SearchBrowseView` go when the switch is removed.
+  - In UI tests the tab view's field sometimes showed in Discover's bar instead of the Search tab's (launched at AX3, or refocused after scrolling hid the keyboard); a check on a device.
