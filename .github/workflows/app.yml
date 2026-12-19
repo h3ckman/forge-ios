@@ -72,16 +72,6 @@ jobs:
               - ".github/workflows/app.yml"
             local-model:
               - "Packages/ForgeLocalModel/**"
-            # What the Gallery's matrix draws from: it builds from its own sources, TestSupport
-            # and the kit, never the app's views. When in doubt a path belongs here.
-            gallery:
-              - "Packages/ForgeUI/**"
-              - "Packages/ForgeTokens/**"
-              - "Gallery/**"
-              - "TestSupport/**"
-              - "*.xctestplan"
-              - "docs/conventions/ui*.md"
-              - ".github/workflows/app.yml"
 
       # What the snapshot suites draw: views, their strings and sample data, ForgeUI, the
       # tokens, the Gallery and its bundled rules, the references and the test plans. A file
@@ -113,7 +103,8 @@ jobs:
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
     # XCODE_VERSION repository variables override both.
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
-    # The full plan, with the Gallery's matrix, runs close to 44 minutes.
+    # The nightly and on-demand runs' full plan, with the Gallery's matrix, runs close to 44
+    # minutes. A pull request runs the Unit plan, or the Forge plan without the matrix.
     timeout-minutes: 55
     env:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}

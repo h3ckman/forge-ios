@@ -1,6 +1,6 @@
 # The Gallery
 
-**Status:** Current ([#233](https://github.com/h3ckman/forge-ios/issues/233), [#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-17 · **Part of:** forge D-63
+**Status:** Current ([#233](https://github.com/h3ckman/forge-ios/issues/233), [#234](https://github.com/h3ckman/forge-ios/issues/234)) · **Updated:** 2026-12-18 · **Part of:** forge D-63
 
 The Gallery is a small app in this repo that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them (the **native** entries);
@@ -193,7 +193,7 @@ xcodebuild test -project Forge.xcodeproj -scheme Gallery -destination 'platform=
 ```
 The cards, for example, are `GALLERY_SNAPSHOT_ONLY=kit.card`, the kit's card entry: both containers, each edge, and the loading, disabled, error and selecting states.
 
-The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites.
+The `Forge` plan includes `GalleryTests` too, and the `Unit` plan skips `GallerySnapshotTests` like the app's snapshot suites. On CI only the App workflow's nightly and on-demand runs draw the matrix; pull requests skip it ([`snapshot-tests.md`](snapshot-tests.md), [#345](https://github.com/h3ckman/forge-ios/issues/345)), so run it locally when a change touches the kit or the Gallery.
 
 ## Performance
 Every card on Browse, Search and See All is a picture of its entry drawn in an offscreen window (`Gallery/Sources/EntryPage/ScreenPicture.swift`, `ScreenRenderer`), since live entries carry navigation stacks of their own. Drawing one costs the main thread, so the renderer works to keep that cost off the screen the person is looking at:
