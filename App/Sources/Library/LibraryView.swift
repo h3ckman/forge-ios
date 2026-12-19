@@ -56,6 +56,10 @@ struct LibraryView: View {
         }
         .onChange(of: info) { _, item in showsInfo = item != nil }
         .onChange(of: showsInfo) { _, shown in if !shown { info = nil } }
+        // Get Info closes when a re-read no longer finds its item (moved or deleted in Files).
+        .onChange(of: store.state) { _, _ in
+            if let item = info, !isListed(item) { info = nil }
+        }
         .fileImporter(isPresented: $picker.isPresented, allowedContentTypes: picker.allowedContentTypes,
                       allowsMultipleSelection: picker.allowsMultipleSelection) { result in
             switch picker.outcome(of: result) {
@@ -158,6 +162,18 @@ struct LibraryView: View {
             }
         case .all, nil:
             EmptyView()
+        }
+    }
+
+    /// Whether Library's last read still lists the item; true while it's reading.
+    private func isListed(_ item: LibraryItem) -> Bool {
+        guard case .loaded(let root) = store.state else { return true }
+        switch item {
+        case .folder(let group): return store.group(at: group.url) != nil
+        case .project(let project): return store.project(at: project.url) != nil
+        case .file(let file, let project):
+            if let project { return store.project(at: project.url)?.files.contains { $0.url == file.url } ?? false }
+            return root.allLooseFiles.contains { $0.url == file.url }
         }
     }
 
