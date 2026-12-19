@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CatalogKit
 import CatalogKitApple
+import PrinterKit
 import ProjectFormat
 import ProjectStore
 import SwiftUI
@@ -110,9 +111,19 @@ struct OverhaulLibrarySnapshotTests {
     func printSheet() async throws {
         let vase = try await vase()
         let gcode = try #require(vase.files.first { $0.kind == .gcode })
+        // The Ender's name and look on demo mode's simulated printer, connected before the
+        // sheet draws, so the picture never depends on a printer on the network.
+        var ender = PrinterRecord.previewEnder
+        ender.connection = .init(connector: .demo, address: "")
+        let store = PrinterStore()
+        store.connect(to: ender)
+        for _ in 0..<100 where store.link != .connected {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(store.link == .connected)
         let view = Color.clear.sheet(isPresented: .constant(true)) {
             LibraryPrintSheetView(file: gcode, location: ProjectsStore.shared.saveLocation,
-                                  printers: PrinterLibrary(records: [.previewEnder]))
+                                  printers: PrinterLibrary(records: [ender]), store: store)
         }
         try await snapshot(view, .compact, "print-sheet")
     }

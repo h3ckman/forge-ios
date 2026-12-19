@@ -13,7 +13,7 @@ struct LibraryPrintSheetView: View {
     let file: ProjectFile
     let location: ProjectLocation
     let printers: PrinterLibrary
-    @State private var store = PrinterStore()
+    @State private var store: PrinterStore
     @State private var staged: URL?
     @State private var data: Data?
     @State private var loadError: String?
@@ -23,6 +23,15 @@ struct LibraryPrintSheetView: View {
     @State private var working = false
     @State private var preflight: PreflightRoute?
     @Environment(\.dismiss) private var dismiss
+
+    /// `store` is the sheet's own connection; a test passes one already connected to the
+    /// selected printer, which `connect(to:)` then leaves in place.
+    init(file: ProjectFile, location: ProjectLocation, printers: PrinterLibrary, store: PrinterStore = PrinterStore()) {
+        self.file = file
+        self.location = location
+        self.printers = printers
+        _store = State(initialValue: store)
+    }
 
     private var printer: PrinterRecord? { printers.selected }
     private var canPrint: Bool { printer != nil && !store.isExportOnly && store.canUploadAndPrint }
