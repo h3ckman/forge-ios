@@ -15,6 +15,7 @@ struct AppSettingsView: View {
     @Environment(\.aiServices) private var ai
     @Environment(DemoMode.self) private var demo
     @Environment(ProblemReports.self) private var problems
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(Preferences.temperatureKey) private var temperature = TemperatureChoice.automatic
     @AppStorage(Preferences.lengthKey) private var length = LengthChoice.automatic
     @AppStorage(Preferences.appearanceKey) private var appearance = AppearanceChoice.system
@@ -63,15 +64,27 @@ struct AppSettingsView: View {
     private var places: some View {
         Section {
             NavigationLink(value: SettingsRoute.printers) {
-                IconTileRow(Text("Printers"), subtitle: printersLine.map { Text($0) },
-                            value: Text(library.records.count, format: .number),
-                            systemImage: "printer.fill", color: .blue)
+                tileRow(Text("Printers"), subtitle: printersLine.map { Text($0) },
+                        value: Text(library.records.count, format: .number), systemImage: "printer.fill", color: .blue)
             }
             .accessibilityIdentifier("settings.printers")
             NavigationLink(value: SettingsRoute.notifications) {
-                IconTileRow(Text("Notifications"), systemImage: "bell.badge.fill", color: .red)
+                tileRow(Text("Notifications"), systemImage: "bell.badge.fill", color: .red)
             }
             .accessibilityIdentifier("settings.notifications")
+        }
+    }
+
+    /// A row that opens a page: the kit's `IconTileRow`, with its value at the trailing edge. At
+    /// the accessibility sizes the value moves under the title, where Settings puts it, unless the
+    /// row already has a line there; then the line stays and the value, a count, is left out.
+    @ViewBuilder
+    private func tileRow(_ title: Text, subtitle: Text? = nil, value: Text? = nil, systemImage: String,
+                         color: Color) -> some View {
+        if typeSize.isAccessibilitySize {
+            SettingsTileLabel(title: title, line: subtitle ?? value, systemImage: systemImage, color: color)
+        } else {
+            IconTileRow(title, subtitle: subtitle, value: value, systemImage: systemImage, color: color)
         }
     }
 
@@ -144,7 +157,7 @@ struct AppSettingsView: View {
     private func aiSection(_ ai: AIServices) -> some View {
         Section {
             NavigationLink(value: SettingsRoute.ai) {
-                IconTileRow(Text("AI"), value: Text(ai.choice.title), systemImage: "sparkles", color: .purple)
+                tileRow(Text("AI"), value: Text(ai.choice.title), systemImage: "sparkles", color: .purple)
             }
             .accessibilityIdentifier("settings.ai")
         } footer: {
@@ -155,12 +168,12 @@ struct AppSettingsView: View {
     private var discover: some View {
         Section {
             NavigationLink(value: SettingsRoute.discoverSources) {
-                IconTileRow(Text("Sources"), value: Text(sources), systemImage: "globe", color: .teal)
+                tileRow(Text("Sources"), value: Text(sources), systemImage: "globe", color: .teal)
             }
             .accessibilityIdentifier("settings.sources")
             NavigationLink(value: SettingsRoute.hidden) {
-                IconTileRow(Text("Hidden"), value: Text(sites.hidden.items.count + sites.hidden.creators.count, format: .number),
-                            systemImage: "eye.slash.fill", color: .gray)
+                tileRow(Text("Hidden"), value: Text(sites.hidden.items.count + sites.hidden.creators.count, format: .number),
+                        systemImage: "eye.slash.fill", color: .gray)
             }
             .accessibilityIdentifier("settings.hidden")
         } header: {
