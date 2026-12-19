@@ -50,8 +50,8 @@ A view gets its stores through the environment or its `init`, never from a singl
 ## Strings
 
 ### 8. The English text is the key
-User-facing text is written in English in the source and looked up in the String Catalog, never typed into a view any other way. In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`. Today only packages have catalogs; the app, the Gallery and the extensions get theirs in forge's [`04-words`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/04-words.md). Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-8).
-**Check:** `SourceLintTests.noVerbatimTextInTheKit` for `Text(verbatim: "…")` with letters in ForgeUI, outside `#Preview` blocks and the DEBUG part of `#if DEBUG`; Review; Xcode's extraction fills the package catalogs.
+User-facing text is written in English in the source and looked up in the String Catalog, never typed into a view any other way. In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`. The app's rebuilt screens name a table per area (`tableName:` or `table:`: Create, Discover, Library, Plate, Search, and Shared for words across areas), each a catalog in `App/Resources/Strings/`; the old screens, the Gallery and the extensions get theirs in forge's [`04-words`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/04-words.md). Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-8).
+**Check:** `SourceLintTests.noVerbatimTextInTheKit` for `Text(verbatim: "…")` with letters in ForgeUI, outside `#Preview` blocks and the DEBUG part of `#if DEBUG`; Review; Xcode's extraction fills the package and app catalogs.
 
 ## Accessibility
 

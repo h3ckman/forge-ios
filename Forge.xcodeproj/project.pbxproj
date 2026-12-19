@@ -153,6 +153,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4E1B0C000000000000000003 /* Strings */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Strings;
+			sourceTree = "<group>";
+		};
 		1A001D69B1A4EEE3D643339D /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sources;
@@ -352,8 +357,17 @@
 				5F0A1E000000000000000016 /* Forge.entitlements */,
 				7F0A1C000000000000000001 /* Thingforge.icon */,
 				4E1B0C000000000000000001 /* Help */,
+				4E1B0C000000000000000004 /* Resources */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		4E1B0C000000000000000004 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				4E1B0C000000000000000003 /* Strings */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		9A11E7000000000000000007 /* Gallery */ = {
@@ -521,6 +535,7 @@
 			fileSystemSynchronizedGroups = (
 				1A001D69B1A4EEE3D643339D /* Sources */,
 				F11E5A000000000000000001 /* Shared */,
+				4E1B0C000000000000000003 /* Strings */,
 			);
 			name = Forge;
 			packageProductDependencies = (

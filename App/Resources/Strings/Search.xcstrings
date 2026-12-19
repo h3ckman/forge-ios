@@ -1,0 +1,114 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "All" : {
+      "comment" : "Search scope: every source"
+    },
+    "Browse by Category" : {
+      "comment" : "Search's landing: the categories' section"
+    },
+    "Clear" : {
+      "comment" : "Recent searches: forgets them all\nSearch's landing: forgets the recent searches"
+    },
+    "Featured" : {
+      "comment" : "A source: Thingforge's picks"
+    },
+    "Files" : {
+      "comment" : "Printer: the files on the printer"
+    },
+    "Folders" : {
+      "comment" : "Your Library: the folders it reads"
+    },
+    "G-code" : {
+      "comment" : "Your Library: sliced G-code files"
+    },
+    "Help" : {
+      "comment" : "Search results: help pages\nSearch's landing: the help pages"
+    },
+    "History" : {
+      "comment" : "Printer: the printer's past jobs"
+    },
+    "Macros" : {
+      "comment" : "Printer: the printer's macros"
+    },
+    "Model" : {
+      "comment" : "Top result: the kind of thing it is"
+    },
+    "Models" : {
+      "comment" : "Your Library: models"
+    },
+    "Models, Library, Printer and Help" : {
+      "comment" : "Search's field: what it searches"
+    },
+    "No Recent Searches" : {
+      "comment" : "Recent searches: none kept"
+    },
+    "On %@" : {
+      "comment" : "Printer: whose files; the printer's name\nSearch results: whose files; the printer's name"
+    },
+    "Printer" : {
+      "comment" : "Search's landing: the selected printer's lists"
+    },
+    "Printer Files" : {
+      "comment" : "Search results: files on the printer"
+    },
+    "Public Domain" : {
+      "comment" : "A result's line: the license\nA row's chip: the license"
+    },
+    "Recent Searches" : {
+      "comment" : "Recent searches: the page's title\nSearch's landing: the latest searches"
+    },
+    "Remove" : {
+      "comment" : "Recent searches: forgets one search"
+    },
+    "Scans" : {
+      "comment" : "Your Library: scans made in Create"
+    },
+    "Searches for it again" : {
+      "comment" : "VoiceOver: a recent search's row"
+    },
+    "Searches you open stay here, on this device only." : {
+      "comment" : "Recent searches: none kept; where they're kept"
+    },
+    "Searching %@…" : {
+      "comment" : "Search results: the sources that haven't answered yet"
+    },
+    "Searching…" : {
+      "comment" : "VoiceOver: results are loading"
+    },
+    "Sign In" : {
+      "comment" : "A failed source: signs in to the site again\nA site's row: opens the sources to sign in"
+    },
+    "Sign in to %@" : {
+      "comment" : "VoiceOver: a failed source's Sign In; the site's name\nVoiceOver: a site's Sign In; the site's name"
+    },
+    "Signed In" : {
+      "comment" : "A site's row: the person is signed in"
+    },
+    "Sized on your device" : {
+      "comment" : "Thingforge Originals: what's special about them"
+    },
+    "Sources" : {
+      "comment" : "Search's landing: the catalog's sources"
+    },
+    "Suggested" : {
+      "comment" : "Search's landing: models picked from Featured"
+    },
+    "Thingforge" : {
+      "comment" : "Search scope: Thingforge's own sources"
+    },
+    "Thingforge Originals" : {
+      "comment" : "A source: Thingforge's own models"
+    },
+    "Top Result" : {
+      "comment" : "Search results: the best match's section"
+    },
+    "Try Again" : {
+      "comment" : "A failed source: asks it again"
+    },
+    "Your Library" : {
+      "comment" : "Search results: the person's projects\nSearch's landing: what Library holds"
+    }
+  },
+  "version" : "1.0"
+}

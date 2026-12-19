@@ -23,16 +23,19 @@ enum LibraryItemAction: Hashable {
     /// The page of the project a one-file project opens as (forge-ios#227).
     case showProject(URL)
 
+    /// The glossary's verbs, in the Shared table: Library's menus and buttons, and Search's
+    /// Library rows.
     var title: LocalizedStringResource {
         switch self {
-        case .page: "Show Page"
-        case .modelPage: "Show Model"
-        case .viewIn3D: "View in 3D"
-        case .printOnPlate, .printSheet: "Print…"
-        case .share: "Share"
-        case .getInfo: "Get Info"
-        case .showInFiles: "Show in Files"
-        case .showProject: "Show Project"
+        case .page: LocalizedStringResource("Show Page", table: "Shared", comment: "A Library item's action: opens its page")
+        case .modelPage: LocalizedStringResource("Show Model", table: "Shared", comment: "A Library item's action: opens the model's page")
+        case .viewIn3D: LocalizedStringResource("View in 3D", table: "Shared", comment: "An action that only looks: opens the 3D viewer")
+        case .printOnPlate, .printSheet:
+            LocalizedStringResource("Print…", table: "Shared", comment: "An action that leads to printing: the plate for a model, the print sheet for G-code")
+        case .share: LocalizedStringResource("Share", table: "Shared", comment: "A Library item's action: the share sheet")
+        case .getInfo: LocalizedStringResource("Get Info", table: "Shared", comment: "A Library item's action: shows its info")
+        case .showInFiles: LocalizedStringResource("Show in Files", table: "Shared", comment: "A Library item's action: opens the Files app at it")
+        case .showProject: LocalizedStringResource("Show Project", table: "Shared", comment: "A Library item's action: opens the project it's in")
         }
     }
 

@@ -45,15 +45,17 @@ extension LibraryItem {
     }
 
     /// What the item is, in one word: Folder, Project, Model, G-code, Scan, or a file's
-    /// extension (STEP).
+    /// extension (STEP). The glossary's nouns, in the Shared table: Library and Search show them.
     var kindWord: String {
         switch self {
-        case .folder: String(localized: "Folder")
-        case .project: String(localized: "Project")
+        case .folder: String(localized: "Folder", table: "Shared", comment: "What an item is: a folder")
+        case .project: String(localized: "Project", table: "Shared", comment: "What an item is: a project")
         case .file(let file, _):
-            if file.kind == .gcode { String(localized: "G-code") }
-            else if file.isUSDZ || file.folder.hasPrefix(ProjectLayout.capturesFolder) { String(localized: "Scan") }
-            else if file.opensOnPlate { String(localized: "Model") }
+            if file.kind == .gcode { String(localized: "G-code", table: "Shared", comment: "What an item is: a G-code file") }
+            else if file.isUSDZ || file.folder.hasPrefix(ProjectLayout.capturesFolder) {
+                String(localized: "Scan", table: "Shared", comment: "What an item is: a scan")
+            }
+            else if file.opensOnPlate { String(localized: "Model", table: "Shared", comment: "What an item is: a model") }
             else { file.url.pathExtension.uppercased() }
         }
     }

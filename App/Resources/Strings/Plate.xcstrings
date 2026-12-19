@@ -1,0 +1,495 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ %@" : {
+      "comment" : "Plate: Undo or Redo, then the step's name (Undo Lay Flat)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ (process)" : {
+      "comment" : "Plate: a setting's value taken from the process profile"
+    },
+    "%@ can't start prints from Thingforge. Use Export G-code below." : {
+      "comment" : "Plate: hand-off, the printer's connector can't upload and print"
+    },
+    "%@ × %@ × %@ mm" : {
+      "comment" : "Plate: an object's size, width × depth × height",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ × %2$@ × %3$@ mm"
+          }
+        }
+      }
+    },
+    "%lld objects outside the build volume" : {
+      "comment" : "Plate: several objects don't fit"
+    },
+    "%lld objects · fits %@" : {
+      "comment" : "Plate: subtitle, the objects and the printer they fit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld objects · fits %2$@"
+          }
+        }
+      }
+    },
+    "%lld × %lld × %lld mm" : {
+      "comment" : "Plate: the build volume, width × depth × height",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$lld × %3$lld mm"
+          }
+        }
+      }
+    },
+    "1 object outside the build volume" : {
+      "comment" : "Plate: one object doesn't fit"
+    },
+    "1 object · fits %@" : {
+      "comment" : "Plate: subtitle, one object and the printer it fits"
+    },
+    "Add" : {
+      "comment" : "Plate: the Add menu"
+    },
+    "Add a Test Cube" : {
+      "comment" : "Plate: empty, adds a 20 mm cube"
+    },
+    "Add a printer in Settings to have its printer profile chosen for you and to print from here." : {
+      "comment" : "Plate: under Print Settings with no saved printer"
+    },
+    "Add an STL, 3MF or OBJ from Files, or drop one here." : {
+      "comment" : "Plate: empty, what to do"
+    },
+    "Arrange All" : {
+      "comment" : "Plate: spreads the objects over the bed"
+    },
+    "Automatic" : {
+      "comment" : "Plate: lays the object on its flattest face"
+    },
+    "Back" : {
+      "comment" : "Plate: View menu, a standard view"
+    },
+    "Build Volume" : {
+      "comment" : "Plate: the printer's build volume"
+    },
+    "Can't Show This G-code" : {
+      "comment" : "G-code viewer: the file couldn't be read\nPlate: Preview couldn't read the slice"
+    },
+    "Can't Use This G-code" : {
+      "comment" : "G-code viewer: reading the file for Print or Export failed"
+    },
+    "Cancel Slice" : {
+      "comment" : "Plate: stops the slice in progress"
+    },
+    "Center on Plate" : {
+      "comment" : "Plate: moves the object to the bed's middle"
+    },
+    "Checking the G-code…" : {
+      "comment" : "Plate: while the G-code check runs"
+    },
+    "Close Without Saving" : {
+      "comment" : "Plate: closes after saving failed"
+    },
+    "Color By" : {
+      "comment" : "G-code viewer: what the colors show"
+    },
+    "Connecting…" : {
+      "comment" : "Plate: hand-off, while the printer connects"
+    },
+    "Couldn't save into the project: %@" : {
+      "comment" : "Plate: saving the slice failed"
+    },
+    "Couldn't slice: see the inspector" : {
+      "comment" : "Plate: subtitle after a slice failed"
+    },
+    "Delete" : {
+      "comment" : "Plate: removes the object from the plate"
+    },
+    "Discard" : {
+      "comment" : "Plate: closes without keeping the plate"
+    },
+    "Duplicate" : {
+      "comment" : "Plate: adds a copy of the object"
+    },
+    "Export" : {
+      "comment" : "Plate: hand-off title with no printer"
+    },
+    "Export G-code" : {
+      "comment" : "Plate: hand-off section for any printer"
+    },
+    "Export…" : {
+      "comment" : "G-code viewer: share the file or save it for any printer\nPlate: the slice's hand-off with no printer"
+    },
+    "Filament" : {
+      "comment" : "Plate: the slicer's filament profile\nPlate: the slicer's filament profiles"
+    },
+    "File" : {
+      "comment" : "Plate: hand-off, the G-code file's name"
+    },
+    "Fit All" : {
+      "comment" : "Plate: frames every object"
+    },
+    "From Library…" : {
+      "comment" : "Plate: Add menu, Files at Library's folder"
+    },
+    "Front" : {
+      "comment" : "Plate: View menu, a standard view"
+    },
+    "G-code Check" : {
+      "comment" : "Plate: hand-off, what the G-code check found\nPlate: inspector section with what the G-code check found"
+    },
+    "Help" : {
+      "comment" : "Plate: opens the plate's help page"
+    },
+    "High" : {
+      "comment" : "G-code key: the scale's high end"
+    },
+    "Home" : {
+      "comment" : "Plate: back to the starting view"
+    },
+    "Home (⌘0)" : {
+      "comment" : "Plate: Home's pointer help"
+    },
+    "Import a Model…" : {
+      "comment" : "Plate: Add menu, an STL, 3MF or OBJ from Files\nPlate: empty, opens Files\nPlate: opens Files for a model"
+    },
+    "Infill" : {
+      "comment" : "Plate: the process's infill density"
+    },
+    "Inspector" : {
+      "comment" : "Plate: shows or hides the inspector"
+    },
+    "Isometric" : {
+      "comment" : "Plate: View menu, a standard view"
+    },
+    "It has %lld objects that aren't saved. A saved plate waits under Continue in Library." : {
+      "comment" : "Plate: closing with unsaved changes, several objects"
+    },
+    "It has 1 object that isn't saved. A saved plate waits under Continue in Library." : {
+      "comment" : "Plate: closing with unsaved changes, one object"
+    },
+    "Keep Proportions" : {
+      "comment" : "Plate: scales every axis together"
+    },
+    "Key" : {
+      "comment" : "G-code viewer: what the colors mean\nG-code: what the colors mean"
+    },
+    "Lay Flat" : {
+      "comment" : "Plate: lays the object on its flattest face\nPlate: lays the object on the picked face"
+    },
+    "Lay on Face" : {
+      "comment" : "Plate: tap a face to put it on the bed"
+    },
+    "Lay on Face (F)" : {
+      "comment" : "Plate: Lay on Face's pointer help"
+    },
+    "Lay on Face…" : {
+      "comment" : "Plate: tap a face to put it on the bed"
+    },
+    "Layer %lld" : {
+      "comment" : "G-code: a layer, counted from 1"
+    },
+    "Layer %lld of %lld" : {
+      "comment" : "G-code viewer: the top layer shown, then all",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Layer %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Layer %lld · %@" : {
+      "comment" : "G-code: a layer, counted from 1, then its height",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Layer %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Layer Height" : {
+      "comment" : "Plate: the process's layer height"
+    },
+    "Left" : {
+      "comment" : "Plate: View menu, a standard view"
+    },
+    "Line %lld" : {
+      "comment" : "Plate: the G-code line a finding is on"
+    },
+    "Low" : {
+      "comment" : "G-code key: the scale's low end"
+    },
+    "Mode" : {
+      "comment" : "Plate: the mode switch's name"
+    },
+    "Move" : {
+      "comment" : "Plate: the move tool"
+    },
+    "Move %lld of %lld" : {
+      "comment" : "G-code: the scrubbed move, then the layer's moves",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Move (M)" : {
+      "comment" : "Plate: the move tool's pointer help"
+    },
+    "Moves" : {
+      "comment" : "G-code: scrubs the top layer's moves instead of the layers"
+    },
+    "Name" : {
+      "comment" : "Plate: an object's name"
+    },
+    "No models yet." : {
+      "comment" : "Plate: the object list with nothing on the plate"
+    },
+    "No problems found" : {
+      "comment" : "Plate: the G-code check passed"
+    },
+    "None (Export)" : {
+      "comment" : "Plate: no saved printer, so the slice is exported"
+    },
+    "Normal" : {
+      "comment" : "Plate: supports"
+    },
+    "Nothing Selected" : {
+      "comment" : "Plate: an object's page after the object went"
+    },
+    "Nothing on the Plate" : {
+      "comment" : "Plate: empty, title"
+    },
+    "Objects" : {
+      "comment" : "Plate: inspector section listing the objects"
+    },
+    "Off" : {
+      "comment" : "Plate: supports"
+    },
+    "On the printer as %@. Start it from the printer, or use Print." : {
+      "comment" : "Plate: hand-off after Upload Only; the file's path on the printer"
+    },
+    "Opening Model…" : {
+      "comment" : "Plate: while a model file is read"
+    },
+    "Outside the build volume" : {
+      "comment" : "Plate: an object that doesn't fit"
+    },
+    "Plate" : {
+      "comment" : "Plate: the inspector's title"
+    },
+    "Position" : {
+      "comment" : "Plate: an object's place on the bed"
+    },
+    "Prepare" : {
+      "comment" : "Plate: the mode that arranges the plate"
+    },
+    "Preview" : {
+      "comment" : "Plate: the mode that shows the slice's G-code"
+    },
+    "Print" : {
+      "comment" : "Plate: hand-off title\nPlate: hand-off, opens Before Printing"
+    },
+    "Print Settings" : {
+      "comment" : "Plate: inspector section with the profiles and settings"
+    },
+    "Printer" : {
+      "comment" : "Plate: the saved printer the plate is for"
+    },
+    "Printer Profile" : {
+      "comment" : "Plate: the slicer's machine profile\nPlate: the slicer's machine profiles"
+    },
+    "Printing %@ on %@." : {
+      "comment" : "G-code viewer after Start Print; the file's path on the printer, then the printer\nPlate: hand-off after Start Print; the file's path on the printer, then the printer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Printing %1$@ on %2$@."
+          }
+        }
+      }
+    },
+    "Printing is blocked until a new slice passes." : {
+      "comment" : "Plate: under a failed G-code check"
+    },
+    "Print…" : {
+      "comment" : "G-code viewer: opens Before Printing\nPlate: the slice's hand-off to the printer"
+    },
+    "Process" : {
+      "comment" : "Plate: a setting left to the process\nPlate: the slicer's process profile\nPlate: the slicer's process profiles"
+    },
+    "Profiles" : {
+      "comment" : "Plate: while the slicer's profiles load"
+    },
+    "Reading the G-code…" : {
+      "comment" : "G-code viewer: while the file is read\nPlate: while Preview reads the slice"
+    },
+    "Redo" : {
+      "comment" : "Plate: redoes the change undone"
+    },
+    "Right" : {
+      "comment" : "Plate: View menu, a standard view"
+    },
+    "Rotate" : {
+      "comment" : "Plate: the rotate tool"
+    },
+    "Rotate (R)" : {
+      "comment" : "Plate: the rotate tool's pointer help"
+    },
+    "Rotation" : {
+      "comment" : "Plate: an object's turn about each axis"
+    },
+    "Save Plate" : {
+      "comment" : "Plate: keeps the plate to continue later"
+    },
+    "Save this plate?" : {
+      "comment" : "Plate: closing with unsaved changes, title"
+    },
+    "Save to Files or SD Card…" : {
+      "comment" : "G-code viewer: saves a copy into a chosen folder\nPlate: hand-off, saves the G-code into a chosen folder"
+    },
+    "Saved as %@ in %@." : {
+      "comment" : "G-code viewer after saving; the file's name, then the folder\nPlate: hand-off after saving; the file's name, then the folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved as %1$@ in %2$@."
+          }
+        }
+      }
+    },
+    "Saved in %@ › slices" : {
+      "comment" : "Plate: where the slice was saved; the project's name"
+    },
+    "Scale" : {
+      "comment" : "Plate: an object's size as a percentage\nPlate: the scale tool"
+    },
+    "Scale (S)" : {
+      "comment" : "Plate: the scale tool's pointer help"
+    },
+    "Selected Object" : {
+      "comment" : "Plate: inspector section with the selected object"
+    },
+    "Share…" : {
+      "comment" : "G-code viewer: shares the file\nPlate: hand-off, shares the G-code"
+    },
+    "Show Layer Alone" : {
+      "comment" : "G-code viewer: hides the layers under the top one"
+    },
+    "Size" : {
+      "comment" : "Plate: an object's size"
+    },
+    "Slice" : {
+      "comment" : "Plate: inspector section with the slice's result\nPlate: slices the plate"
+    },
+    "Slice (⌘R)" : {
+      "comment" : "Plate: the Slice button's pointer help"
+    },
+    "Sliced · %@" : {
+      "comment" : "Plate: subtitle once sliced, with the print time"
+    },
+    "Slicer" : {
+      "comment" : "Plate: the slicing engine and its version"
+    },
+    "Slicer and Printer" : {
+      "comment" : "Plate: inspector, the slicer and the build volume"
+    },
+    "Slicing %@" : {
+      "comment" : "Plate: subtitle while slicing, with its progress"
+    },
+    "Snapping" : {
+      "comment" : "Plate: snaps moves to 1 mm, turns to 15° and sizes to 5%"
+    },
+    "Snapping: 1 mm, 15°, 5%" : {
+      "comment" : "Plate: Snapping's pointer help"
+    },
+    "Some files couldn't be opened" : {
+      "comment" : "Plate: importing failed, title"
+    },
+    "Supports" : {
+      "comment" : "Plate: the process's supports"
+    },
+    "Tap a face to put it on the bed" : {
+      "comment" : "Plate: Lay on Face, before a face is picked"
+    },
+    "Tap it again, or Lay Flat" : {
+      "comment" : "Plate: Lay on Face, once a face is picked"
+    },
+    "Test Cube" : {
+      "comment" : "Plate: Add menu, a 20 mm calibration cube"
+    },
+    "The plate or its settings changed since this slice." : {
+      "comment" : "Plate: the slice is out of date"
+    },
+    "This model couldn't be shown in AR" : {
+      "comment" : "Plate: View in AR failed, title"
+    },
+    "This plate couldn't be saved" : {
+      "comment" : "Plate: saving on close failed, title"
+    },
+    "Tool %lld" : {
+      "comment" : "G-code key: a tool, counted from 1"
+    },
+    "Top" : {
+      "comment" : "Plate: View menu, a standard view"
+    },
+    "Travel Moves" : {
+      "comment" : "G-code key: moves without extruding\nG-code viewer: draws the moves without extruding"
+    },
+    "Tree" : {
+      "comment" : "Plate: supports"
+    },
+    "Try Again" : {
+      "comment" : "G-code viewer: reads the file again\nPlate: hand-off, connects to the printer again"
+    },
+    "Undo" : {
+      "comment" : "Plate: undoes the last change"
+    },
+    "Upload Only" : {
+      "comment" : "Plate: hand-off, puts the file on the printer without starting it"
+    },
+    "Use the Process's Settings" : {
+      "comment" : "Plate: clears the changed settings"
+    },
+    "View" : {
+      "comment" : "Plate: the menu of standard views"
+    },
+    "View in AR" : {
+      "comment" : "Plate: the model, or the whole plate, life size through the camera"
+    },
+    "Works with any printer: copy the file to its SD card or USB stick." : {
+      "comment" : "Plate: hand-off, under Export G-code"
+    },
+    "You'll check the printer before anything starts." : {
+      "comment" : "Plate: hand-off, under the printer"
+    },
+    "Zoom In" : {
+      "comment" : "Plate: View menu"
+    },
+    "Zoom Out" : {
+      "comment" : "Plate: View menu"
+    }
+  },
+  "version" : "1.0"
+}

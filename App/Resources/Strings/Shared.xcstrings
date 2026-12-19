@@ -1,0 +1,45 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Folder" : {
+      "comment" : "What an item is: a folder"
+    },
+    "G-code" : {
+      "comment" : "What an item is: a G-code file"
+    },
+    "Get Info" : {
+      "comment" : "A Library item's action: shows its info"
+    },
+    "Model" : {
+      "comment" : "What an item is: a model"
+    },
+    "Print…" : {
+      "comment" : "An action that leads to printing: the plate for a model, the print sheet for G-code"
+    },
+    "Project" : {
+      "comment" : "What an item is: a project"
+    },
+    "Scan" : {
+      "comment" : "What an item is: a scan"
+    },
+    "Share" : {
+      "comment" : "A Library item's action: the share sheet"
+    },
+    "Show Model" : {
+      "comment" : "A Library item's action: opens the model's page"
+    },
+    "Show Page" : {
+      "comment" : "A Library item's action: opens its page"
+    },
+    "Show Project" : {
+      "comment" : "A Library item's action: opens the project it's in"
+    },
+    "Show in Files" : {
+      "comment" : "A Library item's action: opens the Files app at it"
+    },
+    "View in 3D" : {
+      "comment" : "An action that only looks: opens the 3D viewer"
+    }
+  },
+  "version" : "1.0"
+}

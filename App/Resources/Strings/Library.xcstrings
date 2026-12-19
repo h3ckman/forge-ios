@@ -1,0 +1,283 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ File" : {
+      "comment" : "Get Info: the kind of another file, after its extension"
+    },
+    "%@ Model" : {
+      "comment" : "Get Info: the kind of a model, after its extension"
+    },
+    "%@ Scan" : {
+      "comment" : "Get Info: the kind of a scan, after its extension"
+    },
+    "%@ can't start prints from Thingforge. Use Export below." : {
+      "comment" : "Print sheet: the printer's connector can't upload and print"
+    },
+    "%@ · ^[%lld object](inflect: true)" : {
+      "comment" : "Library: the plate in progress's title, then its object count",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ^[%2$lld object](inflect: true)"
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "comment" : "Get Info: a folder's item count"
+    },
+    "%lld measurements" : {
+      "comment" : "Project page: a scan's measurement count"
+    },
+    "%lld models" : {
+      "comment" : "Project page: how many models the project has"
+    },
+    "%lld photos" : {
+      "comment" : "Project page: a scan's photo count"
+    },
+    "1 item" : {
+      "comment" : "Get Info: a folder holding one item"
+    },
+    "1 measurement" : {
+      "comment" : "Project page: a scan's measurement count"
+    },
+    "1 photo" : {
+      "comment" : "Project page: a scan's photo count"
+    },
+    "A plate you save when closing it waits here." : {
+      "comment" : "Plates in Progress: what fills the list"
+    },
+    "Choose a Folder…" : {
+      "comment" : "Save To: adds a folder and saves there"
+    },
+    "Connected" : {
+      "comment" : "Print sheet: the printer is connected and can print"
+    },
+    "Connecting…" : {
+      "comment" : "Print sheet: while the printer connects"
+    },
+    "Contains" : {
+      "comment" : "Get Info: a folder's item count"
+    },
+    "Continue" : {
+      "comment" : "Library: the heading over the newest plate in progress"
+    },
+    "Created" : {
+      "comment" : "Get Info: when the project was made"
+    },
+    "Discard" : {
+      "comment" : "Library: confirms discarding a plate\nLibrary: deletes a plate in progress\nPlates in Progress: confirms discarding\nPlates in Progress: deletes a plate\nPlates in Progress: deletes the selected plates"
+    },
+    "Discard %@?" : {
+      "comment" : "Library: asks before discarding a plate in progress\nPlates in Progress: asks before discarding one plate"
+    },
+    "Discard %lld Plates?" : {
+      "comment" : "Plates in Progress: asks before discarding several plates"
+    },
+    "Downloading from iCloud…" : {
+      "comment" : "Print sheet: while an iCloud file downloads\nProject page: Print… while the file downloads"
+    },
+    "Export" : {
+      "comment" : "Print sheet: the section for any printer\nPrint sheet: title when the file can only be exported"
+    },
+    "Filament" : {
+      "comment" : "Get Info: filament weight"
+    },
+    "File" : {
+      "comment" : "Print sheet: the G-code file's row"
+    },
+    "Files" : {
+      "comment" : "Project page: the section of every file in the project"
+    },
+    "Folder" : {
+      "comment" : "Get Info: the kind of a folder"
+    },
+    "Folder · ^[%lld item](inflect: true)" : {
+      "comment" : "A folder page's title menu: under the folder's name"
+    },
+    "G-code" : {
+      "comment" : "Get Info: a project's G-code count\nGet Info: a project's G-code files\nGet Info: the kind of a G-code file\nProject page: the section of G-code files"
+    },
+    "Get Info" : {
+      "comment" : "A folder page's title menu: the folder's info\nProject page: a file's swipe action\nProject page: shows the project's info"
+    },
+    "In %@ · %@" : {
+      "comment" : "Project page: the location it's in, then where that is",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "In iCloud" : {
+      "comment" : "Project page: the file isn't downloaded"
+    },
+    "Info" : {
+      "comment" : "Get Info: the title, as Files has it"
+    },
+    "Information" : {
+      "comment" : "Get Info: the section of facts"
+    },
+    "Its objects and settings are deleted. Files in Library aren't touched." : {
+      "comment" : "Library: what discarding a plate in progress does\nPlates in Progress: what discarding does"
+    },
+    "Keep on This Device" : {
+      "comment" : "First-save note: keeps saving on this device"
+    },
+    "Keep projects in iCloud Drive instead, to see them on your other devices?" : {
+      "comment" : "First-save note: the question under where the project saved"
+    },
+    "Kind" : {
+      "comment" : "Get Info: what the item is"
+    },
+    "Layer Height" : {
+      "comment" : "Get Info: the G-code's layer height"
+    },
+    "Library" : {
+      "comment" : "A folder page's title menu: back to Library's root"
+    },
+    "Models" : {
+      "comment" : "Get Info: a project's model count"
+    },
+    "Modified" : {
+      "comment" : "Get Info: when it last changed"
+    },
+    "No Plates in Progress" : {
+      "comment" : "Plates in Progress: none kept"
+    },
+    "No, in iCloud" : {
+      "comment" : "Get Info: the file is only in iCloud"
+    },
+    "OK" : {
+      "comment" : "Library: closes the alert\nPlates in Progress: closes the alert"
+    },
+    "On This Device" : {
+      "comment" : "Get Info: whether the file is downloaded"
+    },
+    "Opening…" : {
+      "comment" : "Get Info: Print… while the model is read\nProject page: Print… while the file is read"
+    },
+    "Opens the plate as you left it." : {
+      "comment" : "Library: the Continue card's hint"
+    },
+    "Plates in Progress" : {
+      "comment" : "Plates in Progress: the sheet's title"
+    },
+    "Print" : {
+      "comment" : "Print sheet: title when the printer can print"
+    },
+    "Print Time" : {
+      "comment" : "Get Info: the slicer's estimate"
+    },
+    "Printing %@ on %@." : {
+      "comment" : "Print sheet: after Start Print; the file's path on the printer, then the printer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Printing %1$@ on %2$@."
+          }
+        }
+      }
+    },
+    "Print…" : {
+      "comment" : "Print sheet: opens Before Printing\nProject page: prints this G-code file\nProject page: puts the model on the plate, or opens the print sheet"
+    },
+    "Project" : {
+      "comment" : "Get Info: the kind of a project"
+    },
+    "Reading…" : {
+      "comment" : "Print sheet: while the file is read"
+    },
+    "Save To" : {
+      "comment" : "Save To: the row's label"
+    },
+    "Save to Files or SD Card…" : {
+      "comment" : "Print sheet: saves a copy into a chosen folder"
+    },
+    "Saved as %@ in %@." : {
+      "comment" : "Print sheet: after saving a copy; its name, then the folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved as %1$@ in %2$@."
+          }
+        }
+      }
+    },
+    "Saved on This iPad." : {
+      "comment" : "First-save note: where the first project went"
+    },
+    "Saved on This iPhone." : {
+      "comment" : "First-save note: where the first project went"
+    },
+    "Saving here" : {
+      "comment" : "iPad sidebar: under the location new projects save to"
+    },
+    "Scan" : {
+      "comment" : "Project page: a scan with no description"
+    },
+    "Scans" : {
+      "comment" : "Get Info: a project's scans\nProject page: the section of scans"
+    },
+    "See All" : {
+      "comment" : "Library: shows every plate in progress"
+    },
+    "Share…" : {
+      "comment" : "Print sheet: shares a copy of the file"
+    },
+    "Show in Files" : {
+      "comment" : "A folder page's title menu: opens the Files app at the folder\nGet Info: opens the Files app at the item\nProject page: opens the Files app at the project"
+    },
+    "Size" : {
+      "comment" : "Get Info: bytes on disk"
+    },
+    "Sliced %@" : {
+      "comment" : "Project page: when the G-code was sliced"
+    },
+    "This Plate Couldn't Be Opened" : {
+      "comment" : "Library: a plate in progress failed to open\nPlates in Progress: a plate failed to open"
+    },
+    "Try Again" : {
+      "comment" : "Print sheet: connects to the printer again\nPrint sheet: reads the file again"
+    },
+    "Unsaved · %@" : {
+      "comment" : "Library: when the plate in progress was kept"
+    },
+    "Use iCloud Drive" : {
+      "comment" : "First-save note: saves new projects to iCloud Drive"
+    },
+    "View in 3D" : {
+      "comment" : "Project page: looks at the cover model"
+    },
+    "Where" : {
+      "comment" : "Get Info: the folders it's in"
+    },
+    "Works with any printer: copy the file to its SD card or USB stick." : {
+      "comment" : "Print sheet: under Export"
+    },
+    "Yes" : {
+      "comment" : "Get Info: the file is on this device"
+    },
+    "You'll check the printer before anything starts." : {
+      "comment" : "Print sheet: under the printer"
+    },
+    "^[%lld object](inflect: true) · Unsaved · %@" : {
+      "comment" : "Plates in Progress: a plate's object count, then when it was kept",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld object](inflect: true) · Unsaved · %2$@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
