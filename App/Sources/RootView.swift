@@ -45,6 +45,8 @@ struct RootView: View {
     @State private var settingsAskedForWelcome = false
     @State private var showingWelcome = false
     @State private var workspace: WorkspaceSession?
+    /// Where a plate's cover zooms from: the view that opened it, named by `WorkspaceSession.zoomSource`.
+    @Namespace private var plateZoom
     @State private var printBar = PrintBarRequests()
     /// What keeps the sidebar's rows out of the top tab bar (`defaultVisibility` needs it);
     /// nothing is customisable.
@@ -229,10 +231,17 @@ struct RootView: View {
         }
         .welcomeScreenSheet(isPresented: $showingWelcome, isRevisit: true)
         .fullScreenCover(item: $workspace) { session in
-            WorkspaceView(model: session.model)
+            if rebuilt {
+                PlateEditorView(session: session, keptPlates: .shared, libraryFolder: ProjectsStore.shared.saveLocation.url)
+            } else {
+                WorkspaceView(model: session.model)
+            }
         }
-        .fullScreenCover(item: $router.gcodeFile) { GCodeFileView(file: $0) }
+        .fullScreenCover(item: $router.gcodeFile) { file in
+            if rebuilt { GCodeViewerView(file: file, printers: library) } else { GCodeFileView(file: file) }
+        }
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
+        .environment(\.plateZoom, plateZoom)
         // The selected printer stays connected whichever tab shows, so notifications and the
         // Live Activity follow the print.
         .task(id: PrinterStore.Target(library.selected)) {
