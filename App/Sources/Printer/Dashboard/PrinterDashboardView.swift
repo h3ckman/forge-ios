@@ -114,6 +114,8 @@ struct PrinterDashboardView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        // The hero runs under the bar and blurs into it, with no line where the bar ends.
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .background(Backdrop.groupedBackground)
         .navigationTitle(record.name)
         .toolbarTitleDisplayMode(.inline)
