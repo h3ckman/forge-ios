@@ -315,6 +315,6 @@ actor ScriptedPrinter: PrinterConnection, JobControlling {
 
     @Test("Shortcuts are offered for every obvious intent")
     func shortcuts() {
-        #expect(ForgeShortcuts.appShortcuts.count == 5)
+        #expect(ForgeShortcuts.appShortcuts.count == 6)
     }
 }

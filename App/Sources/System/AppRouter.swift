@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
 import Foundation
 import ModelViewer
 import Observation
@@ -28,8 +29,12 @@ final class AppRouter {
     var sliceFile: URL?
     /// A G-code file opened from Files, shown in the toolpath viewer.
     var gcodeFile: OpenedGCode?
+    /// Create's camera to open, on this goal: the Action button's Open the Camera and
+    /// `forge://create/camera`. Create's home presents it and clears it.
+    var createCamera: CameraGoal?
 
-    /// Handles `forge://printer` and `forge://projects`. Returns false for anything else.
+    /// Handles `forge://printer`, `forge://projects` and `forge://create/camera`. Returns false
+    /// for anything else.
     @discardableResult
     func open(_ url: URL) -> Bool {
         if url.isFileURL { return openFile(url) }
@@ -37,6 +42,7 @@ final class AppRouter {
         switch url.host() {
         case "printer": tab = .printer
         case "projects": tab = .projects
+        case "create" where url.path() == "/camera": openCreateCamera(.part)
         default: return false
         }
         return true
@@ -55,6 +61,12 @@ final class AppRouter {
             return false
         }
         return true
+    }
+
+    /// Switches to Create and opens its camera on `goal`.
+    func openCreateCamera(_ goal: CameraGoal) {
+        tab = .create
+        createCamera = goal
     }
 
     func show(project url: URL) {
