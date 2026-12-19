@@ -3,9 +3,11 @@ import ForgeUI
 import PrinterKit
 import SwiftUI
 
-/// The printer's files, from Search's Printer rows: a list read from the printer.
+/// The printer's files, from Search's Printer rows: a list read from the printer; from the
+/// results' See All, only those whose names match.
 struct PrinterFilesListView: View {
     let printer: SearchBrowseState.Printer
+    var matching: String?
 
     var body: some View {
         PrinterRemoteListView(printerName: printer.name, load: printer.files,
@@ -13,13 +15,18 @@ struct PrinterFilesListView: View {
                               placeholder: Self.placeholder) { files in
             List {
                 Section {
-                    ForEach(files) { PrinterFileRowView(file: $0) }
+                    ForEach(filtered(files)) { PrinterFileRowView(file: $0) }
                 } footer: {
                     Text("On \(printer.name)")
                 }
             }
         }
         .navigationTitle("Files")
+    }
+
+    private func filtered(_ files: [RemoteFile]) -> [RemoteFile] {
+        guard let matching, !matching.isEmpty else { return files }
+        return files.filter { $0.path.localizedCaseInsensitiveContains(matching) }
     }
 
     /// Rows laid out while the list loads, redacted.
