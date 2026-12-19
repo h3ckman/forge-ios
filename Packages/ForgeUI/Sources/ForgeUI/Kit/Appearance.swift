@@ -50,8 +50,11 @@ private struct AppAppearanceModifier: ViewModifier {
 enum WindowAppearance {
     @MainActor static func apply(_ appearance: AppAppearance) {
         #if canImport(UIKit)
+        // A nil window tint is iOS's blue, not the asset catalog's AccentColor, so the app's own
+        // accent is set by name.
+        let tint = appearance.accent.map(UIColor.init) ?? UIColor(named: "AccentColor", in: .main, compatibleWith: nil)
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.tintColor = appearance.accent.map(UIColor.init) }
+            for window in scene.windows { window.tintColor = tint }
             if let colorScheme = appearance.colorScheme {
                 scene.traitOverrides.userInterfaceStyle = colorScheme == .dark ? .dark : .light
             } else if scene.traitOverrides.contains(UITraitUserInterfaceStyle.self) {
