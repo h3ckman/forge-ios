@@ -70,7 +70,9 @@ struct RootView: View {
         @Bindable var problems = problems
         TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
-                TabRoot(title: "Discover", showingSettings: $showingSettings) { DiscoverView() }
+                TabRoot(title: "Discover", showingSettings: $showingSettings) {
+                    if rebuilt { DiscoverHomeView(model: .shared, sites: .shared, sourcesRequest: .shared) } else { DiscoverView() }
+                }
             }
             .customizationID("discover")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
