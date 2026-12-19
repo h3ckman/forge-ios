@@ -26,7 +26,7 @@ final class PrintActivityController {
     }
 
     /// The printer's look for a new activity, by the printer's name, and whether the rebuilt
-    /// design draws it (`OverhaulSwitch.phase1`). Both are fixed for the activity's life.
+    /// design draws it (`OverhaulSwitch.rebuilt`). Both are fixed for the activity's life.
     typealias Appearance = @MainActor (_ printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool)
 
     /// The defaults key for Settings › Notifications › Live Activity; missing means on.
@@ -51,7 +51,7 @@ final class PrintActivityController {
     /// The selected printer's look, when it's the printer the activity follows, and the switch.
     static func savedAppearance(printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool) {
         let record = PrinterLibrary.shared.selected.flatMap { $0.name == printerName ? $0 : nil }
-        return (record.map { PrintActivityLook($0.touch) }, OverhaulSwitch.phase1.isOn)
+        return (record.map { PrintActivityLook($0.touch) }, OverhaulSwitch.rebuilt.isOn)
     }
 
     /// Follows the printer. `connected` is false while the link is down: the activity then

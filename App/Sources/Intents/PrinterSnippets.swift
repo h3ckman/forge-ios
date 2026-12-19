@@ -3,12 +3,12 @@ import ForgeUI
 import Foundation
 import SwiftUI
 
-/// The snippet cards the printer intents show with the phase-1 switch on: the status card for
+/// The snippet cards the printer intents show with the overhaul switch on: the status card for
 /// Printer Status and Time Left, the confirmation for Pause and Resume, and a message when the
 /// print isn't in a state to pause or resume. Nil, or the old flow, with the switch off.
 @MainActor
 enum PrinterSnippets {
-    static var isOn: Bool { OverhaulSwitch.phase1.isOn }
+    static var isOn: Bool { OverhaulSwitch.rebuilt.isOn }
 
     /// The printer's status card; nil with the switch off.
     static func status(of store: PrinterStore) -> PrinterSnippetView? {

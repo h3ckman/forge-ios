@@ -20,7 +20,7 @@ struct PrintAgainView: View {
     @State private var status: String?
     @State private var working = false
     @State private var preflight: PreflightRoute?
-    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -82,7 +82,7 @@ struct PrintAgainView: View {
         Section {
             switch store.link {
             case .connected:
-                if store.canUploadAndPrint, let data, let staged, phase1 {
+                if store.canUploadAndPrint, let data, let staged, rebuilt {
                     Button("Upload and Print…", systemImage: "play.fill") {
                         preflight = PreflightRoute(filename: file.name, data: data, requirements: PrintRequirements(gcodeAt: staged))
                     }

@@ -15,7 +15,7 @@ struct SliceHandOffView: View {
     @State private var status: String?
     @State private var working = false
     @State private var preflight: PreflightRoute?
-    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
 
     var body: some View {
         Form {
@@ -74,7 +74,7 @@ struct SliceHandOffView: View {
             Section {
                 switch store.link {
                 case .connected:
-                    if store.canUploadAndPrint, let data, phase1 {
+                    if store.canUploadAndPrint, let data, rebuilt {
                         // The inspector's stack has a typed path, which takes only its own pages,
                         // so the preflight is pushed by `navigationDestination(item:)`.
                         Button("Upload and Print…", systemImage: "play.fill") {

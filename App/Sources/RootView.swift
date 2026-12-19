@@ -51,7 +51,7 @@ struct RootView: View {
     @State private var customization = TabViewCustomization()
     @Environment(\.aiServices) private var ai
     @AppStorage(TipsSetting.key) private var showsTips = true
-    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
@@ -114,7 +114,7 @@ struct RootView: View {
             }
             Tab("Printer", systemImage: "printer", value: .printer) {
                 TabRoot(title: "Printer", showingSettings: $showingSettings) {
-                    if phase1 { PrinterDashboardView(library: library) } else { PrinterView() }
+                    if rebuilt { PrinterDashboardView(library: library) } else { PrinterView() }
                 }
             }
             .customizationID("printer")
@@ -124,10 +124,10 @@ struct RootView: View {
                     ForEach(library.records) { record in
                         Tab(value: Section.savedPrinter(record.id)) {
                             TabRoot(title: "Printer", showingSettings: $showingSettings) {
-                                if phase1 { PrinterDashboardView(library: library) } else { PrinterView() }
+                                if rebuilt { PrinterDashboardView(library: library) } else { PrinterView() }
                             }
                         } label: {
-                            if phase1 {
+                            if rebuilt {
                                 SidebarPrinterRowView(record: record, store: printer, isSelected: record.id == library.selected?.id)
                             } else {
                                 SidebarPrinterLabel(record: record, store: printer, isSelected: record.id == library.selected?.id)
@@ -158,7 +158,7 @@ struct RootView: View {
                 .padding(.horizontal)
         }
         .statusAccessory(isEnabled: showsPrintBar) {
-            if phase1 {
+            if rebuilt {
                 PrintStatusAccessoryView(store: printer, record: library.selected) { router.tab = .printer }
             } else {
                 PrintAccessory(store: printer) { router.tab = .printer }
@@ -179,7 +179,7 @@ struct RootView: View {
                 showingWelcome = true
             }
         }) {
-            if phase1 {
+            if rebuilt {
                 AppSettingsView(library: library, sites: .shared) {
                     settingsAskedForWelcome = true
                     showingSettings = false
@@ -213,7 +213,7 @@ struct RootView: View {
         .onChange(of: workspace == nil) { _, closed in
             if closed { problems.showing(ReportContextTags.screen(router.tab)) }
         }
-        .sheet(item: $problems.offer) { if phase1 { ProblemReportOfferView(report: $0) } else { ProblemReportOfferSheet(report: $0) } }
+        .sheet(item: $problems.offer) { if rebuilt { ProblemReportOfferView(report: $0) } else { ProblemReportOfferSheet(report: $0) } }
         .firstSaveNote()
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -233,8 +233,8 @@ struct RootView: View {
             workspace = WorkspaceSession(model: model)
             Task { await model.importFiles([file]) }
         }
-        .welcomeOnFirstLaunch(enabled: showsWelcome && !phase1)
-        .welcomeScreenOnLaunch(enabled: showsWelcome && phase1)
+        .welcomeOnFirstLaunch(enabled: showsWelcome && !rebuilt)
+        .welcomeScreenOnLaunch(enabled: showsWelcome && rebuilt)
         .helpSheet()
         .task(id: settingsState) {
             TourPrinterTip.update(printers: library)

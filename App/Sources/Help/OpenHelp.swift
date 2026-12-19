@@ -23,13 +23,13 @@ extension View {
 
 private struct HelpSheet: ViewModifier {
     @State private var page: HelpPage?
-    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
 
     func body(content: Content) -> some View {
         content
             .environment(\.openHelp, OpenHelpAction { page = HelpPage($0) })
             .sheet(item: $page) { page in
-                if phase1 {
+                if rebuilt {
                     // Apple Support's article reader: a large sheet, its X trailing (UI-16).
                     NavigationStack {
                         HelpArticleView(page)

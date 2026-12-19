@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 // Forge's intents (forge D-51: how Siri, Shortcuts and a person's own assistant drive Forge).
 // None starts a print or moves the printer on its own (D-17): reading needs nothing, Pause and
 // Resume ask first, and Slice a File opens Forge where the person carries on.
-// With the phase-1 switch on (`OverhaulSwitch.phase1`), the printer intents also show the kit's
+// With the overhaul switch on (`OverhaulSwitch.rebuilt`), the printer intents also show the kit's
 // snippet cards; with it off, their snippet is `EmptyView`, the API's default for none.
 
 struct PrintTimeLeftIntent: AppIntent {

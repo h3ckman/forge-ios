@@ -1,6 +1,6 @@
 # Thingforge's screens: what each is built from, and why
 
-**Status:** Current for the screens rebuilt so far (the UI overhaul's Phase 1, behind `overhaul.phase1`) · **Updated:** 2026-12-18 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
+**Status:** Current for the screens rebuilt so far (the UI overhaul's Phase 1, behind `overhaul.rebuilt`) · **Updated:** 2026-12-18 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
 
 Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the Gallery scene or entries it's modeled on, the Apple apps it borrows from (in words: Alex's reference shots stay private), the rules that decided something, and the choices made where Apple's guidance is loose ([UI-52](../conventions/ui-structure.md#52-follow-apple-in-spirit)). The Gallery and ForgeUI are frozen references for the overhaul (Alex, 2026-12-18): new combinations live in the app, and a kit defect gets an arrangement in the app that avoids it, listed here. The kit's pieces are in [`components.md`](components.md); the Gallery is [`gallery.md`](gallery.md).
 

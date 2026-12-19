@@ -16,8 +16,8 @@ final class PrintMonitor {
     /// How long to wait for the doctor's findings after a job ends.
     var findingTimeout: Duration = .seconds(20)
 
-    /// Whether Ready to Print is sent: it arrives with the rebuilt Settings (`OverhaulSwitch.phase1`).
-    var sendsReadyToPrint: () -> Bool = { OverhaulSwitch.phase1.isOn }
+    /// Whether Ready to Print is sent: it arrives with the rebuilt Settings (`OverhaulSwitch.rebuilt`).
+    var sendsReadyToPrint: () -> Bool = { OverhaulSwitch.rebuilt.isOn }
 
     private var detector = PrintEventDetector()
     private var readiness = ReadyToPrintDetector()

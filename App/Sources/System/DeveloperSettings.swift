@@ -10,14 +10,14 @@ struct DeveloperSettingsSection: View {
     @AppStorage(PlateRenderer.usesRealityKitKey) private var usesRealityKit = false
     @AppStorage(PlateRenderer.frameTimesKey) private var showsFrameTimes = false
     @AppStorage(ARCamera.tapToFocusKey) private var tapToFocus = false
-    @AppStorage(OverhaulSwitch.phase1.rawValue) private var rebuiltPhase1 = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuiltPhase1 = false
 
     var body: some View {
         Section {
             Toggle(isOn: $rebuiltPhase1) {
-                Text(OverhaulSwitch.phase1.title)
+                Text(OverhaulSwitch.rebuilt.title)
             }
-            .accessibilityIdentifier("developer.overhaul-phase1")
+            .accessibilityIdentifier("developer.overhaul-rebuilt")
         } footer: {
             Text("Shows the Printer tab, printer setup, Settings and the welcome as they're being rebuilt on the design baseline. Work in progress: turn it off to see the app as it ships.")
         }

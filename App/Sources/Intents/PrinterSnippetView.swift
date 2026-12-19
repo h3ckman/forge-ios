@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// What Siri shows under a printer intent's answer, with the phase-1 switch on: the printer's
+/// What Siri shows under a printer intent's answer, with the overhaul switch on: the printer's
 /// status card, or why the intent couldn't act and what helps. Siri draws the platter and speaks
 /// the dialog, so the card adds what's seen at a glance, not the dialog's words (HIG: Snippets).
 struct PrinterSnippetView: View {

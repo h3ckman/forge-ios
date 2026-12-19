@@ -10,14 +10,14 @@ struct SettingsView: View {
     @State private var showingWelcome = false
     @Environment(DemoMode.self) private var demo
     @Environment(ProblemReports.self) private var problems
-    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
     var body: some View {
         @Bindable var demo = demo
         NavigationStack {
             Form {
                 Section("Printer") {
                     NavigationLink("Printers") {
-                        if phase1 { PrintersView(library: PrinterLibrary.shared) } else { PrinterListView() }
+                        if rebuilt { PrintersView(library: PrinterLibrary.shared) } else { PrinterListView() }
                     }
                     NavigationLink("Notifications") { NotificationSettingsView() }
                 }

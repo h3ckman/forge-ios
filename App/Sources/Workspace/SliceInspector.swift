@@ -11,7 +11,7 @@ struct SliceSection: View {
     @Environment(\.openHelp) private var openHelp
     private let firstSliceTip = FirstSliceTip()
     /// With the rebuilt screens, the first-slice tip points at Print instead of sitting under it.
-    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
+    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
 
     /// A current slice with G-code: the next step is Preview or Print, not slicing again.
     private var nextStepsLead: Bool { model.hasGCode && !model.resultIsStale }
@@ -58,7 +58,7 @@ struct SliceSection: View {
                         if nextStepsLead { sliceButton(blockerBelow: true) } else { nextSteps }
                         savedNote
                         // Under the buttons it explains, so they stay where the slice put them.
-                        if !phase1 {
+                        if !rebuilt {
                             TipView(firstSliceTip) { _ in learnAboutSlicing() }
                         }
                     }
@@ -130,7 +130,7 @@ struct SliceSection: View {
             Label(model.printer == nil ? "Export…" : "Print…", systemImage: model.printer == nil ? "square.and.arrow.up" : "printer")
         }
         .actionButton(.primary, fillsWidth: true)
-        .popoverTip(phase1 ? firstSliceTip : nil, arrowEdge: .top) { _ in learnAboutSlicing() }
+        .popoverTip(rebuilt ? firstSliceTip : nil, arrowEdge: .top) { _ in learnAboutSlicing() }
     }
 
     private func learnAboutSlicing() {
