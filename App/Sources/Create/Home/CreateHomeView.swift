@@ -75,7 +75,7 @@ struct CreateHomeView: View {
                isPresented: $showsSaved, presenting: flow.savedProject) { _ in
             Button {} label: { Text("OK", tableName: "Create", comment: "Create: closes the alert") }
         } message: { project in
-            Text("Saved as “\(project)”. The next capture starts fresh.", tableName: "Create", comment: "Create: where the draft was saved")
+            Text("Saved as “\(project)”. The next draft starts fresh.", tableName: "Create", comment: "Create: where the draft was saved")
         }
         .onChange(of: flow.errorMessage) { _, message in showsError = message != nil }
         .onChange(of: showsError) { _, shown in if !shown { flow.errorMessage = nil } }

@@ -41,7 +41,7 @@ struct CreatePlatesListView: View {
                         Image(systemName: "square.dashed")
                     }
                 } description: {
-                    Text("A plate you keep when closing it waits here.", tableName: "Create", comment: "Create's plates: what fills the list")
+                    Text("A plate you save when closing it waits here.", tableName: "Create", comment: "Create's plates: what fills the list")
                 }
             }
         }

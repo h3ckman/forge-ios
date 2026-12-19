@@ -51,9 +51,9 @@ Snapshot references are recorded on the iPhone 18 Pro Max simulator, arm64. Othe
 ## Lint tests
 
 ### 8. A rule a script can decide becomes a source-lint test
-When a rule can be checked by reading source, it becomes a test in `Gallery/Tests/SourceLintTests.swift`, with any exception in `LintAllowlist.swift`, each with its reason. The allowlist only shrinks. The lint scans `Packages/ForgeUI/Sources` and `Gallery/Sources`.
+When a rule can be checked by reading source, it becomes a test in `Gallery/Tests/SourceLintTests.swift`, with any exception in `LintAllowlist.swift`, each with its reason. The allowlist only shrinks. The lint scans `Packages/ForgeUI/Sources` and `Gallery/Sources`. The app's glossary lint, `App/Tests/GlossaryLintTests.swift`, checks the rebuilt screens' text for the glossary's banned words, with its allowlist and reasons in the test.
 **Why:** a test fails the `Unit` plan every session and CI runs; a rule on a page doesn't.
-**Check:** `SourceLintTests`; Review of any line added to `LintAllowlist.swift`.
+**Check:** `SourceLintTests` and `GlossaryLintTests`; Review of any line added to `LintAllowlist.swift` or the glossary lint's allowlist.
 
 ## Commands
 

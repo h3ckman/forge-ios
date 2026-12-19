@@ -189,7 +189,7 @@ struct PlateSettingsFormView: View {
             Text("Print Settings", tableName: "Plate", comment: "Plate: inspector section with the profiles and settings")
         } footer: {
             if model.printer == nil, model.profilesState == .loaded {
-                Text("Add a printer in Settings to have its machine chosen for you and to print from here.", tableName: "Plate",
+                Text("Add a printer in Settings to have its printer profile chosen for you and to print from here.", tableName: "Plate",
                      comment: "Plate: under Print Settings with no saved printer")
             }
         }
