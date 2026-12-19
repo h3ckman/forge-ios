@@ -221,3 +221,15 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Modeled on:** `scene.settings`, `kit.settings-form`.
 - **Apple's apps:** Settings' Analytics Data (reports, then the raw text).
 - **Rules:** UI-16, UI-21, UI-22, UI-25, UI-30; SWIFTUI-41; forge D-60.
+
+## The model page (Phase 2, D1)
+
+### The model page
+- **Code:** `App/Sources/ModelPage/` (`ModelPageView`, `ModelMediaView`, `ModelMedia`, `ModelPageActionsView`, `ModelFactsView`, `ModelFit`, `ModelSizesView`, `ModelLicenseCardView`, `ModelNotesView`, `ModelFilesCardView`, `ModelLinksCardView`, `ModelViewerCoverView`, `ModelPageWork`, `ModelPageSubject`, `ModelPageRoute`, `CatalogItemDestinationView`, `View+ModelPageDestination`); the switch point in `Discover/CatalogCards.swift`.
+- **Built from:** a `ScrollView` with full-bleed pictures in a paged `TabView` under `MediaScrim(.top)`; View in 3D on glass (`GlassEffectContainer`, `.zoomSource`); the name in `.largeTitle.bold()`; Print… filled (`.actionButton(.primary, fillsWidth:)`) and Download, which becomes a non-interactive "In Library" with the project's name under it; facts in `MetricStrip`, with the fit in words; sizes in a `RowsCard`; `ExpandableText`; the license as a `GroupBox` card with ↗; Files as a `RowsCard` of menus (View in 3D, Print…); links as `.linkRow(.web)`; the title fading into `ToolbarItem(.title)` with `.scrollEdgeEffectStyle(.soft)`; a compact Print… in the bar once the big one scrolls away; View in 3D as a dark `fullScreenCover` with `.zoomTransition`.
+- **Pictures, in order:** photos, then the catalog's renders, then a still render of the file on the device, then art; link-only models say "Get on <Site> ↗".
+- **Modeled on:** `scene.model-page`; `kit.cards`, `kit.card-states`, `kit.content-states`.
+- **Apple's apps:** App Store's product page (full-width art under glass buttons, one filled capsule, a stat strip, a compact button in the bar once scrolled, "more" on the description).
+- **Rules:** UI-10, UI-23, UI-24, UI-42, UI-44, UI-47, UI-50, UI-51; SWIFTUI-41, SWIFTUI-47, SWIFTUI-59; SWIFT-3, SWIFT-7.
+- **Choices within Apple's range:** with no picture, art fills the top and View in 3D moves under the title as a bordered button; at accessibility sizes the facts become rows and Save moves to the overflow.
+- **Not yet:** the turning 3D hero (#220); "More by" as a shelf (the catalogs can't list it, so it's a link); Like (#376); where a Library file came from; Library's View in 3D (L1).
