@@ -34,6 +34,9 @@ struct CatalogArtwork: View {
     var values: ShapeRecipe.Values? = nil
     /// Width over height; the picture fills it and is cropped to it.
     var aspect: CGFloat = 4 / 3
+    /// Whether the category's symbol stands in while there's no picture; off where words lie
+    /// over the art (Discover's hero card), which leaves the plain fill.
+    var drawsSymbol = true
     @State private var rendered: UIImage?
     @Environment(\.colorScheme) private var colorScheme
 
@@ -69,10 +72,12 @@ struct CatalogArtwork: View {
         }
     }
 
-    private var placeholder: some View {
-        Image(systemName: Self.symbol(for: item))
-            .font(.largeTitle)
-            .foregroundStyle(.secondary)
+    @ViewBuilder private var placeholder: some View {
+        if drawsSymbol {
+            Image(systemName: Self.symbol(for: item))
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+        }
     }
 
     static func symbol(for item: CatalogItem) -> String {

@@ -150,8 +150,9 @@ struct LibraryInfoPageView: View {
     @ViewBuilder private var buttons: some View {
         let (primary, secondary) = actions
         if let primary {
+            // Side by side only while each label fits on one line in half the width.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: Tokens.Spacing.s) { buttonPair(primary, secondary) }
+                LibraryButtonPairLayout(spacing: Tokens.Spacing.s) { buttonPair(primary, secondary).lineLimit(1) }
                 VStack(spacing: Tokens.Spacing.s) { buttonPair(primary, secondary) }
             }
             .disabled(opener.opening != nil)
