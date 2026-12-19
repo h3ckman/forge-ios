@@ -81,4 +81,39 @@ private func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ tol: Double = 1e-6)
         #expect(editor.cameraIsHome)
         #expect(close(editor.camera.yaw, editor.homeCamera.yaw))
     }
+
+    // MARK: An object's numbers, bound by a form
+
+    @Test func objectNumbersReadAndWriteAsOneUndoStepEach() {
+        let editor = PlateEditor()
+        let id = editor.add([ImportedObject(name: "cube", mesh: .box(size: [20, 20, 20]))])[0]
+        let steps = editor.history.undoStack.count
+
+        editor[position: .x, of: id] = 50
+        #expect(close(editor[position: .x, of: id], 50))
+        #expect(close(editor[position: .x, of: id, millimetersPerUnit: 25.4], 50 / 25.4))
+        editor[position: .y, of: id, millimetersPerUnit: 25.4] = 2
+        #expect(close(editor[position: .y, of: id], 50.8))
+
+        editor[rotation: .z, of: id] = 30
+        #expect(close(editor[rotation: .z, of: id], 30))
+
+        editor[size: .x, of: id, uniform: true] = 40
+        #expect(close(editor[size: .z, of: id, uniform: true], 40))
+        #expect(close(editor[scalePercent: id, uniform: true], 200))
+        editor[scalePercent: id, uniform: false] = 100
+        #expect(close(editor[size: .x, of: id, uniform: false], 20))
+        #expect(close(editor[size: .y, of: id, uniform: false], 40))
+
+        editor[name: id] = "Bracket"
+        #expect(editor[name: id] == "Bracket")
+        #expect(editor.history.undoStack.count == steps + 6)
+
+        // Writing what's already there changes nothing.
+        editor[position: .x, of: id] = editor[position: .x, of: id]
+        editor[name: id] = "Bracket"
+        #expect(editor.history.undoStack.count == steps + 6)
+        editor.undo()
+        #expect(editor[name: id] == "cube")
+    }
 }
