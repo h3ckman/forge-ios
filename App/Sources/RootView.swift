@@ -54,8 +54,10 @@ struct RootView: View {
     @Environment(\.aiServices) private var ai
     @AppStorage(TipsSetting.key) private var showsTips = true
     @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
-    /// The rebuilt Search's text: its field sits on the tab view at compact width.
+    /// The rebuilt Search's text: its field sits on the search tab at compact width.
     @State private var searchText = ""
+    /// Whether the rebuilt Search's field is active; it ends when another tab is chosen.
+    @State private var searchPresented = false
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
@@ -184,16 +186,18 @@ struct RootView: View {
                         SearchView()
                     }
                 }
+                // The rebuilt Search's field at compact width, on the search tab's own content:
+                // on the tab view it went to whichever tab was selected. At regular width the
+                // page carries it.
+                .modifier(AppSearchField(place: .tabView, isEnabled: rebuilt, text: $searchText, isPresented: $searchPresented,
+                                         prompt: Text("Models, Library, Printer and Help", tableName: "Search",
+                                                      comment: "Search's field: what it searches")))
             }
             .customizationID("search")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
-        // The rebuilt Search's field at compact width; at regular width its page carries it. It
-        // goes under the search tab's activation, which configures the field it encloses.
-        .modifier(AppSearchField(place: .tabView, isEnabled: rebuilt, text: $searchText,
-                                 prompt: Text("Models, Library, Printer and Help", tableName: "Search", comment: "Search's field: what it searches")))
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .defaultAdaptableTabBarPlacement(router.tab.isLibrary ? .sidebar : .tabBar)
@@ -210,7 +214,10 @@ struct RootView: View {
             }
         }
         .environment(\.printBarRequests, printBar)
-        .onChange(of: router.tab) { _, tab in follow(tab) }
+        .onChange(of: router.tab) { _, tab in
+            follow(tab)
+            if tab != .search { searchPresented = false }
+        }
         .onChange(of: hasSidebar) { _, sidebar in
             // The sidebar's rows go away with the sidebar; keep the tab they belong to.
             guard !sidebar else { return }

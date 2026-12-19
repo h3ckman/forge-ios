@@ -1,6 +1,6 @@
 # Thingforge's screens: what each is built from, and why
 
-**Status:** Current for the screens rebuilt so far (the UI overhaul's Phase 1, behind `overhaul.rebuilt`) · **Updated:** 2026-12-18 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
+**Status:** Current for the screens rebuilt so far (the UI overhaul's Phase 1, behind `overhaul.rebuilt`) · **Updated:** 2026-12-19 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
 
 Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the Gallery scene or entries it's modeled on, the Apple apps it borrows from (in words: Alex's reference shots stay private), the rules that decided something, and the choices made where Apple's guidance is loose ([UI-52](../conventions/ui-structure.md#52-follow-apple-in-spirit)). The Gallery and ForgeUI are frozen references for the overhaul (Alex, 2026-12-18): new combinations live in the app, and a kit defect gets an arrangement in the app that avoids it, listed here. The kit's pieces are in [`components.md`](components.md); the Gallery is [`gallery.md`](gallery.md).
 
@@ -313,7 +313,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ### Search's landing, results and recent searches
 - **Code:** `App/Sources/Search/` (`SearchPageView`, `SearchLandingView`, `SearchResultsView`, `SearchResultsLayout`, `SearchScope`, `SearchRoute`, `SearchDestinations`, `SearchRecents`, `SearchRecentsListView`, `AppSearchField`, `AppRouter+TakeSearchQuery`, `SearchPreviews`); `PrinterFilesListView`'s `matching` filter; the switch points in `RootView.swift`.
 - **Built from:**
-  - **The field:** `AppSearchField`, on the tab view at compact width (the Search circle becomes the field) and in the page's drawer at regular width, never both; scopes (All, Thingforge, each signed-in site) on text entry.
+  - **The field:** `AppSearchField`, on the search tab's content at compact width (the Search circle becomes the field) and in the page's drawer at regular width, never both; scopes (All, Thingforge, each signed-in site) on text entry.
   - **The landing:** a `ScrollView` on the grouped background: the sign-in card inline; Suggested as a `RowsCard` of four Featured `MediaRow`s with the license chip; Recent Searches, the latest three with Clear, and See All past three; Browse by Category as an adaptive grid of `CategoryTileView`s; then Sources (`IconTileRow`s, Sign In in a site's row), Your Library with counts, Printer (by capability) and Help, each a `SectionHeader` over a `RowsCard`, two across at regular width.
   - **Results:** an inset `List` at a readable width: `TopResultRow` (kind "Model"), Your Library as Library's rows, each source with See All in its header and its attribution as the footer, rows as `MediaRow`s with "creator · license" and the fit as a chip with its symbol and word; Printer Files and Help in scope All; "Searching <sites>…" while sources are out.
   - **A failed source:** its section stays, with D2's explanation and Try Again (that source again) or Sign In.
@@ -330,9 +330,8 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
   - Help pages open in the rebuilt reader (`HelpArticleView`).
   - Your Library's See All opens Library, since Library's search can't take a query yet.
 - **States:** landing signed in, with the sign-in card, with no sites in this build, with no printer, an empty Library; typing (three redacted rows); streaming; a failed source; no results (`ContentUnavailableView.search`); offline (only sites fail, each in its own section).
-- **Not yet:**
-  - The snapshot step's references; the old `SearchView` and `SearchBrowseView` go when the switch is removed.
-  - In UI tests the tab view's field sometimes showed in Discover's bar instead of the Search tab's (launched at AX3, or refocused after scrolling hid the keyboard); a check on a device.
+- **Fixed:** on the `TabView`, the field followed the selection into another tab's bar after Search was closed or left; it now sits on the search tab's own content, and `RootView` ends the search (`isPresented`) when the selection leaves Search.
+- **Not yet:** the snapshot step's references; the old `SearchView` and `SearchBrowseView` go when the switch is removed.
 
 ## The plate and G-code (Phase 2, C3)
 

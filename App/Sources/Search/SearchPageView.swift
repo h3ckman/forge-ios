@@ -5,7 +5,7 @@ import PrinterKit
 import SwiftUI
 
 /// The Search tab (forge D-33; `docs/features/discover.md` › Search): the landing before anything
-/// is typed, the results once something is. Its field is on the tab view at compact width and in
+/// is typed, the results once something is. Its field is on the search tab at compact width and in
 /// this page's drawer at regular width (`AppSearchField`); scopes go under whichever one shows.
 /// Another tab's Search Everywhere fills the field (`AppRouter.searchQuery`). Works with no
 /// printer, no sites and no projects (D-36).
