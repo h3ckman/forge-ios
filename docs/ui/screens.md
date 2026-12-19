@@ -282,5 +282,4 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
   - With the printer connected and able to print, its section says Connected, so the section is never empty.
 - **Not yet:**
   - Save To has no caller: whoever saves (C1, C3) adopts it.
-  - Get Info stays open when its item disappears in a re-read.
   - The snapshot step's references (`library-p2-*`).
