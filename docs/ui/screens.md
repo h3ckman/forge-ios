@@ -233,3 +233,27 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Rules:** UI-10, UI-23, UI-24, UI-42, UI-44, UI-47, UI-50, UI-51; SWIFTUI-41, SWIFTUI-47, SWIFTUI-59; SWIFT-3, SWIFT-7.
 - **Choices within Apple's range:** with no picture, art fills the top and View in 3D moves under the title as a bordered button; at accessibility sizes the facts become rows and Save moves to the overflow.
 - **Not yet:** the turning 3D hero (#220); "More by" as a shelf (the catalogs can't list it, so it's a link); Like (#376); where a Library file came from; Library's View in 3D (L1).
+
+## The Library root (Phase 2, L1)
+
+### The root and the browser
+- **Code:** `App/Sources/Library/` (`LibraryView`, `LibraryRootToolbar`, `LibraryBrowserView`, `LibraryBrowserSection`, `LibraryDestinationView`, `LibraryGridView`, `LibraryListView`, `LibraryColumnsView`, `LibraryCardView`, `LibraryRowView`, `LibraryFolderArtView`, `LibraryItemMenuView`, `LibraryItemPreviewView`, `LibraryItemActions`, `LibraryKindMenuView`, `LibraryViewOptionsMenuView`, `LibraryAddMenuView`, `LibrarySaveLocationMenuView`, `LibrarySelectMode`, `LibrarySelectionActionsView`, the states' views, `LibraryFileTransfer`, `LibraryImporter`); the switch point in `RootView.swift`.
+- **Built from:**
+  - **The title:** a large "Library" with the count in `.navigationSubtitle` and the save location as `.toolbarTitleMenu`.
+  - **The toolbar:** Select leading as a text button; Sort & View (`arrow.up.arrow.down`) and Add (`plus`) as one glass group; Settings as a glass circle last.
+  - **The kinds:** All · Models · G-code · Scans in a `HorizontalMenu` inside `.stickyBar`, hidden while searching, selecting or empty.
+  - **Search:** `.searchable` with the kinds as `.searchScopes`.
+  - **The browser:** Icons (`ModelCard`s, folders as a 2×2 mosaic), List (`MediaRow`s with kind, size and date chips), and Columns on iPad.
+  - **Menus:** context menus with a preview, led by View in 3D, Print… and Share.
+  - **Selecting:** `.selectMode`, with Share and Show in Files in the bottom bar.
+  - **States:** loading by printing in, `FilteredEmptyState`, and the reading status in the footer.
+- **Modeled on:** `scene.library`; `kit.collection-browser`, `kit.cards`, `kit.card-sizes`, `kit.card-states`, `kit.tile-to-page`, `kit.nested-menus`, `kit.filtered-empty-state`, `kit.printing-placeholder`; `native.context-menus`, `native.search`.
+- **Apple's apps:**
+  - **Files:** a context menu that opens with three icon-over-label actions side by side; a "more" menu with view modes, then sort fields, each with a check.
+  - **Photos:** one menu for sort, filter and view options, with a Select capsule beside it.
+  - **Journal:** the count under the large title, and a card topped by a tile mosaic, simplified here to 2×2.
+- **Rules:** D-12 (Share and Show in Files only; nothing renames, moves or deletes); UI-12, UI-42; SWIFTUI-27, SWIFTUI-35, SWIFTUI-41, SWIFTUI-52.
+- **Choices within Apple's range:**
+  - Pull to refresh sits on the scroll view itself, inside the sticky bar; outside it, iOS 27.2 drew the chips partway down the page.
+  - At accessibility sizes, rows drop the thumbnail and wrap their chips.
+- **Not yet (L2):** the project and folder pages, Get Info, the print sheet, kept plates, and the iPad sidebar's rows. L1 still opens today's views for these.
