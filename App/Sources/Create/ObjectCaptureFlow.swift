@@ -59,13 +59,24 @@ struct ObjectCaptureFlow: View {
             }
             VStack {
                 HStack {
-                    Button("Cancel", systemImage: "xmark") {
-                        session?.cancel()
-                        onDone(.cancelled)
+                    if OverhaulSwitch.rebuilt.isOn {
+                        Button(role: .close) {
+                            session?.cancel()
+                            onDone(.cancelled)
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.large)
+                    } else {
+                        Button("Cancel", systemImage: "xmark") {
+                            session?.cancel()
+                            onDone(.cancelled)
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
                     }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
                     Spacer()
                 }
                 Spacer()

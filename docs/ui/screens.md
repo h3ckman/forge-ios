@@ -398,7 +398,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
   - Start From has a plain section title, like Continue and Generators.
   - On iPad the hero and the shelf sit side by side; at the accessibility sizes they stack, and the hero's art takes a third of the width.
 - **States:** first visit (no Continue); a draft; kept plates; AI off (Describe It dimmed, saying "Turn on AI in Settings › AI"); no generators (Describe It and Make a Part only); saved (Saved to Library); an error; Open Create on the Camera (the camera opens on arrival, once per launch, without a zoom).
-- **Not yet:** the camera cover is today's camera page with an X over it until C2's; the snapshot step's references.
+- **Not yet:** the snapshot step's references. The camera cover is C2's (below).
 
 ### Typing page
 - **Code:** `App/Sources/Create/Typing/` (`TypingFormView`, `PartPickerView`, `DimensionEntryRowView`, `TypingActionsView`, `TypingPreviews`).
@@ -425,3 +425,39 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 | The draft | its last photo, else `GeneratedArt` |
 | Kept plates | `KeptPlates.thumbnail(for:)` |
 | Section headers | none |
+
+## The camera and scan (Phase 2, C2)
+
+### Camera
+- **Code:** `App/Sources/Create/Camera/` (`CameraScreenView`, `CameraController`, `CameraCoaching`, `CameraTopBarView`, `CameraToolTrayView`, `CameraBottomRowView`, `CameraModeSwitchView`, `CameraThumbnailView`, `CameraSideLayoutView`, `CameraFullScreenView`, `CameraUnavailableView`, `LensPickerView`, `MeasuringReadoutView`, `CapturePanelView`, `CameraPreviews`); the switch point in `CreateHomeView.camera(_:)`; `OpenCameraIntent`, `AppRouter.createCamera` and `forge://create/camera`.
+- **Built from:**
+  - **The cover:** a full-screen cover with its own `NavigationStack`, zooming out of the hero button that opened it (none on arrival or from the Action button), `.captureSurface()` and the dark scheme on the cover only; the tab bar and the print bar hide.
+  - **The feed:** CaptureKit's `CameraPreview` (the kit's `CameraPlaceholder` in previews), `MediaScrim`s top and bottom, Part's `ObjectInFocusLayer` with Use, `CaptureFocusMark` where a tap focused ("AE/AF Lock" when held), the kit's `Reticle(.target)` while measuring, the black engine-swap fade and the white photo flash; `swipesBetweenModes` for Part · Scan.
+  - **Top:** `CaptureTopBar`: the X (`Button(role: .close)`) and `CaptureBadge`s (LiDAR or Camera, Macro in the accent, Warm Phone or Low Battery in caution); Full Screen, Make It (`.prominentButton(.glass)` once the part is ready) or Save Draft, and `CaptureMoreMenu` (Details, Guide Me, AI's level) in one `GlassEffectContainer`. Measuring: Undo leading, Done prominent.
+  - **Coaching:** one `CoachingCapsule` from `CameraCoaching`, replaced with a blur per hint.
+  - **Over the tray:** Scan's `LensPickerView` (glass circles, the chosen one in the accent) and its line on an `InstructionCapsule` with Build Model; while measuring, `MeasuringReadoutView`; while typing, the prompt chips; the describe field (`DescribeBar`, unchanged).
+  - **Tray:** `CaptureToolTray` with `CaptureShutter` (a **+** while measuring): Import (held: Import a Model, New Plate, Test Cube) and Measure (a `Toggle`) before it; Enter a Size and Guide Me, or Photos (held: From Photos, From Files) and Walk Around, after it.
+  - **Bottom row:** `LastCaptureButton` (opens the panel at the photos), `FloatingModeSwitch` Part · Scan, Type as a glass circle.
+  - **Panel:** `CapturePanelView`, a grouped `Form` titled with the description or "New Part": the description with `.chip` starters, the goal's section, Dimensions (`DimensionEntryRowView` rows, Enter a Size), Photos, AI. An `.inspector` column on expanded and large windows, a plain sheet at the medium and large detents on compact ones, with its X.
+- **Modeled on:** `scene.capture`; `kit.capture-screen`, `kit.capture-states`, `kit.capture-top-bar`, `kit.capture-coaching`, `kit.capture-focus-exposure`, `kit.capture-badges`, `kit.capture-shutter`, `kit.capture-tool-tray`, `kit.capture-hidden-menus`, `kit.floating-mode-switch`.
+- **Apple's apps:**
+  - **Camera:** the viewfinder's zoom stops as dark circles low on the feed with the chosen one marked; the big white shutter between round glass tools; the row under it with the last photo, the mode capsule and a round button; quiet glyph-only status at the top.
+  - **Magnifier:** labeled round buttons around a ring shutter over a dark feed.
+  - **Measure:** one instruction at a time and the last reading kept in view.
+- **Rules:** UI-7, UI-23, UI-26, UI-33, UI-36, UI-42, UI-44, UI-48; SWIFTUI-1, SWIFTUI-52, SWIFTUI-58, SWIFTUI-59.
+- **Choices within Apple's range:**
+  - The camera's chrome grows with the text up to the first accessibility size and holds there, as Camera's does, so the feed stays in view; glyph-only controls show their names large on a long press.
+  - Held choices (Import, Photos, Add Photos) are a context menu on the tool's button, since the kit's tray styles buttons and toggles, not menus.
+  - The panel stays a plain sheet at compact width (forge-ios#122 not re-tested on a device).
+  - The depth badge says LiDAR or Camera without a figure: the camera gives no live tolerance.
+- **States:** starting; no camera (Simulator); access off (Open Settings and the privacy line); Part with and without LiDAR; Scan with lenses and Macro; measuring (first point, second, no depth, the last reading, too rough); typing; panel open; full screen; on its side; warm phone, low battery; a notice; Object Capture running; an error; Saved to Library.
+- **Not yet (Alex's device pass):** the live feed and its fade-in; LiDAR measuring and the depth overlay with Use; Scan's lenses, Macro and auto-macro; tap to focus and hold to lock; Camera Control's click and slides inside the cover; Object Capture and its X; photo flash and haptic; the cover's zoom from each hero button on a device; the Action button running Open the Camera; Instruments (the frame rate, open to first frame); the snapshot step's references.
+
+### Scan flow and Build Model
+- **Code:** `App/Sources/Create/Scan/` (`ScanFlowView`, `ScanFlowState`, `View+ScanFlow`, `ScanBuildView`, `ScanReviewPageView`, `ScanChoicesFormView`, `ScanPreviews+Kit`); `ObjectCaptureFlow`'s X behind the switch.
+- **Built from:** covers one at a time in today's order (Object Capture, then Build Model; Walk Around Instead starts Object Capture with its images alone; Add Photos goes back to the camera on Scan, at Photos or Files; Use puts the model on the plate once the covers have gone), hosted by the camera and, for the typing page's Make It, by the home. Build Model is a dark cover with its X: the review (`ScanReviewLayout`'s stage over a card, or beside it on wide windows and on its side; `PlacedCamerasView`; the kit's `CoverageRing` with thin sides dashed; the headline, advice and LiDAR size; Build Model filled, Another Pass or Scan the Bottom, Add Photos held for Photos or Files; More: Ask My Mac for Full Detail, Walk Around Instead), then the build's progress with Stop, then the side view over `ScanChoicesFormView` (Flat Base with its cut slider, Match or Enter a Size along an axis, the mesh, the Mac) with Use This Model (`.prominentButton(.glass)`).
+- **Modeled on:** `scene.capture`; `kit.capture-coaching` (Object Capture's own view, never our coaching over it).
+- **Apple's apps:** Object Capture's own review between passes; Settings-style grouped forms for the choices.
+- **Rules:** UI-7, UI-23, UI-42; SWIFTUI-52.
+- **States:** review (placing the cameras, placed, not checked, every side covered, thin sides); building (stage, time left); making it printable; failed (Walk Around Instead or Try Again, Ask My Mac Instead); ready; saving; this device can't build (the Mac builds it).
+- **Not yet:** Object Capture and on-device building need a device (Alex's pass).
