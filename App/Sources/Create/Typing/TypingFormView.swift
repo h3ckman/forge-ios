@@ -21,6 +21,10 @@ struct TypingFormView: View {
     /// The form's widest, centered beyond it.
     static let readableWidth: CGFloat = 700
 
+    /// Centers the form on a wide window; nil keeps the grouped form's own inset, which a zero
+    /// margin would take away.
+    private var readableMargin: CGFloat? { width > Self.readableWidth ? (width - Self.readableWidth) / 2 : nil }
+
     var body: some View {
         @Bindable var session = flow.session
         Form {
@@ -39,7 +43,7 @@ struct TypingFormView: View {
             }
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, max(0, (width - Self.readableWidth) / 2), for: .scrollContent)
+        .contentMargins(.horizontal, readableMargin, for: .scrollContent)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .scrollDismissesKeyboard(.interactively)
         .stickyBar(.bottom) {

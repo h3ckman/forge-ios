@@ -108,8 +108,9 @@ struct LibraryProjectPageView: View {
         .accessibilityIdentifier("library.project")
     }
 
-    /// Keeps the page to a readable width on a wide iPad window.
-    private var readableMargin: CGFloat { max(0, (width - 760) / 2) }
+    /// Keeps the page to a readable width on a wide iPad window; nil keeps the inset list's own
+    /// margins, which a zero margin would take away.
+    private var readableMargin: CGFloat? { width > 760 ? (width - 760) / 2 : nil }
 
     /// "v2 · G-code · 1.2 MB · In iCloud": where in the project, the kind, the size.
     private func fileLine(_ file: ProjectFile) -> String {

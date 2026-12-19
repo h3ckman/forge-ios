@@ -30,6 +30,9 @@ struct LibraryContinueCardView: View {
                         } label: {
                             Text("See All", tableName: "Library", comment: "Library: shows every plate in progress")
                         }
+                        // In List's rows too, where a default button takes the whole row's tap
+                        // and loses the tint.
+                        .buttonStyle(.borderless)
                         .accessibilityIdentifier("library.continue.see-all")
                     }
                 }

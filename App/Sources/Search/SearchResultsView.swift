@@ -112,8 +112,11 @@ struct SearchResultsView: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
 
-    /// At most the medium width, centered, on a wide window.
-    private var readableMargin: CGFloat { max(0, (width - Tokens.Layout.Width.medium) / 2) }
+    /// At most the medium width, centered, on a wide window; nil keeps the inset list's own
+    /// margins, which a zero margin would take away.
+    private var readableMargin: CGFloat? {
+        width > Tokens.Layout.Width.medium ? (width - Tokens.Layout.Width.medium) / 2 : nil
+    }
 
     private func librarySection(_ layout: SearchResultsLayout) -> some View {
         Section {
