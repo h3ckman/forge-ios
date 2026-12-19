@@ -89,7 +89,7 @@ struct PrinterDashboardView: View {
                     header(record, status: status)
                 }
                 VStack(spacing: Tokens.Spacing.l) {
-                    TipView(tourTip) { _ in
+                    TipView(TipsSetting.tour.currentTip as? TourPrinterTip) { _ in
                         tourTip.invalidate(reason: .actionPerformed)
                         openHelp(.printers)
                     }

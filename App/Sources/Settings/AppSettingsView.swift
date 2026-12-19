@@ -218,8 +218,12 @@ struct AppSettingsView: View {
             if let ai { SettingsAIAdvancedView(ai: ai) }
         case .discoverSources: SettingsDiscoverSourcesView(sites: sites)
         case .hidden: SettingsHiddenView(sites: sites)
-        case .helpPages: HelpLibraryView()
-        case .problemReports: ProblemReportsView(model: problems)
+        case .helpPages: HelpPagesView()
+        case .helpPage(let page): HelpArticleView(page)
+        case .problemReports: ProblemReportListView(model: problems)
+        case .problemReport(let id): ProblemReportRouteView(model: problems, groupID: id)
+        case .performance:
+            if let metrics = problems.metrics.first { PerformanceSummaryView(metrics: metrics) }
         case .licenses: SettingsLicensesView()
         case .license(let notice): SettingsLicenseTextView(notice: notice)
         #if DEBUG

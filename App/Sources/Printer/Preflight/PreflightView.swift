@@ -22,11 +22,30 @@ struct PreflightView: View {
     @State private var ticked: Set<PreflightCheck.ID> = []
     @State private var starting = false
     @State private var failure: String?
+    /// The first remote start shows the notification primer here, in place, before iOS asks.
+    @State private var showingPrimer = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if isSheet {
-            NavigationStack { page }
+            NavigationStack { step }
+        } else {
+            step
+        }
+    }
+
+    /// The checklist, or once the print has started the first time, the notification primer
+    /// in its place: a step of this flow rather than a sheet over it (UI-15).
+    @ViewBuilder private var step: some View {
+        if showingPrimer {
+            NotificationPrimerView { turnOn in
+                if turnOn { PrintNotifier.shared.askAtFirstPrint() }
+                dismiss()
+            }
+            .navigationBarBackButtonHidden()
+            .toolbar(.hidden, for: .navigationBar)
+            .interactiveDismissDisabled()
+            .onAppear { NotificationPrimer.markShown() }
         } else {
             page
         }
@@ -163,7 +182,12 @@ struct PreflightView: View {
             defer { starting = false }
             if let result = await store.uploadAndPrint(data, filename: filename, clearance: clearance) {
                 onStarted(result)
-                dismiss()
+                // The store leaves iOS's question to the primer only with the switch on.
+                if OverhaulSwitch.phase1.isOn, await NotificationPrimer.isDue() {
+                    showingPrimer = true
+                } else {
+                    dismiss()
+                }
             } else {
                 failure = store.lastError ?? String(localized: "The print didn't start.")
             }

@@ -28,6 +28,13 @@ enum TipsSetting {
     }
     @MainActor private static var configured = false
 
+    /// The tour, one tip at a time: Discover's, then the Printer tab's once Discover's has
+    /// closed. The rebuilt screens show these tips from the group.
+    @MainActor static let tour = TipGroup(.ordered) {
+        TourStartTip()
+        TourPrinterTip()
+    }
+
     /// Every tip the app shows, for Reset tips.
     static var all: [any Tip] {
         [TourStartTip(), DiscoverSignInTip(), TourPrinterTip(), PrinterHealthTip(), PartGoalTip(), ScanGoalTip(),

@@ -23,16 +23,30 @@ extension View {
 
 private struct HelpSheet: ViewModifier {
     @State private var page: HelpPage?
+    @AppStorage(OverhaulSwitch.phase1.rawValue) private var phase1 = false
 
     func body(content: Content) -> some View {
         content
             .environment(\.openHelp, OpenHelpAction { page = HelpPage($0) })
             .sheet(item: $page) { page in
-                NavigationStack {
-                    HelpView(page)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { self.page = nil } }
-                        }
+                if phase1 {
+                    // Apple Support's article reader: a large sheet, its X trailing (UI-16).
+                    NavigationStack {
+                        HelpArticleView(page)
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    Button(role: .close) { self.page = nil }
+                                        .accessibilityIdentifier("help.close")
+                                }
+                            }
+                    }
+                } else {
+                    NavigationStack {
+                        HelpView(page)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) { Button("Done") { self.page = nil } }
+                            }
+                    }
                 }
             }
     }

@@ -188,7 +188,7 @@ struct RootView: View {
                 SettingsView()
             }
         }
-        .welcomeSheet(isPresented: $showingWelcome, isRevisit: true)
+        .welcomeScreenSheet(isPresented: $showingWelcome, isRevisit: true)
         .fullScreenCover(item: $workspace) { session in
             WorkspaceView(model: session.model)
         }
@@ -213,7 +213,7 @@ struct RootView: View {
         .onChange(of: workspace == nil) { _, closed in
             if closed { problems.showing(ReportContextTags.screen(router.tab)) }
         }
-        .sheet(item: $problems.offer) { ProblemReportOfferSheet(report: $0) }
+        .sheet(item: $problems.offer) { if phase1 { ProblemReportOfferView(report: $0) } else { ProblemReportOfferSheet(report: $0) } }
         .firstSaveNote()
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -233,7 +233,8 @@ struct RootView: View {
             workspace = WorkspaceSession(model: model)
             Task { await model.importFiles([file]) }
         }
-        .welcomeOnFirstLaunch(enabled: showsWelcome)
+        .welcomeOnFirstLaunch(enabled: showsWelcome && !phase1)
+        .welcomeScreenOnLaunch(enabled: showsWelcome && phase1)
         .helpSheet()
         .task(id: settingsState) {
             TourPrinterTip.update(printers: library)
