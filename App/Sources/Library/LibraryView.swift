@@ -33,7 +33,6 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             root
-                .navigationBarTitleDisplayMode(.large)
                 .toolbarTitleMenu {
                     LibrarySaveLocationMenuView(store: store, saveFolderID: $saveFolderID) { picker.show(.folder) }
                 }

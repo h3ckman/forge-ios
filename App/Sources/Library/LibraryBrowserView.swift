@@ -53,6 +53,9 @@ struct LibraryBrowserView: View {
         let contents = contents
         let items = contents.items
         content(contents, items: items)
+            // On the scroll view itself: applied outside the sticky bar, the refresh control
+            // offsets the scroll view and leaves the chips partway down the page (iOS 27.2).
+            .refreshable { await store.refresh(force: true) }
             .stickyBar {
                 if fixedScope == nil, !searching, !isSelecting, !library.isEmpty {
                     LibraryKindMenuView(scope: $scope)
@@ -90,7 +93,6 @@ struct LibraryBrowserView: View {
             .task(id: library.allProjects.map(\.id)) {
                 await details.load(library.allProjects, location: store.location(of:))
             }
-            .refreshable { await store.refresh(force: true) }
     }
 
     // MARK: What shows
