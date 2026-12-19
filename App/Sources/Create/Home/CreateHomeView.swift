@@ -20,6 +20,10 @@ struct CreateHomeView: View {
     @State private var showsSaved = false
     @State private var showsError = false
     @Namespace private var zoom
+    @State private var scanFlow = ScanFlowState()
+    /// Build Model's Add Photos from the home: the camera opens on Scan, at Photos or Files.
+    @State private var photosOnArrival: ScanReview.PhotoSource?
+    @Environment(AppRouter.self) private var router
     @AppStorage(Preferences.opensCreateOnCamera) private var opensCamera = false
     @Environment(\.aiServices) private var ai
     @Environment(\.openWorkspace) private var openWorkspace
@@ -87,8 +91,22 @@ struct CreateHomeView: View {
         .fullScreenCover(item: $flow.camera, onDismiss: { flow.coverDismissed(with: openWorkspace) }) { request in
             camera(request)
         }
-        .fullScreenCover(item: $flow.scanToBuild, onDismiss: { flow.coverDismissed(with: openWorkspace) }) { scan in
-            buildModel(scan)
+        // Build Model from the typing page's Make It on a scan, with its Walk Around and Add Photos (C2).
+        .scanFlow(state: scanFlow, session: flow.session, building: $flow.scanToBuild,
+                  onUse: { flow.useScannedModel($0, with: openWorkspace) },
+                  onAddPhotos: { source in
+                      photosOnArrival = source
+                      flow.openCamera(.scan, zoomSource: nil)
+                  },
+                  onIdle: { flow.coverDismissed(with: openWorkspace) })
+        // The Action button's Open the Camera (OpenCameraIntent), and forge://create/camera.
+        .onChange(of: router.createCamera, initial: true) { _, goal in
+            guard let goal else { return }
+            router.createCamera = nil
+            guard flow.camera == nil else { return }
+            var arrival = Transaction()
+            arrival.disablesAnimations = true
+            withTransaction(arrival) { flow.openCamera(goal == .scan ? .scan : .part, zoomSource: nil) }
         }
         .onAppear {
             var arrival = Transaction()
@@ -150,42 +168,19 @@ struct CreateHomeView: View {
         if flow.canSuggest(ai: ai) { flow.suggestTemplate(ai: ai) }
     }
 
-    // MARK: Until C2: today's camera and Build Model in covers
+    // MARK: The camera and the scan's covers
 
-    /// The camera cover's content. Until C2's `CameraScreenView` replaces it, today's camera page
-    /// (`CreateView`) on the flow's draft, with an X over it; plates it opens wait for the cover
-    /// to go. Swap this body for C2's view.
+    /// The camera cover (C2), on the flow's draft, zooming out of the button that opened it;
+    /// plates it opens wait for the cover to go.
     @ViewBuilder private func camera(_ request: CreateCameraRequest) -> some View {
-        let cover = NavigationStack {
-            VStack(spacing: 0) {
-                HStack {
-                    Button(role: .close) { flow.camera = nil } label: {
-                        Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 32, height: 32)
-                    }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .accessibilityIdentifier("create.camera.close")
-                    Spacer()
-                }
-                .padding(.horizontal)
-                .padding(.bottom, Tokens.Spacing.s)
-                CreateView(session: flow.session, page: .camera)
-            }
-            .background { Color.black.ignoresSafeArea() }
-            .environment(\.colorScheme, .dark)
-        }
-        .environment(\.openWorkspace, OpenWorkspaceAction { flow.openPlate($0, with: openWorkspace) })
+        let cover = CameraScreenView(session: flow.session, photosOnArrival: photosOnArrival)
+            .environment(flow)
+            .environment(\.openWorkspace, OpenWorkspaceAction { flow.openPlate($0, with: openWorkspace) })
+            .onAppear { photosOnArrival = nil }
         if let source = request.zoomSource {
             cover.zoomTransition(from: source, in: zoom)
         } else {
             cover
         }
-    }
-
-    /// Build Model, from the typing page's Make It on a scan. Until C2's `ScanFlowView`: today's
-    /// `ScanModelView`; the plate it opens waits for the cover to go.
-    private func buildModel(_ scan: ScanModelSession) -> some View {
-        ScanModelView(session: scan, onUse: { flow.useScannedModel($0, with: openWorkspace) }, onClose: { flow.scanToBuild = nil },
-                      onWalkAround: nil, onAddPhotos: { _ in flow.scanToBuild = nil })
     }
 }
