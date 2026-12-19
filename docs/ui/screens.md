@@ -373,3 +373,55 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Choices within Apple's range:** at accessibility sizes Color By and Key move into the overflow; a Library file is shared as a copy, since its folder's access closes after reading.
 - **States:** reading; loaded; can't show it (Try Again); no toolpath and no Metal (the preview's own messages); a Library file or one another app handed over.
 - **Kit gaps:** `LayerScrubber` has no lower bound (Show Layer Alone sets it from the overflow) and no key (`GCodeColorKeyView` is the app's; the measured colorings show Low to High, since the preview's ranges aren't public).
+
+## Create (Phase 2, C1)
+
+### Create home
+- **Code:** `App/Sources/Create/Home/` (`CreateHomeView`, `CreateFlow`, `CreateRoute`, `CreateCameraRequest`, `CameraHeroCardView`, `CameraHeroArtView`, `GeneratorShelfView`, `GeneratorShelfItem`, `GeneratorShelfSource`, `OpenGeneratorAction`, `CreateStartFromView`, `CreateContinueView`, `DraftRowView`, `CreatePlatesListView`, `CreateHomePreviews`); the switch point in `RootView.swift`.
+- **Built from:**
+  - **The page:** a `ScrollView` on the grouped background with a large "Create" and Settings as a glass circle last; its own `NavigationStack` on `CreateFlow.path`.
+  - **The camera hero:** a `GroupBox` in `.card()`, the kit's still `CaptureFeed` under a locked `GuideFrame`, the title in `.title2.bold()` and a line, then Measure a Part (`.actionButton(.primary)`) and Scan an Object (`.secondary`) in a `ViewThatFits`, each a `.zoomSource` of the camera cover.
+  - **Generators:** `SectionHeader` with its line over a `Shelf` (two across and peeking; three on iPad; one at the accessibility sizes) of `.buttonStyle(.card)` tiles: Describe It, Make a Part, then each built generator from `GeneratorShelfSource`, shown only when `openGenerator` is set.
+  - **Start From:** a `RowsCard` of two `.linkRow` rows, New Plate and Import a Model, with Test Cube in their context menus; each row is the plate cover's zoom source.
+  - **Continue:** only when there's something: the draft as a `MediaRow` (its last photo or `GeneratedArt`, "3 sizes", "2 photos"), then up to three kept plates as Library's `LibraryPlateRowView`, Discard in their menus with a confirmation; See All pushes every kept plate as a `List` with a Discard swipe.
+  - **Describe It:** a sheet at the medium and large detents with its grabber, an X and the confirm check (Make It); a `Form` with the multi-line field, the starters as `.chip` toggles in a `FlowLayout`, the provider with `AIMark` in the footer, and `AIAssistanceMenu`.
+- **Modeled on:** Create's page in `scene.shell`; `kit.card`, `kit.card-sizes`, `kit.shelf`, `kit.shelves-and-headers`, `kit.tile-to-page`, `kit.rich-rows`.
+- **Apple's apps:**
+  - **Fitness:** Summary's large title over a full-width first card with a filled action, then smaller cards.
+  - **App Store:** Today's one big card first, with a large headline and a line under it.
+  - **Pages:** Insert's shapes, a generate pill with a purple sparkle above a grid of solid tiles; the templates' bold section titles over thumbnails in their own colors; the format sheet, partial height with a centered title and its close.
+  - **Clips:** projects as thumbnails with a name and a date.
+- **Rules:** UI-7, UI-21, UI-23, UI-28, UI-36, UI-44, UI-50, UI-51; SWIFTUI-25, SWIFTUI-29, SWIFTUI-36, SWIFTUI-41, SWIFTUI-52, SWIFTUI-55, SWIFTUI-59.
+- **Choices within Apple's range:**
+  - The shelf's tiles are the app's own (art, a name and a two-line summary): `ModelCard` cuts its second line to one, which cut Describe It's.
+  - Until generators exist, Describe It's line says AI suggests the sizes, since it fills Make a Part.
+  - Start From has a plain section title, like Continue and Generators.
+  - On iPad the hero and the shelf sit side by side; at the accessibility sizes they stack, and the hero's art takes a third of the width.
+- **States:** first visit (no Continue); a draft; kept plates; AI off (Describe It dimmed, saying "Turn on AI in Settings › AI"); no generators (Describe It and Make a Part only); saved (Saved to Library); an error; Open Create on the Camera (the camera opens on arrival, once per launch, without a zoom).
+- **Not yet:** the camera cover is today's camera page with an X over it until C2's; the iPad sidebar's Plates row (it needs a root section that problem reports also name); the snapshot step's references.
+
+### Typing page
+- **Code:** `App/Sources/Create/Typing/` (`TypingFormView`, `PartPickerView`, `DimensionEntryRowView`, `TypingActionsView`, `TypingPreviews`).
+- **Built from:** a grouped `Form` at a readable width (700 points, centered), titled "New Part" or the description's first words, inline; Camera (title and icon) and ＋ (New Plate, Import a Model, Test Cube) in the bar. The description with the starter chips while it's empty and "Measure it with the camera" in its footer; Make It As as a `.navigationLink` `Picker` of PartMaker's four shapes (the description's match chosen until the person picks), with the shape's line as its footer; Dimensions That Matter as `LabeledContent` rows with the source badge under the name and a `TextField(value:format:)` in the person's length unit, "—" when empty, Keep and Clear while AI's values wait; Suggest Values with `AIMark` and the AI menu; the photos. `.stickyBar(.bottom)` holds Make It (filled, full width, "Making…" while it builds), what it still needs, and Save Draft.
+- **Modeled on:** `kit.number-entry`, `kit.chip-toggle`, `kit.settings-form`, `native.form-sheets`.
+- **Apple's apps:** Pages' format sheet (a value row that pushes its choices, a stepper beside its value); Settings' one grouped column on iPad.
+- **Rules:** UI-17, UI-23, UI-24, UI-28, UI-42, UI-44; SWIFTUI-52, SWIFTUI-62.
+- **Choices within Apple's range:** every size is a text field, since `NumberEntry` can't be empty or carry the source badge; a phone on its side puts Make It and Save Draft side by side.
+- **States:** empty; described; sizes part-way (the line under Make It); ready; reviewing AI's values; making; saving; a Scan draft (its prompt and line, no picker); AI off, Help, Lead.
+
+### The Create setting
+- **Code:** `App/Sources/Settings/SettingsCreateSection.swift`, `App/Sources/System/Preferences+Create.swift`.
+- **Built from:** a `Section` titled Create with Open Create on the Camera as a `Toggle` and a footer saying what it does; off by default.
+
+### Icons
+| Thing | Icon |
+|---|---|
+| The camera hero | drawn art: the kit's still `CaptureFeed` under a locked `GuideFrame`; never a live feed |
+| Measure a Part, Scan an Object | `camera.viewfinder`, `view.3d` |
+| Describe It | `sparkles` on a purple wash with `AIMark`: the only sparkles on the page |
+| Make a Part | `GeneratedArt` (3D modeling) |
+| Generators | the manifest's render, else its `GeneratedArt`; never `wand.and.stars` |
+| New Plate, Import a Model, Test Cube | `square.dashed`, `square.and.arrow.down`, `cube`, tinted |
+| The draft | its last photo, else `GeneratedArt` |
+| Kept plates | `KeptPlates.thumbnail(for:)` |
+| Section headers | none |
