@@ -164,29 +164,12 @@ struct ProjectsView: View {
             }
         case .all, nil:
             if store.folders.count > 1 {
-                LibraryBrowser(library: locationsRoot(merged), key: "library", labels: locationLabels, showsContinue: true,
+                LibraryBrowser(library: store.locationsRoot(merged), key: "library", labels: store.locationLabels, showsContinue: true,
                                store: store, path: $path)
             } else {
                 LibraryBrowser(library: merged, key: LibraryFolder.path(of: merged.url), showsContinue: true, store: store, path: $path)
             }
         }
-    }
-
-    /// Library's root with several folders: each one a folder (still empty while it's read).
-    private func locationsRoot(_ merged: ProjectGroup) -> ProjectGroup {
-        let groups = store.locations.map { location in
-            location.library ?? ProjectGroup(url: location.folder.url, name: location.folder.name, groups: [], projects: [], files: [])
-        }
-        return ProjectGroup(url: merged.url, name: String(localized: "Library"), groups: groups, projects: [], files: [])
-    }
-
-    private var locationLabels: LibraryLabels {
-        var labels = LibraryLabels()
-        for folder in store.folders {
-            labels.names[folder.url] = folder.name
-            labels.details[folder.url] = folder.isSaveLocation ? String(localized: "\(folder.place) · saving here") : folder.place
-        }
-        return labels
     }
 
     private func newPlate() {
@@ -196,25 +179,8 @@ struct ProjectsView: View {
     /// Copies the picked files into a new project in the save location (Forge never moves the
     /// originals, D-12) and opens its page.
     private func importFiles(_ urls: [URL]) async {
-        let name = urls[0].deletingPathExtension().lastPathComponent
-        let staged = FileManager.default.temporaryDirectory.appendingPathComponent("Import-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: staged) }
         do {
-            // A file in iCloud downloads while it's copied: off the main thread.
-            try await Task.detached {
-                try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: true)
-                for url in urls {
-                    let scoped = url.startAccessingSecurityScopedResource()
-                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    try FileManager.default.copyItem(at: url, to: staged.appendingPathComponent(url.lastPathComponent))
-                }
-                let sources = urls.map { ImportedSource(file: $0.lastPathComponent) }
-                try JSONEncoder.forge.encode(ForgeProjectFile(name: name, sources: sources))
-                    .write(to: staged.appendingPathComponent(ProjectLayout.forgeFileName))
-            }.value
-            let project = try await ProjectWriter.createProject(named: name, from: staged, in: store.saveLocation)
-            await store.refresh(force: true)
-            path = [.project(project)]
+            path = [.project(try await LibraryImporter.importFiles(urls, store: store))]
         } catch {
             importError = error.localizedDescription
             showingImportError = true

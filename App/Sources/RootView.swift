@@ -80,7 +80,11 @@ struct RootView: View {
             .customizationID("create")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             Tab("Library", systemImage: "books.vertical", value: .projects) {
-                LibraryStack(showingSettings: $showingSettings)
+                if rebuilt {
+                    LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, showingSettings: $showingSettings)
+                } else {
+                    LibraryStack(showingSettings: $showingSettings)
+                }
             }
             .customizationID("library")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
