@@ -34,7 +34,16 @@
             "name" : "LibrarySnapshotTests"
           },
           {
+            "name" : "OverhaulCreateSnapshotTests"
+          },
+          {
+            "name" : "OverhaulDiscoverSnapshotTests"
+          },
+          {
             "name" : "OverhaulFrameSnapshotTests"
+          },
+          {
+            "name" : "OverhaulLibrarySnapshotTests"
           },
           {
             "name" : "OverhaulPrinterSnapshotTests"

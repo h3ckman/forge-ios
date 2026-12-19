@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import GCodeKit
+import SwiftUI
+import Testing
+import UIKit
+@testable import Forge
+
+/// The rebuilt Create, camera, scan and plate, one picture per core view for the overhaul's
+/// Phase 2 review (`docs/ui/screens.md`, C1, C2 and C3; forge#212): Create's home with Continue
+/// (and at accessibility text), Describe It, the typing page, the camera cover with no camera
+/// and its panel, the scan's review and Build Model, the plate with its inspector (iPad), the
+/// plate's Preview and the G-code viewer. The sample data is the previews'; the plate's canvas
+/// and the camera draw placeholders (RealityKit and the camera don't draw offscreen), while the
+/// G-code draws with Metal. References are
+/// `Snapshots/overhaul-create-*.png`.
+@Suite("Overhaul Create snapshots", .serialized) @MainActor
+struct OverhaulCreateSnapshotTests {
+    private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String, frames: Int = 0,
+                          until ready: @escaping @MainActor () -> Bool = { true }) async throws {
+        var drawn = 0
+        let view = view
+            .environment(\.locale, Locale(identifier: "en_US"))
+            .environment(\.timeZone, TimeZone(identifier: "UTC")!)
+            .appStores()
+        let image = try await AppSnapshot.render(view, in: layout) {
+            drawn += 1
+            return drawn > frames && ready()
+        }
+        try Snapshot.assert(image, named: "overhaul-create-\(name)-\(layout.name)")
+    }
+
+    // MARK: C1: Create
+
+    @Test("Create's home with Continue", arguments: [Snapshot.Layout.compact, .compactAX])
+    func home(_ layout: Snapshot.Layout) async throws {
+        let view = CreateHomeView(keptPlates: KeptPlates.preview(), showingSettings: .constant(false),
+                                  flow: CreateFlow(session: .sample()))
+            .environment(\.generatorShelf, BuiltGenerators.sampleData)
+            .environment(\.openGenerator, OpenGeneratorAction { _, _ in })
+            .environment(\.aiServices, AIServices())
+        try await snapshot(view, layout, "home", frames: 10)
+    }
+
+    @Test("Describe It")
+    func describeIt() async throws {
+        let view = Color.clear.sheet(isPresented: .constant(true)) {
+            DescribeItSheetView(session: CaptureSession(), providerName: "Apple Intelligence") { _ in }
+        }
+        try await snapshot(view, .compact, "describe-it")
+    }
+
+    @Test("The typing page, with a shape and sizes")
+    func typing() async throws {
+        let session = CaptureSession.sample()
+        session.shapeChoice = .holder
+        let view = NavigationStack { TypingFormView() }
+            .environment(CreateFlow(session: session))
+            .environment(\.aiServices, AIServices())
+        try await snapshot(view, .compact, "typing")
+    }
+
+    // MARK: C2: the camera and scan
+
+    @Test("The camera cover with no camera, and its panel")
+    func cameraPanel() async throws {
+        let flow = CreateFlow(session: .sample())
+        let view = CameraScreenView(session: flow.session, camera: nil, drawsCamera: false, showsPanel: true)
+            .environment(flow)
+        try await snapshot(view, .compact, "camera-panel", frames: 10)
+    }
+
+    @Test("The scan's review, with sample photos")
+    func scanReview() async throws {
+        let view = ScanBuildView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onWalkAround: {},
+                                 onAddPhotos: { _ in })
+        try await snapshot(view, .compact, "scan-review", frames: 10)
+    }
+
+    @Test("Build Model, ready")
+    func buildModel() async throws {
+        let session = ScanModelSession.sample()
+        await session.settled()
+        let view = ScanBuildView(session: session, onUse: { _ in }, onClose: {}, onWalkAround: {}, onAddPhotos: { _ in })
+        try await snapshot(view, .compact, "build-model", frames: 10)
+    }
+
+    // MARK: C3: the plate and G-code
+
+    private func plate(sliced: Bool = false) async -> WorkspaceModel {
+        let slicer: any PlateSlicing = sliced ? TowerSlicer() : StandInSlicer(stageDelay: .zero)
+        let model = WorkspaceModel(title: "Brackets", slicer: slicer, checker: nil,
+                                   activity: SliceActivity(isEnabled: false))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.addTestCube()
+        if sliced {
+            model.startSlice()
+            await model.waitForSlice()
+        }
+        return model
+    }
+
+    /// In the iPad's window, where the inspector is a column: the phone's inspector sheet doesn't
+    /// come up in a snapshot's window (the live shots show the phone's plate).
+    @Test("The plate with the inspector")
+    func plateInspector() async throws {
+        let model = await plate()
+        let view = PlateEditorView(session: WorkspaceSession(model: model), keptPlates: KeptPlates.preview(), libraryFolder: nil,
+                                   drawsCanvas: false, inspectorShown: true)
+        try await snapshot(view, .expanded, "plate-inspector", frames: 30)
+    }
+
+    /// With SlicerKit's preview drawing, which Metal does in a snapshot's window.
+    @Test("The plate's Preview with the layer scrubber")
+    func platePreview() async throws {
+        let model = await plate(sliced: true)
+        #expect(model.hasGCode)
+        let view = PlatePreviewView(model: model)
+        try await snapshot(view, .compact, "plate-preview", frames: 10) {
+            if case .loaded = model.preview { true } else { false }
+        }
+    }
+
+    @Test("The G-code viewer")
+    func gcodeViewer() async throws {
+        let view = GCodeViewerView(file: OpenedGCode(url: URL(filePath: "/tmp/Brackets_0.20mm_PLA.gcode")),
+                                   printers: PrinterLibrary(records: []), initialState: .loaded(GCodeDocument(string: TowerSlicer.gcode)))
+        try await snapshot(view, .compact, "gcode-viewer", frames: 10)
+    }
+}
+
+/// The stand-in slicer's profiles and numbers, with a G-code file of forty layers of a 20 mm
+/// square and a tool change halfway, so Preview has layers to scrub.
+private struct TowerSlicer: PlateSlicing {
+    private let standIn = StandInSlicer(stageDelay: .zero)
+    var name: String { standIn.name }
+    var version: String { standIn.version }
+    var isStandIn: Bool { false }
+    var unavailableReason: String? { nil }
+
+    static let gcode: String = {
+        var lines = ["G28", "G90", "M83"]
+        for layer in 1...40 {
+            lines.append(";LAYER_CHANGE")
+            lines.append("G1 Z\(Double(layer) * 0.2) F600")
+            if layer == 21 { lines.append("T1") }
+            lines += ["G1 X10 Y10 F3000", "G1 X30 Y10 E1 F1200", "G1 X30 Y30 E1", "G1 X10 Y30 E1", "G1 X10 Y10 E1"]
+        }
+        return lines.joined(separator: "\n")
+    }()
+
+    func profiles() async throws -> SlicerProfiles { try await standIn.profiles() }
+
+    func processValues(for selection: ProfileSelection) async throws -> CommonSettings {
+        try await standIn.processValues(for: selection)
+    }
+
+    func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
+        AsyncThrowingStream { continuation in
+            do {
+                try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
+                let url = request.outputFolder.appendingPathComponent("Brackets_0.20mm_PLA.gcode")
+                try Data(Self.gcode.utf8).write(to: url)
+                let estimate = StandInSlicer.estimate(request, slicer: name, version: version)
+                continuation.yield(.finished(SliceResult(
+                    duration: estimate.duration, filamentGrams: estimate.filamentGrams, layers: 40, slicer: name,
+                    slicerVersion: version, warnings: [], gcode: url)))
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
+            }
+        }
+    }
+}

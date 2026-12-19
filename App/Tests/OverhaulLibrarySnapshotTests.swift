@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import CatalogKit
+import CatalogKitApple
+import ProjectFormat
+import ProjectStore
+import SwiftUI
+import Testing
+import UIKit
+@testable import Forge
+
+/// The rebuilt Library, one picture per core view for the overhaul's Phase 2 review
+/// (`docs/ui/screens.md`, L1 and L2; forge#212): the root in Icons, in List at accessibility
+/// text and on iPad with the sidebar, a folder page, a project page, Get Info, the print sheet
+/// and Plates in Progress. The root and the project are demo mode's samples, written with a
+/// fixed date; the folder is the previews' made-up tree. Thumbnails draw as placeholders.
+/// References are `Snapshots/overhaul-library-*.png`.
+@Suite("Overhaul Library snapshots", .serialized) @MainActor
+struct OverhaulLibrarySnapshotTests {
+    private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String, frames: Int = 0) async throws {
+        defer {
+            ProjectsStore.shared.showSamples(false)
+            for key in LibrarySnapshotTests.settings { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        var drawn = 0
+        let view = view
+            .environment(\.drawsLibraryThumbnails, false)
+            .environment(\.locale, Locale(identifier: "en_US"))
+            .appStores()
+        let image = try await AppSnapshot.render(view, in: layout) {
+            drawn += 1
+            return drawn > frames
+        }
+        try Snapshot.assert(image, named: "overhaul-library-\(name)-\(layout.name)")
+    }
+
+    private func samples() async throws -> ProjectGroup {
+        let store = try await LibrarySnapshotTests.samples()
+        guard case .loaded(let library) = store.state else { throw CancellationError() }
+        return library
+    }
+
+    private func vase() async throws -> Project {
+        try #require(try await samples().allProjects.first { $0.name == "Twisted Vase" })
+    }
+
+    private func root() -> LibraryView {
+        LibraryView(keptPlates: KeptPlates.preview(), discover: DiscoverModel(savedFile: nil, projects: { [] }),
+                    sites: DiscoverSites(config: CatalogSiteConfig(), tokens: MemorySiteTokenStore(),
+                                         defaults: UserDefaults(suiteName: "overhaul-library-sites") ?? .standard),
+                    printers: PrinterLibrary(records: []))
+    }
+
+    // MARK: L1: the root
+
+    @Test("The root in Icons")
+    func rootIcons() async throws {
+        _ = try await samples()
+        UserDefaults.standard.set(LibraryLayout.grid.rawValue, forKey: "library.layout")
+        try await snapshot(root(), .compact, "root-icons")
+    }
+
+    @Test("The root in List, at accessibility text")
+    func rootList() async throws {
+        _ = try await samples()
+        UserDefaults.standard.set(LibraryLayout.list.rawValue, forKey: "library.layout")
+        try await snapshot(root(), .compactAX, "root-list")
+    }
+
+    /// The iPad's sidebar needs an iPad test host: an iPhone's regular-width bar is still a bottom
+    /// bar (`TabBarSnapshotTests`). Recorded on the iPad Pro 13-inch simulator.
+    @Test("The root on iPad, with the sidebar",
+          .enabled("The sidebar draws only on an iPad") { await MainActor.run { UIDevice.current.userInterfaceIdiom == .pad } })
+    func rootSidebar() async throws {
+        _ = try await samples()
+        UserDefaults.standard.set(true, forKey: OverhaulSwitch.rebuilt.rawValue)
+        defer {
+            UserDefaults.standard.removeObject(forKey: OverhaulSwitch.rebuilt.rawValue)
+            AppRouter.shared.tab = .discover
+        }
+        AppRouter.shared.tab = .projects
+        let view = RootView(library: PrinterLibrary(records: []),
+                            folders: [SidebarFolder(id: SidebarFolder.appFolderID, name: "Thingforge", isSaveLocation: true)],
+                            showsWelcome: false)
+            .environment(PrinterStore())
+        try await snapshot(view, .large, "root-sidebar", frames: 20)
+    }
+
+    // MARK: L2: the pages
+
+    @Test("A folder page")
+    func folder() async throws {
+        UserDefaults.standard.set(LibraryLayout.grid.rawValue, forKey: "library.layout")
+        try await snapshot(FolderPage(), .compact, "folder")
+    }
+
+    @Test("A project page")
+    func project() async throws {
+        let vase = try await vase()
+        try await snapshot(ProjectPage(project: vase), .compact, "project")
+    }
+
+    @Test("Get Info")
+    func getInfo() async throws {
+        let vase = try await vase()
+        let view = LibraryInfoPageView(item: .project(vase), store: .shared, printers: PrinterLibrary(records: [])) {}
+        try await snapshot(view, .compact, "info", frames: 10)
+    }
+
+    @Test("The print sheet")
+    func printSheet() async throws {
+        let vase = try await vase()
+        let gcode = try #require(vase.files.first { $0.kind == .gcode })
+        let view = Color.clear.sheet(isPresented: .constant(true)) {
+            LibraryPrintSheetView(file: gcode, location: ProjectsStore.shared.saveLocation,
+                                  printers: PrinterLibrary(records: [.previewEnder]))
+        }
+        try await snapshot(view, .compact, "print-sheet")
+    }
+
+    @Test("Plates in Progress")
+    func platesInProgress() async throws {
+        try await snapshot(LibraryPlatesInProgressView(store: KeptPlates.preview()), .compact, "plates-in-progress")
+    }
+}
+
+/// The previews' made-up folder as a pushed page, with its path as the title menu.
+private struct FolderPage: View {
+    @State private var path = NavigationPath()
+    @State private var info: Forge.LibraryItem?
+    @Namespace private var zoom
+
+    var body: some View {
+        let group = LibraryPreviewSample.tree
+        NavigationStack(path: $path) {
+            LibraryBrowserView(library: group, key: "overhaul-folder", title: Text(verbatim: group.name),
+                               keptPlates: KeptPlates.preview(), printers: PrinterLibrary(records: []), path: $path, info: $info,
+                               zoom: zoom)
+                .toolbarTitleMenu {
+                    LibraryPathMenuView(group: group, name: group.name, store: .shared, path: $path) {}
+                }
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+private struct ProjectPage: View {
+    let project: Project
+    @State private var path = NavigationPath()
+    @State private var info: Forge.LibraryItem?
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            LibraryProjectPageView(project: project, store: .shared, printers: PrinterLibrary(records: []), path: $path, info: $info)
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
