@@ -383,6 +383,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
   - **Generators:** `SectionHeader` with its line over a `Shelf` (two across and peeking; three on iPad; one at the accessibility sizes) of `.buttonStyle(.card)` tiles: Describe It, Make a Part, then each built generator from `GeneratorShelfSource`, shown only when `openGenerator` is set.
   - **Start From:** a `RowsCard` of two `.linkRow` rows, New Plate and Import a Model, with Test Cube in their context menus; each row is the plate cover's zoom source.
   - **Continue:** only when there's something: the draft as a `MediaRow` (its last photo or `GeneratedArt`, "3 sizes", "2 photos"), then up to three kept plates as Library's `LibraryPlateRowView`, Discard in their menus with a confirmation; See All pushes every kept plate as a `List` with a Discard swipe.
+  - **The iPad sidebar:** a Create section with a Plates row (`RootView.Section.createPlates`), which opens the same list as the root of its own stack; there's no Camera row (UI-5).
   - **Describe It:** a sheet at the medium and large detents with its grabber, an X and the confirm check (Make It); a `Form` with the multi-line field, the starters as `.chip` toggles in a `FlowLayout`, the provider with `AIMark` in the footer, and `AIAssistanceMenu`.
 - **Modeled on:** Create's page in `scene.shell`; `kit.card`, `kit.card-sizes`, `kit.shelf`, `kit.shelves-and-headers`, `kit.tile-to-page`, `kit.rich-rows`.
 - **Apple's apps:**
@@ -397,7 +398,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
   - Start From has a plain section title, like Continue and Generators.
   - On iPad the hero and the shelf sit side by side; at the accessibility sizes they stack, and the hero's art takes a third of the width.
 - **States:** first visit (no Continue); a draft; kept plates; AI off (Describe It dimmed, saying "Turn on AI in Settings › AI"); no generators (Describe It and Make a Part only); saved (Saved to Library); an error; Open Create on the Camera (the camera opens on arrival, once per launch, without a zoom).
-- **Not yet:** the camera cover is today's camera page with an X over it until C2's; the iPad sidebar's Plates row (it needs a root section that problem reports also name); the snapshot step's references.
+- **Not yet:** the camera cover is today's camera page with an X over it until C2's; the snapshot step's references.
 
 ### Typing page
 - **Code:** `App/Sources/Create/Typing/` (`TypingFormView`, `PartPickerView`, `DimensionEntryRowView`, `TypingActionsView`, `TypingPreviews`).

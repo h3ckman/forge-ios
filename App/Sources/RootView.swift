@@ -15,6 +15,8 @@ import ProjectStore
 struct RootView: View {
     enum Section: Hashable {
         case discover, create, projects, printer, search
+        /// The sidebar's Plates row under Create: the kept plates (rebuilt screens only).
+        case createPlates
         /// A sidebar row under Library: one of its sections or folders.
         case library(LibraryFilter)
         /// A sidebar row under Printer: one saved printer.
@@ -91,6 +93,18 @@ struct RootView: View {
             }
             .customizationID("create")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            if hasSidebar, rebuilt {
+                TabSection("Create") {
+                    Tab("Plates", systemImage: "square.dashed", value: Section.createPlates) {
+                        TabRoot(title: "Plates", showingSettings: $showingSettings) { CreatePlatesListView(keptPlates: .shared) }
+                    }
+                    .customizationID("create.plates")
+                    .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+                }
+                .customizationID("create.sections")
+                .defaultVisibility(.hidden, for: .tabBar)
+                .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            }
             Tab("Library", systemImage: "books.vertical", value: .projects) {
                 if rebuilt {
                     LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, showingSettings: $showingSettings)
@@ -223,6 +237,7 @@ struct RootView: View {
             guard !sidebar else { return }
             if case .library = router.tab { router.tab = .projects }
             if case .savedPrinter = router.tab { router.tab = .printer }
+            if router.tab == .createPlates { router.tab = .create }
         }
         // The rebuilt Settings asks for the welcome by closing; it opens once Settings has gone (UI-15).
         .sheet(isPresented: $showingSettings, onDismiss: {
