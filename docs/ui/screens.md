@@ -283,3 +283,28 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Not yet:**
   - Save To has no caller: whoever saves (C1, C3) adopts it.
   - The snapshot step's references (`library-p2-*`).
+
+## Discover (Phase 2, D2)
+
+### Discover's home, lists and categories, the sources sheet
+- **Code:** `App/Sources/Discover/Home/` (`DiscoverHomeView`, `DiscoverHomePhase`, `DiscoverHeroCardView`, `CatalogModelCardView`, `CatalogCardMenuView`, `CatalogFitMark`, `CatalogShelfSectionView`, `CatalogBrowserEntry`, `DiscoverColumns`, `DiscoverSourceNoteView`, `CatalogError+Explained`, `CatalogListPageView`, `CatalogShelfPageView`, `CategoryPageView`, `RebuiltCatalogDestinations`, `DiscoverSourcesSheetView`, `View+DiscoverSourcesSheet`, `DiscoverHomePreviews`); `App/Sources/Shared/` (`CategoryTileView`, `CategoryLook`); `failures` in `DiscoverModel`; the switch point in `RootView.swift`.
+- **Built from:**
+  - **The home:** a `ScrollView` on the grouped background inside `ContentStateView`, redacted shelves while it loads; the tips inline; stories as full-bleed `EditorialCard`s in a `Shelf` paging one at a time; Featured, Thingforge Originals, Continue, each signed-in site, the other lists and Saved as `SectionHeader` over `Shelf`, with See All as a value link; Browse by Category as two rows of `CategoryTileView`s; From Other Sites as a card; the Featured list's date.
+  - **Cards:** `ModelCard` with `CatalogArtwork`, its marks the fit (fits turned is ours), the license and Made with AI; a context menu with a preview (Save, Share, Hide This Model). Every card and tile is a zoom source under its route.
+  - **A failed source:** a card in its shelf's place, with the explanation and Try Again, or Sign In when the site wants it.
+  - **Lists:** `CollectionBrowser` grids; the next page loads as the last card shows, with Loading more… and its failure in a bottom banner.
+  - **A category:** a large title, then a shelf per source with See All into that source's list.
+  - **The sources sheet:** Settings' Sources page in its own stack, titled inline, with an X leading.
+- **Modeled on:** `scene.discover`; `kit.shelf`, `kit.shelves-and-headers`, `kit.cards`, `kit.card-sizes`, `kit.card-states`, `kit.content-states`, `kit.collection-browser`.
+- **Apple's apps:**
+  - **App Store:** Today's one big card at a time, its words on the art; Browse Categories as rows of tinted tiles with a drawing at the top and a bold white name at the bottom.
+  - **Games:** the hero paging one at a time with the next section starting right under it.
+  - **Books:** each section a title with a gray line under it saying why it's there.
+- **Rules:** UI-3, UI-16, UI-22, UI-41, UI-44, UI-47, UI-50; SWIFTUI-27, SWIFTUI-28, SWIFTUI-35, SWIFTUI-41, SWIFTUI-52, SWIFTUI-59.
+- **Choices within Apple's range:**
+  - Browse by Category pushes the category in Discover's own stack, where it used to jump to Search.
+  - The home's messages (offline, failed, empty) fill the screen inside the scroll view, so pull to refresh still works under them.
+  - At the accessibility sizes every shelf shows one card across, and the tiles one column.
+- **Not yet:**
+  - Search's landing and results (D3) reuse `CategoryTileView`, `CatalogError+Explained`, `rebuiltCatalogDestinations` and the sources sheet.
+  - The snapshot step's references.
