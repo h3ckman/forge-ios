@@ -18,7 +18,7 @@ extension View {
     func catalogDestinations(_ model: DiscoverModel) -> some View {
         navigationDestination(for: CatalogRoute.self) { route in
             switch route {
-            case .item(let item): CatalogItemView(item: item, model: model)
+            case .item(let item): CatalogItemDestinationView(item: item, model: model, projects: .shared, sites: .shared)
             case .list(let title, let source, let query): CatalogListView(title: title, source: source, query: query, model: model)
             case .shelf(let title, let items): CatalogShelfView(title: title, items: items, model: model)
             case .category(let category): CatalogCategoryView(category: category, model: model)
