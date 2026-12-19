@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
+import ForgeAI
+import Foundation
+import ModelViewer
+import Observation
+import ProjectFormat
+import ProjectStore
+
+/// Create's tab as a model (forge D-45): the one draft the home, the typing page and the camera
+/// share, the stack's pages, what's presented over them, and the actions that save, make and
+/// open. The actions are `CreateView`'s, unchanged in what they do; the views take what they
+/// show from here, so the draft survives moving between pages and the camera.
+@MainActor @Observable
+final class CreateFlow {
+    /// The draft in progress. Saving or making it starts a fresh one.
+    private(set) var session: CaptureSession
+    /// Create's stack above the home.
+    var path: [CreateRoute] = []
+    /// The camera cover, while it's up.
+    var camera: CreateCameraRequest?
+    /// The scan's Build Model cover, while it's up.
+    var scanToBuild: ScanModelSession?
+    private(set) var isSaving = false
+    private(set) var isMaking = false
+    /// What went wrong, for the alert.
+    var errorMessage: String?
+    /// The project a draft was just saved as, for the alert.
+    var savedProject: String?
+    /// The offer to download Thingforge's model, at the first AI use.
+    var localModelPrompt: LocalModelOffer?
+    /// Suggest Values' sheet.
+    var showsSuggestion = false
+    let assistant = TemplateAssistant()
+    /// A plate asked for while a cover was up: it opens once the cover has gone, since one
+    /// cover can't present while another is on screen.
+    private(set) var pendingPlate: WorkspaceSession?
+    @ObservationIgnored private var cameraOpenedOnArrival = false
+
+    init(session: CaptureSession = CaptureSession()) {
+        self.session = session
+    }
+
+    // MARK: Pages and covers
+
+    /// Opens the camera on `goal`, zooming out of `zoomSource` when there is one.
+    func openCamera(_ goal: CaptureGoal, zoomSource: String?) {
+        session.goal = goal
+        camera = CreateCameraRequest(goal: goal, zoomSource: zoomSource)
+    }
+
+    /// Open Create on the Camera: the camera opens by itself, once per launch.
+    func openCameraOnArrival(settingIsOn: Bool) {
+        guard settingIsOn, !cameraOpenedOnArrival else { return }
+        cameraOpenedOnArrival = true
+        camera = CreateCameraRequest(goal: .part, zoomSource: nil)
+    }
+
+    /// The typing page, from the camera's Type, Describe It or Make It: the camera closes and
+    /// the page is pushed, once.
+    func showTyping() {
+        camera = nil
+        if path.last != .typing { path = [.typing] }
+    }
+
+    /// Opens a plate now, or once the cover that's up has gone.
+    func openPlate(_ plate: WorkspaceSession, with openWorkspace: OpenWorkspaceAction) {
+        if camera != nil || scanToBuild != nil {
+            pendingPlate = plate
+            camera = nil
+            scanToBuild = nil
+        } else {
+            openWorkspace.open(plate)
+        }
+    }
+
+    /// A cover has gone: the plate it asked for opens.
+    func coverDismissed(with openWorkspace: OpenWorkspaceAction) {
+        guard let plate = pendingPlate else { return }
+        pendingPlate = nil
+        openWorkspace.open(plate)
+    }
+
+    // MARK: AI
+
+    /// AI on, a model ready, and something to go on.
+    func canSuggest(ai: AIServices?) -> Bool {
+        session.aiAssistance >= .help && (ai?.provider != nil || ai?.localModelOffer != nil) && ai?.fillTemplate != nil
+            && !session.description.isEmpty
+    }
+
+    /// Suggest Values. The first AI use without Thingforge's model offers it, unless Apple's
+    /// model can answer and the offer was already turned down.
+    func suggestTemplate(ai: AIServices?) {
+        if let offer = ai?.localModelOffer, !(ai?.provider != nil && ai?.declinedLocalModel == true) {
+            localModelPrompt = offer
+            return
+        }
+        suggestWithCurrentModel(ai: ai)
+    }
+
+    func suggestWithCurrentModel(ai: AIServices?) {
+        guard let provider = ai?.provider, let feature = ai?.fillTemplate else { return }
+        assistant.suggest(for: session, provider: provider, feature: feature)
+        showsSuggestion = true
+    }
+
+    /// The suggestion's values join the draft, each waiting for Keep or Clear.
+    func apply(_ filled: FilledTemplate, from provider: AIProviderLabel) {
+        session.markForReview(session.apply(filled, from: provider))
+    }
+
+    // MARK: Save Draft, Make It
+
+    /// Whether Make It has something to build from: a part, or a scan with its photos.
+    var canBuild: Bool { session.goal == .part || session.scanSource != nil }
+
+    /// Save Draft: the draft becomes a new project in Library, without a model, and a fresh
+    /// one starts.
+    func save(to location: ProjectLocation) async {
+        guard !session.isEmpty, !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            let project = try await session.save(to: location)
+            savedProject = project.lastPathComponent
+            startFresh()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Make It: Scan's model from its photos, or the part built from its shape and sizes,
+    /// saved and opened on the plate. A part that isn't ready yet shows the typing page, which
+    /// says what it still needs.
+    func makeIt(to location: ProjectLocation, openWorkspace: OpenWorkspaceAction) async {
+        guard session.goal == .part else {
+            makeModel()
+            return
+        }
+        let plan = session.partPlan
+        guard plan.isReady else {
+            showTyping()
+            return
+        }
+        guard !isMaking else { return }
+        isMaking = true
+        defer { isMaking = false }
+        do {
+            open(try await PartMaker.make(plan, from: session, to: location), with: openWorkspace)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Build Model on what the scan has: Object Capture's images or enough photos. It starts
+    /// at the review, or builds at once when `build`.
+    func makeModel(build: Bool = false) {
+        guard let source = session.scanSource else { return }
+        let scan = ScanModelSession(capture: session, source: source)
+        if build, Reconstruction.isSupported { scan.reconstruct() }
+        scanToBuild = scan
+    }
+
+    /// The scan was saved as a project with its model: a fresh draft starts and the model goes
+    /// on the plate once Build Model has closed.
+    func useScannedModel(_ saved: ScanModelSession.Saved, with openWorkspace: OpenWorkspaceAction) {
+        savedProject = saved.project.lastPathComponent
+        open(saved, with: openWorkspace)
+    }
+
+    /// A made model is saved: a fresh draft starts and the model opens on the plate, which
+    /// slices into its project.
+    func open(_ saved: ScanModelSession.Saved, with openWorkspace: OpenWorkspaceAction) {
+        startFresh()
+        do {
+            let objects = try MeshImport.read(contentsOf: saved.model)
+            let afterCovers = OpenWorkspaceAction { [self] plate in openPlate(plate, with: openWorkspace) }
+            afterCovers.with(objects, title: saved.project.lastPathComponent,
+                             destination: SliceDestination(location: saved.location, modelFile: saved.model))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// The tier carries over: the next draft follows Settings › AI as this one did.
+    private func startFresh() {
+        session = CaptureSession(tier: session.tier)
+    }
+
+    // MARK: Plates
+
+    /// New Plate: an empty plate.
+    func newPlate(with openWorkspace: OpenWorkspaceAction, zoomSource: AnyHashable? = nil) {
+        openWorkspace.empty(title: Self.newPlateTitle, zoomSource: zoomSource)
+    }
+
+    /// Import a Model: an empty plate that opens Files at once.
+    func importModel(with openWorkspace: OpenWorkspaceAction, zoomSource: AnyHashable? = nil) {
+        openWorkspace.empty(title: Self.newPlateTitle, importing: true, zoomSource: zoomSource)
+    }
+
+    /// Test Cube: a plate with the calibration cube on it.
+    func testCube(with openWorkspace: OpenWorkspaceAction, zoomSource: AnyHashable? = nil) {
+        openWorkspace.empty(title: Self.newPlateTitle, testCube: true, zoomSource: zoomSource)
+    }
+
+    /// Today's title for a new plate, in the app's own table so it stays as it was.
+    static var newPlateTitle: String { String(localized: "New plate") }
+}

@@ -15,6 +15,8 @@ import ProjectStore
 struct RootView: View {
     enum Section: Hashable {
         case discover, create, projects, printer, search
+        /// The sidebar's Plates row under Create: the kept plates (rebuilt screens only).
+        case createPlates
         /// A sidebar row under Library: one of its sections or folders.
         case library(LibraryFilter)
         /// A sidebar row under Printer: one saved printer.
@@ -45,6 +47,8 @@ struct RootView: View {
     @State private var settingsAskedForWelcome = false
     @State private var showingWelcome = false
     @State private var workspace: WorkspaceSession?
+    /// Where a plate's cover zooms from: the view that opened it, named by `WorkspaceSession.zoomSource`.
+    @Namespace private var plateZoom
     @State private var printBar = PrintBarRequests()
     /// What keeps the sidebar's rows out of the top tab bar (`defaultVisibility` needs it);
     /// nothing is customisable.
@@ -52,6 +56,10 @@ struct RootView: View {
     @Environment(\.aiServices) private var ai
     @AppStorage(TipsSetting.key) private var showsTips = true
     @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
+    /// The rebuilt Search's text: its field sits on the search tab at compact width.
+    @State private var searchText = ""
+    /// Whether the rebuilt Search's field is active; it ends when another tab is chosen.
+    @State private var searchPresented = false
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
@@ -70,25 +78,58 @@ struct RootView: View {
         @Bindable var problems = problems
         TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
-                TabRoot(title: "Discover", showingSettings: $showingSettings) { DiscoverView() }
+                TabRoot(title: "Discover", showingSettings: $showingSettings) {
+                    if rebuilt { DiscoverHomeView(model: .shared, sites: .shared, sourcesRequest: .shared) } else { DiscoverView() }
+                }
             }
             .customizationID("discover")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             Tab("Create", systemImage: "plus.square.on.square", value: .create) {
-                TabRoot(title: "Create", showingSettings: $showingSettings) { CreateView() }
+                if rebuilt {
+                    CreateHomeView(keptPlates: .shared, showingSettings: $showingSettings)
+                } else {
+                    TabRoot(title: "Create", showingSettings: $showingSettings) { CreateView() }
+                }
             }
             .customizationID("create")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            if hasSidebar, rebuilt {
+                TabSection("Create") {
+                    Tab("Plates", systemImage: "square.dashed", value: Section.createPlates) {
+                        TabRoot(title: "Plates", showingSettings: $showingSettings) { CreatePlatesListView(keptPlates: .shared) }
+                    }
+                    .customizationID("create.plates")
+                    .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+                }
+                .customizationID("create.sections")
+                .defaultVisibility(.hidden, for: .tabBar)
+                .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+            }
             Tab("Library", systemImage: "books.vertical", value: .projects) {
-                LibraryStack(showingSettings: $showingSettings)
+                if rebuilt {
+                    LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, showingSettings: $showingSettings)
+                } else {
+                    LibraryStack(showingSettings: $showingSettings)
+                }
             }
             .customizationID("library")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             if hasSidebar {
                 TabSection("Library") {
                     ForEach(SidebarLibraryRow.allCases) { row in
-                        Tab(row.title, systemImage: row.systemImage, value: Section.library(row.filter)) {
-                            LibraryStack(filter: row.filter, showingSettings: $showingSettings)
+                        Tab(value: Section.library(row.filter)) {
+                            if rebuilt {
+                                LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, filter: row.filter,
+                                            showingSettings: $showingSettings)
+                            } else {
+                                LibraryStack(filter: row.filter, showingSettings: $showingSettings)
+                            }
+                        } label: {
+                            if rebuilt, let scope = LibraryScope(row.filter) {
+                                SidebarLibraryKindLabelView(scope: scope)
+                            } else {
+                                Label { Text(row.title) } icon: { Image(systemName: row.systemImage) }
+                            }
                         }
                         .customizationID("library.\(row)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -100,9 +141,18 @@ struct RootView: View {
                 TabSection("Locations") {
                     ForEach(sidebarFolders) { folder in
                         Tab(value: Section.library(.folder(folder.id))) {
-                            LibraryStack(filter: .folder(folder.id), showingSettings: $showingSettings)
+                            if rebuilt {
+                                LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, filter: .folder(folder.id),
+                                            showingSettings: $showingSettings)
+                            } else {
+                                LibraryStack(filter: .folder(folder.id), showingSettings: $showingSettings)
+                            }
                         } label: {
-                            SidebarFolderLabel(folder: folder)
+                            if rebuilt {
+                                SidebarLocationRowView(folder: folder)
+                            } else {
+                                SidebarFolderLabel(folder: folder)
+                            }
                         }
                         .customizationID("library.folder.\(folder.id)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -142,7 +192,20 @@ struct RootView: View {
                 .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             }
             Tab(value: .search, role: .search) {
-                TabRoot(title: "Search", showingSettings: $showingSettings) { SearchView() }
+                TabRoot(title: "Search", showingSettings: $showingSettings) {
+                    if rebuilt {
+                        SearchPageView(text: $searchText, model: .shared, router: router, sites: .shared, sourcesRequest: .shared,
+                                       projects: .shared, printers: library)
+                    } else {
+                        SearchView()
+                    }
+                }
+                // The rebuilt Search's field at compact width, on the search tab's own content:
+                // on the tab view it went to whichever tab was selected. At regular width the
+                // page carries it.
+                .modifier(AppSearchField(place: .tabView, isEnabled: rebuilt, text: $searchText, isPresented: $searchPresented,
+                                         prompt: Text("Models, Library, Printer and Help", tableName: "Search",
+                                                      comment: "Search's field: what it searches")))
             }
             .customizationID("search")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -165,12 +228,16 @@ struct RootView: View {
             }
         }
         .environment(\.printBarRequests, printBar)
-        .onChange(of: router.tab) { _, tab in follow(tab) }
+        .onChange(of: router.tab) { _, tab in
+            follow(tab)
+            if tab != .search { searchPresented = false }
+        }
         .onChange(of: hasSidebar) { _, sidebar in
             // The sidebar's rows go away with the sidebar; keep the tab they belong to.
             guard !sidebar else { return }
             if case .library = router.tab { router.tab = .projects }
             if case .savedPrinter = router.tab { router.tab = .printer }
+            if router.tab == .createPlates { router.tab = .create }
         }
         // The rebuilt Settings asks for the welcome by closing; it opens once Settings has gone (UI-15).
         .sheet(isPresented: $showingSettings, onDismiss: {
@@ -190,10 +257,17 @@ struct RootView: View {
         }
         .welcomeScreenSheet(isPresented: $showingWelcome, isRevisit: true)
         .fullScreenCover(item: $workspace) { session in
-            WorkspaceView(model: session.model)
+            if rebuilt {
+                PlateEditorView(session: session, keptPlates: .shared, libraryFolder: ProjectsStore.shared.saveLocation.url)
+            } else {
+                WorkspaceView(model: session.model)
+            }
         }
-        .fullScreenCover(item: $router.gcodeFile) { GCodeFileView(file: $0) }
+        .fullScreenCover(item: $router.gcodeFile) { file in
+            if rebuilt { GCodeViewerView(file: file, printers: library) } else { GCodeFileView(file: file) }
+        }
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
+        .environment(\.plateZoom, plateZoom)
         // The selected printer stays connected whichever tab shows, so notifications and the
         // Live Activity follow the print.
         .task(id: PrinterStore.Target(library.selected)) {
@@ -214,7 +288,14 @@ struct RootView: View {
             if closed { problems.showing(ReportContextTags.screen(router.tab)) }
         }
         .sheet(item: $problems.offer) { if rebuilt { ProblemReportOfferView(report: $0) } else { ProblemReportOfferSheet(report: $0) } }
-        .firstSaveNote()
+        // On a background, so the switch changes which note shows without rebuilding the tabs.
+        .background {
+            if rebuilt {
+                Color.clear.modifier(FirstSaveNoteSheetPresenter(store: .shared))
+            } else {
+                Color.clear.firstSaveNote()
+            }
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()

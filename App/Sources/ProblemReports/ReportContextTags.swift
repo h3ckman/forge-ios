@@ -8,7 +8,7 @@ enum ReportContextTags {
     static func screen(_ tab: RootView.Section) -> ContextTag {
         switch tab {
         case .discover: ContextTag("discover")
-        case .create: ContextTag("create")
+        case .create, .createPlates: ContextTag("create")
         case .projects, .library: ContextTag("library")
         case .printer, .savedPrinter: ContextTag("printer")
         case .search: ContextTag("search")

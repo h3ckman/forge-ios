@@ -244,5 +244,9 @@ struct ForgeShortcuts: AppShortcutsProvider {
             "Slice a file in \(.applicationName)",
             "Slice a model with \(.applicationName)",
         ], shortTitle: "Slice a File", systemImageName: "square.stack.3d.up")
+        AppShortcut(intent: OpenCameraIntent(), phrases: [
+            "Open the camera in \(.applicationName)",
+            "Measure a part with \(.applicationName)",
+        ], shortTitle: "Open the Camera", systemImageName: "camera.viewfinder")
     }
 }

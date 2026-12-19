@@ -1,6 +1,6 @@
 # Thingforge's screens: what each is built from, and why
 
-**Status:** Current for the screens rebuilt so far (the UI overhaul's Phase 1, behind `overhaul.rebuilt`) · **Updated:** 2026-12-18 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
+**Status:** Current for the screens rebuilt so far (the UI overhaul's Phase 1, behind `overhaul.rebuilt`) · **Updated:** 2026-12-19 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
 
 Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the Gallery scene or entries it's modeled on, the Apple apps it borrows from (in words: Alex's reference shots stay private), the rules that decided something, and the choices made where Apple's guidance is loose ([UI-52](../conventions/ui-structure.md#52-follow-apple-in-spirit)). The Gallery and ForgeUI are frozen references for the overhaul (Alex, 2026-12-18): new combinations live in the app, and a kit defect gets an arrangement in the app that avoids it, listed here. The kit's pieces are in [`components.md`](components.md); the Gallery is [`gallery.md`](gallery.md).
 
@@ -128,7 +128,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Modeled on:** `kit.content-states`, `native.sections`.
 - **Apple's apps:** Safari's History (rows by day); Files (name with date and size).
 - **Rules:** UI-22, UI-42, UI-47.
-- **Not yet:** value-based navigation; the rows keep closure links until Search gets its own routes (Phase 2).
+- **Pushed by:** `SearchRoute` in the rebuilt Search (Phase 2, D3), with Files' See All from the results filtered to the query; the old Browse page keeps its closure links until the switch goes.
 
 ## The print outside the app
 
@@ -221,3 +221,243 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Modeled on:** `scene.settings`, `kit.settings-form`.
 - **Apple's apps:** Settings' Analytics Data (reports, then the raw text).
 - **Rules:** UI-16, UI-21, UI-22, UI-25, UI-30; SWIFTUI-41; forge D-60.
+
+## The model page (Phase 2, D1)
+
+### The model page
+- **Code:** `App/Sources/ModelPage/` (`ModelPageView`, `ModelMediaView`, `ModelMedia`, `ModelPageActionsView`, `ModelFactsView`, `ModelFit`, `ModelSizesView`, `ModelLicenseCardView`, `ModelNotesView`, `ModelFilesCardView`, `ModelLinksCardView`, `ModelViewerCoverView`, `ModelPageWork`, `ModelPageSubject`, `ModelPageRoute`, `CatalogItemDestinationView`, `View+ModelPageDestination`); the switch point in `Discover/CatalogCards.swift`.
+- **Built from:** a `ScrollView` with full-bleed pictures in a paged `TabView` under `MediaScrim(.top)`; View in 3D on glass (`GlassEffectContainer`, `.zoomSource`); the name in `.largeTitle.bold()`; Print… filled (`.actionButton(.primary, fillsWidth:)`) and Download, which becomes a non-interactive "In Library" with the project's name under it; facts in `MetricStrip`, with the fit in words; sizes in a `RowsCard`; `ExpandableText`; the license as a `GroupBox` card with ↗; Files as a `RowsCard` of menus (View in 3D, Print…); links as `.linkRow(.web)`; the title fading into `ToolbarItem(.title)` with `.scrollEdgeEffectStyle(.soft)`; a compact Print… in the bar once the big one scrolls away; View in 3D as a dark `fullScreenCover` with `.zoomTransition`.
+- **Pictures, in order:** photos, then the catalog's renders, then a still render of the file on the device, then art; link-only models say "Get on <Site> ↗".
+- **Modeled on:** `scene.model-page`; `kit.cards`, `kit.card-states`, `kit.content-states`.
+- **Apple's apps:** App Store's product page (full-width art under glass buttons, one filled capsule, a stat strip, a compact button in the bar once scrolled, "more" on the description).
+- **Rules:** UI-10, UI-23, UI-24, UI-42, UI-44, UI-47, UI-50, UI-51; SWIFTUI-41, SWIFTUI-47, SWIFTUI-59; SWIFT-3, SWIFT-7.
+- **Choices within Apple's range:** with no picture, art fills the top and View in 3D moves under the title as a bordered button; at accessibility sizes the facts become rows and Save moves to the overflow.
+- **Not yet:** the turning 3D hero (#220); "More by" as a shelf (the catalogs can't list it, so it's a link); Like (#376); where a Library file came from; Library's View in 3D (L1).
+
+## The Library root (Phase 2, L1)
+
+### The root and the browser
+- **Code:** `App/Sources/Library/` (`LibraryView`, `LibraryRootToolbar`, `LibraryBrowserView`, `LibraryBrowserSection`, `LibraryDestinationView`, `LibraryGridView`, `LibraryListView`, `LibraryColumnsView`, `LibraryCardView`, `LibraryRowView`, `LibraryFolderArtView`, `LibraryItemMenuView`, `LibraryItemPreviewView`, `LibraryItemActions`, `LibraryKindMenuView`, `LibraryViewOptionsMenuView`, `LibraryAddMenuView`, `LibrarySaveLocationMenuView`, `LibrarySelectMode`, `LibrarySelectionActionsView`, the states' views, `LibraryFileTransfer`, `LibraryImporter`); the switch point in `RootView.swift`.
+- **Built from:**
+  - **The title:** a large "Library" with the count in `.navigationSubtitle` and the save location as `.toolbarTitleMenu`.
+  - **The toolbar:** Select leading as a text button; Sort & View (`arrow.up.arrow.down`) and Add (`plus`) as one glass group; Settings as a glass circle last.
+  - **The kinds:** All · Models · G-code · Scans in a `HorizontalMenu` inside `.stickyBar`, hidden while searching, selecting or empty.
+  - **Search:** `.searchable` with the kinds as `.searchScopes`.
+  - **The browser:** Icons (`ModelCard`s, folders as a 2×2 mosaic), List (`MediaRow`s with kind, size and date chips), and Columns on iPad.
+  - **Menus:** context menus with a preview, led by View in 3D, Print… and Share.
+  - **Selecting:** `.selectMode`, with Share and Show in Files in the bottom bar.
+  - **States:** loading by printing in, `FilteredEmptyState`, and the reading status in the footer.
+- **Modeled on:** `scene.library`; `kit.collection-browser`, `kit.cards`, `kit.card-sizes`, `kit.card-states`, `kit.tile-to-page`, `kit.nested-menus`, `kit.filtered-empty-state`, `kit.printing-placeholder`; `native.context-menus`, `native.search`.
+- **Apple's apps:**
+  - **Files:** a context menu that opens with three icon-over-label actions side by side; a "more" menu with view modes, then sort fields, each with a check.
+  - **Photos:** one menu for sort, filter and view options, with a Select capsule beside it.
+  - **Journal:** the count under the large title, and a card topped by a tile mosaic, simplified here to 2×2.
+- **Rules:** D-12 (Share and Show in Files only; nothing renames, moves or deletes); UI-12, UI-42; SWIFTUI-27, SWIFTUI-35, SWIFTUI-41, SWIFTUI-52.
+- **Choices within Apple's range:**
+  - Pull to refresh sits on the scroll view itself, inside the sticky bar; outside it, iOS 27.2 drew the chips partway down the page.
+  - At accessibility sizes, rows drop the thumbnail and wrap their chips.
+- **Pages:** the project and folder pages, Get Info, the print sheet, kept plates and the iPad sidebar's rows are L2's, below.
+
+## Library pages (Phase 2, L2)
+
+### Project page, folder pages, Get Info, the print sheet, plates in progress, save location, the iPad sidebar
+- **Code:** `App/Sources/Library/` (`LibraryProjectPageView`, `LibraryProjectHeroView`, `LibraryGCodeRowView`, `LibraryScanRowView`, `LibraryFileRowView`, `LibraryPathMenuView`, `LibraryInfoPageView`, `LibraryInfoFacts`, `LibraryPrintSheetView`, `LibraryContinueCardView`, `LibraryPlatesInProgressView`, `LibraryPlateRowView`, `FirstSaveNoteSheetView`, `FirstSaveNoteSheetPresenter`, `SaveLocationPickerView`, `SidebarLibraryKindLabelView`, `SidebarLocationRowView`, `LibraryPagesPreviews`); the switch points in `LibraryView`, `LibraryDestinationView`, `LibraryBrowserView`, `LibraryColumnsView` and `RootView.swift`.
+- **Built from:**
+  - **The project page:** an inset-grouped `List` at a readable width; the cover at 4:3 with View in 3D on glass over its corner; the name in `.title2.bold()`; Print… filled full width (a `Menu` of models when there are several); then G-code rows with a secondary Print… each, scans, the files as Library's rows with their menus and a Get Info swipe, and Show in Files. Get Info in the bar.
+  - **Folder pages:** L1's browser, with a `.toolbarTitleMenu` path: the folder as a disabled header, the folders above, Library, then Get Info and Show in Files.
+  - **Get Info:** its own stack in L1's inspector, titled Info, with an X; the picture, the name, "kind · size", Print… filled and View in 3D beside it in a `ViewThatFits`; Information as `LabeledContent` rows from `LibraryInfoFacts` (G-code's three redacted until read); a project's G-code and scans; Show in Files.
+  - **The print sheet:** its own stack, titled Print or Export, with an X; a `Form` with the file, the printer (its `IdentityBadge` in the header), Export (`ShareLink`, Save to Files or SD Card…); Print… full width in `.stickyBar(.bottom)`, pushing Before Printing.
+  - **Plates in progress:** Continue as one `.card` button with See All; Plates in Progress as a sheet of `MediaRow`s with a Discard swipe and Edit to discard several; every Discard asks in a `confirmationDialog`.
+  - **Save location:** the first-save note as a medium-detent sheet with two full-width buttons; Save To as a menu `Picker` ending in Choose a Folder….
+  - **The iPad sidebar:** Models · G-code · Scans, and each location with "Saving here"; each opens `LibraryView(filter:)`.
+- **Modeled on:** `kit.task-sheet`, `kit.cards`, `kit.nested-menus`; `native.context-menus`; `scene.model-page` for View in 3D on glass.
+- **Apple's apps:**
+  - **Files:** Get Info's X and centered "Info", the picture leading, the name big over "kind · size", one filled capsule, and an Information section of label and value rows; the title's path menu, headed by the folder with "Folder · size".
+  - **Books:** Home's Continue, one rounded card with the cover, the title and progress in words.
+- **Rules:** D-12 (Discard for kept plates is Library's only removal, and it asks); UI-10, UI-16, UI-21, UI-23, UI-24, UI-33, UI-42, UI-51; SWIFTUI-25, SWIFTUI-29, SWIFTUI-41, SWIFTUI-52, SWIFTUI-54, SWIFTUI-55.
+- **Choices within Apple's range:**
+  - Choosing a folder in the path menu rebuilds the stack down to it, so Back walks up the folders as in Files.
+  - Get Info's actions come from `LibraryItemActions`: Print… leads where there is one, else View in 3D.
+  - The first-save note has no X: it rests at a detent, and a swipe down counts as Keep on This Device.
+  - With the printer connected and able to print, its section says Connected, so the section is never empty.
+- **Not yet:**
+  - Save To has no caller: whoever saves (C1, C3) adopts it.
+  - The snapshot step's references (`library-p2-*`).
+
+## Discover (Phase 2, D2)
+
+### Discover's home, lists and categories, the sources sheet
+- **Code:** `App/Sources/Discover/Home/` (`DiscoverHomeView`, `DiscoverHomePhase`, `DiscoverHeroCardView`, `CatalogModelCardView`, `CatalogCardMenuView`, `CatalogFitMark`, `CatalogShelfSectionView`, `CatalogBrowserEntry`, `DiscoverColumns`, `DiscoverSourceNoteView`, `CatalogError+Explained`, `CatalogListPageView`, `CatalogShelfPageView`, `CategoryPageView`, `RebuiltCatalogDestinations`, `DiscoverSourcesSheetView`, `View+DiscoverSourcesSheet`, `DiscoverHomePreviews`); `App/Sources/Shared/` (`CategoryTileView`, `CategoryLook`); `failures` in `DiscoverModel`; the switch point in `RootView.swift`.
+- **Built from:**
+  - **The home:** a `ScrollView` on the grouped background inside `ContentStateView`, redacted shelves while it loads; the tips inline; stories as full-bleed `EditorialCard`s in a `Shelf` paging one at a time; Featured, Thingforge Originals, Continue, each signed-in site, the other lists and Saved as `SectionHeader` over `Shelf`, with See All as a value link; Browse by Category as two rows of `CategoryTileView`s; From Other Sites as a card; the Featured list's date.
+  - **Cards:** `ModelCard` with `CatalogArtwork`, its marks the fit (fits turned is ours), the license and Made with AI; a context menu with a preview (Save, Share, Hide This Model). Every card and tile is a zoom source under its route.
+  - **A failed source:** a card in its shelf's place, with the explanation and Try Again, or Sign In when the site wants it.
+  - **Lists:** `CollectionBrowser` grids; the next page loads as the last card shows, with Loading more… and its failure in a bottom banner.
+  - **A category:** a large title, then a shelf per source with See All into that source's list.
+  - **The sources sheet:** Settings' Sources page in its own stack, titled inline, with an X leading.
+- **Modeled on:** `scene.discover`; `kit.shelf`, `kit.shelves-and-headers`, `kit.cards`, `kit.card-sizes`, `kit.card-states`, `kit.content-states`, `kit.collection-browser`.
+- **Apple's apps:**
+  - **App Store:** Today's one big card at a time, its words on the art; Browse Categories as rows of tinted tiles with a drawing at the top and a bold white name at the bottom.
+  - **Games:** the hero paging one at a time with the next section starting right under it.
+  - **Books:** each section a title with a gray line under it saying why it's there.
+- **Rules:** UI-3, UI-16, UI-22, UI-41, UI-44, UI-47, UI-50; SWIFTUI-27, SWIFTUI-28, SWIFTUI-35, SWIFTUI-41, SWIFTUI-52, SWIFTUI-59.
+- **Choices within Apple's range:**
+  - Browse by Category pushes the category in Discover's own stack, where it used to jump to Search.
+  - The home's messages (offline, failed, empty) fill the screen inside the scroll view, so pull to refresh still works under them.
+  - At the accessibility sizes every shelf shows one card across, and the tiles one column.
+- **Not yet:**
+  - The snapshot step's references.
+
+## Search (Phase 2, D3)
+
+### Search's landing, results and recent searches
+- **Code:** `App/Sources/Search/` (`SearchPageView`, `SearchLandingView`, `SearchResultsView`, `SearchResultsLayout`, `SearchScope`, `SearchRoute`, `SearchDestinations`, `SearchRecents`, `SearchRecentsListView`, `AppSearchField`, `AppRouter+TakeSearchQuery`, `SearchPreviews`); `PrinterFilesListView`'s `matching` filter; the switch points in `RootView.swift`.
+- **Built from:**
+  - **The field:** `AppSearchField`, on the search tab's content at compact width (the Search circle becomes the field) and in the page's drawer at regular width, never both; scopes (All, Thingforge, each signed-in site) on text entry.
+  - **The landing:** a `ScrollView` on the grouped background: the sign-in card inline; Suggested as a `RowsCard` of four Featured `MediaRow`s with the license chip; Recent Searches, the latest three with Clear, and See All past three; Browse by Category as an adaptive grid of `CategoryTileView`s; then Sources (`IconTileRow`s, Sign In in a site's row), Your Library with counts, Printer (by capability) and Help, each a `SectionHeader` over a `RowsCard`, two across at regular width.
+  - **Results:** an inset `List` at a readable width: `TopResultRow` (kind "Model"), Your Library as Library's rows, each source with See All in its header and its attribution as the footer, rows as `MediaRow`s with "creator · license" and the fit as a chip with its symbol and word; Printer Files and Help in scope All; "Searching <sites>…" while sources are out.
+  - **A failed source:** its section stays, with D2's explanation and Try Again (that source again) or Sign In.
+  - **Recent searches:** up to 20 on this device (`search.recents`), kept when a result or See All opens or Search is pressed; See All lists them all, with swipe to remove and Clear.
+- **Modeled on:** `SceneSearchPage` and `ShellSearchField` in `scene.shell`; `native.search`; `kit.rich-rows`, `kit.catalog-sign-ins`, `kit.content-states`.
+- **Apple's apps:**
+  - **App Store:** Search's landing, a large title and the field, a few suggested rows with an icon, a name and a line, then Browse as two columns of tinted tiles with a drawing and a bold name.
+  - **News:** results in sections with See More at the trailing end, the rows inside one rounded group, a close circle beside the active field.
+  - **TV:** results as rows with a poster, a title and a gray line of kind and details.
+- **Rules:** UI-10, UI-11, UI-36, UI-42, UI-44, UI-47, UI-51; SWIFTUI-14, SWIFTUI-41, SWIFTUI-42, SWIFTUI-49, SWIFTUI-50.
+- **Choices within Apple's range:**
+  - Recent searches sit under Suggested as three short rows, so Suggested and the tiles stay the page's weight; they aren't search suggestions, which would cover the page while the field is focused.
+  - Rows in results push without a zoom: the same model can show in two sources' sections.
+  - Help pages open in the rebuilt reader (`HelpArticleView`).
+  - Your Library's See All opens Library, since Library's search can't take a query yet.
+- **States:** landing signed in, with the sign-in card, with no sites in this build, with no printer, an empty Library; typing (three redacted rows); streaming; a failed source; no results (`ContentUnavailableView.search`); offline (only sites fail, each in its own section).
+- **Fixed:** on the `TabView`, the field followed the selection into another tab's bar after Search was closed or left; it now sits on the search tab's own content, and `RootView` ends the search (`isPresented`) when the selection leaves Search.
+- **Not yet:** the snapshot step's references; the old `SearchView` and `SearchBrowseView` go when the switch is removed.
+
+## The plate and G-code (Phase 2, C3)
+
+### The plate
+- **Code:** `App/Sources/Plate/` (`PlateEditorView`, `PlateToolbar`, `PlateToolPaletteView`, `PlateViewControlsView`, `PlateAddMenuView`, `PlateSliceButtonView`, `PlateModeSwitchView`, `PlateEmptyStateView`, `PlateObjectListView`, `PlateClosePrompt`, `PlateZoom`, `PlatePreviews`); ModelViewer's `PlateEditor+Views` (Fit All, the standard views) and `StandardView`; `zoomSource` on `WorkspaceSession`; the switch point in `RootView.swift`.
+- **Built from:** a `fullScreenCover` with its own stack, zooming from `WorkspaceSession.zoomSource` in the root's `plateZoom` namespace; the real `PlateCanvas` full bleed; `Button(role: .close)` with ⌘W; the plate's name inline with `.navigationSubtitle` ("2 objects · fits Ender-3 Pro", "Slicing 42%", "Sliced · 1 hr, 12 min", or the objects outside the build volume with a caution symbol); the Inspector toggle and a `.secondaryAction` overflow (Arrange All, View in AR, Help); `GlassToolPalette` (Move, Rotate, Scale) with Lay on Face and Snapping as glass toggles, docked by its grabber, and Lay on Face's bar in its place while a face is picked; `GlassButtonGroup(axis: .vertical)` for Home, Fit All and the View menu; a floating glass ＋ `Menu` (From Library…, Import a Model…, Test Cube); a `CaptureBadge` caution over the canvas when something doesn't fit; `.bottomBar` with Undo and Redo (named for VoiceOver: "Undo Lay Flat"), Prepare · Preview once there's G-code, and the slice button in `.prominentButton(.glass)` (Slice, a progress ring with Cancel Slice, Print… or Export…, Slice again after an edit); the empty plate as `ContentUnavailableView` on `.regularMaterial`; the gestures tip inline and the first-slice tip as a popover on Print….
+- **Arrangements:** a phone: the canvas whole, the inspector a swipe-dismissable `.inspector` sheet (smallest detent, medium, large; the plate's home view stays above it); a phone on its side: today's side panel; medium and wider: `NavigationSplitView` with the object list, the canvas, and the `.inspector` column.
+- **Modeled on:** `scene.plate-editor`; `kit.canvas-editor`, `kit.floating-glass-controls`, `kit.slice-summary`.
+- **Apple's apps:** Keynote's editor (a glass close circle, the controls grouped in glass over a dark canvas, a floating glass add button at the bottom leading corner); Shortcuts (a floating glass ＋ over the content); Photos' viewer (no tab bar, glass groups at the top and bottom, a two-line title).
+- **Rules:** UI-7, UI-15, UI-21, UI-23, UI-33, UI-36, UI-42, UI-44; SWIFTUI-46, SWIFTUI-47, SWIFTUI-48, SWIFTUI-52, SWIFTUI-58, SWIFTUI-59, SWIFTUI-60; forge D-17.
+- **Choices within Apple's range:**
+  - On a phone the inspector starts closed, so the bottom bar's Slice and Print… are in sight; the Inspector button and Print… open it (the Gallery's scene does the same at compact width).
+  - The View menu turns the camera to the standard views and keeps its distance, as the G-code preview's does; a view cube waits for one that drives ModelViewer's camera.
+  - Generators… in the Add menu waits for `openGenerator` (C1).
+- **States:** empty, opening a model, objects, an object selected, laying on a face, objects outside the build volume, slicing, sliced, stale, slice failed, Preview; Save this plate? on closing with unsaved changes, and its failure.
+- **Not yet:** Instruments at 120 Hz on a device; the snapshot step's references; callers passing a zoom source (Create's home, Library's rows); the phone on its side and the iPad's arrangements checked by hand (on the iPad 13-inch simulator in portrait the object list floats over the canvas's leading controls, as it does over today's Workspace).
+
+### Inspector and hand-off
+- **Code:** `PlateInspectorView`, `PlateSettingsFormView`, `PlateObjectFormView`, `PlateProfilePickerView`, `PlateHandOffView`.
+- **Built from:** one `NavigationStack` on the model's `inspectorPath`, titled Plate, no bar on the phone sheet's first page. The first page a `Form`: once sliced, Slice with `SliceSummary`, the stale note and where it was saved, then the G-code check; Print Settings with the saved printer, Printer Profile, Process and Filament as `NavigationLink(value:)` rows, and the common settings as `Picker`s that keep the process's value first; Objects in the compact layouts; Slicer and Printer in a `DisclosureGroup`. An object's page: its name, X and Y as `NumberEntry` in the person's length unit, rotation in degrees, size and scale with Keep Proportions, then Lay Flat, Lay on Face…, Center on Plate, Duplicate and Delete last. The profile lists: an inline `Picker` grouped by vendor, with search. The hand-off: the file and `SliceSummary`, the check, the printer (its `IdentityBadge`; Connecting…, the failure with Try Again) with **Print** filled, pushing Before Printing through `navigationDestination(item:)`, and **Upload Only**; then Export G-code (Share…, Save to Files or SD Card…). A stale slice or a failed check blocks them all with its reason.
+- **Modeled on:** `scene.plate-editor`'s inspector; `kit.settings-form`, `kit.number-entry`, `kit.slice-summary`.
+- **Apple's apps:** Keynote's format inspector (a sheet over the canvas on iPhone, a column on iPad, pages pushed inside it).
+- **Rules:** UI-15, UI-23, UI-42; SWIFTUI-41, SWIFTUI-58, SWIFTUI-62; forge D-17, D-39.
+- **Choices within Apple's range:** layer height, infill and supports stay pickers, since their first choice is "the process's value", which `NumberEntry` can't show.
+
+### Preview
+- **Code:** `PlatePreviewView`, `GCode/GCodeLayerControlsView`.
+- **Built from:** SlicerKit's `GCodePreview` with its own controls hidden, driven through its bindings by the shared scrubber (`LayerScrubber`, ticked where the tool changes, "Layer 128 · 25.6 mm", and a Moves toggle that scrubs the top layer's moves, "Move 412 of 900"); the palette, view controls and Add menu hide; the bottom bar's switch says Preview.
+- **Modeled on:** `kit.layer-scrubber`.
+- **Not yet:** one canvas for both modes (when ViewportKit's renderer draws G-code in the plate).
+
+### G-code viewer
+- **Code:** `GCode/GCodeViewerView`, `GCodeColorKeyView`, `GCodeLoadState`, and the shared scrubber; the switch point in `RootView.swift`.
+- **Built from:** a dark `fullScreenCover` with its own stack: `Button(role: .close)`, the file's name with "time · filament" from `GCodeFacts` as the subtitle; Color By (a `Menu` with an inline `Picker` of the preview's colorings) and Key (`GCodeColorKeyView` in a popover, a sheet on iPhone) in one trailing group; the overflow with Travel Moves, Show Layer Alone and Share…; "Layer 120 of 340" on an `InstructionCapsule` under the bar, rolling its digits; the scrubber at the bottom; **Print…** in `.prominentButton(.glass)` pushing Before Printing when the selected printer is connected and can print, else **Export…** (Share…, Save to Files or SD Card…).
+- **Modeled on:** `kit.layer-scrubber`; `kit.live-camera`'s reader chrome.
+- **Apple's apps:** Books' reader (a glass close and one glass group of tools, a page count in a capsule under it, the content full bleed, a scrubber at the bottom); Photos' viewer.
+- **Rules:** UI-7, UI-33, UI-42, UI-44; SWIFTUI-46, SWIFTUI-52, SWIFTUI-59, SWIFTUI-83, SWIFTUI-85; forge D-17.
+- **Choices within Apple's range:** at accessibility sizes Color By and Key move into the overflow; a Library file is shared as a copy, since its folder's access closes after reading.
+- **States:** reading; loaded; can't show it (Try Again); no toolpath and no Metal (the preview's own messages); a Library file or one another app handed over.
+- **Kit gaps:** `LayerScrubber` has no lower bound (Show Layer Alone sets it from the overflow) and no key (`GCodeColorKeyView` is the app's; the measured colorings show Low to High, since the preview's ranges aren't public).
+
+## Create (Phase 2, C1)
+
+### Create home
+- **Code:** `App/Sources/Create/Home/` (`CreateHomeView`, `CreateFlow`, `CreateRoute`, `CreateCameraRequest`, `CameraHeroCardView`, `CameraHeroArtView`, `GeneratorShelfView`, `GeneratorShelfItem`, `GeneratorShelfSource`, `OpenGeneratorAction`, `CreateStartFromView`, `CreateContinueView`, `DraftRowView`, `CreatePlatesListView`, `CreateHomePreviews`); the switch point in `RootView.swift`.
+- **Built from:**
+  - **The page:** a `ScrollView` on the grouped background with a large "Create" and Settings as a glass circle last; its own `NavigationStack` on `CreateFlow.path`.
+  - **The camera hero:** a `GroupBox` in `.card()`, the kit's still `CaptureFeed` under a locked `GuideFrame`, the title in `.title2.bold()` and a line, then Measure a Part (`.actionButton(.primary)`) and Scan an Object (`.secondary`) in a `ViewThatFits`, each a `.zoomSource` of the camera cover.
+  - **Generators:** `SectionHeader` with its line over a `Shelf` (two across and peeking; three on iPad; one at the accessibility sizes) of `.buttonStyle(.card)` tiles: Describe It, Make a Part, then each built generator from `GeneratorShelfSource`, shown only when `openGenerator` is set.
+  - **Start From:** a `RowsCard` of two `.linkRow` rows, New Plate and Import a Model, with Test Cube in their context menus; each row is the plate cover's zoom source.
+  - **Continue:** only when there's something: the draft as a `MediaRow` (its last photo or `GeneratedArt`, "3 sizes", "2 photos"), then up to three kept plates as Library's `LibraryPlateRowView`, Discard in their menus with a confirmation; See All pushes every kept plate as a `List` with a Discard swipe.
+  - **The iPad sidebar:** a Create section with a Plates row (`RootView.Section.createPlates`), which opens the same list as the root of its own stack; there's no Camera row (UI-5).
+  - **Describe It:** a sheet at the medium and large detents with its grabber, an X and the confirm check (Make It); a `Form` with the multi-line field, the starters as `.chip` toggles in a `FlowLayout`, the provider with `AIMark` in the footer, and `AIAssistanceMenu`.
+- **Modeled on:** Create's page in `scene.shell`; `kit.card`, `kit.card-sizes`, `kit.shelf`, `kit.shelves-and-headers`, `kit.tile-to-page`, `kit.rich-rows`.
+- **Apple's apps:**
+  - **Fitness:** Summary's large title over a full-width first card with a filled action, then smaller cards.
+  - **App Store:** Today's one big card first, with a large headline and a line under it.
+  - **Pages:** Insert's shapes, a generate pill with a purple sparkle above a grid of solid tiles; the templates' bold section titles over thumbnails in their own colors; the format sheet, partial height with a centered title and its close.
+  - **Clips:** projects as thumbnails with a name and a date.
+- **Rules:** UI-7, UI-21, UI-23, UI-28, UI-36, UI-44, UI-50, UI-51; SWIFTUI-25, SWIFTUI-29, SWIFTUI-36, SWIFTUI-41, SWIFTUI-52, SWIFTUI-55, SWIFTUI-59.
+- **Choices within Apple's range:**
+  - The shelf's tiles are the app's own (art, a name and a two-line summary): `ModelCard` cuts its second line to one, which cut Describe It's.
+  - Until generators exist, Describe It's line says AI suggests the sizes, since it fills Make a Part.
+  - Start From has a plain section title, like Continue and Generators.
+  - On iPad the hero and the shelf sit side by side; at the accessibility sizes they stack, and the hero's art takes a third of the width.
+- **States:** first visit (no Continue); a draft; kept plates; AI off (Describe It dimmed, saying "Turn on AI in Settings › AI"); no generators (Describe It and Make a Part only); saved (Saved to Library); an error; Open Create on the Camera (the camera opens on arrival, once per launch, without a zoom).
+- **Not yet:** the snapshot step's references. The camera cover is C2's (below).
+
+### Typing page
+- **Code:** `App/Sources/Create/Typing/` (`TypingFormView`, `PartPickerView`, `DimensionEntryRowView`, `TypingActionsView`, `TypingPreviews`).
+- **Built from:** a grouped `Form` at a readable width (700 points, centered), titled "New Part" or the description's first words, inline; Camera (title and icon) and ＋ (New Plate, Import a Model, Test Cube) in the bar. The description with the starter chips while it's empty and "Measure it with the camera" in its footer; Make It As as a `.navigationLink` `Picker` of PartMaker's four shapes (the description's match chosen until the person picks), with the shape's line as its footer; Dimensions That Matter as `LabeledContent` rows with the source badge under the name and a `TextField(value:format:)` in the person's length unit, "—" when empty, Keep and Clear while AI's values wait; Suggest Values with `AIMark` and the AI menu; the photos. `.stickyBar(.bottom)` holds Make It (filled, full width, "Making…" while it builds), what it still needs, and Save Draft.
+- **Modeled on:** `kit.number-entry`, `kit.chip-toggle`, `kit.settings-form`, `native.form-sheets`.
+- **Apple's apps:** Pages' format sheet (a value row that pushes its choices, a stepper beside its value); Settings' one grouped column on iPad.
+- **Rules:** UI-17, UI-23, UI-24, UI-28, UI-42, UI-44; SWIFTUI-52, SWIFTUI-62.
+- **Choices within Apple's range:** every size is a text field, since `NumberEntry` can't be empty or carry the source badge; a phone on its side puts Make It and Save Draft side by side.
+- **States:** empty; described; sizes part-way (the line under Make It); ready; reviewing AI's values; making; saving; a Scan draft (its prompt and line, no picker); AI off, Help, Lead.
+
+### The Create setting
+- **Code:** `App/Sources/Settings/SettingsCreateSection.swift`, `App/Sources/System/Preferences+Create.swift`.
+- **Built from:** a `Section` titled Create with Open Create on the Camera as a `Toggle` and a footer saying what it does; off by default.
+
+### Icons
+| Thing | Icon |
+|---|---|
+| The camera hero | drawn art: the kit's still `CaptureFeed` under a locked `GuideFrame`; never a live feed |
+| Measure a Part, Scan an Object | `camera.viewfinder`, `view.3d` |
+| Describe It | `sparkles` on a purple wash with `AIMark`: the only sparkles on the page |
+| Make a Part | `GeneratedArt` (3D modeling) |
+| Generators | the manifest's render, else its `GeneratedArt`; never `wand.and.stars` |
+| New Plate, Import a Model, Test Cube | `square.dashed`, `square.and.arrow.down`, `cube`, tinted |
+| The draft | its last photo, else `GeneratedArt` |
+| Kept plates | `KeptPlates.thumbnail(for:)` |
+| Section headers | none |
+
+## The camera and scan (Phase 2, C2)
+
+### Camera
+- **Code:** `App/Sources/Create/Camera/` (`CameraScreenView`, `CameraController`, `CameraCoaching`, `CameraTopBarView`, `CameraToolTrayView`, `CameraBottomRowView`, `CameraModeSwitchView`, `CameraThumbnailView`, `CameraSideLayoutView`, `CameraFullScreenView`, `CameraUnavailableView`, `LensPickerView`, `MeasuringReadoutView`, `CapturePanelView`, `CameraPreviews`); the switch point in `CreateHomeView.camera(_:)`; `OpenCameraIntent`, `AppRouter.createCamera` and `forge://create/camera`.
+- **Built from:**
+  - **The cover:** a full-screen cover with its own `NavigationStack`, zooming out of the hero button that opened it (none on arrival or from the Action button), `.captureSurface()` and the dark scheme on the cover only; the tab bar and the print bar hide.
+  - **The feed:** CaptureKit's `CameraPreview` (the kit's `CameraPlaceholder` in previews), `MediaScrim`s top and bottom, Part's `ObjectInFocusLayer` with Use, `CaptureFocusMark` where a tap focused ("AE/AF Lock" when held), the kit's `Reticle(.target)` while measuring, the black engine-swap fade and the white photo flash; `swipesBetweenModes` for Part · Scan.
+  - **Top:** `CaptureTopBar`: the X (`Button(role: .close)`) and `CaptureBadge`s (LiDAR or Camera, Macro in the accent, Warm Phone or Low Battery in caution); Full Screen, Make It (`.prominentButton(.glass)` once the part is ready) or Save Draft, and `CaptureMoreMenu` (Details, Guide Me, AI's level) in one `GlassEffectContainer`. Measuring: Undo leading, Done prominent.
+  - **Coaching:** one `CoachingCapsule` from `CameraCoaching`, replaced with a blur per hint.
+  - **Over the tray:** Scan's `LensPickerView` (glass circles, the chosen one in the accent) and its line on an `InstructionCapsule` with Build Model; while measuring, `MeasuringReadoutView`; while typing, the prompt chips; the describe field (`DescribeBar`, unchanged).
+  - **Tray:** `CaptureToolTray` with `CaptureShutter` (a **+** while measuring): Import (held: Import a Model, New Plate, Test Cube) and Measure (a `Toggle`) before it; Enter a Size and Guide Me, or Photos (held: From Photos, From Files) and Walk Around, after it.
+  - **Bottom row:** `LastCaptureButton` (opens the panel at the photos), `FloatingModeSwitch` Part · Scan, Type as a glass circle.
+  - **Panel:** `CapturePanelView`, a grouped `Form` titled with the description or "New Part": the description with `.chip` starters, the goal's section, Dimensions (`DimensionEntryRowView` rows, Enter a Size), Photos, AI. An `.inspector` column on expanded and large windows, a plain sheet at the medium and large detents on compact ones, with its X.
+- **Modeled on:** `scene.capture`; `kit.capture-screen`, `kit.capture-states`, `kit.capture-top-bar`, `kit.capture-coaching`, `kit.capture-focus-exposure`, `kit.capture-badges`, `kit.capture-shutter`, `kit.capture-tool-tray`, `kit.capture-hidden-menus`, `kit.floating-mode-switch`.
+- **Apple's apps:**
+  - **Camera:** the viewfinder's zoom stops as dark circles low on the feed with the chosen one marked; the big white shutter between round glass tools; the row under it with the last photo, the mode capsule and a round button; quiet glyph-only status at the top.
+  - **Magnifier:** labeled round buttons around a ring shutter over a dark feed.
+  - **Measure:** one instruction at a time and the last reading kept in view.
+- **Rules:** UI-7, UI-23, UI-26, UI-33, UI-36, UI-42, UI-44, UI-48; SWIFTUI-1, SWIFTUI-52, SWIFTUI-58, SWIFTUI-59.
+- **Choices within Apple's range:**
+  - The camera's chrome grows with the text up to the first accessibility size and holds there, as Camera's does, so the feed stays in view; glyph-only controls show their names large on a long press.
+  - Held choices (Import, Photos, Add Photos) are a context menu on the tool's button, since the kit's tray styles buttons and toggles, not menus.
+  - The panel stays a plain sheet at compact width (forge-ios#122 not re-tested on a device).
+  - The depth badge says LiDAR or Camera without a figure: the camera gives no live tolerance.
+- **States:** starting; no camera (Simulator); access off (Open Settings and the privacy line); Part with and without LiDAR; Scan with lenses and Macro; measuring (first point, second, no depth, the last reading, too rough); typing; panel open; full screen; on its side; warm phone, low battery; a notice; Object Capture running; an error; Saved to Library.
+- **Not yet (Alex's device pass):** the live feed and its fade-in; LiDAR measuring and the depth overlay with Use; Scan's lenses, Macro and auto-macro; tap to focus and hold to lock; Camera Control's click and slides inside the cover; Object Capture and its X; photo flash and haptic; the cover's zoom from each hero button on a device; the Action button running Open the Camera; Instruments (the frame rate, open to first frame); the snapshot step's references.
+
+### Scan flow and Build Model
+- **Code:** `App/Sources/Create/Scan/` (`ScanFlowView`, `ScanFlowState`, `View+ScanFlow`, `ScanBuildView`, `ScanReviewPageView`, `ScanChoicesFormView`, `ScanPreviews+Kit`); `ObjectCaptureFlow`'s X behind the switch.
+- **Built from:** covers one at a time in today's order (Object Capture, then Build Model; Walk Around Instead starts Object Capture with its images alone; Add Photos goes back to the camera on Scan, at Photos or Files; Use puts the model on the plate once the covers have gone), hosted by the camera and, for the typing page's Make It, by the home. Build Model is a dark cover with its X: the review (`ScanReviewLayout`'s stage over a card, or beside it on wide windows and on its side; `PlacedCamerasView`; the kit's `CoverageRing` with thin sides dashed; the headline, advice and LiDAR size; Build Model filled, Another Pass or Scan the Bottom, Add Photos held for Photos or Files; More: Ask My Mac for Full Detail, Walk Around Instead), then the build's progress with Stop, then the side view over `ScanChoicesFormView` (Flat Base with its cut slider, Match or Enter a Size along an axis, the mesh, the Mac) with Use This Model (`.prominentButton(.glass)`).
+- **Modeled on:** `scene.capture`; `kit.capture-coaching` (Object Capture's own view, never our coaching over it).
+- **Apple's apps:** Object Capture's own review between passes; Settings-style grouped forms for the choices.
+- **Rules:** UI-7, UI-23, UI-42; SWIFTUI-52.
+- **States:** review (placing the cameras, placed, not checked, every side covered, thin sides); building (stage, time left); making it printable; failed (Walk Around Instead or Try Again, Ask My Mac Instead); ready; saving; this device can't build (the Mac builds it).
+- **Not yet:** Object Capture and on-device building need a device (Alex's pass).

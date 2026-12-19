@@ -35,6 +35,8 @@ final class DiscoverModel {
     /// Thingforge's own content, for the Featured list's date and the categories.
     let content: CatalogContent?
     private(set) var home: HomeState = .loading
+    /// The sources whose home failed on the last load, and why.
+    private(set) var failures: [CatalogSourceID: CatalogError] = [:]
     /// The home in the order it shows: heroes and short shelves.
     private(set) var shelves = DiscoverHomeContent()
     /// The other sites this build can reach (`DiscoverSites`), signed in or not.
@@ -93,7 +95,8 @@ final class DiscoverModel {
     func load() async {
         let interval = Signposts.begin("catalogue.home", .catalogue)
         defer { interval.end() }
-        let (home, _) = await catalog.home()
+        let (home, failures) = await catalog.home()
+        self.failures = failures
         self.home = .loaded(home)
         shelves = DiscoverHomeContent(home: home, sources: catalog.sources)
         let order = content?.categories.map(\.id) ?? []

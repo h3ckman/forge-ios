@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
+import ProjectFormat
+import ProjectStore
+import SwiftUI
+
+/// A project's page: the cover with View in 3D, its name and Print…, then its G-code in words
+/// with Print… each, its scans, its files, and Show in Files. Get Info sits in the bar. Reads
+/// only; nothing here renames, moves or deletes (forge D-12).
+struct LibraryProjectPageView: View {
+    let project: Project
+    let store: ProjectsStore
+    let printers: PrinterLibrary
+    @Binding var path: NavigationPath
+    /// Get Info's item, shown in the stack's inspector.
+    @Binding var info: LibraryItem?
+    @State private var opener = LibraryOpener()
+    @State private var printing: ProjectFile?
+    @State private var viewing: ProjectFile?
+    @State private var printAfterViewing: ProjectFile?
+    @State private var width: CGFloat = 0
+    @Namespace private var zoom
+    @Environment(LibraryDetails.self) private var details
+    @Environment(AppRouter.self) private var router
+    @Environment(\.openWorkspace) private var openWorkspace
+    @Environment(\.openURL) private var openURL
+
+    private var item: LibraryItem { .project(project) }
+    private var projectDetails: ProjectDetails? { details.details[project.url] }
+
+    /// G-code, newest first.
+    private var gcode: [ProjectFile] {
+        project.files.filter { $0.kind == .gcode }.sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                LibraryProjectHeroView(item: item, store: store, details: projectDetails, opening: opener.opening, zoom: zoom) { perform($0) }
+            }
+
+            if !gcode.isEmpty {
+                Section {
+                    ForEach(gcode) { file in
+                        LibraryGCodeRowView(file: file, record: projectDetails?.prints[file.url], store: store) { printing = file }
+                    }
+                } header: {
+                    Text("G-code", tableName: "Library", comment: "Project page: the section of G-code files")
+                }
+            }
+
+            if let scans = projectDetails?.captures, !scans.isEmpty {
+                Section {
+                    ForEach(scans) { LibraryScanRowView(scan: $0) }
+                } header: {
+                    Text("Scans", tableName: "Library", comment: "Project page: the section of scans")
+                }
+            }
+
+            Section {
+                ForEach(project.files) { file in
+                    let fileItem = LibraryItem.file(file, in: project)
+                    LibraryFileRowView(item: fileItem, store: store, detail: fileLine(file), isOpening: opener.opening == file.url) {
+                        perform($0, on: fileItem)
+                    }
+                }
+            } header: {
+                Text("Files", tableName: "Library", comment: "Project page: the section of every file in the project")
+            }
+
+            if let url = FilesApp.url(showing: project.url) {
+                Section {
+                    Button {
+                        openURL(url)
+                    } label: {
+                        Label { Text("Show in Files", tableName: "Library", comment: "Project page: opens the Files app at the project") } icon: {
+                            Image(systemName: "arrow.up.forward.app")
+                        }
+                    }
+                    .accessibilityIdentifier("library.project.show-in-files")
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.horizontal, readableMargin, for: .scrollContent)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+        .refreshable { await store.refresh(force: true) }
+        .navigationTitle(project.name)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    info = item
+                } label: {
+                    Label { Text("Get Info", tableName: "Library", comment: "Project page: shows the project's info") } icon: { Image(systemName: "info.circle") }
+                }
+                .accessibilityIdentifier("library.project.info")
+            }
+        }
+        .task(id: project.url) { await details.load([project], location: store.location(of:)) }
+        .sheet(item: $printing) { file in
+            LibraryPrintSheetView(file: file, location: store.location(of: file.url), printers: printers)
+        }
+        .fullScreenCover(item: $viewing, onDismiss: printAfterLooking) { file in
+            ModelViewerCoverView(file: file, projects: store, print: { printAfterViewing = file })
+                .zoomTransition(from: file.url, in: zoom)
+        }
+        .libraryOpening(opener)
+        .accessibilityIdentifier("library.project")
+    }
+
+    /// Keeps the page to a readable width on a wide iPad window; nil keeps the inset list's own
+    /// margins, which a zero margin would take away.
+    private var readableMargin: CGFloat? { width > 760 ? (width - 760) / 2 : nil }
+
+    /// "v2 · G-code · 1.2 MB · In iCloud": where in the project, the kind, the size.
+    private func fileLine(_ file: ProjectFile) -> String {
+        var parts: [String] = []
+        if !file.folder.isEmpty { parts.append(file.folder.replacingOccurrences(of: "/", with: " › ")) }
+        parts.append(LibraryItem.file(file, in: project).kindWord)
+        if let size = file.size { parts.append(size.formatted(.byteCount(style: .file))) }
+        if file.isInCloudOnly { parts.append(String(localized: "In iCloud", table: "Library", comment: "Project page: the file isn't downloaded")) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func perform(_ action: LibraryItemAction, on target: LibraryItem? = nil) {
+        switch action {
+        case .page(let page):
+            path.append(page)
+        case .modelPage(let file):
+            path.append(ModelPageRoute.file(file))
+        case .viewIn3D(let file):
+            if file.opensOnPlate {
+                viewing = file
+            } else {
+                opener.open(file, title: project.name, store: store, workspace: openWorkspace, router: router)
+            }
+        case .printOnPlate(let models):
+            if let model = models.first {
+                opener.open(model, title: project.name, store: store, workspace: openWorkspace, router: router)
+            }
+        case .printSheet(let file):
+            printing = file
+        case .share:
+            break
+        case .getInfo:
+            info = target ?? item
+        case .showInFiles(let url):
+            if let files = FilesApp.url(showing: url) { openURL(files) }
+        case .showProject(let url):
+            path.append(LibraryPage.project(url))
+        }
+    }
+
+    /// Print… from the 3D cover, once it has closed.
+    private func printAfterLooking() {
+        guard let file = printAfterViewing else { return }
+        printAfterViewing = nil
+        opener.open(file, title: project.name, store: store, workspace: openWorkspace, router: router)
+    }
+}

@@ -30,6 +30,7 @@ struct AppSettingsView: View {
                 units
                 appearanceSection
                 printingDefaults
+                SettingsCreateSection()
                 if let ai { aiSection(ai) }
                 discover
                 SettingsHelpSection(showWelcome: showWelcome)
