@@ -79,7 +79,7 @@ struct RootView: View {
         TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
                 TabRoot(title: "Discover", showingSettings: $showingSettings) {
-                    if rebuilt { DiscoverHomeView(model: .shared, sites: .shared, sourcesRequest: .shared) } else { DiscoverView() }
+                    if rebuilt { DiscoverHomeView(model: .shared, sites: .shared, sourcesRequest: .shared, projects: .shared) } else { DiscoverView() }
                 }
             }
             .customizationID("discover")

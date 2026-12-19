@@ -13,6 +13,7 @@ struct DiscoverHomeView: View {
     let model: DiscoverModel
     let sites: DiscoverSites
     let sourcesRequest: DiscoverSourcesRequest
+    let projects: ProjectsStore
     @Namespace private var zoom
     @Environment(AppRouter.self) private var router
     @Environment(\.openHelp) private var openHelp
@@ -46,7 +47,7 @@ struct DiscoverHomeView: View {
         }
         .refreshable { await model.load() }
         .background(Backdrop.groupedBackground)
-        .rebuiltCatalogDestinations(model: model, zoom: zoom, sites: sites, sourcesRequest: sourcesRequest)
+        .rebuiltCatalogDestinations(model: model, zoom: zoom, projects: projects, sites: sites, sourcesRequest: sourcesRequest)
         .rebuiltDiscoverSourcesSheet(active: router.tab == .discover, request: sourcesRequest, sites: sites)
         .task { await model.load() }
         .onReceive(NotificationCenter.default.publisher(for: SharedImports.didFile)) { _ in

@@ -119,7 +119,7 @@ struct DiscoverHomePreview: View {
     @ViewBuilder private var content: some View {
         switch page {
         case .home:
-            DiscoverHomeView(model: model, sites: sites, sourcesRequest: request)
+            DiscoverHomeView(model: model, sites: sites, sourcesRequest: request, projects: .shared)
         case .list:
             CatalogListPageView(title: "New on MyMiniFactory", source: "myminifactory", query: CatalogQuery(sort: .newest), model: model,
                                 sites: sites, zoom: zoom)
