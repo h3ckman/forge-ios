@@ -333,3 +333,43 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Not yet:**
   - The snapshot step's references; the old `SearchView` and `SearchBrowseView` go when the switch is removed.
   - In UI tests the tab view's field sometimes showed in Discover's bar instead of the Search tab's (launched at AX3, or refocused after scrolling hid the keyboard); a check on a device.
+
+## The plate and G-code (Phase 2, C3)
+
+### The plate
+- **Code:** `App/Sources/Plate/` (`PlateEditorView`, `PlateToolbar`, `PlateToolPaletteView`, `PlateViewControlsView`, `PlateAddMenuView`, `PlateSliceButtonView`, `PlateModeSwitchView`, `PlateEmptyStateView`, `PlateObjectListView`, `PlateClosePrompt`, `PlateZoom`, `PlatePreviews`); ModelViewer's `PlateEditor+Views` (Fit All, the standard views) and `StandardView`; `zoomSource` on `WorkspaceSession`; the switch point in `RootView.swift`.
+- **Built from:** a `fullScreenCover` with its own stack, zooming from `WorkspaceSession.zoomSource` in the root's `plateZoom` namespace; the real `PlateCanvas` full bleed; `Button(role: .close)` with ⌘W; the plate's name inline with `.navigationSubtitle` ("2 objects · fits Ender-3 Pro", "Slicing 42%", "Sliced · 1 hr, 12 min", or the objects outside the build volume with a caution symbol); the Inspector toggle and a `.secondaryAction` overflow (Arrange All, View in AR, Help); `GlassToolPalette` (Move, Rotate, Scale) with Lay on Face and Snapping as glass toggles, docked by its grabber, and Lay on Face's bar in its place while a face is picked; `GlassButtonGroup(axis: .vertical)` for Home, Fit All and the View menu; a floating glass ＋ `Menu` (From Library…, Import a Model…, Test Cube); a `CaptureBadge` caution over the canvas when something doesn't fit; `.bottomBar` with Undo and Redo (named for VoiceOver: "Undo Lay Flat"), Prepare · Preview once there's G-code, and the slice button in `.prominentButton(.glass)` (Slice, a progress ring with Cancel Slice, Print… or Export…, Slice again after an edit); the empty plate as `ContentUnavailableView` on `.regularMaterial`; the gestures tip inline and the first-slice tip as a popover on Print….
+- **Arrangements:** a phone: the canvas whole, the inspector a swipe-dismissable `.inspector` sheet (smallest detent, medium, large; the plate's home view stays above it); a phone on its side: today's side panel; medium and wider: `NavigationSplitView` with the object list, the canvas, and the `.inspector` column.
+- **Modeled on:** `scene.plate-editor`; `kit.canvas-editor`, `kit.floating-glass-controls`, `kit.slice-summary`.
+- **Apple's apps:** Keynote's editor (a glass close circle, the controls grouped in glass over a dark canvas, a floating glass add button at the bottom leading corner); Shortcuts (a floating glass ＋ over the content); Photos' viewer (no tab bar, glass groups at the top and bottom, a two-line title).
+- **Rules:** UI-7, UI-15, UI-21, UI-23, UI-33, UI-36, UI-42, UI-44; SWIFTUI-46, SWIFTUI-47, SWIFTUI-48, SWIFTUI-52, SWIFTUI-58, SWIFTUI-59, SWIFTUI-60; forge D-17.
+- **Choices within Apple's range:**
+  - On a phone the inspector starts closed, so the bottom bar's Slice and Print… are in sight; the Inspector button and Print… open it (the Gallery's scene does the same at compact width).
+  - The View menu turns the camera to the standard views and keeps its distance, as the G-code preview's does; a view cube waits for one that drives ModelViewer's camera.
+  - Generators… in the Add menu waits for `openGenerator` (C1).
+- **States:** empty, opening a model, objects, an object selected, laying on a face, objects outside the build volume, slicing, sliced, stale, slice failed, Preview; Save this plate? on closing with unsaved changes, and its failure.
+- **Not yet:** Instruments at 120 Hz on a device; the snapshot step's references; callers passing a zoom source (Create's home, Library's rows); the phone on its side and the iPad's arrangements checked by hand (on the iPad 13-inch simulator in portrait the object list floats over the canvas's leading controls, as it does over today's Workspace).
+
+### Inspector and hand-off
+- **Code:** `PlateInspectorView`, `PlateSettingsFormView`, `PlateObjectFormView`, `PlateProfilePickerView`, `PlateHandOffView`.
+- **Built from:** one `NavigationStack` on the model's `inspectorPath`, titled Plate, no bar on the phone sheet's first page. The first page a `Form`: once sliced, Slice with `SliceSummary`, the stale note and where it was saved, then the G-code check; Print Settings with the saved printer, Printer Profile, Process and Filament as `NavigationLink(value:)` rows, and the common settings as `Picker`s that keep the process's value first; Objects in the compact layouts; Slicer and Printer in a `DisclosureGroup`. An object's page: its name, X and Y as `NumberEntry` in the person's length unit, rotation in degrees, size and scale with Keep Proportions, then Lay Flat, Lay on Face…, Center on Plate, Duplicate and Delete last. The profile lists: an inline `Picker` grouped by vendor, with search. The hand-off: the file and `SliceSummary`, the check, the printer (its `IdentityBadge`; Connecting…, the failure with Try Again) with **Print** filled, pushing Before Printing through `navigationDestination(item:)`, and **Upload Only**; then Export G-code (Share…, Save to Files or SD Card…). A stale slice or a failed check blocks them all with its reason.
+- **Modeled on:** `scene.plate-editor`'s inspector; `kit.settings-form`, `kit.number-entry`, `kit.slice-summary`.
+- **Apple's apps:** Keynote's format inspector (a sheet over the canvas on iPhone, a column on iPad, pages pushed inside it).
+- **Rules:** UI-15, UI-23, UI-42; SWIFTUI-41, SWIFTUI-58, SWIFTUI-62; forge D-17, D-39.
+- **Choices within Apple's range:** layer height, infill and supports stay pickers, since their first choice is "the process's value", which `NumberEntry` can't show.
+
+### Preview
+- **Code:** `PlatePreviewView`, `GCode/GCodeLayerControlsView`.
+- **Built from:** SlicerKit's `GCodePreview` with its own controls hidden, driven through its bindings by the shared scrubber (`LayerScrubber`, ticked where the tool changes, "Layer 128 · 25.6 mm", and a Moves toggle that scrubs the top layer's moves, "Move 412 of 900"); the palette, view controls and Add menu hide; the bottom bar's switch says Preview.
+- **Modeled on:** `kit.layer-scrubber`.
+- **Not yet:** one canvas for both modes (when ViewportKit's renderer draws G-code in the plate).
+
+### G-code viewer
+- **Code:** `GCode/GCodeViewerView`, `GCodeColorKeyView`, `GCodeLoadState`, and the shared scrubber; the switch point in `RootView.swift`.
+- **Built from:** a dark `fullScreenCover` with its own stack: `Button(role: .close)`, the file's name with "time · filament" from `GCodeFacts` as the subtitle; Color By (a `Menu` with an inline `Picker` of the preview's colorings) and Key (`GCodeColorKeyView` in a popover, a sheet on iPhone) in one trailing group; the overflow with Travel Moves, Show Layer Alone and Share…; "Layer 120 of 340" on an `InstructionCapsule` under the bar, rolling its digits; the scrubber at the bottom; **Print…** in `.prominentButton(.glass)` pushing Before Printing when the selected printer is connected and can print, else **Export…** (Share…, Save to Files or SD Card…).
+- **Modeled on:** `kit.layer-scrubber`; `kit.live-camera`'s reader chrome.
+- **Apple's apps:** Books' reader (a glass close and one glass group of tools, a page count in a capsule under it, the content full bleed, a scrubber at the bottom); Photos' viewer.
+- **Rules:** UI-7, UI-33, UI-42, UI-44; SWIFTUI-46, SWIFTUI-52, SWIFTUI-59, SWIFTUI-83, SWIFTUI-85; forge D-17.
+- **Choices within Apple's range:** at accessibility sizes Color By and Key move into the overflow; a Library file is shared as a copy, since its folder's access closes after reading.
+- **States:** reading; loaded; can't show it (Try Again); no toolpath and no Metal (the preview's own messages); a Library file or one another app handed over.
+- **Kit gaps:** `LayerScrubber` has no lower bound (Show Layer Alone sets it from the overflow) and no key (`GCodeColorKeyView` is the app's; the measured colorings show Low to High, since the preview's ranges aren't public).
