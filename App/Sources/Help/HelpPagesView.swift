@@ -3,10 +3,7 @@ import ForgeUI
 import SwiftUI
 
 /// Settings › Help › Help Pages: every help page in sections, searchable by title and text.
-///
-/// Rows push their page with a view link, not a value link: Settings' stack keeps its path as
-/// `[SettingsRoute]`, and a typed path takes no other type, so a `HelpPage` value pushes
-/// nothing there. Value links need a `SettingsRoute` case for a page.
+/// Rows push `SettingsRoute.helpPage`.
 struct HelpPagesView: View {
     private let pages: [HelpPage]
     @State private var query = ""
@@ -46,11 +43,7 @@ struct HelpPagesView: View {
 
     private func rows(_ pages: [HelpPage]) -> some View {
         ForEach(pages) { page in
-            NavigationLink {
-                HelpArticleView(page)
-            } label: {
-                Text(page.title)
-            }
+            NavigationLink(page.title, value: SettingsRoute.helpPage(page))
             .accessibilityIdentifier("help.pages.\(page.id)")
         }
     }

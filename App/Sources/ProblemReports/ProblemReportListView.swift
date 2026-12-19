@@ -6,11 +6,7 @@ import SwiftUI
 /// Settings › Help › Problem Reports (forge D-60): what iOS reported about Thingforge quitting,
 /// hanging or straining the device, kept on this device until the person sends or deletes it.
 /// Reports of the same problem are one row; then the offer after a crash, and iOS's daily
-/// performance summary.
-///
-/// Rows push with view links, not value links: Settings' stack keeps its path as
-/// `[SettingsRoute]`, which takes no other type. Value links need `SettingsRoute` cases for a
-/// report and for Performance.
+/// performance summary. Rows push `SettingsRoute.problemReport` and `.performance`.
 struct ProblemReportListView: View {
     @Bindable var model: ProblemReports
     @State private var confirmingDeleteAll = false
@@ -28,9 +24,7 @@ struct ProblemReportListView: View {
             } else {
                 Section {
                     ForEach(ProblemReportsView.groups(model.reports)) { group in
-                        NavigationLink {
-                            ProblemReportView(model: model, reports: group.reports)
-                        } label: {
+                        NavigationLink(value: SettingsRoute.problemReport(group.id)) {
                             ProblemReportRowView(group: group)
                         }
                     }
@@ -50,9 +44,7 @@ struct ProblemReportListView: View {
             }
             if let latest = model.metrics.first {
                 Section {
-                    NavigationLink {
-                        PerformanceSummaryView(metrics: latest)
-                    } label: {
+                    NavigationLink(value: SettingsRoute.performance) {
                         IconTileRow(Text("Performance"), value: Text((latest.timeStampEnd ?? .now).formatted(.dateTime.day().month())),
                                     systemImage: "gauge.with.dots.needle.67percent", color: .green)
                     }

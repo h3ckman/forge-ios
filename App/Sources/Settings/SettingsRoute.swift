@@ -11,7 +11,11 @@ enum SettingsRoute: Hashable {
     case discoverSources
     case hidden
     case helpPages
+    case helpPage(HelpPage)
     case problemReports
+    /// A problem's reports, by `ProblemReportsView.Group`'s id.
+    case problemReport(String)
+    case performance
     case licenses
     case license(ThirdPartyNotice)
     #if DEBUG
