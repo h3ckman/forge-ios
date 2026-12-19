@@ -81,7 +81,7 @@ struct RootView: View {
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             Tab("Library", systemImage: "books.vertical", value: .projects) {
                 if rebuilt {
-                    LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, showingSettings: $showingSettings)
+                    LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, showingSettings: $showingSettings)
                 } else {
                     LibraryStack(showingSettings: $showingSettings)
                 }
@@ -91,8 +91,19 @@ struct RootView: View {
             if hasSidebar {
                 TabSection("Library") {
                     ForEach(SidebarLibraryRow.allCases) { row in
-                        Tab(row.title, systemImage: row.systemImage, value: Section.library(row.filter)) {
-                            LibraryStack(filter: row.filter, showingSettings: $showingSettings)
+                        Tab(value: Section.library(row.filter)) {
+                            if rebuilt {
+                                LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, filter: row.filter,
+                                            showingSettings: $showingSettings)
+                            } else {
+                                LibraryStack(filter: row.filter, showingSettings: $showingSettings)
+                            }
+                        } label: {
+                            if rebuilt, let scope = LibraryScope(row.filter) {
+                                SidebarLibraryKindLabelView(scope: scope)
+                            } else {
+                                Label { Text(row.title) } icon: { Image(systemName: row.systemImage) }
+                            }
                         }
                         .customizationID("library.\(row)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -104,9 +115,18 @@ struct RootView: View {
                 TabSection("Locations") {
                     ForEach(sidebarFolders) { folder in
                         Tab(value: Section.library(.folder(folder.id))) {
-                            LibraryStack(filter: .folder(folder.id), showingSettings: $showingSettings)
+                            if rebuilt {
+                                LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, filter: .folder(folder.id),
+                                            showingSettings: $showingSettings)
+                            } else {
+                                LibraryStack(filter: .folder(folder.id), showingSettings: $showingSettings)
+                            }
                         } label: {
-                            SidebarFolderLabel(folder: folder)
+                            if rebuilt {
+                                SidebarLocationRowView(folder: folder)
+                            } else {
+                                SidebarFolderLabel(folder: folder)
+                            }
                         }
                         .customizationID("library.folder.\(folder.id)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
@@ -218,7 +238,14 @@ struct RootView: View {
             if closed { problems.showing(ReportContextTags.screen(router.tab)) }
         }
         .sheet(item: $problems.offer) { if rebuilt { ProblemReportOfferView(report: $0) } else { ProblemReportOfferSheet(report: $0) } }
-        .firstSaveNote()
+        // On a background, so the switch changes which note shows without rebuilding the tabs.
+        .background {
+            if rebuilt {
+                Color.clear.modifier(FirstSaveNoteSheetPresenter(store: .shared))
+            } else {
+                Color.clear.firstSaveNote()
+            }
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()

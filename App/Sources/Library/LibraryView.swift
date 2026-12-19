@@ -7,11 +7,15 @@ import SwiftUI
 /// Library's tab, rebuilt (forge D-33, D-12; `scene.library`): the person's folders as Files
 /// shows them, read without moving anything. With several folders the root lists them as
 /// locations; with one, that folder's contents. The title menu chooses where new projects save;
-/// + starts a plate, imports a model, adds a folder or finds one; Settings sits last.
+/// + starts a plate, imports a model, adds a folder or finds one; Settings sits last. An iPad
+/// sidebar row starts it at a kind or a location instead.
 struct LibraryView: View {
     let keptPlates: KeptPlates
     let discover: DiscoverModel
     let sites: DiscoverSites
+    let printers: PrinterLibrary
+    /// A sidebar row's kind or location; nil for Library's root.
+    var filter: LibraryFilter?
     /// The Settings button; nil in tests.
     var showingSettings: Binding<Bool>?
     @State private var path = NavigationPath()
@@ -22,8 +26,6 @@ struct LibraryView: View {
     @State private var saveFolderID: LibraryFolder.ID?
     @State private var info: LibraryItem?
     @State private var showsInfo = false
-    /// Opens files from Get Info.
-    @State private var opener = LibraryOpener()
     @Namespace private var zoom
     @Environment(ProjectsStore.self) private var store
     @Environment(AppRouter.self) private var router
@@ -37,7 +39,7 @@ struct LibraryView: View {
                     LibrarySaveLocationMenuView(store: store, saveFolderID: $saveFolderID) { picker.show(.folder) }
                 }
                 .navigationDestination(for: LibraryPage.self) { page in
-                    LibraryDestinationView(page: page, keptPlates: keptPlates, path: $path, info: $info, zoom: zoom)
+                    LibraryDestinationView(page: page, keptPlates: keptPlates, printers: printers, path: $path, info: $info, zoom: zoom)
                 }
                 .modelPageDestination(discover: discover, projects: store, sites: sites)
         }
@@ -45,10 +47,8 @@ struct LibraryView: View {
         // it would push the page's sticky bar down.
         .inspector(isPresented: $showsInfo) {
             if let info {
-                NavigationStack {
-                    LibraryInfoView(item: info, store: store, opener: opener, name: store.locationLabels.names[info.id]) {
-                        showsInfo = false
-                    }
+                LibraryInfoPageView(item: info, store: store, printers: printers, name: store.locationLabels.names[info.id]) {
+                    showsInfo = false
                 }
                 .inspectorColumnWidth(min: 300, ideal: Tokens.Size.inspectorWidth, max: 420)
                 .presentationDetents([.medium, .large])
@@ -56,7 +56,10 @@ struct LibraryView: View {
         }
         .onChange(of: info) { _, item in showsInfo = item != nil }
         .onChange(of: showsInfo) { _, shown in if !shown { info = nil } }
-        .libraryOpening(opener)
+        // Get Info closes when a re-read no longer finds its item (moved or deleted in Files).
+        .onChange(of: store.state) { _, _ in
+            if let item = info, !isListed(item) { info = nil }
+        }
         .fileImporter(isPresented: $picker.isPresented, allowedContentTypes: picker.allowedContentTypes,
                       allowsMultipleSelection: picker.allowsMultipleSelection) { result in
             switch picker.outcome(of: result) {
@@ -82,12 +85,12 @@ struct LibraryView: View {
             if phase == .active { Task { await store.refresh() } }
         }
         .onChange(of: router.libraryFilter, initial: true) { _, request in
-            guard let request else { return }
+            guard filter == nil, let request else { return }
             router.libraryFilter = nil
             show(request)
         }
         .onChange(of: router.project, initial: true) { _, url in
-            guard let url else { return }
+            guard filter == nil, let url else { return }
             router.project = nil
             path = NavigationPath([LibraryPage.project(url)])
         }
@@ -122,20 +125,55 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .toolbar { LibraryRootToolbar(actions: rootActions) { EmptyView() } }
+        case .loaded(let merged) where filter != nil:
+            filtered(merged)
         case .loaded(let library) where library.isEmpty && !store.isRefreshing:
             LibraryEmptyView(savePlace: store.folders.isEmpty ? nil : store.saveFolder.placeAndName,
                              findModel: rootActions.findModel, importModel: rootActions.importModel, addFolder: rootActions.addFolder)
-                .safeAreaInset(edge: .top) { ContinueSection(store: keptPlates).padding(.horizontal) }
+                .safeAreaInset(edge: .top) { LibraryContinueCardView(store: keptPlates).padding(.horizontal) }
                 .navigationTitle("Library")
                 .toolbar { LibraryRootToolbar(actions: rootActions) { EmptyView() } }
         case .loaded(let merged):
             if store.folders.count > 1 {
                 LibraryBrowserView(library: store.locationsRoot(merged), key: "library", title: Text("Library"),
-                                   labels: store.locationLabels, root: rootActions, keptPlates: keptPlates, path: $path, info: $info, zoom: zoom)
+                                   labels: store.locationLabels, root: rootActions, keptPlates: keptPlates, printers: printers,
+                                   path: $path, info: $info, zoom: zoom)
             } else {
                 LibraryBrowserView(library: merged, key: LibraryFolder.path(of: merged.url), title: Text("Library"),
-                                   root: rootActions, keptPlates: keptPlates, path: $path, info: $info, zoom: zoom)
+                                   root: rootActions, keptPlates: keptPlates, printers: printers, path: $path, info: $info, zoom: zoom)
             }
+        }
+    }
+
+    /// A sidebar row's root: everything of one kind, or one location's contents.
+    @ViewBuilder private func filtered(_ merged: ProjectGroup) -> some View {
+        switch filter {
+        case .models, .prints, .captures:
+            let scope = filter.flatMap(LibraryScope.init) ?? .all
+            LibraryBrowserView(library: merged, key: "", title: Text(scope.libraryTitle), fixedScope: scope, root: rootActions,
+                               showsContinue: false, keptPlates: keptPlates, printers: printers, path: $path, info: $info, zoom: zoom)
+        case .folder(let id):
+            if let folder = store.folders.first(where: { $0.id == id }), let library = store.libraries[id] {
+                LibraryBrowserView(library: library, key: LibraryFolder.path(of: folder.url), title: Text(folder.name), wholeLibrary: merged,
+                                   root: rootActions, showsContinue: false, keptPlates: keptPlates, printers: printers,
+                                   path: $path, info: $info, zoom: zoom)
+            } else {
+                LibraryMissingView(store: store).navigationTitle(Text("Library"))
+            }
+        case .all, nil:
+            EmptyView()
+        }
+    }
+
+    /// Whether Library's last read still lists the item; true while it's reading.
+    private func isListed(_ item: LibraryItem) -> Bool {
+        guard case .loaded(let root) = store.state else { return true }
+        switch item {
+        case .folder(let group): return store.group(at: group.url) != nil
+        case .project(let project): return store.project(at: project.url) != nil
+        case .file(let file, let project):
+            if let project { return store.project(at: project.url)?.files.contains { $0.url == file.url } ?? false }
+            return root.allLooseFiles.contains { $0.url == file.url }
         }
     }
 

@@ -256,4 +256,30 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Choices within Apple's range:**
   - Pull to refresh sits on the scroll view itself, inside the sticky bar; outside it, iOS 27.2 drew the chips partway down the page.
   - At accessibility sizes, rows drop the thumbnail and wrap their chips.
-- **Not yet (L2):** the project and folder pages, Get Info, the print sheet, kept plates, and the iPad sidebar's rows. L1 still opens today's views for these.
+- **Pages:** the project and folder pages, Get Info, the print sheet, kept plates and the iPad sidebar's rows are L2's, below.
+
+## Library pages (Phase 2, L2)
+
+### Project page, folder pages, Get Info, the print sheet, plates in progress, save location, the iPad sidebar
+- **Code:** `App/Sources/Library/` (`LibraryProjectPageView`, `LibraryProjectHeroView`, `LibraryGCodeRowView`, `LibraryScanRowView`, `LibraryFileRowView`, `LibraryPathMenuView`, `LibraryInfoPageView`, `LibraryInfoFacts`, `LibraryPrintSheetView`, `LibraryContinueCardView`, `LibraryPlatesInProgressView`, `LibraryPlateRowView`, `FirstSaveNoteSheetView`, `FirstSaveNoteSheetPresenter`, `SaveLocationPickerView`, `SidebarLibraryKindLabelView`, `SidebarLocationRowView`, `LibraryPagesPreviews`); the switch points in `LibraryView`, `LibraryDestinationView`, `LibraryBrowserView`, `LibraryColumnsView` and `RootView.swift`.
+- **Built from:**
+  - **The project page:** an inset-grouped `List` at a readable width; the cover at 4:3 with View in 3D on glass over its corner; the name in `.title2.bold()`; Print… filled full width (a `Menu` of models when there are several); then G-code rows with a secondary Print… each, scans, the files as Library's rows with their menus and a Get Info swipe, and Show in Files. Get Info in the bar.
+  - **Folder pages:** L1's browser, with a `.toolbarTitleMenu` path: the folder as a disabled header, the folders above, Library, then Get Info and Show in Files.
+  - **Get Info:** its own stack in L1's inspector, titled Info, with an X; the picture, the name, "kind · size", Print… filled and View in 3D beside it in a `ViewThatFits`; Information as `LabeledContent` rows from `LibraryInfoFacts` (G-code's three redacted until read); a project's G-code and scans; Show in Files.
+  - **The print sheet:** its own stack, titled Print or Export, with an X; a `Form` with the file, the printer (its `IdentityBadge` in the header), Export (`ShareLink`, Save to Files or SD Card…); Print… full width in `.stickyBar(.bottom)`, pushing Before Printing.
+  - **Plates in progress:** Continue as one `.card` button with See All; Plates in Progress as a sheet of `MediaRow`s with a Discard swipe and Edit to discard several; every Discard asks in a `confirmationDialog`.
+  - **Save location:** the first-save note as a medium-detent sheet with two full-width buttons; Save To as a menu `Picker` ending in Choose a Folder….
+  - **The iPad sidebar:** Models · G-code · Scans, and each location with "Saving here"; each opens `LibraryView(filter:)`.
+- **Modeled on:** `kit.task-sheet`, `kit.cards`, `kit.nested-menus`; `native.context-menus`; `scene.model-page` for View in 3D on glass.
+- **Apple's apps:**
+  - **Files:** Get Info's X and centered "Info", the picture leading, the name big over "kind · size", one filled capsule, and an Information section of label and value rows; the title's path menu, headed by the folder with "Folder · size".
+  - **Books:** Home's Continue, one rounded card with the cover, the title and progress in words.
+- **Rules:** D-12 (Discard for kept plates is Library's only removal, and it asks); UI-10, UI-16, UI-21, UI-23, UI-24, UI-33, UI-42, UI-51; SWIFTUI-25, SWIFTUI-29, SWIFTUI-41, SWIFTUI-52, SWIFTUI-54, SWIFTUI-55.
+- **Choices within Apple's range:**
+  - Choosing a folder in the path menu rebuilds the stack down to it, so Back walks up the folders as in Files.
+  - Get Info's actions come from `LibraryItemActions`: Print… leads where there is one, else View in 3D.
+  - The first-save note has no X: it rests at a detent, and a swipe down counts as Keep on This Device.
+  - With the printer connected and able to print, its section says Connected, so the section is never empty.
+- **Not yet:**
+  - Save To has no caller: whoever saves (C1, C3) adopts it.
+  - The snapshot step's references (`library-p2-*`).

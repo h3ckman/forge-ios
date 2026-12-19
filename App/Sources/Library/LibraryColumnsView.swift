@@ -13,7 +13,7 @@ import SwiftUI
 struct LibraryColumnsView: View {
     let root: ProjectGroup
     let context: LibraryItemContext
-    let opener: LibraryOpener
+    let printers: PrinterLibrary
     /// A folder's own items in the View menu's order.
     let arrange: (ProjectGroup) -> [LibraryItem]
     /// The item chosen in each column, left to right; always one slot per column shown.
@@ -36,11 +36,8 @@ struct LibraryColumnsView: View {
                 Divider()
             }
             if let preview {
-                NavigationStack {
-                    LibraryInfoView(item: preview, store: context.store, opener: opener, name: context.labels.names[preview.id],
-                                    close: nil)
-                }
-                .frame(width: previewWidth)
+                LibraryInfoPageView(item: preview, store: context.store, printers: printers, name: context.labels.names[preview.id])
+                    .frame(width: previewWidth)
             }
             Spacer(minLength: 0)
         }

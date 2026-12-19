@@ -60,7 +60,7 @@ private struct FolderPreview: View {
     var body: some View {
         NavigationStack(path: $path) {
             LibraryBrowserView(library: LibraryPreviewSample.tree, key: "preview", title: Text(verbatim: "3d Printing"),
-                               keptPlates: .shared, path: $path, info: $info, zoom: zoom)
+                               keptPlates: .shared, printers: .shared, path: $path, info: $info, zoom: zoom)
                 .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear { UserDefaults.standard.set(layout.rawValue, forKey: "library.layout") }
@@ -68,13 +68,13 @@ private struct FolderPreview: View {
 }
 
 #Preview("Library · compact") {
-    LibraryPreview { LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, showingSettings: .constant(false)) }
+    LibraryPreview { LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: .shared, showingSettings: .constant(false)) }
 }
 #Preview("Library · expanded") {
-    LibraryPreview(.expanded) { LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, showingSettings: .constant(false)) }
+    LibraryPreview(.expanded) { LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: .shared, showingSettings: .constant(false)) }
 }
 #Preview("Library · AX5") {
-    LibraryPreview { LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, showingSettings: .constant(false)) }
+    LibraryPreview { LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: .shared, showingSettings: .constant(false)) }
         .dynamicTypeSize(.accessibility5)
 }
 #Preview("Folder icons · compact") { LibraryPreview { FolderPreview(layout: .grid) } }
