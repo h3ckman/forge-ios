@@ -81,7 +81,11 @@ struct RootView: View {
             .customizationID("discover")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             Tab("Create", systemImage: "plus.square.on.square", value: .create) {
-                TabRoot(title: "Create", showingSettings: $showingSettings) { CreateView() }
+                if rebuilt {
+                    CreateHomeView(keptPlates: .shared, showingSettings: $showingSettings)
+                } else {
+                    TabRoot(title: "Create", showingSettings: $showingSettings) { CreateView() }
+                }
             }
             .customizationID("create")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
