@@ -128,7 +128,6 @@
     {
       "name": "Forge packages",
       "modules": [
-        "ForgeCore",
         "ForgeAI",
         "ForgeAIApple",
         "ForgeUI",
