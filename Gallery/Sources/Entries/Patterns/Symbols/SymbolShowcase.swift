@@ -133,18 +133,34 @@ struct CustomSymbolGrid: View {
                         .imageScale(scale)
                         .symbolLook(look)
                 }
-                .labelStyle(.iconOnly, when: !showsNames)
-                .labelStyle(.symbolCaption)
+                .labelStyle(.symbolGrid(showsTitle: showsNames))
             }
         }
     }
 }
 
-extension View {
-    /// Applies `style` when `condition` holds; the style nearest a label wins, so put this first.
-    @ViewBuilder func labelStyle(_ style: some LabelStyle, when condition: Bool) -> some View {
-        if condition { labelStyle(style) } else { self }
+/// The kit's symbol above its caption, for a grid of symbols, with the caption shown or not.
+/// The symbol keeps its identity either way, and VoiceOver reads the title in both.
+struct SymbolGridLabelStyle: LabelStyle {
+    var showsTitle = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: Tokens.Spacing.xs) {
+            configuration.icon
+                .frame(minWidth: Tokens.Size.hitTarget, minHeight: Tokens.Size.hitTarget)
+            if showsTitle {
+                configuration.title
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .accessibilityRepresentation { configuration.title }
     }
+}
+
+extension LabelStyle where Self == SymbolGridLabelStyle {
+    /// The symbol above its caption, or the symbol alone when `showsTitle` is false.
+    static func symbolGrid(showsTitle: Bool) -> SymbolGridLabelStyle { SymbolGridLabelStyle(showsTitle: showsTitle) }
 }
 
 /// Whether every custom symbol loads from ForgeUI's bundle, checked when it appears.

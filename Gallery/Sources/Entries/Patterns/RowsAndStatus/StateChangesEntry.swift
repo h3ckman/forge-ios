@@ -19,7 +19,7 @@ extension RowsAndStatusPatternEntries {
         builtFrom: ["PrinterStateSymbol", "PrinterStateBadge", "StatusRow", "StatusHero", ".symbolEffect(.breathe)",
                     ".symbolEffect(.wiggle)", ".contentTransition(.symbolEffect(.replace.magic(fallback:)))",
                     ".transition(.symbolEffect(.drawOn))", ".phaseAnimator", ".sensoryFeedback(trigger:)",
-                    "PrinterStateBadge.State.arrivalFeedback", ".printerStateFeedback(_:)"],
+                    "PrinterStateBadge.State.arrivalFeedback", ".printerStateFeedback(_:)", "RowsCard"],
         usedIn: ["Printer tab", "Printers list", "The print accessory", "Live Activity", "Widgets"],
         whenToUse: "Wherever a printer's state shows. Each meaning has one symbol and one behavior, everywhere: idle is still, heating's flame glows, pulsing, printing's printer breathes, paused replaces it with pause, a finished print draws its check on, and an error wiggles once when it arrives.",
         whenNotToUse: "Results that aren't a printer's state (a slice finished, a sync failed): a label in the status colors. Never a continuous effect on more than one thing the person isn't watching; never a haptic from every row of a list.",
@@ -135,6 +135,7 @@ private struct Journey: View {
     let haptics: Bool
     let step: () -> Void
     let jump: (Int) -> Void
+    @Environment(\.tintColor) private var tintColor
 
     var body: some View {
         VStack(spacing: Tokens.Spacing.xl) {
@@ -145,10 +146,16 @@ private struct Journey: View {
                         Button {
                             if let index = StateChangesStage.journeyStates.firstIndex(of: candidate) { jump(index) }
                         } label: {
-                            Label { Text(candidate.title) } icon: { Image(systemName: candidate.systemImage) }
+                            Label {
+                                Text(candidate.title)
+                            } icon: {
+                                // The current state carries a check as well as its tint, so it never rests on color (rule 42).
+                                Image(systemName: candidate == state ? "checkmark" : candidate.systemImage)
+                                    .contentTransition(.symbolEffect(.replace))
+                            }
                         }
                         .buttonStyle(.bordered)
-                        .tint(candidate == state ? Color(candidate.color) : nil)
+                        .tint(candidate == state ? Color(candidate.color) : tintColor)
                         .controlSize(.small)
                         .accessibilityAddTraits(candidate == state ? .isSelected : [])
                     }
@@ -186,7 +193,7 @@ private struct StateCard: View {
                 .contentTransition(.interpolate)
                 .frame(maxWidth: .infinity)
         }
-        .inSurface(padding: Tokens.Spacing.xl)
+        .inCard(padding: Tokens.Spacing.xl)
         .accessibilityElement(children: .combine)
     }
 }
@@ -214,10 +221,9 @@ private struct EveryState: View {
                             .lineLimit(3, reservesSpace: true)
                     }
                     .frame(maxWidth: .infinity)
-                    .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
-                    .contentShape(.rect(cornerRadius: Tokens.Radius.l))
+                    .padding(Tokens.Spacing.m)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.card(cornerRadius: Tokens.Radius.l))
                 .accessibilityLabel(Text(state.title))
                 .accessibilityHint(Text(context.text("Plays its arrival again")))
                 .accessibilityIdentifier(context.id(state.rawValue))
@@ -254,7 +260,7 @@ private struct Together: View {
                       rolling: print.progress) {
                 IconTile(systemImage: Samples.printers[0].systemImage, color: Samples.printers[0].color)
             }
-            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+            .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
             HStack {
                 PrinterStateBadge(state)
                 Spacer()
@@ -271,29 +277,28 @@ private struct HapticsList: View {
     @State private var plays: [PrinterState: Int] = [:]
 
     var body: some View {
-        VStack(spacing: 0) {
+        RowsCard {
             ForEach(PrinterState.allCases, id: \.self) { state in
-                HStack(spacing: Tokens.Spacing.m) {
-                    PrinterStateSymbol(state).font(.title3).frame(width: Tokens.Size.hitTarget)
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                        Text(state.title).font(.body.weight(.semibold))
-                        Text(context.text(feedbackName(state))).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: Tokens.Spacing.s)
+                LabeledContent {
                     Button(context.text("Play"), systemImage: "play.fill") { plays[state, default: 0] += 1 }
                         .labelStyle(.iconOnly)
                         .actionButton(.secondary)
                         .disabled(state.arrivalFeedback == nil)
                         .accessibilityLabel(Text(context.text("Play the \(state.title) haptic")))
                         .sensoryFeedback(trigger: plays[state, default: 0]) { _, _ in context.flag("haptics") ? state.arrivalFeedback : nil }
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                            Text(state.title).font(.body.weight(.semibold))
+                            Text(context.text(feedbackName(state))).font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        PrinterStateSymbol(state).font(.title3)
+                    }
                 }
                 .padding(.vertical, Tokens.Spacing.s)
-                if state != PrinterState.allCases.last { Divider() }
             }
         }
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.s)
-        .inSurface(padding: 0)
     }
 
     private func feedbackName(_ state: PrinterState) -> String {

@@ -6,7 +6,7 @@ import ForgeUI
 import PrinterKit
 @testable import Forge
 
-/// The beta's printing flow (forge D-25; `docs/snapshot-tests.md`): Settings › Printers with
+/// The beta's printing flow (forge D-25; `docs/ui/snapshot-tests.md`): Settings › Printers with
 /// several printers, Add a printer with printers found and with none found (zeroconf,
 /// forge-ios#27), and the preflight before a remote start, ready and blocked (forge D-17).
 /// Fake printers and a fake network only; nothing starts. References are

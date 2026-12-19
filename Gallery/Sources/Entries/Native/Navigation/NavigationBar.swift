@@ -74,26 +74,24 @@ private struct LargeTitle: View {
 /// A pushed page: an inline title, and Back as a circle (rule 18).
 private struct InlineTitle: View {
     let context: EntryContext
-    @State private var path = [Samples.models[1].id]
+    @State private var path = [Samples.models[1]]
 
     var body: some View {
         NavigationStack(path: $path) {
             List(Samples.models) { model in
-                NavigationLink(value: model.id) {
+                NavigationLink(value: model) {
                     NavigationEntries.ModelRow(model: model, context: context)
                 }
             }
             .navigationTitle(Text(context.text("Library")))
-            .navigationDestination(for: String.self) { id in
-                if let model = Samples.models.first(where: { $0.id == id }) {
-                    NavigationEntries.ModelDetail(model: model, context: context,
-                                                  title: context.text(model.name, long: "\(model.name), printed in \(model.material)"))
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button("Share", systemImage: "square.and.arrow.up") {}
-                            }
+            .navigationDestination(for: Samples.Model.self) { model in
+                NavigationEntries.ModelDetail(model: model, context: context,
+                                              title: context.text(model.name, long: "\(model.name), printed in \(model.material)"))
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Share", systemImage: "square.and.arrow.up") {}
                         }
-                }
+                    }
             }
         }
         .accessibilityIdentifier(context.id("stack"))
@@ -210,25 +208,26 @@ private struct ScrollEdge: View {
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button(context.text("Import"), systemImage: "plus") {}
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glassProminent).tint(.accentFill)
                 }
             }
             .accessibilityIdentifier(context.id("scroll"))
         }
     }
 
-    /// The models whose colors carry white text.
-    private var models: [Samples.Model] { Samples.models.filter { $0.color != .yellow } }
+    /// The tile colors light enough that white text on them fails contrast (rule 41); their
+    /// labels are black.
+    private static let lightTiles: [Color] = [.orange, .yellow, .teal, .cyan, .mint, .green]
 
     private func swatch(_ index: Int) -> some View {
-        let model = models[index % models.count]
+        let model = Samples.models[index % Samples.models.count]
         return VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
             Image(systemName: model.systemImage).font(.title2)
             Spacer(minLength: Tokens.Spacing.xxl)
             Text(context.text(model.name)).font(.subheadline.weight(.semibold))
             Text(context.text(model.material)).font(.caption)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Self.lightTiles.contains(model.color) ? Color.black : Color.white)
         .padding(Tokens.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))

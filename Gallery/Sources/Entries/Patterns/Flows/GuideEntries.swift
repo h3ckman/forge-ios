@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 import TipKit
 
 extension FlowPatternEntries {
@@ -22,7 +23,7 @@ extension FlowPatternEntries {
         ],
         rules: [17, 18, 23, 24, 26, 27, 36, 39, 42, 46],
         builtFrom: ["WelcomePager", "ChoiceList", "IntroCard", ".spotlight(_:isPresented:nextTitle:doneTitle:)", ".spotlightTarget",
-                    "TipGroup(.ordered)", ".popoverTip", ".interactiveDismissDisabled", "GlassEffectContainer",
+                    "TipGroup(.ordered)", ".popoverTip", ".interactiveDismissDisabled", "GlassToolPalette", "RowsCard",
                     ".buttonStyle(.glass)"],
         usedIn: ["First launch", "Each tab's first run", "New features", "The plate editor's first use"],
         whenToUse: """
@@ -43,7 +44,14 @@ extension FlowPatternEntries {
         snippet: """
             WelcomePager(pages: pages(for: goals), position: $page, backTitle: Text("Back"), nextTitle: Text("Next"),
                          doneTitle: Text("Get Started"), skipTitle: Text("Set Up Later")) { finish() } extra: { id in
-                if id == "goals" { ChoiceList(goalChoices, selection: $goals) }
+                if id == "goals" {
+                    ChoiceList(selection: $goals) {
+                        ChoiceLabel(Text("Print"), detail: Text("Send models to my printer."),
+                                    systemImage: "printer.fill", color: .orange).tag("print")
+                        ChoiceLabel(Text("Scan"), detail: Text("Turn objects into models."),
+                                    systemImage: "camera.viewfinder", color: .blue).tag("scan")
+                    }
+                }
             }
             IntroCard(title: Text("Add Your Printer"), systemImage: "printer.fill", color: .orange,
                       primary: FlowAction(Text("Set Up a Printer"), systemImage: "plus") { adds = true })
@@ -135,13 +143,15 @@ private struct Onboarding: View {
     @State private var goals: Set<String> = []
     @State private var found: [Samples.Printer] = []
     @State private var pickedPrinter: String?
+    @State private var sources: Set<String> = ["Printables", "Thingiverse"]
+    @State private var units = "mm"
     @Environment(\.forgeMotion) private var motion
     @Environment(\.isGallerySnapshot) private var isSnapshot
 
     private var chosen: [Samples.Flows.Feature] { Samples.Flows.goals.filter { goals.contains($0.id) } }
 
-    private var pages: [WelcomePager<AnyView>.Page] {
-        var pages: [WelcomePager<AnyView>.Page] = [
+    private var pages: [WelcomePage] {
+        var pages: [WelcomePage] = [
             .init(id: "welcome", hero: .init(systemImages: ["printer.fill", "cube.fill", "wand.and.stars"], color: .orange),
                   title: Text(context.text("Welcome to Thingforge")),
                   message: Text(context.text("Print, scan and make parts.")),
@@ -155,7 +165,7 @@ private struct Onboarding: View {
             pages.append(.init(id: "step-\(goal.id)", hero: .init(systemImage: step.systemImage, color: step.color),
                                title: Text(context.text(step.title)), message: Text(context.text(step.detail)),
                                note: goal.id == "scan"
-                                   ? WhatsNewSheet.Note(Text(context.text("Photos and scans stay on this iPhone.")), systemImage: "hand.raised.fill")
+                                   ? WhatsNewSheet.Note(Text(context.text("Photos and scans stay on this \(UIDevice.current.localizedModel).")), systemImage: "hand.raised.fill")
                                    : nil,
                                isSkippable: true))
         }
@@ -172,28 +182,37 @@ private struct Onboarding: View {
                      doneTitle: Text(context.text("Get Started")), skipTitle: Text(context.text("Set Up Later"))) {
             done(chosen.map(\.id))
         } extra: { id in
-            AnyView(extra(id))
+            extra(id)
         }
     }
 
     @ViewBuilder private func extra(_ id: String) -> some View {
         switch id {
         case "goals":
-            ChoiceList(Samples.Flows.goals.map { goal in
-                ChoiceList<String>.Choice(goal.id, title: Text(context.text(goal.title)), detail: Text(context.text(goal.detail)),
-                                          systemImage: goal.systemImage, color: goal.color)
-            }, selection: $goals)
+            ChoiceList(selection: $goals) {
+                ForEach(Samples.Flows.goals) { goal in
+                    ChoiceLabel(Text(context.text(goal.title)), detail: Text(context.text(goal.detail)),
+                                systemImage: goal.systemImage, color: goal.color)
+                        .tag(goal.id)
+                }
+            }
         case "step-print":
             printerSearch
         case "step-discover":
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            RowsCard {
                 ForEach(["Printables", "Thingiverse", "MakerWorld"], id: \.self) { source in
-                    Toggle(isOn: .constant(source != "MakerWorld")) { Text(verbatim: source) }
+                    LabeledContent {
+                        Toggle(source, isOn: Binding(get: { sources.contains(source) },
+                                                     set: { on in if on { sources.insert(source) } else { sources.remove(source) } }))
+                            .labelsHidden()
+                    } label: {
+                        Text(verbatim: source)
+                        Text(context.text("Its models show in Discover"))
+                    }
                 }
             }
-            .inSurface(cornerRadius: Tokens.Radius.l)
         case "step-make":
-            Picker(context.text("Units"), selection: .constant("mm")) {
+            Picker(context.text("Units"), selection: $units) {
                 Text(context.text("Millimeters")).tag("mm")
                 Text(context.text("Inches")).tag("in")
             }
@@ -206,11 +225,13 @@ private struct Onboarding: View {
     /// The print step's own content: printers found on the network, as they turn up.
     private var printerSearch: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            ChoiceList(found.map { printer in
-                ChoiceList<String>.Choice(printer.id, title: Text(context.text(printer.name)),
-                                          detail: Text(verbatim: printer.connector),
-                                          systemImage: printer.systemImage, color: printer.color)
-            }, selection: $pickedPrinter)
+            ChoiceList(selection: $pickedPrinter) {
+                ForEach(found) { printer in
+                    ChoiceLabel(Text(context.text(printer.name)), detail: Text(verbatim: printer.connector),
+                                systemImage: printer.systemImage, color: printer.color)
+                        .tag(printer.id)
+                }
+            }
             HStack(spacing: Tokens.Spacing.s) {
                 if found.count < 2 { ProgressView() }
                 Text(context.text(found.count < 2 ? "Looking on this network…" : "Found \(found.count) printers"))
@@ -219,7 +240,7 @@ private struct Onboarding: View {
             }
             .padding(.horizontal, Tokens.Spacing.s)
         }
-        .paced(.forge(), value: found.count)
+        .paced(.forge(), value: found.count, moves: true)
         .task {
             let candidates = [Samples.printers[1], Samples.printers[2]]
             guard !isSnapshot else {
@@ -286,7 +307,7 @@ private struct IntroCardGuide: View {
                             .accessibilityAddTraits(.isHeader)
                         ContentUnavailableView(context.text("No Prints Yet"), systemImage: "square.stack.3d.up",
                                                description: Text(context.text("Prints from any printer show here.")))
-                            .inSurface(padding: 0)
+                            .inCard(padding: 0)
                     }
                     if !showsCard {
                         Button { showsCard = true } label: {
@@ -299,7 +320,7 @@ private struct IntroCardGuide: View {
                 .padding(Tokens.Spacing.l)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
-                .paced(.forge(), value: showsCard)
+                .paced(.forge(), value: showsCard, moves: true)
             }
             .background(Backdrop.groupedBackground)
             .navigationTitle(context.text("Printer"))
@@ -425,32 +446,23 @@ private struct PlateEditorGuide: View {
     }
 
     private var tools: some View {
-        GlassEffectContainer {
-            VStack(spacing: Tokens.Spacing.s) {
-                toolButton("move", title: "Move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
-                    .popoverTip(level == .tips ? group?.currentTip as? MoveToolTip : nil, arrowEdge: .leading)
-                toolButton("rotate", title: "Rotate", systemImage: "rotate.3d")
-                toolButton("scale", title: "Scale", systemImage: "arrow.up.left.and.arrow.down.right")
-            }
+        GlassToolPalette(selection: $tool) {
+            toolLabel("move", title: "Move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                .popoverTip(level == .tips ? group?.currentTip as? MoveToolTip : nil, arrowEdge: .leading)
+                .tag("move")
+            toolLabel("rotate", title: "Rotate", systemImage: "rotate.3d")
+                .tag("rotate")
+            toolLabel("scale", title: "Scale", systemImage: "arrow.up.left.and.arrow.down.right")
+                .tag("scale")
         }
+        .onChange(of: tool) { if tool == "move" { move.invalidate(reason: .actionPerformed) } }
         .spotlightTarget("tools")
     }
 
-    /// A tool is iOS's own `Toggle` drawn as a glass button: on while it's the current tool.
-    private func toolButton(_ id: String, title: String, systemImage: String) -> some View {
-        Toggle(isOn: Binding(get: { tool == id }, set: { on in
-            guard on else { return }
-            tool = id
-            if id == "move" { move.invalidate(reason: .actionPerformed) }
-        })) {
-            Label(context.text(title), systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-        }
-        .toggleStyle(.button)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .accessibilityIdentifier(context.id(id))
+    private func toolLabel(_ id: String, title: String, systemImage: String) -> some View {
+        Label(context.text(title), systemImage: systemImage)
+            .help(Text(context.text(title)))
+            .accessibilityIdentifier(context.id(id))
     }
 
     private var bottomBar: some View {
@@ -476,7 +488,7 @@ private struct PlateEditorGuide: View {
                     .padding(.horizontal, Tokens.Spacing.s)
                     .frame(minHeight: Tokens.Size.hitTarget)
             }
-            .buttonStyle(.glassProminent)
+            .prominentButton(.glass)
             .spotlightTarget("slice")
             .popoverTip(level == .tips ? group?.currentTip as? PlateSliceTip : nil, arrowEdge: .bottom)
             .accessibilityIdentifier(context.id("slice"))

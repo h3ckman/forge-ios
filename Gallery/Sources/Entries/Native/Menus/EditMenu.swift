@@ -21,8 +21,8 @@ extension MenusAndPickersEntries {
         usedIn: ["Plate editor (objects)", "Model notes", "Printer console (G-code)", "Print details"],
         whenToUse: """
             Whatever people select: words in a note, a line of G-code, an object on the plate. Text gets the \
-            system's edit menu for free once it's selectable or editable. On the plate, touch and hold the \
-            selected object for the same commands, in the same order: Cut, Copy, Paste in a row at the top, \
+            system's edit menu for free once it's selectable or editable. On the plate, touch and hold an \
+            object for the same commands, in the same order: Cut, Copy, Paste in a row at the top, \
             then Duplicate, then Delete last in red. Paste stays, dimmed, when there's nothing to paste.
             """,
         whenNotToUse: """
@@ -76,12 +76,12 @@ private struct PlateObject: Identifiable, Hashable {
 
 private struct PlateEditor: View {
     let context: EntryContext
-    @Environment(\.forgeMotion) private var motion
     @State private var objects: [PlateObject]
     @State private var selection: Int?
     @State private var clipboard: Samples.Model?
     @State private var nextID = 10
     @State private var last: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(context: EntryContext) {
         self.context = context
@@ -119,7 +119,7 @@ private struct PlateEditor: View {
                 }
             }
             .aspectRatio(4 / 3, contentMode: .fit)
-            .animation(motion.resolve(.forge()), value: objects)
+            .paced(.forge(), value: objects, moves: true)
             Text(status)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -130,8 +130,10 @@ private struct PlateEditor: View {
     private var status: String {
         if let last { return last }
         if readOnly { return context.text("Printing: the plate is read-only. Copy still works.") }
-        return selection == nil ? context.text("Tap an object to select it.")
-            : context.text("Touch and hold the selected object for its edit menu.")
+        guard let selected = objects.first(where: { $0.id == selection }) else {
+            return context.text("Tap an object to select it.")
+        }
+        return context.text("\(selected.model.name) is selected. Touch and hold it for its edit menu.")
     }
 
     private var plate: some View {
@@ -154,35 +156,43 @@ private struct PlateEditor: View {
             .accessibilityIdentifier(context.id("plate"))
     }
 
-    @ViewBuilder private func objectView(_ object: PlateObject) -> some View {
+    private func objectView(_ object: PlateObject) -> some View {
         let selected = selection == object.id
-        let tile = VStack(spacing: Tokens.Spacing.xxs) {
-            Image(systemName: object.model.systemImage)
-                .font(.title)
-                .foregroundStyle(.white)
-                .frame(width: Tokens.Size.hitTarget * 1.5, height: Tokens.Size.hitTarget * 1.5)
-                .background(object.model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.m))
-                .overlay {
-                    if selected {
-                        RoundedRectangle(cornerRadius: Tokens.Radius.m + Tokens.Spacing.xs)
-                            .strokeBorder(.tint, lineWidth: Tokens.Spacing.xxs + 1)
-                            .padding(-Tokens.Spacing.xs)
+        return Button {
+            selection = object.id
+        } label: {
+            VStack(spacing: Tokens.Spacing.xxs) {
+                // The object keeps its size on the plate, as a part does on a real bed.
+                Image(systemName: object.model.systemImage)
+                    .font(.title)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundStyle(.white)
+                    .frame(width: Tokens.Size.hitTarget * 1.5, height: Tokens.Size.hitTarget * 1.5)
+                    .background(object.model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.m))
+                    .overlay {
+                        if selected {
+                            RoundedRectangle(cornerRadius: Tokens.Radius.m + Tokens.Spacing.xs)
+                                .strokeBorder(.tint, lineWidth: Tokens.Spacing.xxs + 1)
+                                .padding(-Tokens.Spacing.xs)
+                        }
                     }
+                // At the accessibility sizes the names would cover each other and run off the
+                // plate; the line under the plate names the selected object instead.
+                if !typeSize.isAccessibilitySize {
+                    Text(context.text(object.model.name))
+                        .font(.caption2.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .frame(maxWidth: Tokens.Size.hitTarget * 2.5)
                 }
-            Text(context.text(object.model.name))
-                .font(.caption2.weight(.semibold))
-                .lineLimit(1)
+            }
+            .contentShape(.rect)
         }
-        .contentShape(.rect)
-        .onTapGesture { selection = object.id }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(context.text(object.model.name)))
+        .contextMenu { objectMenu(object) }
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(context.id("object-\(object.id)"))
-        if selected {
-            tile.contextMenu { objectMenu(object) }
-        } else {
-            tile
-        }
     }
 
     @ViewBuilder private func objectMenu(_ object: PlateObject) -> some View {
@@ -290,6 +300,10 @@ private struct SelectableText: View {
                     Label(context.text("No G-code Yet"), systemImage: "doc.text")
                 } description: {
                     Text(context.text("Slice the plate to see the start of its G-code here."))
+                } actions: {
+                    Button(context.text("Slice the Plate")) {}
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier(context.id("slice"))
                 }
             } else {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {

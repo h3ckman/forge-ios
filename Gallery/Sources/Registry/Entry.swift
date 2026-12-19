@@ -4,7 +4,7 @@ import SwiftUI
 
 /// One thing the Gallery shows: a native control, a kit component or pattern, or a scene.
 /// Every entry is declared once, in the `Registry`; Browse, Search, the entry page, the snapshot
-/// matrix and the accessibility identifiers all come from this declaration (`docs/gallery.md`).
+/// matrix and the accessibility identifiers all come from this declaration (`docs/ui/gallery.md`).
 struct GalleryEntry: Identifiable, Sendable {
     /// Stable, lowercase and dotted: `native.tab-bar`, `kit.horizontal-menu`. Tests, pins and
     /// accessibility identifiers use it, so it never changes once an entry ships.
@@ -21,7 +21,7 @@ struct GalleryEntry: Identifiable, Sendable {
     /// At least one; the first is the default.
     var states: [EntryState]
     var controls: [EntryControl]
-    /// Rule numbers in `docs/ui-rules.md`.
+    /// Rule numbers in `docs/conventions/ui.md`.
     var rules: [Int]
     /// The native parts it's built from, as code: `List`, `.swipeActions`.
     var builtFrom: [String]
@@ -38,7 +38,7 @@ struct GalleryEntry: Identifiable, Sendable {
     /// Whether its layout changes at the regular width: a size-class or `workspaceLayout` branch,
     /// a split view, sidebar or inspector, or a presentation that adapts (a sheet that's a form
     /// sheet on iPad, a popover that's a sheet on iPhone). Only then does the snapshot matrix draw
-    /// its default look on iPad as well (`docs/gallery.md`, "The matrix").
+    /// its default look on iPad as well (`docs/ui/gallery.md`, "The matrix").
     var branchesAtRegularWidth: Bool
     /// ISO dates (yyyy-mm-dd).
     var added: String
@@ -90,6 +90,10 @@ struct GalleryEntry: Identifiable, Sendable {
 
     /// The variant with `id`, or the default.
     func variant(_ id: String) -> Variant { variants.first { $0.id == id } ?? defaultVariant }
+
+    /// The states `variant` shows: its own list where it narrows the entry's, else the entry's.
+    /// Every reader (the entry page, the snapshot matrix, the listing) asks here.
+    func states(for variant: Variant) -> [EntryState] { variant.states ?? states }
 
     /// The context for the default variant and state with every control at its default.
     var defaultContext: EntryContext { context(variant: defaultVariant, state: defaultState) }
@@ -221,14 +225,19 @@ struct Variant: Identifiable, Hashable, Sendable {
     /// Whether the snapshot matrix draws it. Off only for a variant whose first frame UIKit
     /// animates on its own, so no two pictures of it match; say why where it's turned off.
     var snapshotted: Bool
+    /// The entry's states this variant shows, in the entry's order, when some mean nothing for
+    /// it (a Loading state where nothing loads); nil for all of them. Read through
+    /// `GalleryEntry.states(for:)`.
+    var states: [EntryState]?
 
     init(_ id: String, _ name: LocalizedStringResource, platforms: Set<Platform> = [.iPhone, .iPad],
-         note: LocalizedStringResource? = nil, snapshotted: Bool = true) {
+         note: LocalizedStringResource? = nil, snapshotted: Bool = true, states: [EntryState]? = nil) {
         self.id = id
         self.name = name
         self.platforms = platforms
         self.note = note
         self.snapshotted = snapshotted
+        self.states = states
     }
 
     static let standard = Variant("standard", "Standard")

@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
+/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/ui/gallery.md`).
 /// Widgets, the Live Activity, notifications and the other system surfaces are drawn here and in
 /// `Glance/` as plain views with the sample print; the real ones are WidgetKit, ActivityKit,
 /// UserNotifications and UIKit's shortcut items in the app and its widget extension.
@@ -34,11 +34,13 @@ enum GlanceEntries {
             DynamicIslandExpandedRegion(.trailing) { TimeLeft(state) }
             DynamicIslandExpandedRegion(.bottom) { PrintProgress(state) }
         } compactLeading: {
-            ProgressRing(state.progress)
+            ProgressView(value: state.progress)
+                .progressViewStyle(.circular)
         } compactTrailing: {
             Text(state.progress, format: .percent)
         } minimal: {
-            ProgressRing(state.progress)
+            ProgressView(value: state.progress)
+                .progressViewStyle(.circular)
         }
         """,
         backdrop: .darkPhoto
@@ -185,7 +187,9 @@ private struct ActivityMark: View {
 
     var body: some View {
         ZStack {
-            GlanceRing(progress: look.heating ? 0 : print.progress, color: color, lineWidth: Tokens.Spacing.xxs + 1)
+            ProgressView(value: look.heating ? 0 : print.progress)
+                .progressViewStyle(.glanceRing(lineWidth: Tokens.Spacing.xxs + 1))
+                .tint(color)
             Image(systemName: look.heating ? "flame.fill" : print.phase == .printing ? "printer.fill" : print.phase.systemImage)
                 .font(.caption2)
                 .foregroundStyle(color)
@@ -375,7 +379,7 @@ private struct ActivityDetails: View {
                 }
                 if look.alert {
                     Button(context.text("Camera"), systemImage: "video.fill") {}
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("camera"))
                 } else {
                     Button(context.text("Camera"), systemImage: "video.fill") {}

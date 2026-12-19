@@ -19,7 +19,8 @@ extension FlowPatternEntries {
         rules: [9, 19, 20, 21, 22, 36, 42, 43],
         builtFrom: ["Menu", "SortPicker", "FilterMenuLabel", "Picker in a Menu", ".pickerStyle(.menu)", ".pickerStyle(.inline)",
                     ".pickerStyle(.palette)", "ControlGroup", "Menu(primaryAction:)", ".toolbarTitleMenu", ".navigationSubtitle",
-                    ".contextMenu(menuItems:preview:)", "FilteredEmptyState", "Button(role: .destructive)"],
+                    ".contextMenu(menuItems:preview:)", ".buttonStyle(.card)", ".pinnedMark(_:)", "FilteredEmptyState",
+                    "Button(role: .destructive)"],
         usedIn: ["Library (sort and filter)", "Printer (switch printer)", "Model page (Print)", "Discover (model tiles)"],
         whenToUse: """
             Choices that belong to one button. A View menu holds the sort as a submenu that shows its value, with \
@@ -41,7 +42,11 @@ extension FlowPatternEntries {
             """,
         snippet: """
             Menu {
-                SortPicker(Text("Sort By"), options: sorts, field: $sort, ascending: $ascending)
+                SortPicker(Text("Sort By"), field: $sort, ascending: $ascending) {
+                    Label("Date Added", systemImage: "calendar").tag(Sort.added)
+                        .sortOrderTitles(ascending: Text("Oldest First"), descending: Text("Newest First"))
+                    …
+                }
                 Picker("Show As", selection: $layout) { … }.pickerStyle(.inline)
             } label: { Label("View", systemImage: "ellipsis") }
             Menu { ForEach(materials) { Toggle($0, isOn: …) } } label: {
@@ -69,6 +74,7 @@ private struct NestedMenuStage: View {
     @State private var pinned: Set<String> = []
     @State private var color = "orange"
     @State private var units = "mm"
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(context: EntryContext) {
         self.context = context
@@ -90,6 +96,12 @@ private struct NestedMenuStage: View {
 
     private var currentPrinter: Samples.Printer { Samples.printers.first { $0.id == printer } ?? Samples.printers[0] }
 
+    /// The printers the title menu switches between: none yet when the page is empty.
+    private var printers: [Samples.Printer] { context.state == .empty ? [] : Array(context.printers.prefix(6)) }
+
+    /// The tiles the context menu variant shows: none yet when the library is empty.
+    private var tileModels: [Samples.Model] { context.state == .empty ? [] : context.models }
+
     var body: some View {
         NavigationStack {
             page
@@ -101,16 +113,20 @@ private struct NestedMenuStage: View {
     }
 
     private var title: String {
-        context.variant == "title" ? context.text(currentPrinter.name) : context.text("Library")
+        guard context.variant == "title" else { return context.text("Library") }
+        return printers.isEmpty ? context.text("Printer") : context.text(currentPrinter.name)
     }
 
     private var subtitle: String {
         switch context.variant {
         case "title":
+            if printers.isEmpty { return context.text("No printers yet") }
             if let job = currentPrinter.job, currentPrinter.state == .printing {
                 return context.text("Printing \(job) · \(Int(currentPrinter.progress * 100))%")
             }
             return context.text(currentPrinter.state.rawValue.capitalized)
+        case "context":
+            return context.text("\(tileModels.count) models")
         default:
             return context.text("\(models.count) models")
         }
@@ -177,18 +193,21 @@ private struct NestedMenuStage: View {
         .accessibilityIdentifier(context.id("filter"))
     }
 
+    private func sortField(_ field: SortField, _ title: String, systemImage: String,
+                           ascending: String, descending: String) -> some View {
+        Label { Text(context.text(title)) } icon: { Image(systemName: systemImage) }
+            .tag(field)
+            .sortOrderTitles(ascending: Text(context.text(ascending)), descending: Text(context.text(descending)))
+    }
+
     private var viewMenu: some View {
         Menu {
-            SortPicker(Text(context.text("Sort By")), options: [
-                .init(SortField.added, title: Text(context.text("Date Added")), systemImage: "calendar",
-                      ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First"))),
-                .init(SortField.name, title: Text(context.text("Name")), systemImage: "textformat",
-                      ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A"))),
-                .init(SortField.time, title: Text(context.text("Print Time")), systemImage: "clock",
-                      ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First"))),
-                .init(SortField.weight, title: Text(context.text("Weight")), systemImage: "scalemass",
-                      ascending: Text(context.text("Lightest First")), descending: Text(context.text("Heaviest First"))),
-            ], field: $sort, ascending: $ascending)
+            SortPicker(Text(context.text("Sort By")), field: $sort, ascending: $ascending) {
+                sortField(.added, "Date Added", systemImage: "calendar", ascending: "Oldest First", descending: "Newest First")
+                sortField(.name, "Name", systemImage: "textformat", ascending: "A to Z", descending: "Z to A")
+                sortField(.time, "Print Time", systemImage: "clock", ascending: "Shortest First", descending: "Longest First")
+                sortField(.weight, "Weight", systemImage: "scalemass", ascending: "Lightest First", descending: "Heaviest First")
+            }
             Picker(selection: $layout) {
                 Label(context.text("List"), systemImage: "list.bullet").tag(ShowAs.list)
                 Label(context.text("Grid"), systemImage: "square.grid.2x2").tag(ShowAs.grid)
@@ -267,19 +286,41 @@ private struct NestedMenuStage: View {
     }
 
     @ViewBuilder private var titleMenu: some View {
-        ForEach(context.printers.prefix(6)) { printer in
-            Button {
-                self.printer = printer.id
-            } label: {
-                Label(context.text(printer.name), systemImage: printer.id == self.printer ? "checkmark" : printer.systemImage)
-                Text(context.text(printer.state.rawValue.capitalized))
+        Picker(selection: $printer) {
+            ForEach(printers) { printer in
+                Label {
+                    Text(context.text(printer.name))
+                    Text(context.text(printer.state.rawValue.capitalized))
+                } icon: {
+                    Image(systemName: printer.systemImage)
+                }
+                .tag(printer.id)
             }
+        } label: {
+            Text(context.text("Printer"))
         }
+        .pickerStyle(.inline)
         Divider()
         Button(context.text("Add Printer…"), systemImage: "plus") {}
     }
 
-    private var printerPage: some View {
+    @ViewBuilder private var printerPage: some View {
+        if printers.isEmpty {
+            ContentUnavailableView {
+                Label(context.text("No Printers"), systemImage: "printer")
+            } description: {
+                Text(context.text("Add a printer to see its temperatures here and switch between printers from the title."))
+            } actions: {
+                Button(context.text("Add Printer")) {}
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier(context.id("add-printer"))
+            }
+        } else {
+            printerDetails
+        }
+    }
+
+    private var printerDetails: some View {
         List {
             Section {
                 HStack(spacing: Tokens.Spacing.m) {
@@ -298,10 +339,27 @@ private struct NestedMenuStage: View {
         .paced(.forge(), value: printer)
     }
 
-    private var tiles: some View {
+    @ViewBuilder private var tiles: some View {
+        if tileModels.isEmpty {
+            ContentUnavailableView {
+                Label(context.text("No Models"), systemImage: "cube")
+            } description: {
+                Text(context.text("Models you import show up here; touch and hold one for its actions."))
+            } actions: {
+                Button(context.text("Import a Model")) {}
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier(context.id("import"))
+            }
+        } else {
+            tileGrid
+        }
+    }
+
+    private var tileGrid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
-                ForEach(context.models) { model in
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth(for: typeSize)), spacing: Tokens.Spacing.m)],
+                      spacing: Tokens.Spacing.m) {
+                ForEach(tileModels) { model in
                     tile(model)
                         .contextMenu {
                             Button(context.text("Open on the Plate"), systemImage: "cube") {}
@@ -331,23 +389,19 @@ private struct NestedMenuStage: View {
     }
 
     private func tile(_ model: Samples.Model) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            KitEntries.ModelArt(model: model)
-                .aspectRatio(1, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-                .overlay(alignment: .topTrailing) {
-                    if pinned.contains(model.id) {
-                        Image(systemName: "pin.fill")
-                            .font(.footnote)
-                            .padding(Tokens.Spacing.s)
-                            .foregroundStyle(.white)
-                            .accessibilityLabel(Text(context.text("Pinned")))
-                    }
-                }
-            Text(context.text(model.name)).font(.headline).lineLimit(2)
-            Text(verbatim: "\(model.material) · \(model.minutes) min").font(.subheadline).foregroundStyle(.secondary)
+        Button {} label: {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                KitEntries.ModelArt(model: model)
+                    .aspectRatio(1, contentMode: .fit)
+                    .clipShape(.rect(cornerRadius: Tokens.Radius.l))
+                Text(context.text(model.name)).font(.headline).lineLimit(2)
+                Text(verbatim: "\(model.material) · \(model.minutes) min").font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(Tokens.Spacing.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .inSurface(padding: Tokens.Spacing.s)
+        .buttonStyle(.card)
+        .pinnedMark(pinned.contains(model.id))
         .contentShape(.contextMenuPreview, .rect(cornerRadius: Tokens.Radius.xl))
     }
 }

@@ -13,7 +13,9 @@ struct SceneModelPage: View {
     @State private var picture = 0
     @State private var inLibrary = false
     @State private var liked = false
+    @State private var editsPlate = false
     @Environment(\.forgeMotion) private var motion
+    @Namespace private var zoom
 
     /// The pictures take this share of the screen's height.
     private static let mediaShare = 0.55
@@ -45,11 +47,20 @@ struct SceneModelPage: View {
         } action: { _, past in
             withAnimation(motion.resolve(.forge())) { showsTitle = past }
         }
+        .fullScreenCover(isPresented: $editsPlate) {
+            NavigationStack {
+                ScenePlateEditor(context: context, title: "Plate",
+                            parts: [PlatePart(id: model.id, shape: .box(width: 40, depth: 40, height: 30),
+                                              center: CGPoint(x: 110, y: 110), color: model.color)],
+                            names: [model.id: model.name])
+            }
+            .zoomTransition(from: "plate", in: zoom)
+        }
         .background(Backdrop.groupedBackground)
         .navigationTitle(context.text(model.name))
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
+            ToolbarItem(placement: .title) {
                 Text(context.text(model.name))
                     .textRole(.header)
                     .font(.headline)
@@ -60,14 +71,11 @@ struct SceneModelPage: View {
             ToolbarItem(placement: .primaryAction) {
                 Button(context.text("Share"), systemImage: "square.and.arrow.up") {}
             }
-            ToolbarItem(placement: .primaryAction) {
-                Menu(context.text("More"), systemImage: "ellipsis") {
-                    Button(context.text("Add to Collection…"), systemImage: "rectangle.stack.badge.plus") {}
-                    Button(context.text("Open the Source Page"), systemImage: "safari") {}
-                    Divider()
-                    Button(context.text("Report a Problem"), systemImage: "exclamationmark.bubble") {}
-                }
-                .accessibilityIdentifier(context.id("more"))
+            ToolbarItemGroup(placement: .secondaryAction) {
+                Button(context.text("Add to Collection…"), systemImage: "rectangle.stack.badge.plus") {}
+                Button(context.text("Open the Source Page"), systemImage: "safari") {}
+                Divider()
+                Button(context.text("Report a Problem"), systemImage: "exclamationmark.bubble") {}
             }
         }
     }
@@ -134,16 +142,9 @@ struct SceneModelPage: View {
 
     private var actions: some View {
         VStack(spacing: Tokens.Spacing.s) {
-            NavigationLink {
-                BuildPlate(parts: [PlatePart(id: model.id, shape: .box(width: 40, depth: 40, height: 30), center: CGPoint(x: 110, y: 110),
-                                             color: model.color)])
-                    .ignoresSafeArea()
-                    .navigationTitle(context.text("Plate"))
-                    .toolbarTitleDisplayMode(.inline)
-            } label: {
-                Label(context.text("Open on the Plate"), systemImage: "square.stack.3d.up")
-            }
-            .actionButton(.primary, fillsWidth: true)
+            Button(context.text("Open on the Plate"), systemImage: "square.stack.3d.up") { editsPlate = true }
+                .actionButton(.primary, fillsWidth: true)
+                .zoomSource(id: "plate", in: zoom)
                 .accessibilityIdentifier(context.id("open-plate"))
             Button(inLibrary ? context.text("In Library") : context.text("Add to Library"),
                    systemImage: inLibrary ? "checkmark" : "plus") {
@@ -190,7 +191,7 @@ struct SceneModelPage: View {
                     licenseLabel(terms)
                 }
             }
-            .inSurface(padding: Tokens.Spacing.m)
+            .inCard(padding: Tokens.Spacing.m)
         }
         .accessibilityIdentifier(context.id("license"))
     }
@@ -201,28 +202,21 @@ struct SceneModelPage: View {
     }
 
     private var files: some View {
-        let files = Samples.files(of: model)
-        return VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             Text(context.text("Files")).textRole(.header).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                ForEach(Array(files.enumerated()), id: \.offset) { index, file in
+            RowsCard {
+                ForEach(Array(Samples.files(of: model).enumerated()), id: \.offset) { _, file in
                     LabeledContent {
                         Text(Int64(file.kilobytes * 1_024).formatted(.byteCount(style: .file).locale(context.conditions.locale)))
-                            .textRole(.number)
-                            .monospacedDigit()
                     } label: {
                         Label {
-                            Text(verbatim: file.name).textRole(.body).lineLimit(1)
+                            Text(verbatim: file.name).lineLimit(1)
                         } icon: {
                             Image(systemName: file.systemImage).foregroundStyle(.secondary)
                         }
                     }
-                    .padding(.horizontal, Tokens.Spacing.m)
-                    .padding(.vertical, Tokens.Spacing.s)
-                    if index < files.count - 1 { Divider().padding(.leading, Tokens.Spacing.m) }
                 }
             }
-            .inSurface(padding: 0)
         }
         .accessibilityIdentifier(context.id("files"))
     }

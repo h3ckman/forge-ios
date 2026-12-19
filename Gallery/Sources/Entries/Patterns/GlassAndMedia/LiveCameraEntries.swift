@@ -20,11 +20,13 @@ extension GlassMediaPatternEntries {
         whenNotToUse: "The live view itself (full screen, with controls), or a model's photo (use a card). A camera without a picture keeps its tile and says why, with the one action that helps; never hide it.",
         motion: "The live view zooms out of the tile and shrinks back into it, iOS's own zoom transition; the Live dot pulses; a still crossfades to the next. With Reduce Motion the view fades in and the dot holds still.",
         snippet: """
-        CameraTile(name: Text(camera.name), source: .appleHome, state: .live) {
-            CameraFeedView(camera)
+        Button { open = camera } label: {
+            CameraTile(name: Text(camera.name), source: .appleHome, state: .live) {
+                CameraFeedView(camera)
+            }
         }
+        .buttonStyle(.plain)
         .zoomSource(id: camera.id, in: namespace)
-        .onTapGesture { open = camera }
         """,
         stage: .inline(minHeight: 300), backdrop: .grouped,
         added: "2026-12-15", changed: "2026-12-15"
@@ -37,7 +39,7 @@ extension GlassMediaPatternEntries {
         summary: "The full-screen live view: the print's status on top, zoom, rotate and flip, Snapshot, Share, the print controls.",
         group: .mediaAndCapture, layer: .pattern, status: .needsReview,
         variants: [Variant("live", "Live View"),
-                   Variant("controls", "Print Controls", note: "Cancel asks first; the emergency stop shows only for a printer that has one, and is held to confirm."),
+                   Variant("controls", "Print Controls", note: "Cancel asks first; the emergency stop shows only for a printer that has one, and asks first too."),
                    Variant("states", "Camera States", note: "Pick a state in Controls: connecting, live, snapshots, offline, no access, only at home."),
                    Variant("grid", "Camera Grid")],
         states: [.full, .loading, .error],
@@ -47,7 +49,7 @@ extension GlassMediaPatternEntries {
         rules: [7, 21, 22, 33, 38, 39, 42, 43, 45],
         builtFrom: ["NavigationStack", ".toolbarTitleMenu", ".navigationSubtitle", "ToolbarItemGroup(placement: .bottomBar)",
                     "ShareLink", "ImageRenderer", ".zoomableMedia(scale:offset:quarterTurns:flipped:)", "PrintStatusOverlay",
-                    "MediaScrim", "CameraStateMessage", ".confirmationDialog", "HoldToConfirmButton", "GlassEffectContainer",
+                    "MediaScrim", "CameraStateMessage", ".confirmationDialog", "GlassEffectContainer",
                     ".buttonStyle(.glass)", ".sensoryFeedback"],
         usedIn: ["Printer tab", "The live printer page", "Monitor mode (later)"],
         whenToUse: "Watching a print: the camera fills the screen, the print's status sits on a top scrim (the overlay study's camera treatment), and the controls float in glass. Pinch or double-tap to zoom, rotate and flip a camera mounted sideways, switch cameras from the title, take a snapshot and share it. Pause and Cancel are here, with their safety rules.",
@@ -107,15 +109,21 @@ extension GlassMediaPatternEntries {
         states: [.full, .loading, .empty, .error, .disabled],
         controls: [.textLength, .toggle("previews", "Live previews", true)],
         rules: [8, 17, 22, 26, 36, 43, 44],
-        builtFrom: ["List", "Section", "IconTile", "PrintFeed", "TextField", ".keyboardType(.URL)", ".textContentType(.URL)",
+        builtFrom: ["List", "Section", "Picker", ".pickerStyle(.inline)", "IconTile", "PrintFeed", "TextField", ".keyboardType(.URL)", ".textContentType(.URL)",
                     "ProgressView", "UIApplication.openSettingsURLString"],
         usedIn: ["Printer settings › Camera", "Add a camera"],
         whenToUse: "Linking a camera to a printer, from wherever it already lives: the printer's own camera through its connector, Apple Home, a camera found on the network, or a stream at an address. Each source says what it can do (a live view, snapshots, away from home).",
         whenNotToUse: "Switching between linked cameras while watching (that's the live view's title menu). Never ask for Local Network or Apple Home access before the person opens this; say why first (rule 26).",
         motion: "Sources found on the network slide into their section as they answer; the checkmark moves with the selection. With Reduce Motion they appear at once.",
         snippet: """
-        List(selection: $camera) {
-            Section("This Printer") { ForEach(printerCameras) { CameraRow($0) } }
+        List {
+            Section("This Printer") {
+                Picker("This Printer", selection: $camera) {
+                    ForEach(printerCameras) { CameraRow($0).tag(Optional($0.id)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
             Section("Apple Home") { … }
             Section("On This Network") { … }
             Section("By Address") {
@@ -171,7 +179,8 @@ struct GlassMediaLiveView: View {
     @State private var flipped = false
     @State private var paused = false
     @State private var confirmsCancel = false
-    @State private var flash = false
+    @State private var confirmsEmergencyStop = false
+    @State private var flashes = 0
     @State private var snapshots = 0
     @State private var shared: Image?
     @Environment(\.forgeMotion) private var motion
@@ -208,7 +217,16 @@ struct GlassMediaLiveView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                if flash { Color.white.ignoresSafeArea().allowsHitTesting(false) }
+                Color.white
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .keyframeAnimator(initialValue: 0.0, trigger: flashes) { white, opacity in
+                        white.opacity(opacity)
+                    } keyframes: { _ in
+                        MoveKeyframe(1)
+                        LinearKeyframe(0, duration: motion.duration(Tokens.Motion.Duration.slow))
+                    }
             }
             .safeAreaInset(edge: .bottom) {
                 if showsPrintControls { printControls.padding(Tokens.Spacing.m) }
@@ -258,22 +276,21 @@ struct GlassMediaLiveView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if let close {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: close)
             }
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
+        ToolbarItemGroup(placement: .secondaryAction) {
+            Section {
                 Button { turns -= 1 } label: { Label("Rotate Left", systemImage: "rotate.left") }
                 Button { turns += 1 } label: { Label("Rotate Right", systemImage: "rotate.right") }
                 Toggle(isOn: $flipped) { Label("Flip", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right") }
-                Divider()
-                Button { withAnimation(motion.resolve(.forge())) { scale = 1; offset = .zero } } label: {
+            }
+            Section {
+                Button { withAnimation(motion.resolveMovement(.forge())) { scale = 1; offset = .zero } } label: {
                     Label("Actual Size", systemImage: "arrow.down.right.and.arrow.up.left")
                 }
                 .disabled(scale <= 1.01)
-            } label: {
-                Label("More", systemImage: "ellipsis")
             }
         }
         ToolbarItemGroup(placement: .bottomBar) {
@@ -304,8 +321,7 @@ struct GlassMediaLiveView: View {
     private func snapshot() {
         snapshots += 1
         guard !motion.reduced else { return }
-        flash = true
-        withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { flash = false }
+        flashes += 1
     }
 
     @MainActor private static func render(_ camera: Samples.Camera?) -> Image? {
@@ -337,8 +353,17 @@ struct GlassMediaLiveView: View {
                     Text("The part on the bed can't be finished, and the printer cools down.")
                 }
                 if showsEmergencyStop {
-                    HoldToConfirmButton(Text("Emergency Stop"), systemImage: "exclamationmark.octagon.fill", style: .ring,
-                                        role: .destructive, hint: Text("Hold to stop the printer at once. It needs a restart after.")) {}
+                    Button(role: .destructive) { confirmsEmergencyStop = true } label: {
+                        Label("Emergency Stop", systemImage: "exclamationmark.octagon.fill")
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .confirmationDialog("Stop the printer now?", isPresented: $confirmsEmergencyStop, titleVisibility: .visible) {
+                        Button("Emergency Stop", role: .destructive) {}
+                    } message: {
+                        Text("Heaters and motors stop at once, and the printer needs a restart after.")
+                    }
                 }
             }
         }
@@ -348,10 +373,17 @@ struct GlassMediaLiveView: View {
 
 // MARK: - Camera tile
 
+/// A camera grid's narrowest column: doubled at the accessibility text sizes, as
+/// `CardSize.minimumWidth(for:)` does, so the tiles reflow to fewer, wider columns (rule 44).
+private func glassMediaTileMinimum(_ width: CGFloat, _ typeSize: DynamicTypeSize) -> CGFloat {
+    width * (typeSize.isAccessibilitySize ? 2 : 1)
+}
+
 private struct CameraTileStage: View {
     let context: EntryContext
     @State private var open: Samples.Camera?
     @Namespace private var zoom
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var chosen: Samples.Camera {
         let base = context.glassMediaCameras.first ?? Samples.glassMediaCameras(SampleConditions())[0]
@@ -374,7 +406,7 @@ private struct CameraTileStage: View {
             } else {
                 switch context.variant {
                 case "every-state":
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: glassMediaTileMinimum(240, typeSize)), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
                         ForEach(CameraState.allCases) { state in
                             tile(Samples.Camera(id: "state-\(state.rawValue)", name: chosen.name, printer: chosen.printer,
                                                 source: chosen.source, state: state, subject: chosen.subject,
@@ -382,7 +414,7 @@ private struct CameraTileStage: View {
                         }
                     }
                 case "grid":
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: glassMediaTileMinimum(240, typeSize)), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
                         ForEach(context.glassMediaCameras) { tile($0, named: $0.printer) }
                     }
                 default:
@@ -418,6 +450,7 @@ private struct LiveCameraStage: View {
     let context: EntryContext
     @State private var open: Samples.Camera?
     @Namespace private var zoom
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var cameras: [Samples.Camera] {
         let all = context.glassMediaCameras
@@ -446,7 +479,7 @@ private struct LiveCameraStage: View {
     private var grid: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: glassMediaTileMinimum(260, typeSize)), spacing: Tokens.Spacing.m)], spacing: Tokens.Spacing.m) {
                     ForEach(context.glassMediaCameras) { camera in
                         Button { open = camera } label: {
                             CameraTile(name: Text(context.text(camera.printer)), source: camera.source,
@@ -474,6 +507,7 @@ private struct LiveCameraStage: View {
 
 private struct AccessoryLiveViewStage: View {
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.presentsOnAppear) private var presentsOnAppear
     @Environment(\.isGalleryThumbnail) private var isThumbnail
     @Environment(\.isGallerySnapshot) private var isSnapshot
@@ -516,7 +550,7 @@ private struct AccessoryLiveViewStage: View {
             guard !isThumbnail, !isSnapshot else { return }
             if context.variant == "inline" {
                 try? await Task.sleep(for: .milliseconds(600))
-                withAnimation { position.scrollTo(y: 600) }
+                withAnimation(motion.resolveMovement(.forge())) { position.scrollTo(y: 600) }
             }
             while !Task.isCancelled, motion.speed > 0 {
                 try? await Task.sleep(for: .seconds(motion.duration(2)))
@@ -551,27 +585,62 @@ private struct AccessoryLiveViewStage: View {
                 }
                 .navigationTitle(context.text(printer.name))
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { Button(role: .close) { showsLive = false } }
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .close) { showsLive = false } }
                 }
             }
         }
     }
 
-    private func page(seed: Int) -> some View {
+    /// With nothing printing there's no accessory, so the Printer tab, where the stage opens,
+    /// says what's missing: above the bar, the status; opened, the live page it would open.
+    private var nothingPrinting: some View {
+        ContentUnavailableView {
+            if context.variant == "open" {
+                Label(context.text("No Live Print to Open"), systemImage: "play.slash")
+            } else {
+                Label(context.text("Nothing Printing"), systemImage: "printer")
+            }
+        } description: {
+            if context.variant == "open" {
+                Text(context.text("The live printer opens from the print status above the tab bar, which shows once a print starts."))
+            } else {
+                Text(context.text("When a print starts, its progress shows above the tab bar, and beside it once the bar shrinks."))
+            }
+        }
+    }
+
+    @ViewBuilder private func page(seed: Int) -> some View {
+        if seed == 1 && !printing {
+            NavigationStack {
+                nothingPrinting
+                    .navigationTitle(context.text("Printer"))
+            }
+        } else {
+            models(seed: seed)
+        }
+    }
+
+    private var sampleRowLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                     : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+    }
+
+    private func models(seed: Int) -> some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: Tokens.Spacing.m) {
                     ForEach(0..<24, id: \.self) { index in
                         let model = Samples.models[(index + seed) % Samples.models.count]
-                        HStack(spacing: Tokens.Spacing.m) {
+                        // The tile goes above the words at the accessibility sizes (UI-44).
+                        sampleRowLayout {
                             IconTile(systemImage: model.systemImage, color: model.color)
                             VStack(alignment: .leading) {
                                 Text(context.text(model.name)).font(.body)
                                 Text(context.text(model.author)).font(.subheadline).foregroundStyle(.secondary)
                             }
-                            Spacer()
                         }
-                        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                     }
                 }
                 .padding(Tokens.Spacing.l)
@@ -604,7 +673,7 @@ private struct CameraSourcesStage: View {
     private var searching: Bool { context.variant == "searching" || context.state == .loading }
 
     var body: some View {
-        List(selection: $selection) {
+        List {
             ForEach([CameraSource.thisPrinter, .appleHome, .network], id: \.self) { source in
                 Section {
                     sourceRows(source)
@@ -623,8 +692,9 @@ private struct CameraSourcesStage: View {
                 Button(context.text("Test Address")) { tested = true }
                     .disabled(address.isEmpty)
                 if tested, !address.isEmpty {
-                    row(Samples.Camera(id: "address", name: context.text("MJPEG stream"), printer: context.text("1280 × 720 · Snapshots too"),
-                                       source: .address, state: .live, subject: .bin, lighting: .cool, stillAge: nil))
+                    picker(.address, [Samples.Camera(id: "address", name: context.text("MJPEG stream"),
+                                                     printer: context.text("1280 × 720 · Snapshots too"), source: .address,
+                                                     state: .live, subject: .bin, lighting: .cool, stillAge: nil)])
                 }
             } header: {
                 Text(CameraSource.address.name)
@@ -654,8 +724,20 @@ private struct CameraSourcesStage: View {
             Text(context.text(source == .appleHome ? "No cameras in your home." : "None found."))
                 .foregroundStyle(.secondary)
         } else {
-            ForEach(cameras(source)) { row($0) }
+            picker(source, cameras(source))
         }
+    }
+
+    /// One source's cameras as an inline picker. Every source's picker shares the one
+    /// selection, so iOS draws the checkmark and the selected trait.
+    private func picker(_ source: CameraSource, _ cameras: [Samples.Camera]) -> some View {
+        Picker(selection: $selection) {
+            ForEach(cameras) { row($0) }
+        } label: {
+            Text(source.name)
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
     }
 
     private func row(_ camera: Samples.Camera) -> some View {
@@ -674,16 +756,10 @@ private struct CameraSourcesStage: View {
                 .clipShape(.rect(cornerRadius: Tokens.Radius.s))
                 .accessibilityHidden(true)
             }
-            Image(systemName: "checkmark")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.tint)
-                .opacity(selection == camera.id ? 1 : 0)
-                .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(Text(camera.state.title))
-        .accessibilityAddTraits(selection == camera.id ? .isSelected : [])
-        .tag(camera.id)
+        .tag(Optional(camera.id))
     }
 
     @ViewBuilder private func footer(_ source: CameraSource) -> some View {

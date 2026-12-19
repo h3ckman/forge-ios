@@ -19,8 +19,6 @@ struct StageView: View {
     let zoom: Namespace.ID
     /// Opens the entry live, at full height: whole-screen entries run there.
     let openFullScreen: () -> Void
-    @Environment(GallerySettings.self) private var settings: GallerySettings?
-    private var complexion: Complexion { settings?.complexion ?? .ember }
     @Environment(TryItPreference.self) private var tryIt: TryItPreference?
 
     @Environment(\.stageWidth) private var stageWidth
@@ -32,9 +30,9 @@ struct StageView: View {
             case .off:
                 stage(isZoomSource: true)
             case .theme:
-                split(stage(isZoomSource: true).galleryLook(GalleryLook(theme: .system, complexion: complexion)), Text("System"),
+                split(stage(isZoomSource: true).galleryLook(GalleryLook(theme: .system)), Text("System"),
                       stage(presents: false)
-                          .galleryLook(GalleryLook(theme: .thingforge, complexion: complexion)), Text("Thingforge"))
+                          .galleryLook(GalleryLook(theme: .thingforge)), Text("Thingforge"))
             case .appearance:
                 split(stage(scheme: .light, isZoomSource: true).environment(\.colorScheme, .light), Text("Light"),
                       stage(scheme: .dark, presents: false).environment(\.colorScheme, .dark), Text("Dark"))

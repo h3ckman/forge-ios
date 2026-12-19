@@ -13,7 +13,8 @@ extension GlassAndOverlaysEntries {
                    .toggle("outline", "Show the container", true), .textLength],
         rules: [1, 13, 33, 34],
         builtFrom: ["ConcentricRectangle()", ".rect(corners: .concentric(minimum:), isUniform:)", ".containerShape(_:)",
-                    ".glassEffect(_:in:)", ".clipShape(_:)", ".buttonBorderShape(.capsule)"],
+                    ".glassEffect(_:in:)", ".clipShape(_:)", ".buttonBorderShape(.capsule)", ".buttonStyle(.bordered)",
+                    ".background(.fill.tertiary, in:)"],
         usedIn: ["Model cards", "Plate panels", "Sheets"],
         whenToUse: "Any shape inside another rounded shape: art in a card, a button at the edge of a sheet or a glass panel, a thumbnail in a cell. ConcentricRectangle takes its radius from the container minus the inset, so the gap stays even as the inset changes.",
         whenNotToUse: "A shape that stands alone on the page (a plain radius from the tokens is fine) or one far from its container's corners, where a matching curve means nothing. Don't pick a radius by eye for nested shapes.",
@@ -22,7 +23,7 @@ extension GlassAndOverlaysEntries {
         VStack {
             art.clipShape(ConcentricRectangle())
             Button("Open") {}
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glassProminent).tint(.accentFill)
         }
         .padding(8)
         .containerShape(.rect(cornerRadius: 20))
@@ -60,7 +61,7 @@ private struct ConcentricStage: View {
             }
         }
         .frame(maxWidth: Tokens.Spacing.xxxl * 7)
-        .paced(.forge(), value: context.concentricInset)
+        .paced(.forge(), value: context.concentricInset, moves: true)
     }
 
     /// A solid card (content, rule 33) whose art and button follow its corners.
@@ -75,18 +76,18 @@ private struct ConcentricStage: View {
             Button {} label: {
                 Text(context.text("Open on the Plate")).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(.accentFill)
             .buttonBorderShape(.roundedRectangle)
             .clipShape(ConcentricRectangle())
             .controlSize(.large)
             .accessibilityIdentifier(context.id("open"))
         }
-        .inSurface(padding: context.concentricInset, cornerRadius: outerRadius)
-        .containerShape(.rect(cornerRadius: outerRadius))
+        .inCard(padding: context.concentricInset, cornerRadius: outerRadius)
         .overlay { outline }
     }
 
-    /// A floating glass panel with glass pieces inside that curve with it.
+    /// A floating glass panel with pieces inside that curve with it. They're fills and a bordered
+    /// button, never glass on glass (rule 33).
     private var panel: some View {
         VStack(spacing: context.concentricInset) {
             HStack(spacing: context.concentricInset) {
@@ -96,7 +97,7 @@ private struct ConcentricStage: View {
             Button {} label: {
                 Label(context.text("Pause"), systemImage: "pause.fill").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.bordered)
             .controlSize(.large)
             .accessibilityIdentifier(context.id("pause"))
         }
@@ -113,7 +114,7 @@ private struct ConcentricStage: View {
         }
         .padding(Tokens.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: ConcentricRectangle())
+        .background(.fill.tertiary, in: ConcentricRectangle())
     }
 
     /// Only some corners concentric: a top strip inside the card keeps its top corners with the
@@ -139,8 +140,7 @@ private struct ConcentricStage: View {
                 }
             }
         }
-        .inSurface(padding: context.concentricInset, cornerRadius: outerRadius)
-        .containerShape(.rect(cornerRadius: outerRadius))
+        .inCard(padding: context.concentricInset, cornerRadius: outerRadius)
         .overlay { outline }
         .accessibilityIdentifier(context.id("corners"))
     }

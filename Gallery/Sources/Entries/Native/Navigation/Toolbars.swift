@@ -14,14 +14,17 @@ extension NavigationEntries {
         controls: [.textLength],
         rules: [7, 12, 23, 33],
         builtFrom: [".toolbar", "ToolbarItem(placement: .bottomBar)", "ToolbarItemGroup", "ToolbarSpacer",
-                    "ToolbarOverflowMenu", ".visibilityPriority", "ToolbarItem(placement: .keyboard)",
+                    "ToolbarItemGroup(placement: .secondaryAction)", "ToolbarOverflowMenu", ".visibilityPriority", "ToolbarItem(placement: .keyboard)",
                     ".toolbarMinimizationBehavior"],
         usedIn: ["Library's select mode", "The live printer", "The plate editor", "Printer settings"],
-        whenToUse: "For the page's own actions: the most used at the top trailing, the ones that act on a selection at the bottom, and a Done or unit above the keyboard while a field is being edited.",
+        whenToUse: "For the page's own actions: the most used at the top trailing, the less used in the secondary placement, which iOS gathers into its own More menu, the ones that act on a selection at the bottom, and a Done or unit above the keyboard while a field is being edited.",
         whenNotToUse: "Not for navigation between places (the tab bar) or for long forms of settings (a sheet). Don't fill the bar: let the system move the least used into its overflow menu.",
-        motion: "Items group into glass capsules; a prominent action takes the tint. Scrolling down shrinks the bars; with Reduce Motion they fade instead of morphing.",
+        motion: "Items group into glass capsules; a prominent action takes the tint. Scrolling down shrinks the navigation bar; with Reduce Motion they fade instead of morphing.",
         snippet: """
         .toolbar {
+            ToolbarItemGroup(placement: .secondaryAction) {
+                Button("Open in Fluidd", systemImage: "arrow.up.right.square") { … }
+            }
             ToolbarItemGroup(placement: .bottomBar) {
                 Button("Share", systemImage: "square.and.arrow.up") { … }
                 Button("Move", systemImage: "folder") { … }
@@ -54,7 +57,8 @@ private struct ToolbarsStage: View {
 }
 
 /// Library in select mode: the count as the title, and the bottom actions wake when something
-/// is selected (rule 12). The Disabled state starts with nothing selected.
+/// is selected (rule 12). The Disabled state starts with nothing selected and the whole page
+/// disabled, the bar's items included.
 private struct TopAndBottom: View {
     let context: EntryContext
     @State private var selection: Set<String>
@@ -65,33 +69,40 @@ private struct TopAndBottom: View {
         _selection = State(initialValue: context.state == .disabled ? [] : [Samples.models[0].id, Samples.models[2].id])
     }
 
+    private var isDisabled: Bool { context.state == .disabled }
+
     var body: some View {
         NavigationStack {
             List(Samples.models, selection: $selection) { model in
                 NavigationEntries.ModelRow(model: model, context: context)
             }
             .environment(\.editMode, $editMode)
+            .disabled(isDisabled)
             .navigationTitle(selection.isEmpty ? Text(context.text("Select Models")) : Text(context.text("\(selection.count) Selected")))
             .navigationBarTitleDisplayMode(.inline)
+            // Each item takes `.disabled` itself, so the bar draws every one dimmed, the
+            // prominent ones included.
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(context.text("Select All")) {
                         selection = Set(Samples.models.map(\.id))
                     }
+                    .disabled(isDisabled)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) {}
+                        .disabled(isDisabled)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     Button(context.text("Share"), systemImage: "square.and.arrow.up") {}
-                        .disabled(selection.isEmpty)
+                        .disabled(isDisabled || selection.isEmpty)
                     Button(context.text("Move"), systemImage: "folder") {}
-                        .disabled(selection.isEmpty)
+                        .disabled(isDisabled || selection.isEmpty)
                 }
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button(context.text("Delete"), systemImage: "trash", role: .destructive) {}
-                        .disabled(selection.isEmpty)
+                        .disabled(isDisabled || selection.isEmpty)
                         .accessibilityIdentifier(context.id("delete"))
                 }
             }
@@ -99,43 +110,58 @@ private struct TopAndBottom: View {
     }
 }
 
-/// The live printer: its actions grouped in capsules with spacers between the groups.
+/// The live printer: its actions grouped in capsules with spacers between the groups, and the
+/// less used ones in the system's More menu.
 private struct Grouped: View {
     let context: EntryContext
     @State private var showsGrid = true
+    @Environment(\.tintColor) private var tintColor
+
+    private var isDisabled: Bool { context.state == .disabled }
 
     var body: some View {
         NavigationStack {
             NavigationEntries.PrinterDetail(printer: Samples.printers[0], context: context)
+                .disabled(isDisabled)
+                // Each item takes `.disabled` itself, so the bar draws every one dimmed, the
+                // grid toggle's on state and Slice's fill included.
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button(context.text("Pause"), systemImage: "pause.fill") {}
+                            .disabled(isDisabled)
                         Button(context.text("Camera"), systemImage: "video") {}
+                            .disabled(isDisabled)
                     }
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu(context.text("More"), systemImage: "ellipsis") {
-                            Button(context.text("Open in Fluidd"), systemImage: "arrow.up.right.square") {}
-                            Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) {}
-                        }
+                    ToolbarItemGroup(placement: .secondaryAction) {
+                        Button(context.text("Open in Fluidd"), systemImage: "arrow.up.right.square") {}
+                            .disabled(isDisabled)
+                        Button(context.text("Cancel Print"), systemImage: "xmark.octagon", role: .destructive) {}
+                            .disabled(isDisabled)
                     }
                     ToolbarItemGroup(placement: .bottomBar) {
                         Button(context.text("Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right") {}
+                            .disabled(isDisabled)
                         Button(context.text("Rotate"), systemImage: "rotate.3d") {}
+                            .disabled(isDisabled)
                         Button(context.text("Scale"), systemImage: "arrow.up.left.and.arrow.down.right") {}
+                            .disabled(isDisabled)
                     }
                     ToolbarSpacer(.fixed, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
+                        // Its on state fills with the tint, which a disabled toggle keeps; gray
+                        // in the Disabled state, so it reads as disabled too.
                         Toggle(context.text("Grid"), systemImage: "grid", isOn: $showsGrid)
+                            .tint(isDisabled ? Color.secondary : tintColor)
+                            .disabled(isDisabled)
                     }
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         Button(context.text("Slice"), systemImage: "square.stack.3d.up") {}
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.glassProminent).tint(.accentFill)
+                            .disabled(isDisabled)
                             .accessibilityIdentifier(context.id("slice"))
                     }
                 }
-                .disabled(context.state == .disabled)
         }
     }
 }
@@ -227,14 +253,14 @@ private struct KeyboardBar: View {
     }
 }
 
-/// A long list whose bars shrink as it scrolls down and come back at the top.
+/// A long list whose navigation bar shrinks as it scrolls down and comes back at the top.
 private struct Minimizing: View {
     let context: EntryContext
 
     var body: some View {
         NavigationStack {
             NavigationEntries.LibraryList(context: context, count: 50,
-                                          hint: "Scroll down: the title and bottom bars shrink out of the way. Scroll back to the top to bring them back.")
+                                          hint: "Scroll down: the title bar shrinks out of the way. Scroll back to the top to bring it back.")
                 .navigationTitle(Text(context.text("Library")))
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -246,10 +272,10 @@ private struct Minimizing: View {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         Button(context.text("Import"), systemImage: "plus") {}
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.glassProminent).tint(.accentFill)
                     }
                 }
-                .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar, .bottomBar)
+                .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
                 .disabled(context.state == .disabled)
                 .accessibilityIdentifier(context.id("list"))
         }

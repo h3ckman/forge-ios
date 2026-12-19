@@ -29,6 +29,29 @@ import Testing
         }
     }
 
+    /// A variant that narrows the states keeps some, in the entry's order, starting with the
+    /// entry's default, so opening it on the default state always works.
+    @Test func everyVariantsStatesAreTheEntrys() {
+        for entry in Registry.all {
+            for variant in entry.variants {
+                let states = entry.states(for: variant)
+                #expect(states.first == entry.defaultState, "\(entry.id) · \(variant.id) doesn't start with the entry's default state")
+                #expect(states == entry.states.filter(states.contains), "\(entry.id) · \(variant.id) has a state the entry lacks, or out of order")
+            }
+        }
+    }
+
+    /// The entry page offers each variant only its own states, so every state of the entry must
+    /// belong to some variant, or it can't be reached in the Gallery.
+    @Test func everyStateIsReachable() {
+        for entry in Registry.all {
+            let shown = Set(entry.variants.flatMap { entry.states(for: $0) })
+            for state in entry.states {
+                #expect(shown.contains(state), "\(entry.id): no variant shows the \(state.rawValue) state")
+            }
+        }
+    }
+
     @Test func everyEntryIsComplete() {
         for entry in Registry.all {
             #expect(!entry.rules.isEmpty, "\(entry.id) cites no rule")
@@ -59,7 +82,7 @@ import Testing
         }
     }
 
-    /// The spec's native table (forge `docs/plans/polish/phase-0/gallery.md`, "Native entries (0a)").
+    /// The spec's native table (forge `docs/plans/ui-overhaul/phase-0/gallery.md`, "Native entries (0a)").
     @Test(arguments: [
         "native.tab-bar", "native.tab-bar-choice", "native.split-view", "native.navigation-bar", "native.toolbars", "native.search",
         "native.keyboard-shortcuts", "native.hover-effects", "native.window-sizes",
@@ -80,6 +103,22 @@ import Testing
         #expect(Registry.entry(id) != nil)
     }
 
+    /// Rule 49: every public style in ForgeUI is shown by some entry, named in its `builtFrom`
+    /// or `snippet` by type or by its short form (`.buttonStyle(.shutter)`).
+    @Test func everyPublicStyleHasAnEntry() throws {
+        let styles = try PublicStyle.inForgeUI()
+        #expect(!styles.isEmpty)
+        let shown = Registry.all.flatMap { $0.builtFrom + [$0.snippet] }.joined(separator: "\n")
+        for style in styles where LintAllowlist.stylesPendingAnEntry[style.name] == nil {
+            let forms = [style.name] + style.shortForms.map { ".\(style.modifier)(.\($0)" }
+            #expect(forms.contains { shown.contains($0) },
+                    "\(style.path): \(style.name) has no Gallery entry (rule 49). Name it in an entry's builtFrom or snippet.")
+        }
+        for name in LintAllowlist.stylesPendingAnEntry.keys {
+            #expect(styles.contains { $0.name == name }, "LintAllowlist: \(name) isn't a public ForgeUI style; remove its entry.")
+        }
+    }
+
     @Test func searchTokensParse() {
         let token = SearchToken(typed: "rule:7 ")
         #expect(token?.kind == .rule)
@@ -93,5 +132,42 @@ import Testing
         #expect(SampleLanguage.long.transform("Printer") == "Drucker")
         #expect(SampleLanguage.pseudo.transform("Printer").hasPrefix("[Prîñ"))
         #expect(SampleLanguage.arabic.transform("Printer") == "الطابعة")
+    }
+}
+
+/// A public style in ForgeUI: `public struct <Name>: <Kind>Style`, with its short forms from
+/// `extension <Kind>Style where Self == <Name>`.
+private struct PublicStyle {
+    let name: String
+    let path: String
+    /// The modifier that applies it: `buttonStyle` for a `ButtonStyle`.
+    let modifier: String
+    var shortForms: [String] = []
+
+    static func inForgeUI() throws -> [PublicStyle] {
+        var styles: [String: PublicStyle] = [:]
+        var shortForms: [String: [String]] = [:]
+        for file in try SourceFile.files(under: "Packages/ForgeUI/Sources") {
+            var extending: String?
+            for line in file.code {
+                if let match = line.firstMatch(of: /public +struct +(\w+) *:[^{]*?\b(\w+Style)\b/) {
+                    let kind = String(match.2)
+                    let base = kind == "PrimitiveButtonStyle" ? "ButtonStyle" : kind
+                    styles[String(match.1)] = PublicStyle(name: String(match.1), path: file.path,
+                                                          modifier: base.prefix(1).lowercased() + base.dropFirst())
+                } else if let match = line.firstMatch(of: /extension +\w+Style +where +Self *== *(\w+)/) {
+                    extending = String(match.1)
+                } else if line.hasPrefix("}") {
+                    extending = nil
+                } else if let name = extending, let match = line.firstMatch(of: /static +(?:var|func) +(\w+)/) {
+                    shortForms[name, default: []].append(String(match.1))
+                }
+            }
+        }
+        return styles.values.map { style in
+            var style = style
+            style.shortForms = shortForms[style.name] ?? []
+            return style
+        }.sorted { $0.name < $1.name }
     }
 }

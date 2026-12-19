@@ -9,7 +9,7 @@ import SwiftUI
 struct ScenesView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var running: GalleryEntry?
+    @State private var running: RunningScene?
     @Namespace private var zoom
 
     private var scenes: [GalleryEntry] { Registry.all.filter { $0.layer == .scene } }
@@ -23,10 +23,10 @@ struct ScenesView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: Tokens.Spacing.xl) {
                         ForEach(scenes) { scene in
-                            Button { running = scene } label: {
+                            Button { running = RunningScene(entry: scene) } label: {
                                 SceneCard(scene: scene)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.card)
                             .zoomSource(id: scene.id, in: zoom)
                             .accessibilityIdentifier(GalleryID.card(scene.id))
                         }
@@ -39,11 +39,21 @@ struct ScenesView: View {
             .navigationTitle("Scenes")
             .navigationSubtitle(Text("\(scenes.count) live screens"))
         }
-        .fullScreenCover(item: $running) { scene in
-            SceneRunner(scene: scene) { running = nil }
-                .zoomTransition(from: scene.id, in: zoom)
+        .fullScreenCover(item: $running) { running in
+            SceneRunner(scene: running.entry, launchStep: running.step) { self.running = nil }
+                .zoomTransition(from: running.id, in: zoom)
+        }
+        .onAppear {
+            // Once per launch: the scene `-GalleryOpenScene` names runs at once.
+            guard !Self.launchHandled else { return }
+            Self.launchHandled = true
+            let launch = GalleryLaunch.current
+            guard let scene = launch.scene.flatMap(Registry.entry), scene.layer == .scene else { return }
+            running = RunningScene(entry: scene, step: launch.sceneStep)
         }
     }
+
+    @MainActor private static var launchHandled = false
 
     private var columns: [GridItem] {
         if sizeClass == .regular, !typeSize.isAccessibilitySize {
@@ -53,8 +63,15 @@ struct ScenesView: View {
     }
 }
 
-/// A scene's editorial card: the running scene's picture, its name, one line, and a chip for
-/// each pattern it's built from.
+/// The scene running full screen, and the step it starts at (`-GallerySceneStep`).
+private struct RunningScene: Identifiable {
+    let entry: GalleryEntry
+    var step: String?
+    var id: String { entry.id }
+}
+
+/// A scene's editorial card, the label of a `.buttonStyle(.card)` button: the running scene's
+/// picture, its name, one line, and a chip for each pattern it's built from.
 private struct SceneCard: View {
     let scene: GalleryEntry
     @Environment(\.sampleLanguage) private var sample
@@ -82,19 +99,19 @@ private struct SceneCard: View {
             }
             .padding(Tokens.Spacing.l)
         }
-        .inSurface(padding: 0)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the scene, running live."))
     }
 }
 
-/// A scene running full screen: its own navigation above a slim strip with Close and Tune, so
-/// the environment can change while it runs. The strip sits under the scene rather than over
-/// it, so it never covers a scene's tab bar, bottom bar or full-width buttons.
+/// A scene running full screen, filling the screen with its own navigation. The Gallery's
+/// floating control sits over it in a corner, with Close and Tune, so the environment can
+/// change while it runs.
 struct SceneRunner: View {
     let scene: GalleryEntry
+    /// Where a scene with steps starts, from `-GallerySceneStep`; nil starts at its first.
+    var launchStep: String?
     let close: () -> Void
     @Environment(GallerySettings.self) private var settings
     @Environment(\.sampleLanguage) private var sample
@@ -102,47 +119,27 @@ struct SceneRunner: View {
     @State private var showsTune = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
-                                     conditions: conditions))
-                .withoutGalleryAccessory()
-                .environment(\.presentsOnAppear, false)
-            strip
-        }
-        .sheet(isPresented: $showsTune) {
-            EnvironmentSheet()
-        }
-        .accessibilityAction(.escape, close)
-    }
-
-    private var strip: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            GlassEffectContainer {
-                HStack(spacing: Tokens.Spacing.s) {
-                    Button("Close Scene", systemImage: "xmark", action: close)
-                        .accessibilityIdentifier("scene.close")
-                    Button(String(localized: EnvironmentSheet.title), systemImage: settings.isDevice ? "wrench.adjustable"
-                                                                                              : EnvironmentSheet.systemImage) {
-                        showsTune = true
-                    }
-                    .accessibilityIdentifier("scene.tune")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
+        scene.view(scene.context(variant: scene.defaultVariant, state: scene.defaultState, sample: sample,
+                                 conditions: conditions))
+            .environment(\.sceneLaunchStep, launchStep)
+            .withoutGalleryAccessory()
+            .environment(\.presentsOnAppear, false)
+            .overlay {
+                RunnerControlHost(name: scene.name, settings: settings, tuneIsOpen: showsTune,
+                                  close: close, tune: { showsTune = true })
+                    .accessibilitySortPriority(1)
             }
-            Text(scene.name)
-                .textRole(.caption)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .accessibilityHidden(true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.xs)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
+            .sheet(isPresented: $showsTune) {
+                EnvironmentSheet()
+            }
+            // A hardware keyboard's Esc closes the scene. Behind the scene, so it never takes a touch.
+            .background {
+                Button("Close Scene", action: close)
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityAction(.escape, close)
     }
 }

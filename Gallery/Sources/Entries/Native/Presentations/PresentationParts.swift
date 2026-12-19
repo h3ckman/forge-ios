@@ -51,7 +51,7 @@ extension PresentationsEntries {
 
         func body(content: Content) -> some View {
             if prominent {
-                content.buttonStyle(.glassProminent)
+                content.buttonStyle(.glassProminent).tint(.accentFill)
             } else {
                 content.buttonStyle(.glass)
             }

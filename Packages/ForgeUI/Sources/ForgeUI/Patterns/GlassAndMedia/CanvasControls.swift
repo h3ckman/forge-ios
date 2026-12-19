@@ -1,37 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// A tool on a canvas palette, as plain values.
-public struct CanvasTool: Identifiable, Sendable, Hashable {
-    public let id: String
-    public let title: Text
-    public let systemImage: String
-
-    public init(id: String, title: Text, systemImage: String) {
-        self.id = id
-        self.title = title
-        self.systemImage = systemImage
-    }
-
-    public static func == (a: CanvasTool, b: CanvasTool) -> Bool { a.id == b.id }
-    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
-}
-
 /// A floating glass palette of tools over a canvas (the plate's tools): each tool is a glass
-/// circle button, the current one prominent glass in the tint, together in one glass container
-/// so they read as one palette and the prominent glass flows between them. With a grabber, a
+/// circle button, the current one's glass tinted, together in one glass container so they read
+/// as one palette. With a grabber, a
 /// drag moves the palette to the canvas's other side, and an accessibility action does the same.
-public struct GlassToolPalette: View {
-    private let tools: [CanvasTool]
-    @Binding private var selection: String
+///
+/// Like a `Picker`, it takes the tools as content, each a `Label` with a `.tag` of the
+/// selection's type; the palette shows their symbols. Give each its `.help` for the pointer.
+public struct GlassToolPalette<ID: Hashable & Sendable, Content: View>: View {
+    private let content: Content
+    @Binding private var selection: ID
     private let axis: Axis
     private let dock: Binding<HorizontalEdge>?
     @State private var drag: CGFloat = 0
     @Environment(\.forgeMotion) private var motion
+    @Environment(\.tintColor) private var tintColor
+    @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameter dock: the side the palette sits on; give it to show the grabber that moves it.
-    public init(tools: [CanvasTool], selection: Binding<String>, axis: Axis = .vertical, dock: Binding<HorizontalEdge>? = nil) {
-        self.tools = tools
+    public init(selection: Binding<ID>, axis: Axis = .vertical, dock: Binding<HorizontalEdge>? = nil,
+                @ViewBuilder content: () -> Content) {
+        self.content = content()
         _selection = selection
         self.axis = axis
         self.dock = dock
@@ -43,21 +33,30 @@ public struct GlassToolPalette: View {
         GlassEffectContainer(spacing: Tokens.Spacing.l) {
             stack {
                 if dock != nil { grabber }
-                ForEach(tools) { tool in
-                    let current = selection == tool.id
-                    Button { selection = tool.id } label: {
-                        Label { tool.title } icon: { Image(systemName: tool.systemImage) }
+                ForEach(subviews: content) { tool in
+                    let id = tool.containerValues.tag(for: ID.self)
+                    let current = id == selection
+                    // Disabled, no tool is marked and the symbols dim to the secondary level, as the
+                    // plain buttons beside the palette (undo and redo) do: a glass button keeps any
+                    // foreground it's given, so the dimming has to be said.
+                    let marked = current && isEnabled
+                    Button { if let id { selection = id } } label: {
+                        tool
                             .labelStyle(.iconOnly)
                             .symbolVariant(current ? .fill : .none)
                     }
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-                    .toolButtonStyle(current: current)
+                    .foregroundStyle(marked ? AnyShapeStyle(.white) : isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                    .buttonStyle(.glass(marked ? .regular.tint(tintColor).interactive() : .regular.interactive()))
                     .accessibilityAddTraits(current ? .isSelected : [])
-                    .help(tool.title)
+                    .accessibilityShowsLargeContentViewer()
                 }
             }
         }
+        // The tools keep their size, as iOS's own bars do: their symbols grow no further than the
+        // first accessibility size, and a long press shows the large content viewer.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .offset(x: drag)
         .paced(.forge(), value: selection)
         .sensoryFeedback(.selection, trigger: selection)
@@ -84,7 +83,7 @@ public struct GlassToolPalette: View {
                 .onChanged { drag = $0.translation.width }
                 .onEnded { value in
                     let crossed = abs(value.predictedEndTranslation.width) > Tokens.Size.hitTarget * 2
-                    withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) {
+                    withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) {
                         if crossed, let dock {
                             dock.wrappedValue = value.translation.width > 0 ? .trailing : .leading
                         }
@@ -92,13 +91,6 @@ public struct GlassToolPalette: View {
                     }
                 })
             .accessibilityHidden(true)
-    }
-}
-
-private extension View {
-    /// Prominent glass for the current tool, glass for the rest.
-    @ViewBuilder func toolButtonStyle(current: Bool) -> some View {
-        if current { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
     }
 }
 
@@ -121,45 +113,24 @@ public struct GlassButtonGroup<Content: View>: View {
     }
 }
 
-/// A mode, as plain values, for `FloatingModeSwitch`.
-public struct CanvasMode<Value: Hashable & Sendable>: Identifiable, Sendable {
-    public let value: Value
-    public let title: Text
-    public let systemImage: String
-    public var id: Value { value }
-
-    public init(_ value: Value, title: Text, systemImage: String) {
-        self.value = value
-        self.title = title
-        self.systemImage = systemImage
-    }
-}
-
 /// A segmented control floating over a canvas as its mode switch (Arrange, Paint, Preview): the
 /// system's segmented picker on a glass capsule, so it reads over anything the canvas shows.
-public struct FloatingModeSwitch<Value: Hashable & Sendable>: View {
+/// Its content is the picker's: each mode a `Label` with a `.tag`; give the labels
+/// `.labelStyle(.iconOnly)` for symbols alone where room is short.
+public struct FloatingModeSwitch<Value: Hashable & Sendable, Content: View>: View {
     private let title: Text
-    private let modes: [CanvasMode<Value>]
+    private let content: Content
     @Binding private var selection: Value
-    private let showsTitles: Bool
 
-    /// - Parameter showsTitles: words and symbols, or symbols alone where room is short.
-    public init(_ title: Text, modes: [CanvasMode<Value>], selection: Binding<Value>, showsTitles: Bool = true) {
+    public init(_ title: Text, selection: Binding<Value>, @ViewBuilder content: () -> Content) {
         self.title = title
-        self.modes = modes
+        self.content = content()
         _selection = selection
-        self.showsTitles = showsTitles
     }
 
     public var body: some View {
         Picker(selection: $selection) {
-            ForEach(modes) { mode in
-                Group {
-                    if showsTitles { Label { mode.title } icon: { Image(systemName: mode.systemImage) } }
-                    else { Label { mode.title } icon: { Image(systemName: mode.systemImage) }.labelStyle(.iconOnly) }
-                }
-                .tag(mode.value)
-            }
+            content
         } label: { title }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -185,8 +156,10 @@ public extension View {
 
 /// A layer scrubber over the G-code preview: the system's slider with a tick every few layers
 /// and at each marked layer (a pause, a color change), a value bubble over the thumb while it's
-/// dragged or playing, step buttons for one layer at a time, and Play. A haptic ticks at each
-/// tick mark. VoiceOver adjusts it like any slider and reads the bubble's words.
+/// dragged or playing, step buttons for one layer at a time, and Play. Each is its own glass
+/// shape, side by side in one glass container, so they read as one bar without glass on glass.
+/// A haptic ticks at each tick mark. VoiceOver adjusts it like any slider and reads the bubble's
+/// words.
 public struct LayerScrubber: View {
     @Binding private var layer: Int
     private let layers: Int
@@ -225,36 +198,38 @@ public struct LayerScrubber: View {
     public var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.s))
                                                   : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
-        layout {
-            if let isPlaying {
-                Button {
-                    isPlaying.wrappedValue.toggle()
-                } label: {
-                    Label { isPlaying.wrappedValue ? Text("Pause", bundle: .module, comment: "Layer scrubber: stop playing the layers")
-                                                   : Text("Play", bundle: .module, comment: "Layer scrubber: play through the layers") }
-                        icon: { Image(systemName: isPlaying.wrappedValue ? "pause.fill" : "play.fill").contentTransition(.symbolEffect(.replace)) }
+        GlassEffectContainer(spacing: Tokens.Spacing.l) {
+            layout {
+                if let isPlaying {
+                    Button {
+                        isPlaying.wrappedValue.toggle()
+                    } label: {
+                        Label { isPlaying.wrappedValue ? Text("Pause", bundle: .module, comment: "Layer scrubber: stop playing the layers")
+                                                       : Text("Play", bundle: .module, comment: "Layer scrubber: play through the layers") }
+                            icon: { Image(systemName: isPlaying.wrappedValue ? "pause.fill" : "play.fill").contentTransition(.symbolEffect(.replace)) }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .accessibilityShowsLargeContentViewer()
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-            }
-            slider
-            GlassButtonGroup {
-                Button { layer = max(1, layer - 1) } label: {
-                    Label { Text("Previous Layer", bundle: .module, comment: "Layer scrubber: one layer down") } icon: { Image(systemName: "chevron.down") }
+                slider
+                GlassButtonGroup {
+                    Button { layer = max(1, layer - 1) } label: {
+                        Label { Text("Previous Layer", bundle: .module, comment: "Layer scrubber: one layer down") } icon: { Image(systemName: "chevron.down") }
+                    }
+                    .disabled(layer <= 1)
+                    Button { layer = min(layers, layer + 1) } label: {
+                        Label { Text("Next Layer", bundle: .module, comment: "Layer scrubber: one layer up") } icon: { Image(systemName: "chevron.up") }
+                    }
+                    .disabled(layer >= layers)
                 }
-                .disabled(layer <= 1)
-                Button { layer = min(layers, layer + 1) } label: {
-                    Label { Text("Next Layer", bundle: .module, comment: "Layer scrubber: one layer up") } icon: { Image(systemName: "chevron.up") }
-                }
-                .disabled(layer >= layers)
             }
         }
-        .padding(Tokens.Spacing.s)
-        .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.xl))
         .sensoryFeedback(.selection, trigger: layer / step)
-        .sensoryFeedback(.impact(weight: .light), trigger: marks.contains(layer) ? layer : 0)
+        .sensoryFeedback(.impact(weight: .light), trigger: layer) { _, new in marks.contains(new) }
     }
 
     private var slider: some View {
@@ -266,17 +241,23 @@ public struct LayerScrubber: View {
             ticks.contains(value) ? SliderTick(value) : nil
         } onEditingChanged: { editing = $0 }
         .accessibilityValue(describe(layer))
+        .padding(.horizontal, Tokens.Spacing.m)
+        .frame(minHeight: Tokens.Size.hitTarget)
+        .glassEffect(.regular, in: .capsule)
         .overlay(alignment: .topLeading) {
             GeometryReader { proxy in
                 let fraction = Double(layer - 1) / Double(layers - 1)
-                bubble
-                    .fixedSize()
-                    .position(x: min(max(fraction * proxy.size.width, Tokens.Spacing.xxxl), proxy.size.width - Tokens.Spacing.xxxl),
-                              y: -Tokens.Spacing.l)
-                    .opacity(showsBubble ? 1 : 0)
-                    .scaleEffect(showsBubble || motion.reduced ? 1 : 0.6, anchor: .bottom)
-                    .paced(.forge(duration: Tokens.Motion.Duration.quick), value: showsBubble)
+                // Only there while it shows: opacity doesn't hide a glass shape in a container.
+                if showsBubble {
+                    bubble
+                        .fixedSize()
+                        .position(x: min(max(fraction * proxy.size.width, Tokens.Spacing.xxxl), proxy.size.width - Tokens.Spacing.xxxl),
+                                  y: -Tokens.Spacing.l)
+                        .transition(motion.reduced ? .opacity : .opacity.combined(with: .scale(scale: 0.6, anchor: .bottom)))
+                }
             }
+            .paced(.forge(duration: Tokens.Motion.Duration.quick), value: showsBubble)
+            .padding(.horizontal, Tokens.Spacing.m)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -301,17 +282,19 @@ public struct LayerScrubber: View {
     @Previewable @State var dock = HorizontalEdge.leading
     BuildPlate()
         .overlay(alignment: dock == .leading ? .leading : .trailing) {
-            GlassToolPalette(tools: [CanvasTool(id: "move", title: Text(verbatim: "Move"), systemImage: "arrow.up.and.down.and.arrow.left.and.right"),
-                                     CanvasTool(id: "rotate", title: Text(verbatim: "Rotate"), systemImage: "rotate.3d"),
-                                     CanvasTool(id: "scale", title: Text(verbatim: "Scale"), systemImage: "arrow.up.left.and.arrow.down.right")],
-                             selection: $tool, dock: $dock)
-                .padding()
+            GlassToolPalette(selection: $tool, dock: $dock) {
+                Label { Text(verbatim: "Move") } icon: { Image(systemName: "arrow.up.and.down.and.arrow.left.and.right") }.tag("move")
+                Label { Text(verbatim: "Rotate") } icon: { Image(systemName: "rotate.3d") }.tag("rotate")
+                Label { Text(verbatim: "Scale") } icon: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.tag("scale")
+            }
+            .padding()
         }
         .overlay(alignment: .top) {
-            FloatingModeSwitch(Text(verbatim: "Mode"), modes: [CanvasMode(0, title: Text(verbatim: "Arrange"), systemImage: "square.on.square"),
-                                                               CanvasMode(1, title: Text(verbatim: "Preview"), systemImage: "eye")],
-                               selection: $mode)
-                .padding()
+            FloatingModeSwitch(Text(verbatim: "Mode"), selection: $mode) {
+                Label { Text(verbatim: "Arrange") } icon: { Image(systemName: "square.on.square") }.tag(0)
+                Label { Text(verbatim: "Preview") } icon: { Image(systemName: "eye") }.tag(1)
+            }
+            .padding()
         }
         .overlay(alignment: .bottom) {
             LayerScrubber(layer: $layer, layers: 300, marks: [180]) { Text(verbatim: "Layer \($0)") }.padding()

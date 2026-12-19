@@ -2,11 +2,11 @@
 
 **Status:** done (2026-12-13) · **Updated:** 2026-12-13
 
-**Outcome:** built as planned, with no step kept. The welcome is one screen, a form sheet at regular width; AI, the printer and tips are asked where they're first needed. It lives in forge D-49 (2026-12-13), forge `design/app-guides/welcome.json` and [`components.md`](../../components.md). Before and after: [`reports/2026-12-13-first-launch.md`](../../reports/2026-12-13-first-launch.md). Not seen live on an iPad yet.
+**Outcome:** built as planned, with no step kept. The welcome is one screen, a form sheet at regular width; AI, the printer and tips are asked where they're first needed. It lives in forge D-49 (2026-12-13), forge `design/app-guides/welcome.json` and [`components.md`](../../ui/components.md). Before and after: [`reports/2026-12-13-first-launch.md`](../../reports/2026-12-13-first-launch.md). Not seen live on an iPad yet.
 
 **Goal:** first launch is one welcome screen in Apple's own style, a full-screen sheet on iPhone and a form sheet on iPad, and every choice the old walkthrough asked (AI, printer, tips) is asked where it's first needed. Someone can be in Discover with one tap, and nothing in the first minute asks them to decide anything (D-24, D-36).
 
-Part of [`navigation-rework.md`](../navigation-rework.md). The forge side is [h3ckman/forge#112](https://github.com/h3ckman/forge/issues/112).
+Part of [`navigation-rework.md`](navigation-rework.md). The forge side is [h3ckman/forge#112](https://github.com/h3ckman/forge/issues/112).
 
 ## What it follows
 The round-2 first-launch mockups ([`8.1`–`8.7`](../../mockups/navigation-rework/round-2/08-first-launch/)) and round 3's [`8.6`](../../mockups/navigation-rework/round-3/08-first-launch/8.6-first-tab-with-a-tip.html) and [`8.7`](../../mockups/navigation-rework/round-3/08-first-launch/8.7-ipad-welcome-sheet.html), **in spirit**: their tone (short, plain, "if you want it", nothing needs an account), their order (what Thingforge is, then choices, then the first tab with one tip), and what they offer. Where a mockup and Apple's Human Interface Guidelines disagree, the guidelines win; each case is in the last column below.

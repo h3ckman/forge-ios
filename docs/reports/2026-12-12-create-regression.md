@@ -1,6 +1,6 @@
 # Create after the two goals: what was lost, and what came back
 
-_2026-12-12, simulators (iPhone 18 Pro, iPhone 17e, iPad Pro 11" in portrait; no camera, so the placeholder shows where the camera would be). Issue: [#175](https://github.com/h3ckman/forge-ios/issues/175). Before = b316141 ([#126](https://github.com/h3ckman/forge-ios/pull/126), the describe field fix), now = 7342c48 (after [#162](https://github.com/h3ckman/forge-ios/pull/162)), mockups = round 3 ([`mockups/navigation-rework/`](../mockups/navigation-rework/README.md), Flow 5). How Create works: [`../create.md`](../create.md)._
+_2026-12-12, simulators (iPhone 18 Pro, iPhone 17e, iPad Pro 11" in portrait; no camera, so the placeholder shows where the camera would be). Issue: [#175](https://github.com/h3ckman/forge-ios/issues/175). Before = b316141 ([#126](https://github.com/h3ckman/forge-ios/pull/126), the describe field fix), now = 7342c48 (after [#162](https://github.com/h3ckman/forge-ios/pull/162)), mockups = round 3 ([`mockups/navigation-rework/`](../mockups/navigation-rework/README.md), Flow 5). How Create works: [`../create.md`](../features/create.md)._
 
 Alex, after the checkpoint build: "The Create screen feels like a real regression. I liked defaulting to a camera view and even the camera view now has way less options."
 

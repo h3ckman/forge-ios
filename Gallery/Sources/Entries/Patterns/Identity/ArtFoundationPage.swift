@@ -14,6 +14,7 @@ struct ArtFoundationPage: View {
     @State private var category: ArtCategory?
     @State private var shuffles = 0
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.forgeMotion) private var motion
     @ScaledMetric(relativeTo: .body) private var tileWidth = 200.0
     @ScaledMetric(relativeTo: .body) private var stripTile = 120.0
 
@@ -46,14 +47,13 @@ struct ArtFoundationPage: View {
                                   spacing: Tokens.Spacing.m) {
                             ForEach(category.motifs) { motif in
                                 VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                                    Button { withAnimation(.smooth) { featured = motif } } label: {
+                                    Button { withAnimation(motion.resolve(.forge())) { featured = motif } } label: {
                                         GeneratedArt(ArtRecipe(motif: motif, seed: seed, color: color))
                                             .aspectRatio(1.6, contentMode: .fit)
                                             .clipShape(.rect(cornerRadius: Tokens.Radius.l))
                                     }
                                     .buttonStyle(.tile(selected: motif == featured, cornerRadius: Tokens.Radius.l))
                                     .accessibilityLabel(Text(motif.name))
-                                    .accessibilityAddTraits(motif == featured ? .isSelected : [])
                                     .accessibilityIdentifier("foundations.art.\(motif.rawValue)")
                                     Text(motif.name)
                                         .font(.subheadline.weight(motif == featured ? .semibold : .regular))
@@ -95,44 +95,45 @@ struct ArtFoundationPage: View {
                     IdentityBadge(color: color, symbol: featured.category.systemImage, size: .large)
                         .padding(Tokens.Spacing.l)
                 }
-                .animation(.smooth, value: recipe)
+                .paced(value: recipe)
             HStack(alignment: .firstTextBaseline) {
                 Text(featured.name).font(.title2.bold())
                 Text(featured.category.name).foregroundStyle(.secondary)
                 Spacer()
-                Text(verbatim: "seed \(seed)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                Text("Seed \(seed)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     .contentTransition(.numericText(value: Double(seed)))
             }
         }
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Tokens.Spacing.l) { seedControls }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.s) { seedControls }
+        GroupBox {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Tokens.Spacing.l) { seedControls }
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.s) { seedControls }
+                }
+                IdentityColorPicker(selection: $color)
             }
-            IdentityColorPicker(selection: $color)
         }
-        .padding(Tokens.Spacing.l)
-        .background(.background.secondary, in: .rect(cornerRadius: Tokens.Radius.l))
+        .groupBoxStyle(.card)
     }
 
     @ViewBuilder private var seedControls: some View {
-        Stepper(value: Binding(get: { Int(seed) }, set: { seed = UInt64(max(0, $0)) }), in: 0...999_999) {
-            Label { Text(verbatim: "Seed \(seed)").monospacedDigit() } icon: { Image(systemName: "number") }
+        Stepper(value: $seed, in: 0...999_999) {
+            Label { Text("Seed \(seed)").monospacedDigit() } icon: { Image(systemName: "number") }
         }
         .frame(maxWidth: 260)
         Button {
             shuffles += 1
-            withAnimation(.smooth) { seed = Self.next(seed) }
+            withAnimation(motion.resolve(.forge())) { seed = Self.next(seed) }
         } label: {
             Label { Text("Shuffle") } icon: { Image(systemName: "die.face.5").symbolEffect(.bounce, value: shuffles) }
         }
         .actionButton(.secondary)
         .sensoryFeedback(.impact(weight: .light), trigger: shuffles)
         Button {
-            withAnimation(.smooth) {
+            withAnimation(motion.resolve(.forge())) {
                 featured = ArtMotif.allCases.randomElement() ?? .gyroid
                 color = IdentityColor.allCases.randomElement() ?? .teal
                 seed = UInt64.random(in: 0...999_999)
@@ -165,7 +166,7 @@ struct ArtFoundationPage: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: Tokens.Spacing.m) {
                 ForEach(items, id: \.self) { item in
-                    Button { withAnimation(.smooth) { action(item) } } label: {
+                    Button { withAnimation(motion.resolve(.forge())) { action(item) } } label: {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                             GeneratedArt(recipe(item))
                                 .frame(width: stripTile, height: stripTile * 0.66)

@@ -120,6 +120,8 @@ struct IconTemplatesPage: View {
 
     private var selected: IconTemplate { IconTemplate.all.first { $0.id == selection } ?? IconTemplate.all[0] }
 
+    private enum Route: Hashable { case customize }
+
     var body: some View {
         Form {
             Section {
@@ -155,15 +157,14 @@ struct IconTemplatesPage: View {
             }
 
             Section {
-                NavigationLink {
-                    IconMakerPage(design: selected.design)
-                } label: {
+                NavigationLink(value: Route.customize) {
                     Label("Customize This Template", systemImage: "slider.horizontal.3")
                 }
             } footer: {
                 Text("iOS shows only icons built into the app. To make a template one, add it as a row in forge's tools/icons/variants.py and install the icons again.")
             }
         }
+        .navigationDestination(for: Route.self) { _ in IconMakerPage(design: selected.design) }
         .navigationTitle("Templates")
         .navigationBarTitleDisplayMode(.inline)
     }

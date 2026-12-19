@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Thingforge's loading animation for collections and tables (`docs/ui-rules.md` rule 47,
-/// `docs/components.md`): while something loads, its place prints itself in, layer by layer
+/// Printing in: Thingforge's own loading look for collections and tables, a custom alternative
+/// to Apple's `.redacted(reason: .placeholder)` (`docs/conventions/ui.md` rule 47,
+/// `docs/ui/components.md`). While something loads, its place prints itself in, layer by layer
 /// from the bottom like a 3D print. Each layer is laid as a bead in alternating directions
-/// behind a small steel hot end; the newest layers glow ember (the accent) and cool to steel,
+/// behind a small steel hot end; the newest layers glow in the tint and cool to steel,
 /// as in the printed icon (forge `docs/research/printed-icon.md`). When the print reaches the
 /// top it holds, then starts again until the content arrives.
+///
+/// How it's built: `Canvas` drawings of the layers on a `TimelineView(.animation)` clock, read
+/// to VoiceOver as one "Loading" element. Why: it says the app is making something, where the
+/// system's still gray says only that something is coming. It keeps what Apple's placeholder
+/// gives: the item's place and size, and the still placeholder with Reduce Motion.
 ///
 /// Use it for an image or tile whose content has no shape yet; use `.printingPlaceholder(isLoading:)`
 /// on a row, card or chart, which prints the content's own placeholder shapes.
@@ -50,13 +56,15 @@ public struct PrintingPlaceholder<S: Shape>: View {
 }
 
 public extension View {
-    /// While `isLoading`, shows this view's placeholder shapes (as `.redacted(reason: .placeholder)`
-    /// draws them) printing in layer by layer over the outline `shape`, then fades the content in
-    /// when it arrives. Lay the view out with sample content while it loads, so the placeholder
-    /// has its shape and nothing moves when the real content replaces it (rule 22).
+    /// Printing in, our own loading look (rule 47): while `isLoading`, shows this view's
+    /// placeholder shapes printing in layer by layer over the outline `shape`, then fades the
+    /// content in when it arrives. Lay the view out with sample content while it loads, so the
+    /// placeholder has its shape and nothing moves when the real content replaces it (rule 22).
     ///
-    /// With motion reduced it's the system's still placeholder. `progress` freezes the print at a
-    /// fraction, as `PrintingPlaceholder` does.
+    /// It's built on Apple's placeholder: the shapes are what `.redacted(reason: .placeholder)`
+    /// draws, revealed by the print's `Canvas` layers as masks, so it adds the print to Apple's
+    /// default without replacing its layout. With motion reduced it's the system's still
+    /// placeholder. `progress` freezes the print at a fraction, as `PrintingPlaceholder` does.
     func printingPlaceholder<S: Shape>(isLoading: Bool, in shape: S, layers: Int = PrintedLayers.standardCount,
                                        progress: Double? = nil) -> some View {
         modifier(PrintingPlaceholderModifier(isLoading: isLoading, shape: shape, layers: max(2, layers), progress: progress))
@@ -90,13 +98,14 @@ private struct PrintingPlaceholderModifier<S: Shape>: ViewModifier {
 
 /// The content's own placeholder shapes, printed: a faint copy shows the layout from the start,
 /// the print fills the outline under it, and the shapes appear as the layers reach them, in
-/// steel, the newest in ember. Redaction leaves shapes' own fills (a photo, a gradient tile) in
+/// steel, the newest in the tint. Redaction leaves shapes' own fills (a photo, a gradient tile) in
 /// color, so the copies are drawn without it and tinted.
 private struct PrintedContent<Content: View, S: Shape>: View {
     let content: Content
     let shape: S
     let layers: Int
     let progress: Double?
+    @Environment(\.tintColor) private var tintColor
 
     var body: some View {
         PrintClock(progress: progress) { phase in
@@ -114,7 +123,7 @@ private struct PrintedContent<Content: View, S: Shape>: View {
                                 PrintedLayers(count: layers, size: size, phase: phase).drawBeads(in: context, settled: .color(.black), heat: 0)
                             }
                         }
-                    shapes.colorMultiply(Color(Tokens.Color.accent))
+                    shapes.colorMultiply(tintColor)
                         .mask {
                             Canvas { context, size in
                                 PrintedLayers(count: layers, size: size, phase: phase)
@@ -228,7 +237,7 @@ public struct PrintedLayers {
     /// The laid beads in `settled` (or none), with the newest ones glowing in `hot` up to
     /// `heat` opacity.
     func drawBeads(in context: GraphicsContext, settled: GraphicsContext.Shading?, heat: Double,
-                   hot: GraphicsContext.Shading = .style(Tokens.Color.accent)) {
+                   hot: GraphicsContext.Shading = .style(.tint)) {
         if let settled {
             for index in 0..<current {
                 context.fill(path(bead(index)), with: settled)

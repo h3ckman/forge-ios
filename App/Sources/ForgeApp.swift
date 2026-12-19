@@ -46,6 +46,11 @@ struct ForgeApp: App {
                 .environment(\.aiServices, ai)
                 .environment(\.wgpuPlateView, WGPUPlate.view)
                 .environment(AppServices.shared.printer)
+                .environment(AppRouter.shared)
+                .environment(ProjectsStore.shared)
+                .environment(LibraryDetails.shared)
+                .environment(ProblemReports.shared)
+                .environment(DemoMode.shared)
                 .task { await ai.refresh() }
                 .task { ProjectIndex.updateSpotlight() }
                 .onOpenURL { AppRouter.shared.open($0) }

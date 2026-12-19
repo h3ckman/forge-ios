@@ -115,7 +115,7 @@ private struct FilesVariant: View {
                         Text(context.text("Import STL, 3MF or G-code from Files or another app."))
                     } actions: {
                         Button(context.text("Choose Files")) { importing = true }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.borderedProminent).tint(.accentFill)
                             .accessibilityIdentifier(context.id("choose-empty"))
                     }
                 } else {
@@ -252,7 +252,7 @@ private struct PhotosVariant: View {
             } actions: {
                 if context.variant == "photos-sheet" {
                     Button(context.text("Add Photos")) { presented = true }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("add-empty"))
                 }
             }

@@ -111,7 +111,7 @@ struct FitLabel: View {
         switch fit {
         case .fits?: Label("Fits your printer", systemImage: "checkmark.circle")
         case .fitsTurned?: Label("Fits turned", systemImage: "rotate.right")
-        case .tooBig?: Label("Too big for your printer", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+        case .tooBig?: Label("Too big for your printer", systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.warning)
         case nil: EmptyView()
         }
     }

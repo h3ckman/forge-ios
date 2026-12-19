@@ -23,6 +23,7 @@ struct SearchView: View {
     @Environment(GalleryLibrary.self) private var library
     @Environment(GalleryRouter.self) private var router
     @Environment(SearchState.self) private var search
+    @Environment(\.tintColor) private var tintColor
     private var text: String { search.text }
     private var tokens: [SearchToken] { search.tokens }
     private var scope: Scope { search.scope }
@@ -35,6 +36,7 @@ struct SearchView: View {
         NavigationStack(path: $router.searchPath) {
             content
                 .navigationTitle("Search")
+                .modifier(search.field(.page))
                 .searchScopes($search.scope, activation: .onSearchPresentation) {
                     ForEach(Scope.allCases) { Text($0.name).tag($0) }
                 }
@@ -54,9 +56,7 @@ struct SearchView: View {
                 }
                 .onSubmit(of: .search) { library.remember(search: text) }
                 .galleryDestinations()
-                .navigationDestination(for: Int.self) { number in
-                    if let rule = RulesDocument.bundled.rule(number) { RulePage(rule: rule) }
-                }
+                .ruleDestinations()
         }
     }
 
@@ -94,7 +94,7 @@ struct SearchView: View {
                 ContentUnavailableView.search(text: text)
             } else {
                 List(rules) { rule in
-                    NavigationLink(value: rule.number) {
+                    NavigationLink(value: RuleRoute(number: rule.number)) {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                             Text(highlighted("\(rule.number). \(rule.title)")).font(.headline)
                             Text(highlighted(rule.text)).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
@@ -178,7 +178,7 @@ struct SearchView: View {
                 let lower = attributed.index(attributed.startIndex, offsetByCharacters: from)
                 let upper = attributed.index(lower, offsetByCharacters: length)
                 attributed[lower..<upper].inlinePresentationIntent = .stronglyEmphasized
-                attributed[lower..<upper].foregroundColor = .accentColor
+                attributed[lower..<upper].foregroundColor = tintColor
                 start = range.upperBound
             }
         }
@@ -187,12 +187,21 @@ struct SearchView: View {
 }
 
 /// What's being searched for: the field, its tokens and its scope. The shell owns it, because
-/// iOS puts the Search tab in its own circle, and turns it into the field, only when the tab
-/// view itself is searchable.
+/// at compact width iOS puts the Search tab in its own circle, and turns it into the field, only
+/// when the tab view itself is searchable; at regular width the Search page carries the field.
 @Observable @MainActor final class SearchState {
     var text = ""
     var tokens: [SearchToken] = []
     var scope = SearchView.Scope.all
+
+    /// The Gallery's field in `place`, with its tokens (`ShellSearchField`).
+    func field(_ place: SearchFieldPlace) -> some ViewModifier {
+        @Bindable var search = self
+        return ShellSearchField(place: place, text: $search.text, tokens: $search.tokens,
+                                prompt: Text("Entries, rules, group:, rule:7")) { token in
+            Label { Text(verbatim: token.text) } icon: { Image(systemName: token.kind.systemImage) }
+        }
+    }
 }
 
 /// An exact search: `group:menusAndPickers`, `status:draft`, `layer:native` or `rule:7`.

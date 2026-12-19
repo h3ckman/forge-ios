@@ -4,7 +4,7 @@ import ForgeUI
 import PrinterKit
 import SwiftUI
 
-/// The Search tab (forge D-33 update, `docs/discover.md` › Search). Before a query it's a Browse
+/// The Search tab (forge D-33 update, `docs/features/discover.md` › Search). Before a query it's a Browse
 /// page (`SearchBrowseView`): categories, sources with their sign-in, your library, the printer
 /// and help. Typing searches every catalogue source at once (Featured, Originals, Saved, your
 /// projects, each signed-in site), grouped by source so every result says where it's from,

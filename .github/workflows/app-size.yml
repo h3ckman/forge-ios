@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# The App Store size of every change (docs/app-size.md): archives Forge for a generic iOS
+# The App Store size of every change (docs/app/size.md): archives Forge for a generic iOS
 # device, works out each variant's download and install size by component with
 # tools/app-size/size_report.py, and compares with the last report from main. Runs nightly on
 # main and on demand; on a pull request only with the `size` label, since macOS runners are
@@ -121,4 +121,6 @@ jobs:
 
       - name: Within Apple's limit
         if: steps.report.outcome == 'success'
-        run: exit "${{ steps.report.outputs.status }}"
+        env:
+          STATUS: ${{ steps.report.outputs.status }}
+        run: exit "$STATUS"

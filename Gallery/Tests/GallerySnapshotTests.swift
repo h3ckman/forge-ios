@@ -5,7 +5,7 @@ import Testing
 import UIKit
 @testable import Gallery
 
-/// The snapshot matrix, generated from the registry (`docs/gallery.md`, "The matrix"): every
+/// The snapshot matrix, generated from the registry (`docs/ui/gallery.md`, "The matrix"): every
 /// native and kit entry's default variant on iPhone in Light with the System theme and in Dark,
 /// and on iPad where its layout branches at the regular width; then each of its other variants
 /// and states once, on iPhone in Light with the System theme (on iPad for an iPad-only variant).
@@ -25,7 +25,7 @@ import UIKit
             .motionPolicy(speed: 0, reduced: false)
             .environment(\.dynamicTypeSize, environment.textSize)
             .environment(\.workspaceLayout, environment.ipad ? .expanded : .compact)
-            .galleryLook(environment.thingforge ? .app : GalleryLook(theme: .system, complexion: .ember))
+            .galleryLook(environment.look)
         // An inline entry is drawn the way its stage shows it, with no window around it: the
         // window's safe areas don't apply.
         let view = ZStack {
@@ -50,7 +50,8 @@ import UIKit
         let describe: @MainActor @Sendable (UIWindow) async throws -> Void = { try await diagnosis.look(in: $0) }
         // 1×: the matrix is hundreds of pictures, and a moved control still shows at that scale.
         let image = try await Snapshot.render(view, size: size, regular: environment.ipad, dark: environment.dark,
-                                              increasedContrast: environment.increasedContrast, scale: 1,
+                                              increasedContrast: environment.increasedContrast,
+                                              tint: environment.look.tint.map(UIColor.init), scale: 1,
                                               timeout: .seconds(15), until: { window in
             guard presentsAlert else { return true }
             if found == nil && Self.alertIsShown(in: window) { found = ContinuousClock.now - started }
@@ -143,7 +144,7 @@ import UIKit
     /// width (a form or list fills it edge to edge on iPhone, as on the stage), as tall as it
     /// wants to be, at least its minimum, unless it takes all the height it's offered (a list
     /// or form), when it gets a little more than its minimum.
-    private static func size(of view: some View, for entry: GalleryEntry, in environment: SnapshotEnvironment) -> CGSize {
+    static func size(of view: some View, for entry: GalleryEntry, in environment: SnapshotEnvironment) -> CGSize {
         guard let minimum = entry.stage.minHeight else {
             return environment.ipad ? Snapshot.Layout.expanded.size : Snapshot.Layout.compact.size
         }
@@ -186,6 +187,9 @@ struct SnapshotEnvironment: Sendable {
     static let committed: [SnapshotEnvironment] = [.iPhoneLightSystem, .iPhoneDark, .iPadLight]
 
     var platform: Platform { ipad ? .iPad : .iPhone }
+    /// The theme's look: its tint reaches SwiftUI with `.galleryLook(_:)` and what UIKit draws
+    /// (an alert's preferred action) through the window's tint, as `.appAppearance(_:)` does live.
+    var look: GalleryLook { thingforge ? .app : GalleryLook(theme: .system) }
 }
 
 /// One picture in the matrix.
@@ -233,7 +237,7 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
             let variants = entry.variants.dropFirst().filter(\.snapshotted).map {
                 SnapshotCase(entry: entry.id, variant: $0.id, state: entry.defaultState, environment: runs($0).first ?? first)
             }
-            let states = entry.states.dropFirst().map {
+            let states = entry.states(for: entry.defaultVariant).dropFirst().map {
                 SnapshotCase(entry: entry.id, variant: entry.defaultVariant.id, state: $0, environment: first)
             }
             return main + variants + states

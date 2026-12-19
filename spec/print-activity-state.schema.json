@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/h3ckman/forge-ios/spec/print-activity-state.schema.json",
   "title": "Forge print Live Activity state",
-  "description": "What the print Live Activity shows: the ActivityKit content-state of PrintActivityAttributes (LiveActivityShared). The app sets it from its printer connection; a hub or relay that the person opted in to (forge D-13, D-24) sends the same object as aps.content-state in an APNs liveactivity push, to the update token or, with event start and attributes, to the push-to-start token (docs/system-surfaces.md). Times are Unix seconds, temperatures degrees Celsius. Licensed CC BY 4.0 (forge D-42).",
+  "description": "What the print Live Activity shows: the ActivityKit content-state of PrintActivityAttributes (LiveActivityShared). The app sets it from its printer connection; a hub or relay that the person opted in to (forge D-13, D-24) sends the same object as aps.content-state in an APNs liveactivity push, to the update token or, with event start and attributes, to the push-to-start token (docs/app/system-surfaces.md). Times are Unix seconds, temperatures degrees Celsius. Licensed CC BY 4.0 (forge D-42).",
   "type": "object",
   "required": ["phase", "endIsEstimate"],
   "additionalProperties": false,

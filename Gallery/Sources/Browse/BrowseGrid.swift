@@ -25,8 +25,7 @@ struct BrowseGrid: Equatable {
     init(width: CGFloat, isRegular: Bool, asked: Int, leastCardWidth: CGFloat) {
         self.width = width
         self.isRegular = isRegular
-        let spacing = isRegular ? Tokens.Spacing.l : Tokens.Spacing.m
-        fits = max(1, Int((width + spacing) / (leastCardWidth + spacing)))
+        fits = max(1, Int((width + Self.spacing) / (leastCardWidth + Self.spacing)))
         columns = max(1, min(asked, fits))
     }
 
@@ -35,7 +34,9 @@ struct BrowseGrid: Equatable {
     }
 
     var range: ClosedRange<Int> { isRegular ? Self.regularRange : Self.compactRange }
-    var spacing: CGFloat { isRegular ? Tokens.Spacing.l : Tokens.Spacing.m }
+    /// Between cards, at every width.
+    static let spacing = Tokens.Spacing.m
+    var spacing: CGFloat { Self.spacing }
 
     var cardWidth: CGFloat { max(0, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)) }
 
@@ -117,5 +118,61 @@ private struct MeasuresBrowseGrid: ViewModifier {
         return BrowseGrid(width: width - margin * 2, isRegular: isRegular,
                           asked: isRegular ? library.regularColumns : library.compactColumns,
                           leastCardWidth: leastCardWidth)
+    }
+}
+
+extension CardEdge {
+    var systemImage: String {
+        switch self {
+        case .none: "rectangle.dashed"
+        case .border: "rectangle"
+        case .shadow: "shadow"
+        case .borderAndShadow: "square.on.square"
+        }
+    }
+}
+
+extension GalleryLibrary.Background {
+    /// A card's or list row's color on this page.
+    var surface: Color {
+        self == .plain ? Backdrop.plainSurface : Backdrop.groupedSurface
+    }
+}
+
+extension View {
+    /// Browse's and See All's page, as the View menu's Appearance says: its background, and its
+    /// cards' edge and color.
+    func browsePage() -> some View {
+        modifier(BrowsePage())
+    }
+}
+
+private struct BrowsePage: ViewModifier {
+    @Environment(GalleryLibrary.self) private var library
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                // Not `.background`, which resolves to the `backgroundStyle` set below.
+                switch library.background {
+                case .plain:
+                    Color(uiColor: .systemBackground).ignoresSafeArea()
+                case .grouped:
+                    Backdrop.groupedBackground.ignoresSafeArea()
+                case .tinted:
+                    ZStack {
+                        Backdrop.groupedBackground
+                        // The app's tint, fading out by a third of the way down.
+                        Rectangle().fill(.tint).opacity(0.18)
+                            .mask(alignment: .center) {
+                                LinearGradient(colors: [.black, .clear], startPoint: .top,
+                                               endPoint: UnitPoint(x: 0.5, y: 0.35))
+                            }
+                    }
+                    .ignoresSafeArea()
+                }
+            }
+            .cardEdge(library.cardEdge)
+            .backgroundStyle(library.background.surface)
     }
 }

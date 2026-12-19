@@ -4,7 +4,7 @@ import SwiftUI
 import TipKit
 
 /// Thingforge's Gallery: iOS's own controls and our kit, live, with the switches to judge them
-/// (forge D-63, `docs/gallery.md`). It needs no printer, account, network or app data.
+/// (forge D-63, `docs/ui/gallery.md`). It needs no printer, account, network or app data.
 @main struct GalleryApp: App {
     @State private var settings = GallerySettings()
     @State private var library = GalleryLibrary()
@@ -38,6 +38,7 @@ import TipKit
                     .environment(developer)
                     .environment(typeLab)
                     .environment(tryIt)
+                    .environment(\.screenRenderer, .shared)
                     .typeLab(typeLab)
                     .galleryEnvironment(settings)
             }

@@ -38,10 +38,13 @@ struct FlowButtons: View {
                 .disabled(!isPrimaryEnabled)
                 .keyboardShortcut(.defaultAction)
             if let secondary {
-                Button(action: secondary.action) { secondary.label.frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderless)
-                    .controlSize(.large)
-                    .frame(minHeight: Tokens.Size.hitTarget)
+                Button(action: secondary.action) {
+                    secondary.label
+                        .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.large)
             }
         }
         .padding(.horizontal, Tokens.Spacing.xl)

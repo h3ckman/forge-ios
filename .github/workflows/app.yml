@@ -9,10 +9,11 @@
 # is tested once, when its umbrella branch goes to main. A small Linux job decides first
 # whether the app is affected; the macOS job runs only when it is, since macOS runners are
 # scarce. A pull request that touches no UI path runs the Unit test plan, which skips the
-# snapshot suites; one that touches UI but not the kit (ForgeUI, ForgeTokens, the Gallery,
-# TestSupport, the test plans, this file) runs the Forge plan without the Gallery's matrix,
-# which only the kit can change. ForgeLocalModel's tests run only when that package changed;
-# the nightly and on-demand runs do everything.
+# snapshot suites; one that touches UI runs the Forge plan without the Gallery's matrix
+# (GalleryTests/GallerySnapshotTests), which flakes on CI's runner when it draws UIKit
+# presentations (h3ckman/forge-ios#345). ForgeLocalModel's tests run only when that package
+# changed. The nightly and on-demand runs do everything, the matrix included; a failed
+# nightly run opens an issue, or comments on the open one.
 # Merges to main don't run it: a pull request already tested its merge commit
 # (h3ckman/forge-ios#213). A draft pull request waits: its gate fails until it's marked ready
 # for review, which runs the tests. The gate passes when the tests passed or weren't needed,
@@ -48,7 +49,8 @@ jobs:
       app: ${{ github.event_name != 'pull_request' || steps.filter.outputs.app == 'true' }}
       draft: ${{ github.event.pull_request.draft == true }}
       plan: ${{ steps.ui.outputs.ui == 'false' && 'Unit' || 'Forge' }}
-      gallery: ${{ github.event_name != 'pull_request' || steps.filter.outputs.gallery == 'true' }}
+      # The Gallery's matrix runs only in the nightly and on-demand runs (h3ckman/forge-ios#345).
+      gallery: ${{ github.event_name != 'pull_request' }}
       local-model: ${{ github.event_name != 'pull_request' || steps.filter.outputs.local-model == 'true' }}
     steps:
       # On a pull request paths-filter lists the files through the API, so no checkout.
@@ -61,7 +63,7 @@ jobs:
               - "App/**"
               - "Gallery/**"
               - "TestSupport/**"
-              - "docs/ui-rules.md"
+              - "docs/conventions/ui.md"
               - "Extensions/**"
               - "Packages/**"
               - "Config/**"
@@ -70,16 +72,6 @@ jobs:
               - ".github/workflows/app.yml"
             local-model:
               - "Packages/ForgeLocalModel/**"
-            # What the Gallery's matrix draws from: it builds from its own sources, TestSupport
-            # and the kit, never the app's views. When in doubt a path belongs here.
-            gallery:
-              - "Packages/ForgeUI/**"
-              - "Packages/ForgeTokens/**"
-              - "Gallery/**"
-              - "TestSupport/**"
-              - "*.xctestplan"
-              - "docs/ui-rules.md"
-              - ".github/workflows/app.yml"
 
       # What the snapshot suites draw: views, their strings and sample data, ForgeUI, the
       # tokens, the Gallery and its bundled rules, the references and the test plans. A file
@@ -93,7 +85,7 @@ jobs:
           predicate-quantifier: every
           filters: |
             ui:
-              - "{App/Sources/**,TestSupport/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Gallery/**,docs/ui-rules.md,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
+              - "{App/Sources/**,TestSupport/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Gallery/**,docs/conventions/ui.md,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
               - "!App/Sources/Slicing/**"
               - "!App/Sources/Intents/**"
               - "!App/Sources/**/*Store.swift"
@@ -111,14 +103,16 @@ jobs:
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
     # XCODE_VERSION repository variables override both.
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
-    # The full plan, with the Gallery's matrix, runs close to 40 minutes.
+    # The nightly and on-demand runs' full plan, with the Gallery's matrix, runs close to 44
+    # minutes. A pull request runs the Unit plan, or the Forge plan without the matrix.
     timeout-minutes: 55
     env:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
       # The iOS runtime the snapshot references were recorded on (24B8117, TEST-7); a newer
       # runtime on the image would draw them differently.
       SNAPSHOT_IOS: "27.2"
-      # The Forge plan skips the Gallery's matrix when the change can't affect it.
+      # The Forge plan skips the Gallery's matrix on a pull request; the nightly and on-demand
+      # runs keep it.
       SKIP_GALLERY: ${{ needs.changes.outputs.plan == 'Forge' && needs.changes.outputs.gallery != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -265,3 +259,31 @@ jobs:
             exit 1
           fi
           [ "$TEST" = success ] || [ "$TEST" = skipped ]
+
+  # A failed nightly run opens an issue, or comments on the open one, so it isn't missed.
+  nightly-issue:
+    name: Report a failed nightly run
+    needs: [changes, test]
+    if: always() && github.event_name == 'schedule' && (needs.test.result == 'failure' || needs.changes.result == 'failure')
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Nightly App run failed
+    steps:
+      - name: Open or update the issue
+        run: |
+          body="The nightly App run on \`$GITHUB_SHA\` failed: $RUN_URL
+
+          Snapshots that no longer match are in the run's \`changed-snapshots\` artifact (the app's under \`App/\`, the Gallery's under \`Gallery/\`); each test's timing is in \`test-results\`."
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | first | .number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi

@@ -15,10 +15,13 @@ extension KitEntries {
         controls: [.choice("speed", "Speed", ["Environment", "Slow", "1×", "2×"]), .count("layers", "Layers", 2...40, initial: 12)],
         rules: [47, 22, 39, 40],
         builtFrom: ["PrintingPlaceholder(in:layers:progress:)", ".printingPlaceholder(isLoading:in:layers:progress:)",
-                    ".redacted(reason: .placeholder)", "TimelineView(.animation)", "Canvas", "@Environment(\\.forgeMotion)"],
+                    ".redacted(reason: .placeholder) (custom: its shapes keep each item's place)",
+                    "Canvas (custom: draws those shapes as printed layers)",
+                    "TimelineView(.animation) (custom: lays the layers down from the bottom, at the motion policy's speed)",
+                    "@Environment(\\.forgeMotion)", "RowsCard"],
         usedIn: ["Gallery: Browse's cards and rows while their pictures draw", "Gallery: Search results",
                  "Gallery: a whole-screen entry's stage"],
-        whenToUse: "Many items loading at once in a collection, a list or table, or a chart: each keeps its place and prints itself in, so the layout never jumps and the wait reads as Thingforge's own. Put it on the item with sample content laid out, or use PrintingPlaceholder for an image or tile with no shape yet.",
+        whenToUse: "Our own loading look, beside Apple's defaults (rule 47): Apple's `redacted(reason: .placeholder)`, `ProgressView` and `ContentUnavailableView` come first (see Content States). Printing in is custom: it draws `redacted`'s place-keeping placeholder as layers printing from the bottom, so a collection, list or table, or chart that loads many items at once keeps its layout and the wait reads as Thingforge's own. Put it on the item with sample content laid out, or use PrintingPlaceholder for an image or tile with no shape yet.",
         whenNotToUse: "One thing loading in place, such as a button's action or a sheet's single value (a spinner in place, rule 22); progress with a number to show (ProgressView with its value); anything over 0.5 s that blocks the screen (say what's happening).",
         motion: "The layers print from the bottom, each laid in alternating directions behind a small steel hot end; the newest glow ember and cool to steel. At the top the print holds, then starts again; the content fades in when it arrives. It plays at the motion policy's speed. With Reduce Motion, or a speed of 0, it's the system's still placeholder, and the content appears at once.",
         snippet: """
@@ -90,7 +93,7 @@ private struct PrintingPlaceholderStage: View {
             Text(context.text("Calibration cube", long: "Calibration cube with engraved axis letters")).font(.headline)
             Text(context.text("20 mm · PLA · 42 min")).font(.subheadline).foregroundStyle(.secondary)
         }
-        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+        .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .frame(width: 240)
         .printingPlaceholder(isLoading: loading, in: .rect(cornerRadius: Tokens.Radius.l), layers: layers, progress: progress)
         .accessibilityIdentifier(context.id("card"))
@@ -104,28 +107,29 @@ private struct PrintingPlaceholderStage: View {
     ]
 
     private var rows: some View {
-        VStack(spacing: 0) {
-            ForEach(Self.printers.indices, id: \.self) { index in
-                let printer = Self.printers[index]
-                HStack(spacing: Tokens.Spacing.m) {
-                    Image(systemName: printer.symbol)
-                        .font(.title3)
-                        .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                        .background(.tint.opacity(0.15), in: .rect(cornerRadius: Tokens.Radius.m))
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                        Text(context.text(printer.name)).font(.headline)
-                        Text(context.text(printer.status)).font(.subheadline).foregroundStyle(.secondary)
+        RowsCard {
+            ForEach(Self.printers, id: \.name) { printer in
+                LabeledContent {
+                    Text(verbatim: printer.value).monospacedDigit()
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                            Text(context.text(printer.name)).font(.headline)
+                            Text(context.text(printer.status)).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: printer.symbol)
+                            .font(.title3)
+                            .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
+                            .background(.tint.opacity(0.15), in: .rect(cornerRadius: Tokens.Radius.m))
                     }
-                    Spacer(minLength: 0)
-                    Text(verbatim: printer.value).font(.body.monospacedDigit()).foregroundStyle(.secondary)
                 }
-                .padding(Tokens.Spacing.m)
                 .printingPlaceholder(isLoading: loading, in: .rect, layers: layers, progress: progress)
-                if index < Self.printers.count - 1 { Divider().padding(.leading, Tokens.Spacing.m) }
+                // Two lines beside a 44 pt tile: taller than a card row, so it keeps an inset
+                // from the dividers.
+                .padding(.vertical, Tokens.Spacing.xs)
             }
         }
-        .inSurface(padding: 0, cornerRadius: Tokens.Radius.l)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
         .accessibilityIdentifier(context.id("rows"))
     }
 
@@ -168,7 +172,7 @@ private struct PrintingPlaceholderStage: View {
         } label: {
             Text(context.text("Print hours this week"))
         }
-        .groupBoxStyle(.surface(spacing: Tokens.Spacing.s, padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l))
+        .groupBoxStyle(.card(spacing: Tokens.Spacing.s, padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l))
         .printingPlaceholder(isLoading: loading, in: .rect(cornerRadius: Tokens.Radius.l), layers: layers, progress: progress)
         .accessibilityIdentifier(context.id("chart"))
     }

@@ -7,12 +7,13 @@ extension GlassAndOverlaysEntries {
         id: "native.materials", name: "Materials",
         summary: "Blurred layers for content over a picture, from ultra-thin to the bar.",
         group: .glassAndOverlays, layer: .native,
-        variants: [Variant("ladder", "Every material"), Variant("backdrops", "Over each backdrop"),
+        variants: [Variant("ladder", "Every material", note: Self.tertiaryNote),
+                   Variant("backdrops", "Over each backdrop", note: Self.tertiaryNote),
                    Variant("caption", "Caption over a render"), Variant("legend", "Legend over layers")],
         states: [.full],
         controls: [.textLength,
                    .choice("material", "Material", MaterialWeight.allCases.map(\.rawValue), initial: MaterialWeight.regular.rawValue),
-                   .toggle("tertiary", "Tertiary text", true)],
+                   .toggle("tertiary", "Tertiary text")],
         rules: [1, 31, 33, 35, 41, 45],
         builtFrom: [".ultraThinMaterial", ".thinMaterial", ".regularMaterial", ".thickMaterial", ".ultraThickMaterial", ".bar",
                     ".background(_:in:)", ".foregroundStyle(.secondary)", ".foregroundStyle(.tertiary)"],
@@ -32,6 +33,10 @@ extension GlassAndOverlaysEntries {
     ) { context in
         MaterialsStage(context: context)
     }
+
+    /// Why Tertiary text starts off: iOS draws the third level faint on the thinnest materials
+    /// over a bright picture. HIG Materials allows it there and warns only against quaternary.
+    private static let tertiaryNote: LocalizedStringResource = "Tertiary text starts off: on the thin materials over a bright picture, iOS draws it faint. Apple allows it there and keeps only quaternary off thin materials, so turn it on to see it as iOS draws it."
 }
 
 /// The materials from most see-through to most opaque, then the bar's.
@@ -68,6 +73,7 @@ private extension EntryContext {
 
 private struct MaterialsStage: View {
     let context: EntryContext
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
@@ -91,14 +97,16 @@ private struct MaterialsStage: View {
         }
     }
 
-    /// The chosen material over each of the five backdrops.
+    /// The chosen material over each of the five backdrops, named as the stage's backdrop menu
+    /// names them; one to a row at compact width, where two would break their names.
     private var overBackdrops: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Tokens.Spacing.xxxl * 3.5), spacing: Tokens.Spacing.s)],
-                  spacing: Tokens.Spacing.s) {
+        let column = sizeClass == .compact ? GridItem(.flexible(), spacing: Tokens.Spacing.s)
+                                           : GridItem(.adaptive(minimum: Tokens.Spacing.xxxl * 3.5), spacing: Tokens.Spacing.s)
+        return LazyVGrid(columns: [column], spacing: Tokens.Spacing.s) {
             ForEach(BackdropKind.allCases) { kind in
                 Backdrop(kind)
                     .frame(minHeight: Tokens.Spacing.xxxl * 2.4)
-                    .overlay { MaterialSwatch(context: context, weight: context.materialWeight, caption: kind.rawValue).padding(Tokens.Spacing.s) }
+                    .overlay { MaterialSwatch(context: context, weight: context.materialWeight, caption: Text(kind.name)).padding(Tokens.Spacing.s) }
                     .clipShape(.rect(cornerRadius: Tokens.Radius.l))
                     .accessibilityIdentifier(context.id("over-\(kind.rawValue)"))
             }
@@ -110,24 +118,45 @@ private struct MaterialsStage: View {
 private struct MaterialSwatch: View {
     let context: EntryContext
     let weight: MaterialWeight
-    var caption: String?
+    var caption: Text?
 
     var body: some View {
+        let title = (caption ?? Text(context.text(weight.rawValue))).font(.headline)
+        let code = CodeName(code: weight.code)
         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(context.text(caption ?? weight.rawValue)).font(.headline)
-                Spacer(minLength: Tokens.Spacing.xs)
-                Text(verbatim: weight.code).font(.caption.monospaced()).foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    title
+                    Spacer(minLength: Tokens.Spacing.xs)
+                    code
+                }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { title; code }
             }
             Text(context.text("Nozzle 215 °C · Bed 60 °C")).font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if context.flag("tertiary") {
                 Text(context.text("Updated a moment ago")).font(.caption).foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, Tokens.Spacing.m)
         .padding(.vertical, Tokens.Spacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(weight.material, in: .rect(cornerRadius: Tokens.Radius.m))
+    }
+}
+
+/// A material's name in code, on one line and never broken inside it: past the swatch's width
+/// at the largest text sizes it scrolls instead of being cut (UI-44).
+private struct CodeName: View {
+    let code: String
+
+    var body: some View {
+        let text = Text(verbatim: code).font(.caption.monospaced()).foregroundStyle(.secondary).fixedSize()
+        ViewThatFits(in: .horizontal) {
+            text
+            ScrollView(.horizontal) { text }.scrollIndicators(.hidden)
+        }
     }
 }
 
@@ -160,7 +189,7 @@ private struct MaterialCaption: View {
                     .symbolRenderingMode(.multicolor)
                 Spacer()
             }
-            .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+            .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         }
     }
 }

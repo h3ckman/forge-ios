@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import AppIntents
 import ForgeUI
 import SwiftUI
 
@@ -11,7 +12,7 @@ extension CreateAndSystemScenes {
         builtFrom: ["PrintStatusSnippet", "ConfirmationSnippet", "SearchResultsSnippet", "MakePartSnippet", "FailureSnippet",
                     "SnippetMessage", "BuildPlate (the part's preview)", "PrintFeed (the camera still)", "LivePrint",
                     "ScrollView", ".defaultScrollAnchor(.bottom, for: .sizeChanges)", ".safeAreaBar(edge: .bottom)",
-                    ".accessibilityAction(named:)"],
+                    ".accessibilityAction(named:)", "Button(intent:)", "AppIntent"],
         usedIn: ["Siri", "Shortcuts", "Spotlight's App Shortcuts"],
         whenToUse: "To judge the Siri cards together, as one person's conversation: each answer follows the question before it, the pause asks first and then shows the paused print, and the failure is explained in steps.",
         whenNotToUse: "Not a picture of Siri: the cards sit on a plain stage, and Siri's own platter, transcript and buttons are never drawn. The buttons under the confirmation only stand in for Siri's.",
@@ -20,13 +21,24 @@ extension CreateAndSystemScenes {
         PrintStatusSnippet(status) { CameraStill() }       // "How's my print?"
         ConfirmationSnippet(title: Text("Pause the print?"), …)  // "Pause it", then the paused status
         SearchResultsSnippet(query: "spool holder", results: results)
-        MakePartSnippet(name: Text("Wall hook"), …) { preview }
+        MakePartSnippet(name: Text("Wall hook"), …) {
+            Button(intent: OpenPartOnPlateIntent()) { Label("Open on the Plate", systemImage: "square.on.square.dashed") }
+        } preview: { preview }
         FailureSnippet(printer: Text(printer.name), cause: …, steps: steps) {}
         """,
         stage: .screen, backdrop: .plain, added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         AskSiriScene(context: context)
     }
+}
+
+/// Open on the Plate from the made part's snippet. A snippet's buttons run App Intents, as a
+/// widget's do; in the Gallery it does nothing.
+struct OpenPartOnPlateIntent: AppIntent {
+    static let title: LocalizedStringResource = "Open on the Plate"
+    static let isDiscoverable = false
+
+    func perform() async throws -> some IntentResult { .result() }
 }
 
 /// One person's conversation with Siri about their printers, a question at a time.
@@ -209,7 +221,11 @@ private struct AskSiriScene: View {
             settings: [(Text(context.text("Load")), Text(context.text("2 kg"))),
                        (Text(context.text("Screw")), Text(context.text("M4 countersunk"))),
                        (Text(context.text("Material")), Text(verbatim: "PETG"))],
-            open: Text(context.text("Open on the Plate")), action: {}
+            action: {
+                Button(intent: OpenPartOnPlateIntent()) {
+                    Label { Text(context.text("Open on the Plate")) } icon: { Image(systemName: "square.on.square.dashed") }
+                }
+            }
         ) {
             BuildPlate(parts: [PlatePart(id: "hook", shape: .box(width: 40, depth: 18, height: 52), center: CGPoint(x: 110, y: 110),
                                          rotation: 24, color: Color(Tokens.GCode.Tool.tool1))])

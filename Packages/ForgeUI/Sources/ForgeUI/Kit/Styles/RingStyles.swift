@@ -28,18 +28,19 @@ struct RingDrawing<Label: View>: View {
         .padding(lineWidth / 2)
     }
 
-    private var fill: Color { tint ?? .accentColor }
+    private var fill: AnyShapeStyle { tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint) }
 }
 
 /// A determinate `ProgressView` as a ring around its current-value label; an indeterminate one is
-/// iOS's own spinner. VoiceOver reads the label, then the fraction as a percentage.
+/// iOS's own spinner. The label isn't drawn; VoiceOver reads it, the current-value label, then
+/// the fraction as a percentage.
 public struct RingProgressViewStyle: ProgressViewStyle {
     private let tint: Color?
     private let lineWidth: Double
     private let showsTrack: Bool
 
     /// - Parameters:
-    ///   - tint: The fill; nil is the tint.
+    ///   - tint: The fill; nil draws with the environment's tint (`.tint(_:)`), as iOS's styles do.
     ///   - lineWidth: The stroke, as drawn (scale it with `@ScaledMetric` before passing it).
     ///   - track: Whether the unfilled part shows, faintly.
     public init(tint: Color? = nil, lineWidth: Double = StyleMetrics.ringWidth, track: Bool = true) {
@@ -53,9 +54,20 @@ public struct RingProgressViewStyle: ProgressViewStyle {
             RingDrawing(fraction: min(max(fraction, 0), 1), tint: tint, lineWidth: lineWidth, showsTrack: showsTrack,
                         label: configuration.currentValueLabel)
                 .accessibilityElement(children: .combine)
+                .accessibilityLabel { label in
+                    configuration.label
+                    label
+                }
                 .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
         } else {
-            ProgressView().progressViewStyle(.circular)
+            // The spinner keeps the caller's label for VoiceOver, which `labelsHidden()` drops.
+            ProgressView(configuration)
+                .progressViewStyle(.circular)
+                .labelsHidden()
+                .accessibilityLabel { label in
+                    configuration.label
+                    label
+                }
         }
     }
 }
@@ -71,7 +83,8 @@ public extension ProgressViewStyle where Self == RingProgressViewStyle {
 }
 
 /// A `Gauge` as a ring around its current-value label, such as a countdown: the same drawing as
-/// `RingProgressViewStyle`. The label keeps the caller's font.
+/// `RingProgressViewStyle`. The current-value label keeps the caller's font; the label isn't
+/// drawn, and VoiceOver reads it first.
 public struct RingGaugeStyle: GaugeStyle {
     private let tint: Color?
     private let lineWidth: Double
@@ -87,6 +100,10 @@ public struct RingGaugeStyle: GaugeStyle {
         RingDrawing(fraction: configuration.value, tint: tint, lineWidth: lineWidth, showsTrack: showsTrack,
                     label: configuration.currentValueLabel.textRole(.number).monospacedDigit())
             .accessibilityElement(children: .combine)
+            .accessibilityLabel { label in
+                configuration.label
+                label
+            }
     }
 }
 

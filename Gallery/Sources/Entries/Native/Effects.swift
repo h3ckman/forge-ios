@@ -4,7 +4,7 @@ import SwiftUI
 
 /// What SwiftUI offers over views and backgrounds besides glass: blur, geometry-driven
 /// effects, Metal shaders, mesh gradients, shadows and compositing, and scroll transitions
-/// (`docs/gallery.md`). Each draws its effect over content picked from the five backdrops
+/// (`docs/ui/gallery.md`). Each draws its effect over content picked from the five backdrops
 /// (the Content control), since an effect has to be judged over real content (rule 33).
 enum EffectsEntries {
     static let all: [GalleryEntry] = [blur, visualEffect, shaders, meshGradient, shadowsAndDepth, scrollTransitions]
@@ -107,9 +107,9 @@ enum EffectsEntries {
         controls: [content(), .count("grid", "Grid", 2...4, initial: 3), .toggle("smooth", "Smooth colors", true), .textLength],
         rules: [1, 32, 33, 39, 40, 41],
         builtFrom: ["MeshGradient(width:height:points:colors:smoothsColors:)", "SIMD2<Float>", ".paced(_:value:)",
-                    ".glassEffect(_:in:)"],
+                    ".background(_:in: .capsule)"],
         usedIn: ["Not yet: the Live Activity's heating background, Discover's banners"],
-        whenToUse: "A background with a product color's character: the temperature scale behind a heating printer, a banner. Glass controls sit on it; text sits on a solid surface or glass, never on the mesh alone.",
+        whenToUse: "A background with a product color's character: the temperature scale behind a heating printer, a banner. Glass controls sit on it; text sits on a solid surface or a dark scrim capsule, never on the mesh alone.",
         whenNotToUse: "Behind body text, or as the accent (rule 32). Not on every screen: one mesh is a moment, several are noise.",
         motion: "Drifting moves the inner points slowly between two layouts with `.paced`, at the Gallery's speed. With Reduce Motion it stays still.",
         snippet: """
@@ -187,32 +187,63 @@ extension EntryContext {
     fileprivate var effectOn: Bool { flag("effect") }
 }
 
-/// The frame every effect draws in: the content backdrop, clipped to a rounded panel.
+/// The frame every effect draws in: the content backdrop, clipped to a rounded panel. A panel
+/// that `grows` takes `height` as its least, so content that reflows with the text size stays whole.
 private struct EffectPanel<Content: View>: View {
     let kind: BackdropKind
     var height: CGFloat = 240
+    var grows = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        ZStack {
-            Backdrop(kind)
+        panel
+            .frame(maxWidth: 520)
+            .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
+    }
+
+    @ViewBuilder private var panel: some View {
+        if grows {
             content
+                .frame(maxWidth: .infinity, minHeight: height)
+                .background { Backdrop(kind) }
+        } else {
+            ZStack {
+                Backdrop(kind)
+                content
+            }
+            .frame(height: height)
         }
-        .frame(height: height)
-        .frame(maxWidth: 520)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
     }
 }
 
-/// The call that draws what's on screen, as a caption under it.
+/// The call that draws what's on screen, as a caption under it, on a material so it reads over
+/// every backdrop (rule 33). Code never breaks inside a word: at the accessibility sizes, where
+/// one name can be wider than the stage, it stays on one line that scrolls, as code does.
 private struct CodeCaption: View {
     let code: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                ScrollView(.horizontal) { text.lineLimit(1).fixedSize() }
+                    .scrollIndicators(.hidden)
+                    .environment(\.layoutDirection, .leftToRight)
+            } else {
+                text
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .padding(.horizontal, Tokens.Spacing.s)
+        .padding(.vertical, Tokens.Spacing.xxs)
+        .background(.regularMaterial, in: .rect(cornerRadius: Tokens.Radius.s))
+    }
+
+    private var text: some View {
         Text(verbatim: code)
             .font(.caption.monospaced())
             .foregroundStyle(.secondary)
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
     }
 }
 
@@ -220,23 +251,28 @@ private struct CodeCaption: View {
 private struct SampleCard: View {
     let model: Samples.Model
     let context: EntryContext
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.m) {
+        // The tile goes above the words at the accessibility sizes, so a name never breaks mid-word.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                  : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+        layout {
             IconTile(systemImage: model.systemImage, color: model.color)
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(context.text(model.name)).font(.headline)
                 Text(verbatim: "\(model.material) · \(model.grams) g").font(.subheadline).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
         }
-        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A glass capsule with a label: the control layer over an effect (rule 33).
-private struct GlassLabel: View {
+/// A short label for over an effect or a picture. Each caller gives it its capsule: a dark scrim
+/// by default, glass where glass is the point and stays legible (rule 33).
+private struct OverlayLabel: View {
     let text: String
     var systemImage: String?
 
@@ -247,7 +283,6 @@ private struct GlassLabel: View {
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal, Tokens.Spacing.m)
         .padding(.vertical, Tokens.Spacing.s)
-        .glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -323,8 +358,12 @@ private struct BlurStage: View {
                 }
                 .accessibilityHidden(true)
                 HStack {
-                    GlassLabel(text: context.text("Sharp"), systemImage: "camera.aperture").frame(maxWidth: .infinity)
-                    GlassLabel(text: context.text("Blurred"), systemImage: "drop.halffull").frame(maxWidth: .infinity)
+                    OverlayLabel(text: context.text("Sharp"), systemImage: "camera.aperture")
+                        .glassEffect(.regular, in: .capsule)
+                        .frame(maxWidth: .infinity)
+                    OverlayLabel(text: context.text("Blurred"), systemImage: "drop.halffull")
+                        .glassEffect(.regular, in: .capsule)
+                        .frame(maxWidth: .infinity)
                 }
             }
             CodeCaption(code: "photo.blur(radius: \(Int(radius)), opaque: true) + .glassEffect()")
@@ -436,18 +475,25 @@ private struct VisualEffectStage: View {
             EffectPanel(kind: context.contentBackdrop, height: 260) {
                 FlowLayout(spacing: Tokens.Spacing.s) {
                     ForEach(Samples.models) { model in
+                        // The fill's hue turns and the words stay dark, so they read on every hue.
                         Label(context.text(model.name), systemImage: model.systemImage)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .padding(.horizontal, Tokens.Spacing.m)
                             .padding(.vertical, Tokens.Spacing.s)
-                            .background(Color(Tokens.GCode.Feature.outerWall), in: .capsule)
+                            .background {
+                                Capsule()
+                                    .fill(Color(Tokens.GCode.Feature.outerWall))
+                                    .visualEffect { content, proxy in
+                                        let frame = proxy.frame(in: .named("effects.panel"))
+                                        let width = proxy.bounds(of: .named("effects.panel"))?.width ?? 1
+                                        return content.hueRotation(.degrees(frame.midX / max(width, 1) * 220 * strength))
+                                    }
+                            }
                             .visualEffect { content, proxy in
                                 let frame = proxy.frame(in: .named("effects.panel"))
                                 let width = proxy.bounds(of: .named("effects.panel"))?.width ?? 1
-                                return content
-                                    .hueRotation(.degrees(frame.midX / max(width, 1) * 220 * strength))
-                                    .rotationEffect(.degrees((frame.midX / max(width, 1) - 0.5) * 10 * strength))
+                                return content.rotationEffect(.degrees((frame.midX / max(width, 1) - 0.5) * 10 * strength))
                             }
                     }
                 }
@@ -521,7 +567,7 @@ private struct ShadersStage: View {
                 maxSampleOffset: CGSize(width: 5, height: 5), isEnabled: on)
         }
         .overlay(alignment: .bottomLeading) {
-            GlassLabel(text: context.text("Nozzle 215 °C"), systemImage: "flame.fill").padding(Tokens.Spacing.m)
+            OverlayLabel(text: context.text("Nozzle 215 °C"), systemImage: "flame.fill").mediaScrim().padding(Tokens.Spacing.m)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(context.text("A hot nozzle, with the air shimmering over it. Nozzle 215 °C.")))
@@ -557,7 +603,7 @@ private struct ShadersStage: View {
         .layerEffect(ShaderLibrary.ripple(.float2(origin), .float(elapsed), .float(10), .float(18), .float(520), .float(2.2)),
                      maxSampleOffset: CGSize(width: 10, height: 10), isEnabled: running)
         .overlay(alignment: .bottom) {
-            GlassLabel(text: context.text("Tap anywhere"), systemImage: "hand.tap").padding(Tokens.Spacing.m)
+            OverlayLabel(text: context.text("Tap anywhere"), systemImage: "hand.tap").mediaScrim().padding(Tokens.Spacing.m)
                 .allowsHitTesting(false)
         }
         .onTapGesture(coordinateSpace: .local) { location in
@@ -651,7 +697,8 @@ private struct MeshGradientStage: View {
             .frame(height: 240)
             .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
             .overlay(alignment: .bottomLeading) {
-                GlassLabel(text: context.text("Heating · 180 °C"), systemImage: "flame.fill").padding(Tokens.Spacing.m)
+                OverlayLabel(text: context.text("Heating · 180 °C"), systemImage: "flame.fill").mediaScrim()
+                    .padding(Tokens.Spacing.m)
             }
             .frame(maxWidth: 520)
             .accessibilityElement(children: .combine)
@@ -716,7 +763,7 @@ private struct ShadowsStage: View {
 
     private var shadows: some View {
         VStack(spacing: Tokens.Spacing.s) {
-            EffectPanel(kind: context.contentBackdrop, height: 260) {
+            EffectPanel(kind: context.contentBackdrop, height: 260, grows: true) {
                 VStack(spacing: Tokens.Spacing.l) {
                     card(context.text("None"), radius: 0, y: 0)
                     card(context.text("Small"), radius: Tokens.Spacing.xs, y: Tokens.Spacing.xxs)
@@ -729,12 +776,14 @@ private struct ShadowsStage: View {
     }
 
     private func card(_ title: String, radius: CGFloat, y: CGFloat) -> some View {
-        HStack {
-            Text(title).font(.headline)
-            Spacer()
-            Text(verbatim: "radius \(Int(radius))").font(.caption.monospaced()).foregroundStyle(.secondary)
+        let name = Text(title).font(.headline)
+        let value = Text(verbatim: "radius \(Int(radius))").font(.caption.monospaced()).foregroundStyle(.secondary)
+        return ViewThatFits(in: .horizontal) {
+            HStack { name; Spacer(); value }
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) { name; value }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+        .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
         .shadow(color: .black.opacity(radius > 0 ? 0.2 : 0), radius: radius, y: y)
     }
 
@@ -785,10 +834,13 @@ private struct ShadowsStage: View {
         .clipped()
         return VStack(spacing: Tokens.Spacing.s) {
             EffectPanel(kind: context.contentBackdrop, height: 240) {
-                Group {
-                    if grouped { beads.drawingGroup() } else { beads }
+                // An overlay, so the shapes' own width never widens the page; the panel clips them.
+                Color.clear.overlay {
+                    Group {
+                        if grouped { beads.drawingGroup() } else { beads }
+                    }
+                    .scaleEffect(0.85)
                 }
-                .scaleEffect(0.85)
                 .accessibilityHidden(true)
             }
             CodeCaption(code: grouped ? "\(count) shapes, .drawingGroup()" : "\(count) shapes, one layer each")
@@ -865,7 +917,7 @@ private struct ScrollTransitionsStage: View {
                             Text(context.text(model.name)).font(.headline)
                             Text(verbatim: model.license).font(.caption).foregroundStyle(.secondary)
                         }
-                        .inSurface()
+                        .inCard()
                         .frame(width: 180, height: 200)
                         .accessibilityElement(children: .combine)
                         .scrollTransition(configuration, axis: .horizontal) { content, phase in

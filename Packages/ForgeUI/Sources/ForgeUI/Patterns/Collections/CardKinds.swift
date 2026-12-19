@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import Charts
 import SwiftUI
 
 // The kinds of content card: model, printer, editorial, stat, action, media, rows and summary.
-// Each takes plain values and its art as a view; each is solid (rule 33) and sized by
-// `CardSize`. States, pins and selection go on from outside (`cardState`, `pinnedMark`,
-// `selectionMark`).
+// Each takes plain values and its art as a view, and reads its size from `cardSize(_:)`. None
+// draws its own surface (rule 50): stat, action, rows and summary are group boxes in the card
+// style; model, printer, editorial and media are the label of a link or button with
+// `.buttonStyle(.card)`. States, pins and selection go on from outside (`cardState`,
+// `pinnedMark`, `selectionMark`).
 
 // MARK: - Model card
 
@@ -22,27 +23,26 @@ public struct ModelCard<Art: View>: View {
     private let source: Text
     private let fit: (PrinterFit, Text)?
     private let marks: [CardMark]
-    private let size: CardSize
     private let art: Art
+    @Environment(\.cardSize) private var size
 
     /// - Parameters:
     ///   - fit: How it fits, and the printer it was checked against.
     public init(title: Text, source: Text, fit: (PrinterFit, printer: Text)? = nil, marks: [CardMark] = [],
-                size: CardSize = .regular, @ViewBuilder art: () -> Art) {
+                @ViewBuilder art: () -> Art) {
         self.title = title
         self.source = source
         self.fit = fit.map { ($0.0, $0.printer) }
         self.marks = marks
-        self.size = size
         self.art = art()
     }
 
     public var body: some View {
-        ArtCardLayout(size: size, art: art) { onArt in
+        ArtCardLayout(art: art) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 title.textRole(.header).font(size.titleFont).lineLimit(size.titleLines)
                 source.textRole(.body).font(size == .compact ? .caption : .subheadline)
-                    .foregroundStyle(onArt ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if !allMarks.isEmpty {
                     CardMarks(allMarks).padding(.top, Tokens.Spacing.xxs)
@@ -84,15 +84,15 @@ public struct PrinterCard<Camera: View>: View {
     private let job: Text?
     private let timeLeft: Text?
     private let isLive: Bool
-    private let size: CardSize
     private let camera: Camera
+    @Environment(\.cardSize) private var size
 
     /// - Parameters:
     ///   - detail: A line under the name: the printer's model or connector.
     ///   - progress: The job's progress from 0 to 1, while one runs.
     ///   - isLive: Marks the camera Live (`LiveMark`); false for a still.
     public init(name: Text, detail: Text? = nil, state: PrinterStateBadge.State, progress: Double? = nil, job: Text? = nil,
-                timeLeft: Text? = nil, isLive: Bool = true, size: CardSize = .regular, @ViewBuilder camera: () -> Camera) {
+                timeLeft: Text? = nil, isLive: Bool = true, @ViewBuilder camera: () -> Camera) {
         self.name = name
         self.detail = detail
         self.state = state
@@ -100,18 +100,15 @@ public struct PrinterCard<Camera: View>: View {
         self.job = job
         self.timeLeft = timeLeft
         self.isLive = isLive
-        self.size = size
         self.camera = camera()
     }
 
     public var body: some View {
         Group {
             if size == .compact {
-                words(onArt: false).cardSurface(padding: Tokens.Spacing.m)
+                words.padding(Tokens.Spacing.m).frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                ArtCardLayout(size: size, aspect: size == .large ? 4 / 3 : 16 / 9, art: cameraView) { onArt in
-                    words(onArt: onArt)
-                }
+                ArtCardLayout(aspect: size == .large ? 4 / 3 : 16 / 9, art: cameraView) { words }
             }
         }
         .accessibilityElement(children: .combine)
@@ -123,13 +120,12 @@ public struct PrinterCard<Camera: View>: View {
         }
     }
 
-    private func words(onArt: Bool) -> some View {
+    private var words: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 name.textRole(.header).font(size.titleFont).lineLimit(size.titleLines)
                 if let detail, size != .compact {
-                    detail.textRole(.body).font(.subheadline)
-                        .foregroundStyle(onArt ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary)).lineLimit(1)
+                    detail.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             PrinterStateBadge(state, detail: progress.map { Text($0, format: .percent.precision(.fractionLength(0))) })
@@ -145,7 +141,7 @@ public struct PrinterCard<Camera: View>: View {
                     timeLeft?.textRole(.number).monospacedDigit().lineLimit(1)
                 }
                 .font(.caption)
-                .foregroundStyle(onArt ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                .foregroundStyle(.secondary)
             }
         }
     }
@@ -158,29 +154,29 @@ public struct EditorialCard<Art: View>: View {
     private let eyebrow: Text
     private let headline: Text
     private let summary: Text?
-    private let size: CardSize
     private let art: Art
+    @Environment(\.cardSize) private var size
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    public init(eyebrow: Text, headline: Text, summary: Text? = nil, size: CardSize = .large, @ViewBuilder art: () -> Art) {
+    public init(eyebrow: Text, headline: Text, summary: Text? = nil, @ViewBuilder art: () -> Art) {
         self.eyebrow = eyebrow
         self.headline = headline
         self.summary = summary
-        self.size = size
         self.art = art()
     }
 
     public var body: some View {
-        ArtCardLayout(size: size, aspect: size == .large || size == .regular ? 4 / 3 : nil, art: art) { onArt in
+        ArtCardLayout(aspect: size == .large || size == .regular ? 4 / 3 : nil, art: art) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                 eyebrow.textRole(.caption).font(.caption.weight(.semibold)).textCase(.uppercase)
-                    .foregroundStyle(onArt ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(.secondary)
                 headline.textRole(.title)
                     .font(size == .large || size == .fullBleed ? .title2.bold() : .headline)
-                    .lineLimit(3)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 if let summary, size != .compact {
                     summary.textRole(.body).font(.subheadline)
-                        .foregroundStyle(onArt ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
-                        .lineLimit(size == .large ? 3 : 2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : (size == .large ? 3 : 2))
                 }
             }
         }
@@ -192,36 +188,41 @@ public struct EditorialCard<Art: View>: View {
 
 /// A picture or a clip, such as a print's timelapse, with its length on it, Play over it, and
 /// its words under it. Play is a control, so it's glass; the length is a label on a scrim.
+/// The card is one element for VoiceOver, which offers Play as its action, so the card can be
+/// the label of a link or button that opens the clip's page.
 public struct MediaCard<Media: View>: View {
     private let title: Text
     private let subtitle: Text?
     private let duration: Text?
-    private let size: CardSize
     private let play: (() -> Void)?
     private let media: Media
+    @Environment(\.cardSize) private var size
 
-    public init(title: Text, subtitle: Text? = nil, duration: Text? = nil, size: CardSize = .regular,
-                play: (() -> Void)? = nil, @ViewBuilder media: () -> Media) {
+    public init(title: Text, subtitle: Text? = nil, duration: Text? = nil, play: (() -> Void)? = nil,
+                @ViewBuilder media: () -> Media) {
         self.title = title
         self.subtitle = subtitle
         self.duration = duration
-        self.size = size
         self.play = play
         self.media = media()
     }
 
     public var body: some View {
-        ArtCardLayout(size: size, aspect: size == .compact ? 1 : (size == .fullBleed ? nil : 16 / 9), art: overlaid) { onArt in
+        ArtCardLayout(aspect: size == .compact ? 1 : (size == .fullBleed ? nil : 16 / 9), art: overlaid) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 title.textRole(.header).font(size.titleFont).lineLimit(size.titleLines)
                 if let subtitle {
-                    subtitle.textRole(.body).font(.subheadline)
-                        .foregroundStyle(onArt ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary)).lineLimit(1)
+                    subtitle.textRole(.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            .accessibilityElement(children: .combine)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityActions {
+            if let play { Button(action: play) { Self.playTitle } }
         }
     }
+
+    private static var playTitle: Text { Text("Play", bundle: .module, comment: "Plays a clip") }
 
     private var overlaid: some View {
         media
@@ -238,115 +239,19 @@ public struct MediaCard<Media: View>: View {
             }
             .overlay {
                 if let play {
+                    // Touch only: inside a card's link VoiceOver can't reach it, so the card offers
+                    // Play as an action.
                     Button(action: play) {
-                        Label { Text("Play", bundle: .module, comment: "Plays a clip") } icon: { Image(systemName: "play.fill") }
+                        Label { Self.playTitle } icon: { Image(systemName: "play.fill") }
                             .labelStyle(.iconOnly)
                             .font(.title3)
                             .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
+                    .accessibilityHidden(true)
                 }
             }
-    }
-}
-
-// MARK: - Stat card
-
-/// Which way a stat moved, and whether that's good.
-public struct StatTrend: Sendable {
-    public enum Direction: Sendable { case up, down, flat }
-    public let direction: Direction
-    public let words: Text
-    public let isGood: Bool
-
-    public init(_ direction: Direction, words: Text, isGood: Bool = true) {
-        self.direction = direction
-        self.words = words
-        self.isGood = isGood
-    }
-}
-
-/// One number and its recent history: a caption with its symbol, the value and unit, how it
-/// moved, and bars with a dashed average.
-public struct StatCard: View {
-    private let title: Text
-    private let systemImage: String
-    private let color: Color
-    private let value: Text
-    private let unit: Text?
-    private let trend: StatTrend?
-    private let bars: [(label: String, value: Double)]
-    private let footer: Text?
-    @ScaledMetric(relativeTo: .body) private var chartHeight = 72.0
-
-    /// - Parameters:
-    ///   - color: The stat's own color (filament orange, print-time blue), for its symbol,
-    ///     caption and bars (rule 36).
-    ///   - bars: Recent values, oldest first; the last is drawn in full color.
-    ///   - footer: When it was updated, or what it covers.
-    public init(title: Text, systemImage: String, color: Color, value: Text, unit: Text? = nil, trend: StatTrend? = nil,
-                bars: [(label: String, value: Double)] = [], footer: Text? = nil) {
-        self.title = title
-        self.systemImage = systemImage
-        self.color = color
-        self.value = value
-        self.unit = unit
-        self.trend = trend
-        self.bars = bars
-        self.footer = footer
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            Label { title.textRole(.header) } icon: { Image(systemName: systemImage) }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(color)
-            HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.xs) {
-                value.textRole(.number).font(.largeTitle.weight(.semibold)).monospacedDigit()
-                    .contentTransition(.numericText())
-                unit?.textRole(.body).font(.headline).foregroundStyle(.secondary)
-            }
-            if let trend {
-                Label { trend.words.textRole(.body) } icon: { Image(systemName: symbol(trend.direction)) }
-                    .font(.subheadline)
-                    .foregroundStyle(trend.isGood ? AnyShapeStyle(Tokens.Color.Status.success) : AnyShapeStyle(.secondary))
-            }
-            if !bars.isEmpty {
-                chart.frame(height: chartHeight)
-            }
-            if let footer {
-                footer.textRole(.caption).font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .cardSurface(padding: Tokens.Spacing.l)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var chart: some View {
-        let average = bars.map(\.value).reduce(0, +) / Double(max(bars.count, 1))
-        return Chart {
-            ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
-                BarMark(x: .value("Label", bar.label), y: .value("Value", bar.value))
-                    .foregroundStyle(index == bars.count - 1 ? color : color.opacity(0.35))
-                    .cornerRadius(Tokens.Radius.s / 2)
-            }
-            RuleMark(y: .value("Average", average))
-                .lineStyle(StrokeStyle(lineWidth: 1, dash: [Tokens.Spacing.xs, Tokens.Spacing.xs - 1]))
-                .foregroundStyle(.secondary)
-        }
-        .chartYAxis(.hidden)
-        .chartXAxis {
-            AxisMarks { _ in AxisValueLabel().font(.caption2) }
-        }
-    }
-
-    private func symbol(_ direction: StatTrend.Direction) -> String {
-        switch direction {
-        case .up: "arrow.up.right"
-        case .down: "arrow.down.right"
-        case .flat: "arrow.right"
-        }
     }
 }
 
@@ -377,47 +282,87 @@ public struct ActionCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            HStack(alignment: .top) {
-                IconTile(systemImage: systemImage, color: color, size: .large)
-                Spacer(minLength: Tokens.Spacing.s)
-                if let dismiss {
-                    Button(action: dismiss) {
-                        Label { Text("Dismiss", bundle: .module, comment: "Closes a card") } icon: { Image(systemName: "xmark") }
-                            .labelStyle(.iconOnly)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-                            .contentShape(.rect)
+        GroupBox {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                HStack(alignment: .top) {
+                    IconTile(systemImage: systemImage, color: color, size: .large)
+                    Spacer(minLength: Tokens.Spacing.s)
+                    if let dismiss {
+                        Button(role: .close, action: dismiss) {
+                            Label { Text("Dismiss", bundle: .module, comment: "Closes a card") } icon: { Image(systemName: "xmark") }
+                                .labelStyle(.iconOnly)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.borderless)
+                        .padding(.top, -Tokens.Spacing.s)
+                        .padding(.trailing, -Tokens.Spacing.s)
                     }
-                    .buttonStyle(.plain)
-                    .padding(.top, -Tokens.Spacing.s)
-                    .padding(.trailing, -Tokens.Spacing.s)
                 }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    title.textRole(.header).font(.headline)
+                    message.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                Button(action: action) {
+                    Label { actionTitle.textRole(.button) } icon: { actionImage.map { Image(systemName: $0) } }
+                }
+                .actionButton(.secondary, fillsWidth: true)
             }
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-                title.textRole(.header).font(.headline)
-                message.textRole(.body).font(.subheadline).foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
-            Button(action: action) {
-                Label { actionTitle.textRole(.button) } icon: { actionImage.map { Image(systemName: $0) } }
-            }
-            .actionButton(.secondary, fillsWidth: true)
         }
-        .cardSurface(padding: Tokens.Spacing.l)
+        .groupBoxStyle(.card)
         .accessibilityElement(children: .contain)
     }
 }
 
 // MARK: - Rows card
 
-/// A card that holds a few rows, such as a printer's temperatures or a model's facts.
+/// The rows a `RowsCard` draws, without its card: each row a `LabeledContent` drawn by
+/// `.cardRow`, with a divider between them. Snippets and widgets use it on their own, since Siri
+/// and the widget draw the platter (rule 51). A row that opens something is a `Button` or
+/// `NavigationLink` with `.buttonStyle(.linkRow)`.
+public struct CardRows<Rows: View>: View {
+    private let spacing: Double
+    private let inset: Double
+    private let rows: Rows
+
+    /// - Parameters:
+    ///   - spacing: the space on each side of a divider. Rows drawn by `.cardRow` are 44 points
+    ///     tall, so they need none; a snippet's taller rows take its own spacing.
+    ///   - inset: how far each row and divider sits in from the leading and trailing edges.
+    public init(spacing: Double = 0, inset: Double = 0, @ViewBuilder rows: () -> Rows) {
+        self.spacing = spacing
+        self.inset = inset
+        self.rows = rows()
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            Group(subviews: rows) { subviews in
+                ForEach(subviews) { subview in
+                    if subview.id != subviews.first?.id { Divider().padding(.horizontal, inset) }
+                    subview
+                }
+            }
+        }
+        .labeledContentStyle(.cardRow)
+        .environment(\.cardRowInset, inset)
+    }
+}
+
+/// A card that holds a few rows, such as a printer's temperatures or a model's facts: its
+/// `CardRows`, each row a `LabeledContent` drawn by `.cardRow`, with a divider between them. A
+/// row that opens something is a `Button` or `NavigationLink` around its `LabeledContent` with
+/// `.buttonStyle(.linkRow)`, which runs to the card's edges like a list row. Rows on a page that
+/// can be a `List` or `Form` go there instead (rule 51).
 public struct RowsCard<Rows: View>: View {
-    private let title: Text
+    private let title: Text?
     private let systemImage: String?
     private let color: Color
     private let rows: Rows
+    @Environment(\.cardSize) private var size
 
     public init(_ title: Text, systemImage: String? = nil, color: Color = .gray, @ViewBuilder rows: () -> Rows) {
         self.title = title
@@ -426,66 +371,82 @@ public struct RowsCard<Rows: View>: View {
         self.rows = rows()
     }
 
+    /// Rows with no header, for a card whose rows speak for themselves.
+    public init(@ViewBuilder rows: () -> Rows) {
+        self.title = nil
+        self.systemImage = nil
+        self.color = .gray
+        self.rows = rows()
+    }
+
+    // The card pads only its header, top and bottom; each row insets itself by the same amount
+    // (`cardRowInset`), so a link row's pressed fill can run to the card's edges.
     public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            CardHeader(title: title, subtitle: nil, systemImage: systemImage, color: color)
-            VStack(spacing: 0) {
-                Group(subviews: rows) { subviews in
-                    ForEach(subviews) { subview in
-                        if subview.id != subviews.first?.id { Divider() }
-                        subview
-                    }
-                }
+        let inset = size.contentPadding
+        GroupBox {
+            CardRows(inset: inset) { rows }
+                .padding(.top, title == nil ? inset : 0)
+                .padding(.bottom, inset)
+        } label: {
+            if let title {
+                CardHeader(title: title, subtitle: nil, systemImage: systemImage, color: color)
+                    .padding([.horizontal, .top], inset)
             }
         }
-        .cardSurface(padding: Tokens.Spacing.l)
+        .groupBoxStyle(.card(spacing: Tokens.Spacing.s, padding: 0))
     }
 }
 
-/// A row in a `RowsCard`: a symbol, a title, a value, and a chevron when it opens something
-/// (rule 10). The value moves under the title at the largest text sizes (rule 44).
-public struct CardRow: View {
-    private let title: Text
-    private let value: Text?
-    private let systemImage: String?
-    private let color: Color?
-    private let chevron: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
+/// A row in a card: the label's symbol in a column of its own, the label, and the value at the
+/// trailing end, at least 44 points tall; the value moves under the label at the largest text
+/// sizes (rule 44). A row that opens something puts its `LabeledContent` in a `Button` or
+/// `NavigationLink` with `.buttonStyle(.linkRow)`, which adds the chevron (rule 10).
+public struct CardRowLabeledContentStyle: LabeledContentStyle {
+    public init() {}
 
-    public init(_ title: Text, value: Text? = nil, systemImage: String? = nil, color: Color? = nil, chevron: Bool = false) {
-        self.title = title
-        self.value = value
-        self.systemImage = systemImage
-        self.color = color
-        self.chevron = chevron
+    public func makeBody(configuration: Configuration) -> some View {
+        CardRowBody(configuration: configuration)
     }
+}
 
-    public var body: some View {
+public extension LabeledContentStyle where Self == CardRowLabeledContentStyle {
+    /// A row in a card: `.labeledContentStyle(.cardRow)`.
+    static var cardRow: CardRowLabeledContentStyle { CardRowLabeledContentStyle() }
+}
+
+private struct CardRowBody: View {
+    let configuration: LabeledContentStyleConfiguration
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.cardRowInset) private var inset
+
+    var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xxs))
             : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
-        HStack(spacing: Tokens.Spacing.s) {
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
-                    .frame(minWidth: Tokens.Spacing.xl)
-                    .accessibilityHidden(true)
-            }
-            layout {
-                title.textRole(.body)
-                if !typeSize.isAccessibilitySize { Spacer(minLength: Tokens.Spacing.s) }
-                value?.textRole(.number).monospacedDigit().foregroundStyle(.secondary)
-            }
-            if chevron {
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
+        layout {
+            configuration.label.labelStyle(CardRowLabelStyle()).textRole(.body)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: Tokens.Spacing.s) }
+            configuration.content.textRole(.number).monospacedDigit().foregroundStyle(.secondary)
         }
         .font(.subheadline)
-        .frame(minHeight: Tokens.Size.hitTarget)
+        .foregroundStyle(.primary)
+        .padding(.horizontal, inset ?? 0)
+        .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The symbol in a column of its own, secondary unless the row gives it a color.
+private struct CardRowLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            configuration.icon
+                .foregroundStyle(.secondary)
+                .frame(minWidth: Tokens.Spacing.xl)
+                .accessibilityHidden(true)
+            configuration.title
+        }
     }
 }
 
@@ -512,15 +473,18 @@ public struct SummaryCard<Content: View, Actions: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            CardHeader(title: title, subtitle: subtitle, systemImage: systemImage, color: color)
-            content
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Tokens.Spacing.s) { actions }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.s) { actions }
+        GroupBox {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                content
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Tokens.Spacing.s) { actions }
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.s) { actions }
+                }
             }
+        } label: {
+            CardHeader(title: title, subtitle: subtitle, systemImage: systemImage, color: color)
         }
-        .cardSurface(padding: Tokens.Spacing.l)
+        .groupBoxStyle(.card)
     }
 }
 
@@ -562,54 +526,57 @@ extension CardSize {
     }
 }
 
-/// The art and the words of a card, laid out for its size: art above the words; beside them
-/// when wide (above again at the largest text sizes); or the words over the art on a scrim when
-/// full bleed. `words` is told whether it sits on the art, to draw itself in white.
+/// The art and the words of a card, laid out for its size: art inset above the words; beside them
+/// when wide (above again at the largest text sizes); or to the card's edges with the words over
+/// it on a scrim when full bleed. The card style it sits in draws the surface and clips to its
+/// corners. Over the art the words are white, so their secondary text is white's second level.
 struct ArtCardLayout<Art: View, Words: View>: View {
-    let size: CardSize
     var aspect: CGFloat?
     let art: Art
-    let words: (Bool) -> Words
+    let words: Words
+    @Environment(\.cardSize) private var size
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorSchemeContrast) private var contrast
 
-    init(size: CardSize, aspect: CGFloat? = nil, art: Art, @ViewBuilder words: @escaping (Bool) -> Words) {
-        self.size = size
+    init(aspect: CGFloat? = nil, art: Art, @ViewBuilder words: () -> Words) {
         self.aspect = aspect
         self.art = art
-        self.words = words
+        self.words = words()
     }
 
     var body: some View {
-        switch size {
-        case .fullBleed:
-            box(aspect ?? size.artAspect)
-                .overlay(alignment: .bottomLeading) {
-                    words(true)
-                        .foregroundStyle(.white)
-                        .padding(Tokens.Spacing.l)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(alignment: .bottom) {
-                            LinearGradient(colors: [.clear, .black.opacity(contrast == .increased ? 0.85 : 0.6)],
-                                           startPoint: .top, endPoint: .bottom)
-                                .padding(.top, -Tokens.Spacing.xxl)
-                        }
-                }
-                .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-                .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
-                .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
-        case .wide where !typeSize.isAccessibilitySize:
-            SplitLayout(fraction: 0.42, spacing: Tokens.Spacing.m) {
-                box(aspect ?? size.artAspect)
-                words(false).padding(.vertical, Tokens.Spacing.xs).padding(.trailing, Tokens.Spacing.xs)
+        if size == .fullBleed {
+            // The art's shape sets the card's least height; words that need more, as at the
+            // accessibility sizes, make the card taller and the art fills it, so they wrap rather
+            // than cut (UI-44).
+            ZStack(alignment: .bottomLeading) {
+                Color.clear.aspectRatio(aspect ?? size.artAspect, contentMode: .fit)
+                words
+                    .foregroundStyle(.white)
+                    .padding(Tokens.Spacing.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Darkest under every line, the eyebrow included, fading only above them, so
+                    // the words keep their contrast at every text size (UI-41), as the print
+                    // readout's scrim does; dark enough for the secondary eyebrow's 4.5:1 over bright art.
+                    .background(alignment: .bottom) {
+                        MediaScrim(.bottom, strength: 0.75, fade: Tokens.Spacing.xxl)
+                            .padding(.top, -Tokens.Spacing.xxl)
+                    }
             }
-            .cardSurface()
-        default:
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            .background { art }
+            .clipShape(ConcentricRectangle())
+        } else {
+            // One layout whether the words sit beside the art or under it, so the art keeps its
+            // state when the text size crosses into the accessibility sizes.
+            let isBeside = size == .wide && !typeSize.isAccessibilitySize
+            let layout = isBeside
+                ? AnyLayout(SplitLayout(fraction: 0.42, spacing: Tokens.Spacing.m))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+            layout {
                 box(aspect ?? size.artAspect)
-                words(false).padding(.horizontal, Tokens.Spacing.xs).padding(.bottom, Tokens.Spacing.xs)
+                words.padding(isBeside ? Edge.Set([.vertical, .trailing]) : [.horizontal, .bottom], Tokens.Spacing.xs)
             }
-            .cardSurface()
+            .padding(Tokens.Spacing.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

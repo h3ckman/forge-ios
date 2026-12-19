@@ -128,11 +128,15 @@ private struct TypeLabScopeMenu: View {
     @Bindable var lab: TypeLab
 
     var body: some View {
-        HorizontalMenu(TypeLab.Scope.everyScope.map { scope in
-            let count = lab.override(for: scope).count
-            return HorizontalMenu<TypeLab.Scope>.Item(scope, title: Text(scope.name), systemImage: scope.systemImage, count: count > 0 ? count : nil,
-                         accessibilityIdentifier: "typelab.scope.\(scope.id)")
-        }, selection: $lab.scope)
+        HorizontalMenu(selection: $lab.scope) {
+            ForEach(TypeLab.Scope.everyScope, id: \.self) { scope in
+                let count = lab.override(for: scope).count
+                Label { Text(scope.name) } icon: { Image(systemName: scope.systemImage) }
+                    .tag(scope)
+                    .menuCount(count > 0 ? count : nil)
+                    .accessibilityIdentifier("typelab.scope.\(scope.id)")
+            }
+        }
         .typeAsDesigned()
     }
 }
@@ -186,7 +190,7 @@ private struct TypeLabSample: View {
                     .accessibilityIdentifier("typelab.sample.open")
             }
         }
-        .inSurface()
+        .inCard()
         .textOverrides(lab.roles, all: lab.all)
         .paced(.forge(), value: lab.scope)
         .paced(.forge(), value: paused)
@@ -211,7 +215,7 @@ private struct TypeLabRoles: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
             SectionHeader(Text("Each role"))
                 .typeAsDesigned()
-            VStack(alignment: .leading, spacing: 0) {
+            RowsCard {
                 ForEach(TextRole.allCases) { role in
                     let scope = TypeLab.Scope.role(role)
                     Button { lab.scope = scope } label: {
@@ -232,17 +236,15 @@ private struct TypeLabRoles: View {
                                 .foregroundStyle(.primary)
                         }
                         .padding(.vertical, Tokens.Spacing.m)
+                        .padding(.horizontal, Tokens.Spacing.l)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(lab.scope == scope ? [.isSelected] : [])
                     .accessibilityIdentifier("typelab.role.\(role.rawValue)")
-                    if role != TextRole.allCases.last { Divider() }
                 }
             }
-            .padding(.horizontal, Tokens.Spacing.l)
-            .inSurface(padding: 0)
             .textOverrides(lab.roles, all: lab.all)
         }
     }
@@ -451,8 +453,7 @@ private struct BehaviorSection: View {
             Text("""
             Text that sets its own font keeps it under Everything; our kit's text names its role, so a role's \
             override reaches it anyway. Navigation and tab bar titles, alerts, menus and other chrome UIKit \
-            draws take the system's type and can't be restyled from SwiftUI, by design (rule 1). \
-            Saving these overrides into complexions comes in Phase 0b.
+            draws take the system's type and can't be restyled from SwiftUI, by design (rule 1).
             """)
         }
     }

@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
+/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/ui/gallery.md`).
 /// Labeled content and outline lists are declared beside their stages in `Lists/`.
 enum ListsAndRowsEntries {
     static let all: [GalleryEntry] = [
@@ -297,6 +297,11 @@ private struct ListStylesStage: View {
 
 // MARK: - Rows
 
+/// Where a row in the rows stage leads: a page titled with the row's name.
+private struct RowRoute: Hashable {
+    let title: String
+}
+
 private struct RowsStage: View {
     let context: EntryContext
     private static let docs = URL(string: "https://example.com/thingforge/help")!
@@ -323,8 +328,8 @@ private struct RowsStage: View {
             .listStyle(.insetGrouped)
             .disabled(context.state == .disabled)
             .navigationTitle(context.text("Printer"))
-            .navigationDestination(for: String.self) { name in
-                Text(name).navigationTitle(name)
+            .navigationDestination(for: RowRoute.self) { route in
+                Text(route.title).navigationTitle(route.title)
             }
         }
     }
@@ -335,7 +340,7 @@ private struct RowsStage: View {
     @ViewBuilder private var icons: some View {
         Section {
             ForEach(Samples.printers.prefix(3)) { printer in
-                NavigationLink(value: printer.name) {
+                NavigationLink(value: RowRoute(title: printer.name)) {
                     LabeledContent {
                         Text(context.text(printer.connector))
                     } label: {
@@ -346,7 +351,7 @@ private struct RowsStage: View {
                 .accessibilityIdentifier(context.id("printer.\(printer.id)"))
             }
             ForEach(Samples.filaments.prefix(2)) { filament in
-                NavigationLink(value: filament.name) {
+                NavigationLink(value: RowRoute(title: filament.name)) {
                     LabeledContent {
                         Text(filament.remaining, format: .percent.precision(.fractionLength(0)))
                     } label: {
@@ -400,16 +405,16 @@ private struct RowsStage: View {
 
     @ViewBuilder private var badges: some View {
         Section {
-            NavigationLink(value: context.text("Queue")) {
+            NavigationLink(value: RowRoute(title: context.text("Queue"))) {
                 tiled(context.text("Queue"), "tray.full.fill", .orange)
             }
             .badge(3)
             .accessibilityIdentifier(context.id("queue"))
-            NavigationLink(value: context.text("Updates")) {
+            NavigationLink(value: RowRoute(title: context.text("Updates"))) {
                 tiled(context.text("Updates"), "arrow.down.circle.fill", .blue)
             }
             .badge(Text(context.text("New")))
-            NavigationLink(value: context.text("Failed prints")) {
+            NavigationLink(value: RowRoute(title: context.text("Failed prints"))) {
                 tiled(context.text("Failed prints"), "exclamationmark.triangle.fill", .red)
             }
             .badge(showsBadge ? 1 : 0)
@@ -420,7 +425,7 @@ private struct RowsStage: View {
 
     @ViewBuilder private var ends: some View {
         Section {
-            NavigationLink(value: context.text("Printer settings")) {
+            NavigationLink(value: RowRoute(title: context.text("Printer settings"))) {
                 tiled(context.text("Printer settings"), "gearshape.fill", .gray)
             }
             .badge(showsBadge ? 1 : 0)
@@ -451,7 +456,7 @@ private struct RowsStage: View {
     @ViewBuilder private var twoLine: some View {
         Section {
             ForEach(Samples.printers.prefix(4)) { printer in
-                NavigationLink(value: printer.name) {
+                NavigationLink(value: RowRoute(title: printer.name)) {
                     Label {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                             Text(context.text(printer.name))

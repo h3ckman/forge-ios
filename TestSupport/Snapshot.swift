@@ -5,7 +5,7 @@ import Testing
 import UIKit
 
 /// Draws a view the way a person would first see it and compares it with its reference
-/// (`docs/snapshot-tests.md`). The view is hosted in a window of its own on the app's scene, so
+/// (`docs/ui/snapshot-tests.md`). The view is hosted in a window of its own on the app's scene, so
 /// lists, split views, inspectors, toolbars and sheets render; its data is in place before it's
 /// drawn and SwiftUI's animations are off, so the picture is the first frame after appearing
 /// and nothing waits on the clock. References live in `Snapshots/` beside the test file that asserts them; a
@@ -13,7 +13,7 @@ import UIKit
 /// beside it. The app's tests and the Gallery's share this file (`TestSupport/`).
 @MainActor enum Snapshot {
     /// A window to draw a screen in: its size, size classes, layout class, text size and
-    /// appearance. Which ones a screen snapshots is `docs/snapshot-tests.md`, "Which sizes".
+    /// appearance. Which ones a screen snapshots is `docs/ui/snapshot-tests.md`, "Which sizes".
     struct Layout: CustomTestStringConvertible, Sendable {
         let name: String
         let size: CGSize
@@ -63,8 +63,11 @@ import UIKit
     ///   should have its data before it's drawn.
     /// - `scrolledToEnd`: scrolls the tallest scroll view to its end before drawing.
     /// - `step`: runs once the view is on screen, before it's drawn.
+    /// - `tint`: the window's tint, for what UIKit draws (an alert's preferred action, its fill):
+    ///   the accent a `.tint(_:)` gives the view, as `.appAppearance(_:)` sets a real window's. Nil
+    ///   leaves the app's AccentColor.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                       increasedContrast: Bool = false, scale: CGFloat = 2, scrolledToEnd: Bool = false,
+                       increasedContrast: Bool = false, tint: UIColor? = nil, scale: CGFloat = 2, scrolledToEnd: Bool = false,
                        timeout: Duration = .seconds(5),
                        until ready: @MainActor (UIWindow) -> Bool = { _ in true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
@@ -72,6 +75,7 @@ import UIKit
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
+        window.tintColor = tint
         // SwiftUI's animations are off; UIKit's stay on. With `UIView.setAnimationsEnabled(false)`
         // Create's camera page sometimes kept the navigation bar it hides (forge-ios#199), and
         // SwiftUI presents sheets and inspectors without animating once its own are off.
@@ -158,7 +162,7 @@ import UIKit
 
     /// Dismisses what `controller` presents, without animating, and waits until it's gone: a
     /// presentation still arriving is let finish first, since UIKit ignores a dismissal then.
-    private static func dismissPresentations(from controller: UIViewController) async throws {
+    static func dismissPresentations(from controller: UIViewController) async throws {
         for _ in 0..<presentationFrames {
             guard controller.presentedViewController != nil else { return }
             let moving = presented(from: controller).contains {

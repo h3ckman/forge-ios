@@ -6,11 +6,12 @@ import ModelViewer
 import PrinterKit
 import ProjectStore
 
-/// The top level (forge-ios docs/app-structure.md, D-33): Discover · Create · Library · Printer
-/// · Search, five ordinary tabs. A floating tab bar on iPhone; on iPad the top tab bar, and the
-/// sidebar with Library's sections, its folders and the saved printers. Settings opens from a
-/// toolbar button on every tab and the bottom of the sidebar. The current-print bar sits above
-/// the tab bar while the selected printer prints.
+/// The top level (forge-ios docs/app/navigation.md, D-33): Discover · Create · Library · Printer,
+/// with Search in its own circle at the bar's trailing end. A floating tab bar on iPhone that
+/// shrinks as a page scrolls; on iPad the top tab bar, and the sidebar with Library's sections,
+/// its folders and the saved printers. Settings opens from a toolbar button on every tab and the
+/// bottom of the sidebar. The current-print bar sits above the tab bar while the selected printer
+/// prints, and moves inline beside it once the bar shrinks.
 struct RootView: View {
     enum Section: Hashable {
         case discover, create, projects, printer, search
@@ -35,7 +36,7 @@ struct RootView: View {
             }
         }
     }
-    @State private var router = AppRouter.shared
+    @Environment(AppRouter.self) private var router
     @Environment(PrinterStore.self) private var printer
     var library: PrinterLibrary = .shared
     /// Library's folders for the sidebar; `nil` for every folder Library reads.
@@ -51,6 +52,7 @@ struct RootView: View {
     /// `false` in previews and tests, which don't want the first-launch welcome.
     var showsWelcome = true
     @State private var sharedMessages: [String] = []
+    @State private var showingSharedMessages = false
     @Environment(\.scenePhase) private var scenePhase
     /// The sidebar's extra rows exist only where there's a sidebar (regular width and height):
     /// a bottom tab bar ignores `defaultVisibility` and would show them as tabs of their own,
@@ -58,9 +60,11 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     private var hasSidebar: Bool { sizeClass == .regular && verticalSizeClass == .regular }
-    @State private var problems = ProblemReports.shared
+    @Environment(ProblemReports.self) private var problems
 
     var body: some View {
+        @Bindable var router = router
+        @Bindable var problems = problems
         TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
                 TabRoot(title: "Discover", showingSettings: $showingSettings) { DiscoverView() }
@@ -126,7 +130,7 @@ struct RootView: View {
                 .defaultVisibility(.hidden, for: .tabBar)
                 .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             }
-            Tab("Search", systemImage: "magnifyingglass", value: .search) {
+            Tab(value: .search, role: .search) {
                 TabRoot(title: "Search", showingSettings: $showingSettings) { SearchView() }
             }
             .customizationID("search")
@@ -134,14 +138,15 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
+        .searchTabInOwnCircle()
+        .minimizesTabBarOnScroll()
         .defaultAdaptableTabBarPlacement(router.tab.isLibrary ? .sidebar : .tabBar)
         .tabViewSidebarBottomBar {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
-                .padding(.vertical, 8)
         }
-        .tabViewBottomAccessory(isEnabled: showsPrintBar) {
+        .statusAccessory(isEnabled: showsPrintBar) {
             PrintAccessory(store: printer) { router.tab = .printer }
         }
         .environment(\.printBarRequests, printBar)
@@ -182,12 +187,13 @@ struct RootView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             sharedMessages = await SharedImports.fileWaiting()
+            showingSharedMessages = !sharedMessages.isEmpty
         }
-        .alert("From the share sheet", isPresented: Binding(get: { !sharedMessages.isEmpty }, set: { if !$0 { sharedMessages = [] } })) {
+        .alert("From the share sheet", isPresented: $showingSharedMessages, presenting: sharedMessages) { _ in
             Button("Show in Library") { router.tab = .projects }
             Button("OK", role: .cancel) {}
-        } message: {
-            Text(sharedMessages.joined(separator: "\n"))
+        } message: { messages in
+            Text(messages.joined(separator: "\n"))
         }
         .onChange(of: router.sliceFile) { _, file in
             guard let file else { return }
@@ -235,14 +241,14 @@ struct RootView: View {
 
 /// Each tab's root: its own navigation stack and the Settings button.
 private struct TabRoot<Content: View>: View {
-    let title: String
+    let title: LocalizedStringResource
     @Binding var showingSettings: Bool
     @ViewBuilder var content: Content
 
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(title)
+                .navigationTitle(Text(title))
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Settings", systemImage: "gearshape") { showingSettings = true }

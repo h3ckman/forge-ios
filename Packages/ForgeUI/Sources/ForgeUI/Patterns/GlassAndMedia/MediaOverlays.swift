@@ -22,12 +22,12 @@ public enum OverlayTreatment: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .glassControls: "Glass controls"
-        case .materialPanels: "Material panels"
-        case .scrims: "Top and bottom scrims"
-        case .vibrantLabels: "Vibrant labels"
-        case .solidCapsules: "Solid capsules"
-        case .outlinedReticles: "Outlined reticles"
+        case .glassControls: LocalizedStringResource("Glass controls", bundle: .module, comment: "Overlay treatment: name")
+        case .materialPanels: LocalizedStringResource("Material panels", bundle: .module, comment: "Overlay treatment: name")
+        case .scrims: LocalizedStringResource("Top and bottom scrims", bundle: .module, comment: "Overlay treatment: name")
+        case .vibrantLabels: LocalizedStringResource("Vibrant labels", bundle: .module, comment: "Overlay treatment: name")
+        case .solidCapsules: LocalizedStringResource("Solid capsules", bundle: .module, comment: "Overlay treatment: name")
+        case .outlinedReticles: LocalizedStringResource("Outlined reticles", bundle: .module, comment: "Overlay treatment: name")
         }
     }
 
@@ -57,9 +57,9 @@ public enum OverlayMedia: String, CaseIterable, Identifiable, Sendable {
 
     public var name: LocalizedStringResource {
         switch self {
-        case .camera: "Camera"
-        case .plate: "Plate"
-        case .photo: "Photos"
+        case .camera: LocalizedStringResource("Camera", bundle: .module, comment: "Overlay media: name")
+        case .plate: LocalizedStringResource("Plate", bundle: .module, comment: "Overlay media: name")
+        case .photo: LocalizedStringResource("Photos", bundle: .module, comment: "Overlay media: name")
         }
     }
 
@@ -85,24 +85,43 @@ public enum OverlayMedia: String, CaseIterable, Identifiable, Sendable {
 
 /// A gradient that darkens one edge of a picture so white words on it read (rule 41). Stronger
 /// with Increase Contrast; it's not a transparency effect, so Reduce Transparency leaves it.
+///
+/// By default it fades across its whole height. With `fade`, it stays at its darkest and fades
+/// only over that last length, so a scrim sized to a block of words keeps every line on the
+/// dark part, however tall the words grow.
 public struct MediaScrim: View {
     private let edge: VerticalEdge
     private let strength: Double
+    private let fade: CGFloat?
     @Environment(\.colorSchemeContrast) private var contrast
 
-    /// - Parameter strength: the darkest the edge gets, 0…1.
-    public init(_ edge: VerticalEdge, strength: Double = 0.62) {
+    /// - Parameters:
+    ///   - strength: the darkest the edge gets, 0…1.
+    ///   - fade: the length at the far end over which it fades; nil fades across all of it.
+    public init(_ edge: VerticalEdge, strength: Double = 0.62, fade: CGFloat? = nil) {
         self.edge = edge
         self.strength = strength
+        self.fade = fade
     }
 
     public var body: some View {
         let dark = Color.black.opacity(min(0.92, strength + (contrast == .increased ? 0.22 : 0)))
-        LinearGradient(stops: [.init(color: dark, location: 0), .init(color: dark.opacity(0.55), location: 0.45),
-                               .init(color: .clear, location: 1)],
-                       startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        let gradient = LinearGradient(stops: [.init(color: dark, location: 0), .init(color: dark.opacity(0.55), location: 0.45),
+                                              .init(color: .clear, location: 1)],
+                                      startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
+        Group {
+            if let fade {
+                VStack(spacing: 0) {
+                    if edge == .bottom { gradient.frame(height: fade) }
+                    dark
+                    if edge == .top { gradient.frame(height: fade) }
+                }
+            } else {
+                gradient
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -165,11 +184,11 @@ public struct LiveMark: View {
     }
 }
 
-/// An instruction over the camera or the plate: one short line on a dark capsule, centered.
+/// An instruction over the camera or the plate: one short line, centered, a `Label` in
+/// `CapsuleLabelStyle`'s scrim at the large size.
 public struct InstructionCapsule: View {
     private let text: Text
     private let systemImage: String?
-    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(_ text: Text, systemImage: String? = nil) {
         self.text = text
@@ -182,13 +201,8 @@ public struct InstructionCapsule: View {
         } icon: {
             if let systemImage { Image(systemName: systemImage) }
         }
-        .labelStyle(.titleAndIcon)
+        .labelStyle(CapsuleLabelStyle(.scrim(), size: .large))
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.white)
-        .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.s)
-        .background(.black.opacity(contrast == .increased ? 0.92 : 0.74), in: .capsule)
-        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -319,7 +333,10 @@ public struct PrintStatusOverlay: View {
         .padding(Tokens.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .top) {
-            if treatment == .scrims { MediaScrim(.top).padding(.bottom, -Tokens.Spacing.xxl) }
+            // Dark under every line of the readout at any text size, fading out below it.
+            if treatment == .scrims {
+                MediaScrim(.top, fade: Tokens.Spacing.xxl * 2).padding(.bottom, -Tokens.Spacing.xxl * 2)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -329,11 +346,16 @@ public struct PrintStatusOverlay: View {
          (readout.timeLeft, "clock")]
     }
 
+    /// The title, state and progress in a line; one under another at the accessibility sizes,
+    /// where the title wraps instead of being cut.
     private var heading: some View {
-        HStack(spacing: Tokens.Spacing.s) {
-            readout.title.textRole(.header).font(.headline).lineLimit(1)
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xxs))
+                             : AnyLayout(HStackLayout(spacing: Tokens.Spacing.s))
+        return layout {
+            readout.title.textRole(.header).font(.headline).lineLimit(stacked ? nil : 1)
             if let state = readout.state { state.textRole(.caption).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
-            Spacer(minLength: Tokens.Spacing.s)
+            if !stacked { Spacer(minLength: Tokens.Spacing.s) }
             Text(readout.progress, format: .percent.precision(.fractionLength(0)))
                 .textRole(.number).font(.headline).monospacedDigit()
         }

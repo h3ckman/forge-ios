@@ -10,6 +10,8 @@ extension RowsAndStatusPatternEntries {
         variants: [Variant("library", "Tab Root"), Variant("sheet", "In a Sheet"),
                    Variant("printer", "Live Page", note: "Offline keeps the page and shows its values as “—” in place."),
                    Variant("files", "Loading in Place"), Variant("discovery", "Discovery"),
+                   Variant("loading", "Loading Patterns",
+                           note: "Apple's defaults first: redacted shapes, a spinner in place, and a message when there's nothing to show. Printing in is our own, for collections."),
                    Variant("tour", "Every Phase", note: "Moves through every phase, cross-fading between them.")],
         states: [.full, .empty, .loading, .error],
         controls: [.textLength,
@@ -17,10 +19,11 @@ extension RowsAndStatusPatternEntries {
                    .choice("loading", "Loading style", ["As Designed", "Printing", "Redacted", "Spinner"])],
         rules: [22, 23, 26, 38, 39, 42, 47],
         builtFrom: ["ContentStateView", "ContentPhase", "ContentMessage", "ContentUnavailableView", ".redacted(reason: .placeholder)",
-                    ".printingPlaceholder(isLoading:)", "PrintingPlaceholder", "ProgressView", "StatusHero",
-                    "UIApplication.openSettingsURLString", ".sensoryFeedback(trigger:)"],
+                    ".printingPlaceholder(isLoading:) (custom: the content's redacted shapes printing in, layer by layer, under its outline)",
+                    "PrintingPlaceholder", "ProgressView", "StatusHero", "CameraTile",
+                    "UIApplication.openSettingsURLString", "Picker", ".pickerStyle(.inline)", ".sensoryFeedback(trigger:)"],
         usedIn: ["Every page", "Library", "Printer", "Choose Filament", "Add Printer (discovery)"],
-        whenToUse: "Every content view has all of these (rule 22). Centered on a tab's root, at the top in a sheet. Loading keeps the layout: the content's own shapes printing in or redacted, or a spinner in place for one thing. Errors say what happened and offer Retry, with details on request; offline offers Retry; a permission that's off says why it's needed and opens Settings.",
+        whenToUse: "Every content view has all of these (rule 22). Centered on a tab's root, at the top in a sheet. Loading keeps the layout, with Apple's defaults first: the content's shapes redacted, a spinner in place for one thing, and ContentUnavailableView when there's nothing to show. Printing in is our custom loading look for collections and tables, where many items load at once: it's built on the redacted shapes, printed in layer by layer under the item's outline, so the wait reads as Thingforge making something (rule 47). Errors say what happened and offer Retry, with details on request; offline offers Retry; a permission that's off says why it's needed and opens Settings.",
         whenNotToUse: "A page that still has something useful to show: keep it and mark what's missing in place (the Live Page variant's offline). A blocking alert for a failure the page can show. A spinner over a layout that has a shape: print or redact the shape instead.",
         motion: "Phases cross-fade at the standard duration; placeholders print in layer by layer and the content fades in where the print was; Show Details opens in place. An error arriving plays the error haptic, content arriving after Retry a success. With Reduce Motion phases swap at once and placeholders are still.",
         snippet: """
@@ -33,7 +36,7 @@ extension RowsAndStatusPatternEntries {
         //        .failed(message, details: Text(error.localizedDescription)),
         //        .offline(.offline(retry: reload)), .denied(message)
         """,
-        stage: .fill(minHeight: 520),
+        stage: .screen,
         added: "2026-12-15", changed: "2026-12-15"
     ) { context in
         ContentStatesStage(context: context)
@@ -84,6 +87,7 @@ private struct ContentStatesStage: View {
             case "printer": PrinterPage(context: context, kind: kind, phase: phase(for: .printer))
             case "files": PrinterFiles(context: context, kind: kind, phase: phase(for: .files))
             case "discovery": Discovery(context: context, kind: kind, retry: retry)
+            case "loading": LoadingPatterns(context: context)
             default: LibraryRoot(context: context, phase: phase(for: .library), caption: context.variant == "tour" ? kind : nil)
             }
         }
@@ -319,11 +323,9 @@ private struct FilamentSheet: View {
     }
 
     private func list(_ filaments: [Samples.Filament]) -> some View {
-        List(filaments) { filament in
-            Button { chosen = filament.id } label: {
-                LabeledContent {
-                    if chosen == filament.id { Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold) }
-                } label: {
+        List {
+            Picker(selection: $chosen) {
+                ForEach(filaments) { filament in
                     Label {
                         Text(context.text(filament.name))
                         Text(context.text("\(filament.material) · \(context.temperature(Double(filament.nozzle)))"))
@@ -331,9 +333,13 @@ private struct FilamentSheet: View {
                         Image(systemName: "circle.fill").foregroundStyle(filament.color)
                             .overlay { Circle().strokeBorder(.separator) }
                     }
+                    .tag(filament.id)
                 }
+            } label: {
+                Text(context.text("Filament"))
             }
-            .tint(.primary)
+            .pickerStyle(.inline)
+            .labelsHidden()
         }
     }
 }
@@ -382,28 +388,19 @@ private struct PrinterPage: View {
         .padding(Tokens.Spacing.l)
     }
 
-    private func camera(_ print: PrintSimulation, loading: Bool) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            if loading {
-                PrintingPlaceholder(in: .rect(cornerRadius: Tokens.Radius.xl))
-            } else if print.state == .offline {
-                Rectangle().fill(.fill.tertiary)
-                    .overlay { Label(context.text("No camera image"), systemImage: "video.slash").foregroundStyle(.secondary) }
-                    .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-            } else {
-                RowsAndStatusArt(systemImage: "building.columns.fill", color: .gray, font: .system(size: Tokens.Spacing.xxxl))
-                    .clipShape(.rect(cornerRadius: Tokens.Radius.xl))
-                Label(context.text("2 s ago"), systemImage: "video.fill")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, Tokens.Spacing.s)
-                    .padding(.vertical, Tokens.Spacing.xs)
-                    .background(.regularMaterial, in: .capsule)
-                    .padding(Tokens.Spacing.m)
+    /// The printer's camera: printing in while the page loads, then the kit's tile, its last still
+    /// and its age, or the tile's offline state.
+    @ViewBuilder private func camera(_ print: PrintSimulation, loading: Bool) -> some View {
+        if loading {
+            PrintingPlaceholder(in: .rect(cornerRadius: Tokens.Radius.xl))
+                .aspectRatio(16 / 9, contentMode: .fit)
+        } else {
+            let state: CameraState = print.state == .offline ? .offline : .snapshots
+            CameraTile(name: Text(context.text("Nozzle cam")), source: .thisPrinter, state: state,
+                       age: context.glassMediaAge(2)) {
+                SampleFeed(subject: .tower, lighting: .warm, refreshInterval: 3, label: context.text("Nozzle cam").uppercased())
             }
         }
-        .aspectRatio(16 / 9, contentMode: .fit)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(context.text("Camera")))
     }
 }
 
@@ -465,6 +462,84 @@ private struct PrinterFiles: View {
                 }
             } header: {
                 Text(context.text("On the Printer"))
+            }
+        }
+    }
+}
+
+// MARK: - Loading patterns: Apple's defaults, then printing in
+
+/// Each way to show a load, on the same sample rows, with when to use it: Apple's three
+/// defaults, then our printing in, which is built on the first.
+private struct LoadingPatterns: View {
+    let context: EntryContext
+    @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.isGallerySnapshot) private var isSnapshot
+
+    /// Cards and snapshots show the print part-way, the same every time.
+    private var progress: Double? { isThumbnail || isSnapshot ? 0.6 : nil }
+
+    private let files: [(name: String, size: String)] = [("tower.gcode", "2.4 MB"), ("benchy.gcode", "1.1 MB")]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(files, id: \.name) { fileRow($0).redacted(reason: .placeholder) }
+                } header: {
+                    Text(context.text("Redacted"))
+                } footer: {
+                    Text(context.text("Apple's default while rows, a card or a widget load: the content's own shapes, still. The first choice."))
+                }
+                .accessibilityIdentifier(context.id("redacted"))
+
+                Section {
+                    LabeledContent(context.text("Free space")) { ProgressView().controlSize(.small) }
+                    HStack(spacing: Tokens.Spacing.s) {
+                        ProgressView()
+                        Text(context.text("Loading files…")).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget)
+                } header: {
+                    Text(context.text("Spinner"))
+                } footer: {
+                    Text(context.text("One value or one action loading in place, or a load with no shape to keep. With a known amount, ProgressView with its value."))
+                }
+                .accessibilityIdentifier(context.id("spinner"))
+
+                Section {
+                    ContentUnavailableView(context.text("No Files on the Printer"), systemImage: "doc",
+                                           description: Text(context.text("G-code you send to this printer shows here.")))
+                } header: {
+                    Text(context.text("Nothing to Show"))
+                } footer: {
+                    Text(context.text("When the load ends with nothing, or can't run: say why, with the one action that helps. Never a spinner that doesn't end."))
+                }
+                .accessibilityIdentifier(context.id("unavailable"))
+
+                Section {
+                    ForEach(files, id: \.name) { fileRow($0).printingPlaceholder(isLoading: true, progress: progress) }
+                } header: {
+                    Text(context.text("Printing In"))
+                } footer: {
+                    Text(context.text("Our own look for collections and tables, where many items load at once: the redacted shapes print in, layer by layer, under each item's outline, so the wait reads as Thingforge making something. With Reduce Motion it's the redacted placeholder, still."))
+                }
+                .accessibilityIdentifier(context.id("printing"))
+            }
+            .navigationTitle(context.text("Loading"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func fileRow(_ file: (name: String, size: String)) -> some View {
+        LabeledContent {
+            Text(RowsAndStatusFormat.duration(seconds: 52 * 60, context))
+        } label: {
+            Label {
+                Text(verbatim: file.name)
+                Text(verbatim: file.size)
+            } icon: {
+                Image(systemName: "doc.text").foregroundStyle(.tint)
             }
         }
     }

@@ -14,7 +14,7 @@ struct SearchBrowseView: View {
     let state: SearchBrowseState
     let helpPages: [HelpPage]
     @Environment(\.workspaceLayout) private var layout
-    @State private var router = AppRouter.shared
+    @Environment(AppRouter.self) private var router
     var sourcesRequest: DiscoverSourcesRequest = .shared
     private let signInTip = DiscoverSignInTip()
     /// Whether the sign-in card is drawn (TipKit decides; a hidden `TipView` has no height).

@@ -4,7 +4,7 @@ import ForgeUI
 import SwiftUI
 import TipKit
 
-/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
+/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/ui/gallery.md`).
 enum FeedbackAndTeachingEntries {
     static let all: [GalleryEntry] = [tips, contentUnavailable, placeholders, progressFeedback, banners, sensoryFeedback]
 
@@ -80,10 +80,10 @@ enum FeedbackAndTeachingEntries {
                    Variant("chart", "Chart"), Variant("grid", "Picture grid")],
         states: [.loading, .full],
         controls: [.textLength, .count("rows", "Rows", 1...8, initial: 4)],
-        rules: [22, 39, 44],
+        rules: [22, 39, 44, 47],
         builtFrom: [".redacted(reason: .placeholder)", ".unredacted()", "List", "LazyVGrid", "Chart", ".fill(.quaternary)"],
         usedIn: ["Printer while it connects", "Discover while results load", "Library on first open"],
-        whenToUse: "While data you know the shape of is on its way: printer status, model cards, search results.",
+        whenToUse: "While data you know the shape of is on its way: printer status, model cards, search results. This is Apple's default (rule 47). A collection, list or chart in the app may print its items in instead, with ForgeUI's own printing placeholder: see the Empty, Loading & Error pattern (kit.content-states).",
         whenNotToUse: "Work that takes a while and has progress (a progress bar), or an empty result (an empty state).",
         motion: "The gray shapes cross-fade into the real content in the same place; nothing moves. With Reduce Motion it swaps at once.",
         snippet: """
@@ -107,7 +107,7 @@ enum FeedbackAndTeachingEntries {
         rules: [38, 39, 42, 43],
         builtFrom: [".sensoryFeedback(_:trigger:)", ".sensoryFeedback(trigger:_:)", ".sensoryFeedback(_:trigger:condition:)",
                     "SensoryFeedback.levelChange", "SensoryFeedback.alignment", "SensoryFeedback.start", "SensoryFeedback.stop",
-                    ".symbolEffect(.bounce, value:)"],
+                    ".symbolEffect(.bounce, value:)", "Stepper(value:in:step:)"],
         usedIn: ["Print finished", "Upload failed", "Temperature steppers", "Pickers", "The capture shutter"],
         whenToUse: "Confirming an outcome the person waited for (a print sent, a slice done), a change of selection, a value stepping up or down, a level passed (fan speed), something snapping into line (a model to the plate's center), or an activity starting and stopping (heating).",
         whenNotToUse: "Every tap, things the system already plays a haptic for (toggles, pickers in menus), or as the only sign that something happened.",
@@ -628,7 +628,7 @@ private struct PlaceholdersStage: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .inSurface(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
+                    .inCard(padding: Tokens.Spacing.m, cornerRadius: Tokens.Radius.l)
                 }
             }
             .padding(Tokens.Spacing.l)
@@ -756,39 +756,26 @@ private struct SensoryFeedbackStage: View {
         .onChange(of: part) { picks += 1 }
     }
 
+    /// iOS's own stepper, so the value steps by 5 with VoiceOver's adjustable action too; the
+    /// thermometer and the reading are its label.
     private var steps: some View {
-        HStack(spacing: Tokens.Spacing.l) {
-            Button {
-                nozzle -= 5
-            } label: {
-                Label(context.text("Cooler"), systemImage: "minus").labelStyle(.iconOnly)
-                    .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
-            .disabled(nozzle <= 180)
-            .accessibilityIdentifier(context.id("decrease"))
-            VStack(spacing: Tokens.Spacing.xxs) {
+        Stepper(value: $nozzle, in: 180...260, step: 5) {
+            HStack(spacing: Tokens.Spacing.m) {
                 Image(systemName: "thermometer.medium")
                     .font(.title)
                     .foregroundStyle(.secondary)
                     .symbolEffect(.bounce, value: effects ? nozzle : 0)
                     .accessibilityHidden(true)
-                Text("\(nozzle) °C").font(.title2.monospacedDigit()).contentTransition(.numericText(value: Double(nozzle)))
-                Text(context.text("Nozzle")).font(.footnote).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    Text("\(nozzle) °C").font(.title2.monospacedDigit()).contentTransition(.numericText(value: Double(nozzle)))
+                    Text(context.text("Nozzle")).font(.footnote).foregroundStyle(.secondary)
+                }
             }
-            .accessibilityElement(children: .combine)
-            Button {
-                nozzle += 5
-            } label: {
-                Label(context.text("Hotter"), systemImage: "plus").labelStyle(.iconOnly)
-                    .frame(width: Tokens.Size.hitTarget, height: Tokens.Size.hitTarget)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
-            .disabled(nozzle >= 260)
-            .accessibilityIdentifier(context.id("increase"))
         }
+        .fixedSize()
+        .accessibilityLabel(Text(context.text("Nozzle")))
+        .accessibilityValue(Text("\(nozzle) °C"))
+        .accessibilityIdentifier(context.id("stepper"))
         .paced(.forge(duration: Tokens.Motion.Duration.quick), value: nozzle)
         .sensoryFeedback(trigger: nozzle) { old, new in new > old ? .increase : .decrease }
     }
@@ -1047,7 +1034,7 @@ private struct ProgressFeedbackStage: View {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
                     Label(context.text("Uploaded tower.3mf to Ender 3 Pro."), systemImage: "checkmark.circle.fill")
                     Button(context.text("Start Print")) {}
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(.accentFill)
                         .accessibilityIdentifier(context.id("start"))
                 }
             }

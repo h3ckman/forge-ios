@@ -16,13 +16,14 @@ extension CollectionPatternEntries {
         controls: [.textLength, .choice("items", "Items", ["0", "1", "3", "8", "50"], initial: "8")],
         rules: [19, 22, 27, 38, 39, 42, 43],
         builtFrom: [".contextMenu(menuItems:preview:)", "CardLink", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
-                    ".pinnedMark(_:)", "ShelfSection", ".accessibilityAction(named:)", ".cardSurface(padding:)"],
+                    ".pinnedMark(_:)", "ShelfSection", ".accessibilityAction(named:)", ".buttonStyle(.card)",
+                    ".groupBoxStyle(.card)"],
         usedIn: ["Library", "Discover", "Printer (pinned printers)", "Gallery: Browse (Pinned)"],
         whenToUse: "Any card that opens something: touch and hold previews it bigger with its actions (destructive last, unavailable ones dimmed); a tap zooms it into its page, which shrinks back on the way out. Pin keeps a few cards at the top of their page.",
         whenNotToUse: "Not a context menu as the only way to an action: each item is also on the page or in select mode, and in VoiceOver's actions. Don't pin more than a shelf's worth; pinning isn't sorting.",
         motion: "Touch and hold lifts the card and dims the page into its preview (the system's); Pin moves the card into Pinned and pops the pin on; the page zooms out of the card. With Reduce Motion pins appear at once and the page cross-fades.",
         snippet: """
-        CardLink(value: model.id, zoomIn: zoom) {
+        CardLink(value: model, zoomIn: zoom) {
             ModelCard(…).pinnedMark(pins.contains(model.id))
         }
         .contextMenu {
@@ -42,14 +43,15 @@ extension CollectionPatternEntries {
 private struct CardBehaviorStage: View {
     let context: EntryContext
     @State private var pins: [String]
-    @State private var path: [String]
+    @State private var path: [Samples.Model]
     @Namespace private var zoom
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(context: EntryContext) {
         self.context = context
         _pins = State(initialValue: context.variant == "unpinned" ? [] : ["tower", "bin"])
-        _path = State(initialValue: context.variant == "page" ? ["benchy"] : [])
+        _path = State(initialValue: context.variant == "page" ? Samples.models.filter { $0.id == "benchy" } : [])
     }
 
     private var models: [Samples.Model] { Array(Samples.models.prefix(context.itemCount)) }
@@ -79,7 +81,7 @@ private struct CardBehaviorStage: View {
                             }
                             VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
                                 SectionHeader(Text(context.text("All models")), count: models.count)
-                                LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth),
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: CardSize.regular.minimumWidth(for: dynamicTypeSize)),
                                                              spacing: Tokens.Spacing.m, alignment: .top)],
                                           spacing: Tokens.Spacing.m) {
                                     ForEach(models) { card($0) }
@@ -89,14 +91,14 @@ private struct CardBehaviorStage: View {
                         }
                         .padding(.vertical, Tokens.Spacing.l)
                     }
-                    .paced(value: pins)
+                    .paced(value: pins, moves: true)
                 }
             }
             .background(Backdrop.groupedBackground)
             .navigationTitle(context.text("Library"))
-            .navigationDestination(for: String.self) { id in
-                CollectionModelPage(model: models.first { $0.id == id } ?? Samples.models[0], context: context)
-                    .zoomTransition(from: id, in: zoom)
+            .navigationDestination(for: Samples.Model.self) { model in
+                CollectionModelPage(model: model, context: context)
+                    .zoomTransition(from: model, in: zoom)
             }
         }
     }
@@ -116,18 +118,18 @@ private struct CardBehaviorStage: View {
             }
             Spacer(minLength: 0)
         }
-        .cardSurface(padding: Tokens.Spacing.l)
+        .inCard()
         .padding(.horizontal, Tokens.Spacing.l)
     }
 
     private func card(_ model: Samples.Model) -> some View {
         let isPinned = pins.contains(model.id)
-        return CardLink(value: model.id, zoomIn: zoom) {
+        return CardLink(value: model, zoomIn: zoom) {
             SampleCards.model(model, context).pinnedMark(isPinned)
         }
         .contextMenu {
             CollectionModelMenu(model: model, context: context, isPinned: isPinned, pin: { toggle(model) },
-                                open: { path.append(model.id) })
+                                open: { path.append(model) })
         } preview: {
             CollectionModelPreview(model: model, context: context)
         }

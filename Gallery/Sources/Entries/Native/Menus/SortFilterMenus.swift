@@ -51,7 +51,7 @@ extension MenusAndPickersEntries {
                                                       : "line.3.horizontal.decrease.circle")
             }
             """,
-        stage: .inline(minHeight: 420)
+        stage: .screen
     ) { context in
         SortFilterStage(context: context)
             .id("\(context.variant).\(context.state.rawValue).\(context.flag("filtered"))")
@@ -79,7 +79,6 @@ private struct SortFilterStage: View {
     }
 
     let context: EntryContext
-    @Environment(\.forgeMotion) private var motion
     @State private var sort = Sort.added
     @State private var ascending = false
     @State private var layout = Layout.list
@@ -121,9 +120,6 @@ private struct SortFilterStage: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
         }
-        .formsStageHeight(420)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-        .frame(maxWidth: 520)
     }
 
     private var subtitle: String {
@@ -144,7 +140,7 @@ private struct SortFilterStage: View {
                 Text(context.text("Models you import show up here, ready to sort and filter."))
             } actions: {
                 Button(context.text("Import a Model")) {}
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(.accentFill)
             }
         } else if models.isEmpty {
             FilteredEmptyState(title: Text(context.text("No Matching Models")), filters: activeFilters.map { Text($0) },
@@ -155,7 +151,7 @@ private struct SortFilterStage: View {
             }
             .listStyle(.plain)
             .redacted(reason: context.state == .loading ? .placeholder : [])
-            .animation(motion.resolve(.forge()), value: models.map(\.id))
+            .paced(.forge(), value: models.map(\.id), moves: true)
         }
     }
 

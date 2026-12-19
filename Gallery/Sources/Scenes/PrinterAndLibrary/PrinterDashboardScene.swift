@@ -10,6 +10,9 @@ struct PrinterDashboardPage: View {
     let session: LivePrintSession
     @Binding var printerID: String
     @State private var openCamera: Samples.Camera?
+    /// Whether the page's status line has scrolled under the bar, which then shows it as its subtitle.
+    @State private var statusInBar = false
+    @Environment(\.forgeMotion) private var motion
     @Namespace private var zoom
 
     private var printers: [Samples.Printer] { context.printers }
@@ -39,6 +42,7 @@ struct PrinterDashboardPage: View {
             }
             .toolbarTitleDisplayMode(.inline)
             .toolbarTitleMenu { if printers.count > 1 { printerPicker } }
+            .settingsButton(context)
         }
         .fullScreenCover(item: $openCamera) { camera in
             GlassMediaLiveView(context: context,
@@ -73,6 +77,19 @@ struct PrinterDashboardPage: View {
                         Text(context.text(printer.name, long: "\(printer.name) in the workshop"))
                             .textRole(.title)
                             .font(.largeTitle.bold())
+                        // The live status under the large title, on the page's own ground (UI-9).
+                        // The bar sits over the hero's art, where a subtitle can't be read, so it
+                        // takes the status only once this line has scrolled under it.
+                        status.subtitle
+                            .textRole(.body)
+                            .font(.headline)
+                            .contentTransition(.numericText())
+                            .onGeometryChange(for: Bool.self) { proxy in
+                                proxy.frame(in: .scrollView(axis: .vertical)).maxY < Tokens.Size.hitTarget * 2
+                            } action: { under in
+                                withAnimation(motion.resolve(.forge())) { statusInBar = under }
+                            }
+                            .accessibilityIdentifier(context.id("status"))
                         Text(context.text("\(printer.model) · \(printer.connector)"))
                             .textRole(.body)
                             .font(.subheadline)
@@ -92,7 +109,13 @@ struct PrinterDashboardPage: View {
         .ignoresSafeArea(edges: .top)
         .background(Backdrop.groupedBackground)
         .navigationTitle(context.text(printer.name))
-        .navigationSubtitle(status.subtitle)
+        .toolbar {
+            ToolbarItem(placement: .subtitle) {
+                status.subtitle
+                    .opacity(statusInBar ? 1 : 0)
+                    .accessibilityHidden(!statusInBar)
+            }
+        }
         .sensoryFeedback(.selection, trigger: printer.id)
         .id(printer.id)
     }
@@ -105,20 +128,23 @@ struct PrinterDashboardPage: View {
             let nozzle = context.sceneDegrees(status.nozzle)
             let bed = context.sceneDegrees(status.bed)
             MetricChip(Text(context.text("Nozzle")), value: Text(nozzle.digits), unit: Text(nozzle.unit), systemImage: "flame.fill",
-                       tint: HeatScale.color(at: status.nozzle / LivePrint.nozzleTarget),
-                       gauge: MetricGauge(value: min(status.nozzle, LivePrint.nozzleTarget), in: 0...LivePrint.nozzleTarget,
-                                          gradient: Gradient(colors: HeatScale.colors)),
-                       rolling: nozzle.number)
+                       tint: HeatScale.color(at: status.nozzle / LivePrint.nozzleTarget), rolling: nozzle.number, gauge: {
+                Gauge(value: min(status.nozzle, LivePrint.nozzleTarget), in: 0...LivePrint.nozzleTarget) { Text(context.text("Nozzle")) }
+                    .tint(Gradient(colors: HeatScale.colors))
+            })
             MetricChip(Text(context.text("Bed")), value: Text(bed.digits), unit: Text(bed.unit),
                        systemImage: "square.3.layers.3d.bottom.filled", tint: HeatScale.color(at: status.bed / LivePrint.bedTarget),
-                       gauge: MetricGauge(value: min(status.bed, LivePrint.bedTarget), in: 0...LivePrint.bedTarget,
-                                          gradient: Gradient(colors: HeatScale.colors)),
-                       rolling: bed.number)
+                       rolling: bed.number, gauge: {
+                Gauge(value: min(status.bed, LivePrint.bedTarget), in: 0...LivePrint.bedTarget) { Text(context.text("Bed")) }
+                    .tint(Gradient(colors: HeatScale.colors))
+            })
             MetricChip(Text(context.text("Speed")), value: Text(context.scenePercent(status.speed)), systemImage: "speedometer",
                        rolling: status.speed)
             MetricChip(Text(context.text("Fan")), value: Text(context.scenePercent(status.fan)), systemImage: "fan.fill",
-                       tint: Color(Tokens.Color.Data.series2), gauge: MetricGauge(value: status.fan, style: .circular),
-                       rolling: status.fan)
+                       tint: Color(Tokens.Color.Data.series2), rolling: status.fan, dial: {
+                Gauge(value: status.fan) { Text(context.text("Fan")) } currentValueLabel: { Text(context.scenePercent(status.fan)) }
+                    .tint(Color(Tokens.Color.Data.series2))
+            })
         } actions: {
             actions(printer, status: status)
         }
@@ -158,11 +184,7 @@ struct PrinterDashboardPage: View {
     }
 
     private func stopButton(_ live: LivePrint?) -> some View {
-        HoldToConfirmButton(Text(context.text("Hold to Stop")), systemImage: "stop.fill", role: .destructive,
-                            hint: Text(context.text("Stops the print. The part on the bed can't be finished."))) {
-            if let live { session.stop(live) }
-        }
-        .accessibilityIdentifier(context.id("stop"))
+        StopPrintButton(context: context) { if let live { session.stop(live) } }
     }
 
     private func temperatures(_ status: DashboardStatus) -> some View {
@@ -180,7 +202,7 @@ struct PrinterDashboardPage: View {
         } label: {
             Label(context.text("Temperatures · Last Minute"), systemImage: "thermometer.medium")
         }
-        .groupBoxStyle(.surface())
+        .groupBoxStyle(.card())
         .accessibilityIdentifier(context.id("temperatures"))
     }
 
@@ -200,8 +222,28 @@ struct PrinterDashboardPage: View {
     }
 }
 
+/// Stop Print, which asks first in a confirmation dialog anchored to it (UI-21, SWIFTUI-56): the
+/// same for a tap, VoiceOver and Switch Control.
+private struct StopPrintButton: View {
+    let context: EntryContext
+    let stop: () -> Void
+    @State private var confirmsStop = false
+
+    var body: some View {
+        Button(context.text("Stop Print"), systemImage: "stop.fill", role: .destructive) { confirmsStop = true }
+            .actionButton(.secondary)
+            .confirmationDialog(Text(context.text("Stop the print?")), isPresented: $confirmsStop, titleVisibility: .visible) {
+                Button(context.text("Stop Print"), role: .destructive, action: stop)
+            } message: {
+                Text(context.text("The part on the bed can't be finished."))
+            }
+            .accessibilityIdentifier(context.id("stop"))
+    }
+}
+
 /// The dashboard's two columns: one above the other in a compact window or at accessibility
-/// sizes; side by side, the hero leading, in a regular one.
+/// sizes; side by side, the hero leading, in a regular one. `AnyLayout` switches between them
+/// without rebuilding the columns, so the camera and the chart keep running through a resize.
 private struct DashboardColumns<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
@@ -209,16 +251,12 @@ private struct DashboardColumns<Leading: View, Trailing: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if sizeClass == .regular, !typeSize.isAccessibilitySize {
-            HStack(alignment: .top, spacing: Tokens.Spacing.l) {
-                VStack(spacing: Tokens.Spacing.l) { leading }.frame(maxWidth: .infinity)
-                VStack(spacing: Tokens.Spacing.l) { trailing }.frame(maxWidth: .infinity)
-            }
-        } else {
-            VStack(spacing: Tokens.Spacing.l) {
-                leading
-                trailing
-            }
+        let layout = sizeClass == .regular && !typeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.l))
+            : AnyLayout(VStackLayout(spacing: Tokens.Spacing.l))
+        layout {
+            VStack(spacing: Tokens.Spacing.l) { leading }.frame(maxWidth: .infinity)
+            VStack(spacing: Tokens.Spacing.l) { trailing }.frame(maxWidth: .infinity)
         }
     }
 }

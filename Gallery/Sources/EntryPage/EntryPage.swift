@@ -51,12 +51,23 @@ struct EntryPage: View {
     private let toolbarTip = EntryToolbarTip()
     @State private var capture = StageCapture()
 
-    init(entry: GalleryEntry) {
+    private let opensTryIt: Bool
+
+    /// The page for `entry`, on its default variant, state, backdrop and control values unless
+    /// `opening` names others (launch flags, `GalleryLaunch`).
+    init(entry: GalleryEntry, opening: EntryOpening = EntryOpening()) {
         self.entry = entry
-        _variant = State(initialValue: entry.defaultVariant.id)
-        _state = State(initialValue: entry.defaultState)
-        _backdrop = State(initialValue: entry.backdrop)
+        let variant = opening.variant.map(entry.variant) ?? entry.defaultVariant
+        _variant = State(initialValue: variant.id)
+        let shown = entry.states(for: variant)
+        _state = State(initialValue: opening.state.flatMap { shown.contains($0) ? $0 : nil } ?? shown[0])
+        _backdrop = State(initialValue: opening.backdrop ?? entry.backdrop)
+        _values = State(initialValue: opening.values(for: entry.controls))
+        opensTryIt = opening.tryIt && entry.stage.isScreen
     }
+
+    /// The states the chosen variant shows (`GalleryEntry.states(for:)`).
+    private var shownStates: [EntryState] { entry.states(for: entry.variant(variant)) }
 
     private var context: EntryContext {
         EntryContext(entry: entry.id, variant: variant, state: state, controls: entry.controls, values: values, sample: sample,
@@ -81,15 +92,23 @@ struct EntryPage: View {
                     }
                 }
                 if entry.variants.count > 1 {
-                    HorizontalMenu(entry.variants.map { variant in
-                        HorizontalMenu.Item(variant.id, title: Text(variant.name),
-                                            systemImage: variant.onlyPlatform.map { $0 == .iPad ? "ipad" : "iphone" },
-                                            accessibilityIdentifier: GalleryID.variant(entry.id, variant.id))
-                    }, selection: $variant)
+                    HorizontalMenu(selection: $variant) {
+                        ForEach(entry.variants) { variant in
+                            Group {
+                                if let platform = variant.onlyPlatform {
+                                    Label { Text(variant.name) } icon: { Image(systemName: platform == .iPad ? "ipad" : "iphone") }
+                                } else {
+                                    Text(variant.name)
+                                }
+                            }
+                            .tag(variant.id)
+                            .accessibilityIdentifier(GalleryID.variant(entry.id, variant.id))
+                        }
+                    }
                 }
-                if entry.states.count > 1 {
+                if shownStates.count > 1 {
                     Picker("State", selection: $state) {
-                        ForEach(entry.states) { state in
+                        ForEach(shownStates) { state in
                             Text(state.name).tag(state).accessibilityIdentifier(GalleryID.state(entry.id, state))
                         }
                     }
@@ -118,6 +137,8 @@ struct EntryPage: View {
             }
         }
         .navigationSubtitle(Text(entry.group.name))
+        // A variant that narrows the states keeps the one shown if it has it, else its first.
+        .onChange(of: variant) { if !shownStates.contains(state) { state = shownStates[0] } }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .adaptivePanel(isPresented: $showsControls, title: Text("Controls")) {
@@ -135,8 +156,8 @@ struct EntryPage: View {
         }
         .onAppear {
             showsControls = sizeClass == .regular && !entry.controls.isEmpty
-            // Open directly: a whole-screen entry opened from a card runs live at once, once.
-            if tryIt?.style == .openDirectly, entry.stage.isScreen, !openedDirectly {
+            // Open directly, or Try It from a launch flag: a whole-screen entry runs live at once, once.
+            if tryIt?.style == .openDirectly || opensTryIt, entry.stage.isScreen, !openedDirectly {
                 openedDirectly = true
                 showsControls = false
                 openFullScreen(zooms: false)
@@ -237,6 +258,7 @@ struct EntryToolbarTip: Tip {
         Text("Replay draws it again. Controls opens its knobs. Pin, Compare and Share are under More.")
     }
     var image: Image? { Image(systemName: "hand.point.up.left") }
+    var rules: [Rule] { #Rule(GalleryTips.$hiddenAtLaunch) { !$0 } }
 }
 
 /// The entry live at full height in a sheet, at real size; a swipe, the grabber or Escape closes it.
@@ -244,10 +266,13 @@ private struct FullScreenStage: View {
     let entry: GalleryEntry
     let context: EntryContext
     let close: () -> Void
+    @Environment(GallerySettings.self) private var settings
 
     var body: some View {
         entry.view(context)
             .withoutGalleryAccessory()
+            // A presentation isn't inside the root's filter, so it takes Color vision itself, as Tune does.
+            .colorVision(settings.colorVision)
             .environment(\.presentsOnAppear, true)
             .presentationDetents([.large])
             .presentationSizing(.page)

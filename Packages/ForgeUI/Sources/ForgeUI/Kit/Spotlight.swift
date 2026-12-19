@@ -9,7 +9,7 @@ public struct SpotlightStep: Identifiable {
     public let message: Text?
     public let systemImage: String?
     /// The corner radius of the target itself. The hole's corners are this plus the padding
-    /// around the target, so the hole is concentric with it (`docs/ui-rules.md` rule 13); nil
+    /// around the target, so the hole is concentric with it (`docs/conventions/ui.md` rule 13); nil
     /// treats the target as a capsule.
     public let targetCornerRadius: CGFloat?
 
@@ -39,7 +39,7 @@ public extension View {
     }
 
     /// Dims this view under a tinted scrim and cuts a concentric hole around each step's
-    /// target in turn, with the step's explanation beside it (`docs/ui-rules.md` rule 46).
+    /// target in turn, with the step's explanation beside it (`docs/conventions/ui.md` rule 46).
     /// iOS has no coach marks: a TipKit popover tip teaches one control, a spotlight shows
     /// where things are on a screen that's new.
     ///
@@ -102,7 +102,7 @@ private struct SpotlightModifier: ViewModifier {
 
     private func next() {
         if index + 1 < steps.count {
-            withAnimation(motion.resolve(.forge(duration: Tokens.Motion.Duration.slow))) { index += 1 }
+            withAnimation(motion.resolveMovement(.forge(duration: Tokens.Motion.Duration.slow))) { index += 1 }
         } else {
             end(.finished)
         }
@@ -253,7 +253,7 @@ private struct ScrimShape: Shape {
     @Previewable @State var presented = true
     VStack(spacing: Tokens.Spacing.xl) {
         Button("Slice", systemImage: "square.stack.3d.up") {}
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .spotlightTarget("slice")
         Button("Print", systemImage: "printer") { presented = true }
             .buttonStyle(.bordered)

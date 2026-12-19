@@ -4,7 +4,7 @@ import ProjectFormat
 import ProjectStore
 
 /// Files what the share extension left in the app group's inbox into the save location,
-/// and keeps the extension's list of projects current (forge-ios docs/files-and-ar.md).
+/// and keeps the extension's list of projects current (forge-ios docs/app/files-and-ar.md).
 enum SharedImports {
     static let didFile = Notification.Name("SharedImports.didFile")
 

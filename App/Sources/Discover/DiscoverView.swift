@@ -4,7 +4,7 @@ import ForgeUI
 import SwiftUI
 import TipKit
 
-/// Discover's home (forge D-33 update, `docs/discover.md`; round 3, Flow 10): heroes that mix
+/// Discover's home (forge D-33 update, `docs/features/discover.md`; round 3, Flow 10): heroes that mix
 /// sources, then short shelves with See All (Featured across sources, Thingforge Originals,
 /// one per signed-in site, NASA's and Thingforge's other lists lower down), Continue into
 /// Library, and Browse by Category, which opens Search. No search field here: the Search tab
@@ -13,7 +13,7 @@ import TipKit
 struct DiscoverView: View {
     var model: DiscoverModel = .shared
     @Environment(\.workspaceLayout) private var layout
-    @State private var router = AppRouter.shared
+    @Environment(AppRouter.self) private var router
     @Environment(\.openHelp) private var openHelp
     private let signInTip = DiscoverSignInTip()
     private let tourTip = TourStartTip()
@@ -289,6 +289,7 @@ struct StoryCard: View {
     let model = DiscoverModel(savedFile: nil, projects: { [] })
     model.loadsImages = false
     return NavigationStack { DiscoverView(model: model).navigationTitle("Discover") }
+        .environment(AppRouter())
 }
 
 /// The tour's first tip, on Discover once the welcome has closed.
@@ -329,4 +330,5 @@ struct DiscoverSignInTip: Tip {
     let model = DiscoverModel(savedFile: nil, projects: { [] }, offeredSites: ["MyMiniFactory", "Thingiverse"])
     model.loadsImages = false
     return NavigationStack { DiscoverView(model: model).navigationTitle("Discover") }
+        .environment(AppRouter())
 }

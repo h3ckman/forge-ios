@@ -18,7 +18,7 @@ extension RowsAndStatusPatternEntries {
         rules: [9, 21, 23, 24, 32, 33, 35, 38, 39, 42, 44],
         builtFrom: ["StatusHero", "ProgressRing", "ProgressView(value:)", ".progressViewStyle(.ring())", "PrinterStateBadge", "PrinterStateSymbol", "MetricChip", "MetricStrip",
                     ".contentTransition(.numericText(value:))", ".sensoryFeedback(trigger:)", "ProgressView(value:)",
-                    "Gauge", ".actionButton(_:)", "ViewThatFits", ".confirmationDialog"],
+                    "Gauge", ".gaugeStyle(.accessoryCircularCapacity)", ".tint(Gradient(colors:))", "GroupBox", "CardGroupBoxStyle: GroupBoxStyle", ".backgroundStyle(_:)", ".actionButton(_:)", "ViewThatFits", ".confirmationDialog"],
         usedIn: ["Printer tab (the pilot in Phase 1)", "A print's page", "Printers list (Compact)"],
         whenToUse: "The top of a page about one live thing, a printer or a print: what it's doing, how far along, what it needs from you. Compact for a sticky bar under the title while the page scrolls, or a list of printers.",
         whenNotToUse: "Anything that isn't live, or a page about many things: use rows with a status badge. Never two heroes on one page. Not for the tab bar's accessory, which has its own status capsule.",
@@ -95,7 +95,7 @@ private struct StatusHeroStage: View {
         .accessibilityIdentifier(context.id("hero"))
     }
 
-    private var style: StatusHero<AnyView, AnyView>.Style {
+    private var style: StatusHeroLayout {
         switch context.variant {
         case "bar": .bar
         case "compact": .compact
@@ -134,14 +134,14 @@ private struct StatusHeroStage: View {
 struct StatusHeroSample: View {
     let context: EntryContext
     let print: PrintSimulation
-    let style: StatusHero<AnyView, AnyView>.Style
+    let style: StatusHeroLayout
     /// Asks the stage to move the print to another state (Pause, Resume, Cancel…).
     let onChange: (PrinterStateBadge.State) -> Void
     /// Plays the state's haptic when it changes.
     var haptics = true
     @State private var confirmsCancel = false
 
-    init(context: EntryContext, print: PrintSimulation, style: StatusHero<AnyView, AnyView>.Style,
+    init(context: EntryContext, print: PrintSimulation, style: StatusHeroLayout,
          onChange: @escaping (PrinterStateBadge.State) -> Void, haptics: Bool = true) {
         self.context = context
         self.print = print
@@ -157,9 +157,9 @@ struct StatusHeroSample: View {
         StatusHero(state: print.state, title: title, subtitle: subtitle, stateLabel: stateLabel, value: value.text,
                    rolling: value.number, progress: progress, progressTint: progressTint, timeLeft: timeLeft,
                    message: message, style: style, haptics: haptics) {
-            AnyView(metrics)
+            metrics
         } actions: {
-            AnyView(actions)
+            actions
         }
     }
 
@@ -251,8 +251,12 @@ struct StatusHeroSample: View {
                 temperature(context.text("Bed"), print.bed, target: print.bedTarget, systemImage: "square.stack.fill")
                 if [.printing, .paused].contains(print.state) {
                     MetricChip(Text(context.text("Fan")), value: Text(RowsAndStatusFormat.percent(print.fan, context)),
-                               systemImage: "fan.fill", tint: Color(Tokens.Color.Data.all[1]),
-                               gauge: MetricGauge(value: print.fan, style: .circular), rolling: print.fan)
+                               systemImage: "fan.fill", tint: Color(Tokens.Color.Data.all[1]), rolling: print.fan, dial: {
+                        Gauge(value: print.fan) { Text(context.text("Fan")) } currentValueLabel: {
+                            Text(RowsAndStatusFormat.percent(print.fan, context))
+                        }
+                        .tint(Color(Tokens.Color.Data.all[1]))
+                    })
                     MetricChip(Text(context.text("Speed")), value: Text(verbatim: context.number(print.speed)),
                                unit: Text(verbatim: "mm/s"), systemImage: "gauge.with.dots.needle.67percent",
                                tint: Color(Tokens.Color.Data.all[0]),
@@ -270,8 +274,12 @@ struct StatusHeroSample: View {
         let fraction = (target ?? 0) > 0 ? min(celsius / (target ?? 1), 1) : min(celsius / 300, 1)
         return MetricChip(Text(label), value: Text(verbatim: offline ? "—" : degrees.digits), unit: Text(verbatim: degrees.unit),
                           systemImage: systemImage, tint: offline ? .secondary : HeatScale.color(at: fraction),
-                          gauge: offline ? nil : MetricGauge(value: fraction, gradient: Gradient(colors: HeatScale.colors)),
-                          rolling: degrees.number)
+                          rolling: degrees.number, gauge: {
+            if !offline {
+                Gauge(value: fraction) { Text(label) }
+                    .tint(Gradient(colors: HeatScale.colors))
+            }
+        })
     }
 
     // MARK: Actions

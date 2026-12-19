@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 
 extension Samples {
     /// The flow patterns' sample words: features for What's New and the welcome, onboarding's
-    /// goals, and the steps each goal brings. Made up, and ours (rule 29).
+    /// goals, and the steps each goal brings. Made up, and ours (rule 54).
     enum Flows {
         struct Feature: Identifiable {
             let id: String
@@ -48,8 +49,9 @@ extension Samples {
                     systemImage: "wand.and.stars", color: .purple),
         ]
 
-        /// The step each goal adds to onboarding, after the question.
-        static let goalSteps: [String: Feature] = [
+        /// The step each goal adds to onboarding, after the question. On the main actor, where it
+        /// reads the device's name.
+        @MainActor static let goalSteps: [String: Feature] = [
             "print": Feature(id: "print", title: "Find Your Printer",
                              detail: "Thingforge looks for Moonraker and OctoPrint on this network. You can add it later in Printer.",
                              systemImage: "wifi", color: .orange),
@@ -57,7 +59,7 @@ extension Samples {
                                 detail: "Choose the catalogs Discover searches. Each model keeps its author and license.",
                                 systemImage: "safari.fill", color: .blue),
             "scan": Feature(id: "scan", title: "Camera Access",
-                            detail: "Scanning uses the camera. Photos and models stay on this iPhone.",
+                            detail: "Scanning uses the camera. Photos and models stay on this \(UIDevice.current.localizedModel).",
                             systemImage: "camera.fill", color: .pink),
             "make": Feature(id: "make", title: "Your Units",
                             detail: "Generators measure in millimeters or inches, as you like.",

@@ -3,7 +3,8 @@ import ForgeUI
 import SwiftUI
 
 /// Each kind of kit card filled with Gallery sample data, so the card entries, shelves and the
-/// collection browser show the same cards.
+/// collection browser show the same cards. Each comes at the size given (`cardSize(_:)`); model,
+/// printer, editorial and media are content for a card link or button (`opening(_:)`).
 @MainActor
 enum SampleCards {
     enum Kind: String, CaseIterable {
@@ -15,10 +16,10 @@ enum SampleCards {
         ModelCard(title: Text(longName ? context.text(model.name, long: Self.longName(model)) : context.text(model.name)),
                   source: Text(context.text(model.author, long: "\(model.author) · \(model.license)")),
                   fit: (Samples.fit(model), printer: Text(context.text(Samples.fitPrinter))),
-                  marks: size == .compact ? [] : [CardMark(id: "license", title: Text(verbatim: model.license), systemImage: "c.circle")],
-                  size: size) {
+                  marks: size == .compact ? [] : [CardMark(id: "license", title: Text(verbatim: model.license), systemImage: "c.circle")]) {
             CollectionArt.ModelThumbnail(model: model)
         }
+        .cardSize(size)
     }
 
     private static func longName(_ model: Samples.Model) -> String {
@@ -34,18 +35,19 @@ enum SampleCards {
                            progress: running ? printer.progress : nil,
                            job: printer.job.map { Text(verbatim: $0) },
                            timeLeft: printer.minutesLeft.map { Text(context.text("\(minutes($0)) left")) },
-                           isLive: printer.state != .offline,
-                           size: size) {
+                           isLive: printer.state != .offline) {
             CollectionArt.CameraStill(color: printer.color, progress: running ? printer.progress : 0,
                                       offline: printer.state == .offline)
         }
+        .cardSize(size)
     }
 
     static func editorial(_ story: Samples.EditorialStory, _ context: EntryContext, size: CardSize = .large) -> some View {
         EditorialCard(eyebrow: Text(context.text(story.eyebrow)), headline: Text(context.text(story.headline)),
-                      summary: Text(context.text(story.summary)), size: size) {
+                      summary: Text(context.text(story.summary))) {
             CollectionArt.StoryArt(story: story)
         }
+        .cardSize(size)
     }
 
     static func media(_ model: Samples.Model, _ context: EntryContext, size: CardSize = .regular,
@@ -54,9 +56,17 @@ enum SampleCards {
         return MediaCard(title: Text(context.text("\(model.name) timelapse")),
                          subtitle: Text(context.text("Ender 3 Pro · \(context.date(model.added))")),
                          duration: Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond)),
-                         size: size, play: play) {
+                         play: play) {
             CollectionArt.CameraStill(color: model.color, progress: 0.9)
         }
+        .cardSize(size)
+    }
+
+    /// A kind shown on its own as a card that opens something, as an app puts it in a link or
+    /// button (`.buttonStyle(.card)`).
+    static func opening(_ card: some View) -> some View {
+        Button {} label: { card }
+            .buttonStyle(.card)
     }
 
     static func card(_ kind: Kind, index: Int, _ context: EntryContext, size: CardSize, longName: Bool = false) -> some View {
@@ -78,23 +88,44 @@ enum SampleCards {
 
     static func stat(_ context: EntryContext) -> some View {
         let grams = Samples.gramsPerDay.map(\.grams).reduce(0, +)
-        return StatCard(title: Text(context.text("Filament this week")), systemImage: "scalemass.fill", color: .orange,
-                        value: Text(context.number(Double(grams))), unit: Text(verbatim: "g"),
-                        trend: StatTrend(.up, words: Text(context.text("32% more than last week"))),
-                        bars: Samples.gramsPerDay.map { (label: context.text($0.day), value: Double($0.grams)) },
-                        footer: Text(context.text("Updated 2 min ago")))
+        return StatTile(Text(context.text("Filament this week")), value: Text(context.number(Double(grams))), unit: Text(verbatim: "g"),
+                        systemImage: "scalemass.fill", tint: .orange,
+                        trend: MetricTrend(.up, Text(context.text("32% more than last week")), isGood: true),
+                        chart: .bars(Samples.gramsPerDay.map { (label: context.text($0.day), value: Double($0.grams)) }),
+                        caption: Text(context.text("Updated 2 min ago")))
     }
 
     static func rows(_ printer: Samples.Printer, _ context: EntryContext) -> some View {
         RowsCard(Text(context.text("Temperatures")), systemImage: "thermometer.medium", color: .orange) {
-            CardRow(Text(context.text("Nozzle")), value: Text(context.temperature(Double(printer.nozzle))),
-                    systemImage: "flame.fill", color: HeatScale.color(at: Double(printer.nozzle) / 215))
-            CardRow(Text(context.text("Bed")), value: Text(context.temperature(Double(printer.bed))),
-                    systemImage: "square.3.layers.3d.bottom.filled", color: HeatScale.color(at: Double(printer.bed) / 60))
-            CardRow(Text(context.text("Chamber")), value: Text(context.temperature(31)),
-                    systemImage: "cube.transparent", color: HeatScale.color(at: 0.3))
-            CardRow(Text(context.text("Part fan")), value: Text(0.6, format: .percent), systemImage: "fan.fill", color: .teal,
-                    chevron: true)
+            LabeledContent {
+                Text(context.temperature(Double(printer.nozzle)))
+            } label: {
+                Label { Text(context.text("Nozzle")) } icon: {
+                    Image(systemName: "flame.fill").foregroundStyle(HeatScale.color(at: Double(printer.nozzle) / 215))
+                }
+            }
+            LabeledContent {
+                Text(context.temperature(Double(printer.bed)))
+            } label: {
+                Label { Text(context.text("Bed")) } icon: {
+                    Image(systemName: "square.3.layers.3d.bottom.filled").foregroundStyle(HeatScale.color(at: Double(printer.bed) / 60))
+                }
+            }
+            LabeledContent {
+                Text(context.temperature(31))
+            } label: {
+                Label { Text(context.text("Chamber")) } icon: {
+                    Image(systemName: "cube.transparent").foregroundStyle(HeatScale.color(at: 0.3))
+                }
+            }
+            Button {} label: {
+                LabeledContent {
+                    Text(0.6, format: .percent)
+                } label: {
+                    Label { Text(context.text("Part fan")) } icon: { Image(systemName: "fan.fill").foregroundStyle(.teal) }
+                }
+            }
+            .buttonStyle(.linkRow)
         }
     }
 

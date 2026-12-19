@@ -1,6 +1,6 @@
 # Plan: camera, depth and AR in the Gallery and the kit ([h3ckman/forge-ios#233](https://github.com/h3ckman/forge-ios/issues/233))
 
-**Status:** Active: Alex settled the decisions on 2026-12-15, and 0b's pieces are built for checkpoint 0b · **Updated:** 2026-12-15 · **Part of:** forge's polish pass: [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md) (0b's patterns, overlay study and Capture scene) and [05 Create](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/05-create.md); builds on [`create-camera.md`](create-camera.md) and the [Gallery](../gallery.md)
+**Status:** Active: Alex settled the decisions on 2026-12-15, and 0b's pieces are built for checkpoint 0b · **Updated:** 2026-12-15 · **Part of:** forge's polish pass: [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/00-phase-0.md) (0b's patterns, overlay study and Capture scene) and [05 Create](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/05-create.md); builds on [`create-camera.md`](create-camera.md) and the [Gallery](../ui/gallery.md)
 
 **Goal:** every piece a camera screen is made of (overlays over the feed, controls over the overlays, the states a camera can be in, and how a theme reaches it) is a kit piece with a Gallery entry. The Gallery shows them over a marked placeholder where the camera sits, or over a feed generated in code, so they work in the Simulator and in snapshots; there's no live camera in the Gallery yet (Alex, 2026-12-15). Create's camera is then rebuilt from those pieces in its polish wave.
 
@@ -147,17 +147,17 @@ Each is an entry state, so the Gallery's state tabs and snapshots cover it.
 - **Sizes:** an iPhone, an iPad, a folding iPhone open and closed. The Gallery's stage widths cover them (D-25).
 - **Accessibility:** every gesture has a button or a VoiceOver action (Phase 0's rule): magic tap takes the photo, the zoom dial is adjustable, callouts read their value and tolerance. Reduce Motion: the dial and selection change at once, no edge glow motion. Increase Contrast and Reduce Transparency: solid dark capsules, thicker strokes (rule 45).
 
-### Complexions on a camera screen
-A complexion sets color, type and density (0b). Over a camera it reaches less, on purpose:
+### The look on a camera screen
+Ember was picked at checkpoint 0b ([#256](https://github.com/h3ckman/forge-ios/issues/256)): one look, the app's accent with iOS's type and density. Over a camera it reaches less, on purpose:
 - **The feed is never themed.** No tint, filter or color grading. The picture is the evidence for a measurement.
 - **Capture surfaces are always dark.** The control layer runs in the dark appearance whatever the app's appearance is, as Camera and Measure do. Light Mode over a feed would mean white glass over a bright room.
 - **The accent appears only on selection:** the chosen mode, an active toggle, a locked focus. Everything else is white or vibrant. Camera's yellow is Camera's; ours is the theme's accent (rule 30).
 - **Data colors stay apart (rule 32):** the depth heat map, confidence and tolerance use the data and heat-scale tokens, not the theme. Color is never the only cue (rule 42): rough readings are dashed and say "±".
-- **Type:** the complexion's weight and width may reach the coaching capsule; decorative families (serif, rounded) don't reach live numbers. Numbers use monospaced digits so they don't jitter.
+- **Type:** the app's text styles reach the coaching capsule; decorative families (serif, rounded) don't reach live numbers. Numbers use monospaced digits so they don't jitter.
 - **Density:** it changes spacing in sheets and panels, never the size of capture targets or the shutter.
 - **Personal touches** (a printer's color and art) never reach capture.
 
-These are rule 48 in [`ui-rules.md`](../ui-rules.md), "Capture surfaces are dark", which every capture entry cites.
+These are [UI-48](../conventions/ui-style.md#48-capture-surfaces-are-dark), "Capture surfaces are dark", which every capture entry cites.
 
 ## 3. How the Gallery shows them
 ### Feeds: a placeholder and a generated scene
@@ -183,7 +183,7 @@ There's no Capture lab target and no CaptureKit dependency for now (Alex, 2026-1
 
 ## 4. Where it lands
 **Phase 0b (this repo, built 2026-12-15, Alex reviews at checkpoint 0b):**
-- ForgeUI `Patterns/Capture/`: the overlays (`CoachingCapsule`, `GuideFrame`, `CoverageRing`, `MeasurementCallout`, `CapturePinsOverlay`, `CaptureBoundingBox`, `CaptureCountdown`, `CaptureLevel`, `CaptureFocusMark`, `CaptureBadge`, `CaptureGrid`), the controls (`CaptureTopBar`, `CaptureShutter`, `CaptureModeStrip`, `CaptureMoreMenu`, `CaptureDisclosure`, `CaptureToolTray`, `LastCaptureButton`), and the surface (`captureSurface()`, `CameraPlaceholder`, `CaptureFeed`, `CaptureViewpoint`, `CaptureScene`, `CaptureMeshLook`, `DepthLegend`). Each extends iOS's own control where one exists (forge's "extend native before building custom", Alex 2026-12-15): the shutter is a `Button` in `ShutterButtonStyle` or `HoldShutterButtonStyle` with a `ProgressView` ring (`.progressViewStyle(.ring(track: false))`); the countdown, coverage ring and level are `Gauge`s in `RingGaugeStyle`, `CoverageGaugeStyle` and `LevelGaugeStyle`; the top disclosure is a `DisclosureGroup` in `GlassDisclosureGroupStyle`; coaching and badges are `Label`s in `.coaching(_:)` and `.captureBadge(_:)`; the placeholder is a `ContentUnavailableView`. What's drawn from scratch is what iOS has no control for: marks on the picture (guide frame, callout lines, pin leaders, box edges, focus marks), the mode strip (a `ScrollView`, since `PickerStyle` can't be adopted outside SwiftUI), the depth legend's swatch and the generated feed. The zoom dial, HUD toggles, focus and exposure gesture, segmented mode switch and swiping between modes are the glass and media pieces (`ZoomDial`, `.toggleStyle(.hud)`, `FocusExposureOverlay`, `FloatingModeSwitch`, `swipesBetweenModes`), shared with the printer's camera and the plate.
+- ForgeUI `Patterns/Capture/`: the overlays (`CoachingCapsule`, `GuideFrame`, `CoverageRing`, `MeasurementCallout`, `CapturePinsOverlay`, `CaptureBoundingBox`, `CaptureCountdown`, `CaptureLevel`, `CaptureFocusMark`, `CaptureBadge`, `CaptureGrid`), the controls (`CaptureTopBar`, `CaptureShutter`, `CaptureModeStrip`, `CaptureMoreMenu`, `CaptureDisclosure`, `CaptureToolTray`, `LastCaptureButton`), and the surface (`captureSurface()`, `CameraPlaceholder`, `CaptureFeed`, `CaptureViewpoint`, `CaptureScene`, `CaptureMeshLook`, `DepthLegend`). Each extends iOS's own control where one exists (forge's "extend native before building custom", Alex 2026-12-15): the shutter is a `Button` in `ShutterButtonStyle` or `HoldShutterButtonStyle` with a `ProgressView` ring (`.progressViewStyle(.ring(track: false))`); the countdown, coverage ring and level are `Gauge`s in `RingGaugeStyle`, `CoverageGaugeStyle` and `LevelGaugeStyle`; the top disclosure is a `DisclosureGroup` in `GlassDisclosureGroupStyle`; coaching and badges are `Label`s in `.coaching(_:)` and `.captureBadge(_:)`; the placeholder is a `ContentUnavailableView`. What's drawn from scratch is what iOS has no control for: marks on the picture (guide frame, callout lines, pin leaders, box edges, focus marks), the mode strip (a `ScrollView`, since `PickerStyle` can't be adopted outside SwiftUI), the depth legend's swatch and the generated feed. The zoom dial, HUD toggles, focus and exposure gesture, segmented mode switch and swiping between modes are the glass and media pieces (`ZoomDial`, `.toggleStyle(.glass)`, `FocusExposureOverlay`, `FloatingModeSwitch`, `swipesBetweenModes`), shared with the printer's camera and the plate.
 - The twenty Gallery entries above, `kit.capture-top-bar` (the top bar and grid), and rule 48.
 - Scene 8 (`scene.capture`) on the generated feed, with the study's capture treatment: scrims top and bottom under white words and glass controls (step 6). Not done: camera backdrops in `BackdropKind`, only if the coordinator wants `CaptureFeed` offered for every entry.
 
@@ -201,7 +201,7 @@ There's no Capture lab target and no CaptureKit dependency for now (Alex, 2026-1
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Alex reads this plan and settles the decisions below | [#233](https://github.com/h3ckman/forge-ios/issues/233) | done (2026-12-15) |
-| 2 | 0b: the capture rule in `ui-rules.md` (rule 48), the generated desk feed and the camera placeholder | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
+| 2 | 0b: the capture rule in `conventions/ui.md` (rule 48), the generated desk feed and the camera placeholder | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
 | 3 | 0b: the overlay pieces and the mesh and depth looks, as kit entries | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
 | 4 | 0b: the control pieces, both mode switches and both hidden-menu reveals | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
 | 5 | 0b: the capture states, the camera permission primer and the capture screen | [#234](https://github.com/h3ckman/forge-ios/issues/234) | done, for review at checkpoint 0b |
@@ -232,7 +232,7 @@ Titles only; each is opened when its step starts (track-work).
 - In the Gallery, in the Simulator, every piece in §2 marked 0b has an entry with its variants and states over the generated feed, and their snapshots are recorded.
 - Alex has picked the mode switch and the hidden-menu reveal at checkpoint 0b, and the loser is removed.
 - Scene 8 runs the capture flow on the generated feed, with the overlay study's treatment.
-- `ui-rules.md` has the capture rule (48), and the capture entries cite it.
+- `conventions/ui.md` has the capture rule (48), and the capture entries cite it.
 - The Gallery still depends only on ForgeUI and ForgeTokens.
 - Create's camera is built only from these pieces (05's done list).
 

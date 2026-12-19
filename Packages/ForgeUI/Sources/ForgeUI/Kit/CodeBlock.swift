@@ -30,7 +30,13 @@ public struct CodeBlock: View {
                     .padding(Tokens.Spacing.m)
             }
             .scrollIndicators(.hidden)
+            // It scrolls sideways only, so a bar above it never blurs its first line.
+            .scrollEdgeEffectHidden(true, for: .vertical)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Code reads left to right in every language, as Xcode shows it. In a right-to-left
+            // layout a sideways scroll view of code with an empty line gets a NaN offset and
+            // UIKit stops the app (h3ckman/forge-ios#260).
+            .environment(\.layoutDirection, .leftToRight)
             Button {
                 #if canImport(UIKit)
                 UIPasteboard.general.string = code
@@ -45,9 +51,11 @@ public struct CodeBlock: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .font(.subheadline)
+                .frame(minHeight: Tokens.Size.hitTarget)
+                .contentShape(.rect)
             }
             .buttonStyle(.borderless)
-            .padding([.horizontal, .bottom], Tokens.Spacing.m)
+            .padding(.horizontal, Tokens.Spacing.m)
         }
         .background(Backdrop.groupedBackground, in: .rect(cornerRadius: Tokens.Radius.l))
         .sensoryFeedback(.success, trigger: copied)

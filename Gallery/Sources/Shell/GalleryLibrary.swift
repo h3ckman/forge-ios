@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
 import SwiftUI
 
 /// What the Gallery remembers between launches: pins, recent searches, Browse's view options,
@@ -89,11 +90,39 @@ import SwiftUI
         }
     }
 
+    /// The page Browse and See All sit on.
+    enum Background: String, CaseIterable, Identifiable {
+        /// The system background, as the App Store and Files use; cards take its secondary color.
+        case plain
+        /// The grouped background, as Settings uses.
+        case grouped
+        /// The grouped background with a wash of the app's tint fading in from the top.
+        case tinted
+        var id: String { rawValue }
+        var name: LocalizedStringResource {
+            switch self {
+            case .plain: "Plain"
+            case .grouped: "Grouped"
+            case .tinted: "Tinted"
+            }
+        }
+        var systemImage: String {
+            switch self {
+            case .plain: "rectangle"
+            case .grouped: "rectangle.grid.1x2"
+            case .tinted: "paintbrush"
+            }
+        }
+    }
+
     var pinned: [String] { didSet { defaults.set(pinned, forKey: "pinned") } }
     var recentSearches: [String] { didSet { defaults.set(recentSearches, forKey: "recentSearches") } }
     var sort: Sort { didSet { defaults.set(sort.rawValue, forKey: "browse.sort") } }
     var arrangement: Arrangement { didSet { defaults.set(arrangement.rawValue, forKey: "browse.arrangement") } }
     var thumbnails: Thumbnails { didSet { defaults.set(thumbnails.rawValue, forKey: "browse.thumbnails") } }
+    /// What sets a card apart from the page.
+    var cardEdge: CardEdge { didSet { defaults.set(cardEdge.rawValue, forKey: "browse.cardEdge") } }
+    var background: Background { didSet { defaults.set(background.rawValue, forKey: "browse.background") } }
     /// Cards' pictures run to their top and sides instead of sitting inset.
     var edgeToEdge: Bool { didSet { defaults.set(edgeToEdge, forKey: "browse.edgeToEdge") } }
     /// Cards per row in a compact-width window, and in a regular-width one; a window shows fewer
@@ -118,6 +147,8 @@ import SwiftUI
         arrangement = defaults.string(forKey: "browse.arrangement").flatMap(Arrangement.init(rawValue:)) ?? .grid
         thumbnails = defaults.string(forKey: "browse.thumbnails").flatMap(Thumbnails.init(rawValue:)) ?? .smartCrop
         edgeToEdge = defaults.bool(forKey: "browse.edgeToEdge")
+        cardEdge = defaults.string(forKey: "browse.cardEdge").flatMap(CardEdge.init(rawValue:)) ?? .none
+        background = defaults.string(forKey: "browse.background").flatMap(Background.init(rawValue:)) ?? .grouped
         compactColumns = (defaults.object(forKey: "browse.columns.compact") as? Int)
             .map { BrowseGrid.clamp($0, to: BrowseGrid.compactRange) } ?? 2
         regularColumns = (defaults.object(forKey: "browse.columns.regular") as? Int)

@@ -7,7 +7,7 @@ import PrinterKit
 import ProjectFormat
 import SwiftUI
 
-/// Discover's state (forge D-33, `docs/discover.md`): the catalogue with its sources, what the
+/// Discover's state (forge D-33, `docs/features/discover.md`): the catalogue with its sources, what the
 /// home shows, what the person saved, and the printer to check sizes against. Works with no
 /// printer and no projects (D-36); nothing leaves the device except card pictures and
 /// downloads, fetched from each item's own source (D-24).

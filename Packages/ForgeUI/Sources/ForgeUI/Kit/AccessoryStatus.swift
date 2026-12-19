@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// What goes in the tab bar's bottom accessory: a symbol, a title and a detail above the full
-/// bar, and the symbol with a short detail inline beside the minimized bar (`docs/ui-rules.md`
+/// bar, and the symbol with a short detail inline beside the minimized bar (`docs/conventions/ui.md`
 /// rule 6). Wrap it in a `Button` that opens its live page; the system draws the glass.
 public struct AccessoryStatus: View {
     /// How the symbol draws attention: it wiggles once when `change` changes, breathes while
@@ -60,11 +60,17 @@ public struct AccessoryStatus: View {
                 }
             }
         }
+        // The label's color, not the tint a button gives its label, so the detail's `.secondary`
+        // is the secondary label color, legible on the accessory's glass (rule 41).
+        .foregroundStyle(Color.primary)
         .font(.subheadline)
         .padding(.horizontal, Tokens.Spacing.l)
         .frame(maxHeight: .infinity)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityShowsLargeContentViewer {
+            Label { title } icon: { Image(systemName: systemImage) }
+        }
     }
 
     private var symbol: some View {
@@ -76,11 +82,16 @@ public struct AccessoryStatus: View {
             .symbolEffect(.wiggle, options: effectOptions.repeat(.periodic(delay: 1.2)), isActive: plays && attention.pointing)
             .overlay {
                 if let progress {
-                    Circle().trim(from: 0, to: progress).stroke(.tint, lineWidth: 2).rotationEffect(.degrees(-90))
-                        .padding(-Tokens.Spacing.xs)
+                    // The detail says how far, so the ring stays out of VoiceOver.
+                    ProgressView(value: min(max(progress, 0), 1))
+                        .progressViewStyle(.ring(lineWidth: Self.ringWidth, track: false))
+                        .padding(-(Tokens.Spacing.xs + Self.ringWidth / 2))
+                        .accessibilityHidden(true)
                 }
             }
     }
+
+    private static let ringWidth: Double = 2
 
     private var plays: Bool { !motion.reduced && motion.speed > 0 }
 

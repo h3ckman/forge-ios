@@ -81,12 +81,12 @@ struct FoundationsView: View {
                     LazyVGrid(columns: columns, alignment: .leading, spacing: Tokens.Spacing.l) {
                         ForEach(Topic.allCases) { topic in
                             NavigationLink(value: topic) { TopicCard(topic: topic) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.card)
                                 .accessibilityIdentifier("foundations.\(topic.rawValue)")
                         }
                     }
                 }
-                .padding(Tokens.Spacing.l)
+                .padding()
                 .frame(maxWidth: 1100)
                 .frame(maxWidth: .infinity)
             }
@@ -122,7 +122,8 @@ struct FoundationsView: View {
     }
 }
 
-/// A foundation's card: a live miniature of the page, its tile, name and one line.
+/// A foundation's card, the label of its link: a live miniature of the page, its tile, name and
+/// one line.
 private struct TopicCard: View {
     let topic: FoundationsView.Topic
 
@@ -143,9 +144,7 @@ private struct TopicCard: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(3, reservesSpace: true)
         }
-        .inSurface(padding: Tokens.Spacing.s)
-        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
-        .contentShape(.rect(cornerRadius: Tokens.Radius.xl))
+        .padding(Tokens.Spacing.s)
         .accessibilityElement(children: .combine)
     }
 }
@@ -176,7 +175,7 @@ private struct TopicMiniature: View {
         case .spacing:
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                 ForEach([Tokens.Spacing.s, Tokens.Spacing.l, Tokens.Spacing.xl, Tokens.Spacing.xxxl], id: \.self) { step in
-                    Capsule().fill(Tokens.Color.accent).frame(width: step * 2, height: Tokens.Spacing.s)
+                    Capsule().fill(.tint).frame(width: step * 2, height: Tokens.Spacing.s)
                 }
             }
         case .symbols:
@@ -192,7 +191,7 @@ private struct TopicMiniature: View {
             .dynamicTypeSize(.large)
         case .motion:
             FoundationsView.EasingCurve(easing: Tokens.Motion.Easing.standard)
-                .stroke(Tokens.Color.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(.tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .frame(width: 72, height: 56)
         case .haptics:
             Image(systemName: "iphone.radiowaves.left.and.right")

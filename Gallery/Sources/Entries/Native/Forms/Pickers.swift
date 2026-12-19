@@ -14,15 +14,12 @@ extension MenusAndPickersEntries {
             Variant("inline", "Inline"),
             Variant("wheel", "Wheel"),
             Variant("palette", "Palette"),
-            Variant("navigation", "Navigation link"),
-            Variant("tabs", "Tabs"),
         ],
         states: [.full, .disabled],
         controls: [.textLength, .toggle("footer", "Explain it", true)],
         rules: [20, 19, 42, 43],
         builtFrom: ["Picker", ".pickerStyle(.segmented)", ".pickerStyle(.menu)", ".pickerStyle(.inline)",
-                    ".pickerStyle(.wheel)", ".pickerStyle(.palette)", ".paletteSelectionEffect(.symbolVariant(.fill))",
-                    ".pickerStyle(.navigationLink)", ".tabsPickerStyle() (ForgeUI, .pickerStyle(.tabs))"],
+                    ".pickerStyle(.wheel)", ".pickerStyle(.palette)", ".paletteSelectionEffect(.symbolVariant(.fill))"],
         usedIn: ["Slicing settings", "Printer setup", "Projects (sort)", "Printer (graphs)", "Edit Filament"],
         whenToUse: """
             Pick the style by kind (rule 20). A few options: a menu in the row, showing the current value. \
@@ -30,7 +27,8 @@ extension MenusAndPickersEntries {
             switches in content: segmented. A short list that stays visible: inline, also the checkmark group \
             inside a menu. Two to five quick choices heading a menu, often symbols like filament colors: \
             palette. Switching a page's view from its toolbar: tabs. An ordered run people scroll through, \
-            with room for it: wheel.
+            with room for it: wheel. The pickers that push a list or sit in a page's bar (navigation link and \
+            tabs) run in a page of their own: Pickers That Push.
             """,
         whenNotToUse: """
             Actions (a menu of buttons), on or off (a toggle), visual options like infill patterns (picture \
@@ -57,7 +55,6 @@ extension MenusAndPickersEntries {
 
 private struct PickersStage: View {
     enum Graph: Hashable { case nozzle, bed, chamber }
-    enum Scope: Hashable { case models, prints }
     enum Sort: Hashable { case added, printed }
 
     let context: EntryContext
@@ -68,9 +65,6 @@ private struct PickersStage: View {
     @State private var copies = 3
     @State private var filament = Samples.filaments[0].id
     @State private var sort = Sort.added
-    @State private var nozzle = 0.4
-    @State private var bedShape = "rect"
-    @State private var scope = Scope.models
     @State private var grid = true
 
     private let printer = Samples.printers[0]
@@ -83,8 +77,6 @@ private struct PickersStage: View {
             case "wheel": wheel
             // Forms fill the stage; the pickers that stand alone keep the inline stage's padding.
             case "palette": palette.onStage(.inline())
-            case "navigation": navigation
-            case "tabs": tabs
             case "symbols": symbols.onStage(.inline())
             default: segmented.onStage(.inline())
             }
@@ -170,6 +162,9 @@ private struct PickersStage: View {
                 }
             }
             .paced(.forge(), value: grid)
+            // The tiles keep their colors otherwise; they gray with the picker while it's disabled.
+            .saturation(context.state == .disabled ? 0 : 1)
+            .opacity(context.state == .disabled ? 0.45 : 1)
             if context.flag("footer") {
                 Text(context.text("Symbols alone need a label each for VoiceOver; keep to two or three."))
                     .font(.footnote)
@@ -231,8 +226,14 @@ private struct PickersStage: View {
     private var wheel: some View {
         Form {
             Section {
+                // The wheel draws its rows as they come and doesn't dim them when disabled, so the
+                // rows take the disabled controls' gray themselves.
                 Picker(context.text("Copies"), selection: $copies) {
-                    ForEach(1...20, id: \.self) { Text("\($0)").tag($0) }
+                    ForEach(1...20, id: \.self) { count in
+                        Text("\(count)")
+                            .foregroundStyle(context.state == .disabled ? .tertiary : .primary)
+                            .tag(count)
+                    }
                 }
                 .pickerStyle(.wheel)
                 .accessibilityIdentifier(context.id("copies"))
@@ -286,7 +287,7 @@ private struct PickersStage: View {
                         .labelStyle(.iconOnly)
                         .frame(width: Tokens.Size.hitTarget * 0.75, height: Tokens.Size.hitTarget * 0.75)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
                 .accessibilityIdentifier(context.id("filament"))
             }
@@ -299,85 +300,5 @@ private struct PickersStage: View {
             }
         }
         .frame(maxWidth: 440)
-    }
-
-    // MARK: Navigation link: options that need explaining
-
-    private var navigation: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker(context.text("Nozzle"), selection: $nozzle) {
-                        Section {
-                            ForEach([0.2, 0.4, 0.6, 0.8], id: \.self) { size in
-                                Text("\(size, format: .number.precision(.fractionLength(1))) mm").tag(size)
-                            }
-                        } footer: {
-                            Text(context.text("Match the nozzle on the printer. 0.4 mm is the usual size; bigger prints faster with thicker lines."))
-                        }
-                    }
-                    .pickerStyle(.navigationLink)
-                    .accessibilityIdentifier(context.id("nozzle"))
-                    Picker(context.text("Bed shape"), selection: $bedShape) {
-                        Section {
-                            Text(context.text("Rectangle")).tag("rect")
-                            Text(context.text("Circle")).tag("circle")
-                        } footer: {
-                            Text(context.text("Delta printers have round beds; most others are rectangles."))
-                        }
-                    }
-                    .pickerStyle(.navigationLink)
-                    .accessibilityIdentifier(context.id("bed-shape"))
-                } footer: {
-                    footer(context.text("Each option is explained on the page it opens."))
-                }
-            }
-            .navigationTitle(context.text(printer.name))
-            .navigationBarTitleDisplayMode(.inline)
-        }
-        .formsStageHeight(300)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
-    }
-
-    // MARK: Tabs: a page's views from its toolbar
-
-    private var tabs: some View {
-        NavigationStack {
-            List {
-                if scope == .models {
-                    ForEach(Samples.models.prefix(4)) { model in
-                        Label {
-                            Text(context.text(model.name))
-                            Text("\(model.material) · \(model.minutes) min")
-                        } icon: {
-                            Image(systemName: model.systemImage)
-                        }
-                    }
-                } else {
-                    ForEach(Samples.prints.prefix(4)) { print in
-                        Label {
-                            Text(context.text(print.model))
-                            Text(context.text(print.printer))
-                        } icon: {
-                            Image(systemName: print.outcome == .done ? "checkmark.circle" : "xmark.circle")
-                        }
-                    }
-                }
-            }
-            .paced(value: scope)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker(context.text("Show"), selection: $scope) {
-                        Text(context.text("Models")).tag(Scope.models)
-                        Text(context.text("Prints")).tag(Scope.prints)
-                    }
-                    .tabsPickerStyle()
-                    .accessibilityIdentifier(context.id("scope"))
-                }
-            }
-        }
-        .formsStageHeight(320)
-        .clipShape(.rect(cornerRadius: Tokens.Radius.l))
     }
 }

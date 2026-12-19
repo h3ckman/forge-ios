@@ -6,7 +6,7 @@
 # arrive with them, then signs each again. Xcode strips the binaries it links itself, never
 # prebuilt ones. Only when archiving (ACTION=install); debug builds keep their symbols for
 # the debugger. Crash reports still symbolicate: exported symbols stay, and llama.cpp's dSYM
-# goes into the archive. docs/app-size.md has the numbers.
+# goes into the archive. docs/app/size.md has the numbers.
 set -eu
 [ "${ACTION:-}" = install ] || exit 0
 frameworks="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"

@@ -19,9 +19,10 @@ struct LibraryPage: View {
     @State private var ascending = false
     @State private var isSelecting = false
     @State private var selection: Set<String> = []
-    @State private var path: [String] = []
+    @State private var path: [LibraryItem] = []
     @State private var confirmsDelete = false
     @State private var deleting: LibraryItem?
+    @State private var confirmsDeleteItem = false
     @Namespace private var zoom
 
     init(context: EntryContext) {
@@ -53,13 +54,18 @@ struct LibraryPage: View {
                 .stickyBar {
                     if !items.isEmpty && !isSelecting { kinds }
                 }
-                .searchable(text: $query, prompt: Text(context.text("Search Library")))
+                // Library's own filter, under the title and above the chips: a field beside what it
+                // filters, not a second search in the bar (HIG Search fields). It comes in on a pull,
+                // as Mail's and Notes' do; always shown, it takes the large title's place on iPad.
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic),
+                            prompt: Text(context.text("Search Library")))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending, options: sortOptions)
+                        CollectionViewMenu(layout: $layout, sort: $sort, ascending: $ascending) { sortOptions }
                             .accessibilityIdentifier(context.id("view-menu"))
                     }
                 }
+                .settingsButton(context, isHidden: isSelecting)
                 .selectMode($isSelecting, selected: selection.count, total: shown.count, title: Text(context.text("Library")),
                             selectAll: { selection = Set(shown.map(\.id)) }, deselectAll: { selection = [] }) {
                     ShareLink(item: selectedNames) {
@@ -80,12 +86,12 @@ struct LibraryPage: View {
                             Text(context.text("They're removed from Library on all your devices. Files in your projects folder stay."))
                         }
                 }
-                .navigationDestination(for: String.self) { id in
-                    SceneModelPage(model: items.first { $0.id == id }?.model ?? Samples.models[0], context: context)
-                        .zoomTransition(from: id, in: zoom)
+                .navigationDestination(for: LibraryItem.self) { item in
+                    SceneModelPage(model: item.model, context: context)
+                        .zoomTransition(from: item.id, in: zoom)
                 }
                 .confirmationDialog(Text(context.text("Delete \(deleting.map { context.text($0.model.name) } ?? "")?")),
-                                    isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                                    isPresented: $confirmsDeleteItem,
                                     titleVisibility: .visible, presenting: deleting) { item in
                     Button(context.text("Delete"), role: .destructive) { items.removeAll { $0.id == item.id } }
                 } message: { _ in
@@ -120,7 +126,7 @@ struct LibraryPage: View {
             .accessibilityIdentifier(context.id("no-results"))
         } else {
             CollectionBrowser(shown, layout: layout, selection: $selection, isSelecting: isSelecting, zoom: zoom,
-                              open: { path.append($0.id) }) { item in
+                              route: { $0 }) { item in
                 card(item)
             } row: { item in
                 row(item)
@@ -141,20 +147,26 @@ struct LibraryPage: View {
     }
 
     private var kinds: some View {
-        HorizontalMenu(LibraryItem.Kind.allCases.map { kind in
-            HorizontalMenu<LibraryItem.Kind>.Item(kind, title: Text(context.text(kind.title)), systemImage: kind.systemImage,
-                                                  count: kind == .all ? items.count : items.filter { $0.kind == kind }.count,
-                                                  accessibilityIdentifier: context.id("kind.\(kind.rawValue)"))
-        }, selection: $kind)
+        HorizontalMenu(selection: $kind) {
+            ForEach(LibraryItem.Kind.allCases, id: \.self) { kind in
+                Label { Text(context.text(kind.title)) } icon: { Image(systemName: kind.systemImage) }
+                    .tag(kind)
+                    .menuCount(kind == .all ? items.count : items.filter { $0.kind == kind }.count)
+                    .accessibilityIdentifier(context.id("kind.\(kind.rawValue)"))
+            }
+        }
     }
 
-    private var sortOptions: [SortOption<LibrarySort>] {
-        [SortOption(.added, title: Text(context.text("Date Added")), systemImage: "calendar",
-                    ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First"))),
-         SortOption(.name, title: Text(context.text("Name")), systemImage: "textformat",
-                    ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A"))),
-         SortOption(.time, title: Text(context.text("Print Time")), systemImage: "clock",
-                    ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))]
+    @ViewBuilder private var sortOptions: some View {
+        Label { Text(context.text("Date Added")) } icon: { Image(systemName: "calendar") }
+            .tag(LibrarySort.added)
+            .sortOrderTitles(ascending: Text(context.text("Oldest First")), descending: Text(context.text("Newest First")))
+        Label { Text(context.text("Name")) } icon: { Image(systemName: "textformat") }
+            .tag(LibrarySort.name)
+            .sortOrderTitles(ascending: Text(context.text("A to Z")), descending: Text(context.text("Z to A")))
+        Label { Text(context.text("Print Time")) } icon: { Image(systemName: "clock") }
+            .tag(LibrarySort.time)
+            .sortOrderTitles(ascending: Text(context.text("Shortest First")), descending: Text(context.text("Longest First")))
     }
 
     // MARK: Items
@@ -220,13 +232,13 @@ struct LibraryPage: View {
 
     @ViewBuilder private func menu(_ item: LibraryItem) -> some View {
         if item.kind == .prints {
-            Button(context.text("Open the Model"), systemImage: "arrow.up.forward.square") { path.append(item.id) }
+            Button(context.text("Open the Model"), systemImage: "arrow.up.forward.square") { path.append(item) }
             Button(context.text("Print Again"), systemImage: "arrow.clockwise") {}
             Button(context.text("Share Timelapse"), systemImage: "square.and.arrow.up") {}
             Divider()
             Button(context.text("Delete"), systemImage: "trash", role: .destructive) { delete(item) }
         } else {
-            Button(context.text("Open"), systemImage: "arrow.up.forward.square") { path.append(item.id) }
+            Button(context.text("Open"), systemImage: "arrow.up.forward.square") { path.append(item) }
             Button(context.text("Share"), systemImage: "square.and.arrow.up") {}
             Button(context.text("Add to Queue"), systemImage: "text.line.last.and.arrowtriangle.forward") {}
             Divider()
@@ -237,5 +249,6 @@ struct LibraryPage: View {
     /// Asks before deleting (rule 21).
     private func delete(_ item: LibraryItem) {
         deleting = item
+        confirmsDeleteItem = true
     }
 }

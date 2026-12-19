@@ -1,0 +1,72 @@
+# Snapshot tests
+
+How the app's snapshot tests draw a screen, which sizes each screen snapshots, and what they cost. The layout classes and the rule that iPhone and iPad are designed together are forge D-25 and forge `docs/ui-design.md`, "Testing all sizes". Work and measurements: [forge-ios#199](https://github.com/h3ckman/forge-ios/issues/199), [#202](https://github.com/h3ckman/forge-ios/issues/202).
+
+## How a snapshot is drawn
+`TestSupport/Snapshot.swift` is the one helper, shared by the app's tests and the Gallery's ([`gallery.md`](gallery.md), "The matrix"). `Snapshot.render(view, in: layout)` hosts the view in a window of its own on the app's scene, shown but not made key, so lists, split views, inspectors, toolbars, alerts and sheets render. Size classes and appearance (and Increased Contrast) come from trait overrides on the hosting controller; the layout class (`\.workspaceLayout`) and Dynamic Type come from the environment. SwiftUI's animations are off (a `Transaction` with none). UIKit's stay on. They cost nothing measurable: at 100× speed (the window layer's `speed`) the plan took the same time, and switched off with `UIView.setAnimationsEnabled(false)` it saved about 1 s of 66 s while three of Create's camera snapshots kept the navigation bar the page hides with `.toolbar(.hidden)`. The picture is taken three frames after appearing (layout, then what the view presents and its `onAppear`), once any alert or sheet has finished its transition. It is drawn at 2×, under half the pixels of the simulator's 3×. `Snapshot.assert` compares it with `Snapshots/<name>.png` beside the calling test file: an unchanged picture encodes to the same bytes, so most snapshots pass on a byte comparison without decoding either image. Otherwise more than 2 % of pixels differing noticeably fails and writes `<name>.failed.png` beside the reference. A missing reference is recorded on the first run; commit it. On CI a recorded reference fails the run ("Check for new references" in `app.yml`), so a new snapshot can't pass without one. References are recorded on the iPhone 18 Pro Max simulator with iOS 27.2; CI runs them on that runtime (`SNAPSHOT_IOS` in `.github/workflows/app.yml`) and fails when the image doesn't have it. A pull request never runs the Gallery's matrix (`GalleryTests/GallerySnapshotTests`), since it flakes on CI's runner when it draws UIKit presentations ([#345](https://github.com/h3ckman/forge-ios/issues/345)): one that touches UI runs the `Forge` plan without it. The nightly and on-demand runs of the App workflow run it, and a failed nightly run opens an issue titled "Nightly App run failed", or comments on the open one, linking the run and its `changed-snapshots` artifact. Run the matrix locally when a change touches the kit or the Gallery ([`gallery.md`](gallery.md), "The matrix").
+
+The rules that keep a snapshot to its first frame:
+- **Give the view its data before drawing it.** Await the model's load in the test (`await model.load()`), or pass the data in the way previews do (`SearchView(found:)`, `CreatePreviewHost`). No network: catalogue images stay placeholders (`loadsImages = false`).
+- **Don't sleep.** If a view fills itself in from a `.task`, give it the data instead. The exceptions are what a framework shows on its own schedule. TipKit makes a tip eligible when it chooses: pass `until: { tip.shouldDisplay }`, a bounded wait counted in frames. The Gallery's alert cases wait with `until` for the alert in the snapshot's own window (`until` is given it) and present it with UIKit's animations off, so the alert and its dimming are in place the frame it's presented ([#345](https://github.com/h3ckman/forge-ios/issues/345)). Presented Liquid Glass (an alert, an adaptive popover) keeps endless `match-*` animations on its elements, so `render`'s wait for presentations runs to its limit of 120 frames, about two seconds, before such a picture is drawn. The test host starts TipKit with an empty store and Show tips off, so no tip appears unless its test asks with `Tips.showTipsForTesting([SomeTip.self])` (and hides it again after); never `showAllTipsForTesting()`, which outlives the test and puts tips into every later snapshot.
+- **The plate canvas is a placeholder** (`drawsCanvas: false`). RealityKit and Metal don't draw into a snapshot.
+
+**The alert cases don't run on CI.** The ten Gallery cases whose entry presents an alert on appear (`native.alerts` and `kit.delete-account`'s confirm, listed in `GallerySnapshotTests.presentingAlert`) are left out of the matrix when `CI=true`. The Forge test plan passes `CI` from the runner's environment, and it's empty on a Mac. On CI's macOS 27 runner the alert is in the snapshot's window, at full opacity, with nothing animating, and `drawHierarchy` reports a complete drawing, yet the picture holds only the page: no alert, no dimming. The alert's container is Liquid Glass (a portal, a backdrop and SDF layers), which that runner's capture leaves out. On a Mac with the pinned runtime the cases run and pass, so run them there when an alert's look changes (`GALLERY_SNAPSHOT_ONLY=native.alerts,kit.delete-account`). [#345](https://github.com/h3ckman/forge-ios/issues/345) stays open for a capture that works on CI. A failed alert case also writes `<name>.container.failed.png`, `<name>.alert.failed.png` and `<name>.snapshot-view.failed.png`, the same moment drawn three other ways, with a `DIAG-345` line.
+
+## Which sizes a screen snapshots
+| Snapshot | When |
+|---|---|
+| compact, expanded, compact with accessibility text (`accessibility3`), light | Every screen. |
+| medium | The screen arranges itself differently at medium: a branch on `layout == .medium` or a split view that hides a column there (Workspace, Discover's home, Create's camera, Make a model). |
+| large | The screen branches on `.large` (Make a model). |
+| compact height | The screen branches on compact height (Workspace, Create's camera, Make a model and its review). |
+| dark | The screen draws its own colours rather than the system's (Create, Discover's home, the welcome). |
+| Each state | Once at compact, plus expanded where the state's layout changes (empty, sliced, a sheet). |
+
+Every class is still designed and previewed (D-25): each screen has Xcode previews at all of them. A reference image is kept only where it can catch something the others can't. Shared `ForgeUI` components are drawn by the Gallery's matrix from its registry (iPhone Light and Dark, and iPad where a component's layout branches at the regular width; `accessibility3` and Increased Contrast aren't committed, they're drawn on demand at the polish pass's final gate), so screens built from them needn't repeat it. When a screen gains a branch on a class, it gains that snapshot in the same change.
+
+## How it waits
+After the first three frames, `render` waits for what the view presents (alerts, dialogs, popovers, sheets) to finish arriving, all the way up the chain. A presentation counts as settled once the chain has stayed put, with nothing in the window still animating, for 6 frames in a row, or 15 while nothing is presented yet, since a slow runner can start a presentation asked for on appear late. The wait gives up after 120 frames, about two seconds at 60 Hz.
+
+`until` waits longer, for what a framework shows on its own schedule: it checks its condition every frame, at most 5 s by default (`timeout`), then waits three frames more. The Gallery's alert cases pass a 15 s `timeout` and an `until` that holds once an alert is presented in the snapshot's own window ([#345](https://github.com/h3ckman/forge-ios/issues/345)). `until` is first asked once the wait for presentations is over, so it finds the alert rather than timing its arrival. After an `until` wait, `render` waits again for the presentation to finish arriving, so the alert's dimming and the page's tint have settled before it draws, and runs `then:` on the window just before drawing. When an alert case fails, its test prints `DIAG-345` with when the alert was found, or that it never was, and what the window held before drawing.
+
+## What "noticeably" means
+A pixel differs when any color channel moves by more than 8 of 255. A test fails when more than 2 % of its pixels differ, and its failure gives the share (`… differs from its reference by 40 % of pixels`). The share says what kind of change it is: a few percent is usually a control that moved or changed color; a presentation that's missing fails at nearly 100 % in Light, where the alert's dimming covers the whole page, and less in Dark (#351's runs gave 99 % and 40 %).
+
+## Reading and accepting a failure
+A failed snapshot writes `<name>.failed.png` beside its reference in `Snapshots/`. Open it next to the reference and find what changed. If the change is intended, copy it over the reference, look at it again, and commit it. Never re-record blind (deleting references and running again): that accepts whatever the run drew, a missing alert included. References are recorded on the iPhone 18 Pro Max simulator with Xcode 27.2, the same as CI, so a picture from another device or Xcode fails them.
+
+## What CI keeps
+The App workflow's macOS job keeps two artifacts:
+- **Keep changed snapshots** uploads the `.failed.png` files of the app and the Gallery (`App/Tests/Snapshots/`, `Gallery/Tests/Snapshots/`), an alert case's three extra drawings among them, as `changed-snapshots` when a run fails or is cancelled. They're kept 14 days.
+- **Keep the test results** uploads `Forge.xcresult` as `test-results` on every run, kept 5 days. Each test's timing is in it: `xcrun xcresulttool get test-results tests --path Forge.xcresult`.
+
+Fetch one with `gh run download <run> --repo h3ckman/forge-ios --name changed-snapshots --dir <a folder outside the repo>`. Copy any picture worth keeping outside the repo before it expires.
+
+## Adding a screen
+1. Build its data in the test (a fixture, a preview store, or an awaited `load()`).
+2. `@Test(arguments: Snapshot.Layout.screen)`, plus the extra layouts its branches need (`+ [.medium]`), then `Snapshot.assert(try await Snapshot.render(view, in: layout), named: "<screen>-\(layout.name)")`.
+3. Run it once to record the references, look at each, and commit them.
+4. Add the suite to `Unit.xctestplan`'s `skippedTests`: pull requests that touch no UI run without the snapshot suites ([TEST-6](../conventions/testing.md#6-a-snapshot-suite-is-skipped-in-the-unit-plan)).
+
+## What it costs
+Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simulator (Apple silicon Mac, Xcode 27.2), tests only:
+
+| | Tests | References | Test time |
+|---|---|---|---|
+| Before (settle loop, every class, 3×) | 224 | 212 | 629 s |
+| First frame ([#200](https://github.com/h3ckman/forge-ios/pull/200)) | 223 | 210 | 176 s |
+| The size policy at 2× | 236 | 148 | about 81 s |
+| Bytes compared before pixels ([#202](https://github.com/h3ckman/forge-ios/issues/202)) | 248 | 154 | about 72 s (86 s before, same tests) |
+
+On CI, the full plan's run for [#351](https://github.com/h3ckman/forge-ios/pull/351) (job 50184038816) took a 7.2-minute build, the app's 265 tests in 451 s and the Gallery's 1169 cases in 975 s: a 44-minute job, so the job's limit (`timeout-minutes` in `.github/workflows/app.yml`) is 55.
+
+A snapshot now costs about 0.3 s, so a screen at its three default layouts adds about a second. The plan runs serially. Parallel testing was measured and is slower: xcodebuild runs Swift Testing's suites concurrently in one simulator clone rather than spreading them across clones, and suites that share app state fail ([`plans/done/fast-snapshots.md`](../plans/done/fast-snapshots.md), step 3).
+
+## swift-snapshot-testing, as tried
+Not taken (2026-12-17): [`plans/done/snapshot-testing-library.md`](../plans/done/snapshot-testing-library.md), and why in [`plans/ios-testing.md`](../plans/ios-testing.md).
+
+Point-Free's [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) (MIT, which forge D-23 allows in tests) was tried on Library's snapshots at 1.19.7 ([#202](https://github.com/h3ckman/forge-ios/issues/202)):
+- **Its own drawing** (`.image(size:traits:)` on a `UIHostingController`) lays the view out once and draws the layer at once, in a window with no scene: no safe area, and no Liquid Glass, so Library's toolbar buttons and search field were missing and buttons lost their tint. It was faster (0.15 s for the three empty-Library pictures against 0.9 s) because it waits for nothing, which is also why it misses what appears a frame later.
+- **Drawing in the key window** (`drawHierarchyInKeyWindow: true`) restored the glass but still had no safe area, and resizes the app's own window, which later suites use.
+- **Its only wait is a timed pause** (`.wait(for:on:)`).
+- **Our drawing with its comparing** gave pictures identical to ours, and was faster only because it compares PNG bytes before decoding, which `Snapshot.assert` now does too.

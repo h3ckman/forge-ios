@@ -1,6 +1,6 @@
 # Plan: 0b cleanup, one way to extend native controls ([h3ckman/forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234))
 
-**Status:** done (2026-12-15) · **Updated:** 2026-12-15 · **Part of:** forge's polish pass, [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/polish/00-phase-0.md) 0b; before the scenes, so they're built on the final kit
+**Status:** done (2026-12-15) · **Updated:** 2026-12-15 · **Part of:** forge's polish pass, [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/00-phase-0.md) 0b; before the scenes, so they're built on the final kit
 
 **Outcome:** landed in h3ckman/forge-ios#239. Every style in ForgeUI is a native control's style in `Kit/Styles/` with a short form and an entry, or private to its component; rule 49 and `components.md` describe the pattern; the Gallery's cards are `GroupBox`es in the surface style. The names in the table and the HUD toggle wait for Alex at checkpoint 0b. Tests run with the checkpoint, on #239.
 
@@ -17,7 +17,7 @@
   - Plus 76 hand-drawn card surfaces in the Gallery, about 90 opacity literals in ForgeUI, and spacing tokens used as line widths.
 
 ## The pattern
-This becomes rule 49 in [`ui-rules.md`](../../ui-rules.md) and a section in [`components.md`](../../components.md).
+This becomes rule 49 in [`ui-rules.md`](../../conventions/ui.md) and a section in [`components.md`](../../ui/components.md).
 
 1. **Extend first.** When a control needs another look or behavior, write a style for iOS's own control (`ButtonStyle`, `PrimitiveButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`) or use its modifiers. Build a control from scratch only when neither can do it, and say why in its doc comment. `CompactTipViewStyle` is the model.
 2. **Name it like Apple:** `<What><Kind>Style`, such as `ShutterButtonStyle`, `ChipToggleStyle` or `RingGaugeStyle`. Give it a short form in an `extension <Kind>Style where Self == …`: `.buttonStyle(.shutter)`, `.toggleStyle(.chip)`, `.gaugeStyle(.ring)`.

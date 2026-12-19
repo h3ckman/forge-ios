@@ -17,7 +17,7 @@ extension CaptureEntries {
         controls: [.textLength, .captureFeed, .choice("reason", "Tracking reason", ["Starting Up", "Moving Fast", "Plain Surface", "Too Dark"])],
         rules: [48, 22, 26, 23, 42, 39, 21],
         builtFrom: ["ContentUnavailableView", "CoachingCapsule", "CaptureBadge", "CaptureShutter", "ProgressView",
-                    ".blur(radius:)", ".buttonStyle(.glassProminent)", ".symbolEffect(.pulse)", "CaptureScene.project(_:from:in:)"],
+                    ".blur(radius:)", ".prominentButton(.glass)", ".symbolEffect(.pulse)", "CaptureScene.project(_:from:in:)"],
         usedIn: ["Create"],
         whenToUse: "Every state the camera can be in, each saying what's happening and the one thing to do. Problems the person can fix coach over the running feed; ones that stop the camera use `ContentUnavailableView` on the dark surface, with what still works without a camera (D-36) and, when it's off, the privacy line (rule 26).",
         whenNotToUse: "Not alerts for any of these, and never a blank black screen.",
@@ -28,7 +28,7 @@ extension CaptureEntries {
         } description: {
             Text("Thingforge uses the camera only while you measure or scan. Photos stay on this iPhone.")
         } actions: {
-            Button("Open Settings") { openSettings() }.buttonStyle(.glassProminent)
+            Button("Open Settings") { openSettings() }.prominentButton(.glass)
         }
         .captureSurface()
         """,
@@ -173,13 +173,13 @@ private struct StatesStage: View {
             VStack {
                 if !torch {
                     coachingWith(badge: CaptureBadge(Text(context.text("Low light")), systemImage: "moon.fill", tone: .caution), hint: .named("light"))
-                        .transition(.blurReplace)
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 Toggle(isOn: $torch) {
                     Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill")
                 }
-                .toggleStyle(.hud)
+                .toggleStyle(.glass)
                 .symbolEffect(.pulse, options: .repeating, isActive: !motion.reduced && !torch)
                 .padding(Tokens.Spacing.l)
             }
@@ -263,7 +263,7 @@ private struct StatesStage: View {
                                   long: "This device has no camera Thingforge can use. Import photos or a model, or type the sizes you know."))
             } actions: {
                 Button(context.text("Import Photos"), systemImage: "photo.on.rectangle") {}
-                    .buttonStyle(.glassProminent)
+                    .prominentButton(.glass)
                 Button(context.text("Type Sizes"), systemImage: "keyboard") {}
                     .buttonStyle(.glass)
             }
@@ -275,7 +275,7 @@ private struct StatesStage: View {
                                   long: "Thingforge uses the camera only while you measure or scan, and the photos and depth stay on this iPhone unless you share them."))
             } actions: {
                 Button(context.text("Open Settings")) {}
-                    .buttonStyle(.glassProminent)
+                    .prominentButton(.glass)
                 Button(context.text("Import Instead"), systemImage: "photo.on.rectangle") {}
                     .buttonStyle(.glass)
             }
@@ -320,7 +320,7 @@ private struct PermissionPrimerStage: View {
                                       detail: Text(context.text("The system's own camera alert appears now; Thingforge never draws it.",
                                                                 long: "The system's own camera alert appears now, with the words from the app's usage description. Thingforge never draws it.")))
                     Button(context.text("Allowed")) { step = .camera }
-                        .buttonStyle(.glassProminent)
+                        .prominentButton(.glass)
                         .controlSize(.large)
                     Button(context.text("Not Allowed")) { step = .notNow }
                         .buttonStyle(.glass)
@@ -344,7 +344,7 @@ private struct PermissionPrimerStage: View {
                                       long: "Everything else in Create works without the camera: import photos or a model, or type the sizes. Turn the camera on in Settings anytime."))
                 } actions: {
                     Button(context.text("Import Photos"), systemImage: "photo.on.rectangle") {}
-                        .buttonStyle(.glassProminent)
+                        .prominentButton(.glass)
                     Button(context.text("Ask Again")) { step = .primer }
                         .buttonStyle(.glass)
                 }
@@ -352,7 +352,7 @@ private struct PermissionPrimerStage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .captureSurface()
-        .animation(.default, value: step)
+        .paced(value: step)
         .onChange(of: context.variant) { step = .primer }
     }
 
@@ -408,26 +408,28 @@ private struct CaptureScreenStage: View {
                 if !measuring {
                     context.coaching(scan ? (photos >= 40 ? .named("done") : .named("walk")) : .named("point"))
                         .id(scan)
-                        .transition(motion.reduced ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                        .transition(motion.transition(AnyTransition(.blurReplace)))
                 }
                 Spacer()
                 if measuring {
                     Button(context.text("Use These Sizes"), systemImage: "checkmark") {}
-                        .buttonStyle(.glassProminent)
+                        .prominentButton(.glass)
                         .controlSize(.large)
                 } else if !scan {
                     ZoomDial(zoom: $zoom)
                 }
                 modeSwitch
-                CaptureToolTray(leading: [CaptureTool(id: "import", title: Text(context.text("Import")), systemImage: "photo.on.rectangle") {},
-                                          CaptureTool(id: "measure", title: Text(context.text("Measure")), systemImage: "ruler", isSelected: measuring) {}],
-                                trailing: []) {
+                CaptureToolTray {
                     if scan {
                         CaptureShutter(Text(context.text("Scan")), isRunning: $scanning, progress: Double(photos) / 40,
                                        isBusy: context.state == .loading)
                     } else {
                         CaptureShutter(Text(context.text("Take Photo")), isBusy: context.state == .loading) { photos += 1 }
                     }
+                } leading: {
+                    Button(context.text("Import"), systemImage: "photo.on.rectangle") {}
+                    // The variant decides whether it's measuring, so the tool shows it and stays put.
+                    Toggle(context.text("Measure"), systemImage: "ruler", isOn: .constant(measuring))
                 } extra: {
                     LastCaptureButton(Text(context.text("Photos")), count: photos) {} thumbnail: { CaptureThumbnail() }
                 }
@@ -489,7 +491,7 @@ private struct CaptureScreenStage: View {
                     GlassEffectContainer(spacing: Tokens.Spacing.s) {
                         HStack(spacing: Tokens.Spacing.s) {
                             Toggle(isOn: $torch) { Label(context.text("Torch"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
-                                .toggleStyle(.hud)
+                                .toggleStyle(.glass)
                             CaptureMoreMenu(Text(context.text("More"))) {
                                 Toggle(context.text("Grid"), systemImage: "squareshape.split.3x3", isOn: $grid)
                                 Toggle(context.text("Mesh"), systemImage: "cube.transparent", isOn: $mesh)
@@ -509,12 +511,15 @@ private struct CaptureScreenStage: View {
     }
 
     @ViewBuilder private var modeSwitch: some View {
-        let modes = [CanvasMode("part", title: Text(context.text("Part")), systemImage: "cube"),
-                     CanvasMode("scan", title: Text(context.text("Scan")), systemImage: "view.3d")]
         if context.choice("switch") == "Strip" {
-            CaptureModeStrip(Text(context.text("Mode")), modes: modes, selection: $mode)
+            CaptureModeStrip(Text(context.text("Mode")), selection: $mode) { modes }
         } else {
-            FloatingModeSwitch(Text(context.text("Mode")), modes: modes, selection: $mode)
+            FloatingModeSwitch(Text(context.text("Mode")), selection: $mode) { modes }
         }
+    }
+
+    @ViewBuilder private var modes: some View {
+        Label(context.text("Part"), systemImage: "cube").tag("part")
+        Label(context.text("Scan"), systemImage: "view.3d").tag("scan")
     }
 }

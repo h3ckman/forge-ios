@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import SwiftUI
+import UIKit
 
 extension PresentationsEntries {
     static let tipSheets = GalleryEntry(
@@ -12,7 +13,7 @@ extension PresentationsEntries {
         controls: [.textLength],
         rules: [16, 23, 24, 26, 27],
         builtFrom: [".sheet(isPresented:)", ".presentationDetents([.height(_:)])", ".onGeometryChange(for:of:action:)",
-                    "Label", "Button(role: .close)", ".buttonStyle(.glassProminent)", "ScrollView"],
+                    "Label", "Button(role: .close)", ".buttonStyle(.glassProminent)", ".tint(.accentFill)", "ScrollView", ".safeAreaBar(edge: .bottom)"],
         usedIn: ["First use of the plate's Measure", "Finding printers on the network", "Supports help"],
         whenToUse: "Once, the first time a feature is in reach: what it does in two or three lines, and Continue. Before the system asks for a permission: why Thingforge needs it and what stays on the device (rule 26). A help page for one setting, at a medium detent.",
         whenNotToUse: "Not to teach one control (a tip, rule 27), not on every launch, and not for news or promotions. Never in front of a task someone is trying to finish.",
@@ -78,39 +79,53 @@ private struct TipSheetsStage: View {
 }
 
 /// Fitted to its content: a symbol, a title, a few lines, then the buttons stacked at the
-/// bottom, Continue filled over a text Not Now (rules 23, 24).
+/// bottom, Continue filled over a text Not Now (rules 23, 24). The words scroll under buttons
+/// that stay pinned, so at the largest text sizes the sheet grows to full height and still
+/// ends in its buttons.
 private struct IntroSheet: View {
     let context: EntryContext
     let permission: Bool
     @Environment(\.dismiss) private var dismiss
-    @State private var height: CGFloat = 420
+    @State private var contentHeight: CGFloat = 320
+    @State private var buttonsHeight: CGFloat = 100
+
+    /// The device it runs on, in the system's words: "iPhone", "iPad".
+    private var device: String { UIDevice.current.localizedModel }
 
     var body: some View {
-        VStack(spacing: Tokens.Spacing.xl) {
-            VStack(spacing: Tokens.Spacing.m) {
-                Image(systemName: permission ? "dot.radiowaves.left.and.right" : "ruler")
-                    .font(.largeTitle)
-                    .imageScale(.large)
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-                Text(permission ? context.text("Find printers on your network") : context.text("Measure on the plate"))
-                    .font(.title2.bold())
-                    .multilineTextAlignment(.center)
-            }
-            VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-                if permission {
-                    point("printer", context.text("Thingforge looks for Klipper and OctoPrint printers nearby, so you don't type addresses."))
-                    point("lock.shield", context.text("It only looks on your local network. Nothing about your network leaves this iPhone."))
-                    point("hand.raised", context.text("iPhone asks next. You can change this in Settings at any time."))
-                } else {
-                    point("hand.tap", context.text("Tap two points on a model to see the distance between them."))
-                    point("ruler", context.text("Distances are in millimeters, like your slicer's."))
-                    point("arrow.uturn.backward", context.text("Tap Measure again to put the ruler away."))
+        ScrollView {
+            VStack(spacing: Tokens.Spacing.xl) {
+                VStack(spacing: Tokens.Spacing.m) {
+                    Image(systemName: permission ? "dot.radiowaves.left.and.right" : "ruler")
+                        .font(.largeTitle)
+                        .imageScale(.large)
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                    Text(permission ? context.text("Find printers on your network") : context.text("Measure on the plate"))
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.center)
                 }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+                    if permission {
+                        point("printer", context.text("Thingforge looks for Klipper and OctoPrint printers nearby, so you don't type addresses."))
+                        point("lock.shield", context.text("It only looks on your local network. Nothing about your network leaves this \(device)."))
+                        point("hand.raised", context.text("\(device) asks next. You can change this in Settings at any time."))
+                    } else {
+                        point("hand.tap", context.text("Tap two points on a model to see the distance between them."))
+                        point("ruler", context.text("Distances are in millimeters, like your slicer's."))
+                        point("arrow.uturn.backward", context.text("Tap Measure again to put the ruler away."))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding([.horizontal, .top], Tokens.Spacing.xl)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .stickyBar(.bottom, spacing: Tokens.Spacing.xl) {
             VStack(spacing: Tokens.Spacing.s) {
-                PresentationsEntries.BottomButton(title: context.text("Continue"), systemImage: "arrow.right",
+                // arrow.forward points the way reading goes, so it mirrors in right-to-left languages.
+                PresentationsEntries.BottomButton(title: context.text("Continue"), systemImage: "arrow.forward",
                                                   id: context.id("continue")) {
                     dismiss()
                 }
@@ -118,11 +133,10 @@ private struct IntroSheet: View {
                     .controlSize(.large)
                     .accessibilityIdentifier(context.id("not-now"))
             }
+            .padding([.horizontal, .bottom], Tokens.Spacing.xl)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
         }
-        .padding(Tokens.Spacing.xl)
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .presentationDetents([.height(height)])
+        .presentationDetents([.height(contentHeight + Tokens.Spacing.xl + buttonsHeight)])
     }
 
     private func point(_ symbol: String, _ text: String) -> some View {

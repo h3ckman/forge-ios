@@ -69,7 +69,7 @@ private struct NoPrinters: View {
         } description: {
             Text("Add a printer to watch and control it here.")
         } actions: {
-            Button("Add Printer") {}.buttonStyle(.borderedProminent)
+            Button("Add Printer") {}.buttonStyle(.borderedProminent).tint(.accentFill)
         }
     }
 }
@@ -139,15 +139,7 @@ private struct ThreeColumns: View {
                                            description: Text(context.text("A printer's prints appear here.")))
                 } else {
                     List(Samples.prints, selection: $print) { item in
-                        Label {
-                            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                                Text(context.text(item.model))
-                                Text(context.text("\(item.date) · \(NavigationEntries.duration(item.minutes))"))
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            outcomeIcon(item.outcome)
-                        }
+                        PrintRow(item: item, context: context)
                     }
                     .accessibilityIdentifier(context.id("content"))
                 }
@@ -174,14 +166,6 @@ private struct ThreeColumns: View {
         }
     }
 
-    @ViewBuilder private func outcomeIcon(_ outcome: Samples.Print.Outcome) -> some View {
-        switch outcome {
-        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
-        case .canceled: Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-        }
-    }
-
     private func outcomeText(_ outcome: Samples.Print.Outcome) -> String {
         switch outcome {
         case .done: context.text("Done")
@@ -191,33 +175,81 @@ private struct ThreeColumns: View {
     }
 }
 
+/// A print in the prints column: its outcome's symbol, the model, and when. On the selected
+/// row's accent (`backgroundProminence` is `.increased`) the symbol and the detail take the
+/// row's own foreground, as Mail's selected message does, so they stay legible.
+private struct PrintRow: View {
+    let item: Samples.Print
+    let context: EntryContext
+    @Environment(\.backgroundProminence) private var prominence
+
+    private var isProminent: Bool { prominence == .increased }
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                Text(context.text(item.model))
+                Text(context.text("\(item.date) · \(NavigationEntries.duration(item.minutes))"))
+                    .font(.subheadline)
+                    .foregroundStyle(isProminent ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            }
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(isProminent ? AnyShapeStyle(.primary) : color)
+        }
+    }
+
+    private var symbol: String {
+        switch item.outcome {
+        case .done: "checkmark.circle.fill"
+        case .failed: "exclamationmark.triangle.fill"
+        case .canceled: "xmark.circle.fill"
+        }
+    }
+
+    private var color: AnyShapeStyle {
+        switch item.outcome {
+        case .done: AnyShapeStyle(.green)
+        case .failed: AnyShapeStyle(.red)
+        case .canceled: AnyShapeStyle(.secondary)
+        }
+    }
+}
+
 /// The app's tabs as a sidebar with sections on iPad, and a tab bar on iPhone.
 private struct AdaptableTabs: View {
+    enum Destination: Hashable {
+        case tab(NavigationEntries.ShellTab)
+        case folder(String)
+        case printer(Samples.Printer.ID)
+    }
+
     let context: EntryContext
-    @State private var selection = "library"
+    @State private var selection: Destination = .tab(.library)
+    @State private var query = ""
     private let folders = [("minis", "Minis", "figure.stand"), ("household", "Household", "house"),
                            ("workshop", "Workshop", "wrench.and.screwdriver")]
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab(context.text("Discover"), systemImage: "sparkles", value: "discover") {
+            Tab(context.text("Discover"), systemImage: "sparkles", value: Destination.tab(.discover)) {
                 page(.discover)
             }
-            Tab(context.text("Create"), systemImage: "cube", value: "create") {
+            Tab(context.text("Create"), systemImage: "cube", value: Destination.tab(.create)) {
                 page(.create)
             }
-            Tab(context.text("Library"), systemImage: "books.vertical", value: "library") {
+            Tab(context.text("Library"), systemImage: "books.vertical", value: Destination.tab(.library)) {
                 page(.library)
             }
-            Tab(context.text("Printer"), systemImage: "printer", value: "printer") {
+            Tab(context.text("Printer"), systemImage: "printer", value: Destination.tab(.printer)) {
                 page(.printer)
             }
-            Tab(value: "search", role: .search) {
+            Tab(value: Destination.tab(.search), role: .search) {
                 page(.search)
             }
             TabSection {
                 ForEach(folders, id: \.0) { folder in
-                    Tab(context.text(folder.1), systemImage: folder.2, value: "folder.\(folder.0)") {
+                    Tab(context.text(folder.1), systemImage: folder.2, value: Destination.folder(folder.0)) {
                         NavigationStack {
                             NavigationEntries.LibraryList(context: context, count: context.state == .empty ? 0 : 4)
                                 .navigationTitle(Text(context.text(folder.1)))
@@ -235,7 +267,7 @@ private struct AdaptableTabs: View {
             if context.state != .empty {
                 TabSection {
                     ForEach(Samples.printers.prefix(3)) { printer in
-                        Tab(context.text(printer.name), systemImage: "printer", value: "printer.\(printer.id)") {
+                        Tab(context.text(printer.name), systemImage: "printer", value: Destination.printer(printer.id)) {
                             NavigationStack {
                                 NavigationEntries.PrinterDetail(printer: printer, context: context)
                             }
@@ -248,6 +280,8 @@ private struct AdaptableTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .modifier(ShellSearchField(place: .tabView, text: $query, prompt: Text(context.text("Models, printers, prints"))))
+        .searchTabInOwnCircle()
         .tabViewSidebarBottomBar {
             Button(context.text("Settings"), systemImage: "gearshape") {}
         }

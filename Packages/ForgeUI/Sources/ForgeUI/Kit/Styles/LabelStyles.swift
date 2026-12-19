@@ -6,9 +6,9 @@ import SwiftUI
 /// it reads as one element by its title and keeps its icon and title from the caller.
 ///
 /// - `quiet`: iOS's tertiary fill, for metadata chips in rows and cards.
-/// - `tinted(color)`: a wash of a color behind the label in that color, for a state (a printer
-///   state's badge).
-/// - `accent`: the same wash in the current tint, for a mark that follows the app's accent.
+/// - `accent`: a wash of the environment's tint behind the label in the tint. Set the color with
+///   `.tint(_:)`: `.labelStyle(.capsule(.accent)).tint(stateColor)`.
+/// - `tinted(color)`: shorthand for `accent` with `.tint(color)` set inside the label.
 /// - `glass`: Liquid Glass, for controls' status over content.
 /// - `darkGlass`: glass drawn dark, for status over a picture or a camera feed (rule 48).
 /// - `scrim(color)`: a solid dark capsule (or `color`) with white words, darker with Reduce
@@ -32,10 +32,16 @@ public struct CapsuleLabelStyle: LabelStyle {
     private let tint: AnyShapeStyle?
     private let tintsTitle: Bool
     private let showsTitle: Bool
+    private var drawsInheritedTint = false
 
+    /// The label draws in the environment's tint (`TintShapeStyle`), so one color reaches the
+    /// icon, the title and the `accent` wash.
+    ///
     /// - Parameters:
-    ///   - tint: Colors the icon, and the title too unless `tintsTitle` is false. `tinted(color)`
-    ///     and `accent` use their own color when this is nil.
+    ///   - tint: Sets the tint inside the label and draws the icon in it, and the title too unless
+    ///     `tintsTitle` is false; for a capsule on glass or the quiet fill with a colored icon.
+    ///     A concrete style, never `.tint` itself, which would refer to itself: to draw in the
+    ///     inherited tint, use `drawingInheritedTint()`.
     ///   - showsTitle: False draws the icon alone, for a row of marks too narrow for their words;
     ///     VoiceOver still reads the title.
     public init(_ fill: Fill = .quiet, size: ControlSize? = nil, tint: AnyShapeStyle? = nil, tintsTitle: Bool = true,
@@ -48,15 +54,31 @@ public struct CapsuleLabelStyle: LabelStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        CapsuleLabel(configuration: configuration, fill: fill, size: size, tint: resolvedTint, tintsTitle: tintsTitle,
+        CapsuleLabel(configuration: configuration, fill: fill, size: size, drawsTint: drawsTint, tintsTitle: tintsTitle,
                      showsTitle: showsTitle)
+            .modifier(SetsTint(style: tintInside))
     }
 
-    private var resolvedTint: AnyShapeStyle? {
+    /// The same capsule drawn in the tint it inherits, setting none of its own: `.tint(.tint)`
+    /// would make the tint refer to itself, which SwiftUI resolves forever.
+    public func drawingInheritedTint() -> CapsuleLabelStyle {
+        var style = self
+        style.drawsInheritedTint = true
+        return style
+    }
+
+    /// The tint the label sets for itself; nil keeps the one it inherits.
+    private var tintInside: AnyShapeStyle? {
         if let tint { return tint }
         if case .tinted(let color) = fill { return AnyShapeStyle(color) }
-        if case .accent = fill { return AnyShapeStyle(.tint) }
         return nil
+    }
+
+    private var drawsTint: Bool {
+        switch fill {
+        case .tinted, .accent: true
+        default: tint != nil || drawsInheritedTint
+        }
     }
 }
 
@@ -64,7 +86,7 @@ private struct CapsuleLabel: View {
     let configuration: LabelStyleConfiguration
     let fill: CapsuleLabelStyle.Fill
     let size: ControlSize?
-    let tint: AnyShapeStyle?
+    let drawsTint: Bool
     let tintsTitle: Bool
     let showsTitle: Bool
     @Environment(\.controlSize) private var environmentSize
@@ -86,7 +108,7 @@ private struct CapsuleLabel: View {
         HStack(spacing: isLarge ? Tokens.Spacing.s : Tokens.Spacing.xs) {
             configuration.icon
                 .symbolRenderingMode(.hierarchical)
-                .modifier(Tinted(style: tint))
+                .modifier(Tinted(isOn: drawsTint))
             if showsTitle { title }
         }
         .padding(.horizontal, isLarge ? Tokens.Spacing.l : Tokens.Spacing.s)
@@ -98,7 +120,7 @@ private struct CapsuleLabel: View {
     }
 
     @ViewBuilder private var title: some View {
-        let styled = configuration.title.modifier(Tinted(style: tintsTitle ? tint : nil))
+        let styled = configuration.title.modifier(Tinted(isOn: drawsTint && tintsTitle))
         switch resolved {
         case .mini:
             styled.textRole(.caption).font(.caption.weight(.medium)).monospacedDigit().lineLimit(lines)
@@ -130,12 +152,20 @@ private struct SpokenTitle: ViewModifier {
     }
 }
 
-/// A foreground style when there is one; otherwise the label keeps the one it inherits.
+/// The tint as the foreground; otherwise the label keeps the style it inherits.
 private struct Tinted: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn { content.foregroundStyle(.tint) } else { content }
+    }
+}
+
+private struct SetsTint: ViewModifier {
     let style: AnyShapeStyle?
 
     func body(content: Content) -> some View {
-        if let style { content.foregroundStyle(style) } else { content }
+        if let style { content.tint(style) } else { content }
     }
 }
 
@@ -149,9 +179,7 @@ private struct CapsuleFill: ViewModifier {
         switch fill {
         case .quiet:
             content.background(.fill.tertiary, in: shape)
-        case .tinted(let color):
-            content.background(color.opacity(StyleMetrics.tintWash), in: shape)
-        case .accent:
+        case .tinted, .accent:
             content.background(.tint.opacity(StyleMetrics.tintWash), in: shape)
         case .glass:
             content.glassEffect(.regular, in: shape)
@@ -173,7 +201,7 @@ private struct CapsuleFill: ViewModifier {
 }
 
 public extension LabelStyle where Self == CapsuleLabelStyle {
-    /// A label in a capsule: `.labelStyle(.capsule(.glass))`, `.labelStyle(.capsule(.tinted(color)))`.
+    /// A label in a capsule: `.labelStyle(.capsule(.glass))`, `.labelStyle(.capsule(.accent)).tint(color)`.
     static func capsule(_ fill: CapsuleLabelStyle.Fill = .quiet, size: ControlSize? = nil,
                         tint: AnyShapeStyle? = nil, showsTitle: Bool = true) -> CapsuleLabelStyle {
         CapsuleLabelStyle(fill, size: size, tint: tint, showsTitle: showsTitle)

@@ -23,8 +23,8 @@ extension KitEntries {
         states: [.full, .disabled],
         controls: [.textLength, .count("chips", "Chips", 2...8, initial: 5)],
         rules: [1, 2, 13, 33, 38, 39, 42, 43],
-        builtFrom: ["HorizontalMenu", "AnchoredSections", "ScrollView(.horizontal)", "GlassEffectContainer",
-                    ".glassEffect(.regular.interactive(), in: .capsule)", "matchedGeometryEffect", "ScrollViewReader",
+        builtFrom: ["HorizontalMenu", "AnchoredSections", "ForEach(subviews:)", "ContainerValues", "ScrollView(.horizontal)",
+                    "GlassEffectContainer", ".glassEffect(.regular.interactive(), in: .capsule)", "matchedGeometryEffect", "ScrollViewReader",
                     ".scrollPosition(id:anchor:)", ".sensoryFeedback(.selection)", ".stickyBar", ".crossFades(on:)",
                     ".tabsPickerStyle()", ".contentTransition(.numericText)"],
         usedIn: ["Gallery: Browse, entry page (variants), Rules, Type lab", "Library", "Discover", "Search", "Printer history",
@@ -45,14 +45,20 @@ extension KitEntries {
             the highlight moves and the page changes at once.
             """,
         snippet: """
-            HorizontalMenu([
-                .init("all", title: Text("All"), count: 128),
-                .init("models", title: Text("Models"), systemImage: "cube", count: 84),
-            ], selection: $shelf)
+            HorizontalMenu(selection: $shelf) {
+                Text("All").tag("all").menuCount(128)
+                Label("Models", systemImage: "cube").tag("models").menuCount(84)
+            }
             // filters:
-            HorizontalMenu(materials, selection: $chosen, all: .init(title: Text("All"), count: 63))
+            HorizontalMenu(selection: $chosen) {
+                ForEach(materials, id: \\.self) { Text(verbatim: $0).tag($0) }
+            } all: {
+                Text("All").menuCount(63)
+            }
             // anchors:
-            AnchoredSections(sections) { id in ModelSection(id) }
+            AnchoredSections {
+                ForEach(sections) { Label($0.title, systemImage: $0.symbol).tag($0.id) }
+            } section: { id in ModelSection(id) }
             """,
         stage: .inline(minHeight: 420), changed: "2026-12-15"
     ) { context in
@@ -98,7 +104,7 @@ extension KitEntries {
         controls: [.textLength],
         rules: [3, 13, 15, 38],
         builtFrom: [".tabsPickerStyle()", ".adaptivePanel(isPresented:title:)", ".zoomSource(id:in:)", ".zoomTransition(from:in:)",
-                    ".stickyBar(_:)", ".statusAccessory", ".minimizesTabBarOnScroll()", "#available"],
+                    ".buttonStyle(.card)", ".stickyBar(_:)", ".statusAccessory", ".minimizesTabBarOnScroll()", "#available"],
         usedIn: ["Gallery: shell", "Gallery: entry page (Controls panel, States)", "Every Thingforge screen"],
         whenToUse: "Always, in place of the API it wraps: screens call the wrapper, so when iOS renames or replaces an API, the change is in one place (rule 13).",
         whenNotToUse: "For stable, long-standing APIs (List, NavigationStack, sheets): call them directly. Never add a wrapper that restyles what it wraps.",
@@ -140,9 +146,14 @@ extension KitEntries {
     struct ModelRow: View {
         let model: Samples.Model
         let context: EntryContext
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
-            HStack(spacing: Tokens.Spacing.m) {
+            // The picture goes above the words at the accessibility sizes, so a name keeps the
+            // row's width and never breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+            return layout {
                 ModelArt(model: model)
                     .frame(width: Tokens.Size.thumbnail, height: Tokens.Size.thumbnail)
                     .clipShape(.rect(cornerRadius: Tokens.Radius.m))
@@ -153,8 +164,8 @@ extension KitEntries {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
         }
     }
@@ -205,20 +216,28 @@ private struct HorizontalMenuStage: View {
     }
 
     private var menu: some View {
-        HorizontalMenu(items, selection: $selection)
+        HorizontalMenu(selection: $selection) { items }
             .accessibilityIdentifier(context.id("menu"))
     }
 
     private var categories: [MenuCategory] { Array(MenuCategory.all.prefix(context.count("chips"))) }
 
-    private var items: [HorizontalMenu<String>.Item] {
+    @ViewBuilder private var items: some View {
         let symbols = context.variant != "text"
         let counts = context.variant == "counts" || context.variant == "sticky"
-        return categories.map { category in
-            HorizontalMenu<String>.Item(category.id, title: Text(context.text(category.title, long: category.long)),
-                                        systemImage: symbols ? category.systemImage : nil,
-                                        count: counts ? category.count : nil,
-                                        accessibilityIdentifier: context.id(category.id))
+        ForEach(categories) { category in
+            Group {
+                if symbols {
+                    Label { Text(context.text(category.title, long: category.long)) } icon: {
+                        Image(systemName: category.systemImage)
+                    }
+                } else {
+                    Text(context.text(category.title, long: category.long))
+                }
+            }
+            .tag(category.id)
+            .menuCount(counts ? category.count : nil)
+            .accessibilityIdentifier(context.id(category.id))
         }
     }
 
@@ -237,7 +256,7 @@ private struct HorizontalMenuStage: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .inSurface(padding: Tokens.Spacing.m)
+        .inCard(padding: Tokens.Spacing.m)
     }
 
     private var results: some View {
@@ -265,12 +284,18 @@ private struct HorizontalMenuStage: View {
     private var filtered: some View {
         let shown = Samples.models.filter { filters.isEmpty || filters.contains($0.material) }
         return VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
-            HorizontalMenu(Self.materials.map { material in
-                HorizontalMenu<String>.Item(material, title: Text(verbatim: material),
-                                            count: Samples.models.filter { $0.material == material }.count,
-                                            accessibilityIdentifier: context.id(material.lowercased()))
-            }, selection: $filters, all: .init(title: Text(context.text("All")), count: Samples.models.count,
-                                               accessibilityIdentifier: context.id("all")))
+            HorizontalMenu(selection: $filters) {
+                ForEach(Self.materials, id: \.self) { material in
+                    Text(verbatim: material)
+                        .tag(material)
+                        .menuCount(Samples.models.filter { $0.material == material }.count)
+                        .accessibilityIdentifier(context.id(material.lowercased()))
+                }
+            } all: {
+                Text(context.text("All"))
+                    .menuCount(Samples.models.count)
+                    .accessibilityIdentifier(context.id("all"))
+            }
             .accessibilityIdentifier(context.id("filters"))
             Text(context.text("\(shown.count) of \(Samples.models.count) models"))
                 .textRole(.caption)
@@ -280,17 +305,20 @@ private struct HorizontalMenuStage: View {
                 .padding(.horizontal, Tokens.Spacing.l)
             card(shown).padding(.horizontal, Tokens.Spacing.l)
         }
-        .paced(.forge(), value: filters)
+        .paced(.forge(), value: filters, moves: true)
     }
 
     // MARK: Anchors
 
     private var anchors: some View {
         let model = Samples.models[0]
-        return AnchoredSections(AnchorSection.all.map { section in
-            HorizontalMenu<String>.Item(section.id, title: Text(context.text(section.title)), systemImage: section.systemImage,
-                                        accessibilityIdentifier: context.id(section.id))
-        }) { id in
+        return AnchoredSections {
+            ForEach(AnchorSection.all) { section in
+                Label { Text(context.text(section.title)) } icon: { Image(systemName: section.systemImage) }
+                    .tag(section.id)
+                    .accessibilityIdentifier(context.id(section.id))
+            }
+        } section: { (id: String) in
             AnchorSectionView(section: AnchorSection.all.first { $0.id == id } ?? AnchorSection.all[0], model: model,
                               context: context)
         }
@@ -345,10 +373,19 @@ private struct AnchorSectionView: View {
                 .textRole(.title)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-                content
+            if section.id == "settings" {
+                RowsCard {
+                    LabeledContent(context.text("Material"), value: model.material)
+                    LabeledContent(context.text("Layer height"), value: context.length(0.2))
+                    LabeledContent(context.text("Infill"), value: "15%")
+                    LabeledContent(context.text("Supports"), value: context.text("None"))
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+                    content
+                }
+                .inCard()
             }
-            .inSurface()
         }
     }
 
@@ -360,14 +397,6 @@ private struct AnchorSectionView: View {
                 .clipShape(.rect(cornerRadius: Tokens.Radius.l))
             Text(context.text("The classic test print: overhangs, bridges, small details and a chimney, in under an hour."))
                 .textRole(.body)
-        case "settings":
-            LabeledContent(context.text("Material"), value: model.material)
-            Divider()
-            LabeledContent(context.text("Layer height"), value: context.length(0.2))
-            Divider()
-            LabeledContent(context.text("Infill"), value: "15%")
-            Divider()
-            LabeledContent(context.text("Supports"), value: context.text("None"))
         case "files":
             ForEach(["benchy.3mf", "benchy.stl", "benchy-0.2mm.gcode"], id: \.self) { file in
                 Label(file, systemImage: file.hasSuffix("gcode") ? "doc.text" : "cube")
@@ -398,6 +427,7 @@ private struct AnchorSectionView: View {
 private struct AccessoryStatusStage: View {
     let context: EntryContext
     @Environment(\.isGalleryThumbnail) private var isThumbnail
+    @Environment(\.forgeMotion) private var motion
     @Environment(\.isGallerySnapshot) private var isSnapshot
     @State private var tab = 0
     @State private var position = ScrollPosition(edge: .top)
@@ -426,7 +456,7 @@ private struct AccessoryStatusStage: View {
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(600))
-                withAnimation { position.scrollTo(y: 600) }
+                withAnimation(motion.resolveMovement(.forge())) { position.scrollTo(y: 600) }
             }
             guard !isSnapshot else { return }
             while !Task.isCancelled {
@@ -492,8 +522,8 @@ private struct LivePrintSheet: View {
             .navigationTitle(Text(context.text("Ender 3 Pro")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
                 }
             }
         }
@@ -542,7 +572,7 @@ private struct AdaptationsStage: View {
                         KitEntries.ModelRow(model: Samples.models[(index + kind * 3) % Samples.models.count], context: context)
                     }
                 }
-                .inSurface(padding: Tokens.Spacing.m)
+                .inCard(padding: Tokens.Spacing.m)
                 .id(kind)
                 .transition(.opacity)
             }
@@ -596,10 +626,10 @@ private struct AdaptationsStage: View {
                                 .clipShape(ConcentricRectangle())
                             Text(context.text(model.name)).font(.headline).lineLimit(2)
                         }
-                        .inSurface(padding: Tokens.Spacing.s)
-                        .containerShape(.rect(cornerRadius: Tokens.Radius.xl))
+                        .padding(Tokens.Spacing.s)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.card)
                     .zoomSource(id: model.id, in: zoom)
                     .accessibilityIdentifier(context.id("tile.\(model.id)"))
                 }
@@ -654,8 +684,8 @@ private struct ZoomedModel: View {
             }
             .navigationTitle(Text(context.text(model.name)))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
                 }
             }
         }

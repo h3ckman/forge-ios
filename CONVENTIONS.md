@@ -1,0 +1,144 @@
+# Conventions
+
+The rules for forge-ios, for people and agents. [`AGENTS.md`](AGENTS.md) is the front door; this page is the index of rulebooks and holds the repo-wide rules no other page owns. One rule, one place: where another page owns a rule, the line here links it. Cite these as `CONV-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR. Packages, their kinds and licenses: [`Packages/README.md`](Packages/README.md). Mockups: [`docs/mockups/README.md`](docs/mockups/README.md). A prefix alone means this repo's rulebook; another repo's rules are cited with its name first: "forge DOC-n", as with "forge D-46".
+
+## The rulebooks
+
+| Prefix | Rulebook | Read it when you touch |
+|---|---|---|
+| `UI` | [`docs/conventions/ui.md`](docs/conventions/ui.md) | a screen, ForgeUI, the Gallery: the index, and how to read the UI rules |
+| `UI` | [`docs/conventions/ui-structure.md`](docs/conventions/ui-structure.md) | the same: structure and the shell (1–14, 49, 52) |
+| `UI` | [`docs/conventions/ui-presentation.md`](docs/conventions/ui-presentation.md) | the same: presentation and content (15–29, 46, 47, 50, 51, 54) |
+| `UI` | [`docs/conventions/ui-style.md`](docs/conventions/ui-style.md) | the same: color, glass, type, motion, accessibility (30–45, 48, 53) |
+| `SWIFTUI` | [`docs/conventions/swiftui.md`](docs/conventions/swiftui.md) | SwiftUI code: files, previews, data flow, extending, spellings (1–17) |
+| `SWIFTUI` | [`docs/conventions/swiftui-layout.md`](docs/conventions/swiftui-layout.md) | SwiftUI stacks, layout, lists, cards (18–39) |
+| `SWIFTUI` | [`docs/conventions/swiftui-navigation.md`](docs/conventions/swiftui-navigation.md) | SwiftUI navigation, toolbars, search, sheets, editing (40–62) |
+| `SWIFTUI` | [`docs/conventions/swiftui-style.md`](docs/conventions/swiftui-style.md) | SwiftUI theming, glass, symbols, motion, accessibility (63–87) |
+| `SWIFT` | [`docs/conventions/swift.md`](docs/conventions/swift.md) | any `.swift` file or `Package.swift` |
+| `TEST` | [`docs/conventions/testing.md`](docs/conventions/testing.md) | tests, snapshots, test plans |
+| `DOC` | [`docs/conventions/docs.md`](docs/conventions/docs.md), with forge's shared [doc rules](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md) | any `.md` file |
+
+## Repos and architecture
+Views get their stores through the environment, never `.shared`: `SWIFT-7`.
+
+### 1. One repo per job
+This repo holds the app, its extensions and every Swift package it uses ([`Packages/README.md`](Packages/README.md)). The plan, decisions and shared design live in forge; slicing lives in SlicerKit, and its changes happen there (forge D-02, D-35).
+**Check:** Review.
+
+### 2. SlicerKit by published release only
+`Forge.xcodeproj` pins one SlicerKit version (`exactVersion`, in the committed `Package.resolved`); `update-slicerkit.yml` moves the pin with a tested PR. `Forge-dev.xcworkspace` adds a local `../SlicerKit` for work on both. No submodules.
+**Check:** Review of `Package.resolved`.
+
+### 3. Only the app target knows the engine
+Everything else sees `any SlicingEngine`; `App/Sources/Slicing/SlicerEngines.swift` is the one file that names one, and the app's seam is `PlateSlicing` ([`features/workspace.md`](docs/features/workspace.md)). No slicer setting names in app code: they come from the engine's schema or SlicerKit's common settings.
+**Check:** `git grep -l 'import SlicerKitOrca'`; Review.
+
+### 4. Portable packages stay portable
+A portable package uses Foundation and Swift concurrency only, so Android can reuse it (forge D-29). The list is `portable.yml`'s matrix ([`Packages/README.md`](Packages/README.md)).
+**Check:** the Portable workflow builds and tests them on Linux.
+
+### 5. Generated code is never edited by hand
+`Tokens.generated.swift` comes from forge's `design/tokens/` through `forge-tokens`; `HubClient`, when it exists, from the hub's `api/openapi.yaml`.
+**Check:** CI's *Tokens match forge* job.
+
+## Product
+### 6. Use as much or as little as you want
+Every tab and feature works alone and in any combination (forge D-36). No printer is needed for Discover, the model viewer, scanning or slicing; every setup step is skippable and asked for when a feature first needs it. Test each feature with the others absent.
+**Check:** Review.
+
+### 7. On device and private by default
+Every core flow works without the hub, the Mac or a cloud model (forge D-24). Anything that leaves the device is an explicit opt-in, and the UI says so.
+**Check:** Review.
+
+### 8. Look around before designing
+Before a screen or control, see how other apps do it (Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy, OrcaSlicer…) and record what we take in forge `docs/research/ux-landscape.md`.
+**Check:** Review.
+
+### 9. Imported models keep their license
+A model from Discover keeps its source URL, author and license in `forge.json`; licenses show on cards and exports; No-Derivatives models stay out of Design. No catalogue-site API keys in the app ([`features/discover.md`](docs/features/discover.md), forge D-33).
+**Check:** Review; CatalogKit's tests.
+
+## Printers and safety
+### 10. Printers through connectors and capabilities
+The app holds `any PrinterConnection` and asks for capabilities (`as? any JobControlling`), never a connector type; only `PrinterConnectors` and the printer forms name one (forge D-39). Klipper names stay in the Moonraker connector. Details: [`Packages/PrinterKit/README.md`](Packages/PrinterKit/README.md).
+**Check:** Review; `PrinterKitConformance` (`TEST-4`).
+
+### 11. Remote starts go through preflight
+A remote start opens the preflight sheet and goes through `PrintStart.uploadAndPrint` with its `Clearance` (forge D-17). The E-stop shows only with `EmergencyStopping` and sends `printer.emergency_stop`, never a queued `M112`. Bambu only through its opt-in LAN Developer Mode; never defeat a vendor's authorization.
+**Check:** Review; PrinterKit's tests.
+
+## AI
+### 12. A model proposes, the app checks, the person decides
+AI features are instruction sets from forge `ai/`, copied into ForgeAI, never prompts in Swift; the app holds `any AIProvider`. The app checks every proposal (`FilledTemplate`); models never write geometry. On device by default; a request leaves the device only with the person's own key, kept in the Keychain ([`features/ai.md`](docs/features/ai.md), forge D-51).
+**Check:** Review; each feature's eval set.
+
+## Files, units and words
+### 13. The person's files are theirs
+Thingforge never moves, renames or deletes a file in the person's folders; it writes only `forge.json` and its own subfolders, in coordinated writes (forge D-12). How the projects root is found and read: [`app/overview.md`](docs/app/overview.md), *Library tab* and *Platform details that bite*.
+**Check:** Review; ProjectStore's tests.
+
+### 14. Millimeters and Z-up inside
+Object Capture and USD output is Y-up in meters: convert (×1000, rotate −90° about X) before writing STL.
+**Check:** MeshKit's tests.
+
+### 15. Words come from a String Catalog
+User-facing text is looked up in a String Catalog, as [`SWIFT-8`](docs/conventions/swift.md#8-the-english-text-is-the-key) says.
+**Check:** Review.
+
+## Licensing and hygiene
+### 16. SPDX lines and licenses (forge D-23)
+Every source file starts with its SPDX line (`Package.swift` on line 2, after the tools version). The repo is AGPL-3.0; the MPL-2.0 packages ([`Packages/README.md`](Packages/README.md)) never contain AGPL-derived code. Check every new dependency, snippet, asset or model against D-23 before it lands; third-party code lives in `third_party/` with its license. The Licenses screen includes each engine package's `NOTICE.md`. SF Symbols only in Apple-platform UI.
+**Check:** Review.
+
+### 17. Keep the commercial option open
+The app may be sold later (forge D-38): the engine stays behind SlicerKit's ABI, and outside contributions need the CLA ([`CONTRIBUTING.md`](CONTRIBUTING.md)). App Store and TestFlight: [`store/compliance.md`](docs/store/compliance.md).
+**Check:** Review.
+
+### 18. No secrets, signing identity or network details
+Never commit API keys, APNs keys, Moonraker or Tailscale keys, a Team ID or bundle-ID prefix, tailnet names, LAN ranges, IPs or serial-device IDs. Keys live in the Keychain; signing lives in the gitignored `Config/Signing.local.xcconfig`.
+**Check:** `scripts/check.sh` (gitleaks).
+
+### 19. Business detail stays private
+Pricing, paid plans, partners, launch timing and legal work live in the private forge-business repo. Name it; never quote it.
+**Check:** Review.
+
+### 20. Comments say how it is and why, or nothing
+No history, status, plans or "changed from X" in code; those go in commits, issues, plans and decisions. A comment may link the issue or decision behind a non-obvious why.
+**Check:** Review.
+
+### 21. No Claude attribution
+No `Co-Authored-By: Claude` or similar lines in commits or pull requests.
+**Check:** Review.
+
+## Ask first
+### 22. What needs Alex first
+Ask Alex before anything that moves the printer or starts a print, editing `printer.cfg` or `moonraker.conf` on the real printer, flashing firmware, spending on paid APIs, creating GitHub repos, contacting upstream maintainers, posting anywhere public (Claude drafts, Alex posts; forge D-43), and anything that ships the app to the public: TestFlight, the App Store, store listings, public downloads. Library and asset releases are routine once their tests pass.
+**Check:** Review.
+
+## Git, issues and pull requests
+### 23. Forge's rules for the work
+Issues, branches, pull requests, release notes, docs passes and changes across repos follow forge's session rules ([`worktrees-branches-prs.md`](https://github.com/h3ckman/forge/blob/main/tools/claude/rules/worktrees-branches-prs.md)), D-37 and D-57. The rules below are this repo's only.
+**Check:** the `release-note / check` job; Review.
+
+### 24. Required checks
+`release-note / check` and `App / required` ([#204](https://github.com/h3ckman/forge-ios/issues/204)). The App workflow runs on every pull request into `main`; PRs into a wave's integration branch skip the App workflow, and the wave is tested when its umbrella branch goes to `main`. Its Linux job decides whether the app is affected; the macOS build and tests run only then, and the gate passes when they passed or weren't needed. A draft's gate fails until it's marked ready. `main` is tested nightly with the full plan, with App size ([#213](https://github.com/h3ckman/forge-ios/issues/213), [`app/size.md`](docs/app/size.md)).
+**Check:** the ruleset on `main`.
+
+### 25. macOS runs only when there's work
+macOS runners are scarce and shared. A workflow that only sometimes needs macOS decides on `ubuntu-slim` first; a workflow that should block merges gets a gate job that always runs, added to the ruleset.
+**Check:** Review of `.github/workflows/`; `actionlint`.
+
+### 26. Which test plan CI runs
+On a pull request that touches no UI path, CI runs the `Unit` plan; otherwise the full `Forge` plan (`TEST-6`). The UI paths are listed in `app.yml`. The `skip-snapshots` label also runs `Unit`, and only with Alex's OK.
+**Check:** `app.yml`'s path filter.
+
+## Agents
+### 27. Find the owner, link it
+Find a doc with `rg -l <term> docs`, read its first lines, then open one to three files; the map is [`docs/README.md`](docs/README.md). State a fact once, in its owner, and link it everywhere else.
+Sessions follow forge's [session rules](https://github.com/h3ckman/forge/blob/main/tools/claude/rules/coordinating-sessions.md): the Roles table and naming, *Splitting the work*, the limits, *The director*, and the [`start-child`](https://github.com/h3ckman/forge/blob/main/tools/claude/skills/start-child/SKILL.md) skill.
+**Check:** Review.
+
+## Done
+### 28. Definition of done
+Builds and tests pass; previews and snapshots follow `TEST-5`; docs are updated (`docs/`, `docs/roadmap.md`, decisions in forge); no secrets in the diff; license notices intact; forge and SlicerKit version bumps in the PR's release note.
+**Check:** `scripts/check.sh`; the PR's checks.

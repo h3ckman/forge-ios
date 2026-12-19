@@ -1,0 +1,86 @@
+---
+paths:
+  - "**/Tests/**"
+  - "App/UITests/**"
+  - "TestSupport/**"
+  - "*.xctestplan"
+---
+
+# How we test
+
+**Status:** Current · **Updated:** 2026-12-17 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+
+The rules for tests in forge-ios: which framework, what a test fakes, snapshots and test plans, lint tests, previews, and the commands that run them. How a snapshot is drawn and which sizes a screen records is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md); the Gallery's matrix is [`ui/gallery.md`](../ui/gallery.md). Cite these rules as `TEST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
+
+## Frameworks and fakes
+
+### 1. Swift Testing; XCTest only for UI tests
+Unit, snapshot and package tests use Swift Testing (`@Suite`, `@Test`, `#expect`). XCTest is only for UI tests that drive the app with `XCUIApplication`.
+Examples: `Gallery/Tests/RegistryTests.swift:8`, `Packages/PrinterKit/Tests/PrinterKitTests/ConformanceTests.swift:18`; the one XCTest file is `App/UITests/StoreScreenshots.swift`.
+**Check:** `git grep -l 'import XCTest' -- '*.swift'` lists only `App/UITests/`.
+
+### 2. Fake at the seam, not below it
+A test replaces the smallest protocol the code under test talks to, and nothing deeper. The app's slicing tests fake `PlateSlicing` (`FakeSlicer`), never the engine; printer tests use a mock `Transport` or `HTTPClient`.
+Examples: `App/Tests/SlicingTests.swift:217` (`FakeSlicer: PlateSlicing`), `Packages/PrinterKit/Tests/PrinterKitTests/Support/Mocks.swift:87` (`MockTransport`) and `:141` (`MockHTTPClient`).
+**Check:** Review.
+
+### 3. Slicing correctness is SlicerKit's
+The app doesn't test what the engine produces: SlicerKit and its conformance kit do. The app tests its own flow with a fake (`TEST-2`) and runs one smoke test with the real engine, `App/Tests/EngineSmokeTests.swift`.
+**Check:** Review.
+
+### 4. Every printer connector passes `PrinterKitConformance`
+A connector replays its recorded sessions (plain JSON) through `PrinterKitConformance`'s `ReplayServer` and passes the shared suite, plus its own tests through the mocks. `pk-probe` checks a real printer, read-only. How to add one: [`Packages/PrinterKit/README.md`](../../Packages/PrinterKit/README.md).
+**Check:** `swift test --package-path Packages/PrinterKit`.
+
+## Snapshots and test plans
+
+### 5. A screen is snapshot-tested where it branches
+Snapshot the layout classes a screen branches at, as [`ui/snapshot-tests.md`](../ui/snapshot-tests.md) says.
+Its previews: [SWIFTUI-3](swiftui.md#3-every-app-view-has-previews).
+**Check:** Review; the snapshot suites.
+
+### 6. A snapshot suite is skipped in the `Unit` plan
+A new snapshot suite goes in `Unit.xctestplan`'s `skippedTests`, as a whole suite: Xcode ignores single Swift Testing functions there. The `Forge` plan runs everything; `Unit` runs everything but the snapshots.
+**Why:** CI runs `Unit` on a pull request that touches no UI path.
+**Check:** Review of `Unit.xctestplan`.
+
+### 7. References are recorded on one device
+Snapshot references are recorded on the iPhone 18 Pro Max simulator, arm64. Other devices fail them. A change records and confirms only the snapshots it touches; CI runs the whole matrix.
+**Check:** the snapshot suites.
+
+## Lint tests
+
+### 8. A rule a script can decide becomes a source-lint test
+When a rule can be checked by reading source, it becomes a test in `Gallery/Tests/SourceLintTests.swift`, with any exception in `LintAllowlist.swift`, each with its reason. The allowlist only shrinks. The lint scans `Packages/ForgeUI/Sources` and `Gallery/Sources`.
+**Why:** a test fails the `Unit` plan every session and CI runs; a rule on a page doesn't.
+**Check:** `SourceLintTests`; Review of any line added to `LintAllowlist.swift`.
+
+## Commands
+
+Run them as plain commands in Claude Code's sandbox: no `cd` before, no redirect after ([`CLAUDE.md`](../../CLAUDE.md)). A full run takes a while; run it in the background.
+
+The app's tests, as CI runs them (the `Forge` plan, every test):
+
+```bash
+xcodebuild test -project Forge.xcodeproj -scheme Forge -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+```
+
+Without the snapshot suites (the `Unit` plan):
+
+```bash
+xcodebuild test -project Forge.xcodeproj -scheme Forge -testPlan Unit -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' ARCHS=arm64
+```
+
+One package (the portable ones also run on Linux in CI):
+
+```bash
+swift test --package-path Packages/<Name>
+```
+
+The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-commit hook runs, `--all` for every file. Turn the hook on once per clone (Claude Code's session start does it for you):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+`ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md). Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).

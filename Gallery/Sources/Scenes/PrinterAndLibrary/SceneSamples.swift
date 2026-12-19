@@ -4,7 +4,7 @@ import SwiftUI
 
 // Sample data the printer and library scenes add to the Gallery's: Library's captures, each
 // model's description and files, and the printers the Add Printer sheet "finds". All made up
-// and ours (rule 29); no real addresses, only made-up local host names.
+// and ours (rule 54); no real addresses, only made-up local host names.
 
 extension Samples {
     /// Objects scanned with Object Capture, as Library keeps them.

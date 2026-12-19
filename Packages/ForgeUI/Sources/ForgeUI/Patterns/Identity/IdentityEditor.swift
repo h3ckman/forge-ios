@@ -19,7 +19,6 @@ public struct IdentityColorPicker: View {
                 Button { selection = color } label: { Text(color.name) }
                     .buttonStyle(.swatch(color.color, selected: selection == color, side: side))
                     .accessibilityLabel(Text(color.name))
-                    .accessibilityAddTraits(selection == color ? .isSelected : [])
             }
         }
         .sensoryFeedback(.selection, trigger: selection)
@@ -52,7 +51,6 @@ public struct IdentitySymbolPicker: View {
                     Label { Text(PersonalTouch.symbolName(symbol)) } icon: { Image(systemName: symbol) }
                 }
                 .buttonStyle(.glyph(fill: color.symbolFill, selected: selected, side: side))
-                .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityShowsLargeContentViewer()
             }
         }
@@ -65,6 +63,7 @@ public struct IdentityPresetStrip: View {
     @Binding private var selection: PersonalTouch
     private let presets: [PersonalTouch.Preset]
     @ScaledMetric(relativeTo: .body) private var width = 104.0
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(selection: Binding<PersonalTouch>, presets: [PersonalTouch.Preset] = PersonalTouch.presets) {
         _selection = selection
@@ -80,16 +79,19 @@ public struct IdentityPresetStrip: View {
                         Button {
                             selection = preset.touch
                         } label: {
+                            // Art isn't a card, which would dim it: it grays itself while the
+                            // presets can't be chosen.
                             IdentityHero(preset.touch)
                                 .frame(width: width, height: width * 0.66)
                                 .clipShape(.rect(cornerRadius: Tokens.Radius.m))
+                                .saturation(isEnabled ? 1 : 0)
+                                .opacity(isEnabled ? 1 : 0.45)
                                 .overlay(alignment: .bottomLeading) {
                                     IdentityBadge(preset.touch, size: .small).padding(Tokens.Spacing.xs)
                                 }
                         }
                         .buttonStyle(.tile(selected: chosen))
                         .accessibilityLabel(Text(preset.name))
-                        .accessibilityAddTraits(chosen ? .isSelected : [])
                         Text(preset.name)
                             .font(.caption)
                             .foregroundStyle(chosen ? .primary : .secondary)
@@ -186,7 +188,6 @@ public struct IdentityHeroPicker: View {
                 }
                 .buttonStyle(.tile(selected: chosen))
                 .accessibilityLabel(Text(motif.name))
-                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
         .sensoryFeedback(.selection, trigger: recipe.motif)
@@ -289,7 +290,7 @@ public struct PersonalTouchEditor: View {
                                 .offset(y: Tokens.Spacing.xxl)
                         }
                         .padding(.bottom, Tokens.Spacing.xxl)
-                        .animation(.smooth, value: touch)
+                        .paced(.smooth, value: touch)
                     TextField(text: $name, prompt: namePrompt) { Text("Name", bundle: .module) }
                         .font(.title2.weight(.semibold))
                         .multilineTextAlignment(.center)

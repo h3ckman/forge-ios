@@ -131,13 +131,13 @@ public enum ForgeSymbol: String, CaseIterable, Identifiable, Sendable {
 public extension Image {
     /// One of Thingforge's own symbols, from ForgeUI's bundle.
     init(_ symbol: ForgeSymbol) {
-        self.init(symbol.rawValue, bundle: .module)
+        self.init(symbol.rawValue, bundle: .module, label: Text(symbol.title))
     }
 
     /// One of Thingforge's own symbols with a variable value from 0 to 1, which lights its
     /// layers in turn (`ForgeSymbol.hasVariableValue`).
     init(_ symbol: ForgeSymbol, variableValue: Double?) {
-        self.init(symbol.rawValue, variableValue: variableValue, bundle: .module)
+        self.init(symbol.rawValue, variableValue: variableValue, bundle: .module, label: Text(symbol.title))
     }
 }
 

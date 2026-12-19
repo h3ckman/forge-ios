@@ -10,18 +10,18 @@ extension FlowPatternEntries {
         variants: [
             Variant("page", "From the Page", note: "Print… opens the sheet; follow the captions down to the alert."),
             Variant("step", "Into the Step", note: "The sheet opens with Slicing Settings already pushed."),
-            Variant("popover", "Popover", note: "A popover on iPad; on iPhone a sheet at a medium detent, or still a popover with the control."),
+            Variant("popover", "Popover", note: "A popover on iPad; on iPhone a sheet at a medium detent."),
         ],
         states: [.full],
         controls: [
-            .choice("compact", "Popover on iPhone", ["Sheet", "Popover"]),
             .toggle("captions", "Show each hop's rule", true),
             .toggle("printing", "Printer is printing", true),
             .textLength,
         ],
         rules: [8, 15, 16, 17, 18, 19, 20, 21, 43],
-        builtFrom: [".sheet", "TaskSheet", "NavigationStack", ".navigationDestination(isPresented:)", "Menu", "Picker in a Menu",
-                    ".pickerStyle(.menu)", ".pickerStyle(.inline)", ".adaptivePopover(isPresented:compact:)",
+        builtFrom: [".sheet", "TaskSheet", "NavigationStack", "NavigationLink(value:)", ".navigationDestination(for:)",
+                    "TaskSheet(path:)", "Menu", "Picker in a Menu",
+                    ".pickerStyle(.menu)", ".pickerStyle(.inline)", ".adaptivePopover(isPresented:)",
                     ".presentationCompactAdaptation", ".confirmationDialog", ".alert", ".dismissalConfirmationDialog",
                     ".zoomSource / .zoomTransition"],
         usedIn: ["Printer setup", "Slicing settings", "Export", "Send to printer"],
@@ -44,13 +44,14 @@ extension FlowPatternEntries {
             """,
         snippet: """
             .sheet(isPresented: $prints) {
-                TaskSheet(title: Text("Print"), hasChanges: changed, discardWords: words, onConfirm: send) {
-                    Form { … NavigationLink("Slicing Settings") { SettingsStep() } }
+                TaskSheet(title: Text("Print"), hasChanges: changed, discardWords: words, onConfirm: send, path: $path) {
+                    Form { … NavigationLink("Slicing Settings", value: Step.settings) }
+                        .navigationDestination(for: Step.self) { _ in SettingsStep() }
                 }
             }
             // in the step:
             .toolbar { Menu("Options", systemImage: "ellipsis") { Picker(…).pickerStyle(.menu) … } }
-            row.adaptivePopover(isPresented: $choosesSpool, compact: .sheet) { SpoolList() }
+            row.adaptivePopover(isPresented: $choosesSpool) { SpoolList() }
             button.confirmationDialog("Unload Ember Orange?", isPresented: $unloads) { … }
             .alert("Can't Unload While Printing", isPresented: $blocked) { Button("OK") {} }
             """,
@@ -83,6 +84,8 @@ private struct HopCaption: View {
                 Image(systemName: "\(number).circle.fill")
                     .foregroundStyle(.tint)
             }
+            // The number beside the words, above them at the accessibility sizes.
+            .labelStyle(.feature)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(context.id("hop-\(number)"))
         }
@@ -134,7 +137,15 @@ private struct NestedPresentationStage: View {
             PrintSheet(context: context) { sent = $0 }
                 .zoomTransition(from: "print", in: zoom)
         }
-        .onAppear { if presentsOnAppear { prints = true } }
+        .onAppear { if presentsOnAppear { presentOnAppear() } }
+    }
+
+    /// The popover variant opens on the sheet already in place, so the popover, the hop it's
+    /// about, can present at once instead of waiting for the sheet to finish rising.
+    private func presentOnAppear() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = context.variant == "popover"
+        withTransaction(transaction) { prints = true }
     }
 }
 
@@ -145,13 +156,15 @@ private struct PrintSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var printer = Samples.printers[0].id
     @State private var copies = 1
-    @State private var showsStep: Bool
+    @State private var path: NavigationPath
     @State private var settings = PrintSettings()
+
+    private enum Step: Hashable { case settings }
 
     init(context: EntryContext, sent: @escaping (String) -> Void) {
         self.context = context
         self.sent = sent
-        _showsStep = State(initialValue: context.variant != "page")
+        _path = State(initialValue: NavigationPath(context.variant == "page" ? [Step]() : [Step.settings]))
     }
 
     private var hasChanges: Bool { printer != Samples.printers[0].id || copies != 1 || settings != PrintSettings() }
@@ -164,7 +177,7 @@ private struct PrintSheet: View {
                   onConfirm: {
                       sent(context.text("Sent to \(Samples.printers.first { $0.id == printer }?.name ?? "")"))
                       dismiss()
-                  }) {
+                  }, path: $path) {
             Form {
                 Section {
                     HopCaption(context: context, number: 2, name: context.text("Sheet"),
@@ -181,9 +194,7 @@ private struct PrintSheet: View {
                     }
                 }
                 Section {
-                    NavigationLink {
-                        SettingsStep(context: context, settings: $settings)
-                    } label: {
+                    NavigationLink(value: Step.settings) {
                         LabeledContent(context.text("Slicing Settings"), value: context.text(settings.quality))
                     }
                     .accessibilityIdentifier(context.id("settings"))
@@ -191,8 +202,11 @@ private struct PrintSheet: View {
                     Text(context.text("Pushes inside this sheet: never a second sheet over it."))
                 }
             }
-            .navigationDestination(isPresented: $showsStep) {
-                SettingsStep(context: context, settings: $settings)
+            .navigationDestination(for: Step.self) { _ in
+                SettingsStep(context: context, settings: $settings, hasChanges: hasChanges,
+                             discardQuestion: context.text("Discard these print settings?")) {
+                    dismiss()
+                }
             }
         }
     }
@@ -205,12 +219,18 @@ private struct PrintSettings: Equatable {
     var spool = Samples.filaments[0].id
 }
 
-/// Hop 3: a step pushed inside the sheet. Its toolbar menu is hop 4; the spool row's popover
-/// is hop 5.
+/// Hop 3: a step pushed inside the sheet, the back circle leading and the sheet's X trailing
+/// (rule 16), with the ··· menu, hop 4, in the X's group. The spool row's popover is hop 5.
 private struct SettingsStep: View {
     let context: EntryContext
     @Binding var settings: PrintSettings
+    let hasChanges: Bool
+    let discardQuestion: String
+    /// Closes the whole sheet: `dismiss` here would only pop the step.
+    let close: () -> Void
     @State private var choosesSpool = false
+    @State private var confirmsDiscard = false
+    @State private var presentedSpool = false
 
     private var spool: Samples.Filament { Samples.filaments.first { $0.id == settings.spool } ?? Samples.filaments[0] }
 
@@ -237,24 +257,41 @@ private struct SettingsStep: View {
                         }
                     }
                 }
-                .adaptivePopover(isPresented: $choosesSpool,
-                                 compact: context.choice("compact") == "Popover" ? .popover : .sheet) {
+                .adaptivePopover(isPresented: $choosesSpool) {
                     SpoolPopover(context: context, spool: $settings.spool)
                 }
                 .accessibilityIdentifier(context.id("spool"))
+                .task { await presentSpoolOnceAnchored() }
             } footer: {
                 Text(context.text("Choose Spool… in the menu opens the same popover from this row."))
             }
         }
         .navigationTitle(context.text("Slicing Settings"))
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { menu }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                menu
+                Button(role: .close) {
+                    if hasChanges { confirmsDiscard = true } else { close() }
+                }
+                .accessibilityIdentifier(context.id("step-close"))
+                // Anchored to the X, which started it (rule 21).
+                .confirmationDialog(Text(discardQuestion), isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                    Button(context.text("Discard"), role: .destructive) { close() }
+                    Button(context.text("Keep Editing"), role: .cancel) {}
+                }
+            }
         }
-        .task {
-            guard context.variant == "popover" else { return }
-            try? await Task.sleep(for: .milliseconds(700))
-            choosesSpool = true
-        }
+    }
+
+    /// The popover variant opens on hop 5, from the row's own task, which runs once the row is
+    /// in the window: on iPad a popover asked for before its anchor is in a window has nothing to
+    /// grow from. Once only, so scrolling the row back doesn't reopen it.
+    private func presentSpoolOnceAnchored() async {
+        guard context.variant == "popover", !presentedSpool else { return }
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        presentedSpool = true
+        choosesSpool = true
     }
 
     /// The layer height as an inline picker: checkmarks right in the menu.
@@ -305,7 +342,7 @@ private struct SettingsStep: View {
     }
 }
 
-/// Hop 5: a popover on iPad, a sheet (or still a popover) on iPhone. Unload Spool… asks with a
+/// Hop 5: a popover on iPad, a sheet on iPhone. Unload Spool… asks with a
 /// confirmation dialog (hop 6), and the printer may refuse with an alert (hop 7).
 private struct SpoolPopover: View {
     let context: EntryContext
@@ -320,7 +357,7 @@ private struct SpoolPopover: View {
             List {
                 Section {
                     HopCaption(context: context, number: 5, name: context.text("Popover"),
-                               closes: "Tap outside on iPad, or Done. On iPhone it's a sheet at a medium detent: swipe it down.")
+                               closes: "Tap outside on iPad, or X. On iPhone it's a sheet at a medium detent: swipe it down.")
                 }
                 Section(context.text("Loaded")) {
                     Picker(context.text("Spool"), selection: $spool) {
@@ -357,8 +394,8 @@ private struct SpoolPopover: View {
             .navigationTitle(context.text("Spool"))
             .inlineTitle()
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(context.text("Done")) { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
                 }
             }
             // Hop 7: only its buttons close it.
@@ -368,6 +405,9 @@ private struct SpoolPopover: View {
                 Text(context.text("Ender 3 Pro is printing tower.3mf. Pause it first, then unload. (Hop 7 · Alert: only its buttons close it.)"))
             }
         }
+        // A popover takes its content's ideal size, and a list has none of its own: without one
+        // the popover on iPad shows only its bar.
+        .frame(idealWidth: Tokens.Size.inspectorWidth, idealHeight: Tokens.Size.inspectorWidth * 1.6)
     }
 
     private var name: String {

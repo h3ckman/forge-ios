@@ -205,10 +205,6 @@
     "Decelerate" : {
 
     },
-    "Decrease" : {
-      "comment" : "Number entry: step down",
-      "extractionState" : "manual"
-    },
     "Deselect All" : {
       "comment" : "Select mode: clears the selection"
     },
@@ -223,9 +219,6 @@
     },
     "Dismiss" : {
       "comment" : "Closes a card"
-    },
-    "Done" : {
-      "comment" : "Leaves select mode"
     },
     "Draws on" : {
       "comment" : "Symbol behavior"
@@ -387,10 +380,6 @@
     },
     "House" : {
 
-    },
-    "Increase" : {
-      "comment" : "Number entry: step up",
-      "extractionState" : "manual"
     },
     "Indigo" : {
 
@@ -814,9 +803,6 @@
     },
     "Symbol" : {
 
-    },
-    "Taking photos" : {
-      "comment" : "Shutter: VoiceOver state while a series runs"
     },
     "Tap the picture to focus; drag up or down to brighten or darken it." : {
       "comment" : "Focus and exposure: VoiceOver hint"

@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/gallery.md`).
+/// The native entries in this group: iOS's own controls, as Apple ships them (`docs/ui/gallery.md`).
 /// Each entry and its stage live in `Navigation/`; the pieces they share (Thingforge's tabs,
 /// sample rows and pages) are nested here so their names stay inside the group.
 enum NavigationEntries {
@@ -13,7 +13,7 @@ enum NavigationEntries {
 }
 
 extension NavigationEntries {
-    /// Thingforge's tabs (`docs/ui-rules.md` rule 4).
+    /// Thingforge's tabs (`docs/conventions/ui.md` rule 4).
     enum ShellTab: String, CaseIterable, Hashable, Identifiable {
         case discover, create, library, printer, search
 
@@ -62,14 +62,13 @@ extension NavigationEntries {
         let context: EntryContext
         let options: ShellOptions
         @State private var selection: ShellTab
+        @State private var search = ""
 
         init(context: EntryContext, options: ShellOptions, selection: ShellTab) {
             self.context = context
             self.options = options
             _selection = State(initialValue: selection)
         }
-
-        @State private var search = ""
 
         var body: some View {
             if options.minimizesOnScroll {
@@ -79,11 +78,11 @@ extension NavigationEntries {
             }
         }
 
-        /// The Search tab in its own circle, which turns into the field: the tab view is
-        /// searchable and activates search when the tab is selected.
+        /// The Search tab in its own circle, which turns into the field: the tab view's field at
+        /// compact width, the search page's at regular width (`SearchFieldPlace`).
         @ViewBuilder private func withSearch(_ tabs: some View) -> some View {
             if options.searchInCircle {
-                tabs.searchable(text: $search, prompt: Text(context.text("Models, printers, filament")))
+                tabs.modifier(ShellSearchField(place: .tabView, text: $search, prompt: Text(context.text("Models, printers, prints"))))
                     .searchTabInOwnCircle()
             } else {
                 tabs
@@ -142,7 +141,7 @@ extension NavigationEntries {
 
         var body: some View {
             NavigationStack {
-                content
+                searchField(content)
                     .navigationTitle(Text(context.text(tab.title)))
                     .navigationBarTitleDisplayMode(.large)
                     .toolbar {
@@ -164,7 +163,7 @@ extension NavigationEntries {
                 case .library: LibraryList(context: context, count: options.libraryCount,
                                            hint: options.minimizesOnScroll ? Self.minimizeHint : nil)
                 case .printer: PrinterList(context: context, failedPrint: options.printerBadge)
-                case .search: SearchHome(context: context).searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+                case .search: SearchHome(context: context)
                 }
             }
         }
@@ -183,7 +182,7 @@ extension NavigationEntries {
                 } description: {
                     Text(context.text("Models you scan, make or import appear here."))
                 } actions: {
-                    Button(context.text("Import a File")) {}.buttonStyle(.borderedProminent)
+                    Button(context.text("Import a File")) {}.buttonStyle(.borderedProminent).tint(.accentFill)
                 }
             case .printer:
                 ContentUnavailableView {
@@ -191,7 +190,7 @@ extension NavigationEntries {
                 } description: {
                     Text(context.text("Add a printer to watch and control its prints, or export G-code without one."))
                 } actions: {
-                    Button(context.text("Add Printer")) {}.buttonStyle(.borderedProminent)
+                    Button(context.text("Add Printer")) {}.buttonStyle(.borderedProminent).tint(.accentFill)
                 }
             case .search, .create:
                 ContentUnavailableView {
@@ -199,7 +198,39 @@ extension NavigationEntries {
                 } description: {
                     Text(context.text("Find models, printers, prints and settings."))
                 }
-                .searchable(text: $query)
+            }
+        }
+
+        /// A plain Search tab carries its own field. In its own circle, the search page carries it
+        /// at regular width only (`SearchFieldPlace`).
+        @ViewBuilder private func searchField(_ page: some View) -> some View {
+            if tab == .search && options.searchInCircle {
+                page.modifier(ShellSearchField(place: .page, text: $query, prompt: Text(context.text("Models, printers, prints"))))
+            } else if tab == .search {
+                page.searchable(text: $query, prompt: Text(context.text("Models, printers, prints")))
+            } else {
+                page
+            }
+        }
+    }
+
+    /// Where a link in the shell's lists goes. Each list is its stack's root, here and on the
+    /// other navigation stages, so each one declares the destination.
+    fileprivate enum ShellRoute: Hashable {
+        case model(Samples.Model)
+        case printer(Samples.Printer)
+        case create(String)
+    }
+
+    private struct ShellDestination: View {
+        let route: ShellRoute
+        let context: EntryContext
+
+        var body: some View {
+            switch route {
+            case .model(let model): ModelDetail(model: model, context: context)
+            case .printer(let printer): PrinterDetail(printer: printer, context: context)
+            case .create(let title): Text(context.text(title)).navigationTitle(Text(context.text(title)))
             }
         }
     }
@@ -228,7 +259,7 @@ extension NavigationEntries {
                 }
                 Section {
                     ForEach(Samples.models.dropFirst(4)) { model in
-                        NavigationLink { ModelDetail(model: model, context: context) } label: {
+                        NavigationLink(value: ShellRoute.model(model)) {
                             ModelRow(model: model, context: context)
                         }
                     }
@@ -236,6 +267,7 @@ extension NavigationEntries {
                     Text(context.text("New this week"))
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -243,6 +275,7 @@ extension NavigationEntries {
     private struct FeaturedCard: View {
         let model: Samples.Model
         let context: EntryContext
+        @ScaledMetric(relativeTo: .subheadline) private var width = 150.0
 
         var body: some View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
@@ -251,10 +284,10 @@ extension NavigationEntries {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 96)
                     .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))
-                Text(context.text(model.name)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(context.text(model.name)).font(.subheadline.weight(.semibold)).lineLimit(2, reservesSpace: true)
                 Text(context.text(model.license)).font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 150)
+            .frame(width: width)
             .accessibilityElement(children: .combine)
         }
     }
@@ -280,7 +313,7 @@ extension NavigationEntries {
                 if showsDrafts {
                     Section {
                         ForEach(Samples.models.suffix(2)) { model in
-                            NavigationLink { ModelDetail(model: model, context: context) } label: {
+                            NavigationLink(value: ShellRoute.model(model)) {
                                 ModelRow(model: model, context: context)
                             }
                         }
@@ -289,6 +322,7 @@ extension NavigationEntries {
                     }
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -300,9 +334,7 @@ extension NavigationEntries {
         let context: EntryContext
 
         var body: some View {
-            NavigationLink {
-                Text(context.text(title)).navigationTitle(Text(context.text(title)))
-            } label: {
+            NavigationLink(value: ShellRoute.create(title)) {
                 HStack(spacing: Tokens.Spacing.m) {
                     IconTile(systemImage: systemImage, color: color)
                     VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
@@ -336,7 +368,7 @@ extension NavigationEntries {
                 Section {
                     ForEach(0..<count, id: \.self) { index in
                         let model = Samples.models[index % Samples.models.count]
-                        NavigationLink { ModelDetail(model: model, context: context) } label: {
+                        NavigationLink(value: ShellRoute.model(model)) {
                             ModelRow(model: model, context: context,
                                      suffix: index < Samples.models.count ? nil : " \(index / Samples.models.count + 1)")
                         }
@@ -345,6 +377,7 @@ extension NavigationEntries {
                     Text(context.text("Recent"))
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -369,7 +402,7 @@ extension NavigationEntries {
                 }
                 Section {
                     ForEach(Samples.printers) { printer in
-                        NavigationLink { PrinterDetail(printer: printer, context: context) } label: {
+                        NavigationLink(value: ShellRoute.printer(printer)) {
                             PrinterRow(printer: printer, context: context)
                         }
                     }
@@ -377,6 +410,7 @@ extension NavigationEntries {
                     Text(context.text("Printers"))
                 }
             }
+            .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0, context: context) }
         }
     }
 
@@ -409,9 +443,13 @@ extension NavigationEntries {
         let model: Samples.Model
         let context: EntryContext
         var suffix: String?
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
-            HStack(spacing: Tokens.Spacing.m) {
+            // The tile goes above the words at the accessibility sizes, so a name never breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+            return layout {
                 IconTile(systemImage: model.systemImage, color: model.color)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     Text(context.text(model.name) + (suffix ?? ""))
@@ -426,9 +464,13 @@ extension NavigationEntries {
     struct PrinterRow: View {
         let printer: Samples.Printer
         let context: EntryContext
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
-            HStack(spacing: Tokens.Spacing.m) {
+            // The tile goes above the words at the accessibility sizes, so a name never breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+                                                      : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+            return layout {
                 IconTile(systemImage: printer.systemImage, color: printer.color)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     Text(context.text(printer.name))
@@ -444,12 +486,13 @@ extension NavigationEntries {
         let context: EntryContext
         /// The title when it isn't the model's name, such as a long one for the Text control.
         var title: String?
+        @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 72.0
 
         var body: some View {
             List {
                 Section {
                     Image(systemName: model.systemImage)
-                        .font(.system(size: 72))
+                        .font(.system(size: heroSize))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 180)
                         .background(model.color.gradient, in: .rect(cornerRadius: Tokens.Radius.l))
@@ -491,8 +534,8 @@ extension NavigationEntries {
                     }
                 }
                 Section {
-                    LabeledContent(context.text("Nozzle"), value: "\(printer.nozzle) °C")
-                    LabeledContent(context.text("Bed"), value: "\(printer.bed) °C")
+                    LabeledContent(context.text("Nozzle"), value: "\(printer.nozzle)\u{00A0}°C")
+                    LabeledContent(context.text("Bed"), value: "\(printer.bed)\u{00A0}°C")
                 } header: {
                     Text(context.text("Temperatures"))
                 }
@@ -513,7 +556,7 @@ extension NavigationEntries {
         let percent = Int((printer.progress * 100).rounded())
         switch printer.state {
         case .printing: return context.text("Printing · \(percent)%")
-        case .heating: return context.text("Heating · nozzle \(printer.nozzle) °C")
+        case .heating: return context.text("Heating · nozzle \(printer.nozzle)\u{00A0}°C")
         case .paused: return context.text("Paused · \(percent)%")
         case .idle: return context.text("Ready")
         case .done: return context.text("Done")
@@ -526,4 +569,70 @@ extension NavigationEntries {
     static func duration(_ minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
+}
+
+/// Where a search tab's field lives, by size class, as Apple pairs them: at compact width on the
+/// tab view, which the search tab in its own circle (`.searchTabSelection`) turns into the field;
+/// at regular width on the Search page, in its bar's drawer, so no other tab shows one. One of the
+/// two places carries it, never both (SWIFTUI-49).
+enum SearchFieldPlace {
+    case tabView, page
+
+    func carries(in sizeClass: UserInterfaceSizeClass?) -> Bool {
+        (sizeClass == .compact) == (self == .tabView)
+    }
+
+    /// Where the field goes when this place carries it.
+    var placement: SearchFieldPlacement {
+        self == .tabView ? .automatic : .navigationBarDrawer(displayMode: .always)
+    }
+}
+
+/// A shell's search field in one of its two places (`SearchFieldPlace`), with or without tokens:
+/// the one helper the Gallery's shells, its own root and the Search entry share.
+struct ShellSearchField<Tokens: RandomAccessCollection & RangeReplaceableCollection, TokenLabel: View>: ViewModifier
+where Tokens.Element: Identifiable {
+    let place: SearchFieldPlace
+    @Binding var text: String
+    /// Nil for a field without tokens.
+    let tokens: Binding<Tokens>?
+    let prompt: Text
+    let token: (Tokens.Element) -> TokenLabel
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// A field with tokens, each drawn by `token`.
+    init(place: SearchFieldPlace, text: Binding<String>, tokens: Binding<Tokens>, prompt: Text,
+         @ViewBuilder token: @escaping (Tokens.Element) -> TokenLabel) {
+        self.place = place
+        _text = text
+        self.tokens = tokens
+        self.prompt = prompt
+        self.token = token
+    }
+
+    func body(content: Content) -> some View {
+        if !place.carries(in: sizeClass) {
+            content
+        } else if let tokens {
+            content.searchable(text: $text, tokens: tokens, placement: place.placement, prompt: prompt, token: token)
+        } else {
+            content.searchable(text: $text, placement: place.placement, prompt: prompt)
+        }
+    }
+}
+
+extension ShellSearchField where Tokens == [NoSearchToken], TokenLabel == EmptyView {
+    /// A field without tokens.
+    init(place: SearchFieldPlace, text: Binding<String>, prompt: Text) {
+        self.place = place
+        _text = text
+        tokens = nil
+        self.prompt = prompt
+        token = { _ in EmptyView() }
+    }
+}
+
+/// The token type of a field without tokens.
+struct NoSearchToken: Identifiable {
+    let id: Never
 }

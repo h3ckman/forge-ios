@@ -19,10 +19,10 @@ public struct PrintKnobs: Sendable, Equatable {
 
         public var name: LocalizedStringResource {
             switch self {
-            case .reveal: "Reveal"
-            case .beads: "Beads"
-            case .perspective: "Perspective"
-            case .outline: "Outline"
+            case .reveal: LocalizedStringResource("Reveal", bundle: .module, comment: "Printed reveal technique: name")
+            case .beads: LocalizedStringResource("Beads", bundle: .module, comment: "Printed reveal technique: name")
+            case .perspective: LocalizedStringResource("Perspective", bundle: .module, comment: "Printed reveal technique: name")
+            case .outline: LocalizedStringResource("Outline", bundle: .module, comment: "Printed reveal technique: name")
             }
         }
     }
@@ -38,7 +38,9 @@ public struct PrintKnobs: Sendable, Equatable {
         public var id: String { rawValue }
 
         public var name: LocalizedStringResource {
-            self == .byLayer ? "By Layer" : "By Object"
+            self == .byLayer
+                ? LocalizedStringResource("By Layer", bundle: .module, comment: "Printed reveal order: name")
+                : LocalizedStringResource("By Object", bundle: .module, comment: "Printed reveal order: name")
         }
     }
 
@@ -51,9 +53,9 @@ public struct PrintKnobs: Sendable, Equatable {
 
         public var name: LocalizedStringResource {
             switch self {
-            case .linear: "Linear"
-            case .standard: "Standard"
-            case .decelerate: "Decelerate"
+            case .linear: LocalizedStringResource("Linear", bundle: .module, comment: "Printed reveal easing: name")
+            case .standard: LocalizedStringResource("Standard", bundle: .module, comment: "Printed reveal easing: name")
+            case .decelerate: LocalizedStringResource("Decelerate", bundle: .module, comment: "Printed reveal easing: name")
             }
         }
 
@@ -82,7 +84,11 @@ public struct PrintKnobs: Sendable, Equatable {
 
         public var id: String { rawValue }
 
-        public var name: LocalizedStringResource { self == .mark ? "Mark" : "Tile" }
+        public var name: LocalizedStringResource {
+            self == .mark
+                ? LocalizedStringResource("Mark", bundle: .module, comment: "Printed reveal ending: name")
+                : LocalizedStringResource("Tile", bundle: .module, comment: "Printed reveal ending: name")
+        }
     }
 
     public var technique: Technique

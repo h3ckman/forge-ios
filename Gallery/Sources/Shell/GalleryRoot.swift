@@ -18,12 +18,17 @@ struct GalleryRoot: View {
     @State private var selection = Destination.browse
     @State private var showsEnvironment = false
     @State private var showsSettings = false
-    @State private var whatsNew: [GalleryEntry] = []
+    @State private var whatsNew: PendingWhatsNew?
     @State private var router = GalleryRouter()
     @State private var search = SearchState()
     @State private var pageControls = PageControls()
     @State private var tipShowing = false
     private let environmentTip = EnvironmentTip()
+
+    init() {
+        // Before the first body, so a launch that hides the Gallery's tips never shows one.
+        GalleryTips.hiddenAtLaunch = GalleryLaunch.current.hidesGalleryTips
+    }
 
     var body: some View {
         TabView(selection: $selection) {
@@ -31,21 +36,20 @@ struct GalleryRoot: View {
                 BrowseView()
             }
             // The groups are a sidebar's shortcut on iPad; a phone's bar keeps the five tabs.
-            if sizeClass == .regular {
-                TabSection("Groups") {
-                    ForEach(EntryGroup.allCases) { group in
-                        Tab(value: Destination.group(group)) {
-                            NavigationStack {
-                                GroupPage(group: group)
-                                    .galleryDestinations()
-                            }
-                        } label: {
-                            Label { Text(group.name) } icon: { Image(systemName: group.systemImage) }
+            TabSection("Groups") {
+                ForEach(EntryGroup.allCases) { group in
+                    Tab(value: Destination.group(group)) {
+                        NavigationStack {
+                            GroupPage(group: group)
+                                .galleryDestinations()
                         }
-                        .tabPlacement(.sidebarOnly)
+                    } label: {
+                        Label { Text(group.name) } icon: { Image(systemName: group.systemImage) }
                     }
+                    .tabPlacement(.sidebarOnly)
                 }
             }
+            .hidden(sizeClass != .regular)
             Tab("Scenes", systemImage: "theatermasks", value: Destination.scenes) {
                 ScenesView()
             }
@@ -64,9 +68,7 @@ struct GalleryRoot: View {
             Button("Settings", systemImage: "gearshape") { showsSettings = true }
                 .accessibilityIdentifier("sidebar.settings")
         }
-        .searchable(text: $search.text, tokens: $search.tokens, prompt: Text("Entries, rules, group:, rule:7")) { token in
-            Label { Text(verbatim: token.text) } icon: { Image(systemName: token.kind.systemImage) }
-        }
+        .modifier(search.field(.tabView))
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .statusAccessory {
@@ -101,34 +103,68 @@ struct GalleryRoot: View {
                 .environment(\.windowSizeClass, sizeClass)
         }
         .developerOverlays()
-        .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {
-            WhatsNewInGallery(entries: whatsNew) { entry in
-                whatsNew = []
+        .sheet(item: $whatsNew) { pending in
+            WhatsNewInGallery(entries: pending.entries) { entry in
+                whatsNew = nil
                 router.open(entry, in: &selection)
             } done: {
-                whatsNew = []
+                whatsNew = nil
             }
             .interactiveDismissDisabled()
         }
         .environment(router)
         .environment(pageControls)
-        .environment(\.openSettings, OpenSettingsAction { showsSettings = true })
+        .environment(\.showSettings, ShowSettingsAction { showsSettings = true })
         .environment(search)
-        .onChange(of: router.whatsNewRequests) { whatsNew = WhatsNewInGallery.latest(since: nil) }
+        .onChange(of: sizeClass, initial: true) { _, sizeClass in
+            // A compact window has no group tabs: show the open group on Browse instead.
+            if sizeClass != .regular, case .group(let group) = selection {
+                selection = .browse
+                router.browsePath.append(GroupRoute(group: group))
+            }
+        }
+        .onChange(of: router.whatsNewRequests) { whatsNew = PendingWhatsNew(WhatsNewInGallery.latest(since: nil)) }
         .onAppear {
-            if let entry = GalleryRouter.launchEntry.flatMap(Registry.entry) {
-                router.open(entry, in: &selection)
+            let launch = GalleryLaunch.current
+            if let name = launch.listEntries {
+                do {
+                    try RegistryListing().write(named: name)
+                    exit(0)
+                } catch {
+                    print("Gallery: couldn't write the registry listing \(name): \(error)")
+                    exit(1)
+                }
+            }
+            let entry = launch.entry.flatMap(Registry.entry)
+            let scene = launch.scene.flatMap(Registry.entry).flatMap { $0.layer == .scene ? $0 : nil }
+            if entry != nil || scene != nil {
+                if let entry {
+                    router.open(entry, opening: launch.entryOpening, in: &selection)
+                } else {
+                    selection = .scenes
+                }
                 library.markOpened()
                 EnvironmentTip.whatsNewClosed = true
                 return
             }
-            whatsNew = WhatsNewInGallery.entries(since: library.lastOpened)
+            whatsNew = PendingWhatsNew(WhatsNewInGallery.entries(since: library.lastOpened))
             library.markOpened()
-            if whatsNew.isEmpty { EnvironmentTip.whatsNewClosed = true }
+            if whatsNew == nil { EnvironmentTip.whatsNewClosed = true }
         }
-        .onChange(of: whatsNew.isEmpty) { _, closed in
+        .onChange(of: whatsNew == nil) { _, closed in
             if closed { EnvironmentTip.whatsNewClosed = true }
         }
+    }
+}
+
+/// The entries What's New shows; there is none when nothing is new.
+private struct PendingWhatsNew: Identifiable {
+    let entries: [GalleryEntry]
+    var id: [String] { entries.map(\.id) }
+
+    init?(_ entries: [GalleryEntry]) {
+        guard !entries.isEmpty else { return nil }
+        self.entries = entries
     }
 }
 
@@ -139,28 +175,20 @@ struct GalleryRoot: View {
     /// Counts requests to show What's New again (Browse's View menu).
     var whatsNewRequests = 0
 
-    /// The entry a `-GalleryOpenEntry <id>` launch argument asks for: the Gallery opens on its
-    /// page, with no What's New, for UI tests and quick looks from a terminal.
-    static var launchEntry: String? {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let index = arguments.firstIndex(of: "-GalleryOpenEntry"), arguments.indices.contains(index + 1) else { return nil }
-        return arguments[index + 1]
-    }
-
-    /// Shows `entry`'s page on the Browse tab.
-    func open(_ entry: GalleryEntry, in selection: inout GalleryRoot.Destination) {
+    /// Shows `entry`'s page on the Browse tab, opened as `opening` asks.
+    func open(_ entry: GalleryEntry, opening: EntryOpening = EntryOpening(), in selection: inout GalleryRoot.Destination) {
         selection = .browse
-        browsePath.append(EntryRoute(id: entry.id))
+        browsePath.append(EntryRoute(id: entry.id, opening: opening))
     }
 }
 
 extension EnvironmentValues {
-    /// Opens the Gallery's Settings (the gear in Browse's toolbar).
-    @Entry var openSettings: OpenSettingsAction = OpenSettingsAction {}
+    /// Shows the Gallery's Settings (the gear in Browse's toolbar).
+    @Entry var showSettings: ShowSettingsAction = ShowSettingsAction {}
 }
 
-/// Opens Settings; equatable so the environment doesn't redraw for a new closure.
-struct OpenSettingsAction: Equatable {
+/// Shows Settings; equatable so the environment doesn't redraw for a new closure.
+struct ShowSettingsAction: Equatable {
     let action: @MainActor () -> Void
     init(_ action: @escaping @MainActor () -> Void) { self.action = action }
     @MainActor func callAsFunction() { action() }
@@ -170,6 +198,8 @@ struct OpenSettingsAction: Equatable {
 /// A navigation value for an entry's page.
 struct EntryRoute: Hashable {
     let id: String
+    /// The variant, state and backdrop it opens on; the defaults unless a launch flag asks.
+    var opening = EntryOpening()
 }
 
 /// A navigation value for a group's See All page.
@@ -181,7 +211,7 @@ extension View {
     /// The pages every Gallery stack can push: entries and groups.
     func galleryDestinations() -> some View {
         navigationDestination(for: EntryRoute.self) { route in
-            if let entry = Registry.entry(route.id) { EntryPage(entry: entry) }
+            if let entry = Registry.entry(route.id) { EntryPage(entry: entry, opening: route.opening) }
         }
         .navigationDestination(for: GroupRoute.self) { route in
             GroupPage(group: route.group)
@@ -204,5 +234,8 @@ struct EnvironmentTip: Tip {
     var title: Text { Text("Try the switches") }
     var message: Text? { Text("\(EnvironmentSheet.title) appearance, theme, text size and more here, for every page, with the page's own switches on top.") }
     var image: Image? { Image(systemName: EnvironmentSheet.systemImage) }
-    var rules: [Rule] { #Rule(Self.$whatsNewClosed) { $0 } }
+    var rules: [Rule] {
+        #Rule(Self.$whatsNewClosed) { $0 }
+        #Rule(GalleryTips.$hiddenAtLaunch) { !$0 }
+    }
 }
