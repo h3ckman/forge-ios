@@ -9,7 +9,8 @@ import UIKit
 /// Phase 2 review (`docs/ui/screens.md`, C1, C2 and C3; forge#212): Create's home with Continue
 /// (and at accessibility text), Describe It, the typing page, the camera cover with no camera
 /// and its panel, the scan's review and Build Model, the plate with its inspector (iPad), the
-/// plate's Preview and the G-code viewer. The sample data is the previews'; the plate's canvas
+/// plate's Preview and the G-code viewer; the Generators shelf with Sampo3D's generators, and a
+/// generator's editor. The sample data is the previews'; the plate's canvas
 /// and the camera draw placeholders (RealityKit and the camera don't draw offscreen), while the
 /// G-code draws with Metal. References are
 /// `Snapshots/overhaul-create-*.png`.
@@ -39,6 +40,35 @@ struct OverhaulCreateSnapshotTests {
             .environment(\.openGenerator, OpenGeneratorAction { _, _ in })
             .environment(\.aiServices, AIServices())
         try await snapshot(view, layout, "home", frames: 10)
+    }
+
+    /// The shelf with the generators Sampo3D ships: Name Keychain and Name Plate follow Describe
+    /// It and Make a Part (the iPad's three columns show them; a phone peeks at the next).
+    @Test("Create's home with the generators Sampo3D ships", arguments: [Snapshot.Layout.compact, .compactAX, .compactDark, .expanded])
+    func homeGenerators(_ layout: Snapshot.Layout) async throws {
+        let view = CreateHomeView(keptPlates: KeptPlates.preview(), showingSettings: .constant(false), flow: CreateFlow())
+            .environment(\.generatorShelf, BuiltGenerators.core)
+            .environment(\.aiServices, AIServices())
+        try await snapshot(view, layout, "home-generators", frames: 10)
+    }
+
+    /// A generator's editor, built from its manifest, once its values are checked and built.
+    @Test("Name Keychain's editor", arguments: [Snapshot.Layout.compact, .compactAX, .compactDark])
+    func generatorEditor(_ layout: Snapshot.Layout) async throws {
+        let model = GeneratorEditorModel.sample("text-keychain")
+        await model.settled()
+        let view = GeneratorEditorView(model: model) { _ in }
+            .environment(\.displayUnits, DisplayUnits(length: .millimeters))
+        try await snapshot(view, layout, "generator-keychain", frames: 5) { !model.isChecking }
+    }
+
+    @Test("Name Plate's editor, with values Make waits on")
+    func generatorEditorInvalid() async throws {
+        let model = GeneratorEditorModel.sampleInvalid
+        await model.settled()
+        let view = GeneratorEditorView(model: model) { _ in }
+            .environment(\.displayUnits, DisplayUnits(length: .millimeters))
+        try await snapshot(view, .compact, "generator-plate-invalid", frames: 5) { !model.isChecking }
     }
 
     @Test("Describe It")
