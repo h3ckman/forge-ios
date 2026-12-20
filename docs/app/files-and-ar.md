@@ -10,7 +10,7 @@ STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Ma
 | Document types | `App/Info.plist` (`CFBundleDocumentTypes`, `UTImportedTypeDeclarations`) | Files offers *Open in Forge* for STL, 3MF, OBJ and G-code; Forge opens them in place (`LSSupportsOpeningDocumentsInPlace`): models on a new plate, G-code in the toolpath viewer (`GCodeFileView`). Nothing is copied. |
 | Quick Look preview | `ForgePreview` (`Extensions/Preview`) | Models: turn, zoom, double-tap to reset (`ModelPreviewView` in ModelViewer), with the size in mm and the triangle count. G-code: SlicerKit's `GCodePreview` with the token palette, with time, filament, layers and slicer from the header. |
 | Quick Look thumbnail | `ForgeThumbnail` (`Extensions/Thumbnail`) | The slicer's embedded picture when there is one (3MF package thumbnail or Orca/Bambu/Prusa names; G-code PNG, JPEG or QOI); else the model or toolpath drawn on the CPU (`MeshThumbnail`, `GCodeThumbnail`). |
-| Share extension | `ForgeShare` (`Extensions/Share`) | *Open in Forge* for STL, 3MF, OBJ, G-code and USDZ files, links straight to such files (downloaded to disk), and model pages. Pick a new project (named after the item) or an existing one. |
+| Share extension | `ForgeShare` (`Extensions/Share`) | *Save to Thingforge* for STL, 3MF, OBJ, G-code and USDZ files, links straight to such files (downloaded to disk), and model pages. Add To picks a new project (named after the item) or an existing one. Its sheet: [`ui/screens.md`](../ui/screens.md), *Share extension*. |
 | View in AR | `ARModelFile` + `.arQuickLook` (ModelViewer), Workspace toolbar | The selected object, or the whole plate, written as a life-size USDZ and shown in AR Quick Look: its AR tab puts it on a table or the floor at 1:1 ([#65](https://github.com/h3ckman/forge-ios/issues/65)). |
 
 **One interaction layer for every 3D view.** The plate canvas, the Quick Look preview and the AR view share the camera and its gestures: `OrbitCamera` (rates, home view, limits) and `CameraGestures` (two-finger pan, pinch, pointer pan, trackpad, wheel), which came out of `CanvasInput` and is driven through the `CameraControlling` protocol. `CanvasInput` adds object editing on top; `OrbitInput` adds one-finger orbit and double-tap home for views that don't edit. The preview's home view is `OrbitCamera.home` around the model's bounds, re-framed as the view resizes until the person moves it, and animated home like the canvas (`CameraAnimation`). AR is AR Quick Look's own view, with its own gestures. The G-code preview is SlicerKit's `GCodePreview`, with its own camera; it moves to the shared camera when the Workspace's open item, "sharing the plate canvas's camera", lands.
@@ -46,7 +46,7 @@ The Library reads **several folders** and saves into **one**:
 ## The share extension and the save location (D-12)
 The extension can't reach the Library's folders: their security-scoped bookmarks belong to the app. So the share is a hand-off through the app group (`group.app.thingforge`, `FORGE_APP_GROUP` in `Config/Base.xcconfig`):
 1. The extension copies the shared files, or downloads linked files straight to disk, into `Inbox/pending-<uuid>/files/`, then writes `request.json` (`ShareRequest`: files, link, title, target project) last.
-2. The person picks *New project* (named after the shared item) or one of their projects; the app keeps that list in `Inbox/projects.json` each time it reads the save location (`SharedImports.publish`), which is where the request is filed.
+2. The person picks *New Project* in Add To (named after the shared item) or one of their projects; the app keeps that list in `Inbox/projects.json` each time it reads the save location (`SharedImports.publish`), which is where the request is filed.
 3. When Forge is next active it files every waiting request (`ShareInbox.file`): a new project through `ProjectWriter`, or the files added to the chosen project under free names (`hook 2.stl`), with one coordinated write each. `forge.json` gains `sources` (file, link, title, date: `ImportedSource`), so attribution travels with the project (D-33, D-42). An existing `forge.json` Forge can't read is left untouched; a project that's gone becomes a new one; paths can't leave the folder.
 4. The shared originals are only read. Nothing is moved, renamed or replaced.
 
@@ -74,5 +74,5 @@ Quick Look and share extensions run under tight memory limits, so every path is 
 
 ## Not done yet
 - Checked on a real iPhone and iPad: the Quick Look extensions in Files, Mail and Messages; AR on a table. The simulator shows neither AR nor Quick Look extensions in Files reliably.
-- `.bgcode`; Spotlight indexing of projects (Core Spotlight); *Slice in Forge* as a second share action.
+- `.bgcode`; *Slice in Thingforge* as a second share action. (Projects are in Spotlight as App Intents entities: [`system-surfaces.md`](system-surfaces.md).)
 - Discover's Saved list for shared links (Discover v1, D-33).
