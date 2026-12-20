@@ -1,13 +1,13 @@
 {
-  "originHash" : "53bade65133808b7d198f195fd5e78ab00834d49083b30e5fe4af957e7e3677e",
+  "originHash" : "b6c898b2f6cc458864544ddd5f0e81434b6cd74e85d84f37483d1d841ef20b6b",
   "pins" : [
     {
-      "identity" : "viewportkit",
+      "identity" : "sampo-3d",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/h3ckman/ViewportKit",
+      "location" : "https://github.com/h3ckman/sampo-3d",
       "state" : {
-        "revision" : "d9e5e370c146d87f5886a0196685da66acfa5f22",
-        "version" : "0.2.0"
+        "revision" : "4615a82c0d8b0ca594e9bab3f1ea3d01bb677469",
+        "version" : "0.3.0"
       }
     }
   ],

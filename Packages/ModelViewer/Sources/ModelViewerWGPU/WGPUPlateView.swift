@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#if os(iOS) && canImport(ViewportKitRender)
+#if os(iOS) && canImport(Sampo3DRender)
 import SwiftUI
 import ModelViewer
-import ViewportKitRender
+import Sampo3DRender
 
 /// Hands the app's `PlateCanvas` the wgpu plate: `.environment(\.wgpuPlateView, WGPUPlate.view)`.
 public enum WGPUPlate {
