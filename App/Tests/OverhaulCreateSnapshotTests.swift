@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import GCodeKit
+import PrinterKit
 import SwiftUI
 import Testing
 import UIKit
@@ -9,7 +10,7 @@ import UIKit
 /// Phase 2 review (`docs/ui/screens.md`, C1, C2 and C3; forge#212): Create's home with Continue
 /// (and at accessibility text), Describe It, the typing page, the camera cover with no camera
 /// and its panel, the scan's review and Build Model, the plate with its inspector (iPad), the
-/// plate's Preview and the G-code viewer; the Generators shelf with Sampo3D's generators, and a
+/// plate's Preview, its hand-off and the G-code viewer; the Generators shelf with Sampo3D's generators, and a
 /// generator's editor. The sample data is the previews'; the plate's canvas
 /// and the camera draw placeholders (RealityKit and the camera don't draw offscreen), while the
 /// G-code draws with Metal. References are
@@ -17,13 +18,14 @@ import UIKit
 @Suite("Overhaul Create snapshots", .serialized) @MainActor
 struct OverhaulCreateSnapshotTests {
     private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String, frames: Int = 0,
+                          scrolledToEnd: Bool = false,
                           until ready: @escaping @MainActor () -> Bool = { true }) async throws {
         var drawn = 0
         let view = view
             .environment(\.locale, Locale(identifier: "en_US"))
             .environment(\.timeZone, TimeZone(identifier: "UTC")!)
             .appStores()
-        let image = try await AppSnapshot.render(view, in: layout) {
+        let image = try await AppSnapshot.render(view, in: layout, scrolledToEnd: scrolledToEnd) {
             drawn += 1
             return drawn > frames && ready()
         }
@@ -116,9 +118,9 @@ struct OverhaulCreateSnapshotTests {
 
     // MARK: C3: the plate and G-code
 
-    private func plate(sliced: Bool = false) async -> WorkspaceModel {
+    private func plate(sliced: Bool = false, printer: PrinterRecord? = nil) async -> WorkspaceModel {
         let slicer: any PlateSlicing = sliced ? TowerSlicer() : StandInSlicer(stageDelay: .zero)
-        let model = WorkspaceModel(title: "Brackets", slicer: slicer, checker: nil,
+        let model = WorkspaceModel(title: "Brackets", slicer: slicer, printer: printer, checker: nil,
                                    activity: SliceActivity(isEnabled: false))
         await model.loadProfiles()
         model.addTestCube()
@@ -149,6 +151,26 @@ struct OverhaulCreateSnapshotTests {
         try await snapshot(view, .compact, "plate-preview", frames: 10) {
             if case .loaded = model.preview { true } else { false }
         }
+    }
+
+    /// The hand-off for a sliced plate: Print alone under the printer, Upload Only below it, then
+    /// Export G-code (at accessibility text, scrolled to the end, where they are). The Ender's name
+    /// and look on demo mode's simulated printer, connected before the page draws, so the picture
+    /// never depends on a printer on the network.
+    @Test("The plate's hand-off, with Print and Upload Only", arguments: [Snapshot.Layout.compact, .compactAX])
+    func plateHandOff(_ layout: Snapshot.Layout) async throws {
+        var ender = PrinterRecord.previewEnder
+        ender.connection = .init(connector: .demo, address: "")
+        let model = await plate(sliced: true, printer: ender)
+        try #require(model.printBlocker == nil)
+        let store = PrinterStore()
+        store.connect(to: ender)
+        for _ in 0..<100 where store.link != .connected {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(store.link == .connected)
+        let view = NavigationStack { PlateHandOffView(model: model, store: store) }
+        try await snapshot(view, layout, "plate-hand-off", frames: 30, scrolledToEnd: layout.accessibilityText)
     }
 
     @Test("The G-code viewer")
