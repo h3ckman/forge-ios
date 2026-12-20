@@ -237,12 +237,6 @@ final class ProjectsStore {
     /// Adds the picked folder and makes it the save location.
     func choose(_ url: URL) async { await addFolder(url, saveHere: true) }
 
-    /// Makes the app's own folder the save location again; added folders stay in the Library.
-    func useThisDevice() async {
-        setSaveLocation(LibraryFolder.appFolderID)
-        await refresh(force: true)
-    }
-
     // MARK: Reading
 
     /// Reads every folder (on appear, returning to the app, Spotlight). Joins a read already

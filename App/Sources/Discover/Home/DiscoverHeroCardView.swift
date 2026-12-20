@@ -19,7 +19,7 @@ struct DiscoverHeroCardView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height > 0 ? $0.size.width / $0.size.height : 16 / 10 } action: {
                     artAspect = $0
                 }
-                .overlay { CatalogArtwork(item: story.item, model: model, aspect: artAspect) }
+                .overlay { CatalogArtwork(item: story.item, model: model, aspect: artAspect, drawsSymbol: false) }
         }
     }
 

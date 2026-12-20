@@ -9,12 +9,19 @@ import SwiftUI
 /// printer. A stale slice or a failed check blocks them all, with its reason.
 struct PlateHandOffView: View {
     let model: WorkspaceModel
-    @State private var store = PrinterStore()
+    @State private var store: PrinterStore
     @State private var data: Data?
     @State private var choosingFolder = false
     @State private var status: String?
     @State private var working = false
     @State private var preflight: PreflightRoute?
+
+    /// `store` is the page's own connection; a test passes one already connected to the plate's
+    /// printer, which `connect(to:)` then leaves in place.
+    init(model: WorkspaceModel, store: PrinterStore = PrinterStore()) {
+        self.model = model
+        _store = State(initialValue: store)
+    }
 
     var body: some View {
         Form {
@@ -80,7 +87,12 @@ struct PlateHandOffView: View {
 
     // MARK: Printer
 
+    /// Print alone under the printer, its filled button standing on the page; Upload Only, when
+    /// the printer takes files, in a section of its own below. The note about checking the
+    /// printer goes under whichever comes last.
+    @ViewBuilder
     private func printerSection(_ printer: PrinterRecord) -> some View {
+        let uploads = store.link == .connected && store.can(.fileUploading) && data != nil
         Section {
             switch store.link {
             case .connected:
@@ -99,13 +111,6 @@ struct PlateHandOffView: View {
                          comment: "Plate: hand-off, the printer's connector can't upload and print")
                         .foregroundStyle(.secondary)
                 }
-                if store.can(.fileUploading), data != nil {
-                    Button { Task { await upload() } } label: {
-                        Label { Text("Upload Only", tableName: "Plate", comment: "Plate: hand-off, puts the file on the printer without starting it") }
-                            icon: { Image(systemName: "arrow.up.doc") }
-                    }
-                    .accessibilityIdentifier("plate.hand-off.upload")
-                }
             case .failed(let message):
                 Label { Text(message) } icon: { Image(systemName: "wifi.exclamationmark") }
                     .foregroundStyle(Tokens.Color.Status.warning)
@@ -123,8 +128,23 @@ struct PlateHandOffView: View {
         } header: {
             Label { Text(printer.name) } icon: { IdentityBadge(printer.touch, size: .small) }
         } footer: {
-            Text("You'll check the printer before anything starts.", tableName: "Plate", comment: "Plate: hand-off, under the printer")
+            if !uploads { checkFirstNote }
         }
+        if uploads {
+            Section {
+                Button { Task { await upload() } } label: {
+                    Label { Text("Upload Only", tableName: "Plate", comment: "Plate: hand-off, puts the file on the printer without starting it") }
+                        icon: { Image(systemName: "arrow.up.doc") }
+                }
+                .accessibilityIdentifier("plate.hand-off.upload")
+            } footer: {
+                checkFirstNote
+            }
+        }
+    }
+
+    private var checkFirstNote: some View {
+        Text("You'll check the printer before anything starts.", tableName: "Plate", comment: "Plate: hand-off, under the printer")
     }
 
     /// What the slice needs from the printer: the G-code's nozzle and bed, and the filament's material.

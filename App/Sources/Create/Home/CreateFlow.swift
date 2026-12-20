@@ -5,7 +5,9 @@ import Foundation
 import ModelViewer
 import Observation
 import ProjectFormat
+import PrinterKit
 import ProjectStore
+import Sampo3DGeometry
 
 /// Create's tab as a model (forge D-45): the one draft the home, the typing page and the camera
 /// share, the stack's pages, what's presented over them, and the actions that save, make and
@@ -21,6 +23,8 @@ final class CreateFlow {
     var camera: CreateCameraRequest?
     /// The scan's Build Model cover, while it's up.
     var scanToBuild: ScanModelSession?
+    /// A generator's editor cover, while it's up.
+    var generator: GeneratorEditorModel?
     private(set) var isSaving = false
     private(set) var isMaking = false
     /// What went wrong, for the alert.
@@ -65,10 +69,11 @@ final class CreateFlow {
 
     /// Opens a plate now, or once the cover that's up has gone.
     func openPlate(_ plate: WorkspaceSession, with openWorkspace: OpenWorkspaceAction) {
-        if camera != nil || scanToBuild != nil {
+        if camera != nil || scanToBuild != nil || generator != nil {
             pendingPlate = plate
             camera = nil
             scanToBuild = nil
+            generator = nil
         } else {
             openWorkspace.open(plate)
         }
@@ -79,6 +84,38 @@ final class CreateFlow {
         guard let plate = pendingPlate else { return }
         pendingPlate = nil
         openWorkspace.open(plate)
+    }
+
+    // MARK: Generators
+
+    /// Opens the editor of the generator with this manifest id, on the chosen printer (forge
+    /// D-61). `session` is the draft it may fill from; today's generators start from their
+    /// defaults.
+    func openGenerator(_ id: String, session: CaptureSession?) {
+        guard let manifest = Generators.manifest(id) else {
+            errorMessage = String(localized: "This version of Thingforge has no generator “\(id)”.", table: "Create",
+                                  comment: "Create: a generator asked for by an id the app doesn't have")
+            return
+        }
+        camera = nil
+        generator = GeneratorEditorModel(manifest: manifest, context: Self.generatorContext(for: PrinterLibrary.shared.selected))
+    }
+
+    /// What the core knows of the printer: its build volume, so a part too big for it warns.
+    static func generatorContext(for printer: PrinterRecord?) -> GeneratorContext {
+        let bed = printer?.machine.buildVolume.map { GeneratorContext.Bed(width: $0.x, depth: $0.y, height: $0.z) }
+        return GeneratorContext(printer: GeneratorContext.Printer(bed: bed))
+    }
+
+    /// Make, in the generator's editor: what it built is saved as a new project, and goes on a
+    /// new plate once the cover has gone. The draft in Create stays as it is.
+    func makeGenerated(_ result: GeneratorResult, by editor: GeneratorEditorModel, to location: ProjectLocation,
+                       openWorkspace: OpenWorkspaceAction) async throws {
+        let saved = try await GeneratorMaker.save(result, manifest: editor.manifest, name: editor.outputTitle, to: location)
+        let objects = try MeshImport.read(contentsOf: saved.model)
+        let afterCover = OpenWorkspaceAction { [self] plate in openPlate(plate, with: openWorkspace) }
+        afterCover.with(objects, title: saved.project.lastPathComponent,
+                        destination: SliceDestination(location: saved.location, modelFile: saved.model))
     }
 
     // MARK: AI

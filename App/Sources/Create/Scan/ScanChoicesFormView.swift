@@ -29,7 +29,7 @@ struct ScanChoicesFormView: View {
                 }
                 .disabled(session.macRequested)
             } footer: {
-                Text("This device builds at reduced detail. Your Mac can rebuild the same capture with far more triangles once the project syncs; the steps here apply to it again.",
+                Text("This device builds at reduced detail. Your Mac can rebuild the same scan with far more triangles once the project syncs; the steps here apply to it again.",
                      tableName: "Create", comment: "Build Model: what the Mac adds")
             }
         }

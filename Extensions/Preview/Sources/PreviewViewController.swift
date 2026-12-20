@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
 import GCodeKit
 import GCodeKitUI
 import ModelViewer
@@ -10,7 +11,7 @@ import UniformTypeIdentifiers
 /// Quick Look's preview of STL, 3MF, OBJ and G-code files in Files, Mail and Messages: the
 /// model to turn and zoom with its size, or the G-code toolpath with the slicer's time and
 /// filament. Large files are reduced (models) or summarized (G-code) to stay within the
-/// extension's memory.
+/// extension's memory. Its words are in the Preview table (`Preview.xcstrings`).
 final class PreviewViewController: UIViewController, QLPreviewingController {
     /// Triangles kept for the interactive model; the rest is clustered away.
     nonisolated static let maxTriangles = 300_000
@@ -87,9 +88,9 @@ private struct FileFacts: View {
             }
             .font(.callout.monospacedDigit())
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .glassEffect(in: .rect(cornerRadius: 16))
+            .padding(.horizontal, Tokens.Spacing.l)
+            .padding(.vertical, Tokens.Spacing.m)
+            .glassEffect(in: .rect(cornerRadius: Tokens.Radius.xl))
             .accessibilityElement(children: .combine)
         }
     }
@@ -100,9 +101,10 @@ private struct FileFacts: View {
             var lines = [SizeText.millimetres(model.size)]
             let triangles = model.fileTriangleCount.formatted()
             if model.objectCount > 1 {
-                lines.append(String(localized: "\(model.objectCount) objects · \(triangles) triangles"))
+                lines.append(String(localized: "\(model.objectCount) objects · \(triangles) triangles", table: "Preview",
+                                    comment: "Quick Look: a model's objects and triangles"))
             } else {
-                lines.append(String(localized: "\(triangles) triangles"))
+                lines.append(String(localized: "\(triangles) triangles", table: "Preview", comment: "Quick Look: a model's triangles"))
             }
             return lines
         case .gcode(_, let metadata, _):
@@ -126,10 +128,12 @@ private struct LargeGCodeView: View {
                     .frame(maxWidth: 360, maxHeight: 360)
             } else {
                 Image(systemName: "printer.filled.and.paper")
-                    .font(.system(size: 64))
+                    .font(.largeTitle)
+                    .imageScale(.large)
                     .foregroundStyle(.secondary)
             }
-            Text("\(ByteCountFormatter.string(fromByteCount: Int64(fileBytes), countStyle: .file)) of G-code. Open it in Thingforge to see every layer.")
+            Text("\(ByteCountFormatter.string(fromByteCount: Int64(fileBytes), countStyle: .file)) of G-code. Open it in Thingforge to see every layer.",
+                 tableName: "Preview", comment: "Quick Look: G-code too big to draw; its size")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

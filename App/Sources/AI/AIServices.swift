@@ -128,16 +128,6 @@ final class AIServices {
         return provider != nil || localModelOffer != nil ? .onDevice : .none
     }
 
-    /// Whether Forge's own model can run on this device, downloaded or not.
-    var forgeModelFits: Bool {
-        LocalModelHost.platformReason == nil && MemoryBudget().verdict(for: localStore.model) != .deviceTooSmall
-    }
-
-    /// The size of Forge's model's download, as Files would show it.
-    var forgeModelDownloadSize: String {
-        ByteCountFormatter.string(fromByteCount: localStore.model.byteCount, countStyle: .file)
-    }
-
     /// What to tell someone who asks for AI while Forge's model isn't here yet: offer the
     /// download (with its size) at first use, never at launch (forge D-51). `nil` when the
     /// model is ready, can't run on this device, or another model was chosen.

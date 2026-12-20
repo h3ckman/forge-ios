@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#if canImport(ViewportKitRender)
+#if canImport(Sampo3DRender)
 import Foundation
 import ModelViewer
-import ViewportKitRender
+import Sampo3DRender
 import simd
 
-/// The plate drawn by ViewportKit's wgpu renderer (forge D-56): the same bed, objects,
+/// The plate drawn by Sampo3D's wgpu renderer (forge D-56): the same bed, objects,
 /// gizmo, footprint and lay-flat faces as `CanvasScene`, kept in step with a `PlateEditor`.
 /// Everything is in plate millimetres, Z-up, so no axis change is needed. Gestures, picking
 /// and the gizmo's hit areas stay with the editor, whichever renderer draws.

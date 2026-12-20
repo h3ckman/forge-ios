@@ -10,6 +10,8 @@ import ModelViewerWGPU
 @main
 struct ForgeApp: App {
     @State private var ai: AIServices
+    /// The stores, gathered once, at the end of launch's setup, and handed to `RootView`.
+    private let stores: AppStores
 
     init() {
         // First, so a crash later in launch is still reported; it only registers with MetricKit.
@@ -33,14 +35,15 @@ struct ForgeApp: App {
         PrintNotifier.shared.install()
         DemoMode.shared.apply()
         PlateRenderer.removeOldChoice()
+        stores = .live
     }
 
     var body: some Scene {
         WindowGroup {
             // The test host shows no welcome: tests render their own windows over it. Nor do
             // UI tests, which start in demo mode from the launch argument.
-            RootView(showsWelcome: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
-                     && !DemoMode.shared.fromLaunchArgument)
+            RootView(stores: stores, showsWelcome: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+                     && !stores.demo.fromLaunchArgument)
                 .measuresWorkspaceLayout()
                 .appMotionPolicy()
                 .appPreferences()
@@ -48,10 +51,10 @@ struct ForgeApp: App {
                 .environment(\.wgpuPlateView, WGPUPlate.view)
                 .environment(AppServices.shared.printer)
                 .environment(AppRouter.shared)
-                .environment(ProjectsStore.shared)
+                .environment(stores.projects)
                 .environment(LibraryDetails.shared)
                 .environment(ProblemReports.shared)
-                .environment(DemoMode.shared)
+                .environment(stores.demo)
                 .task { await ai.refresh() }
                 .task { ProjectIndex.updateSpotlight() }
                 .onOpenURL { AppRouter.shared.open($0) }

@@ -70,9 +70,9 @@
       ]
     },
     {
-      "name": "ViewportKit",
+      "name": "Sampo3D",
       "files": [
-        "Frameworks/ViewportKit*/**"
+        "Frameworks/Sampo3D*/**"
       ]
     },
     {
@@ -95,21 +95,29 @@
   ],
   "binary_components": [
     {
-      "name": "SlicerKit: Swift (GCodeKit, GCodeKitUI, Viewport, engine glue)",
+      "name": "SlicerKit: Swift (GCodeKit, GCodeKitUI, its renderer's Swift API, engine glue)",
       "modules": [
         "SlicerKit",
         "SlicerKitABI",
         "SlicerKitOrca",
         "GCodeKit",
         "GCodeKitUI",
+        "ViewportKitRender",
         "Viewport",
         "ViewportUI"
       ]
     },
     {
-      "name": "ViewportKit",
+      "name": "Sampo3D",
       "modules": [
-        "ViewportKit"
+        "Sampo3D",
+        "Sampo3DFormats",
+        "Sampo3DFormatsRust",
+        "Sampo3DRealityKit",
+        "Sampo3DRender",
+        "Sampo3DWGPU",
+        "Sampo3DGeometry",
+        "Sampo3DGeneratorsRust"
       ]
     },
     {
@@ -128,7 +136,6 @@
     {
       "name": "Forge packages",
       "modules": [
-        "ForgeCore",
         "ForgeAI",
         "ForgeAIApple",
         "ForgeUI",

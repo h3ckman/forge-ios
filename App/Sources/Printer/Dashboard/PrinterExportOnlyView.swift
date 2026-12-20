@@ -3,12 +3,15 @@ import ForgeUI
 import SwiftUI
 
 /// The Printer tab with no printer (D-36): G-code can still go to Files, an SD card or the share
-/// sheet. One empty state until a file is chosen (UI-22), then the Send G-code card.
+/// sheet. One empty state until a file is chosen (UI-22), then the Send G-code card. While demo
+/// mode is off, the empty state also offers it, to try the tab with a simulated printer.
 struct PrinterExportOnlyView: View {
     let store: PrinterStore
     let sending: GCodeSending
     let chooseFile: () -> Void
     let chooseFolder: () -> Void
+    /// Optional, so a preview or test without it draws the tab without the offer.
+    @Environment(DemoMode.self) private var demo: DemoMode?
 
     var body: some View {
         if sending.staged == nil {
@@ -22,6 +25,10 @@ struct PrinterExportOnlyView: View {
                     .accessibilityIdentifier("printer.export.choose")
                 NavigationLink("Set Up a Printer", value: PrinterRoute.printers)
                 NavigationLink("Learn More", value: PrinterRoute.help(.printers))
+                if let demo, !demo.isOn {
+                    Button("Try Demo Mode") { demo.isOn = true }
+                        .accessibilityIdentifier("printer.export.demo")
+                }
             }
             .disabled(sending.working)
         } else {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import Foundation
+import Sampo3DGeometry
 import Testing
 @testable import Forge
 
@@ -18,6 +19,23 @@ struct GeneratorShelfTests {
     func standInIsEmpty() {
         #expect(BuiltGenerators.none.items.isEmpty)
         #expect(GeneratorShelfView.Entry.all(from: BuiltGenerators.none, canOpen: true) == [.describeIt, .makeAPart])
+    }
+
+    @Test("The app's shelf lists the generators Sampo3D ships, by their manifests' titles, in the core's order")
+    func coreGenerators() {
+        let items = BuiltGenerators.core.items
+        #expect(items.map(\.id) == Generators.all.map(\.id))
+        #expect(Set(items.map(\.name)).isSuperset(of: ["Name Keychain", "Name Plate"]))
+        let keychain = items.first { $0.id == "text-keychain" }
+        #expect(keychain?.summary == Generators.manifest("text-keychain")?.summary)
+        #expect(keychain?.thumbnail == nil)
+    }
+
+    @Test("A generator's art stays the same from one launch to the next")
+    func stableArt() {
+        #expect(BuiltGenerators.seed("name-plate") == BuiltGenerators.seed("name-plate"))
+        #expect(BuiltGenerators.seed("name-plate") != BuiltGenerators.seed("text-keychain"))
+        #expect(BuiltGenerators(manifests: Generators.all).items == BuiltGenerators.core.items)
     }
 
     @Test("A source's generators follow Describe It and Make a Part, in its order")

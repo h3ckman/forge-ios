@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #if DEBUG
 import ForgeUI
+import PrinterKit
 import ProjectFormat
 import ProjectStore
 import SwiftUI
@@ -62,11 +63,30 @@ private struct ProjectPagePreview: View {
     .dynamicTypeSize(.accessibility5)
 }
 
+/// The Ender's name and look on demo mode's simulated printer, connected, as
+/// `OverhaulLibrarySnapshotTests.printSheet()` has it: the preview never reaches a printer on
+/// the network.
+private enum PrintSheetPreviewPrinter {
+    static var ender: PrinterRecord {
+        var ender = PrinterRecord.previewEnder
+        ender.connection = .init(connector: .demo, address: "")
+        return ender
+    }
+
+    @MainActor static func store(for record: PrinterRecord) -> PrinterStore {
+        let store = PrinterStore()
+        store.connect(to: record)
+        return store
+    }
+}
+
 #Preview("Print sheet") {
+    @Previewable @State var printers = PrinterLibrary(records: [PrintSheetPreviewPrinter.ender])
+    @Previewable @State var store = PrintSheetPreviewPrinter.store(for: PrintSheetPreviewPrinter.ender)
     PagePreview {
         Color.clear.sheet(isPresented: .constant(true)) {
             LibraryPrintSheetView(file: LibraryPreviewSample.tree.files[0], location: ProjectsStore.shared.saveLocation,
-                                  printers: PrinterLibrary(records: [.previewEnder]))
+                                  printers: printers, store: store)
         }
     }
 }

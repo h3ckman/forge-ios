@@ -14,6 +14,7 @@
 		5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */; };
 		5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */; };
 		5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */; };
+		5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000002 /* Sampo3DGeometry */; };
 		5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E6A645BAD62D6FEAE4FCA95C /* ForgeUI */; };
 		5F0A1E00000000000000000E /* ForgeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F0A1E000000000000000001 /* ForgeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5F0A1E000000000000000012 /* LiveActivityShared in Frameworks */ = {isa = PBXBuildFile; productRef = 5F0A1E000000000000000011 /* LiveActivityShared */; };
@@ -48,6 +49,7 @@
 		F11E5A00000000000000002A /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000002B /* GCodeKitUI */; };
 		F11E5A000000000000000038 /* ForgeShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A00000000000000002C /* ForgeShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F11E5A000000000000000039 /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000003A /* ProjectStore */; };
+		F11E5A00000000000000003C /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000003B /* ForgeUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -153,6 +155,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4E1B0C000000000000000003 /* Strings */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Strings;
+			sourceTree = "<group>";
+		};
 		1A001D69B1A4EEE3D643339D /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sources;
@@ -234,6 +241,7 @@
 				5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */,
+				5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */,
 				5F0A1E000000000000000012 /* LiveActivityShared in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -281,6 +289,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11E5A000000000000000039 /* ProjectStore in Frameworks */,
+				F11E5A00000000000000003C /* ForgeUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -352,8 +361,17 @@
 				5F0A1E000000000000000016 /* Forge.entitlements */,
 				7F0A1C000000000000000001 /* Thingforge.icon */,
 				4E1B0C000000000000000001 /* Help */,
+				4E1B0C000000000000000004 /* Resources */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		4E1B0C000000000000000004 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				4E1B0C000000000000000003 /* Strings */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		9A11E7000000000000000007 /* Gallery */ = {
@@ -521,6 +539,7 @@
 			fileSystemSynchronizedGroups = (
 				1A001D69B1A4EEE3D643339D /* Sources */,
 				F11E5A000000000000000001 /* Shared */,
+				4E1B0C000000000000000003 /* Strings */,
 			);
 			name = Forge;
 			packageProductDependencies = (
@@ -543,6 +562,7 @@
 				5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */,
 				5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */,
 				5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */,
+				5A3D0C0E0000000000000002 /* Sampo3DGeometry */,
 				5F0A1E000000000000000011 /* LiveActivityShared */,
 			);
 			productName = Forge;
@@ -644,6 +664,7 @@
 			name = ForgeShare;
 			packageProductDependencies = (
 				F11E5A00000000000000003A /* ProjectStore */,
+				F11E5A00000000000000003B /* ForgeUI */,
 			);
 			productName = ForgeShare;
 			productReference = F11E5A00000000000000002C /* ForgeShare.appex */;
@@ -681,6 +702,8 @@
 				E0ABCF02C3873FD49A9D55C8 /* XCLocalSwiftPackageReference "Packages/ProjectFormat" */,
 				95C912A90119B36C08C49BE3 /* XCLocalSwiftPackageReference "Packages/ProjectStore" */,
 				FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */,
+				5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */,
+				5A3D0C0E0000000000000004 /* XCRemoteSwiftPackageReference "ViewportKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4D92E0C67E2F7B85FC426E2E /* Products */;
@@ -1482,6 +1505,22 @@
 				version = 0.2.0;
 			};
 		};
+		5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/h3ckman/sampo-3d";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.3.0;
+			};
+		};
+		5A3D0C0E0000000000000004 /* XCRemoteSwiftPackageReference "ViewportKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/h3ckman/ViewportKit";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.2.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1618,6 +1657,15 @@
 		F11E5A00000000000000003A /* ProjectStore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ProjectStore;
+		};
+		F11E5A00000000000000003B /* ForgeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ForgeUI;
+		};
+		5A3D0C0E0000000000000002 /* Sampo3DGeometry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */;
+			productName = Sampo3DGeometry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#if canImport(ViewportKitRender)
+#if canImport(Sampo3DRender)
 import CoreGraphics
 import ImageIO
 import Foundation
 import Testing
-import ViewportKitRender
+import Sampo3DRender
 import simd
 @testable import ModelViewer
 @testable import ModelViewerWGPU

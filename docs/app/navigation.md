@@ -1,6 +1,6 @@
 # Navigation
 
-_Status: built as described below, from the navigation rework ([`plans/done/navigation-rework.md`](../plans/done/navigation-rework.md)): the tab bar, the current-print bar and the iPad sidebar ([#137](https://github.com/h3ckman/forge-ios/issues/137)); since 2026-12-15 the tab bar is the Gallery's (Search in its own circle, the bar shrinking, the print bar inline; forge-ios [#244](https://github.com/h3ckman/forge-ios/issues/244), PR [#248](https://github.com/h3ckman/forge-ios/pull/248)). Screens and flows: [`app/overview.md`](overview.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
+_Status: built as described below, from the navigation rework ([`plans/done/navigation-rework.md`](../plans/done/navigation-rework.md)): the tab bar, the current-print bar and the iPad sidebar ([#137](https://github.com/h3ckman/forge-ios/issues/137)); since 2026-12-15 the tab bar is the Gallery's (Search in its own circle, the bar shrinking, the print bar inline; forge-ios [#244](https://github.com/h3ckman/forge-ios/issues/244), PR [#248](https://github.com/h3ckman/forge-ios/pull/248)); the `forge://` links and the rebuilt shell added 2026-12-20 ([#375](https://github.com/h3ckman/forge-ios/issues/375)). Screens and flows: [`app/overview.md`](overview.md). Shared plan in the `forge` repo: `docs/ui-design.md` (layout classes, the Workspace), `docs/platforms.md` (what Android and the web share). This page is the app's own summary; when they disagree, update both in the same change._
 
 ## Principle: use what you want (D-36)
 Every tab works without the others being set up. Discover, Create, and Projects need no printer; slicing with no printer connected uses a printer profile and ends in Save or Share instead of Print; the Printer tab needs no projects folder. First run asks "What would you like to do?" (Find a model · Scan something · Slice a file · Connect a printer · Set up everything) and goes straight there. A tab whose setup is missing shows what it does and one button to set it up, never an error.
@@ -34,6 +34,7 @@ On iPhone, Search is the circle (⌕) at the bar's trailing end. As a page scrol
 - **Settings** is not a tab: a toolbar button (gear) on each tab's root screen, and the bottom of the iPad sidebar (`tabViewSidebarBottomBar`).
 - **The current-print bar** (`PrintAccessory`, through ForgeUI's `statusAccessory(isEnabled:)`): the file, a progress ring, progress and time left, Pause or Resume (when the connector can control jobs). A tap opens Printer. It sits above the tab bar and moves inline beside it once the bar shrinks, showing the file and Pause only; while hidden it keeps its place, so pages don't jump. Shown only while the selected printer has a job, never on Printer (it would repeat the page), and not while a screen applies `.hidesPrintBar()` (Create's camera page). The bar has a fixed height, so its text stops growing at xxxLarge and a long press shows it full size (the large content viewer); checked at the largest size on the iPhone 17e.
 - **The router** (`AppRouter`): `tab`, `project`, `searchQuery` (opens Search with the query) and `libraryFilter` (`.all`, `.models`, `.prints`, `.captures`, `.folder(id)`; opens Library on it).
+- **With the rebuilt screens** (`overhaul.rebuilt`; their record: [`ui/screens.md`](../ui/screens.md), *The shell* and *Demo mode*): each window keeps its tab between launches (`@SceneStorage("shell.tab")`), the accessory is `ShellAccessoryView` (the print, and demo mode's Demo capsule and Exit), and the router also takes the links in *Links*, below.
 
 | Tab | For | First version (Phase) |
 |---|---|---|
@@ -44,6 +45,23 @@ On iPhone, Search is the circle (⌕) at the bar's trailing end. As a page scrol
 | **Search** | One search over Discover, your projects and help, grouped by source | Catalogue sources, projects and help (built) · connected sites as they join |
 
 **Settings** (from the gear): printers (connector, address, machine profile, hardware) and hub pairing, profiles, storage location, slicer default, AI provider and budget, notifications, units, Help (tips, help pages, the welcome, and Problem reports: [`problem-reports.md`](problem-reports.md)), licenses, and demo mode (sample projects and a simulated printer, for trying the app and for App Review: [`store/app-review.md`](../store/app-review.md)).
+
+## Links
+`AppLink` (`App/Sources/Shell/AppLink.swift`) reads a `forge://` link, from a Live Activity, a notification, Spotlight, Shortcuts or another app; `AppRouter.open(_:)` opens it. An unknown or malformed link (a bad id, no path, `..`, no key) opens nothing.
+
+| Link | Opens |
+|---|---|
+| `forge://printer` | The Printer tab |
+| `forge://printer/<printer id>` | That saved printer |
+| `forge://projects` | Library |
+| `forge://create/camera` | Create's camera, for a part |
+| `forge://library/project/<location id>/<path>` | A project's page, in one of Library's locations |
+| `forge://library/folder/<location id>[/<path>]` | A location, or a folder in it |
+| `forge://library/file/<location id>/<path>` | A model or G-code file's page |
+| `forge://model/<source>/<key>` | A catalog model's page, on Discover |
+| `forge://settings[/<page>]` | Settings, or one of its pages: `printers`, `notifications`, `ai`, `ai-advanced`, `discover-sources`, `hidden`, `help`, `problem-reports`, `performance`, `licenses` |
+
+With the switch off, only the first three hosts open (`printer`, `projects`, `create/camera`), as before the rebuild. `-overhaul.rebuilt YES` lasts only for the process it starts: a link that launches the app, a copy iOS already has running (which `xcrun simctl launch` without `--terminate-running-process` brings forward), or a test's launch over such a copy runs without it, with today's screens from the start. To keep the rebuilt screens across launches, turn the switch on in Settings › Developer, which writes it into the app's defaults.
 
 ## Discover (D-33)
 - **The home** (built, [`discover.md`](../features/discover.md)): a row of story cards, then rows with See All (Featured's lists, Simple shapes, Recent projects, Saved, later each connected site), Browse by category across sources, a note on sharing pages from other sites. App Store–like but calmer; system controls only.

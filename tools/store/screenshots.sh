@@ -6,7 +6,9 @@
 #
 #   tools/store/screenshots.sh            # both devices
 #   tools/store/screenshots.sh iphone     # one
+#   SCREENSHOT_REBUILT=1 tools/store/screenshots.sh   # the rebuilt screens (-overhaul.rebuilt YES)
 #
+# The test runs from its own test plan, StoreScreenshots.xctestplan (the Screenshots scheme's).
 # Needs Xcode and a normal terminal (the simulator can't start inside Claude's sandbox).
 # Makes its own simulators, so it never disturbs the ones you use, and deletes them after.
 set -euo pipefail
@@ -51,8 +53,8 @@ for device in $DEVICES; do
   for appearance in light dark; do
     xcrun simctl ui "$udid" appearance "$appearance"
     result=$WORK/$device-$appearance.xcresult
-    TEST_RUNNER_SCREENSHOT_APPEARANCE=$appearance \
-    xcodebuild test -project Forge.xcodeproj -scheme Screenshots -destination "id=$udid" ARCHS=arm64 \
+    TEST_RUNNER_SCREENSHOT_APPEARANCE=$appearance TEST_RUNNER_SCREENSHOT_REBUILT=${SCREENSHOT_REBUILT:-0} \
+    xcodebuild test -project Forge.xcodeproj -scheme Screenshots -testPlan StoreScreenshots -destination "id=$udid" ARCHS=arm64 \
       -derivedDataPath "${TMPDIR:-/tmp}/thingforge-screenshots-dd" -resultBundlePath "$result" -parallel-testing-enabled NO -quiet || {
         echo "The screenshot run failed on $device ($appearance); the result bundle is $result" >&2
         trap - EXIT; exit 1; }

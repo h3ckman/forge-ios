@@ -1,0 +1,31 @@
+{
+  "configurations" : [
+    {
+      "id" : "5C0EE5A1-7F3B-4E2D-9B61-53C0EE5C4E01",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "systemAttachmentLifetime" : "deleteOnSuccess",
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Forge.xcodeproj",
+      "identifier" : "B86A17B415789897E93F9B10",
+      "name" : "Forge"
+    },
+    "userAttachmentLifetime" : "keepAlways"
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:Forge.xcodeproj",
+        "identifier" : "5C0EE5000000000000000003",
+        "name" : "ForgeUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

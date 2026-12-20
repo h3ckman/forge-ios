@@ -24,6 +24,9 @@ IPHONEOS_DEPLOYMENT_TARGET = 27.0
 SWIFT_VERSION = 6.0
 SWIFT_STRICT_CONCURRENCY = complete
 TARGETED_DEVICE_FAMILY = 1,2
+// The app's String Catalogs (App/Resources/Strings, one table per area) fill from the Swift
+// source when Xcode builds; SWIFT-8.
+SWIFT_EMIT_LOC_STRINGS = YES
 // Keep this include after every setting it may override.
 // Discover's external sources (forge D-59): Thingforge's public client IDs for MyMiniFactory and
 // Thingiverse, from the gitignored Catalog.local.xcconfig (copy Catalog.local.xcconfig.example).

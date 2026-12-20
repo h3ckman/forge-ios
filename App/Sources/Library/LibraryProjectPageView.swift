@@ -112,11 +112,23 @@ struct LibraryProjectPageView: View {
     /// margins, which a zero margin would take away.
     private var readableMargin: CGFloat? { width > 760 ? (width - 760) / 2 : nil }
 
-    /// "v2 · G-code · 1.2 MB · In iCloud": where in the project, the kind, the size.
+    /// "v2 · Model · 1.2 MB · In iCloud": where in the project, the kind, the size. G-code says
+    /// which printer it was sliced for and when ("G-code · Bambu Lab A1 · Sliced 19 Dec ·
+    /// 1.2 MB"), in place of the folder slicing named after the time; a scan's folder is named
+    /// the same way, so it goes too.
     private func fileLine(_ file: ProjectFile) -> String {
         var parts: [String] = []
-        if !file.folder.isEmpty { parts.append(file.folder.replacingOccurrences(of: "/", with: " › ")) }
+        let namedByTime = file.kind == .gcode || file.folder.hasPrefix(ProjectLayout.capturesFolder)
+        if !file.folder.isEmpty, !namedByTime { parts.append(file.folder.replacingOccurrences(of: "/", with: " › ")) }
         parts.append(LibraryItem.file(file, in: project).kindWord)
+        if file.kind == .gcode {
+            let record = projectDetails?.prints[file.url]
+            if let printer = record?.printer { parts.append(printer) }
+            if let date = record?.created ?? file.modified {
+                parts.append(String(localized: "Sliced \(date.formatted(.dateTime.day().month()))", table: "Library",
+                                    comment: "Project page: when the G-code was sliced"))
+            }
+        }
         if let size = file.size { parts.append(size.formatted(.byteCount(style: .file))) }
         if file.isInCloudOnly { parts.append(String(localized: "In iCloud", table: "Library", comment: "Project page: the file isn't downloaded")) }
         return parts.joined(separator: " · ")

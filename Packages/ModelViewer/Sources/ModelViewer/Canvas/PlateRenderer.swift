@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-/// What draws the plate canvas (forge D-56): ViewportKit's wgpu renderer, or RealityKit when
+/// What draws the plate canvas (forge D-56): Sampo3D's wgpu renderer, or RealityKit when
 /// Settings › Developer › Use RealityKit plate is on, to compare the two or to recover.
 public enum PlateRenderer: String, CaseIterable, Sendable, Identifiable {
     case wgpu

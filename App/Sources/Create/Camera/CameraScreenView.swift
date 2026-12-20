@@ -97,7 +97,7 @@ struct CameraScreenView: View {
                presenting: flow.savedProject) { _ in
             Button {} label: { Text("OK", tableName: "Create", comment: "Camera: closes the alert") }
         } message: { project in
-            Text("Saved as “\(project)”. The next capture starts fresh.", tableName: "Create", comment: "Camera: where the draft was saved")
+            Text("Saved as “\(project)”. The next draft starts fresh.", tableName: "Create", comment: "Camera: where the draft was saved")
         }
         .statusBarHidden(controller.isFullScreen)
         .hidesPrintBar()

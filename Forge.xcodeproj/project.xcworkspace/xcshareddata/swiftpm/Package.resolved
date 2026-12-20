@@ -1,6 +1,15 @@
 {
-  "originHash" : "11e86fd32276229103b5641a2266df3d47ee2254e9cf38060a0e5fc0b8d9dadc",
+  "originHash" : "e4b11b8a3c9f9c416a82fe5a0a97bd9dc506dd4b3af56c9b1b1e3a2b7081eb95",
   "pins" : [
+    {
+      "identity" : "sampo-3d",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/h3ckman/sampo-3d",
+      "state" : {
+        "revision" : "4615a82c0d8b0ca594e9bab3f1ea3d01bb677469",
+        "version" : "0.3.0"
+      }
+    },
     {
       "identity" : "slicerkit",
       "kind" : "remoteSourceControl",

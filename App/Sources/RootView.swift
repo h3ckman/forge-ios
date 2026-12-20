@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CatalogKit
 import Diagnostics
 import SwiftUI
 import ForgeUI
@@ -12,6 +13,10 @@ import ProjectStore
 /// its folders and the saved printers. Settings opens from a toolbar button on every tab and the
 /// bottom of the sidebar. The current-print bar sits above the tab bar while the selected printer
 /// prints, and moves inline beside it once the bar shrinks.
+///
+/// With the rebuilt screens, the window keeps its tab between launches (SWIFTUI-8), `forge://`
+/// links open every page (`AppLink`), and demo mode says it's on in the tab bar's accessory.
+/// The stores come in once, as `AppStores`.
 struct RootView: View {
     enum Section: Hashable {
         case discover, create, projects, printer, search
@@ -40,9 +45,10 @@ struct RootView: View {
     }
     @Environment(AppRouter.self) private var router
     @Environment(PrinterStore.self) private var printer
-    var library: PrinterLibrary = .shared
+    let stores: AppStores
+    let library: PrinterLibrary
     /// Library's folders for the sidebar; `nil` for every folder Library reads.
-    var folders: [SidebarFolder]?
+    let folders: [SidebarFolder]?
     @State private var showingSettings = false
     @State private var settingsAskedForWelcome = false
     @State private var showingWelcome = false
@@ -61,7 +67,17 @@ struct RootView: View {
     /// Whether the rebuilt Search's field is active; it ends when another tab is chosen.
     @State private var searchPresented = false
     /// `false` in previews and tests, which don't want the first-launch welcome.
-    var showsWelcome = true
+    let showsWelcome: Bool
+    /// The selected tab, kept for the window (rebuilt screens only): `Section.storageKey`.
+    @SceneStorage("shell.tab") private var storedTab = ""
+    @State private var restoredTab = false
+    /// Discover's stack, which a `forge://model` link pushes onto (rebuilt screens only).
+    @State private var discoverPath = NavigationPath()
+    @State private var showsModelLinkError = false
+    /// The page Settings opens at, from a `forge://settings` link.
+    @State private var settingsStart: SettingsRoute?
+    /// Create's draft in demo mode, with the rebuilt screens: a sample for Continue.
+    @State private var demoDraft: CreateFlow?
     @State private var sharedMessages: [String] = []
     @State private var showingSharedMessages = false
     @Environment(\.scenePhase) private var scenePhase
@@ -73,20 +89,39 @@ struct RootView: View {
     private var hasSidebar: Bool { sizeClass == .regular && verticalSizeClass == .regular }
     @Environment(ProblemReports.self) private var problems
 
+    /// - Parameters:
+    ///   - stores: the app's stores; `ForgeApp` passes them once.
+    ///   - library: the saved printers; `stores.printers` when nil.
+    ///   - folders: Library's folders for the sidebar; every folder Library reads when nil.
+    init(stores: AppStores = .live, library: PrinterLibrary? = nil, folders: [SidebarFolder]? = nil, showsWelcome: Bool = true) {
+        self.stores = stores
+        self.library = library ?? stores.printers
+        self.folders = folders
+        self.showsWelcome = showsWelcome
+    }
+
     var body: some View {
         @Bindable var router = router
         @Bindable var problems = problems
         TabView(selection: $router.tab) {
             Tab("Discover", systemImage: "sparkles", value: .discover) {
-                TabRoot(title: "Discover", showingSettings: $showingSettings) {
-                    if rebuilt { DiscoverHomeView(model: .shared, sites: .shared, sourcesRequest: .shared) } else { DiscoverView() }
+                TabRoot(title: "Discover", showingSettings: $showingSettings, path: rebuilt ? $discoverPath : nil) {
+                    if rebuilt {
+                        DiscoverHomeView(model: stores.discover, sites: stores.sites, sourcesRequest: stores.sourcesRequest, projects: stores.projects)
+                    } else {
+                        DiscoverView()
+                    }
                 }
             }
             .customizationID("discover")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             Tab("Create", systemImage: "plus.square.on.square", value: .create) {
                 if rebuilt {
-                    CreateHomeView(keptPlates: .shared, showingSettings: $showingSettings)
+                    if let demoDraft {
+                        CreateHomeView(keptPlates: stores.keptPlates, showingSettings: $showingSettings, flow: demoDraft)
+                    } else {
+                        CreateHomeView(keptPlates: stores.keptPlates, showingSettings: $showingSettings)
+                    }
                 } else {
                     TabRoot(title: "Create", showingSettings: $showingSettings) { CreateView() }
                 }
@@ -94,12 +129,20 @@ struct RootView: View {
             .customizationID("create")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             if hasSidebar, rebuilt {
-                TabSection("Create") {
-                    Tab("Plates", systemImage: "square.dashed", value: Section.createPlates) {
-                        TabRoot(title: "Plates", showingSettings: $showingSettings) { CreatePlatesListView(keptPlates: .shared) }
+                TabSection {
+                    Tab(value: Section.createPlates) {
+                        TabRoot(title: "Plates", showingSettings: $showingSettings) { CreatePlatesListView(keptPlates: stores.keptPlates) }
+                    } label: {
+                        Label {
+                            Text("Plates", tableName: "Shared", comment: "The iPad sidebar: Create's plates in progress")
+                        } icon: {
+                            Image(systemName: "square.dashed")
+                        }
                     }
                     .customizationID("create.plates")
                     .customizationBehavior(.disabled, for: .sidebar, .tabBar)
+                } header: {
+                    Text("Create", tableName: "Shared", comment: "The iPad sidebar: the section under Create")
                 }
                 .customizationID("create.sections")
                 .defaultVisibility(.hidden, for: .tabBar)
@@ -107,7 +150,8 @@ struct RootView: View {
             }
             Tab("Library", systemImage: "books.vertical", value: .projects) {
                 if rebuilt {
-                    LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, showingSettings: $showingSettings)
+                    LibraryView(keptPlates: stores.keptPlates, discover: stores.discover, sites: stores.sites, printers: library,
+                                showingSettings: $showingSettings)
                 } else {
                     LibraryStack(showingSettings: $showingSettings)
                 }
@@ -115,12 +159,12 @@ struct RootView: View {
             .customizationID("library")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             if hasSidebar {
-                TabSection("Library") {
+                TabSection {
                     ForEach(SidebarLibraryRow.allCases) { row in
                         Tab(value: Section.library(row.filter)) {
                             if rebuilt {
-                                LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, filter: row.filter,
-                                            showingSettings: $showingSettings)
+                                LibraryView(keptPlates: stores.keptPlates, discover: stores.discover, sites: stores.sites, printers: library,
+                                            filter: row.filter, showingSettings: $showingSettings)
                             } else {
                                 LibraryStack(filter: row.filter, showingSettings: $showingSettings)
                             }
@@ -134,16 +178,18 @@ struct RootView: View {
                         .customizationID("library.\(row)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
                     }
+                } header: {
+                    rebuilt ? Text("Library", tableName: "Shared", comment: "The iPad sidebar: Library's kinds") : Text("Library")
                 }
                 .customizationID("library.sections")
                 .defaultVisibility(.hidden, for: .tabBar)
                 .customizationBehavior(.disabled, for: .sidebar, .tabBar)
-                TabSection("Locations") {
+                TabSection {
                     ForEach(sidebarFolders) { folder in
                         Tab(value: Section.library(.folder(folder.id))) {
                             if rebuilt {
-                                LibraryView(keptPlates: .shared, discover: .shared, sites: .shared, printers: library, filter: .folder(folder.id),
-                                            showingSettings: $showingSettings)
+                                LibraryView(keptPlates: stores.keptPlates, discover: stores.discover, sites: stores.sites, printers: library,
+                                            filter: .folder(folder.id), showingSettings: $showingSettings)
                             } else {
                                 LibraryStack(filter: .folder(folder.id), showingSettings: $showingSettings)
                             }
@@ -157,6 +203,9 @@ struct RootView: View {
                         .customizationID("library.folder.\(folder.id)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
                     }
+                } header: {
+                    rebuilt ? Text("Locations", tableName: "Shared", comment: "The iPad sidebar: Library's folders, as Files calls them")
+                        : Text("Locations")
                 }
                 .customizationID("library.folders")
                 .defaultVisibility(.hidden, for: .tabBar)
@@ -170,7 +219,7 @@ struct RootView: View {
             .customizationID("printer")
             .customizationBehavior(.disabled, for: .sidebar, .tabBar)
             if hasSidebar {
-                TabSection("Printers") {
+                TabSection {
                     ForEach(library.records) { record in
                         Tab(value: Section.savedPrinter(record.id)) {
                             TabRoot(title: "Printer", showingSettings: $showingSettings) {
@@ -186,6 +235,8 @@ struct RootView: View {
                         .customizationID("printer.\(record.id)")
                         .customizationBehavior(.disabled, for: .sidebar, .tabBar)
                     }
+                } header: {
+                    rebuilt ? Text("Printers", tableName: "Shared", comment: "The iPad sidebar: the saved printers") : Text("Printers")
                 }
                 .customizationID("printers")
                 .defaultVisibility(.hidden, for: .tabBar)
@@ -194,8 +245,8 @@ struct RootView: View {
             Tab(value: .search, role: .search) {
                 TabRoot(title: "Search", showingSettings: $showingSettings) {
                     if rebuilt {
-                        SearchPageView(text: $searchText, model: .shared, router: router, sites: .shared, sourcesRequest: .shared,
-                                       projects: .shared, printers: library)
+                        SearchPageView(text: $searchText, model: stores.discover, router: router, sites: stores.sites,
+                                       sourcesRequest: stores.sourcesRequest, projects: stores.projects, printers: library)
                     } else {
                         SearchView()
                     }
@@ -220,9 +271,10 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
         }
-        .statusAccessory(isEnabled: showsPrintBar) {
+        .statusAccessory(isEnabled: showsPrintBar || showsDemoLabel) {
             if rebuilt {
-                PrintStatusAccessoryView(store: printer, record: library.selected) { router.tab = .printer }
+                ShellAccessoryView(store: printer, record: library.selected, showsPrint: showsPrintBar,
+                                   demo: showsDemoLabel ? stores.demo : nil) { router.tab = .printer }
             } else {
                 PrintAccessory(store: printer) { router.tab = .printer }
             }
@@ -231,6 +283,29 @@ struct RootView: View {
         .onChange(of: router.tab) { _, tab in
             follow(tab)
             if tab != .search { searchPresented = false }
+            if rebuilt { storedTab = tab.storageKey }
+        }
+        .onAppear(perform: restoreTab)
+        .onChange(of: router.modelLink, initial: true) { _, id in
+            guard let id else { return }
+            router.modelLink = nil
+            Task { await openModel(id) }
+        }
+        .alert(Text("Couldn't Open the Model", tableName: "Shared", comment: "A forge://model link: the model couldn't be fetched"),
+               isPresented: $showsModelLinkError) {
+            Button(role: .cancel) {} label: { Text("OK", tableName: "Shared", comment: "Closes an alert") }
+        } message: {
+            Text("Its site didn't answer. Check your connection, or find it in Discover.", tableName: "Shared",
+                 comment: "A forge://model link: why the model page didn't open")
+        }
+        .onChange(of: router.settingsLink, initial: true) { _, link in
+            guard let link else { return }
+            router.settingsLink = nil
+            settingsStart = link.page
+            showingSettings = true
+        }
+        .onChange(of: showsDemoDraft, initial: true) { _, shows in
+            demoDraft = shows ? CreateFlow(session: DemoContent.draft()) : nil
         }
         .onChange(of: hasSidebar) { _, sidebar in
             // The sidebar's rows go away with the sidebar; keep the tab they belong to.
@@ -241,16 +316,18 @@ struct RootView: View {
         }
         // The rebuilt Settings asks for the welcome by closing; it opens once Settings has gone (UI-15).
         .sheet(isPresented: $showingSettings, onDismiss: {
+            settingsStart = nil
             if settingsAskedForWelcome {
                 settingsAskedForWelcome = false
                 showingWelcome = true
             }
         }) {
             if rebuilt {
-                AppSettingsView(library: library, sites: .shared) {
+                AppSettingsView(library: library, sites: stores.sites, startingRoute: settingsStart) {
                     settingsAskedForWelcome = true
                     showingSettings = false
                 }
+                .id(settingsStart)
             } else {
                 SettingsView()
             }
@@ -258,7 +335,7 @@ struct RootView: View {
         .welcomeScreenSheet(isPresented: $showingWelcome, isRevisit: true)
         .fullScreenCover(item: $workspace) { session in
             if rebuilt {
-                PlateEditorView(session: session, keptPlates: .shared, libraryFolder: ProjectsStore.shared.saveLocation.url)
+                PlateEditorView(session: session, keptPlates: stores.keptPlates, libraryFolder: stores.projects.saveLocation.url)
             } else {
                 WorkspaceView(model: session.model)
             }
@@ -291,7 +368,7 @@ struct RootView: View {
         // On a background, so the switch changes which note shows without rebuilding the tabs.
         .background {
             if rebuilt {
-                Color.clear.modifier(FirstSaveNoteSheetPresenter(store: .shared))
+                Color.clear.modifier(FirstSaveNoteSheetPresenter(store: stores.projects))
             } else {
                 Color.clear.firstSaveNote()
             }
@@ -324,12 +401,37 @@ struct RootView: View {
                 for choice in AIProviderChoice.allCases { context.setSwitch(ReportContextTags.ai(choice), choice == ai?.choice) }
                 context.setSwitch(ReportContextTags.tips, showsTips)
                 context.setSwitch(ReportContextTags.wgpuPlate, PlateRenderer.current() == .wgpu)
-                context.demoMode = DemoMode.shared.isOn
+                context.demoMode = stores.demo.isOn
             }
         }
     }
 
-    private var sidebarFolders: [SidebarFolder] { folders ?? SidebarFolder.current }
+    private var sidebarFolders: [SidebarFolder] { folders ?? SidebarFolder.current(in: stores.projects) }
+
+    /// Demo mode's label in the tab bar's accessory: with the rebuilt screens, unless demo mode
+    /// came from the launch argument (UI tests and the store screenshots), so App Store
+    /// pictures never show it.
+    private var showsDemoLabel: Bool { rebuilt && stores.demo.isOn && !stores.demo.fromLaunchArgument }
+
+    private var showsDemoDraft: Bool { rebuilt && stores.demo.isOn }
+
+    /// Shows the tab this window had last time, once, unless something (a link) already chose one.
+    private func restoreTab() {
+        guard !restoredTab else { return }
+        restoredTab = true
+        guard rebuilt, router.tab == .discover, let kept = Section(storageKey: storedTab) else { return }
+        router.tab = kept.restored(hasSidebar: hasSidebar, printers: library.records.map(\.id), folders: sidebarFolders.map(\.id))
+    }
+
+    /// A `forge://model` link: the model's page on Discover, once its site answers.
+    private func openModel(_ id: CatalogItem.ID) async {
+        do {
+            let item = try await stores.discover.catalog.item(id)
+            discoverPath = NavigationPath([CatalogRoute.item(item)])
+        } catch {
+            showsModelLinkError = true
+        }
+    }
 
     private var showsPrintBar: Bool {
         PrintBarVisibility.isShown(hasJob: printer.hasJob, tab: router.tab, hiddenByScreen: printBar.isHidden)
@@ -346,8 +448,8 @@ struct RootView: View {
     /// What the tips' rules and problem reports mirror; any change updates them.
     private var settingsState: [String] {
         [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true) \($0.localStore.state == .ready)" } ?? "",
-         PrinterLibrary.shared.selected?.id.uuidString ?? "", ProjectsStore.shared.usesChosenFolder.description,
-         showsTips.description, DemoMode.shared.isOn.description,
+         library.selected?.id.uuidString ?? "", stores.projects.usesChosenFolder.description,
+         showsTips.description, stores.demo.isOn.description,
          PlateRenderer.current().rawValue]
     }
 }
@@ -356,18 +458,26 @@ struct RootView: View {
 private struct TabRoot<Content: View>: View {
     let title: LocalizedStringResource
     @Binding var showingSettings: Bool
+    /// The stack's path, for a tab a link pushes onto; nil leaves the stack its own.
+    var path: Binding<NavigationPath>?
     @ViewBuilder var content: Content
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(Text(title))
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Settings", systemImage: "gearshape") { showingSettings = true }
-                    }
-                }
+        if let path {
+            NavigationStack(path: path) { page }
+        } else {
+            NavigationStack { page }
         }
+    }
+
+    private var page: some View {
+        content
+            .navigationTitle(Text(title))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape") { showingSettings = true }
+                }
+            }
     }
 }
 
@@ -409,9 +519,9 @@ struct SidebarFolder: Identifiable, Hashable {
     /// New projects save here.
     let isSaveLocation: Bool
 
-    /// Every folder Library reads, the save location marked.
-    @MainActor static var current: [SidebarFolder] {
-        ProjectsStore.shared.folders.map { SidebarFolder(id: $0.id, name: $0.name, isSaveLocation: $0.isSaveLocation) }
+    /// Every folder `projects` reads, the save location marked.
+    @MainActor static func current(in projects: ProjectsStore) -> [SidebarFolder] {
+        projects.folders.map { SidebarFolder(id: $0.id, name: $0.name, isSaveLocation: $0.isSaveLocation) }
     }
 
     /// The app's own folder's identity.

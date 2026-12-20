@@ -9,6 +9,7 @@ import UserNotifications
 /// Activity. Until iOS allows notifications, their switches show off and can't change:
 /// nothing would arrive, whatever they said.
 struct SettingsNotificationsView: View {
+    var permission: NotificationPermission = .system
     @State private var status: UNAuthorizationStatus?
     @AppStorage(PrintActivityController.settingKey) private var liveActivity = true
     @Environment(\.scenePhase) private var scenePhase
@@ -26,7 +27,7 @@ struct SettingsNotificationsView: View {
                 Section {
                     Button("Allow Notifications") {
                         Task {
-                            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                            await permission.request()
                             await readStatus()
                         }
                     }
@@ -66,7 +67,7 @@ struct SettingsNotificationsView: View {
     }
 
     private func readStatus() async {
-        status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        status = await permission.status()
     }
 
     private func openSettings() {

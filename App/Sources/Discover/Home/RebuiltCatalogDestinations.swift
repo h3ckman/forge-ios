@@ -8,8 +8,8 @@ extension View {
     /// Search's): the model page, a source's list, a shelf's models and a category. A model's
     /// page and a category's zoom out of the card or tile that opened them, which are zoom
     /// sources under their route in `zoom`; See All's lists push.
-    func rebuiltCatalogDestinations(model: DiscoverModel, zoom: Namespace.ID, projects: ProjectsStore = .shared,
-                                    sites: DiscoverSites = .shared, sourcesRequest: DiscoverSourcesRequest = .shared) -> some View {
+    func rebuiltCatalogDestinations(model: DiscoverModel, zoom: Namespace.ID, projects: ProjectsStore,
+                                    sites: DiscoverSites, sourcesRequest: DiscoverSourcesRequest) -> some View {
         navigationDestination(for: CatalogRoute.self) { route in
             switch route {
             case .item(let item):

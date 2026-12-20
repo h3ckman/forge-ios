@@ -1,0 +1,360 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ asked us to slow down. Try again in a minute." : {
+      "comment" : "A source failed: it's limiting how often the app asks"
+    },
+    "%@ couldn't load right now." : {
+      "comment" : "A source failed for another reason"
+    },
+    "%@ didn't answer in time." : {
+      "comment" : "A source failed: it timed out"
+    },
+    "%@ downloads" : {
+      "comment" : "Model page: a file's detail"
+    },
+    "%@, in iCloud only" : {
+      "comment" : "Model page, a Library file: its place when it isn't downloaded"
+    },
+    "A render of %@" : {
+      "comment" : "Model page: VoiceOver label of a render"
+    },
+    "Add a printer with its build volume to see whether models fit." : {
+      "comment" : "Model page: under the facts, with no printer"
+    },
+    "Art for %@" : {
+      "comment" : "Model page: VoiceOver label of the art drawn when there's no picture"
+    },
+    "Ask the creator before you share or sell prints" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Bigger than %@ (%@): scale it down on the plate" : {
+      "comment" : "Model page: the fit in words; the printer's name and build volume",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bigger than %1$@ (%2$@): scale it down on the plate"
+          }
+        }
+      }
+    },
+    "Browse by Category" : {
+      "comment" : "Discover: the categories' section"
+    },
+    "Continue" : {
+      "comment" : "Discover: the shelf of recent projects"
+    },
+    "Couldn't Load %@" : {
+      "comment" : "A list failed to load; its title"
+    },
+    "Couldn't Load Discover" : {
+      "comment" : "Discover failed: title"
+    },
+    "Couldn't Open the Model" : {
+      "comment" : "Model page: the alert's title when Print… or Download fails"
+    },
+    "Couldn't Show the Model" : {
+      "comment" : "View in 3D: the model couldn't be read"
+    },
+    "Couldn't load more." : {
+      "comment" : "A list's next page failed"
+    },
+    "Couldn't read everything from %@." : {
+      "comment" : "Model page: the full listing didn't load; the site's name"
+    },
+    "Credit the Creator" : {
+      "comment" : "Model page: license row"
+    },
+    "Discover needs the internet. Library and your printers on this network still work." : {
+      "comment" : "Discover offline: what still works"
+    },
+    "Download" : {
+      "comment" : "Model page: files the model into Library"
+    },
+    "Downloading…" : {
+      "comment" : "Model page: Print… or Download while the files download"
+    },
+    "Featured list updated %@. Pictures and downloads come straight from each model's source." : {
+      "comment" : "Discover's footer: the Featured list's date"
+    },
+    "Featured on %@" : {
+      "comment" : "A hero card's eyebrow: the source it's from"
+    },
+    "Filament" : {
+      "comment" : "Model page: fact label"
+    },
+    "Files" : {
+      "comment" : "Model page: header"
+    },
+    "Fit" : {
+      "comment" : "Model page: fact label"
+    },
+    "Fits" : {
+      "comment" : "Model page: the Fit fact's value"
+    },
+    "Fits %@ (%@)" : {
+      "comment" : "Model page: the fit in words; the printer's name and build volume",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Fits %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Fits %@ Turned" : {
+      "comment" : "Card mark: fits once turned on the bed"
+    },
+    "Fits %@ turned 90° on the bed" : {
+      "comment" : "Model page: the fit in words; the printer's name"
+    },
+    "Fits Turned" : {
+      "comment" : "Model page: the Fit fact's value"
+    },
+    "Found a model on Printables, MakerWorld or another site? Share its page from Safari to Thingforge: it lands in your Library with its source, creator and license." : {
+      "comment" : "Discover: how to bring in a model from another site"
+    },
+    "From %@" : {
+      "comment" : "Model page: where the model comes from; a source's name"
+    },
+    "From Other Sites" : {
+      "comment" : "Discover: the card about sharing from other sites"
+    },
+    "Get on %@" : {
+      "comment" : "Model page: opens a paid or link-only model's page at its site; the site's name"
+    },
+    "Getting the model…" : {
+      "comment" : "View in 3D: while the model downloads or is read"
+    },
+    "Hide Models by %@" : {
+      "comment" : "Model page: hides a creator's models on this device; the creator's name"
+    },
+    "Hide This Model" : {
+      "comment" : "Card menu: hides a site's model on this device\nModel page: hides a site's model on this device"
+    },
+    "In Library" : {
+      "comment" : "Model page: Download, once the model is in Library"
+    },
+    "In Library, in the project “%@”." : {
+      "comment" : "Model page: under the actions once Download has filed the model; the project's name"
+    },
+    "Instructions" : {
+      "comment" : "Model page: header"
+    },
+    "Kind" : {
+      "comment" : "Model page, a Library file: row label"
+    },
+    "License" : {
+      "comment" : "Model page: the license card's header"
+    },
+    "Links" : {
+      "comment" : "Model page: header"
+    },
+    "Loading more…" : {
+      "comment" : "A list is loading its next page"
+    },
+    "Made with AI" : {
+      "comment" : "Card mark: a source says AI made it\nModel page: an AI-made model"
+    },
+    "Made with AI, says %@" : {
+      "comment" : "Model page: an AI-made model; the source's name"
+    },
+    "Material" : {
+      "comment" : "Model page: fact label"
+    },
+    "Models from connected sites will show here too." : {
+      "comment" : "A category is empty: why"
+    },
+    "Modified" : {
+      "comment" : "Model page, a Library file: row label"
+    },
+    "More" : {
+      "comment" : "Model page: expands collapsed text"
+    },
+    "More from %@" : {
+      "comment" : "Model page: a link to the creator's page"
+    },
+    "No" : {
+      "comment" : "Model page: a license permission"
+    },
+    "No conditions: print, change and sell it" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Not Required" : {
+      "comment" : "Model page: Credit the Creator's value"
+    },
+    "Not test-printed by Thingforge yet: these notes describe the file." : {
+      "comment" : "Model page: under the printing notes"
+    },
+    "Nothing Here Yet" : {
+      "comment" : "A category is empty: title\nA list is empty: title"
+    },
+    "Nothing Saved Yet" : {
+      "comment" : "Saved is empty: title"
+    },
+    "Nothing to Discover Yet" : {
+      "comment" : "Discover empty: title"
+    },
+    "Nozzle" : {
+      "comment" : "Model page: fact label"
+    },
+    "OK" : {
+      "comment" : "Model page: closes the alert"
+    },
+    "Opens the license in Safari." : {
+      "comment" : "Model page: the license link's hint"
+    },
+    "Parts" : {
+      "comment" : "Model page: fact label"
+    },
+    "Picked by %@" : {
+      "comment" : "Model page: a source's pick; its name"
+    },
+    "Picture %lld of %lld of %@" : {
+      "comment" : "Model page: VoiceOver label of a photo; its number, how many, the model's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Picture %1$lld of %2$lld of %3$@"
+          }
+        }
+      }
+    },
+    "Print Time" : {
+      "comment" : "Model page: fact label"
+    },
+    "Print and remix it, but not for sale" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Print and remix it, with credit, but not for sale" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Print and sell it as it is" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Print and sell it as it is, with credit" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Print it as it is, but not for sale" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Print it as it is, with credit, but not for sale" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Print, remix and sell it" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Print, remix and sell it, with credit" : {
+      "comment" : "Model page: a license in a line"
+    },
+    "Printing Notes" : {
+      "comment" : "Model page: header"
+    },
+    "Print…" : {
+      "comment" : "Model page: puts the model on the plate"
+    },
+    "Public Domain" : {
+      "comment" : "Card mark: the license\nModel page: a license's name"
+    },
+    "Remix" : {
+      "comment" : "Model page: a mark"
+    },
+    "Remix and Change It" : {
+      "comment" : "Model page: license row"
+    },
+    "Remixes must use the same license." : {
+      "comment" : "Model page: share-alike licenses"
+    },
+    "Report on %@…" : {
+      "comment" : "Model page: reports the model on its site"
+    },
+    "Required" : {
+      "comment" : "Model page: Credit the Creator's value"
+    },
+    "Reset Sizes" : {
+      "comment" : "Model page: an Original's sizes back to their defaults"
+    },
+    "Save" : {
+      "comment" : "Card menu: keeps the model in Saved\nModel page: keeps the model in Saved"
+    },
+    "Saved" : {
+      "comment" : "Discover: the shelf of saved models\nModel page: Save, once saved"
+    },
+    "Sell Prints" : {
+      "comment" : "Model page: license row"
+    },
+    "Share" : {
+      "comment" : "Card menu: shares the model's page"
+    },
+    "Sign In" : {
+      "comment" : "A failed source's note: signs in to the site again"
+    },
+    "Sign In to %@" : {
+      "comment" : "VoiceOver: a failed source's Sign In; the site's name"
+    },
+    "Sign In to a Site" : {
+      "comment" : "Discover empty: opens the sources"
+    },
+    "Sign in to %@ again to see its models here." : {
+      "comment" : "A source failed: it needs the person to sign in again"
+    },
+    "Sign in to a site to see its models here, or pull down to try again." : {
+      "comment" : "Discover empty: what to do"
+    },
+    "Size" : {
+      "comment" : "Model page, a Library file: row label\nModel page: fact label"
+    },
+    "Sizes" : {
+      "comment" : "Model page: an Original's sizes, header"
+    },
+    "Source Page" : {
+      "comment" : "Model page: a link to the model at its source"
+    },
+    "Supports Included" : {
+      "comment" : "Model page: a mark"
+    },
+    "Tap Save on any model to keep it here. Saved models stay on this device." : {
+      "comment" : "Saved is empty: what to do"
+    },
+    "The source doesn't give a size; the plate shows it once the model is on it." : {
+      "comment" : "Model page: under the facts, when the size isn't known"
+    },
+    "Thingforge printed this and wrote these notes from that print." : {
+      "comment" : "Model page: under the printing notes"
+    },
+    "Too Big" : {
+      "comment" : "Model page: the Fit fact's value"
+    },
+    "Try Again" : {
+      "comment" : "A failed list: loads it again\nA failed source's note: loads Discover again\nA list's next page failed: loads it again\nDiscover failed to load: loads it again\nModel page: reads the full listing again\nView in 3D: reads the model again"
+    },
+    "Unsave" : {
+      "comment" : "Card menu: removes the model from Saved"
+    },
+    "View in 3D" : {
+      "comment" : "Model page: opens the 3D viewer"
+    },
+    "Where" : {
+      "comment" : "Model page, a Library file: row label"
+    },
+    "Yes" : {
+      "comment" : "Model page: a license permission"
+    },
+    "You're Offline" : {
+      "comment" : "Discover offline: title"
+    },
+    "Zip archives are unpacked: Print… puts their models on the plate, and Download keeps their models and guides." : {
+      "comment" : "Model page: under the files"
+    },
+    "by %@" : {
+      "comment" : "Model page: under the name; the creator"
+    },
+    "updated %@" : {
+      "comment" : "Model page: a file's detail, when it changed after the model was published"
+    }
+  },
+  "version" : "1.0"
+}

@@ -19,7 +19,7 @@ enum HelpShelf: CaseIterable, Identifiable {
 
     private var topics: [HelpTopic] {
         switch self {
-        case .start: [.gettingStarted, .privacy]
+        case .start: [.gettingStarted, .words, .privacy]
         case .making: [.projectsFolder, .workspace, .slicing, .ai]
         case .printing: [.printers, .printerDoctor, .zeroconf]
         case .more: []

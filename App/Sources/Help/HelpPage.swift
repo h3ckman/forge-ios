@@ -12,6 +12,7 @@ struct HelpTopic: RawRepresentable, Hashable, Sendable {
     static let privacy = HelpTopic(rawValue: "privacy")
     static let projectsFolder = HelpTopic(rawValue: "projects-folder")
     static let slicing = HelpTopic(rawValue: "slicing")
+    static let words = HelpTopic(rawValue: "words")
     static let workspace = HelpTopic(rawValue: "workspace")
     static let zeroconf = HelpTopic(rawValue: "zeroconf")
 }

@@ -52,7 +52,7 @@ import ProjectFormat
 @Suite("Help pages") struct HelpPageTests {
     @Test func everyTopicTheAppOpensHasAPage() {
         let topics: [HelpTopic] = [.ai, .gettingStarted, .printerDoctor, .printers, .privacy, .projectsFolder,
-                                   .slicing, .workspace, .zeroconf]
+                                   .slicing, .words, .workspace, .zeroconf]
         for topic in topics { #expect(HelpPage(topic) != nil, "no help page \(topic.rawValue)") }
         #expect(HelpPage.all.count == topics.count)
     }

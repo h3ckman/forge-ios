@@ -42,7 +42,7 @@ struct LibraryPlatesInProgressView: View {
                             Image(systemName: "square.dashed")
                         }
                     } description: {
-                        Text("A plate you keep when closing it waits here.", tableName: "Library", comment: "Plates in Progress: what fills the list")
+                        Text("A plate you save when closing it waits here.", tableName: "Library", comment: "Plates in Progress: what fills the list")
                     }
                 }
             }

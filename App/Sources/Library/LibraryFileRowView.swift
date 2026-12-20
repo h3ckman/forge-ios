@@ -9,7 +9,8 @@ import SwiftUI
 struct LibraryFileRowView: View {
     let item: LibraryItem
     let store: ProjectsStore
-    /// "v2 · G-code · 1.2 MB": where in the project, the kind and the size.
+    /// "v2 · Model · 1.2 MB", or "G-code · Bambu Lab A1 · Sliced 19 Dec · 1.2 MB": where in
+    /// the project or when it was sliced, the kind and the size.
     let detail: String
     let isOpening: Bool
     let perform: (LibraryItemAction) -> Void

@@ -1,0 +1,737 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ mm up" : {
+      "comment" : "Build Model: where the base is cut"
+    },
+    "%@ zoom" : {
+      "comment" : "Camera: a zoom stop, spoken"
+    },
+    "%@ · %@" : {
+      "comment" : "Camera: the last measurement, its name and reading",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · too rough: measure by hand" : {
+      "comment" : "Camera: the last measurement, too uncertain to use",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · too rough: measure by hand"
+          }
+        }
+      }
+    },
+    "%@ × %@ × %@ %@" : {
+      "comment" : "Generator editor: width, depth and height of what the settings make, then the unit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ × %2$@ × %3$@ %4$@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "comment" : "Typing page: a size's field, with its unit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%lld more sides" : {
+      "comment" : "Camera: sides still to photograph"
+    },
+    "%lld open or doubled edges left; the slicer will try to close them" : {
+      "comment" : "Build Model: the mesh has holes"
+    },
+    "A plate you save when closing it waits here." : {
+      "comment" : "Create's plates: what fills the list"
+    },
+    "A spacer, round holder, box with a lid or block, to your sizes" : {
+      "comment" : "Create's home: what Make a Part makes"
+    },
+    "AE/AF Lock" : {
+      "comment" : "Camera: focus and exposure are locked"
+    },
+    "AI" : {
+      "comment" : "Camera: AI's level for this draft"
+    },
+    "AI proposes values; you keep or clear each one" : {
+      "comment" : "Typing page: Suggest Values' hint"
+    },
+    "About %@ left" : {
+      "comment" : "Build Model: time left"
+    },
+    "Add" : {
+      "comment" : "Typing page: the ＋ menu"
+    },
+    "Add Measuring Point" : {
+      "comment" : "Camera: the shutter while measuring"
+    },
+    "Add Photos" : {
+      "comment" : "Build Model: back to the camera for photos\nCamera panel: adds photos to the scan\nCamera: Photos, spoken"
+    },
+    "Added 3 sizes · ^[%lld too rough](inflect: true): measure by hand" : {
+      "comment" : "Camera: Use added sizes, some too uncertain"
+    },
+    "Added photos work only if they’re all of this one object, taken all round it." : {
+      "comment" : "Build Model: imported photos"
+    },
+    "Added width, depth and height" : {
+      "comment" : "Camera: Use added the object's sizes"
+    },
+    "Aim at one end and tap +" : {
+      "comment" : "Camera: measuring, the first point"
+    },
+    "Along" : {
+      "comment" : "Build Model: the axis the size is along"
+    },
+    "An empty plate to add models to" : {
+      "comment" : "Create's home: what New Plate opens"
+    },
+    "Another Pass" : {
+      "comment" : "Build Model: more photos all round"
+    },
+    "As Scanned" : {
+      "comment" : "Build Model: the scan's own size"
+    },
+    "Ask My Mac Instead" : {
+      "comment" : "Build Model: asks the Mac"
+    },
+    "Ask My Mac for Full Detail" : {
+      "comment" : "Build Model: asks the Mac\nBuild Model: asks the Mac to rebuild"
+    },
+    "Ask My Mac to Build It" : {
+      "comment" : "Build Model: asks the Mac"
+    },
+    "Back to the Suggestion" : {
+      "comment" : "Build Model: the suggested cut"
+    },
+    "Base" : {
+      "comment" : "Build Model: the base's section"
+    },
+    "Battery is low: the camera may slow down" : {
+      "comment" : "Camera: the battery is strained"
+    },
+    "Bold" : {
+      "comment" : "Generator editor: heavy sans-serif fonts, in the font picker"
+    },
+    "Build Model" : {
+      "comment" : "Build Model: builds on this device\nBuild Model: the title\nCamera panel: builds a model from the scan\nCamera: builds a model from the scan"
+    },
+    "Builds it, saves it in Library and opens it on the plate" : {
+      "comment" : "Typing page: Make It's hint"
+    },
+    "Camera" : {
+      "comment" : "Camera: no depth sensor, the camera alone\nCamera: the feed, spoken\nTyping page: opens the camera, keeping the draft"
+    },
+    "Camera Access Is Off" : {
+      "comment" : "Camera: access is turned off"
+    },
+    "Checking…" : {
+      "comment" : "Generator editor: the settings are being checked and built"
+    },
+    "Choose one of the options." : {
+      "comment" : "Generator editor: a value that isn't one of the choices"
+    },
+    "Choose…" : {
+      "comment" : "Typing page: no shape chosen yet"
+    },
+    "Clear" : {
+      "comment" : "Typing page: clears AI's value"
+    },
+    "Clear %@" : {
+      "comment" : "Typing page: clears AI's value for a size"
+    },
+    "Closed ^[%lld hole](inflect: true)" : {
+      "comment" : "Build Model: repair"
+    },
+    "Continue" : {
+      "comment" : "Create's home: the draft and kept plates"
+    },
+    "Copy an object in 3D: take photos all the way round" : {
+      "comment" : "Camera: Scan's first step"
+    },
+    "Couldn’t Build the Model" : {
+      "comment" : "Build Model: building failed"
+    },
+    "Couldn’t Make It" : {
+      "comment" : "Generator editor: Make failed"
+    },
+    "Couldn’t Save" : {
+      "comment" : "Camera: something failed"
+    },
+    "Couldn’t Save the Model" : {
+      "comment" : "Build Model: saving failed"
+    },
+    "Couldn’t Start Object Capture" : {
+      "comment" : "Scan: Object Capture couldn't start"
+    },
+    "Couldn’t save" : {
+      "comment" : "Create: saving or making failed"
+    },
+    "Create" : {
+      "comment" : "Create's home: the title\nSettings: the Create section's header"
+    },
+    "Create opens straight into the camera, for people who scan or measure first." : {
+      "comment" : "Settings: what Open Create on the Camera does"
+    },
+    "Cut" : {
+      "comment" : "Build Model: the cut's height"
+    },
+    "Cut Height" : {
+      "comment" : "Build Model: the cut's slider"
+    },
+    "Cut the letters at most %@ deep, or make the plate thicker." : {
+      "comment" : "Generator editor: cut-in letters deeper than the plate allows"
+    },
+    "Cuts away the bottom and closes it flat, so the model sits on the bed. Thingforge suggests the lowest flat area." : {
+      "comment" : "Build Model: what the flat base does"
+    },
+    "Depth" : {
+      "comment" : "Build Model: along Y"
+    },
+    "Describe It" : {
+      "comment" : "Create's home: the AI tile's title\nDescribe It: the sheet's title"
+    },
+    "Describe the part or type its measurements. Photos, measuring, and Object Capture use the camera on iPhone and iPad." : {
+      "comment" : "Camera: what works without a camera"
+    },
+    "Description" : {
+      "comment" : "Camera panel: the description field's name\nCamera panel: the description's section\nDescribe It: the field's name\nTyping page: the description field's name"
+    },
+    "Details" : {
+      "comment" : "Camera: opens the panel"
+    },
+    "Dimensions" : {
+      "comment" : "Camera panel: the sizes' section"
+    },
+    "Dimensions That Matter" : {
+      "comment" : "Typing page: the sizes section"
+    },
+    "Dimensions to add" : {
+      "comment" : "Camera: the prompt chips, spoken"
+    },
+    "Discard" : {
+      "comment" : "Create's home: confirms discarding a kept plate\nCreate's home: deletes a kept plate\nCreate's plates: confirms discarding a plate\nCreate's plates: deletes a kept plate"
+    },
+    "Discard %@?" : {
+      "comment" : "Create's home: asks before discarding a kept plate\nCreate's plates: asks before discarding a plate"
+    },
+    "Display" : {
+      "comment" : "Generator editor: decorative fonts, in the font picker"
+    },
+    "Done" : {
+      "comment" : "Camera panel: puts the keyboard away\nCamera: stops measuring\nTyping page: puts the keyboard away"
+    },
+    "Double-tap to place a measuring point" : {
+      "comment" : "Camera: the feed's hint while measuring"
+    },
+    "Each number shows where it came from. Your own measurements take priority over the camera’s." : {
+      "comment" : "Camera panel: how sizes are ranked"
+    },
+    "Easy to Read" : {
+      "comment" : "Generator editor: fonts made to be legible, in the font picker"
+    },
+    "Enter a Size" : {
+      "comment" : "Build Model: types a size\nCamera panel: types another measurement\nCamera: types a measurement"
+    },
+    "Enter a size" : {
+      "comment" : "Camera: Measure's hint without LiDAR"
+    },
+    "Every side covered" : {
+      "comment" : "Build Model: coverage, all sides"
+    },
+    "Flat Base" : {
+      "comment" : "Build Model: cuts the bottom flat"
+    },
+    "Focus and exposure locked" : {
+      "comment" : "Camera: the focus mark, locked"
+    },
+    "Focused here" : {
+      "comment" : "Camera: the focus mark"
+    },
+    "From Files" : {
+      "comment" : "Build Model: photos from Files\nCamera panel: photos from Files\nCamera: photos from Files"
+    },
+    "From Photos" : {
+      "comment" : "Build Model: photos from the library\nCamera panel: photos from the library\nCamera: photos from the library"
+    },
+    "From Photos. Hold for Files." : {
+      "comment" : "Camera: Photos' hint"
+    },
+    "Full Screen" : {
+      "comment" : "Camera: hides everything but the camera and the shutter"
+    },
+    "Generators" : {
+      "comment" : "Create's home: the generators' section\nTyping page: the built generators in the picker"
+    },
+    "Goal" : {
+      "comment" : "Camera: Part or Scan, spoken"
+    },
+    "Guide Me" : {
+      "comment" : "Camera panel: questions about the part\nCamera: questions about the part"
+    },
+    "Height" : {
+      "comment" : "Build Model: along Z"
+    },
+    "Hides everything but the camera and the shutter" : {
+      "comment" : "Camera: Full Screen's hint"
+    },
+    "Hold steady" : {
+      "comment" : "Camera: the phone is moving"
+    },
+    "Import" : {
+      "comment" : "Camera: imports a model"
+    },
+    "Import a Model" : {
+      "comment" : "Camera: Import, spoken\nCamera: imports a model from Files\nCreate's home: opens a model from Files on a plate\nTyping page's ＋: a model from Files"
+    },
+    "Its objects and settings are deleted. Files in Library aren't touched." : {
+      "comment" : "Create's home: what discarding a kept plate does\nCreate's plates: what discarding a plate does"
+    },
+    "It’s bigger than your printer’s bed." : {
+      "comment" : "Generator editor: a warning that the part doesn't fit the printer"
+    },
+    "Keep" : {
+      "comment" : "Typing page: keeps AI's value"
+    },
+    "Keep %@" : {
+      "comment" : "Typing page: keeps AI's value for a size"
+    },
+    "Keep or clear each suggested value; typed values always win." : {
+      "comment" : "Typing page: reviewing AI's values"
+    },
+    "Keeps what you have in Library as a new project, without a model" : {
+      "comment" : "Typing page: Save Draft's hint"
+    },
+    "Leave Full Screen" : {
+      "comment" : "Camera: shows the controls again"
+    },
+    "Lens" : {
+      "comment" : "Camera: the lens choice, spoken"
+    },
+    "LiDAR" : {
+      "comment" : "Camera: the depth comes from LiDAR"
+    },
+    "Low Battery" : {
+      "comment" : "Camera: the battery is strained"
+    },
+    "Mac Asked for Full Detail" : {
+      "comment" : "Build Model: the Mac was asked\nBuild Model: the Mac was asked to rebuild"
+    },
+    "Mac Asked to Build It" : {
+      "comment" : "Build Model: the Mac was asked"
+    },
+    "Macro" : {
+      "comment" : "Camera: the macro lens\nCamera: the macro lens is on"
+    },
+    "Macro is on" : {
+      "comment" : "Camera: the macro badge, spoken"
+    },
+    "Make" : {
+      "comment" : "Generator editor: builds the part and puts it on a plate"
+    },
+    "Make It" : {
+      "comment" : "Camera: builds the part\nDescribe It: confirms and fills the part\nTyping page: builds the part"
+    },
+    "Make It As" : {
+      "comment" : "Typing page: what the part is made as"
+    },
+    "Make a Part" : {
+      "comment" : "Create's home: the tile for PartMaker's shapes"
+    },
+    "Make a part that fits: point at the object, then tap Use" : {
+      "comment" : "Camera: Part's first step with LiDAR"
+    },
+    "Make a part that fits: tap Measure or Enter a Size" : {
+      "comment" : "Camera: Part's first step without LiDAR"
+    },
+    "Making it printable…" : {
+      "comment" : "Build Model: repairing the mesh"
+    },
+    "Making…" : {
+      "comment" : "Typing page: Make It while it builds"
+    },
+    "Match" : {
+      "comment" : "Build Model: what the size matches"
+    },
+    "Measure" : {
+      "comment" : "Camera: measures with LiDAR"
+    },
+    "Measure a Part" : {
+      "comment" : "Create's home: opens the camera to measure"
+    },
+    "Measure a part to make one that fits, or scan an object to copy its shape." : {
+      "comment" : "Create's home: what the camera does"
+    },
+    "Measure it with the camera" : {
+      "comment" : "Typing page: opens the camera to measure"
+    },
+    "Measure or Scan with the Camera" : {
+      "comment" : "Create's home: the camera card's title"
+    },
+    "Mesh" : {
+      "comment" : "Build Model: the mesh's section"
+    },
+    "Monospaced" : {
+      "comment" : "Generator editor: monospaced fonts, in the font picker"
+    },
+    "More" : {
+      "comment" : "Build Model: the More menu\nCamera: the More menu"
+    },
+    "More light" : {
+      "comment" : "Camera: the scene is too dark"
+    },
+    "Move back" : {
+      "comment" : "Camera: too close"
+    },
+    "Move back · %lld cm" : {
+      "comment" : "Camera: too close, with the distance"
+    },
+    "Move closer" : {
+      "comment" : "Camera: too far"
+    },
+    "Move closer · %lld cm" : {
+      "comment" : "Camera: too far, with the distance"
+    },
+    "New Part" : {
+      "comment" : "Create's home: a draft with no description yet\nTyping page: the title before a description"
+    },
+    "New Plate" : {
+      "comment" : "Camera: an empty plate\nCreate's home: opens an empty plate\nTyping page's ＋: an empty plate"
+    },
+    "Next: tap Make It to choose what to make" : {
+      "comment" : "Camera: the part has sizes"
+    },
+    "No Camera Here" : {
+      "comment" : "Camera: this device has none"
+    },
+    "No Plates in Progress" : {
+      "comment" : "Create's plates: none kept"
+    },
+    "No depth there. Try a closer spot" : {
+      "comment" : "Camera: measuring found no depth"
+    },
+    "No measurements yet. Measure with the camera, or type what your calipers say." : {
+      "comment" : "Camera panel: no sizes yet"
+    },
+    "No photos yet." : {
+      "comment" : "Camera panel: no photos"
+    },
+    "Not checked yet" : {
+      "comment" : "Build Model: coverage before the check"
+    },
+    "Now the other end" : {
+      "comment" : "Camera: measuring, the second point"
+    },
+    "OK" : {
+      "comment" : "Build Model: closes the alert\nCamera: closes the alert\nCreate's home: closes the alert\nCreate's plates: closes the alert\nCreate: closes the alert\nScan: closes the alert"
+    },
+    "Object Capture images saved" : {
+      "comment" : "Camera panel: a walk-around was saved\nCamera: a walk-around was saved"
+    },
+    "Object Capture scans come out at real size from LiDAR; match a measured dimension to be sure. Scaling keeps the proportions." : {
+      "comment" : "Build Model: sizes from Object Capture"
+    },
+    "On This Device" : {
+      "comment" : "Generator editor: fonts from the device, in the font picker"
+    },
+    "Open Create on the Camera" : {
+      "comment" : "Settings: opens Create on the camera"
+    },
+    "Open Settings" : {
+      "comment" : "Camera: opens the app's settings to allow the camera"
+    },
+    "Opens the camera, keeping what you typed" : {
+      "comment" : "Typing page: Camera's hint"
+    },
+    "Opens the draft to finish it." : {
+      "comment" : "Create's home: the draft row's hint"
+    },
+    "Opens the typing page, keeping everything" : {
+      "comment" : "Camera: Type's hint"
+    },
+    "Parts made from a few settings" : {
+      "comment" : "Create's home: what generators are"
+    },
+    "Phone is warm: depth may be less accurate" : {
+      "comment" : "Camera: the phone is hot"
+    },
+    "Photo %lld kept with this part" : {
+      "comment" : "Camera: a photo was kept with a part"
+    },
+    "Photos" : {
+      "comment" : "Camera panel: the photos' section\nCamera: adds photos to the scan\nCamera: the draft's photos\nTyping page: the draft's photos"
+    },
+    "Place two points on the camera view" : {
+      "comment" : "Camera: Measure's hint with LiDAR"
+    },
+    "Placing the cameras…" : {
+      "comment" : "Build Model: the poses pass is running"
+    },
+    "Plates in Progress" : {
+      "comment" : "Create's plates: the page's title"
+    },
+    "Ready: tap Make It" : {
+      "comment" : "Camera: the part has what it needs"
+    },
+    "Removed ^[%lld floating bit](inflect: true)" : {
+      "comment" : "Build Model: repair"
+    },
+    "Removes the first point" : {
+      "comment" : "Camera: Undo's hint with one point"
+    },
+    "Removes the last measurement" : {
+      "comment" : "Camera: Undo's hint"
+    },
+    "Review" : {
+      "comment" : "Build Model: the review's title"
+    },
+    "Rounded" : {
+      "comment" : "Generator editor: soft, rounded fonts, in the font picker"
+    },
+    "STL, 3MF or OBJ from Files" : {
+      "comment" : "Create's home: what Import a Model opens"
+    },
+    "STL, 3MF or OBJ from Files. Hold for a new plate or the test cube." : {
+      "comment" : "Camera: Import's hint"
+    },
+    "Save Draft" : {
+      "comment" : "Camera: saves the scan to Library\nTyping page: keeps the draft in Library"
+    },
+    "Saved as “%@”. The next draft starts fresh." : {
+      "comment" : "Camera: where the draft was saved\nCreate: where the draft was saved"
+    },
+    "Saved to Library" : {
+      "comment" : "Camera: the draft was saved\nCreate: a draft or a scan was saved"
+    },
+    "Say what you need; AI picks and fills a generator" : {
+      "comment" : "Create's home: what Describe It does"
+    },
+    "Say what you need; AI suggests the sizes" : {
+      "comment" : "Create's home: what Describe It does before generators"
+    },
+    "Scan an Object" : {
+      "comment" : "Create's home: opens the camera to scan"
+    },
+    "Scan the Bottom" : {
+      "comment" : "Build Model: another pass with the object turned over"
+    },
+    "Script" : {
+      "comment" : "Generator editor: handwriting fonts, in the font picker"
+    },
+    "Shapes" : {
+      "comment" : "Typing page: PartMaker's shapes in the picker"
+    },
+    "Size" : {
+      "comment" : "Build Model: a typed size's field\nBuild Model: the model's size\nBuild Model: the size's section"
+    },
+    "Slab" : {
+      "comment" : "Generator editor: slab-serif fonts, in the font picker"
+    },
+    "Some strokes are thin and may not print well. Try bigger letters or a bolder font." : {
+      "comment" : "Generator editor: a warning that parts of the letters are thin"
+    },
+    "Start From" : {
+      "comment" : "Create's home: the plate section"
+    },
+    "Starting the camera" : {
+      "comment" : "Camera: VoiceOver while it starts"
+    },
+    "Stencil" : {
+      "comment" : "Generator editor: stencil fonts, in the font picker"
+    },
+    "Stop" : {
+      "comment" : "Build Model: stops building"
+    },
+    "Stops measuring" : {
+      "comment" : "Camera: Done's hint while measuring"
+    },
+    "Suggest Values" : {
+      "comment" : "Typing page: asks AI for the sizes"
+    },
+    "Take Photo" : {
+      "comment" : "Camera: the shutter"
+    },
+    "Take Photos" : {
+      "comment" : "Build Model: photos with the camera"
+    },
+    "Takes more photos. Hold for Photos or Files." : {
+      "comment" : "Build Model: Add Photos' hint"
+    },
+    "Test Cube" : {
+      "comment" : "Camera: a plate with the test cube\nCreate's home: a plate with the test cube\nTyping page's ＋: a plate with the test cube"
+    },
+    "The file didn’t say its units, so Thingforge read it as meters. Match a measured dimension to be sure." : {
+      "comment" : "Build Model: sizes without units"
+    },
+    "The generator made nothing to print." : {
+      "comment" : "Generator editor: a build with no parts"
+    },
+    "Thin: %@" : {
+      "comment" : "Build Model: the thin sides"
+    },
+    "Thingforge can make these on this device so far; hooks, brackets, clips and knobs come later." : {
+      "comment" : "Typing page: what Make It can make today"
+    },
+    "Thingforge can’t make this with these settings. Try changing them." : {
+      "comment" : "Generator editor: a problem the app has no words of its own for"
+    },
+    "Thingforge uses the camera only while you measure or scan. Photos stay on this device." : {
+      "comment" : "Camera: the privacy line when access is off"
+    },
+    "This Plate Couldn't Be Opened" : {
+      "comment" : "Create's home: a kept plate failed to open\nCreate's plates: a plate failed to open"
+    },
+    "This device builds at reduced detail. Your Mac can rebuild the same scan with far more triangles once the project syncs; the steps here apply to it again." : {
+      "comment" : "Build Model: what the Mac adds"
+    },
+    "This device builds from up to %lld photos; the rest are left out. Your Mac uses them all." : {
+      "comment" : "Build Model: the device's photo limit"
+    },
+    "This device can’t place the cameras; the Mac checks when it builds." : {
+      "comment" : "Build Model: no poses pass here"
+    },
+    "This font can’t draw %@. Try another font." : {
+      "comment" : "Generator editor: characters the font has no letters for"
+    },
+    "This setting needs a value." : {
+      "comment" : "Generator editor: a setting left empty"
+    },
+    "This version of Thingforge has no generator “%@”." : {
+      "comment" : "Create: a generator asked for by an id the app doesn't have"
+    },
+    "Triangles" : {
+      "comment" : "Build Model: the mesh's triangle count"
+    },
+    "Try Again" : {
+      "comment" : "Build Model: builds again"
+    },
+    "Turn on AI in Settings › AI" : {
+      "comment" : "Create's home: why Describe It is off"
+    },
+    "Turn on camera access in Settings to photograph and measure. You can still describe the part or type its measurements." : {
+      "comment" : "Camera: what access is for and what still works"
+    },
+    "Turned ^[%lld face](inflect: true) the right way" : {
+      "comment" : "Build Model: repair"
+    },
+    "Type" : {
+      "comment" : "Camera: closes the camera for the typing page"
+    },
+    "Type the text to print." : {
+      "comment" : "Generator editor: the text is empty"
+    },
+    "Typed: %@ mm" : {
+      "comment" : "Build Model: a typed size"
+    },
+    "Undo" : {
+      "comment" : "Camera: takes back a point or a measurement"
+    },
+    "Use" : {
+      "comment" : "Build Model: uses the typed size"
+    },
+    "Use This Model" : {
+      "comment" : "Build Model: saves and opens the plate"
+    },
+    "Use at least %@." : {
+      "comment" : "Generator editor: a value below the setting's smallest"
+    },
+    "Use at most %@." : {
+      "comment" : "Generator editor: a value above the setting's largest"
+    },
+    "Use at most %lld characters." : {
+      "comment" : "Generator editor: the text is longer than the setting allows"
+    },
+    "Use one line of text." : {
+      "comment" : "Generator editor: the text has line breaks"
+    },
+    "Use steps of %@." : {
+      "comment" : "Generator editor: a value between the setting's steps"
+    },
+    "Uses %@" : {
+      "comment" : "Describe It: which AI answers"
+    },
+    "Uses the AI chosen in Settings › AI" : {
+      "comment" : "Describe It: AI before a model is ready"
+    },
+    "Walk Around" : {
+      "comment" : "Camera: starts Object Capture"
+    },
+    "Walk Around Instead" : {
+      "comment" : "Build Model: Object Capture instead"
+    },
+    "Walk Around It with Object Capture" : {
+      "comment" : "Camera: Walk Around, spoken"
+    },
+    "Warm Phone" : {
+      "comment" : "Camera: the phone is hot"
+    },
+    "Watertight, ready to slice" : {
+      "comment" : "Build Model: the mesh is closed"
+    },
+    "Ways to start" : {
+      "comment" : "Camera panel: the starter chips\nDescribe It: the starter chips\nTyping page: the starter chips"
+    },
+    "What are you scanning?" : {
+      "comment" : "Camera panel: the description's prompt for a scan\nTyping page: the description's prompt for a scan"
+    },
+    "What do you need? A hook for a 20 mm rail…" : {
+      "comment" : "Describe It: the field's prompt"
+    },
+    "What do you want to make?" : {
+      "comment" : "Typing page: the description's prompt for a part"
+    },
+    "What is it, and what does it fit?" : {
+      "comment" : "Camera panel: the description's prompt for a part"
+    },
+    "Width" : {
+      "comment" : "Build Model: along X"
+    },
+    "You can leave Thingforge; it keeps building and shows its progress." : {
+      "comment" : "Build Model: building goes on in the background"
+    },
+    "^[%lld more photo](inflect: true) would help a first try: Apple suggests 20 to 200, each overlapping its neighbors." : {
+      "comment" : "Build Model: too few photos"
+    },
+    "^[%lld photo](inflect: true)" : {
+      "comment" : "Build Model: how many photos\nCreate's home: how many photos the draft has"
+    },
+    "^[%lld photo](inflect: true) couldn’t be added. Check there’s free space on this device." : {
+      "comment" : "Camera: photos couldn't be stored"
+    },
+    "^[%lld photo](inflect: true) couldn’t be read as an image and wasn’t added." : {
+      "comment" : "Camera: photos couldn't be read"
+    },
+    "^[%lld photo](inflect: true) of 20" : {
+      "comment" : "Camera: a photo was kept in a scan"
+    },
+    "^[%lld photo](inflect: true), placed where they were taken" : {
+      "comment" : "Build Model: the photos placed around the object"
+    },
+    "^[%lld size](inflect: true)" : {
+      "comment" : "Create's home: how many sizes the draft has"
+    },
+    "inches" : {
+      "comment" : "Typing page: the unit, spoken"
+    },
+    "millimeters" : {
+      "comment" : "Typing page: the unit, spoken"
+    }
+  },
+  "version" : "1.0"
+}
