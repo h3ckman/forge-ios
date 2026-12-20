@@ -29,6 +29,17 @@
         }
       }
     },
+    "%@ × %@ × %@ %@" : {
+      "comment" : "Generator editor: width, depth and height of what the settings make, then the unit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ × %2$@ × %3$@ %4$@"
+          }
+        }
+      }
+    },
     "%@, %@" : {
       "comment" : "Typing page: a size's field, with its unit",
       "localizations" : {
@@ -115,6 +126,9 @@
     "Battery is low: the camera may slow down" : {
       "comment" : "Camera: the battery is strained"
     },
+    "Bold" : {
+      "comment" : "Generator editor: heavy sans-serif fonts, in the font picker"
+    },
     "Build Model" : {
       "comment" : "Build Model: builds on this device\nBuild Model: the title\nCamera panel: builds a model from the scan\nCamera: builds a model from the scan"
     },
@@ -126,6 +140,12 @@
     },
     "Camera Access Is Off" : {
       "comment" : "Camera: access is turned off"
+    },
+    "Checking…" : {
+      "comment" : "Generator editor: the settings are being checked and built"
+    },
+    "Choose one of the options." : {
+      "comment" : "Generator editor: a value that isn't one of the choices"
     },
     "Choose…" : {
       "comment" : "Typing page: no shape chosen yet"
@@ -147,6 +167,9 @@
     },
     "Couldn’t Build the Model" : {
       "comment" : "Build Model: building failed"
+    },
+    "Couldn’t Make It" : {
+      "comment" : "Generator editor: Make failed"
     },
     "Couldn’t Save" : {
       "comment" : "Camera: something failed"
@@ -171,6 +194,9 @@
     },
     "Cut Height" : {
       "comment" : "Build Model: the cut's slider"
+    },
+    "Cut the letters at most %@ deep, or make the plate thicker." : {
+      "comment" : "Generator editor: cut-in letters deeper than the plate allows"
     },
     "Cuts away the bottom and closes it flat, so the model sits on the bed. Thingforge suggests the lowest flat area." : {
       "comment" : "Build Model: what the flat base does"
@@ -205,6 +231,9 @@
     "Discard %@?" : {
       "comment" : "Create's home: asks before discarding a kept plate\nCreate's plates: asks before discarding a plate"
     },
+    "Display" : {
+      "comment" : "Generator editor: decorative fonts, in the font picker"
+    },
     "Done" : {
       "comment" : "Camera panel: puts the keyboard away\nCamera: stops measuring\nTyping page: puts the keyboard away"
     },
@@ -213,6 +242,9 @@
     },
     "Each number shows where it came from. Your own measurements take priority over the camera’s." : {
       "comment" : "Camera panel: how sizes are ranked"
+    },
+    "Easy to Read" : {
+      "comment" : "Generator editor: fonts made to be legible, in the font picker"
     },
     "Enter a Size" : {
       "comment" : "Build Model: types a size\nCamera panel: types another measurement\nCamera: types a measurement"
@@ -271,6 +303,9 @@
     "Its objects and settings are deleted. Files in Library aren't touched." : {
       "comment" : "Create's home: what discarding a kept plate does\nCreate's plates: what discarding a plate does"
     },
+    "It’s bigger than your printer’s bed." : {
+      "comment" : "Generator editor: a warning that the part doesn't fit the printer"
+    },
     "Keep" : {
       "comment" : "Typing page: keeps AI's value"
     },
@@ -306,6 +341,9 @@
     },
     "Macro is on" : {
       "comment" : "Camera: the macro badge, spoken"
+    },
+    "Make" : {
+      "comment" : "Generator editor: builds the part and puts it on a plate"
     },
     "Make It" : {
       "comment" : "Camera: builds the part\nDescribe It: confirms and fills the part\nTyping page: builds the part"
@@ -348,6 +386,9 @@
     },
     "Mesh" : {
       "comment" : "Build Model: the mesh's section"
+    },
+    "Monospaced" : {
+      "comment" : "Generator editor: monospaced fonts, in the font picker"
     },
     "More" : {
       "comment" : "Build Model: the More menu\nCamera: the More menu"
@@ -406,6 +447,9 @@
     "Object Capture scans come out at real size from LiDAR; match a measured dimension to be sure. Scaling keeps the proportions." : {
       "comment" : "Build Model: sizes from Object Capture"
     },
+    "On This Device" : {
+      "comment" : "Generator editor: fonts from the device, in the font picker"
+    },
     "Open Create on the Camera" : {
       "comment" : "Settings: opens Create on the camera"
     },
@@ -457,6 +501,9 @@
     "Review" : {
       "comment" : "Build Model: the review's title"
     },
+    "Rounded" : {
+      "comment" : "Generator editor: soft, rounded fonts, in the font picker"
+    },
     "STL, 3MF or OBJ from Files" : {
       "comment" : "Create's home: what Import a Model opens"
     },
@@ -484,17 +531,29 @@
     "Scan the Bottom" : {
       "comment" : "Build Model: another pass with the object turned over"
     },
+    "Script" : {
+      "comment" : "Generator editor: handwriting fonts, in the font picker"
+    },
     "Shapes" : {
       "comment" : "Typing page: PartMaker's shapes in the picker"
     },
     "Size" : {
       "comment" : "Build Model: a typed size's field\nBuild Model: the model's size\nBuild Model: the size's section"
     },
+    "Slab" : {
+      "comment" : "Generator editor: slab-serif fonts, in the font picker"
+    },
+    "Some strokes are thin and may not print well. Try bigger letters or a bolder font." : {
+      "comment" : "Generator editor: a warning that parts of the letters are thin"
+    },
     "Start From" : {
       "comment" : "Create's home: the plate section"
     },
     "Starting the camera" : {
       "comment" : "Camera: VoiceOver while it starts"
+    },
+    "Stencil" : {
+      "comment" : "Generator editor: stencil fonts, in the font picker"
     },
     "Stop" : {
       "comment" : "Build Model: stops building"
@@ -520,11 +579,17 @@
     "The file didn’t say its units, so Thingforge read it as meters. Match a measured dimension to be sure." : {
       "comment" : "Build Model: sizes without units"
     },
+    "The generator made nothing to print." : {
+      "comment" : "Generator editor: a build with no parts"
+    },
     "Thin: %@" : {
       "comment" : "Build Model: the thin sides"
     },
     "Thingforge can make these on this device so far; hooks, brackets, clips and knobs come later." : {
       "comment" : "Typing page: what Make It can make today"
+    },
+    "Thingforge can’t make this with these settings. Try changing them." : {
+      "comment" : "Generator editor: a problem the app has no words of its own for"
     },
     "Thingforge uses the camera only while you measure or scan. Photos stay on this device." : {
       "comment" : "Camera: the privacy line when access is off"
@@ -540,6 +605,15 @@
     },
     "This device can’t place the cameras; the Mac checks when it builds." : {
       "comment" : "Build Model: no poses pass here"
+    },
+    "This font can’t draw %@. Try another font." : {
+      "comment" : "Generator editor: characters the font has no letters for"
+    },
+    "This setting needs a value." : {
+      "comment" : "Generator editor: a setting left empty"
+    },
+    "This version of Thingforge has no generator “%@”." : {
+      "comment" : "Create: a generator asked for by an id the app doesn't have"
     },
     "Triangles" : {
       "comment" : "Build Model: the mesh's triangle count"
@@ -559,6 +633,9 @@
     "Type" : {
       "comment" : "Camera: closes the camera for the typing page"
     },
+    "Type the text to print." : {
+      "comment" : "Generator editor: the text is empty"
+    },
     "Typed: %@ mm" : {
       "comment" : "Build Model: a typed size"
     },
@@ -570,6 +647,21 @@
     },
     "Use This Model" : {
       "comment" : "Build Model: saves and opens the plate"
+    },
+    "Use at least %@." : {
+      "comment" : "Generator editor: a value below the setting's smallest"
+    },
+    "Use at most %@." : {
+      "comment" : "Generator editor: a value above the setting's largest"
+    },
+    "Use at most %lld characters." : {
+      "comment" : "Generator editor: the text is longer than the setting allows"
+    },
+    "Use one line of text." : {
+      "comment" : "Generator editor: the text has line breaks"
+    },
+    "Use steps of %@." : {
+      "comment" : "Generator editor: a value between the setting's steps"
     },
     "Uses %@" : {
       "comment" : "Describe It: which AI answers"

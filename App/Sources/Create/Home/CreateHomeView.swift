@@ -6,6 +6,8 @@ import SwiftUI
 /// Create's tab root (forge D-45; `scene.shell`'s Create page): the camera first, as one card
 /// with Measure a Part and Scan an Object; the Generators shelf, led by Describe It and Make a
 /// Part; Start From, for a plate; and Continue, with the draft in progress and the kept plates.
+/// A generator's editor is a full-screen cover, opened from the shelf or the typing page
+/// (`openGenerator`); its Make puts the part on a new plate once the cover has gone.
 /// The camera is a full-screen cover that zooms out of the button that opened it; the typing
 /// page and the kept plates are pages in the tab's stack. One draft (`CreateFlow`) is shared by
 /// all of them. Nothing here needs a printer, a projects folder or the camera (D-36).
@@ -27,6 +29,7 @@ struct CreateHomeView: View {
     @AppStorage(Preferences.opensCreateOnCamera) private var opensCamera = false
     @Environment(\.aiServices) private var ai
     @Environment(\.openWorkspace) private var openWorkspace
+    @Environment(ProjectsStore.self) private var projects
     @Environment(\.workspaceLayout) private var layout
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -61,6 +64,12 @@ struct CreateHomeView: View {
                 }
         }
         .environment(flow)
+        .environment(\.openGenerator, OpenGeneratorAction { id, session in flow.openGenerator(id, session: session) })
+        .fullScreenCover(item: $flow.generator, onDismiss: { flow.coverDismissed(with: openWorkspace) }) { editor in
+            GeneratorEditorView(model: editor) { result in
+                try await flow.makeGenerated(result, by: editor, to: projects.saveLocation, openWorkspace: openWorkspace)
+            }
+        }
         .sheet(isPresented: $showsDescribeIt, onDismiss: describeItDismissed) {
             DescribeItSheetView(session: flow.session, providerName: ai?.provider?.label.name, onConfirm: describeItConfirmed)
         }
