@@ -117,3 +117,51 @@ import ProjectFormat
     }
 }
 
+
+/// What demo mode adds for the rebuilt screens: a scan, a draft and a print history, each only
+/// with the switch on.
+@Suite("Demo mode, rebuilt screens") @MainActor struct DemoModeRebuiltTests {
+    @Test func theScanIsWrittenWithTheSwitchAndRemovedWithout() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("demo-rebuilt-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try DemoContent.write(to: root)
+        try DemoContent.writeRebuiltSamples(true, to: root)
+
+        let project = root.appendingPathComponent(DemoContent.scanProjectName)
+        let manifest = try JSONDecoder.forge.decode(ForgeProjectFile.self, from: Data(contentsOf: project.appendingPathComponent("forge.json")))
+        let capture = try #require(manifest.captures.first)
+        #expect(capture.hasPrefix("captures/"))
+        let record = try JSONDecoder.forge.decode(CaptureRecord.self,
+                                                  from: Data(contentsOf: project.appendingPathComponent("\(capture)/capture.json")))
+        #expect(record.goal == .scan)
+        #expect(!record.isEmpty)
+        let objects = try MeshImport.read(contentsOf: project.appendingPathComponent("v1/\(DemoContent.scanProjectName).stl"))
+        #expect(!objects.isEmpty)
+        // The original samples and their version stay as they were.
+        #expect(try String(contentsOf: root.appendingPathComponent(".samples-version"), encoding: .utf8) == String(DemoContent.version))
+
+        try DemoContent.writeRebuiltSamples(false, to: root)
+        #expect(!FileManager.default.fileExists(atPath: project.path))
+        #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("Twisted Vase/Twisted Vase.stl").path))
+    }
+
+    @Test func theDraftHasADescriptionAndMeasurements() {
+        let draft = DemoContent.draft()
+        #expect(!draft.isEmpty)
+        #expect(draft.goal == .part)
+        #expect(draft.record.dimensions.count == 2)
+    }
+
+    @Test func theHistoryIsListedOnlyWithTheSwitch() async throws {
+        let off = await DemoPrinter(keepsHistory: false).capabilities
+        #expect(!off.contains(.jobHistory))
+        let printer = DemoPrinter(keepsHistory: true)
+        #expect(await printer.capabilities.contains(.jobHistory))
+        let jobs = try await printer.history(limit: 10)
+        #expect(jobs.count == 3)
+        #expect(jobs.contains { $0.state == .complete })
+        #expect(jobs.contains { $0.state == .cancelled })
+        #expect(jobs.map { $0.ended ?? .distantPast } == jobs.map { $0.ended ?? .distantPast }.sorted(by: >))
+        #expect(try await printer.history(limit: 1).count == 1)
+    }
+}

@@ -7,8 +7,10 @@ import PrinterKit
 /// device and nothing moves: commands change the simulation only.
 ///
 /// The print advances with the clock, so the tab looks alive; a sent file starts a new
-/// print, and pause, resume, cancel and the emergency stop behave as on a real printer.
-actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencyStopping, TemperatureControlling, MacroRunning {
+/// print, and pause, resume, cancel and the emergency stop behave as on a real printer. With
+/// the rebuilt screens it also keeps a history of earlier prints, finished and stopped.
+actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencyStopping, TemperatureControlling, MacroRunning,
+    JobHistory {
     /// The sample print: the file in the sample project, how long it takes, how far it is.
     static let sampleFile = "Twisted Vase.gcode"
     static let sampleDuration: TimeInterval = 3 * 3600 + 12 * 60
@@ -21,7 +23,7 @@ actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
         connector: .demo, printerModel: String(localized: "Simulated printer"), firmware: "Klipper (simulated)",
         host: String(localized: "Thingforge demo"), buildVolume: BuildVolume(x: 220, y: 220, z: 250)
     )
-    let capabilities: Set<PrinterCapability> = [.fileUploading, .jobControlling, .emergencyStopping, .temperatureControlling, .macroRunning]
+    let capabilities: Set<PrinterCapability>
     private(set) var connectionState: ConnectionState = .disconnected
 
     private var firmware: FirmwareState = .ready
@@ -38,8 +40,12 @@ actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
     private var eventStreams: [UUID: AsyncStream<PrinterEvent>.Continuation] = [:]
     private let clock: @Sendable () -> Date
 
-    init(clock: @escaping @Sendable () -> Date = Date.init) {
+    /// - Parameter keepsHistory: lists `.jobHistory`, which only the rebuilt screens show.
+    init(clock: @escaping @Sendable () -> Date = Date.init, keepsHistory: Bool = OverhaulSwitch.rebuilt.isOn) {
         self.clock = clock
+        var capabilities: Set<PrinterCapability> = [.fileUploading, .jobControlling, .emergencyStopping, .temperatureControlling, .macroRunning]
+        if keepsHistory { capabilities.insert(.jobHistory) }
+        self.capabilities = capabilities
         let now = clock()
         files = [
             RemoteFile(path: Self.sampleFile, modified: now.addingTimeInterval(-2 * 3600), size: 1_400_000),
@@ -172,6 +178,24 @@ actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
     func runMacro(_ name: String, parameters: [String: String]) async throws {
         try requireReady()
         emit(.console("// \(name) (simulated)"))
+    }
+
+    /// The sample prints before the running one, newest first: the gear and the cube finished,
+    /// and a cube stopped part way when its first layer came loose.
+    func history(limit: Int) async throws -> [JobRecord] {
+        let now = clock()
+        func job(_ id: String, _ file: String, _ state: JobState, endedHoursAgo: Double, minutes: Double, filament: Double,
+                 status: String) -> JobRecord {
+            let ended = now.addingTimeInterval(-endedHoursAgo * 3600)
+            return JobRecord(id: id, file: file, state: state, started: ended.addingTimeInterval(-minutes * 60), ended: ended,
+                             printingTime: minutes * 60, filamentUsed: filament, hostStatus: status)
+        }
+        let records = [
+            job("000004", "Desk Gear.gcode", .complete, endedHoursAgo: 25, minutes: 58, filament: 2_150, status: "completed"),
+            job("000003", "Calibration Cube.gcode", .cancelled, endedHoursAgo: 73, minutes: 6, filament: 190, status: "cancelled"),
+            job("000002", "Calibration Cube.gcode", .complete, endedHoursAgo: 74, minutes: 31, filament: 1_020, status: "completed"),
+        ]
+        return Array(records.prefix(max(0, limit)))
     }
 
     var recoveryActions: [RecoveryAction] { firmware.isReady ? [] : [.firmwareRestart] }
