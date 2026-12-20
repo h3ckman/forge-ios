@@ -1,0 +1,57 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Add" : {
+      "comment" : "Share sheet: saves to the chosen project"
+    },
+    "Add to" : {
+      "comment" : "Share sheet: where it goes"
+    },
+    "Added to Thingforge" : {
+      "comment" : "Share sheet: saved to the inbox"
+    },
+    "Can't open this in Thingforge" : {
+      "comment" : "Share sheet: what was shared can't be saved"
+    },
+    "Done" : {
+      "comment" : "Share sheet: closes it after saving"
+    },
+    "Files" : {
+      "comment" : "Share sheet: the files shared"
+    },
+    "Getting the files…" : {
+      "comment" : "Share sheet: copying or downloading what was shared"
+    },
+    "It goes into %@ the next time you open Thingforge." : {
+      "comment" : "Share sheet: saved; the project's name"
+    },
+    "Link" : {
+      "comment" : "Share sheet: the page shared"
+    },
+    "New project" : {
+      "comment" : "Share sheet: a new project for what was shared"
+    },
+    "Project" : {
+      "comment" : "Share sheet: which project it goes to"
+    },
+    "Project name" : {
+      "comment" : "Share sheet: the new project's name"
+    },
+    "Save to Thingforge" : {
+      "comment" : "Share sheet: its title"
+    },
+    "Thingforge copies the files; the originals stay where they are." : {
+      "comment" : "Share sheet: nothing is moved"
+    },
+    "Thingforge saves the link with a new project. Download the model's files on the page and share them to Thingforge to add them." : {
+      "comment" : "Share sheet: a page was shared, not files"
+    },
+    "Thingforge takes STL, 3MF, OBJ, G-code and USDZ files, and links to them." : {
+      "comment" : "Share sheet: nothing shared is a file or link Thingforge takes"
+    },
+    "Thingforge's shared folder isn't available in this build." : {
+      "comment" : "Share sheet: the app group can't be opened"
+    }
+  },
+  "version" : "1.0"
+}

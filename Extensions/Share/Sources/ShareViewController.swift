@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import ForgeUI
 import ProjectStore
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// "Open in Forge" from the share sheet: STL, 3MF, OBJ, G-code and USDZ files, links to them,
-/// and model pages (Printables, MakerWorld, …). The files are copied into the app group's
-/// inbox with where they should go; Forge files them into the project when it's next active.
-/// The originals stay where they are (D-12).
+/// "Save to Thingforge" from the share sheet: STL, 3MF, OBJ, G-code and USDZ files, links to
+/// them, and model pages (Printables, MakerWorld, …). The files are copied into the app group's
+/// inbox with where they should go; Thingforge files them into the project when it's next
+/// active. The originals stay where they are (D-12).
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -19,6 +20,8 @@ final class ShareViewController: UIViewController {
             }
         }
         let host = UIHostingController(rootView: ShareView(model: model))
+        // The extension has no asset catalog: UIKit's chrome takes the accent from the tokens.
+        host.view.tintColor = UIColor(Color(Tokens.Color.accent))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -67,7 +70,8 @@ final class ShareModel {
     /// Copies or downloads what was shared into a new inbox folder.
     func collect() async {
         guard let inbox else {
-            phase = .failed(String(localized: "Thingforge's shared folder isn't available in this build."))
+            phase = .failed(String(localized: "Thingforge's shared folder isn't available in this build.", table: "Share",
+                                    comment: "Share sheet: the app group can't be opened"))
             return
         }
         do {
@@ -84,7 +88,8 @@ final class ShareModel {
                 ?? files.first.map { ($0.name as NSString).deletingPathExtension }
                 ?? pageURL?.host() ?? ""
             phase = files.isEmpty && pageURL == nil
-                ? .failed(String(localized: "Thingforge takes STL, 3MF, OBJ, G-code and USDZ files, and links to them."))
+                ? .failed(String(localized: "Thingforge takes STL, 3MF, OBJ, G-code and USDZ files, and links to them.", table: "Share",
+                                 comment: "Share sheet: nothing shared is a file or link Thingforge takes"))
                 : .ready
         } catch {
             phase = .failed(error.localizedDescription)
@@ -182,85 +187,18 @@ final class ShareModel {
     }
 
     func done() { finish(false) }
-}
 
-struct ShareView: View {
-    @Bindable var model: ShareModel
-
-    var body: some View {
-        NavigationStack {
-            Group {
-                switch model.phase {
-                case .collecting:
-                    ProgressView("Getting the files…")
-                case .failed(let message):
-                    ContentUnavailableView("Can't open this in Thingforge", systemImage: "exclamationmark.triangle", description: Text(message))
-                case .saved:
-                    ContentUnavailableView {
-                        Label("Added to Thingforge", systemImage: "checkmark.circle")
-                    } description: {
-                        Text("It goes into \(destinationName) the next time you open Thingforge.")
-                    } actions: {
-                        Button("Done", action: model.done).buttonStyle(.glassProminent)
-                    }
-                case .ready, .saving:
-                    form
-                }
-            }
-            .navigationTitle("Open in Thingforge")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    if model.phase != .saved { Button("Cancel", role: .cancel, action: model.cancel) }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if model.phase == .ready || model.phase == .saving {
-                        Button("Add", action: model.save).disabled(!model.canSave)
-                    }
-                }
-            }
-        }
+    #if DEBUG
+    /// A model already in `phase`, for previews: it collects and writes nothing.
+    init(previewPhase phase: Phase, files: [ShareRequest.SharedFile] = [], pageURL: URL? = nil, projectName: String = "",
+         choices: [ProjectChoice] = []) {
+        items = []
+        finish = { _ in }
+        self.choices = choices
+        self.phase = phase
+        self.files = files
+        self.pageURL = pageURL
+        self.projectName = projectName
     }
-
-    private var destinationName: String {
-        switch model.destination {
-        case .newProject: model.projectName
-        case .existing(let choice): choice.name
-        }
-    }
-
-    private var form: some View {
-        Form {
-            if !model.files.isEmpty {
-                Section("Files") {
-                    ForEach(model.files, id: \.name) { file in
-                        Label(file.name, systemImage: "cube")
-                    }
-                }
-            } else if let page = model.pageURL {
-                Section {
-                    Label(page.host() ?? page.absoluteString, systemImage: "link")
-                } header: {
-                    Text("Link")
-                } footer: {
-                    Text("Thingforge saves the link with a new project. Download the model's files on the page and share them to Thingforge to add them.")
-                }
-            }
-            Section("Add to") {
-                Picker("Project", selection: $model.destination) {
-                    Text("New project").tag(ShareModel.Destination.newProject)
-                    ForEach(model.choices) { choice in
-                        Text(choice.name).tag(ShareModel.Destination.existing(choice))
-                    }
-                }
-                if model.destination == .newProject {
-                    TextField("Project name", text: $model.projectName)
-                }
-            }
-            Section {
-            } footer: {
-                Text("Thingforge copies the files; the originals stay where they are.")
-            }
-        }
-    }
+    #endif
 }

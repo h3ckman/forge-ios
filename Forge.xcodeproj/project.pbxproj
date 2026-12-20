@@ -48,6 +48,7 @@
 		F11E5A00000000000000002A /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000002B /* GCodeKitUI */; };
 		F11E5A000000000000000038 /* ForgeShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A00000000000000002C /* ForgeShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F11E5A000000000000000039 /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000003A /* ProjectStore */; };
+		F11E5A00000000000000003C /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A00000000000000003B /* ForgeUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -286,6 +287,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11E5A000000000000000039 /* ProjectStore in Frameworks */,
+				F11E5A00000000000000003C /* ForgeUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -659,6 +661,7 @@
 			name = ForgeShare;
 			packageProductDependencies = (
 				F11E5A00000000000000003A /* ProjectStore */,
+				F11E5A00000000000000003B /* ForgeUI */,
 			);
 			productName = ForgeShare;
 			productReference = F11E5A00000000000000002C /* ForgeShare.appex */;
@@ -1633,6 +1636,10 @@
 		F11E5A00000000000000003A /* ProjectStore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ProjectStore;
+		};
+		F11E5A00000000000000003B /* ForgeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ForgeUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
