@@ -467,8 +467,8 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ### Words and String Catalogs
 - **Code:** `App/Resources/Strings/` (`Create`, `Discover`, `Library`, `Plate`, `Search` and `Shared`, one String Catalog per table the rebuilt screens name), filled by Xcode from the source (`SWIFT_EMIT_LOC_STRINGS` in `Config/Base.xcconfig`); `App/Tests/GlossaryLintTests.swift`; the Help page "Words in Thingforge" (`App/Resources/Help/words.md`).
 - **Rules:** SWIFT-7 (Discover's destinations take Library's store, the sites and the sources request from `RootView`), SWIFT-8, UI-29; forge `docs/plans/ui-overhaul/04-words.md` for the glossary and its banned words.
-- **The lint:** the rebuilt screens' string literals, outside comments, previews, translators' comments, accessibility ids and symbol names, checked for Workspace, Save for Later, Keep (a plate), Send to printer, "Prints" for files, Machine, Capture (except Object Capture), Forge, Open on the Plate and Add to Library. Its allowlist holds the license's "Sell Prints".
-- **Not yet:** the old screens' words and a `Localizable` catalog (they go with the switch); the share extension's strings (P2.4's extensions); Phase 1's screens in the lint.
+- **The lint:** the rebuilt screens' string literals (with `App/Sources/Shell` and every extension's sources, `Extensions/`), outside comments, previews, translators' comments, accessibility ids and symbol names, checked for Workspace, Save for Later, Keep (a plate), Send to printer, "Prints" for files, Machine, Capture (except Object Capture), Forge, Open on the Plate and Add to Library. Its allowlist holds the license's "Sell Prints".
+- **Not yet:** the old screens' words and a `Localizable` catalog (they go with the switch); Phase 1's screens in the lint. The extensions' own catalogs and their place in the lint: below.
 
 ### The shell
 - **Code:** `App/Sources/RootView.swift`; `App/Sources/Shell/` (`AppLink`, `AppStores`, `RootView+StoredTab`, `ShellAccessoryView`); `System/AppRouter.swift` (the links' requests); Library's root reads `AppRouter.libraryLink`, Settings takes a starting page (`AppSettingsView(startingRoute:)`); `ForgeApp` gathers `AppStores` once.
@@ -490,4 +490,30 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Rules:** UI-6 (the accessory), UI-21 (asking before Exit), UI-42 (the capsule says Demo in words), UI-44 (it stops growing at the largest non-accessibility size and shows the large-content viewer); SWIFT-9 (`shell.demo-label`, `shell.demo-exit`, `printer.export.demo`).
 - **Choices within Apple's range:** the label is hidden when demo mode came from the launch argument (UI tests and the store screenshots), so App Store pictures never show it.
 - **States:** demo on with a print (capsule, print, Exit); demo on without one, or on Printer (capsule and Exit); inline; Exit's question; demo off (no label; Try Demo Mode on the empty Printer tab).
-- **Not yet:** the webcam clip, logs for Printer Health, a project with versions and photos, and Discover's offline feed (forge `docs/plans/ui-overhaul/11-demo.md`); Spotlight skipped in demo mode.
+- **Not yet:** the webcam clip, logs for Printer Health, a project with versions and photos, and Discover's offline feed (forge `docs/plans/ui-overhaul/11-demo.md`). Spotlight in demo mode: *Intents and Spotlight*, below.
+
+### Share extension
+- **Code:** `Extensions/Share/Sources/` (`ShareViewController`, `ShareModel` and `SharedTypes` in `ShareViewController.swift`; `ShareView`; `Share.xcstrings`); the `ForgeShare` target links ForgeUI.
+- **Built from:** a task sheet in its own `NavigationStack`: "Save to Thingforge" inline and centered, `Button(role: .close)` leading, `Button(role: .confirm)` ("Add") trailing, gray until the destination is valid; a grouped `Form` with the files (or the link with its footer), Add To's `Picker` (New Project or an existing project) and the new project's name, and the footer saying the originals stay. Collecting is a `ProgressView`; saved and failed are `ContentUnavailableView`s, saved with Done as `.actionButton(.primary)`. The accent and the prominent fill come from `Tokens.Color.accent` and `accentFill`, set once at the extension's root (it has no asset catalog), and UIKit's chrome takes the same accent from the hosting view's `tintColor`.
+- **Modeled on:** `native.form-sheets`; `kit.action-button`.
+- **Apple's apps:** Notes' and Reminders' share sheets: an inline title, a close X and a check, a grouped form for where it goes.
+- **Rules:** UI-16 (the task sheet's bar), UI-17 (the check fills once valid), UI-22, UI-23 (one filled Done, no glass in content), UI-29, UI-31, UI-33; SWIFT-8.
+- **Choices within Apple's range:** the new look shows whether the app's switch is on or off: the extension can't read `OverhaulSwitch`, which lives in the app's own defaults, not the app group's. What it saves and where, and its states and words, are as before, except the title (was "Open in Thingforge") and the X and check in place of Cancel and Add's text (Add is the check's VoiceOver label).
+- **States:** collecting; ready with files; ready with a link; saving; saved; failed (no shared folder in this build, nothing it takes, a copy or download error).
+- **Not yet:** its snapshot references, and a picture of it in Files' or Safari's share sheet on a device.
+
+### Quick Look preview
+- **Code:** `Extensions/Preview/Sources/` (`PreviewViewController`, `Preview.xcstrings`); `Extensions/Shared/` (`ForgeGCodePalette`, `GCodeFacts`, `GCodeThumbnail`).
+- **Built from:** the model (`ModelPreviewView`) or the G-code (`GCodePreview`, dark palette) full bleed, with the facts over it on glass (`Tokens.Spacing`, `Tokens.Radius.xl`); G-code too big to draw shows its embedded picture or `printer.filled.and.paper` in `.largeTitle` at the large image scale, and its size in words.
+- **Rules:** UI-29, UI-33 (the facts are a readout over the canvas), UI-35 (text styles only: no fixed size).
+- **States:** a model (one object, several); G-code drawn; G-code too big, with and without its picture.
+- **Not yet:** drawing through wgpu (forge-ios#220); `GCodeFacts`' lines in a catalog of their own (shared with the thumbnail extension).
+
+### Intents and Spotlight
+- **Code:** `App/Sources/Intents/` (`Entities`, `ProjectIndex`, `ProjectThumbnails`, `ProjectRoute`, `OpenProjectIntent` in `PrinterIntents.swift`); `App/Tests/SpotlightIndexTests.swift`.
+- **Built from:** `ProjectEntity`'s display representation and Spotlight attributes carry the project's cover (`LibraryItem.coverFile`) drawn by Library's `LibraryThumbnails` at 64 points, four at a time, a folder symbol when there's none. Open Project, from Shortcuts or a Spotlight result, takes `forge://library/project/<location id>/<path>` through `AppRouter.open(_:library:projects:)` with the switch on, and `show(project:)` with it off.
+- **Demo mode:** Spotlight holds nothing from it: no sample projects, never the simulated printer. Turning demo mode on takes every project entity out (Library shows only the samples) and keeps the person's printers; turning it off reads Library again and indexes its projects. `ProjectIndex` follows `DemoMode.isOn` from launch.
+- **Rules:** SWIFT-7 (the stores passed in, with the shared ones only at the intent's edge), SWIFT-9.
+- **Choices within Apple's range:** a project whose folder isn't in Library's locations fails Open Project with a sentence rather than opening an empty page, as a link into a location Library doesn't read opens nothing.
+- **States:** a project with a cover, without one; switch on, off; demo mode on, off; a folder no longer in Library.
+- **Not yet:** checking the thumbnails in Spotlight and Shortcuts on a device.
