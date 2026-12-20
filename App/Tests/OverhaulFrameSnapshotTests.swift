@@ -54,11 +54,15 @@ struct OverhaulFrameSnapshotTests {
 
     @Test("Notifications")
     func notifications() async throws {
-        // Its permission rows wait for iOS's answer, which comes a few frames after appearing.
-        var frames = 0
-        try await snapshot(NavigationStack { SettingsNotificationsView() }, .compact, "notifications") {
-            frames += 1
-            return frames > 20
+        // A fixed answer in place of iOS's: not asked yet, so Allow Notifications shows. The
+        // picture waits until the view has read it, never on iOS's timing.
+        var asked = false
+        let permission = NotificationPermission {
+            asked = true
+            return .notDetermined
+        } request: {}
+        try await snapshot(NavigationStack { SettingsNotificationsView(permission: permission) }, .compact, "notifications") {
+            asked
         }
     }
 
