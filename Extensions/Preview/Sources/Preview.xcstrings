@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ of G-code. Open it in Thingforge to see every layer." : {
+      "comment" : "Quick Look: G-code too big to draw; its size"
+    },
+    "%@ triangles" : {
+      "comment" : "Quick Look: a model's triangles"
+    },
+    "%lld objects · %@ triangles" : {
+      "comment" : "Quick Look: a model's objects and triangles",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld objects · %2$@ triangles"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
