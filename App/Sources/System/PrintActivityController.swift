@@ -96,9 +96,6 @@ final class PrintActivityController {
     /// True while an activity is showing.
     var isActive: Bool { current != nil }
 
-    /// The last state shown.
-    var currentState: PrintActivityState? { lastState }
-
     // MARK: State
 
     /// The activity's state for a snapshot; nil when there's no job to show.
