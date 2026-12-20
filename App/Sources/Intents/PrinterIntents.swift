@@ -215,7 +215,8 @@ struct OpenProjectIntent: OpenIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        AppRouter.shared.show(project: target.url)
+        try ProjectRoute.to(target.url, rebuilt: OverhaulSwitch.rebuilt.isOn, projects: .shared)
+            .open(name: target.name, router: .shared, library: .shared, projects: .shared)
         return .result()
     }
 }

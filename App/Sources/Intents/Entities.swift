@@ -50,7 +50,8 @@ struct PrinterEntityQuery: EntityStringQuery, EnumerableEntityQuery {
 }
 
 /// A project folder (forge D-12), for Siri, Shortcuts and Spotlight. Its id is the folder's
-/// path, so it survives relaunches as long as the folder stays where it is.
+/// path, so it survives relaunches as long as the folder stays where it is. Its picture is the
+/// cover Library's cards show (`ProjectThumbnails`).
 struct ProjectEntity: AppEntity, IndexedEntity {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Project", numericFormat: "\(placeholder: .int) projects")
     static let defaultQuery = ProjectEntityQuery()
@@ -59,9 +60,12 @@ struct ProjectEntity: AppEntity, IndexedEntity {
     @Property(title: "Name") var name: String
     @Property(title: "Models") var modelCount: Int
     @Property(title: "G-code files") var gcodeCount: Int
+    /// The cover's thumbnail as PNG, or nil when the project has no file Quick Look can draw.
+    let thumbnail: Data?
 
-    init(_ project: Project) {
+    init(_ project: Project, thumbnail: Data? = nil) {
         id = project.url.path(percentEncoded: false)
+        self.thumbnail = thumbnail
         name = project.name
         modelCount = project.modelCount
         gcodeCount = project.gcodeCount
@@ -70,54 +74,34 @@ struct ProjectEntity: AppEntity, IndexedEntity {
     var url: URL { URL(filePath: id, directoryHint: .isDirectory) }
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(name)", subtitle: "\(modelCount) models · \(gcodeCount) G-code", image: .init(systemName: "folder"))
+        DisplayRepresentation(title: "\(name)", subtitle: "\(modelCount) models · \(gcodeCount) G-code",
+                              image: thumbnail.map { .init(data: $0) } ?? .init(systemName: "folder"))
     }
 
     var attributeSet: CSSearchableItemAttributeSet {
         let set = defaultAttributeSet
         set.displayName = name
         set.contentDescription = String(localized: "In your Thingforge library")
+        set.thumbnailData = thumbnail
         return set
     }
 }
 
 struct ProjectEntityQuery: EntityStringQuery, EnumerableEntityQuery {
     @MainActor func entities(for identifiers: [String]) async throws -> [ProjectEntity] {
-        try await allEntities().filter { identifiers.contains($0.id) }
+        await ProjectThumbnails.entities(for: ProjectIndex.projects().filter { identifiers.contains($0.url.path(percentEncoded: false)) })
     }
 
     @MainActor func entities(matching string: String) async throws -> [ProjectEntity] {
-        try await allEntities().filter { $0.name.localizedStandardContains(string) }
+        await ProjectThumbnails.entities(for: ProjectIndex.projects().filter { $0.name.localizedStandardContains(string) })
     }
 
     @MainActor func allEntities() async throws -> [ProjectEntity] {
-        await ProjectIndex.projects().map(ProjectEntity.init)
+        await ProjectThumbnails.entities(for: ProjectIndex.projects())
     }
 
     @MainActor func suggestedEntities() async throws -> [ProjectEntity] {
-        Array(await ProjectIndex.projects().sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }.prefix(10)
-            .map(ProjectEntity.init))
-    }
-}
-
-/// Reads Library's projects for the intents and keeps Spotlight's copy of the printers and
-/// projects current. Reads only (D-12).
-@MainActor
-enum ProjectIndex {
-    /// The app's one store, so Spotlight and Library share a single read of the folders.
-    static func projects(store: ProjectsStore = .shared) async -> [Project] {
-        if case .loading = store.state { await store.refresh() }
-        guard case .loaded(let root) = store.state else { return [] }
-        return root.projects + root.groups.flatMap(\.allProjects)
-    }
-
-    /// Hands the printers and projects to Spotlight. Called when they may have changed.
-    static func updateSpotlight(projects: [Project]? = nil) {
-        let printers = PrinterLibrary.shared.records.map(PrinterEntity.init)
-        Task {
-            try? await CSSearchableIndex.default().indexAppEntities(printers)
-            let projects = if let projects { projects } else { await Self.projects() }
-            try? await CSSearchableIndex.default().indexAppEntities(projects.map(ProjectEntity.init))
-        }
+        let recent = await ProjectIndex.projects().sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }.prefix(10)
+        return await ProjectThumbnails.entities(for: Array(recent))
     }
 }
