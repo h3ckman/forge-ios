@@ -64,6 +64,17 @@ struct OverhaulCreateSnapshotTests {
         try await snapshot(view, layout, "generator-keychain", frames: 5) { !model.isChecking }
     }
 
+    /// The same editor at accessibility text, scrolled to its end: its number rows put the title,
+    /// the field and the stepper one under another, each within the width.
+    @Test("Name Keychain's editor at accessibility text, at its end")
+    func generatorEditorEnd() async throws {
+        let model = GeneratorEditorModel.sample("text-keychain")
+        await model.settled()
+        let view = GeneratorEditorView(model: model) { _ in }
+            .environment(\.displayUnits, DisplayUnits(length: .millimeters))
+        try await snapshot(view, .compactAX, "generator-keychain-end", frames: 5, scrolledToEnd: true) { !model.isChecking }
+    }
+
     @Test("Name Plate's editor, with values Make waits on")
     func generatorEditorInvalid() async throws {
         let model = GeneratorEditorModel.sampleInvalid

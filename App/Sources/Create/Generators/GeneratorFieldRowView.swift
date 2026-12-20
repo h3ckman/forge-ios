@@ -10,6 +10,7 @@ struct GeneratorFieldRowView: View {
     @Bindable var model: GeneratorEditorModel
     let field: GeneratorField
     @Environment(\.displayUnits) private var units
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         control
@@ -36,9 +37,13 @@ struct GeneratorFieldRowView: View {
         case .number(let minimum, let maximum, let step, let unit, let whole):
             let shown = Shown(unit: unit, whole: whole, step: step, lengthUnit: units.lengthUnit)
             if let minimum, let maximum {
-                NumberEntry(Text(verbatim: field.title), value: $model[number: field, millimetersPerUnit: shown.millimetersPerUnit],
-                            in: (minimum / shown.millimetersPerUnit)...(maximum / shown.millimetersPerUnit), step: shown.step,
-                            unit: shown.symbol, fractionDigits: shown.fractionDigits)
+                let range = (minimum / shown.millimetersPerUnit)...(maximum / shown.millimetersPerUnit)
+                if typeSize.isAccessibilitySize {
+                    stackedNumber(shown, in: range)
+                } else {
+                    NumberEntry(Text(verbatim: field.title), value: $model[number: field, millimetersPerUnit: shown.millimetersPerUnit],
+                                in: range, step: shown.step, unit: shown.symbol, fractionDigits: shown.fractionDigits)
+                }
             } else {
                 LabeledContent {
                     TextField(value: $model[number: field, millimetersPerUnit: shown.millimetersPerUnit], format: .number) {
@@ -51,12 +56,19 @@ struct GeneratorFieldRowView: View {
                 }
             }
         case .choice(let options):
-            Picker(selection: $model[string: field]) {
+            let picker = Picker(selection: $model[string: field]) {
                 ForEach(options) { option in
                     Text(verbatim: option.title).tag(option.value)
                 }
             } label: {
                 Text(verbatim: field.title)
+            }
+            // A menu's label stays on one line and cuts a long choice short at the accessibility
+            // sizes; a page of its own wraps it, as the font setting does.
+            if typeSize.isAccessibilitySize {
+                picker.pickerStyle(.navigationLink)
+            } else {
+                picker
             }
         case .font:
             GeneratorFontPickerView(title: field.title, selection: $model[string: field])
@@ -65,6 +77,38 @@ struct GeneratorFieldRowView: View {
                 Text(verbatim: field.title)
             }
         }
+    }
+
+    /// A bounded number at the accessibility text sizes: the title, then a field that takes the
+    /// row's width, then the stepper under it. The kit's `NumberEntry` keeps its field at its
+    /// ideal width, which a long title widens past a phone's width at these sizes, and puts the
+    /// stepper beside it. The model keeps the value within bounds and on its step.
+    private func stackedNumber(_ shown: Shown, in range: ClosedRange<Double>) -> some View {
+        let value = $model[number: field, millimetersPerUnit: shown.millimetersPerUnit]
+        let number = value.wrappedValue.formatted(.number.precision(.fractionLength(shown.fractionDigits)))
+        return VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            Text(verbatim: field.title)
+                .accessibilityHidden(true)
+            HStack(spacing: Tokens.Spacing.xxs) {
+                TextField(value: value, format: .number.precision(.fractionLength(shown.fractionDigits))) {
+                    Text(verbatim: field.title)
+                }
+                .keyboardType(shown.fractionDigits > 0 ? .decimalPad : .numberPad)
+                if let symbol = shown.symbol {
+                    Text(verbatim: symbol).foregroundStyle(.secondary).accessibilityHidden(true)
+                }
+            }
+            .font(.forge(Tokens.Typography.numeric))
+            .padding(.horizontal, Tokens.Spacing.s)
+            .frame(minHeight: Tokens.Size.hitTarget)
+            .background(.fill.tertiary, in: .rect(cornerRadius: Tokens.Radius.m))
+            Stepper(value: value, in: range, step: shown.step) {
+                Text(verbatim: field.title)
+            }
+            .labelsHidden()
+            .accessibilityValue(Text(verbatim: shown.symbol.map { "\(number) \($0)" } ?? number))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// How a number shows: lengths in the person's unit, the rest as the manifest keeps them.
