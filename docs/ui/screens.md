@@ -170,7 +170,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Choices within Apple's range:** the welcome opens from the root once Settings has closed, not over it (UI-15); tiles on the top-level rows, plain rows in Developer; units as menus, Appearance inline, the material pushed.
 
 ### Notifications
-- **Code:** `SettingsNotificationsView`, `SettingsNotificationToggle`, `PrintNotificationKind+Settings`; the new kind in `System/PrintNotifications.swift` and `PrintMonitor.swift`; the Live Activity switch in `PrintActivityController.swift`.
+- **Code:** `SettingsNotificationsView`, `SettingsNotificationToggle`, `PrintNotificationKind+Settings`; `NotificationPermission`, where the page reads and asks for iOS's permission (`.system`; its snapshot passes a fixed answer); the new kind in `System/PrintNotifications.swift` and `PrintMonitor.swift`; the Live Activity switch in `PrintActivityController.swift`.
 - **Built from:** permission rows with their footers; one `Toggle` per kind with an `IconTile` in the printer state colors, its line, and "Time Sensitive" under it; Ready to Print (new, sent once per heat-up, never during a print, only with the switch on); the Live Activity toggle in its own section.
 - **Apple's apps:** Settings' Notifications for an app (allow first; Time Sensitive marked).
 - **Rules:** UI-25, UI-36; SWIFTUI-52.

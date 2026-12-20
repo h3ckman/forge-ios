@@ -298,7 +298,6 @@ final class PrinterStore {
         return (spent * (1 - p) / p, true)
     }
 
-    var isPrinting: Bool { snapshot.job?.state == .printing }
     var isPaused: Bool { snapshot.job?.state == .paused }
     var hasJob: Bool { snapshot.hasActiveJob }
 
