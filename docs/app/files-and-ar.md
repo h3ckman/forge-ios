@@ -2,12 +2,12 @@
 
 _Status: first version built ([forge-ios#47](https://github.com/h3ckman/forge-ios/issues/47)), 2026-12-11. Shared plan in `forge`: `docs/research/apple-frameworks.md` (Quick Look, share extension, AR Quick Look / RealityKit), D-12 (project storage), D-24, D-33, D-42._
 
-STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Mail and Messages preview them in 3D and show thumbnails, the share sheet sends them (and links to them) into a project, Files opens them in Forge in place, and the Workspace shows a model life size through the camera.
+STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Mail and Messages preview them in 3D and show thumbnails, the share sheet saves them (and links to them) into a project, Files opens them in Thingforge in place, and the Workspace shows a model life size through the camera.
 
 ## The pieces
 | Piece | Target / code | What it does |
 |---|---|---|
-| Document types | `App/Info.plist` (`CFBundleDocumentTypes`, `UTImportedTypeDeclarations`) | Files offers *Open in Forge* for STL, 3MF, OBJ and G-code; Forge opens them in place (`LSSupportsOpeningDocumentsInPlace`): models on a new plate, G-code in the toolpath viewer (`GCodeFileView`). Nothing is copied. |
+| Document types | `App/Info.plist` (`CFBundleDocumentTypes`, `UTImportedTypeDeclarations`) | Files, Mail and AirDrop hand STL, 3MF, OBJ and G-code to Thingforge (its icon in their share sheet), which opens them in place (`LSSupportsOpeningDocumentsInPlace`, `AppRouter.openFile`): models on a new plate, G-code in the G-code viewer (`GCodeViewerView`; `GCodeFileView` while the rebuilt screens are off). Nothing is copied. |
 | Quick Look preview | `ForgePreview` (`Extensions/Preview`) | Models: turn, zoom, double-tap to reset (`ModelPreviewView` in ModelViewer), with the size in mm and the triangle count. G-code: SlicerKit's `GCodePreview` with the token palette, with time, filament, layers and slicer from the header. |
 | Quick Look thumbnail | `ForgeThumbnail` (`Extensions/Thumbnail`) | The slicer's embedded picture when there is one (3MF package thumbnail or Orca/Bambu/Prusa names; G-code PNG, JPEG or QOI); else the model or toolpath drawn on the CPU (`MeshThumbnail`, `GCodeThumbnail`). |
 | Share extension | `ForgeShare` (`Extensions/Share`) | *Save to Thingforge* for STL, 3MF, OBJ, G-code and USDZ files, links straight to such files (downloaded to disk), and model pages. Add To picks a new project (named after the item) or an existing one. Its sheet: [`ui/screens.md`](../ui/screens.md), *Share extension*. |
@@ -55,7 +55,7 @@ Pages (Printables, MakerWorld, …) are never scraped (D-33): a shared page beco
 ## Memory and large files
 Quick Look and share extensions run under tight memory limits, so every path is bounded:
 - **Binary STL** (most big downloads) is memory-mapped and reduced while it streams (`PreviewModelLoader`, two passes: bounds, then vertex clustering into a grid sized for the budget). Only the reduced mesh is held. A 1-million-triangle, 50 MB file adds well under 60 MB at its peak (a test checks the process footprint) and takes about 2 s in a release build on a Mac.
-- **ASCII STL, OBJ and 3MF** are parsed whole and then reduced; above 120 MB they're refused with "Open it in Forge".
+- **ASCII STL, OBJ and 3MF** are parsed whole and then reduced; above 120 MB they're refused with "Open it in Thingforge".
 - **Budgets:** preview 300 000 triangles; thumbnail 40 000 (drawn with Core Graphics, no Metal); AR 300 000.
 - **G-code:** the preview parses files up to 48 MB (about 40 bytes a move, 28 on the GPU); larger ones show the header facts and embedded thumbnail. The thumbnail reads only the header and tail for an embedded picture, and draws the toolpath only up to 24 MB.
 - **Share:** files are copied or downloaded to disk, never read into memory.

@@ -29,7 +29,7 @@ final class AppRouter {
     }
     /// A model to open in a new Workspace.
     var sliceFile: URL?
-    /// A G-code file opened from Files, shown in the toolpath viewer.
+    /// A G-code file opened from Files, shown in the G-code viewer.
     var gcodeFile: OpenedGCode?
     /// Create's camera to open, on this goal: the Action button's Open the Camera and
     /// `forge://create/camera`. Create's home presents it and clears it.
@@ -113,8 +113,8 @@ final class AppRouter {
         return folder.url.appending(path: path)
     }
 
-    /// A file from Files or another app ("Open in Forge"), opened in place: models on a new
-    /// plate, G-code in the toolpath viewer. Nothing is copied or moved (D-12).
+    /// A file another app hands to Thingforge (Files, Mail, AirDrop), opened in place: STL, 3MF and
+    /// OBJ on a new plate, G-code in the G-code viewer. Nothing is copied or moved (D-12).
     func openFile(_ url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
         if ["gcode", "gco", "g"].contains(ext) {
