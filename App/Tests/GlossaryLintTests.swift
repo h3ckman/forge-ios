@@ -10,9 +10,11 @@ import Testing
 @Suite("Glossary lint") struct GlossaryLintTests {
     /// The overhaul's rebuilt screens: whole folders, and the rebuilt files in folders that
     /// still hold old ones. A new file in a rebuilt folder is checked without a change here.
+    /// The extensions (share sheet, Quick Look, thumbnails, widgets) are checked whole.
     static let rebuiltFolders = [
         "App/Sources/Create/Camera", "App/Sources/Create/Describe", "App/Sources/Create/Home", "App/Sources/Create/Scan",
         "App/Sources/Create/Typing", "App/Sources/Discover/Home", "App/Sources/Library", "App/Sources/ModelPage", "App/Sources/Plate",
+        "App/Sources/Shell", "Extensions",
     ]
     static let rebuiltFiles = [
         "App/Sources/Intents/OpenCameraIntent.swift",
