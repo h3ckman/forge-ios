@@ -20,7 +20,16 @@ struct AppSettingsView: View {
     @AppStorage(Preferences.lengthKey) private var length = LengthChoice.automatic
     @AppStorage(Preferences.appearanceKey) private var appearance = AppearanceChoice.system
     @AppStorage(Preferences.defaultMaterialKey) private var material: String?
-    @State private var path: [SettingsRoute] = []
+    @State private var path: [SettingsRoute]
+
+    /// - Parameter startingRoute: the page Settings opens at, as a `forge://settings/<page>` link
+    ///   asks; its root when nil.
+    init(library: PrinterLibrary, sites: DiscoverSites, startingRoute: SettingsRoute? = nil, showWelcome: @escaping () -> Void) {
+        self.library = library
+        self.sites = sites
+        self.showWelcome = showWelcome
+        _path = State(initialValue: startingRoute.map { [$0] } ?? [])
+    }
 
     var body: some View {
         @Bindable var demo = demo

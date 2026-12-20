@@ -94,6 +94,14 @@ struct LibraryView: View {
             router.project = nil
             path = NavigationPath([LibraryPage.project(url)])
         }
+        .onChange(of: router.libraryLink, initial: true) { _, link in
+            guard filter == nil, let link else { return }
+            router.libraryLink = nil
+            switch link {
+            case .page(let page): path = NavigationPath([page])
+            case .modelPage(let route): path = NavigationPath([route])
+            }
+        }
         .onChange(of: store.saveFolder.id, initial: true) { _, id in saveFolderID = id }
         .onChange(of: saveFolderID) { _, id in
             if let id, id != store.saveFolder.id { store.setSaveLocation(id) }

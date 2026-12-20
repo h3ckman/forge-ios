@@ -1,6 +1,33 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A cabinet knob" : {
+      "comment" : "Demo mode: the sample scan's description"
+    },
+    "A wall hook for a 30 mm rail" : {
+      "comment" : "Demo mode: the sample draft's description"
+    },
+    "Couldn't Open the Model" : {
+      "comment" : "A forge://model link: the model couldn't be fetched"
+    },
+    "Create" : {
+      "comment" : "The iPad sidebar: the section under Create"
+    },
+    "Demo" : {
+      "comment" : "The tab bar's accessory: says demo mode is on"
+    },
+    "Demo Mode Is On" : {
+      "comment" : "VoiceOver: the tab bar's Demo capsule"
+    },
+    "Exit" : {
+      "comment" : "The tab bar's accessory: leaves demo mode, after asking"
+    },
+    "Exit Demo Mode" : {
+      "comment" : "Leaves demo mode: Exit's spoken name, and the button in its question"
+    },
+    "Exit Demo Mode?" : {
+      "comment" : "Exit's question: leaving demo mode"
+    },
     "Folder" : {
       "comment" : "What an item is: a folder"
     },
@@ -10,8 +37,26 @@
     "Get Info" : {
       "comment" : "A Library item's action: shows its info"
     },
+    "Its site didn't answer. Check your connection, or find it in Discover." : {
+      "comment" : "A forge://model link: why the model page didn't open"
+    },
+    "Library" : {
+      "comment" : "The iPad sidebar: Library's kinds"
+    },
+    "Locations" : {
+      "comment" : "The iPad sidebar: Library's folders, as Files calls them"
+    },
     "Model" : {
       "comment" : "What an item is: a model"
+    },
+    "OK" : {
+      "comment" : "Closes an alert"
+    },
+    "Plates" : {
+      "comment" : "The iPad sidebar: Create's plates in progress"
+    },
+    "Printers" : {
+      "comment" : "The iPad sidebar: the saved printers"
     },
     "Print…" : {
       "comment" : "An action that leads to printing: the plate for a model, the print sheet for G-code"
@@ -36,6 +81,9 @@
     },
     "Show in Files" : {
       "comment" : "A Library item's action: opens the Files app at it"
+    },
+    "The sample projects and the simulated printer go away, and your own printers and projects come back." : {
+      "comment" : "Exit's question: what leaving demo mode does"
     },
     "View in 3D" : {
       "comment" : "An action that only looks: opens the 3D viewer"
