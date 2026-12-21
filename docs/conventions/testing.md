@@ -8,7 +8,7 @@ paths:
 
 # How we test
 
-**Status:** Current · **Updated:** 2026-12-17 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+**Status:** Current · **Updated:** 2026-12-20 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
 
 The rules for tests in forge-ios: which framework, what a test fakes, snapshots and test plans, lint tests, previews, and the commands that run them. How a snapshot is drawn and which sizes a screen records is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md); the Gallery's matrix is [`ui/gallery.md`](../ui/gallery.md). Cite these rules as `TEST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
@@ -83,4 +83,12 @@ The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-c
 git config core.hooksPath .githooks
 ```
 
-`ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md). Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).
+`ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md).
+
+**The Mac checks before "ready":** pull requests run only Linux checks, and CI runs the Mac tests once, when a pull request into `main` is marked ready (forge D-70). So before you mark one ready, run on the Mac the commands above that the change touches, and list each command, pass or fail, and the Xcode version (`xcodebuild -version`) in the PR body; no logs. When the Mac can't run them (no build slot, under 20 GB free), for a CI or release change, for a pin or Dependabot bump, and after a push to a ready pull request that changes app paths, run them on CI instead; `App / required` re-runs when they finish:
+
+```bash
+gh workflow run apple.yml --repo h3ckman/forge-ios --ref <branch>
+```
+
+Add `-f plan=Unit` (or `Forge`, without the Gallery's matrix) for a shorter run, and `-f size=true` for the App size report. Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).

@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The kit's weekly run (forge docs/guides/weekly-run.md), and forge-ios's weekly Mac run (D-70):
+# - weekly: the maintenance report, in the "Weekly maintenance" issue.
+# - apple: apple.yml in full on main, the Gallery's matrix included, and the App size report
+#   (its `app-size-report` artifact is what forge's metrics read). A failed scheduled run opens an
+#   issue, or comments on the open one. A red one is fixed before new work.
+# - slicerkit: is there a newer SlicerKit release than Forge.xcodeproj pins? Also when
+#   SlicerKit's release sends a "slicerkit-release" repository_dispatch (a workflow can't trigger
+#   on another repository's release), which runs only this check. When there is, apple.yml's pin
+#   job moves to it, tests it and opens the pull request.
+name: Weekly
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"   # Mondays at 05:23 UTC
+  workflow_dispatch:
+  repository_dispatch:
+    types: [slicerkit-release]
+
+permissions: {}
+
+concurrency:
+  group: weekly-${{ github.event_name }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  weekly:
+    if: github.event_name != 'repository_dispatch'
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      vulnerability-alerts: read
+    uses: h3ckman/forge/.github/workflows/weekly-run.yml@kit-v1
+    with:
+      tools-ref: kit-v1
+
+  # The permissions are the most any apple.yml job asks for (a called workflow is checked against
+  # all of them); each job there takes only its own.
+  apple:
+    name: Apple (everything, and App size)
+    if: github.event_name != 'repository_dispatch'
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+      actions: write
+    uses: ./.github/workflows/apple.yml
+    with:
+      size: true
+
+  apple-issue:
+    name: Report a failed weekly Mac run
+    needs: apple
+    if: always() && github.event_name == 'schedule' && needs.apple.result == 'failure'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Weekly App run failed
+    steps:
+      - name: Open or update the issue
+        run: |
+          body="The weekly App run on \`$GITHUB_SHA\` failed: $RUN_URL
+
+          Snapshots that no longer match are in the run's \`changed-snapshots\` artifact (the app's under \`App/\`, the Gallery's under \`Gallery/\`); each test's timing is in \`test-results\`; the size report is in \`app-size-report\` and the job summary."
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | first | .number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi
+
+  slicerkit:
+    name: Newer SlicerKit release?
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PROJECT: Forge.xcodeproj/project.pbxproj
+    outputs:
+      current: ${{ steps.version.outputs.current }}
+      latest: ${{ steps.version.outputs.latest }}
+      newer: ${{ steps.version.outputs.newer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: Forge.xcodeproj/project.pbxproj
+          sparse-checkout-cone-mode: false
+
+      - name: Compare with SlicerKit's latest release
+        id: version
+        run: |
+          current=$(sed -n '/XCRemoteSwiftPackageReference "SlicerKit" \*\/ = {/,/};/s/^[[:space:]]*version = \(.*\);/\1/p' "$PROJECT")
+          # The latest published release (drafts and pre-releases excluded); none yet is fine.
+          latest=$(gh release view --repo h3ckman/SlicerKit --json tagName --jq .tagName 2>/dev/null || true)
+          echo "SlicerKit: pinned $current, latest ${latest:-none}"
+          newer=false
+          if [ -n "$latest" ] && [ "$latest" != "$current" ] \
+             && [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)" = "$latest" ]; then
+            newer=true
+          fi
+          if [ "$newer" = true ] && [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "slicerkit/$latest" --state all --json number --jq 'length')" != 0 ]; then
+            echo "A pull request for $latest already exists."
+            newer=false
+          fi
+          { echo "current=$current"; echo "latest=$latest"; echo "newer=$newer"; } >> "$GITHUB_OUTPUT"
+
+  slicerkit-update:
+    name: Move to the new SlicerKit
+    needs: slicerkit
+    if: needs.slicerkit.outputs.newer == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+      actions: write
+    uses: ./.github/workflows/apple.yml
+    with:
+      slicerkit-version: ${{ needs.slicerkit.outputs.latest }}
+      slicerkit-current: ${{ needs.slicerkit.outputs.current }}

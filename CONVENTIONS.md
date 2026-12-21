@@ -26,7 +26,7 @@ This repo holds the app, its extensions and every Swift package it uses ([`Packa
 **Check:** Review.
 
 ### 2. SlicerKit by published release only
-`Forge.xcodeproj` pins one SlicerKit version (`exactVersion`, in the committed `Package.resolved`); `update-slicerkit.yml` moves the pin with a tested PR. `Forge-dev.xcworkspace` adds a local `../SlicerKit` for work on both. No submodules.
+`Forge.xcodeproj` pins one SlicerKit version (`exactVersion`, in the committed `Package.resolved`); the weekly run moves the pin with a tested PR (`weekly.yml` checks, `apple.yml`'s pin job builds, tests and opens it). `Forge-dev.xcworkspace` adds a local `../SlicerKit` for work on both. No submodules.
 **Check:** Review of `Package.resolved`.
 
 ### 3. Only the app target knows the engine
@@ -34,8 +34,8 @@ Everything else sees `any SlicingEngine`; `App/Sources/Slicing/SlicerEngines.swi
 **Check:** `git grep -l 'import SlicerKitOrca'`; Review.
 
 ### 4. Portable packages stay portable
-A portable package uses Foundation and Swift concurrency only, so Android can reuse it (forge D-29). The list is `portable.yml`'s matrix ([`Packages/README.md`](Packages/README.md)).
-**Check:** the Portable workflow builds and tests them on Linux.
+A portable package uses Foundation and Swift concurrency only, so Android can reuse it (forge D-29). The list is the `portable` job's matrix in `ci.yml` ([`Packages/README.md`](Packages/README.md)).
+**Check:** `ci.yml`'s `portable` job builds and tests them on Linux.
 
 ### 5. Generated code is never edited by hand
 `Tokens.generated.swift` comes from forge's `design/tokens/` through `forge-tokens`; `HubClient`, when it exists, from the hub's `api/openapi.yaml`.
@@ -121,16 +121,16 @@ Issues, branches, pull requests, release notes, docs passes and changes across r
 **Check:** the `release-note / check` job; Review.
 
 ### 24. Required checks
-`release-note / check` and `App / required` ([#204](https://github.com/h3ckman/forge-ios/issues/204)). The App workflow runs on every pull request into `main`; PRs into a wave's integration branch skip the App workflow, and the wave is tested when its umbrella branch goes to `main`. Its Linux job decides whether the app is affected; the macOS build and tests run only then, and the gate passes when they passed or weren't needed. A draft's gate fails until it's marked ready. `main` is tested nightly with the full plan, with App size ([#213](https://github.com/h3ckman/forge-ios/issues/213), [`app/size.md`](docs/app/size.md)).
+`release-note / check` and `App / required` ([#204](https://github.com/h3ckman/forge-ios/issues/204)), both jobs in `ci.yml`, which runs on every pull request. `App / required` reports on every head commit of a pull request into `main`: it passes when no app path changed ([`.github/app-paths.yml`](.github/app-paths.yml)), when `apple.yml`'s tests passed on that commit (it waits for a run in progress), or when they passed on an earlier commit of the pull request and no app path changed since. A draft's gate fails until it's marked ready; otherwise it fails naming the dispatch to run, and `apple.yml` re-runs it when that finishes. PRs into a wave's integration branch don't run it; the wave is tested when its umbrella branch goes to `main`. A pull request opened by the SlicerKit pin job runs no workflow, so that job posts both checks itself, `App / required` only after its own build and tests passed on that commit.
 **Check:** the ruleset on `main`.
 
-### 25. macOS runs only when there's work
-macOS runners are scarce and shared. A workflow that only sometimes needs macOS decides on `ubuntu-slim` first; a workflow that should block merges gets a gate job that always runs, added to the ruleset.
-**Check:** Review of `.github/workflows/`; `actionlint`.
+### 25. Mac CI for releases, the weekly run and dispatch
+Every Mac job is in `apple.yml` (forge D-70): `ci.yml` (Linux), `apple.yml`, `release.yml` and `weekly.yml` are the only workflow files, and a new job goes into one of them. The app's tests run on the Mac once per pull request into `main`, when it's opened ready or marked ready for review; a push after that doesn't re-run them. Before marking a PR ready, run on the Mac the Apple checks the change touches (`docs/conventions/testing.md`, *Commands*) and list each command, its result and the Xcode version in the PR body. After a push to a ready PR that changes app paths, and for a change the Mac can't check (no build slot, under 20 GB free, a CI or release change) or a pin or Dependabot bump, run the Mac tests on CI: `gh workflow run apple.yml --repo h3ckman/forge-ios --ref <branch>`. `main` gets everything, the Gallery's matrix and App size included, in the weekly run on Mondays ([`app/size.md`](docs/app/size.md)); a failed one opens the "Weekly App run failed" issue and is fixed before new work. A release runs the full tests before it uploads ([`guides/testflight.md`](docs/guides/testflight.md)).
+**Check:** Review of `.github/workflows/`; `actionlint`; the weekly report's Mac-job line.
 
 ### 26. Which test plan CI runs
-On a pull request that touches no UI path, CI runs the `Unit` plan; otherwise the full `Forge` plan (`TEST-6`). The UI paths are listed in `app.yml`. The `skip-snapshots` label also runs `Unit`, and only with Alex's OK.
-**Check:** `app.yml`'s path filter.
+On a pull request that touches no UI path, CI runs the `Unit` plan; otherwise the full `Forge` plan without the Gallery's matrix (`TEST-6`). The UI paths are the `ui` list in [`.github/app-paths.yml`](.github/app-paths.yml). The `skip-snapshots` label also runs `Unit`, and only with Alex's OK; Alex creates the label. A dispatch picks its plan: `-f plan=full` (the default: everything, the matrix included), `Forge`, `Unit` or `none` (with `-f size=true`, the App size report only).
+**Check:** `.github/app-paths.yml`; `apple.yml`'s `changes` job.
 
 ## Agents
 ### 27. Find the owner, link it

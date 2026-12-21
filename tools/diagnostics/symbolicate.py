@@ -8,7 +8,7 @@
 REPORT.json is a report someone sent from Settings > Help > Problem reports, or a raw
 MetricKit payload. Frames are matched to dSYMs by binary UUID:
   --dsyms DIR     dSYM folders or zips to search (an Xcode archive's dSYMs folder, say);
-  --release TAG   download that tester release's dSYMs asset with gh (tester-release.yml
+  --release TAG   download that tester release's dSYMs asset with gh (release.yml
                   attaches Thingforge-<version>-<build>-dSYMs.zip to every ios-v release);
   neither         the release named by the report's version, ios-v<version>.
 Each frame of ours becomes `atos -o <DWARF> -arch <arch> <__TEXT vmaddr + offset>`. Apple's
