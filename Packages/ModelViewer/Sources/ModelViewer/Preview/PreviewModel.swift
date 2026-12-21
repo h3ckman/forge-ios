@@ -29,10 +29,10 @@ public enum PreviewModelLoader {
     /// File types the loader reads.
     public static let supportedExtensions = MeshImport.supportedExtensions
 
-    /// The most triangles a thumbnail reads whole (`ViewportReadOptions.maximumTriangleCount`).
-    /// Sampo3D's readers hold about 290 bytes a triangle while they read, so about 30 MB here.
+    /// The most triangles a thumbnail reads whole (`ViewportReadOptions.maximumTriangleCount`):
+    /// a whole load peaks at about 31 MB here (measured, Release, on a Mac).
     public static let thumbnailReadLimit = 100_000
-    /// The most triangles a Quick Look preview reads whole, about 90 MB while it reads.
+    /// The most triangles a Quick Look preview reads whole: a whole load peaks at about 70 MB.
     public static let previewReadLimit = 300_000
 
     /// Files read whole are refused above this size rather than risk an extension's memory

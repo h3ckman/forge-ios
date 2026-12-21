@@ -147,9 +147,35 @@ extension MeshImportError {
 }
 
 extension TriangleMesh {
-    /// Sampo3D's parts as one mesh (an item's components, an OBJ's groups).
+    /// Sampo3D's parts as one mesh (an item's components, an OBJ's groups), without triangles
+    /// that have a corner that isn't finite: Sampo3D keeps them, and one NaN would make the
+    /// whole object's bounds NaN.
     static func merged(_ parts: [ViewportMesh.Part]) -> TriangleMesh {
-        merged(parts.map { TriangleMesh(positions: $0.positions, indices: $0.indices) })
+        merged(parts.map { part in
+            let isFinite = part.positions.map { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }
+            guard isFinite.contains(false) else { return TriangleMesh(positions: part.positions, indices: part.indices) }
+            // Keep the finite triangles and only the positions they use.
+            var positions: [SIMD3<Float>] = []
+            var indices: [UInt32] = []
+            var moved: [UInt32: UInt32] = [:]
+            var t = 0
+            while t + 2 < part.indices.count {
+                let corners = part.indices[t...(t + 2)]
+                t += 3
+                guard corners.allSatisfy({ isFinite[Int($0)] }) else { continue }
+                for i in corners {
+                    if let j = moved[i] {
+                        indices.append(j)
+                    } else {
+                        let j = UInt32(positions.count)
+                        moved[i] = j
+                        positions.append(part.positions[Int(i)])
+                        indices.append(j)
+                    }
+                }
+            }
+            return TriangleMesh(positions: positions, indices: indices)
+        })
     }
 }
 
