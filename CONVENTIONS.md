@@ -129,7 +129,7 @@ Every Mac job is in `apple.yml` (forge D-70): `ci.yml` (Linux), `apple.yml`, `re
 **Check:** Review of `.github/workflows/`; `actionlint`; the weekly report's Mac-job line.
 
 ### 26. Which test plan CI runs
-On a pull request that touches no UI path, CI runs the `Unit` plan; otherwise the full `Forge` plan without the Gallery's matrix (`TEST-6`). The UI paths are the `ui` list in [`.github/app-paths.yml`](.github/app-paths.yml). The `skip-snapshots` label also runs `Unit`, and only with Alex's OK; Alex creates the label. A dispatch picks its plan: `-f plan=full` (the default: everything, the matrix included), `Forge`, `Unit` or `none` (with `-f size=true`, the App size report only).
+On a pull request that touches no UI path, CI runs the `Unit` plan; otherwise the full `Forge` plan without the Gallery's matrix (`TEST-6`). The UI paths are the `ui` list in [`.github/app-paths.yml`](.github/app-paths.yml). The `skip-snapshots` label also runs `Unit` on the pull request's Mac run; only Alex adds it. A dispatch picks its plan: `-f plan=full` (the default: everything, the matrix included), `Forge`, `Unit` or `none` (with `-f size=true`, the App size report only).
 **Check:** `.github/app-paths.yml`; `apple.yml`'s `changes` job.
 
 ## Agents
