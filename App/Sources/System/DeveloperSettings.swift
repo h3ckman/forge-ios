@@ -4,11 +4,9 @@ import ForgeUI
 import ModelViewer
 import SwiftUI
 
-/// Switches for checking work in progress on a device, and the RealityKit plate to compare
-/// with the wgpu one or to fall back on (forge D-56).
+/// Switches for checking work in progress on a device (forge D-56).
 struct DeveloperSettingsSection: View {
-    @AppStorage(PlateRenderer.usesRealityKitKey) private var usesRealityKit = false
-    @AppStorage(PlateRenderer.frameTimesKey) private var showsFrameTimes = false
+    @AppStorage(PlateCanvas.frameTimesKey) private var showsFrameTimes = false
     @AppStorage(ARCamera.tapToFocusKey) private var tapToFocus = false
     @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuiltPhase1 = false
 
@@ -22,10 +20,7 @@ struct DeveloperSettingsSection: View {
             Text("Shows the Printer tab, printer setup, Settings and the welcome as they're being rebuilt on the design baseline. Work in progress: turn it off to see the app as it ships.")
         }
         Section {
-            Toggle("Use RealityKit Plate", isOn: $usesRealityKit)
-            if !usesRealityKit {
-                Toggle("Show Frame Times", isOn: $showsFrameTimes)
-            }
+            Toggle("Show Frame Times", isOn: $showsFrameTimes)
             // Device check D4 (docs/plans/create-camera.md): does tracking hold while it refocuses?
             Toggle("Tap to Focus in Part", isOn: $tapToFocus)
             #if DEBUG
@@ -43,7 +38,7 @@ struct DeveloperSettingsSection: View {
         } header: {
             Text("Developer")
         } footer: {
-            Text("The plate draws with Sampo3D's wgpu renderer. Use RealityKit Plate draws it with RealityKit instead, from the next plate you open.")
+            Text("Show Frame Times shows how long the plate takes to draw each frame, over the plate.")
         }
     }
 }

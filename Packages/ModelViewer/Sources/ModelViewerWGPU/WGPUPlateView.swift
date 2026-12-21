@@ -2,6 +2,7 @@
 #if os(iOS) && canImport(Sampo3DRender)
 import SwiftUI
 import ModelViewer
+import Sampo3D
 import Sampo3DRender
 
 /// Hands the app's `PlateCanvas` the wgpu plate: `.environment(\.wgpuPlateView, WGPUPlate.view)`.
@@ -11,49 +12,54 @@ public enum WGPUPlate {
     }
 }
 
-/// The plate's 3D view drawn with wgpu: a `RenderSurface` kept in step with the editor.
-/// `PlateCanvas` puts the same input, overlays and accessibility over it as over RealityKit.
+/// The plate's 3D view: a `RenderSurface` kept in step with the editor, inside Sampo3D's
+/// `ViewportView`, whose gestures move the camera and hand drags, taps and undo taps to the
+/// editor (forge docs/features/workspace.md, "Gestures").
 struct WGPUPlateView: View {
-    let editor: PlateEditor
+    @Bindable var editor: PlateEditor
     let showsFrameTimes: Bool
     @State private var holder = SceneHolder()
     @State private var meter = FrameMeter()
 
     var body: some View {
         let _ = editor.revision
-        if let scene = holder.scene {
-            RenderSurface(scene: scene.scene, onFrame: showsFrameTimes ? { meter.record($0) } : nil) { [weak editor] _ in
-                editor.map { WGPUCanvasScene.frame($0.camera, size: $0.viewport) }
-            }
-            .onAppear {
-                editor.onCameraChange = { [weak editor, weak scene] in
-                    guard let editor, let scene else { return }
-                    scene.syncView(editor)
-                    scene.scene.onChange?()
+        if let scene = holder.scene(for: editor) {
+            ViewportView(camera: $editor.camera, renderer: scene, interaction: editor, onKeyPress: editor.keyPressed) { [weak editor] _ in
+                RenderSurface(scene: scene.scene, onFrame: showsFrameTimes ? { meter.record($0) } : nil) { size in
+                    editor.map { WGPUCanvasScene.frame($0.displayedCamera, size: size, extent: $0.homeBounds) }
+                }
+                .onChange(of: editor?.revision, initial: true) {
+                    guard let editor else { return }
+                    scene.palette.accent = WGPUCanvasScene.Palette.linear(accent: .accentColor)
+                    scene.sync(editor)
                 }
             }
-            .onChange(of: editor.revision, initial: true) {
-                scene.palette.accent = WGPUCanvasScene.Palette.linear(accent: .accentColor)
-                scene.sync(editor)
-            }
+            .viewportObscuredInsets(EdgeInsets(top: 0, leading: 0, bottom: editor.obscuredBottom, trailing: 0))
+            .viewportOptions(.undoTaps)
+            .sensoryFeedback(.selection, trigger: editor.pencilModeChanges)
             .overlay(alignment: .topLeading) {
                 if showsFrameTimes { FrameTimesLabel(meter: meter).padding(.top, 64) }
             }
         } else {
             ContentUnavailableView {
                 Label { Text("The wgpu renderer has no GPU", bundle: .module) } icon: { Image(systemName: "cube.transparent") }
-            } description: {
-                Text("Turn on Use RealityKit Plate in Settings › Developer.", bundle: .module)
             }
         }
     }
 }
 
-/// Makes the scene once, when the view first draws (a `@State` initial value is evaluated
-/// every time the view is recreated).
+/// Makes the scene once per editor, when the view first draws (a `@State` initial value is
+/// evaluated every time the view is recreated).
 @MainActor
 private final class SceneHolder {
-    lazy var scene: WGPUCanvasScene? = WGPUCanvasScene()
+    private var made: (editor: ObjectIdentifier, scene: WGPUCanvasScene?)?
+
+    func scene(for editor: PlateEditor) -> WGPUCanvasScene? {
+        if let made, made.editor == ObjectIdentifier(editor) { return made.scene }
+        let scene = WGPUCanvasScene(editor: editor)
+        made = (ObjectIdentifier(editor), scene)
+        return scene
+    }
 }
 
 /// Frame times of the last second: what the draw call cost on the CPU, and frames drawn.

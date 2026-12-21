@@ -400,7 +400,6 @@ struct RootView: View {
             problems.update { context in
                 for choice in AIProviderChoice.allCases { context.setSwitch(ReportContextTags.ai(choice), choice == ai?.choice) }
                 context.setSwitch(ReportContextTags.tips, showsTips)
-                context.setSwitch(ReportContextTags.wgpuPlate, PlateRenderer.current() == .wgpu)
                 context.demoMode = stores.demo.isOn
             }
         }
@@ -449,8 +448,7 @@ struct RootView: View {
     private var settingsState: [String] {
         [ai.map { "\($0.choice.rawValue) \($0.onDevice?.isAvailable == true) \($0.localStore.state == .ready)" } ?? "",
          library.selected?.id.uuidString ?? "", stores.projects.usesChosenFolder.description,
-         showsTips.description, stores.demo.isOn.description,
-         PlateRenderer.current().rawValue]
+         showsTips.description, stores.demo.isOn.description]
     }
 }
 

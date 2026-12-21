@@ -33,10 +33,10 @@ struct PlateViewControlsView: View {
                     }
                 }
                 Section {
-                    Button { editor.zoom(by: OrbitCamera.zoomStep) } label: {
+                    Button { editor.zoom(steps: 1) } label: {
                         Label { Text("Zoom In", tableName: "Plate", comment: "Plate: View menu") } icon: { Image(systemName: "plus.magnifyingglass") }
                     }
-                    Button { editor.zoom(by: 1 / OrbitCamera.zoomStep) } label: {
+                    Button { editor.zoom(steps: -1) } label: {
                         Label { Text("Zoom Out", tableName: "Plate", comment: "Plate: View menu") } icon: { Image(systemName: "minus.magnifyingglass") }
                     }
                 }

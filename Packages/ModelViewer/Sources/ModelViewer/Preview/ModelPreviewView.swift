@@ -116,7 +116,12 @@ final class PreviewScene {
         camera.camera.fieldOfViewInDegrees = Float(c.verticalFOV * 180 / .pi)
         camera.camera.near = Float(max(c.distance * 0.01, 0.1) * 0.001)
         camera.camera.far = Float(c.maxDistance * 4 * 0.001)
-        camera.look(at: CanvasScene.rk(c.target), from: CanvasScene.rk(c.eye), upVector: [0, 1, 0], relativeTo: nil)
+        camera.look(at: Self.realityKit(c.target), from: Self.realityKit(c.eye), upVector: [0, 1, 0], relativeTo: nil)
+    }
+
+    /// Plate mm, Z-up → RealityKit meters, Y-up (the same map `root` applies).
+    static func realityKit(_ p: SIMD3<Double>) -> SIMD3<Float> {
+        SIMD3(Float(p.x), Float(p.z), Float(-p.y)) * 0.001
     }
 }
 #endif
