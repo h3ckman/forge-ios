@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import XCTest
 
-/// The plate's letter keys on a hardware keyboard, after a drag on the canvas has given
+/// The plate's letter keys on a hardware keyboard, after a drag on open canvas has given
 /// Sampo3D's gesture view the keyboard focus (h3ckman/forge-ios#395): M, R and S choose the tool,
 /// F starts laying on a face. Esc and ⌫ don't reach the canvas yet (h3ckman/forge-ios#397), so
-/// they're expected failures until that's fixed. Runs on an iPad simulator in demo mode, on the
+/// they're non-strict expected failures, which pass either way. Runs on an iPad simulator in demo mode, on the
 /// old screens, from the sample project's model. It's a UI test, in the `StoreScreenshots`
 /// plan's target and outside `Unit` and `Forge`:
 /// `xcodebuild test -project Forge.xcodeproj -scheme Screenshots -testPlan StoreScreenshots -destination '<an iPad simulator>' ARCHS=arm64 -only-testing:ForgeUITests/PlateKeyboardUITests`.
@@ -32,35 +32,45 @@ final class PlateKeyboardUITests: XCTestCase {
         let move = app.buttons["Move (M)"]
         XCTAssertTrue(waitSelected(move), "the plate didn't start on Move")
 
-        // A drag on empty space orbits, and gives Sampo3D's gesture view the keyboard focus.
-        let start = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.15))
+        // A drag on open canvas orbits, and gives Sampo3D's gesture view the keyboard focus.
+        let (start, end) = openCanvasDrag(on: canvas)
         // Expected failures below must not stop the test.
         continueAfterFailure = true
-        start.press(forDuration: 0.1, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.2)))
+        start.press(forDuration: 0.1, thenDragTo: end)
 
-        // The first key after the drag is sometimes dropped in the simulator (h3ckman/forge-ios#395,
-        // on the device-pass list): a miss is recorded, and R once more must work.
+        // Wait for the focus: R until it chooses Rotate. The simulator sometimes drops the first
+        // key after a drag (h3ckman/forge-ios#395, on the device-pass list), so three tries at most.
         let rotate = app.buttons["Rotate (R)"]
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        XCTExpectFailure("the first key after a drag may be dropped: https://github.com/h3ckman/forge-ios/issues/395", options: options) {
+        var tries = 0
+        repeat {
+            tries += 1
             app.typeKey("r", modifierFlags: [])
-            XCTAssertTrue(waitSelected(rotate, timeout: 3), "the first R after the drag was dropped")
+        } while !waitSelected(rotate, timeout: 2) && tries < 3
+        guard rotate.isSelected else {
+            XCTFail("the canvas didn't take the keyboard after the drag: R didn't choose Rotate in \(tries) tries")
+            return
         }
-        for (key, tool) in [("r", "Rotate (R)"), ("s", "Scale (S)"), ("m", "Move (M)")] {
+        XCTContext.runActivity(named: "The canvas took the keyboard: R chose Rotate on try \(tries)") { _ in }
+        for (key, tool) in [("s", "Scale (S)"), ("m", "Move (M)"), ("r", "Rotate (R)")] {
             app.typeKey(key, modifierFlags: [])
             XCTAssertTrue(waitSelected(app.buttons[tool]), "\(key.uppercased()) didn't choose \(tool)")
         }
 
         app.typeKey("f", modifierFlags: [])
         let layFlatPrompt = app.staticTexts["Tap a face to put it on the bed"]
-        XCTAssertTrue(layFlatPrompt.waitForExistence(timeout: 5), "F didn't start laying on a face")
+        guard layFlatPrompt.waitForExistence(timeout: 5) else {
+            XCTFail("F didn't start laying on a face")
+            return
+        }
 
-        XCTExpectFailure("Esc doesn't reach the canvas yet: https://github.com/h3ckman/forge-ios/issues/397") {
+        // Not strict, so they pass by themselves once #397 is fixed.
+        let olderBug = XCTExpectedFailure.Options()
+        olderBug.isStrict = false
+        XCTExpectFailure("Esc doesn't reach the canvas yet: https://github.com/h3ckman/forge-ios/issues/397", options: olderBug) {
             app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
             XCTAssertTrue(waitGone(layFlatPrompt), "Esc didn't cancel laying on a face")
         }
-        XCTExpectFailure("⌫ doesn't reach the canvas yet: https://github.com/h3ckman/forge-ios/issues/397") {
+        XCTExpectFailure("⌫ doesn't reach the canvas yet: https://github.com/h3ckman/forge-ios/issues/397", options: olderBug) {
             app.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
             XCTAssertTrue(wait(for: canvas, valueContains: "0 objects"), "⌫ didn't delete the part: \(canvas.value ?? "")")
         }
@@ -93,6 +103,22 @@ final class PlateKeyboardUITests: XCTestCase {
         let model = app.staticTexts["\(sampleName).stl"]
         XCTAssertTrue(model.waitForExistence(timeout: 15), "the sample model is missing")
         model.tap()
+    }
+
+    /// A drag on the part of the canvas people see: right of the object list and left of the
+    /// inspector when they're open, and left of the model in the middle.
+    private func openCanvasDrag(on canvas: XCUIElement) -> (XCUICoordinate, XCUICoordinate) {
+        let frame = canvas.frame
+        let objectList = app.buttons["Add Model…"]
+        let inspector = app.navigationBars["Inspector"]
+        let left = objectList.exists ? max(frame.minX, objectList.frame.maxX) : frame.minX
+        let right = inspector.exists ? min(frame.maxX, inspector.frame.minX) : frame.maxX
+        XCTAssertGreaterThan(right - left, frame.width / 3, "too little open canvas between \(left) and \(right)")
+        let origin = canvas.coordinate(withNormalizedOffset: .zero)
+        func point(_ x: Double, _ y: Double) -> XCUICoordinate {
+            origin.withOffset(CGVector(dx: left - frame.minX + (right - left) * x, dy: frame.height * y))
+        }
+        return (point(0.15, 0.4), point(0.25, 0.45))
     }
 
     // MARK: Waiting
