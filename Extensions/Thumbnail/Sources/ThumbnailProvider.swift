@@ -44,7 +44,8 @@ final class ThumbnailProvider: QLThumbnailProvider {
     }
 
     static func model(_ url: URL, pixels: Int) -> CGImage? {
-        guard let model = try? PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles) else { return nil }
+        guard let model = try? PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles,
+                                                              readLimit: PreviewModelLoader.thumbnailReadLimit) else { return nil }
         return ModelSnapshot.render(model.mesh, pixels: min(pixels, ModelSnapshot.thumbnailPixels))
     }
 

@@ -48,7 +48,8 @@ final class PreviewViewController: UIViewController, QLPreviewingController {
             let document = GCodeDocument(data: try Data(contentsOf: url, options: .alwaysMapped))
             return .gcode(document, document.metadata.thumbnails.isEmpty ? metadata : document.metadata, fileBytes: bytes)
         }
-        return .model(try PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles))
+        return .model(try PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles,
+                                                         readLimit: PreviewModelLoader.previewReadLimit))
     }
 }
 

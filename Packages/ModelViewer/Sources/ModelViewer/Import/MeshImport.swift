@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import Sampo3DFormats
 import simd
 
 /// One object read from a model file.
@@ -33,168 +34,157 @@ public struct PlacedObject: Sendable {
     }
 }
 
-extension MeshImport {
-    /// A 3MF's build items with their meshes as stored and their transforms apart, for
-    /// reopening a plate Forge wrote exactly as it was; `read` bakes the transforms in.
-    public static func placedObjects(in3MF data: Data, name: String) throws -> [PlacedObject] {
-        try ThreeMFReader.placed(data, fallbackName: name).filter { !$0.mesh.isEmpty }
-    }
-}
-
 public enum MeshImportError: Error, Equatable, LocalizedError {
     case unsupportedFormat(String)
     case empty
     case malformed(String)
+    /// More triangles than the read allows (`ViewportReadOptions.maximumTriangleCount`).
+    case tooLarge(triangles: Int)
 
     public var errorDescription: String? {
         switch self {
         case .unsupportedFormat(let ext): "Thingforge can't open .\(ext) files yet. Try STL, 3MF, or OBJ."
         case .empty: "The file has no triangles."
         case .malformed(let why): "The file looks damaged: \(why)."
+        case .tooLarge(let count): "The file has \(count) triangles, more than Thingforge opens."
         }
     }
 }
 
-/// Reads STL, OBJ, and 3MF files into meshes in millimeters, Z-up, the way desktop slicers
-/// do: STL and OBJ have no units, so their numbers are millimeters; 3MF says its unit.
-/// Written from scratch for Forge (no third-party code).
+/// Reads STL, OBJ and 3MF files into meshes in millimeters, Z-up, with Sampo3D's readers
+/// (Sampo3DFormats, forge D-52). STL and OBJ have no units, so their numbers are millimeters,
+/// as desktop slicers take them; a 3MF's `unit` is honored. Other formats Sampo3D reads stay
+/// closed here: these three are the ones the app opens.
 public enum MeshImport {
     public static let supportedExtensions = ["stl", "3mf", "obj"]
 
-    public static func read(contentsOf url: URL) throws -> [ImportedObject] {
-        let data = try Data(contentsOf: url, options: .mappedIfSafe)
-        let name = url.deletingPathExtension().lastPathComponent
-        return try read(data, fileExtension: url.pathExtension, name: name)
+    public static func read(contentsOf url: URL, options: ViewportReadOptions = ViewportReadOptions()) throws -> [ImportedObject] {
+        let mesh = try viewportMesh(fileExtension: url.pathExtension) { try ViewportMesh(contentsOf: url, options: options) }
+        return try objects(in: mesh, name: url.deletingPathExtension().lastPathComponent)
     }
 
-    public static func read(_ data: Data, fileExtension: String, name: String) throws -> [ImportedObject] {
+    public static func read(_ data: Data, fileExtension: String, name: String,
+                            options: ViewportReadOptions = ViewportReadOptions()) throws -> [ImportedObject] {
+        let mesh = try viewportMesh(fileExtension: fileExtension) { format in
+            try ViewportMesh(data: data, format: format, options: options)
+        }
+        return try objects(in: mesh, name: name)
+    }
+
+    /// A 3MF's build items with their meshes in their own coordinates and their transforms
+    /// apart, for reopening a plate Forge wrote exactly as it was; `read` applies the transforms.
+    public static func placedObjects(in3MF data: Data, name: String) throws -> [PlacedObject] {
+        let options = ViewportReadOptions(appliesBuildTransforms: false)
+        let mesh = try viewportMesh(fileExtension: "3mf") { format in
+            try ViewportMesh(data: data, format: format, options: options)
+        }
+        let items = mesh.placedItems
+        return items.map { placed in
+            PlacedObject(name: objectName(placed, count: items.count, fallback: name),
+                         mesh: TriangleMesh.merged(placed.parts), transform: simd_double4x4(placed.item.transform))
+        }.filter { !$0.mesh.isEmpty }
+    }
+
+    /// One object per 3MF build item, however many parts it's made of; STL and OBJ are one
+    /// object, their groups merged.
+    static func objects(in mesh: ViewportMesh, name: String) throws -> [ImportedObject] {
         let objects: [ImportedObject]
-        switch fileExtension.lowercased() {
-        case "stl": objects = [ImportedObject(name: name, mesh: try STLReader.read(data), placement: nil)]
-        case "obj": objects = [ImportedObject(name: name, mesh: try OBJReader.read(data), placement: nil)]
-        case "3mf": objects = try ThreeMFReader.read(data, fallbackName: name)
-        default: throw MeshImportError.unsupportedFormat(fileExtension)
+        if mesh.format == .threeMF {
+            let items = mesh.placedItems
+            // The mesh keeps its placement; it's centered below and records where it was.
+            objects = items.map { placed in
+                ImportedObject(name: objectName(placed, count: items.count, fallback: name),
+                               mesh: TriangleMesh.merged(placed.parts), placement: .zero)
+            }
+        } else {
+            objects = [ImportedObject(name: name, mesh: TriangleMesh.merged(mesh.parts), placement: nil)]
         }
         let nonEmpty = objects.filter { !$0.mesh.isEmpty }
         guard !nonEmpty.isEmpty else { throw MeshImportError.empty }
         return nonEmpty.map { object in
-            let (mesh, offset) = object.mesh.centered()
-            return ImportedObject(name: object.name, mesh: mesh, placement: object.placement.map { $0 + offset })
+            let (centered, offset) = object.mesh.centered()
+            return ImportedObject(name: object.name, mesh: centered, placement: object.placement.map { $0 + offset })
+        }
+    }
+
+    /// The item's object name, else the file's name, numbered when the build has several items.
+    private static func objectName(_ placed: ViewportMesh.PlacedItem, count: Int, fallback: String) -> String {
+        if let name = placed.parts.lazy.compactMap(\.name).first(where: { !$0.isEmpty }) { return name }
+        return count > 1 ? "\(fallback) \(placed.item.index + 1)" : fallback
+    }
+
+    /// Reads with Sampo3D after checking the extension is one the app opens, and says what
+    /// went wrong in `MeshImportError`'s terms.
+    static func viewportMesh(fileExtension: String, _ read: (ViewportFileFormat) throws -> ViewportMesh) throws -> ViewportMesh {
+        let ext = fileExtension.lowercased()
+        guard supportedExtensions.contains(ext), let format = ViewportFileFormat(pathExtension: ext) else {
+            throw MeshImportError.unsupportedFormat(fileExtension)
+        }
+        do {
+            return try read(format)
+        } catch let error as ViewportFormatError {
+            throw MeshImportError(error)
+        }
+    }
+
+    static func viewportMesh(fileExtension: String, _ read: () throws -> ViewportMesh) throws -> ViewportMesh {
+        try viewportMesh(fileExtension: fileExtension) { _ in try read() }
+    }
+}
+
+extension MeshImportError {
+    init(_ error: ViewportFormatError) {
+        switch error {
+        case .unsupportedFormat(let ext): self = .unsupportedFormat(ext)
+        case .malformed(let why): self = .malformed(why)
+        case .empty: self = .empty
+        case .tooLarge(let triangles): self = .tooLarge(triangles: triangles)
+        // Only USD needs a file, and only USD lacks a reader on some platforms: neither is
+        // one of the formats MeshImport opens, so either here is a broken promise.
+        case .needsFile, .unavailableOnThisPlatform: self = .malformed(error.localizedDescription)
         }
     }
 }
 
-// MARK: - STL
-
-enum STLReader {
-    static func read(_ data: Data) throws -> TriangleMesh {
-        if isBinary(data) { return try readBinary(data) }
-        return try readASCII(data)
-    }
-
-    /// Binary if the size matches the triangle count in the header. Many binary files also
-    /// start with "solid", so the text prefix alone can't decide.
-    static func isBinary(_ data: Data) -> Bool {
-        guard data.count >= 84 else { return false }
-        let count = data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 80, as: UInt32.self) }
-        return 84 + Int(UInt32(littleEndian: count)) * 50 == data.count
-    }
-
-    static func readBinary(_ data: Data) throws -> TriangleMesh {
-        let count = data.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: 80, as: UInt32.self))) }
-        var positions = [SIMD3<Float>]()
-        positions.reserveCapacity(count * 3)
-        data.withUnsafeBytes { raw in
-            func float(_ offset: Int) -> Float {
-                Float(bitPattern: UInt32(littleEndian: raw.loadUnaligned(fromByteOffset: offset, as: UInt32.self)))
-            }
-            for t in 0..<count {
-                let base = 84 + t * 50 + 12  // skip the stored normal: we recompute normals
-                for v in 0..<3 {
-                    let o = base + v * 12
-                    positions.append(SIMD3(float(o), float(o + 4), float(o + 8)))
-                }
-            }
-        }
-        return try sanitized(positions)
-    }
-
-    static func readASCII(_ data: Data) throws -> TriangleMesh {
-        guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-            throw MeshImportError.malformed("not an STL file")
-        }
-        var positions = [SIMD3<Float>]()
-        for line in text.split(whereSeparator: \.isNewline) {
-            let parts = line.split(whereSeparator: { $0 == " " || $0 == "\t" })
-            guard parts.first == "vertex" else { continue }
-            guard parts.count >= 4, let x = Float(parts[1]), let y = Float(parts[2]), let z = Float(parts[3]) else {
-                throw MeshImportError.malformed("a vertex line can't be read")
-            }
-            positions.append(SIMD3(x, y, z))
-        }
-        guard positions.count % 3 == 0 else { throw MeshImportError.malformed("a facet has the wrong number of vertices") }
-        return try sanitized(positions)
-    }
-
-    /// Drops triangles with non-finite corners; one triangle per three positions.
-    static func sanitized(_ positions: [SIMD3<Float>]) throws -> TriangleMesh {
-        var kept = [SIMD3<Float>]()
-        kept.reserveCapacity(positions.count)
-        var t = 0
-        while t + 2 < positions.count {
-            let a = positions[t], b = positions[t + 1], c = positions[t + 2]
-            if a.isFinite && b.isFinite && c.isFinite {
-                kept.append(a); kept.append(b); kept.append(c)
-            }
-            t += 3
-        }
-        guard !kept.isEmpty else { throw MeshImportError.empty }
-        return TriangleMesh(positions: kept, indices: (0..<UInt32(kept.count)).map { $0 })
-    }
-}
-
-extension SIMD3 where Scalar == Float {
-    var isFinite: Bool { x.isFinite && y.isFinite && z.isFinite }
-}
-
-// MARK: - OBJ
-
-enum OBJReader {
-    static func read(_ data: Data) throws -> TriangleMesh {
-        guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-            throw MeshImportError.malformed("not an OBJ file")
-        }
-        var positions = [SIMD3<Float>]()
-        var indices = [UInt32]()
-        for line in text.split(whereSeparator: \.isNewline) {
-            let parts = line.split(whereSeparator: { $0 == " " || $0 == "\t" })
-            guard let head = parts.first else { continue }
-            if head == "v" {
-                guard parts.count >= 4, let x = Float(parts[1]), let y = Float(parts[2]), let z = Float(parts[3]) else {
-                    throw MeshImportError.malformed("a vertex line can't be read")
-                }
-                positions.append(SIMD3(x, y, z))
-            } else if head == "f" {
-                // "f 1 2 3", "f 1/1 2/2 3/3", "f 1//1 …", negative = relative to the end.
-                var face = [UInt32]()
-                for token in parts.dropFirst() {
-                    guard let first = token.split(separator: "/", omittingEmptySubsequences: false).first,
-                          let n = Int(first), n != 0 else {
-                        throw MeshImportError.malformed("a face line can't be read")
+extension TriangleMesh {
+    /// Sampo3D's parts as one mesh (an item's components, an OBJ's groups), without triangles
+    /// that have a corner that isn't finite: Sampo3D keeps them, and one NaN would make the
+    /// whole object's bounds NaN.
+    static func merged(_ parts: [ViewportMesh.Part]) -> TriangleMesh {
+        merged(parts.map { part in
+            let isFinite = part.positions.map { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }
+            guard isFinite.contains(false) else { return TriangleMesh(positions: part.positions, indices: part.indices) }
+            // Keep the finite triangles and only the positions they use.
+            var positions: [SIMD3<Float>] = []
+            var indices: [UInt32] = []
+            var moved: [UInt32: UInt32] = [:]
+            var t = 0
+            while t + 2 < part.indices.count {
+                let corners = part.indices[t...(t + 2)]
+                t += 3
+                guard corners.allSatisfy({ isFinite[Int($0)] }) else { continue }
+                for i in corners {
+                    if let j = moved[i] {
+                        indices.append(j)
+                    } else {
+                        let j = UInt32(positions.count)
+                        moved[i] = j
+                        positions.append(part.positions[Int(i)])
+                        indices.append(j)
                     }
-                    let index = n > 0 ? n - 1 : positions.count + n
-                    guard index >= 0, index < positions.count else {
-                        throw MeshImportError.malformed("a face points to a missing vertex")
-                    }
-                    face.append(UInt32(index))
-                }
-                guard face.count >= 3 else { continue }
-                for k in 1..<(face.count - 1) {  // fan: fine for the convex polygons OBJ exporters write
-                    indices.append(face[0]); indices.append(face[k]); indices.append(face[k + 1])
                 }
             }
-        }
-        guard !indices.isEmpty else { throw MeshImportError.empty }
-        return TriangleMesh(positions: positions, indices: indices)
+            return TriangleMesh(positions: positions, indices: indices)
+        })
+    }
+}
+
+extension simd_double4x4 {
+    /// A 3MF transform: twelve numbers, row-major 4×3, points as row vectors
+    /// (`[x y z 1] · M`), so the translation is the last three; as columns, `M` transposed.
+    init(_ transform: ThreeMFTransform) {
+        let v = transform.values
+        self.init(columns: (SIMD4(v[0], v[1], v[2], 0), SIMD4(v[3], v[4], v[5], 0),
+                            SIMD4(v[6], v[7], v[8], 0), SIMD4(v[9], v[10], v[11], 1)))
     }
 }

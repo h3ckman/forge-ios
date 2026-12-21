@@ -189,7 +189,8 @@ final class ModelPageWork {
         } else if let local = downloads.values.first?.first {
             if case .none = deviceRender { deviceRender = .rendering }
             mesh = await Task.detached(priority: .userInitiated) {
-                try? PreviewModelLoader.load(contentsOf: local, maxTriangles: 60_000).mesh
+                try? PreviewModelLoader.load(contentsOf: local, maxTriangles: 60_000,
+                                             readLimit: PreviewModelLoader.previewReadLimit).mesh
             }.value
         } else {
             return
