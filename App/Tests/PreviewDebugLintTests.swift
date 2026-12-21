@@ -4,11 +4,12 @@ import Testing
 
 /// SWIFT-10: a `#Preview` that names a symbol declared only inside `#if DEBUG` sits inside
 /// `#if DEBUG` too, or the Release build (an archive) fails to compile. Scans every Swift file in
-/// `App/` and `Extensions/`: the names declared only in the DEBUG part of an `#if DEBUG`
-/// (functions, properties, types, and initializers by their first label), then each `#Preview`
-/// outside one. A hit fails with its `file:line` and the name.
+/// `App/Sources` and `Extensions/`, leaving out the tests, which never reach a Release build: the
+/// names declared only in the DEBUG part of an `#if DEBUG` (functions, properties, types, and
+/// initializers by their first label), then each `#Preview` outside one. A hit fails with its
+/// `file:line` and the name.
 @Suite("Preview debug lint") struct PreviewDebugLintTests {
-    static let folders = ["App", "Extensions"]
+    static let folders = ["App/Sources", "Extensions"]
 
     @Test func previewsUsingDebugOnlyCodeAreDebugOnly() throws {
         let sources = try Self.sources()
