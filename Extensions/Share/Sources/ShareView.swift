@@ -120,6 +120,7 @@ struct ShareView: View {
     }
 }
 
+#if DEBUG
 #Preview("Files") {
     ShareView(model: ShareModel(previewPhase: .ready, files: [.init(name: "Rail Hook.stl"), .init(name: "Rail Hook.3mf")],
                                 projectName: "Rail Hook", choices: [ProjectChoice(name: "Desk Organizer", relativePath: "Desk Organizer")]))
@@ -141,3 +142,4 @@ struct ShareView: View {
     ShareView(model: ShareModel(previewPhase: .collecting))
         .environment(\.dynamicTypeSize, .accessibility3)
 }
+#endif

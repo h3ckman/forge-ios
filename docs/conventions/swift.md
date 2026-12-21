@@ -5,9 +5,9 @@ paths:
 
 # How we write Swift
 
-**Status:** Current · **Updated:** 2026-12-17 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+**Status:** Current · **Updated:** 2026-12-21 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297), [h3ckman/forge-ios#388](https://github.com/h3ckman/forge-ios/issues/388)
 
-The rules for every `.swift` file and `Package.swift` in forge-ios: concurrency, where state lives, strings and accessibility ids. How SwiftUI views are written is [`swiftui.md`](swiftui.md) (SWIFTUI-n); what people see is [`ui.md`](ui.md) (UI-n). Cite these rules as `SWIFT-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
+The rules for every `.swift` file and `Package.swift` in forge-ios: concurrency, where state lives, strings, accessibility ids and what Release builds leave out. How SwiftUI views are written is [`swiftui.md`](swiftui.md) (SWIFTUI-n); what people see is [`ui.md`](ui.md) (UI-n). Cite these rules as `SWIFT-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
 ## Concurrency
 
@@ -58,3 +58,11 @@ User-facing text is written in English in the source and looked up in the String
 ### 9. Accessibility ids are dotted kebab-case
 An accessibility id is a dotted path of kebab-case segments, `<area>.<element>[.<detail>]`: `browse.see-all.models`. Ids are stable and never localized. A Gallery entry's ids come from `context.id(_:)`, which prefixes the entry's id; entry ids also name snapshot files, so don't change one lightly. Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-9).
 **Check:** `git grep -n -E '(accessibilityIdentifier|context\.id)\("[^"]*[A-Z]' -- '*.swift'`, against #308's list.
+
+## Builds
+
+### 10. A preview that uses Debug-only code is Debug-only
+Code that exists only for previews (a sample model, an `init(preview…)`) sits inside `#if DEBUG`, so it never ships, and every `#Preview` that names it sits inside `#if DEBUG` with it. A preview outside one compiles in Release too, where that code is gone.
+Example: `Extensions/Share/Sources/ShareView.swift`'s previews, with `ShareModel(previewPhase:)` in `Extensions/Share/Sources/ShareViewController.swift`.
+**Why:** Debug builds and tests don't compile the Release configuration, so the fault shows only when an archive fails ([h3ckman/forge-ios#388](https://github.com/h3ckman/forge-ios/issues/388)).
+**Check:** `PreviewDebugLintTests` (`App/Tests`, in the `Unit` plan) for every `#Preview` in `App/Sources` and `Extensions/` that names a function, property, type or initializer label declared only inside `#if DEBUG`; a Release archive ([`app/size.md`](../app/size.md)).
