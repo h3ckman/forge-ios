@@ -43,7 +43,7 @@ struct DeveloperSettingsSection: View {
         } header: {
             Text("Developer")
         } footer: {
-            Text("The plate draws with ViewportKit's wgpu renderer. Use RealityKit Plate draws it with RealityKit instead, from the next plate you open.")
+            Text("The plate draws with Sampo3D's wgpu renderer. Use RealityKit Plate draws it with RealityKit instead, from the next plate you open.")
         }
     }
 }

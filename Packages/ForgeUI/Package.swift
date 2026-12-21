@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 // SPDX-License-Identifier: AGPL-3.0-only
 import PackageDescription
 

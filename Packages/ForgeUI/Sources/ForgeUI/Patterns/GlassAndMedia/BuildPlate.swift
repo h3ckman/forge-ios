@@ -6,7 +6,7 @@ import SwiftUI
 /// are millimeters, x from the left edge and y from the back edge toward you.
 ///
 /// It's a drawing of the 3D canvas for the kit's own use (the plate backdrop, transform handles),
-/// not the canvas itself: that comes from ViewportKit.
+/// not the canvas itself: that comes from Sampo3D.
 public struct PlateProjection: Sendable, Equatable {
     public let size: CGSize
     /// The plate's size in millimeters.

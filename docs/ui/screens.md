@@ -361,7 +361,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Code:** `PlatePreviewView`, `GCode/GCodeLayerControlsView`.
 - **Built from:** SlicerKit's `GCodePreview` with its own controls hidden, driven through its bindings by the shared scrubber (`LayerScrubber`, ticked where the tool changes, "Layer 128 · 25.6 mm", and a Moves toggle that scrubs the top layer's moves, "Move 412 of 900"); the palette, view controls and Add menu hide; the bottom bar's switch says Preview.
 - **Modeled on:** `kit.layer-scrubber`.
-- **Not yet:** one canvas for both modes (when ViewportKit's renderer draws G-code in the plate).
+- **Not yet:** one canvas for both modes (when Sampo3D's renderer draws G-code in the plate).
 
 ### G-code viewer
 - **Code:** `GCode/GCodeViewerView`, `GCodeColorKeyView`, `GCodeLoadState`, and the shared scrubber; the switch point in `RootView.swift`.

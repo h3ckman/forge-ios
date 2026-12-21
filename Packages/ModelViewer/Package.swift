@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 // SPDX-License-Identifier: AGPL-3.0-only
 import PackageDescription
 
@@ -19,7 +19,7 @@ let package = Package(
     dependencies: [
         // Sampo3D (forge D-52), the 3D library the app links once: the plate's renderer here, and its
         // generators in the app target (Sampo3DGeometry), from the same release (Sampo3D VK-13).
-        .package(url: "https://github.com/h3ckman/sampo-3d", .upToNextMinor(from: "0.3.0")),
+        .package(url: "https://github.com/h3ckman/sampo-3d", .upToNextMinor(from: "0.4.0")),
     ],
     targets: [
         .target(name: "ModelViewer", resources: [.process("Resources")]),

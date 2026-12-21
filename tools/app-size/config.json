@@ -95,14 +95,13 @@
   ],
   "binary_components": [
     {
-      "name": "SlicerKit: Swift (GCodeKit, GCodeKitUI, its renderer's Swift API, engine glue)",
+      "name": "SlicerKit: Swift (GCodeKit, GCodeKitUI, engine glue)",
       "modules": [
         "SlicerKit",
         "SlicerKitABI",
         "SlicerKitOrca",
         "GCodeKit",
         "GCodeKitUI",
-        "ViewportKitRender",
         "Viewport",
         "ViewportUI"
       ]

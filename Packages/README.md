@@ -18,7 +18,7 @@ Every Swift package the app uses, its kind and its license. This page is the one
 | `ModelViewer` | Apple-only | AGPL-3.0 (`OrbitCamera.swift` MPL-2.0, to share with GCodeKitUI) | `PlateCanvas` (RealityKit) and the plate editor: STL/3MF/OBJ import, transforms, lay flat, fit, gizmos, undo, the orbit camera ([`docs/features/workspace.md`](../docs/features/workspace.md)). Later: the G-code canvas. iOS 26 / macOS 26 and later |
 | `LiveActivityShared` | Apple-only (iOS 26) | AGPL-3.0 | The print Live Activity: `PrintActivityAttributes`, `PrintActivityState` (also the push payload, `spec/print-activity-state.schema.json`), the widget for the Lock Screen and Dynamic Island with previews, shared by the app and the `ForgeWidgets` extension ([`docs/app/system-surfaces.md`](../docs/app/system-surfaces.md)). The state builds on macOS too, so `swift test` checks it |
 
-**Planned, with no folder yet:** `HubClient` (Apple-only, AGPL-3.0: generated from the hub's OpenAPI). The geometry core for generators isn't a package here: it's ViewportKit's `ViewportKitGeometry` (forge D-61, D-55), and `DesignKit` is dropped.
+**Planned, with no folder yet:** `HubClient` (Apple-only, AGPL-3.0: generated from the hub's OpenAPI). The geometry core for generators isn't a package here: it's Sampo3D's `Sampo3DGeometry` (forge D-61, D-55), and `DesignKit` is dropped.
 
 **Portable** = Foundation and Swift concurrency only (no SwiftUI, UIKit, Combine, SwiftData), so Android can reuse it later (D-29). The list is the matrix in [`portable.yml`](../.github/workflows/portable.yml), which builds and tests each one on Linux: `ProjectFormat`, `PrinterKit`, `ForgeTokens`, `ForgeAI`, `MeshKit`, `CatalogKit` and `Diagnostics`.
 
