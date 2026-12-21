@@ -11,13 +11,20 @@ import simd
 /// model the way the plate draws its objects (forge D-56), without the bed or any editing. The
 /// home view frames the model.
 public struct ModelView: View {
+    private enum Phase {
+        case preparing
+        case ready(WGPUModelScene)
+        case failed(WGPUModelScene.Failure)
+    }
+
     let model: PreviewModel
     let background: Color
     @State private var camera: ViewportCamera?
-    @State private var holder = ModelSceneHolder()
+    @State private var phase = Phase.preparing
+    @State private var attempt = 0
 
     /// - Parameters:
-    ///   - model: What to show.
+    ///   - model: What to show, read and reduced already (off the main actor).
     ///   - background: Behind the model, from edge to edge.
     public init(model: PreviewModel, background: Color) {
         self.model = model
@@ -25,33 +32,50 @@ public struct ModelView: View {
     }
 
     public var body: some View {
-        if let scene = holder.scene(for: model.mesh) {
-            let background = WGPUCanvasScene.Palette.linear(background)
-            ViewportView(camera: $camera, renderer: scene) { _ in
-                RenderSurface(scene: scene.scene) { size in scene.frame(size: size, background: background) }
+        ZStack {
+            background
+            switch phase {
+            case .preparing:
+                ProgressView()
+            case .ready(let scene):
+                let background = WGPUCanvasScene.Palette.linear(background)
+                ViewportView(camera: $camera, renderer: scene) { _ in
+                    RenderSurface(scene: scene.scene) { size in scene.frame(size: size, background: background) }
+                }
+                .viewportAccessibilityLabel(Text("3D model", bundle: .module))
+            case .failed(.noGPU):
+                ContentUnavailableView {
+                    Label { Text("The wgpu renderer has no GPU", bundle: .module) } icon: { Image(systemName: "cube.transparent") }
+                }
+            case .failed(.upload):
+                ContentUnavailableView {
+                    Label {
+                        Text("Couldn't Show the Model", bundle: .module)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                } description: {
+                    Text("The 3D renderer couldn't take this model.", bundle: .module)
+                } actions: {
+                    Button { attempt += 1 } label: { Text("Try Again", bundle: .module) }
+                }
             }
-            .viewportAccessibilityLabel(Text("3D model", bundle: .module))
-        } else {
-            ContentUnavailableView {
-                Label { Text("The wgpu renderer has no GPU", bundle: .module) } icon: { Image(systemName: "cube.transparent") }
+        }
+        // After the first frame rather than in `body`, so the view shows while the mesh goes to
+        // the GPU. That copy stays on the main actor: Sampo3D's `RenderScene` is `@MainActor`.
+        .task(id: ModelKey(mesh: ObjectIdentifier(model.mesh), attempt: attempt)) {
+            phase = .preparing
+            do throws(WGPUModelScene.Failure) {
+                phase = .ready(try WGPUModelScene(mesh: model.mesh))
+            } catch {
+                phase = .failed(error)
             }
         }
     }
-}
 
-/// Makes the scene once per mesh, when the view first draws (a `@State` initial value is
-/// evaluated every time the view is recreated).
-@MainActor
-private final class ModelSceneHolder {
-    /// The mesh the scene was made for, held weakly so a new model never gets an old one's scene.
-    private weak var mesh: TriangleMesh?
-    private var scene: WGPUModelScene?
-
-    func scene(for mesh: TriangleMesh) -> WGPUModelScene? {
-        if self.mesh === mesh { return scene }
-        self.mesh = mesh
-        scene = WGPUModelScene(mesh: mesh)
-        return scene
+    private struct ModelKey: Hashable {
+        let mesh: ObjectIdentifier
+        let attempt: Int
     }
 }
 
@@ -59,22 +83,30 @@ private final class ModelSceneHolder {
 /// that Sampo3D's viewport tells where to draw from.
 @MainActor
 final class WGPUModelScene: ViewportRenderer {
+    enum Failure: Error {
+        /// No GPU the renderer can use.
+        case noGPU
+        /// The renderer refused the mesh.
+        case upload(RenderError)
+    }
+
     let scene: RenderScene
     let bounds: ViewportBounds?
     /// The camera the viewport last showed; nil until it first draws.
     private(set) var displayed: ViewportCamera?
 
-    /// Nil when there's no GPU the renderer can use.
-    init?(mesh: TriangleMesh, context: RenderContext? = .shared) {
-        guard let scene = RenderScene(context: context) else { return nil }
+    init(mesh: TriangleMesh, context: RenderContext? = .shared) throws(Failure) {
+        guard let scene = RenderScene(context: context) else { throw .noGPU }
         self.scene = scene
         bounds = mesh.isEmpty ? nil : mesh.bounds.viewportBounds
         do {
             // Flat shaded from the triangles themselves, as the plate draws its objects.
             let id = try scene.addMesh(positions: mesh.positions, indices: mesh.indices)
             scene.setMesh(id, transform: matrix_identity_float4x4, color: WGPUCanvasScene.Palette.object)
+        } catch let error as RenderError {
+            throw .upload(error)
         } catch {
-            assertionFailure("model: \(error)")
+            preconditionFailure("RenderScene.addMesh throws only RenderError: \(error)")
         }
     }
 

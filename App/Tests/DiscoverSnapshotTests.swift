@@ -6,7 +6,7 @@ import Testing
 import TipKit
 import UIKit
 import ForgeUI
-import ModelViewer
+@testable import ModelViewer
 @testable import Forge
 
 /// Discover (forge D-25, D-33; `docs/ui/snapshot-tests.md`): the home (its top, scrolled to the end,

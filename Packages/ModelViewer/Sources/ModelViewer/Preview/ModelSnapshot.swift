@@ -24,8 +24,9 @@ public enum ModelSnapshot {
     public static let thumbnailPixels = 512
 
     /// How many pictures this process has finished drawing. Views draw them off the main
-    /// actor, so a snapshot test waits for this to grow before it takes its picture.
-    public static var finishedCount: Int { finished.withLock { $0 } }
+    /// actor, so a snapshot test waits for this to grow before it takes its picture (tests
+    /// only, through `@testable import`).
+    static var finishedCount: Int { finished.withLock { $0 } }
     private static let finished = Mutex(0)
 
     /// `mesh` drawn `pixels` wide and high on a transparent ground, in `color` (sRGB, 0…1).

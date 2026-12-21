@@ -2,6 +2,7 @@
 import CoreGraphics
 import Darwin
 import Foundation
+import Synchronization
 import Testing
 import simd
 @testable import ModelViewer
@@ -40,6 +41,13 @@ private func writeSphereSTL(to url: URL, radius: Float, segments: Int, rings: In
         }
         try handle.write(contentsOf: band)
     }
+}
+
+/// Set once, read from any thread.
+private final class Flag: Sendable {
+    private let state = Mutex(false)
+    var isSet: Bool { state.withLock { $0 } }
+    func set() { state.withLock { $0 = true } }
 }
 
 /// The process's physical footprint and its peak so far, bytes (what jetsam counts).
@@ -121,22 +129,35 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
         #expect(corner == 0)
     }
 
-    /// The thumbnail extension's path for a million-triangle STL: 40 000 triangles kept, drawn
-    /// at its 512-pixel cap by Sampo3D's snapshot, within the extension's memory.
-    @Test func largeModelThumbnailStaysWithinExtensionMemory() throws {
+    /// What drawing one thumbnail at the cap costs, measured on its own: the footprint is
+    /// sampled while the render runs on another thread, from just before it starts. Sampo3D's
+    /// snapshot holds 2×2 samples a pixel at 20 bytes, about 21 MB at 512 pixels and 84 MB at 1024,
+    /// so the bounds catch both a render that isn't measured and one drawn past the cap. Whether
+    /// it fits a thumbnail extension's limit is checked on a device.
+    @Test func thumbnailRenderMemoryAtTheCap() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("big-thumb-\(UUID()).stl")
         defer { try? FileManager.default.removeItem(at: url) }
         try writeSphereSTL(to: url, radius: 80, segments: 2000, rings: 250)
-        let model = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 40_000)
+        let mesh = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 40_000).mesh
+        #expect(mesh.triangleCount > 20_000)
 
-        let before = footprint()
+        let finished = Flag()
+        let baseline = footprint().now
+        var peak = baseline
         let start = Date()
-        let image = try #require(ModelSnapshot.render(model.mesh, pixels: 512))
+        let render = Task.detached {
+            defer { finished.set() }
+            return ModelSnapshot.render(mesh, pixels: ModelSnapshot.thumbnailPixels)?.width
+        }
+        while !finished.isSet {
+            peak = max(peak, footprint().now)
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        let width = await render.value
         let elapsed = Date().timeIntervalSince(start)
-        let after = footprint()
-        #expect(image.width == 512 && image.height == 512)
-        let grew = after.peak > before.peak ? after.peak - before.peak : 0
-        #expect(grew < 40 * 1024 * 1024, "peak footprint grew \(grew / 1_048_576) MB")
+        #expect(width == ModelSnapshot.thumbnailPixels)
+        let grew = Double(peak - baseline) / 1_048_576
+        #expect(grew > 10 && grew < 48, "the render's footprint grew \(grew) MB")
         #expect(elapsed < 10)
     }
 
