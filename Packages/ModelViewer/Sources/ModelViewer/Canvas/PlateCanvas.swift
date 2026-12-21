@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #if os(iOS)
-import RealityKit
 import SwiftUI
-import UIKit
 
 /// The plate in 3D: bed, build volume, objects, and gizmos, driven by a `PlateEditor`
 /// (forge docs/ui-design.md, "PlateCanvas"). Knows nothing about where it sits: the Workspace
 /// puts it full screen on a phone or between the navigator and the inspector on an iPad.
+/// `ModelViewerWGPU`'s view draws it and takes its gestures (Sampo3D's `ViewportView`); this
+/// adds the readout, the keys Sampo3D leaves to the app, and VoiceOver.
 public struct PlateCanvas: View {
     @Bindable var editor: PlateEditor
-    @State private var scene = CanvasScene()
-    @State private var isLoading = false
-    @AppStorage(PlateRenderer.usesRealityKitKey) private var usesRealityKit = false
-    @AppStorage(PlateRenderer.frameTimesKey) private var showsFrameTimes = false
+    @AppStorage(Self.frameTimesKey) private var showsFrameTimes = false
     @Environment(\.wgpuPlateView) private var wgpuPlateView
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
+
+    /// The `UserDefaults` key for showing frame times over the plate (Settings › Developer).
+    public static let frameTimesKey = "plateRendererFrameTimes"
 
     public init(editor: PlateEditor) {
         self.editor = editor
@@ -23,24 +23,18 @@ public struct PlateCanvas: View {
 
     public var body: some View {
         // Reading `revision` makes every editor change redraw. Camera steps don't change it:
-        // they go straight to the scene through `onCameraChange`.
+        // they go straight to the 3D view.
         let _ = editor.revision
         ZStack {
-            view3D
-                .accessibilityHidden(true)
-            CanvasInput(editor: editor, onResetView: resetView)
-                .accessibilityHidden(true)
+            if let wgpuPlateView {
+                wgpuPlateView(editor, showsFrameTimes)
+                    .accessibilityHidden(true)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0.12))
         .onGeometryChange(for: CGSize.self) { $0.size } action: { editor.viewport = $0 }
         .overlay(alignment: .top) { readout }
-        .overlay {
-            if isLoading {
-                ProgressView { Text("Loading model…", bundle: .module) }
-                    .padding()
-                    .background(.regularMaterial, in: .rect(cornerRadius: 12))
-            }
-        }
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
@@ -50,29 +44,6 @@ public struct PlateCanvas: View {
         .accessibilityValue(accessibilitySummary)
         .accessibilityAddTraits(.allowsDirectInteraction)
         .accessibilityActions { accessibilityActions }
-    }
-
-    /// The 3D view under the input layer: wgpu, or RealityKit when Settings › Developer asks for it.
-    @ViewBuilder private var view3D: some View {
-        if !usesRealityKit, let wgpuPlateView {
-            wgpuPlateView(editor, showsFrameTimes)
-        } else {
-            realityView
-        }
-    }
-
-    private var realityView: some View {
-        RealityView { content in
-            content.camera = .virtual
-            content.add(scene.anchor)
-            scene.onLoadingChange = { isLoading = $0 }
-            editor.onCameraChange = { [weak editor, weak scene] in
-                guard let editor, let scene else { return }
-                scene.syncView(editor)
-            }
-        } update: { _ in
-            scene.sync(editor, accent: UIColor(Color.accentColor))
-        }
     }
 
     @ViewBuilder private var readout: some View {
@@ -89,24 +60,11 @@ public struct PlateCanvas: View {
 
     private func resetView() { editor.goHome(animated: !reduceMotion) }
 
-    // MARK: Keyboard (forge docs/ui-design.md: arrows nudge, ⌥ arrows orbit, ⇧ arrows pan)
+    // MARK: Keyboard (forge docs/ui-design.md). Arrows are Sampo3D's: they nudge the selection
+    // through `PlateEditor.keyPressed`, ⌥ arrows orbit, ⇧ arrows pan.
 
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let m = press.modifiers
-        let arrows: [KeyEquivalent: SIMD2<Double>] = [.leftArrow: [-1, 0], .rightArrow: [1, 0], .upArrow: [0, 1], .downArrow: [0, -1]]
-        if let d = arrows[press.key] {
-            if m.contains(.option) {
-                editor.orbit(yaw: -d.x * .pi / 12, pitch: d.y * .pi / 12)
-            } else if m.contains(.shift) {
-                let step = Double(editor.viewport.height) * 0.05
-                editor.pan(dx: -d.x * step, dy: d.y * step)
-            } else if editor.selection != nil {
-                editor.nudge(dx: d.x, dy: d.y)
-            } else {
-                return .ignored
-            }
-            return .handled
-        }
         guard m.isEmpty || m == .shift else { return .ignored }
         switch press.characters.lowercased() {
         case "m": editor.mode = .move
@@ -158,5 +116,10 @@ public struct PlateCanvas: View {
         let i = editor.selection.flatMap { ids.firstIndex(of: $0) }.map { ($0 + 1) % ids.count } ?? 0
         editor.selection = ids[i]
     }
+}
+extension EnvironmentValues {
+    /// Draws the plate and takes its gestures: `ModelViewerWGPU`'s `WGPUPlate.view`, which
+    /// the app sets at its root. Without it the canvas draws nothing.
+    @Entry public var wgpuPlateView: (@MainActor (PlateEditor, _ showsFrameTimes: Bool) -> AnyView)?
 }
 #endif

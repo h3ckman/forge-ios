@@ -2,15 +2,16 @@
 #if canImport(Sampo3DRender)
 import Foundation
 import ModelViewer
+import Sampo3D
 import Sampo3DRender
 import simd
 
-/// The plate drawn by Sampo3D's wgpu renderer (forge D-56): the same bed, objects,
-/// gizmo, footprint and lay-flat faces as `CanvasScene`, kept in step with a `PlateEditor`.
-/// Everything is in plate millimetres, Z-up, so no axis change is needed. Gestures, picking
-/// and the gizmo's hit areas stay with the editor, whichever renderer draws.
+/// The plate drawn by Sampo3D's wgpu renderer (forge D-56): bed, objects, gizmo, footprint and
+/// lay-flat faces, kept in step with a `PlateEditor`, and the `ViewportRenderer` that Sampo3D's
+/// viewport tells where to draw from. Everything is in plate millimeters, Z-up, so no axis
+/// change is needed. Picking and the gizmo's hit areas stay with the editor.
 @MainActor
-final class WGPUCanvasScene {
+final class WGPUCanvasScene: ViewportRenderer {
     /// The canvas's colours, linear RGBA. The canvas is always dark (like desktop slicers).
     struct Palette {
         var accent: SIMD4<Float>
@@ -39,6 +40,7 @@ final class WGPUCanvasScene {
     }
 
     let scene: RenderScene
+    private weak var editor: PlateEditor?
     var palette = Palette.standard
     private var machine: MachineDefinition?
     private var anyOutside: Bool?
@@ -46,17 +48,36 @@ final class WGPUCanvasScene {
     private var highlightsKey: String?
     private var lastHandles: [RenderHandle] = []
 
-    init?(context: RenderContext? = .shared) {
+    init?(editor: PlateEditor, context: RenderContext? = .shared) {
         guard let scene = RenderScene(context: context) else { return nil }
         self.scene = scene
+        self.editor = editor
     }
 
-    /// The camera for a view of `size` points.
-    static func frame(_ c: OrbitCamera, size: CGSize) -> RenderFrame {
+    /// The camera for a view of `size` points. The far plane reaches past everything within
+    /// `extent` (the build volume) wherever the camera is; the near one stays a hundredth of the
+    /// distance, so depth keeps its precision close up.
+    static func frame(_ c: ViewportCamera, size: CGSize, extent: ViewportBounds) -> RenderFrame {
         let aspect = Float(size.width / max(size.height, 1))
-        let view = RenderFrame.lookAt(eye: SIMD3<Float>(c.eye), target: SIMD3<Float>(c.target), up: SIMD3<Float>(c.up))
-        let projection = RenderFrame.perspective(verticalFOV: Float(c.verticalFOV), aspect: aspect, near: Float(c.near), far: Float(c.far))
-        return RenderFrame(view: view, projection: projection, background: Palette.background)
+        let radius = max(simd_length(extent.size), 100)
+        let near = max(c.distance * 0.01, 0.1), far = c.distance + radius * 4
+        return RenderFrame(view: c.viewMatrix, projection: c.projectionMatrix(aspectRatio: aspect, near: near, far: far),
+                           background: Palette.background)
+    }
+
+    // MARK: ViewportRenderer
+
+    /// The home view frames the build volume.
+    var bounds: ViewportBounds? { editor?.homeBounds }
+    var homeFocus: SIMD3<Float>? { editor?.homeFocus }
+
+    /// The viewport shows `camera`: the editor picks with it, the gizmo keeps its size on
+    /// screen, and the surface draws on its next frame.
+    func draw(from camera: ViewportCamera) {
+        guard let editor else { return }
+        editor.cameraDidDisplay(camera)
+        syncGizmo(editor)
+        scene.onChange?()
     }
 
     // MARK: Sync
@@ -66,11 +87,6 @@ final class WGPUCanvasScene {
         syncObjects(editor)
         syncGizmo(editor)
         syncHighlights(editor)
-    }
-
-    /// What a camera step changes: the gizmo, sized in screen points.
-    func syncView(_ editor: PlateEditor) {
-        syncGizmo(editor)
     }
 
     private func buildMachine(_ m: MachineDefinition, outside: Bool) {
@@ -134,11 +150,11 @@ final class WGPUCanvasScene {
         }
     }
 
-    /// The same handles `CanvasScene` builds, from the renderer's unit shapes: a move arm is a
-    /// shaft and a cone, a scale arm a shaft and a cube, a turn handle a torus.
+    /// The gizmo's handles from the renderer's unit shapes: a move arm is a shaft and a cone, a
+    /// scale arm a shaft and a cube, a turn handle a torus.
     static func handles(_ editor: PlateEditor, color: (GizmoHandle) -> SIMD4<Float>) -> [RenderHandle] {
         guard let object = editor.selectedObject, !editor.isPickingFace,
-              let layout = GizmoLayout(object: object, camera: editor.camera, viewport: editor.viewport) else { return [] }
+              let layout = GizmoLayout(object: object, camera: editor.displayedCamera, viewport: editor.viewport) else { return [] }
         let r = Float(layout.armLength) * 0.03
         var out: [RenderHandle] = []
         for handle in GizmoLayout.handles(for: editor.mode) {

@@ -47,5 +47,4 @@ enum ReportContextTags {
     }
 
     static let tips = ContextTag("tips")
-    static let wgpuPlate = ContextTag("plate.wgpu")
 }
