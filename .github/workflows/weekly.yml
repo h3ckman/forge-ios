@@ -80,8 +80,14 @@ jobs:
             gh issue create --title "$TITLE" --body "$body"
           fi
 
+  # The pin's two jobs share one group across every run (schedule, dispatch, SlicerKit's
+  # repository_dispatch), as update-slicerkit.yml's workflow did: a second run's check waits for the
+  # first run's pin job, then finds its pull request and stops.
   slicerkit:
     name: Newer SlicerKit release?
+    concurrency:
+      group: slicerkit-pin
+      cancel-in-progress: false
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
@@ -123,6 +129,9 @@ jobs:
     name: Move to the new SlicerKit
     needs: slicerkit
     if: needs.slicerkit.outputs.newer == 'true'
+    concurrency:
+      group: slicerkit-pin
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write

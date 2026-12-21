@@ -9,10 +9,11 @@
 #   Forge plan without the Gallery's matrix (GalleryTests/GallerySnapshotTests), which flakes on
 #   CI's runner when it draws UIKit presentations (h3ckman/forge-ios#345). ForgeLocalModel's
 #   tests run only when that package changed. The paths are in .github/app-paths.yml.
-# - on dispatch, on any branch: gh workflow run apple.yml --ref <branch>, with `plan` (full, the
-#   default: everything, the matrix included; Forge; Unit; none) and `size` (the App size report).
-#   A dispatch on a pull request's branch tests its head commit, and the last job re-runs that
-#   pull request's `App / required` gate (ci.yml).
+# - on dispatch, on any branch: gh workflow run apple.yml --ref <branch> -f plan=Forge. `plan` is
+#   Forge (for an app pull request), Unit (enough only without UI paths or with skip-snapshots),
+#   full (the default: the matrix too) or none; `size` adds the App size report. A dispatch on a
+#   pull request's branch tests its head commit, and the last job re-runs that pull request's
+#   `App / required` gate (ci.yml), which reads the plan from the test job's name.
 # - when called: by weekly.yml on main (everything, and the App size report), by weekly.yml to
 #   move to a new SlicerKit (the pin job only), and by release.yml (everything, then the
 #   TestFlight upload).
@@ -74,6 +75,14 @@ on:
 
 permissions: {}
 
+# One run at a time per caller and ref. A dispatch or pull-request run (this workflow's own name)
+# cancels an older one on the same ref; a run called by weekly.yml or release.yml is in its
+# caller's group (a called run sees its caller's name) and is never cancelled, and the pin job's
+# call has a group of its own.
+concurrency:
+  group: apple-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.slicerkit-version || 'tests' }}
+  cancel-in-progress: ${{ github.workflow == 'Apple' }}
+
 defaults:
   run:
     shell: bash
@@ -91,6 +100,7 @@ jobs:
     outputs:
       test: ${{ steps.decide.outputs.test }}
       plan: ${{ steps.decide.outputs.plan }}
+      label: ${{ steps.decide.outputs.label }}
       gallery: ${{ steps.decide.outputs.gallery }}
       local-model: ${{ steps.decide.outputs.local-model }}
       size: ${{ steps.decide.outputs.size }}
@@ -146,17 +156,21 @@ jobs:
             esac
             [ "$SIZE" != true ] || size=true
           fi
-          echo "Test: $test (plan $plan, Gallery matrix $gallery, ForgeLocalModel $local_model); App size: $size; skip-snapshots label: $SKIP_SNAPSHOTS"
+          # The label names what ran, in the test job's name, where ci.yml's gate reads it:
+          # Unit, Forge (without the Gallery's matrix) or full (with it).
+          label=$plan
+          if [ "$plan" = Forge ] && [ "$gallery" = true ]; then label=full; fi
+          echo "Test: $test (plan $label, ForgeLocalModel $local_model); App size: $size; skip-snapshots label: $SKIP_SNAPSHOTS"
           {
-            echo "test=$test"; echo "plan=$plan"; echo "gallery=$gallery"
+            echo "test=$test"; echo "plan=$plan"; echo "label=$label"; echo "gallery=$gallery"
             echo "local-model=$local_model"; echo "size=$size"
           } >> "$GITHUB_OUTPUT"
 
   # The tests, with SlicerKit at the published version Forge.xcodeproj pins (the engine comes
   # prebuilt in SlicerKit's release, so nothing here builds C++). The iPhone 18 Pro Max is the
-  # device the snapshot references come from. ci.yml's gate reads this job by its name.
+  # device the snapshot references come from. ci.yml's gate reads this job by its name, plan included.
   test:
-    name: Build and test (iOS Simulator)
+    name: Build and test (iOS Simulator, ${{ needs.changes.outputs.label }})
     needs: changes
     if: needs.changes.outputs.test == 'true'
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
@@ -508,14 +522,15 @@ jobs:
   # release.yml's run number as the build number, signs it automatically with the App Store Connect
   # API key, exports an App Store IPA and uploads it to App Store Connect, where it reaches
   # TestFlight. The build's dSYMs become an artifact for release.yml's GitHub release. It runs only
-  # when called with testflight: true from this repository's release.yml: a dispatch or a pull
-  # request has no such input, and no other job here reads a secret.
+  # when called with testflight: true from this repository's release.yml on main: a dispatch or a
+  # pull request has no such input, a release dispatched from another branch doesn't reach it, and
+  # no other job here reads a secret.
   testflight:
     name: Archive, sign and upload
     needs: [changes, test]
     if: >-
       inputs.testflight && needs.test.result == 'success'
-      && startsWith(github.workflow_ref, format('{0}/.github/workflows/release.yml@', github.repository))
+      && github.workflow_ref == format('{0}/.github/workflows/release.yml@refs/heads/main', github.repository)
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     permissions:
@@ -616,10 +631,13 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/ExportOptions.plist"
 
-  # After a pull-request run or a dispatch (not a call), re-runs ci.yml's `App / required` gate for
-  # this commit when it already finished and failed, so it reads these tests. A gate still waiting
-  # reads them itself. A fork's pull request gets a read-only token: there, re-run the gate by hand
-  # ("Re-run failed jobs" on its ci.yml run).
+  # After a pull-request run or a dispatch (not a call), re-runs ci.yml's `App / required` gate so
+  # it reads these tests: only when this commit is still the head of an open pull request into
+  # main, and only when that commit's newest ci.yml gate finished with "failure". A gate still
+  # waiting reads them itself; a cancelled one belongs to a run a newer one replaced, and re-running
+  # an older ci.yml run would join the pull request's concurrency group and cancel the head's own.
+  # A fork's pull request gets a read-only token: there, re-run the gate by hand ("Re-run failed
+  # jobs" on its ci.yml run).
   recheck:
     name: Re-check App / required
     needs: [changes, test, size]
@@ -629,24 +647,41 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
-      actions: write   # re-run the gate job
+      actions: write         # re-run the gate job
+      pull-requests: read    # the pull request's head
     env:
       GH_TOKEN: ${{ github.token }}
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR: ${{ github.event.pull_request.number }}
     steps:
       - name: Re-run the gate if it failed
         run: |
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=pull_request&per_page=1" \
-            --jq '.workflow_runs[0].id // empty')
-          if [ -z "$run_id" ]; then
-            echo "No pull request's ci.yml run on $SHA, so there's no gate to re-check."
+          set -euo pipefail
+          if [ -z "$PR" ]; then
+            PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --base main --state open \
+              --json number --jq '.[0].number // empty')
+          fi
+          if [ -z "$PR" ]; then
+            echo "No open pull request into main from this branch, so there's no gate to re-check."
             exit 0
           fi
-          read -r job status conclusion < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100" \
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open" and .base.ref == "main") | .head.sha')
+          if [ "$head" != "$SHA" ]; then
+            echo "Pull request #$PR's head is ${head:-not open into main}, not $SHA: this run tested an older commit, so its gate stays as it is."
+            exit 0
+          fi
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=pull_request&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$runs" ]; then
+            echo "No ci.yml run on $SHA, so there's no gate to re-check."
+            exit 0
+          fi
+          gate=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$runs/jobs?filter=latest&per_page=100" \
             --jq '[.jobs[] | select(.name == "App / required")][0] | "\(.id) \(.status) \(.conclusion)"')
-          echo "App / required in ci.yml run $run_id: $status, $conclusion"
-          if [ "$job" = null ] || [ "$status" != completed ] || [ "$conclusion" = success ] || [ "$conclusion" = skipped ]; then
+          read -r job status conclusion <<< "$gate"
+          echo "App / required in ci.yml run $runs on #$PR's head: $status, $conclusion"
+          if [ "$job" = null ] || [ "$status" != completed ] || [ "$conclusion" != failure ]; then
             exit 0
           fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/actions/jobs/$job/rerun" \
-            || echo "::warning::Couldn't re-run App / required (job $job); re-run it by hand from ci.yml run $run_id."
+            || echo "::warning::Couldn't re-run App / required (job $job); re-run it by hand from ci.yml run $runs."

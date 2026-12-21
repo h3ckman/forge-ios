@@ -88,7 +88,7 @@ git config core.hooksPath .githooks
 **The Mac checks before "ready":** pull requests run only Linux checks, and CI runs the Mac tests once, when a pull request into `main` is marked ready (forge D-70). So before you mark one ready, run on the Mac the commands above that the change touches, and list each command, pass or fail, and the Xcode version (`xcodebuild -version`) in the PR body; no logs. When the Mac can't run them (no build slot, under 20 GB free), for a CI or release change, for a pin or Dependabot bump, and after a push to a ready pull request that changes app paths, run them on CI instead; `App / required` re-runs when they finish:
 
 ```bash
-gh workflow run apple.yml --repo h3ckman/forge-ios --ref <branch>
+gh workflow run apple.yml --repo h3ckman/forge-ios --ref <branch> -f plan=Forge
 ```
 
-Add `-f plan=Unit` (or `Forge`, without the Gallery's matrix) for a shorter run, and `-f size=true` for the App size report. Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).
+`-f plan=Forge` runs the snapshot suites without the Gallery's matrix, which flakes on CI's runner; leave the plan out (`full`) only to run the matrix too. `-f plan=Unit` skips the snapshots and is enough only when the PR touches no UI path or carries `skip-snapshots` (Alex only): for any other PR, `App / required` doesn't count a `Unit` run. Add `-f size=true` for the App size report. Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).

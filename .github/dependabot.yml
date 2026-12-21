@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Dependabot version updates (forge's kit 1.4 plan, "dependabot.yml, the missing half"; the
 # dependencies rule): weekly, one grouped pull request per ecosystem, and a release must be a week
-# old before it's proposed. A bump pull request gets one dispatched Mac run before it merges
-# (forge D-70): gh workflow run apple.yml --ref <its branch>.
+# old before it's proposed. A bump pull request opens ready for review, so when it touches app paths
+# (.github/app-paths.yml: Packages/, apple.yml) apple.yml's pull-request run tests it once, which is
+# the one Mac run forge D-70 asks of a bump before it merges; no dispatch is needed.
 # - github-actions: the actions every workflow pins by commit.
 # - swift: Swift packages with remote dependencies (Packages/ModelViewer, on sampo-3d). Dependabot
 #   reads Package.swift manifests only, not Forge.xcodeproj's own pins (SlicerKit, sampo-3d):
