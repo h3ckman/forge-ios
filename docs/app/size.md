@@ -1,6 +1,6 @@
 # App size
 
-**Status:** measured weekly on `main` and on demand; within budget, 2026-12-20 ([h3ckman/forge-ios#386](https://github.com/h3ckman/forge-ios/issues/386)).
+**Status:** measured weekly on `main` and on demand; within budget, 2026-12-21 ([h3ckman/forge-ios#395](https://github.com/h3ckman/forge-ios/issues/395)).
 
 Forge links OrcaSlicer's engine (through SlicerKit), llama.cpp, Sampo3D's wgpu renderer (the plate, and SlicerKit's G-code preview), RealityKit and app extensions. People download it over cellular, at a printer, in a garage. This page says how big it is, how that's measured, the budget, and what keeps it small.
 
@@ -14,25 +14,27 @@ Forge links OrcaSlicer's engine (through SlicerKit), llama.cpp, Sampo3D's wgpu r
 The budget is checked on the *worst case* (below), the number least likely to be beaten by App Store Connect's own. Change the numbers in [`tools/app-size/config.json`](../../tools/app-size/config.json), and the reasons here.
 
 ## Where it stands
-Release archive, 2026-12-20, Xcode 27.2: Sampo3D 0.4.0, SlicerKit 0.3.0 (OrcaSlicer 2.5.4), llama.cpp b13146 ([h3ckman/forge-ios#386](https://github.com/h3ckman/forge-ios/issues/386)). "Before" is the same archive of `main` at Sampo3D 0.3.0, SlicerKit 0.2.0 and ViewportKit 0.2.0.
+Release archive, 2026-12-21, Xcode 27.2: Sampo3D 0.6.0, SlicerKit 0.4.0 (OrcaSlicer 2.5.4), llama.cpp b13146 ([h3ckman/forge-ios#395](https://github.com/h3ckman/forge-ios/issues/395)). "Before" is the same archive of `main` at 0f296df4, on Sampo3D 0.4.0 and SlicerKit 0.3.0.
 
 | | Download | Download, worst case | Install |
 |---|---:|---:|---:|
-| Before (2026-12-20) | 44.0 MB | 83.4 MB | 99.0 MB |
-| **Now** (iPhone 18 Pro; the other variants within 0.1 MB) | **44.6 MB** | **84.3 MB** | **99.3 MB** |
+| Before (2026-12-21) | 45.3 MB | 85.5 MB | 100.6 MB |
+| **Now** (iPhone 18 Pro; the other variants within 0.1 MB) | **45.9 MB** | **86.6 MB** | **101.8 MB** |
 
 | Component (now) | Download | Worst case | Install |
 |---|---:|---:|---:|
-| Extensions (widgets and the Live Activity, Quick Look preview and thumbnails, share) | 11.9 MB | 23.8 MB | 26.2 MB |
+| Extensions (widgets and the Live Activity, Quick Look preview and thumbnails, share) | 12.9 MB | 25.6 MB | 28.1 MB |
 | SlicerKit: Orca engine (`OrcaEngineCore.framework`, 13 MB of it printer profiles) | 11.3 MB | 20.4 MB | 25.0 MB |
 | App code | 5.0 MB | 10.9 MB | 11.6 MB |
-| The rest of the main binary: Swift runtime glue, stubs, Sampo3D's Rust renderer | 4.3 MB | 9.3 MB | 9.9 MB |
+| The rest of the main binary: Swift runtime glue, stubs, Sampo3D's Rust renderer and readers | 4.6 MB | 9.9 MB | 10.5 MB |
 | llama.cpp (`llama.framework`, Metal library embedded) | 4.3 MB | 7.9 MB | 13.8 MB |
-| Forge packages (in the main binary) | 2.7 MB | 5.9 MB | 6.3 MB |
+| Forge packages (in the main binary) | 2.7 MB | 5.7 MB | 6.1 MB |
 | Assets and resources | 4.4 MB | 4.4 MB | 4.7 MB |
 | SlicerKit's Swift (GCodeKit, GCodeKitUI, engine glue) | 0.4 MB | 0.9 MB | 1.0 MB |
-| Sampo3D's Swift | 0.2 MB | 0.5 MB | 0.5 MB |
+| Sampo3D's Swift | 0.3 MB | 0.7 MB | 0.7 MB |
 | ForgeLocalModel (llama.cpp glue) | 0.1 MB | 0.1 MB | 0.1 MB |
+
+Moving to Sampo3D 0.6.0 and reading models with its readers added 0.6 MB of download and 1.1 MB worst case: 0.3 MB and 0.5 MB in the extensions, the rest in the main binary's Rust and Sampo3D's Swift.
 
 RealityKit, ARKit and the other system frameworks cost nothing: they're part of iOS. Sampo3D's renderer is a static library, so each binary that draws links its own copy: the main app, and the Quick Look preview and thumbnail extensions. The report can't name its Rust objects as a package, so in the main binary they count under the rest of the binary. ModelViewer depends on Sampo3D's `Sampo3D` module (the camera, input and viewport) and, for still pictures, `Sampo3DFormats` (`ViewportSnapshot`, which brings the readers' Swift and their Rust bindings) since [h3ckman/forge-ios#395](https://github.com/h3ckman/forge-ios/issues/395), so both are linked into every binary that links ModelViewer: the main app and both Quick Look extensions. The preview extension links `ModelViewerWGPU` too, for View in 3D's model view. Together they cost the extensions about 0.7 MB of download and 1.3 MB worst case ([h3ckman/forge-ios#220](https://github.com/h3ckman/forge-ios/issues/220): 12.1 → 12.6 MB download, 24.1 → 25.1 MB worst case). The weekly run's job summary has the current numbers.
 
