@@ -1502,7 +1502,7 @@
 			repositoryURL = "https://github.com/h3ckman/SlicerKit";
 			requirement = {
 				kind = exactVersion;
-				version = 0.2.0;
+				version = 0.3.0;
 			};
 		};
 		5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */ = {
