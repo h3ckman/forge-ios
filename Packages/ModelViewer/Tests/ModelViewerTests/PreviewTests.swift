@@ -113,12 +113,31 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
 
     @Test func thumbnailDrawsTheModelInTheMiddle() throws {
         let model = try PreviewModelLoader.load(contentsOf: try fixture("inch-cube.3mf"), maxTriangles: 1000)
-        let image = try #require(MeshThumbnail.render(model.mesh, pixels: 64))
+        let image = try #require(ModelSnapshot.render(model.mesh, pixels: 64))
         #expect(image.width == 64 && image.height == 64)
         let alpha = try alphaAt(image, x: 32, y: 32)
         let corner = try alphaAt(image, x: 0, y: 0)
         #expect(alpha == 255)
         #expect(corner == 0)
+    }
+
+    /// The thumbnail extension's path for a million-triangle STL: 40 000 triangles kept, drawn
+    /// at its 512-pixel cap by Sampo3D's snapshot, within the extension's memory.
+    @Test func largeModelThumbnailStaysWithinExtensionMemory() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("big-thumb-\(UUID()).stl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try writeSphereSTL(to: url, radius: 80, segments: 2000, rings: 250)
+        let model = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 40_000)
+
+        let before = footprint()
+        let start = Date()
+        let image = try #require(ModelSnapshot.render(model.mesh, pixels: 512))
+        let elapsed = Date().timeIntervalSince(start)
+        let after = footprint()
+        #expect(image.width == 512 && image.height == 512)
+        let grew = after.peak > before.peak ? after.peak - before.peak : 0
+        #expect(grew < 40 * 1024 * 1024, "peak footprint grew \(grew / 1_048_576) MB")
+        #expect(elapsed < 10)
     }
 
     @Test func embeddedThreeMFThumbnail() throws {

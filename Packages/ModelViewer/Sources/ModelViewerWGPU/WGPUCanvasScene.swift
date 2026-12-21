@@ -55,14 +55,15 @@ final class WGPUCanvasScene: ViewportRenderer {
     }
 
     /// The camera for a view of `size` points. The far plane reaches past everything within
-    /// `extent` (the build volume) wherever the camera is; the near one stays a hundredth of the
-    /// distance, so depth keeps its precision close up.
-    static func frame(_ c: ViewportCamera, size: CGSize, extent: ViewportBounds) -> RenderFrame {
+    /// `extent` (the build volume, or a model) wherever the camera is; the near one stays a
+    /// hundredth of the distance, so depth keeps its precision close up.
+    static func frame(_ c: ViewportCamera, size: CGSize, extent: ViewportBounds,
+                      background: SIMD4<Float> = Palette.background) -> RenderFrame {
         let aspect = Float(size.width / max(size.height, 1))
         let radius = max(simd_length(extent.size), 100)
         let near = max(c.distance * 0.01, 0.1), far = c.distance + radius * 4
         return RenderFrame(view: c.viewMatrix, projection: c.projectionMatrix(aspectRatio: aspect, near: near, far: far),
-                           background: Palette.background)
+                           background: background)
     }
 
     // MARK: ViewportRenderer

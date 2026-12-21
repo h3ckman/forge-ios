@@ -93,7 +93,7 @@ struct CatalogArtwork: View {
         guard let mesh = objects.first?.mesh else { return }
         let tint: SIMD3<Double> = colorScheme == .dark ? [0.72, 0.76, 0.82] : [0.55, 0.60, 0.68]
         let image = await Task.detached(priority: .userInitiated) {
-            MeshThumbnail.render(mesh, pixels: 360, style: .init(color: tint, background: nil)).map { UIImage(cgImage: $0) }
+            ModelSnapshot.render(mesh, pixels: 360, color: tint).map { UIImage(cgImage: $0) }
         }.value
         rendered = image
     }

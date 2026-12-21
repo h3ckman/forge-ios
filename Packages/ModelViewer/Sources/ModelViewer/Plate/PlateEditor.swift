@@ -186,8 +186,7 @@ public final class PlateEditor {
 
     /// What the home view frames: the build volume.
     public var homeBounds: ViewportBounds {
-        let v = plate.machine.volume
-        return ViewportBounds(min: SIMD3<Float>(v.min), max: SIMD3<Float>(v.max))
+        plate.machine.volume.viewportBounds
     }
 
     /// Where the home view looks: the bed's center, a quarter of the way up the volume.
@@ -302,7 +301,7 @@ extension PlateEditor: ViewportManipulating {
 
     /// A double tap on an object fits it into view.
     public func bounds(of object: UUID) -> ViewportBounds? {
-        plate[object].map { ViewportBounds(min: SIMD3<Float>($0.worldBounds.min), max: SIMD3<Float>($0.worldBounds.max)) }
+        plate[object]?.worldBounds.viewportBounds
     }
 
     /// Starts a drag; the Pencil's `.fine` precision snaps in finer steps.

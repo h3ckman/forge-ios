@@ -3,6 +3,7 @@ import ForgeUI
 import GCodeKit
 import GCodeKitUI
 import ModelViewer
+import ModelViewerWGPU
 import QuickLook
 import SwiftUI
 import UIKit
@@ -60,7 +61,7 @@ private struct PreviewRoot: View {
             ForgeGCodePalette.canvasBackground.ignoresSafeArea()
             switch content {
             case .model(let model):
-                ModelPreviewView(model: model)
+                ModelView(model: model, background: ForgeGCodePalette.canvasBackground)
                     .ignoresSafeArea()
             case .gcode(let document?, _, _):
                 GCodePreview(document: document)

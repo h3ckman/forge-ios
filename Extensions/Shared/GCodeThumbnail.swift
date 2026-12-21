@@ -48,19 +48,19 @@ enum GCodeThumbnail {
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
         let size = CGSize(width: pixels, height: pixels)
-        let camera = MeshThumbnail.framing(bounds, yaw: -35 * .pi / 180, pitch: 35 * .pi / 180)
+        let camera = ModelSnapshot.camera(fitting: bounds, pitch: 35 * .pi / 180)
         context.translateBy(x: 0, y: size.height)
         context.scaleBy(x: 1, y: -1)
         context.setLineCap(.round)
         let stride = max(1, extrusions / maxSegments)
-        let mmPerPixel = camera.worldPerPoint(atDepth: camera.distance, viewportHeight: Double(pixels))
+        let mmPerPixel = Double(camera.worldPerPoint(atDepth: camera.distance, viewHeight: CGFloat(pixels)))
         var n = 0
         for layer in document.layers {
             for move in layer.moves where move.kind == .extrusion {
                 n += 1
                 guard n % stride == 0,
-                      let a = camera.project(SIMD3<Double>(move.start), viewport: size),
-                      let b = camera.project(SIMD3<Double>(move.end), viewport: size) else { continue }
+                      let a = camera.project(SIMD3<Float>(move.start), in: size),
+                      let b = camera.project(SIMD3<Float>(move.end), in: size) else { continue }
                 let c = ForgeGCodePalette.rgb(move.feature)
                 context.setStrokeColor(CGColor(srgbRed: c.x, green: c.y, blue: c.z, alpha: 1))
                 context.setLineWidth(max(0.5, CGFloat(Double(max(move.width, 0.4)) / mmPerPixel)))

@@ -7,8 +7,8 @@ import ModelViewer
 import QuickLookThumbnailing
 
 /// Thumbnails for STL, 3MF, OBJ and G-code in Files: the picture the slicer embedded (3MF,
-/// G-code) when there is one, else the model or toolpath drawn on the CPU with a small
-/// triangle budget, so even big files stay within the extension's memory.
+/// G-code) when there is one, else the model (Sampo3D's `ViewportSnapshot`) or toolpath drawn
+/// on the CPU with a small triangle budget, so even big files stay within the extension's memory.
 final class ThumbnailProvider: QLThumbnailProvider {
     static let maxTriangles = 40_000
 
@@ -45,7 +45,7 @@ final class ThumbnailProvider: QLThumbnailProvider {
 
     static func model(_ url: URL, pixels: Int) -> CGImage? {
         guard let model = try? PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles) else { return nil }
-        return MeshThumbnail.render(model.mesh, pixels: pixels)
+        return ModelSnapshot.render(model.mesh, pixels: min(pixels, ModelSnapshot.thumbnailPixels))
     }
 
     static func gcode(_ url: URL, pixels: Int) -> CGImage? {

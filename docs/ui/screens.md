@@ -226,7 +226,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 
 ### The model page
 - **Code:** `App/Sources/ModelPage/` (`ModelPageView`, `ModelMediaView`, `ModelMedia`, `ModelPageActionsView`, `ModelFactsView`, `ModelFit`, `ModelSizesView`, `ModelLicenseCardView`, `ModelNotesView`, `ModelFilesCardView`, `ModelLinksCardView`, `ModelViewerCoverView`, `ModelPageWork`, `ModelPageSubject`, `ModelPageRoute`, `CatalogItemDestinationView`, `View+ModelPageDestination`); the switch point in `Discover/CatalogCards.swift`.
-- **Built from:** a `ScrollView` with full-bleed pictures in a paged `TabView` under `MediaScrim(.top)`; View in 3D on glass (`GlassEffectContainer`, `.zoomSource`); the name in `.largeTitle.bold()`; Print… filled (`.actionButton(.primary, fillsWidth:)`) and Download, which becomes a non-interactive "In Library" with the project's name under it; facts in `MetricStrip`, with the fit in words; sizes in a `RowsCard`; `ExpandableText`; the license as a `GroupBox` card with ↗; Files as a `RowsCard` of menus (View in 3D, Print…); links as `.linkRow(.web)`; the title fading into `ToolbarItem(.title)` with `.scrollEdgeEffectStyle(.soft)`; a compact Print… in the bar once the big one scrolls away; View in 3D as a dark `fullScreenCover` with `.zoomTransition`.
+- **Built from:** a `ScrollView` with full-bleed pictures in a paged `TabView` under `MediaScrim(.top)`; View in 3D on glass (`GlassEffectContainer`, `.zoomSource`); the name in `.largeTitle.bold()`; Print… filled (`.actionButton(.primary, fillsWidth:)`) and Download, which becomes a non-interactive "In Library" with the project's name under it; facts in `MetricStrip`, with the fit in words; sizes in a `RowsCard`; `ExpandableText`; the license as a `GroupBox` card with ↗; Files as a `RowsCard` of menus (View in 3D, Print…); links as `.linkRow(.web)`; the title fading into `ToolbarItem(.title)` with `.scrollEdgeEffectStyle(.soft)`; a compact Print… in the bar once the big one scrolls away; View in 3D as a dark `fullScreenCover` with `.zoomTransition`, the model in ModelViewerWGPU's `ModelView` (Sampo3D's viewport and wgpu renderer, on black).
 - **Pictures, in order:** photos, then the catalog's renders, then a still render of the file on the device, then art; link-only models say "Get on <Site> ↗".
 - **Modeled on:** `scene.model-page`; `kit.cards`, `kit.card-states`, `kit.content-states`.
 - **Apple's apps:** App Store's product page (full-width art under glass buttons, one filled capsule, a stat strip, a compact button in the bar once scrolled, "more" on the description).
@@ -517,10 +517,10 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 
 ### Quick Look preview
 - **Code:** `Extensions/Preview/Sources/` (`PreviewViewController`, `Preview.xcstrings`); `Extensions/Shared/` (`ForgeGCodePalette`, `GCodeFacts`, `GCodeThumbnail`).
-- **Built from:** the model (`ModelPreviewView`) or the G-code (`GCodePreview`, dark palette) full bleed, with the facts over it on glass (`Tokens.Spacing`, `Tokens.Radius.xl`); G-code too big to draw shows its embedded picture or `printer.filled.and.paper` in `.largeTitle` at the large image scale, and its size in words.
+- **Built from:** the model (ModelViewerWGPU's `ModelView`: Sampo3D's viewport and wgpu renderer, on the canvas's dark gray) or the G-code (`GCodePreview`, dark palette) full bleed, with the facts over it on glass (`Tokens.Spacing`, `Tokens.Radius.xl`); G-code too big to draw shows its embedded picture or `printer.filled.and.paper` in `.largeTitle` at the large image scale, and its size in words.
 - **Rules:** UI-29, UI-33 (the facts are a readout over the canvas), UI-35 (text styles only: no fixed size).
 - **States:** a model (one object, several); G-code drawn; G-code too big, with and without its picture.
-- **Not yet:** drawing through wgpu (forge-ios#220); `GCodeFacts`' lines in a catalog of their own (shared with the thumbnail extension).
+- **Not yet:** `GCodeFacts`' lines in a catalog of their own (shared with the thumbnail extension).
 
 ### Intents and Spotlight
 - **Code:** `App/Sources/Intents/` (`Entities`, `ProjectIndex`, `ProjectThumbnails`, `ProjectRoute`, `OpenProjectIntent` in `PrinterIntents.swift`); `App/Tests/SpotlightIndexTests.swift`.

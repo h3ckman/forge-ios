@@ -6,6 +6,7 @@ import Testing
 import TipKit
 import UIKit
 import ForgeUI
+import ModelViewer
 @testable import Forge
 
 /// Discover (forge D-25, D-33; `docs/ui/snapshot-tests.md`): the home (its top, scrolled to the end,
@@ -86,7 +87,11 @@ struct DiscoverSnapshotTests {
     func original(_ c: Case) async throws {
         let model = await model()
         let spacer = try #require(model.content?.originals.first { $0.id.key == "round-spacer" })
-        try await snapshot(NavigationStack { CatalogItemView(item: spacer, model: model) }, c, "original")
+        // The spacer is drawn on the device, off the main actor: wait for its picture.
+        let drawn = ModelSnapshot.finishedCount
+        try await snapshot(NavigationStack { CatalogItemView(item: spacer, model: model) }, c, "original") {
+            ModelSnapshot.finishedCount > drawn
+        }
     }
 
     @Test("A Featured model's page with a printer", arguments: Snapshot.Layout.screen)

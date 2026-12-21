@@ -10,60 +10,6 @@ private func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ tol: Double = 1e-3)
 
 private let viewport = CGSize(width: 800, height: 600)
 
-@Suite("Camera") struct CameraTests {
-    @Test func homeLooksAtTheBedFromTheFront() {
-        let v = MachineDefinition.ender3Pro.volume
-        let c = OrbitCamera.home(volumeMin: v.min, volumeMax: v.max, aspect: 4 / 3)
-        #expect(c.eye.y < 0 && c.eye.z > 0)
-        #expect(close(c.right, [1, 0, 0]))
-        // Every corner of the build volume is on screen.
-        for x in [v.min.x, v.max.x] { for y in [v.min.y, v.max.y] { for z in [v.min.z, v.max.z] {
-            let p = c.project([x, y, z], viewport: viewport)!.point
-            #expect(p.x >= 0 && p.x <= viewport.width && p.y >= 0 && p.y <= viewport.height)
-        } } }
-    }
-
-    @Test func projectAndRayAgree() {
-        let v = MachineDefinition.ender3Pro.volume
-        var c = OrbitCamera.home(volumeMin: v.min, volumeMax: v.max)
-        c.orbit(dx: 37, dy: -12)
-        let world = SIMD3<Double>(50, 80, 20)
-        let screen = c.project(world, viewport: viewport)!.point
-        let ray = c.ray(through: screen, viewport: viewport)
-        let along = simd_dot(world - ray.origin, ray.direction)
-        #expect(close(ray.point(at: along), world, 1e-6))
-    }
-
-    @Test func orbitFollowsTheFinger() {
-        var c = OrbitCamera(target: .zero, yaw: 0, pitch: 0.3, distance: 100)
-        c.orbit(dx: 10, dy: 0)
-        #expect(c.yaw > .pi)  // turned clockwise seen from above: the model turns right
-        let p0 = c.pitch
-        c.orbit(dx: 0, dy: 10)
-        #expect(c.pitch > p0)  // drag down → eye goes up
-        c.orbit(dx: 0, dy: 100_000)
-        #expect(close(c.pitch, OrbitCamera.maxPitch))
-    }
-
-    @Test func panMovesContentWithTheFinger() {
-        var c = OrbitCamera(target: [100, 100, 0], yaw: 0, pitch: 0, distance: 300)
-        let p = SIMD3<Double>(100, 100, 0)
-        let before = c.project(p, viewport: viewport)!.point
-        c.pan(dx: 40, dy: 25, viewportHeight: Double(viewport.height))
-        let after = c.project(p, viewport: viewport)!.point
-        #expect(close(Double(after.x - before.x), 40, 0.5))
-        #expect(close(Double(after.y - before.y), 25, 0.5))
-    }
-
-    @Test func zoomClamps() {
-        var c = OrbitCamera(target: .zero, yaw: 0, pitch: 0, distance: 100)
-        c.zoom(by: 2)
-        #expect(c.distance == 50)
-        c.zoom(by: 1000)
-        #expect(c.distance == c.minDistance)
-    }
-}
-
 /// The plate in Sampo3D's viewport as the app puts it there: `ViewportInput` decides what a
 /// gesture does from the editor's hit tests, and a renderer that only records the cameras it's
 /// asked to draw stands in for wgpu.
