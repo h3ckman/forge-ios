@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import Sampo3DFormats
 import Testing
 import simd
 @testable import ModelViewer
@@ -72,6 +73,30 @@ private func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ tol: Double = 1e-4)
         #expect(close(try #require(objects[0].placement), [122.5, 122.5, 15]))
     }
 
+    @Test func threeMFComponentsStayOneObjectWhenPlacedApart() throws {
+        let placed = try MeshImport.placedObjects(in3MF: try Data(contentsOf: try fixture("production.3mf")), name: "bracket")
+        #expect(placed.count == 1)
+        #expect(placed[0].name == "Bracket")
+        #expect(close(placed[0].mesh.transformed(by: placed[0].transform).bounds.size, [10, 10, 30]))
+    }
+
+    /// Sampo3D reads more formats than the app opens; the others stay closed (scope freeze).
+    @Test(arguments: ["gltf", "glb", "ply", "usdz"])
+    func formatsTheAppDoesNotOpenAreRefused(_ ext: String) {
+        #expect(throws: MeshImportError.unsupportedFormat(ext)) {
+            try MeshImport.read(Data(), fileExtension: ext, name: "x")
+        }
+    }
+
+    @Test func aReadLimitRefusesALargerFile() throws {
+        #expect {
+            try MeshImport.read(contentsOf: try fixture("tetra-binary.stl"), options: ViewportReadOptions(maximumTriangleCount: 3))
+        } throws: { error in
+            guard case MeshImportError.tooLarge(let triangles) = error else { return false }
+            return triangles > 3
+        }
+    }
+
     @Test func rejectsUnknownAndEmpty() {
         #expect(throws: MeshImportError.unsupportedFormat("step")) {
             try MeshImport.read(Data(), fileExtension: "step", name: "x")
@@ -85,7 +110,7 @@ private func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ tol: Double = 1e-4)
     }
 
     @Test func threeMFTransformIsRowVector() throws {
-        let m = try #require(ModelPart.transform("1 0 0 0 1 0 0 0 1 7 8 9"))
+        let m = simd_double4x4(try #require(ThreeMFTransform(values: [1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 8, 9])))
         let p = m * SIMD4<Double>(1, 2, 3, 1)
         #expect(p == SIMD4(8, 10, 12, 1))
     }

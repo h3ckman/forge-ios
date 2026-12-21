@@ -54,9 +54,9 @@ Pages (Printables, MakerWorld, …) are never scraped (D-33): a shared page beco
 
 ## Memory and large files
 Quick Look and share extensions run under tight memory limits, so every path is bounded:
-- **Binary STL** (most big downloads) is memory-mapped and reduced while it streams (`PreviewModelLoader`, two passes: bounds, then vertex clustering into a grid sized for the budget). Only the reduced mesh is held. A 1-million-triangle, 50 MB file adds well under 60 MB at its peak (a test checks the process footprint) and takes about 2 s in a release build on a Mac.
-- **ASCII STL, OBJ and 3MF** are parsed whole and then reduced; above 120 MB they're refused with "Open it in Thingforge".
-- **Budgets:** preview 300 000 triangles; thumbnail 40 000 (drawn with Core Graphics, no Metal); AR 300 000.
+- **Models are read by Sampo3D's readers** (Sampo3DFormats) with a triangle limit on the read (`ViewportReadOptions.maximumTriangleCount`): 100 000 for thumbnails, 300 000 for the preview. The readers hold about 290 bytes a triangle while they read, so about 30 MB and 90 MB. A file over its limit is refused with "Open it in Thingforge", and so is one over 120 MB.
+- **Binary STL over the limit** (most big downloads) is memory-mapped and reduced while it streams (`BinarySTLStream`, two passes: bounds, then vertex clustering into a grid sized for the budget). Only the reduced mesh is held: a 1-million-triangle, 50 MB file adds well under 60 MB at its peak (a test checks the process footprint) and takes about 2 s in a release build on a Mac. It's the app's one reader left, until Sampo3D can read within a memory budget ([h3ckman/sampo-3d#69](https://github.com/h3ckman/sampo-3d/issues/69)).
+- **Budgets:** preview 300 000 triangles; thumbnail 40 000 (drawn by Sampo3D's CPU snapshot, at most 512 pixels a side); AR 300 000.
 - **G-code:** the preview parses files up to 48 MB (about 40 bytes a move, 28 on the GPU); larger ones show the header facts and embedded thumbnail. The thumbnail reads only the header and tail for an embedded picture, and draws the toolpath only up to 24 MB.
 - **Share:** files are copied or downloaded to disk, never read into memory.
 

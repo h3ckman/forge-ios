@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import Sampo3DFormats
 import simd
 
 /// A model file read for looking at, not editing: Quick Look previews and thumbnails, and the
@@ -28,23 +29,42 @@ public enum PreviewModelLoader {
     /// File types the loader reads.
     public static let supportedExtensions = MeshImport.supportedExtensions
 
-    /// Text formats (ASCII STL, OBJ) and 3MF are parsed whole before they're reduced; above
-    /// this size they're refused rather than risk an extension's memory limit.
+    /// The most triangles a thumbnail reads whole (`ViewportReadOptions.maximumTriangleCount`).
+    /// Sampo3D's readers hold about 290 bytes a triangle while they read, so about 30 MB here.
+    public static let thumbnailReadLimit = 100_000
+    /// The most triangles a Quick Look preview reads whole, about 90 MB while it reads.
+    public static let previewReadLimit = 300_000
+
+    /// Files read whole are refused above this size rather than risk an extension's memory
+    /// limit; a binary STL over its read limit streams instead (below).
     public static let maxParsedFileBytes = 120 * 1024 * 1024
 
-    /// Reads `url` and reduces it to at most about `maxTriangles` triangles.
-    ///
-    /// Binary STL, the format of most large downloads, is reduced while it streams from a
-    /// memory-mapped file, so its size barely matters: only the reduced mesh is ever held.
-    public static func load(contentsOf url: URL, maxTriangles: Int) throws -> PreviewModel {
+    /// How a file is read for a preview.
+    enum Route: Equatable {
+        /// Sampo3D's readers, the whole file, refused above the read limit.
+        case whole
+        /// A binary STL over the read limit: reduced while it streams from the mapped file.
+        case streamingBinarySTL(triangles: Int)
+    }
+
+    /// Reads `url` and reduces it to at most about `maxTriangles` triangles. A file with more
+    /// than `readLimit` triangles isn't held whole: a binary STL (most big downloads) is
+    /// reduced while it streams; any other file is refused (`PreviewError.tooLarge`).
+    public static func load(contentsOf url: URL, maxTriangles: Int, readLimit: Int) throws -> PreviewModel {
         let ext = url.pathExtension.lowercased()
         guard supportedExtensions.contains(ext) else { throw MeshImportError.unsupportedFormat(ext) }
         let data = try Data(contentsOf: url, options: .alwaysMapped)
-        if ext == "stl", STLReader.isBinary(data) {
-            return try binarySTL(data, maxTriangles: maxTriangles)
+        if case .streamingBinarySTL(let count) = route(data, fileExtension: ext, readLimit: readLimit) {
+            return try BinarySTLStream.preview(data, triangles: count, maxTriangles: maxTriangles)
         }
         guard data.count <= maxParsedFileBytes else { throw PreviewError.tooLarge(bytes: data.count) }
-        let objects = try MeshImport.read(data, fileExtension: ext, name: url.deletingPathExtension().lastPathComponent)
+        let objects: [ImportedObject]
+        do {
+            objects = try MeshImport.read(data, fileExtension: ext, name: url.deletingPathExtension().lastPathComponent,
+                                          options: ViewportReadOptions(maximumTriangleCount: readLimit))
+        } catch MeshImportError.tooLarge {
+            throw PreviewError.tooLarge(bytes: data.count)
+        }
         let placed = objects.map { object in
             object.placement.map { object.mesh.transformed(by: simd_double4x4(translation: $0)) } ?? object.mesh
         }
@@ -54,23 +74,36 @@ public enum PreviewModelLoader {
         return PreviewModel(mesh: reduced, size: size, fileTriangleCount: merged.triangleCount, objectCount: objects.count)
     }
 
-    /// Binary STL in two passes over the mapped bytes: bounds, then vertex clustering into a
-    /// grid sized for the budget (fewer cells until the result fits).
-    static func binarySTL(_ data: Data, maxTriangles: Int) throws -> PreviewModel {
+    static func route(_ data: Data, fileExtension: String, readLimit: Int) -> Route {
+        guard fileExtension == "stl", let count = BinarySTLStream.triangleCount(data), count > readLimit else { return .whole }
+        return .streamingBinarySTL(triangles: count)
+    }
+}
+
+/// A binary STL reduced while it streams from a memory-mapped file, so only the reduced mesh
+/// is ever held. Kept until Sampo3D can read within a memory budget
+/// (https://github.com/h3ckman/sampo-3d/issues/69); everything else reads through Sampo3D.
+enum BinarySTLStream {
+    /// The triangle count a binary STL declares, when the file's size matches it (many binary
+    /// files start with "solid" too, so the text prefix alone can't decide); nil otherwise.
+    static func triangleCount(_ data: Data) -> Int? {
+        guard data.count >= 84 else { return nil }
         let count = data.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: 80, as: UInt32.self))) }
-        if count <= maxTriangles {
-            let mesh = try STLReader.readBinary(data)
-            return PreviewModel(mesh: mesh.centered().mesh, size: mesh.bounds.size, fileTriangleCount: mesh.triangleCount, objectCount: 1)
-        }
+        return 84 + count * 50 == data.count ? count : nil
+    }
+
+    /// Two passes over the mapped bytes: bounds, then vertex clustering into a grid sized for
+    /// the budget (fewer cells until the result fits).
+    static func preview(_ data: Data, triangles count: Int, maxTriangles: Int) throws -> PreviewModel {
         var bounds = Box3.empty
-        forEachBinaryTriangle(data, count: count) { a, b, c in
+        forEachTriangle(data, count: count) { a, b, c in
             bounds.formUnion(SIMD3<Double>(a)); bounds.formUnion(SIMD3<Double>(b)); bounds.formUnion(SIMD3<Double>(c))
         }
         guard !bounds.isEmpty else { throw MeshImportError.empty }
         var resolution = PreviewMesh.startResolution(maxTriangles: maxTriangles)
         for _ in 0..<6 {
             var clusters = PreviewMesh.Clusters(bounds: bounds, resolution: resolution, expectedTriangles: maxTriangles)
-            forEachBinaryTriangle(data, count: count) { a, b, c in clusters.add(a, b, c) }
+            forEachTriangle(data, count: count) { a, b, c in clusters.add(a, b, c) }
             if clusters.triangleCount <= maxTriangles || resolution <= 4 {
                 let mesh = clusters.mesh()
                 guard !mesh.isEmpty else { throw MeshImportError.empty }
@@ -82,7 +115,7 @@ public enum PreviewModelLoader {
     }
 
     /// Calls `body` with the corners of every triangle that has finite corners.
-    private static func forEachBinaryTriangle(_ data: Data, count: Int, _ body: (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>) -> Void) {
+    private static func forEachTriangle(_ data: Data, count: Int, _ body: (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>) -> Void) {
         let available = min(count, (data.count - 84) / 50)
         data.withUnsafeBytes { raw in
             func vertex(_ o: Int) -> SIMD3<Float> {
@@ -91,12 +124,14 @@ public enum PreviewModelLoader {
                       Float(bitPattern: UInt32(littleEndian: raw.loadUnaligned(fromByteOffset: o + 8, as: UInt32.self))))
             }
             for t in 0..<available {
-                let base = 84 + t * 50 + 12
+                let base = 84 + t * 50 + 12  // skip the stored normal
                 let a = vertex(base), b = vertex(base + 12), c = vertex(base + 24)
-                if a.isFinite && b.isFinite && c.isFinite { body(a, b, c) }
+                if isFinite(a) && isFinite(b) && isFinite(c) { body(a, b, c) }
             }
         }
     }
+
+    private static func isFinite(_ p: SIMD3<Float>) -> Bool { p.x.isFinite && p.y.isFinite && p.z.isFinite }
 }
 
 public enum PreviewError: Error, Equatable, LocalizedError {

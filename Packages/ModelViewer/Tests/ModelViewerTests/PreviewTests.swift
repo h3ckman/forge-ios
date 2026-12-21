@@ -63,7 +63,7 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
 
 @Suite("Preview") struct PreviewTests {
     @Test func smallFilesAreKeptWhole() throws {
-        let model = try PreviewModelLoader.load(contentsOf: try fixture("tetra-binary.stl"), maxTriangles: 1000)
+        let model = try PreviewModelLoader.load(contentsOf: try fixture("tetra-binary.stl"), maxTriangles: 1000, readLimit: PreviewModelLoader.previewReadLimit)
         #expect(model.mesh.triangleCount == 4)
         #expect(!model.isReduced)
         #expect(simd_distance(model.size, [10, 10, 10]) < 1e-4)
@@ -71,7 +71,7 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
     }
 
     @Test func threeMFObjectsKeepTheirPlaces() throws {
-        let model = try PreviewModelLoader.load(contentsOf: try fixture("two-cubes.3mf"), maxTriangles: 1000)
+        let model = try PreviewModelLoader.load(contentsOf: try fixture("two-cubes.3mf"), maxTriangles: 1000, readLimit: PreviewModelLoader.previewReadLimit)
         #expect(model.objectCount == 2)
         let whole = try MeshImport.read(contentsOf: try fixture("two-cubes.3mf"))
         #expect(model.mesh.triangleCount == whole.reduce(0) { $0 + $1.mesh.triangleCount })
@@ -83,7 +83,7 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("sphere-\(UUID()).stl")
         defer { try? FileManager.default.removeItem(at: url) }
         try writeSphereSTL(to: url, radius: 30, segments: 400, rings: 200)  // 160 000 triangles
-        let model = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 20_000)
+        let model = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 20_000, readLimit: PreviewModelLoader.previewReadLimit)
         #expect(model.fileTriangleCount == 160_000)
         #expect(model.mesh.triangleCount <= 20_000)
         #expect(model.mesh.triangleCount > 2_000)  // still a sphere, not a blob
@@ -102,7 +102,7 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
 
         let before = footprint()
         let start = Date()
-        let model = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 150_000)
+        let model = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 150_000, readLimit: PreviewModelLoader.previewReadLimit)
         let elapsed = Date().timeIntervalSince(start)
         let after = footprint()
         #expect(model.fileTriangleCount == 1_000_000)
@@ -112,15 +112,37 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
         #expect(elapsed < 30)
     }
 
+    /// The preview path never holds a big binary STL whole: over the read limit it streams,
+    /// and Sampo3D's readers (about 290 bytes a triangle while they read) never see it.
+    @Test func bigBinarySTLStreamsInsteadOfReadingWhole() {
+        var data = Data(count: 84 + 1_000_000 * 50)
+        data.withUnsafeMutableBytes { $0.storeBytes(of: UInt32(1_000_000).littleEndian, toByteOffset: 80, as: UInt32.self) }
+        #expect(PreviewModelLoader.route(data, fileExtension: "stl", readLimit: PreviewModelLoader.previewReadLimit)
+                == .streamingBinarySTL(triangles: 1_000_000))
+        #expect(PreviewModelLoader.route(data, fileExtension: "stl", readLimit: 1_000_000) == .whole)
+        #expect(PreviewModelLoader.route(data.prefix(84 + 10 * 50), fileExtension: "stl", readLimit: 3) == .whole)
+    }
+
+    @Test func overTheReadLimitBinarySTLStreamsAndOtherFilesAreRefused() throws {
+        let streamed = try PreviewModelLoader.load(contentsOf: try fixture("tetra-binary.stl"), maxTriangles: 1000, readLimit: 3)
+        #expect(streamed.fileTriangleCount == 4)
+        #expect(simd_distance(streamed.size, [10, 10, 10]) < 1e-4)
+        for name in ["tetra-ascii.stl", "quad-pyramid.obj", "two-cubes.3mf"] {
+            #expect(throws: PreviewError.self, "\(name)") {
+                try PreviewModelLoader.load(contentsOf: try fixture(name), maxTriangles: 1000, readLimit: 3)
+            }
+        }
+    }
+
     @Test func textFilesOverTheLimitAreRefused() throws {
         #expect(PreviewModelLoader.maxParsedFileBytes >= 64 * 1024 * 1024)
         #expect(throws: MeshImportError.unsupportedFormat("step")) {
-            try PreviewModelLoader.load(contentsOf: URL(fileURLWithPath: "/nowhere/part.step"), maxTriangles: 10)
+            try PreviewModelLoader.load(contentsOf: URL(fileURLWithPath: "/nowhere/part.step"), maxTriangles: 10, readLimit: PreviewModelLoader.previewReadLimit)
         }
     }
 
     @Test func thumbnailDrawsTheModelInTheMiddle() throws {
-        let model = try PreviewModelLoader.load(contentsOf: try fixture("inch-cube.3mf"), maxTriangles: 1000)
+        let model = try PreviewModelLoader.load(contentsOf: try fixture("inch-cube.3mf"), maxTriangles: 1000, readLimit: PreviewModelLoader.previewReadLimit)
         let image = try #require(ModelSnapshot.render(model.mesh, pixels: 64))
         #expect(image.width == 64 && image.height == 64)
         let alpha = try alphaAt(image, x: 32, y: 32)
@@ -138,7 +160,7 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("big-thumb-\(UUID()).stl")
         defer { try? FileManager.default.removeItem(at: url) }
         try writeSphereSTL(to: url, radius: 80, segments: 2000, rings: 250)
-        let mesh = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 40_000).mesh
+        let mesh = try PreviewModelLoader.load(contentsOf: url, maxTriangles: 40_000, readLimit: PreviewModelLoader.thumbnailReadLimit).mesh
         #expect(mesh.triangleCount > 20_000)
 
         let finished = Flag()
