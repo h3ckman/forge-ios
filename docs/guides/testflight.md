@@ -1,8 +1,9 @@
 # TestFlight: setting up and running the upload
 
-**Status:** the pipeline is in place; it waits for Alex's setup below, 2026-12-12 ([h3ckman/forge-ios#92](https://github.com/h3ckman/forge-ios/issues/92), forge plan step 6 in [`thingforge-brand-and-release.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/thingforge-brand-and-release.md)).
+**Status:** the pipeline is in place; it waits for Alex's setup below, 2026-12-20 ([h3ckman/forge-ios#92](https://github.com/h3ckman/forge-ios/issues/92), forge plan step 6 in [`thingforge-brand-and-release.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/thingforge-brand-and-release.md)).
 
-The **Tester release** workflow ([`.github/workflows/tester-release.yml`](../../.github/workflows/tester-release.yml)) turns one click into a TestFlight build:
+The **Tester release** workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) turns one click into a TestFlight build:
+- it runs the app's full tests on a Mac first (forge D-70: a release tests before it publishes);
 - it archives the Release configuration, signs it with an App Store Connect API key and uploads it;
 - it creates the GitHub pre-release `ios-v<version>` with the notes (forge D-57);
 - it sets the build's TestFlight "What to Test".
@@ -15,10 +16,11 @@ Only Alex runs it: shipping the app to anyone needs him (forge `AGENTS.md`). Unt
 | Job | Runner | What |
 |---|---|---|
 | Secrets, version and notes | `ubuntu-latest` | [`tools/testflight/preflight.sh`](../../tools/testflight/preflight.sh) checks the secrets and that `MARKETING_VERSION` has no `ios-v` release yet. It then assembles the notes since the last `ios-v` tag with forge's `tools/release/notes.py`: release notes, App Store "What's New" and TestFlight "What to Test" |
-| Archive, sign and upload | `APP_RUNNER` variable, else `xcode-27` | `xcodebuild archive` (Release, `generic/platform=iOS`, build number = the workflow's run number) with `-allowProvisioningUpdates` and the API key, so Xcode registers missing App IDs and makes or fetches certificates and profiles. Then `-exportArchive` with [`tools/testflight/ExportOptions.plist`](../../tools/testflight/ExportOptions.plist) (`app-store-connect`, automatic signing) and `xcrun altool --upload-app`. The key lives in the job's temp folder and is deleted at the end |
+| Build and test (iOS Simulator, full) | `APP_RUNNER` variable, else `xcode-27` | `apple.yml`'s test job, called by the release: the `Forge` plan with the Gallery's matrix, as the weekly run on `main` does. The upload waits for it; a failure stops the release before anything is uploaded |
+| Archive, sign and upload | `APP_RUNNER` variable, else `xcode-27` | `apple.yml`'s `testflight` job, which runs only when `release.yml` calls it, with the four secrets passed to it by name. `xcodebuild archive` (Release, `generic/platform=iOS`, build number = the workflow's run number) with `-allowProvisioningUpdates` and the API key, so Xcode registers missing App IDs and makes or fetches certificates and profiles. Then `-exportArchive` with [`tools/testflight/ExportOptions.plist`](../../tools/testflight/ExportOptions.plist) (`app-store-connect`, automatic signing) and `xcrun altool --upload-app`. The key lives in the job's temp folder and is deleted at the end |
 | GitHub release and What to Test | `ubuntu-latest` | `gh release create ios-v<version> --prerelease` with the notes, `whats-new.txt`, `what-to-test.txt`, and the build's dSYMs (`Thingforge-<version>-<build>-dSYMs.zip` and its UUID list, kept by the archive job), which [`tools/diagnostics/symbolicate.py`](../../tools/diagnostics/README.md) uses for problem reports ([`problem-reports.md`](../app/problem-reports.md)). [`tools/testflight/asc.py`](../../tools/testflight/asc.py) then waits (up to 35 minutes) for App Store Connect to process the build and sets its What to Test. If processing takes longer, the job warns and you paste `what-to-test.txt` from the release by hand |
 
-The build number is the workflow's run number, so it rises on every run (skipped runs included) and the file keeps its name. One `ios-v` release per version: bump `MARKETING_VERSION` in `Config/Base.xcconfig` (in a PR) before the next tester build. Local builds are unaffected: they keep `Signing.local.xcconfig`'s team and prefix.
+The build number is `release.yml`'s run number, so it rises on every run (skipped runs included) and the file keeps its name: renaming it starts the count again at 1, and App Store Connect refuses a number it has seen (it was `tester-release.yml` before kit 1.4; that file never ran, so no build number was used before `release.yml`'s). One `ios-v` release per version: bump `MARKETING_VERSION` in `Config/Base.xcconfig` (in a PR) before the next tester build. Local builds are unaffected: they keep `Signing.local.xcconfig`'s team and prefix.
 
 ## Before you start
 **You need:**
@@ -209,7 +211,7 @@ Then delete `AuthKey_….p8` from Downloads and empty the Bin: the password mana
 
 ## E. The first build
 ### E1. Start the run
-1. Open [forge-ios › Actions › Tester release](https://github.com/h3ckman/forge-ios/actions/workflows/tester-release.yml).
+1. Open [forge-ios › Actions › Tester release](https://github.com/h3ckman/forge-ios/actions/workflows/release.yml).
 2. Click **Run workflow** (right side) and fill in:
    - **Use workflow from:** `main`
    - **since:** `3223b4f`. That's the commit that set version 0.1.0 (D-57), so the notes cover every change since. Needed only this first time; later runs start from the last `ios-v` tag.
@@ -219,14 +221,15 @@ Then delete `AuthKey_….p8` from Downloads and empty the Bin: the password mana
 Or from a terminal:
 
 ```bash
-gh workflow run tester-release.yml -R h3ckman/forge-ios -f since=3223b4f -f intro="The first Thingforge tester build."
+gh workflow run release.yml -R h3ckman/forge-ios -f since=3223b4f -f intro="The first Thingforge tester build."
 ```
 
 ### E2. Follow the jobs
 | Job | Takes | Done when |
 |---|---|---|
 | **Secrets, version and notes** | under a minute | The summary shows the release notes. If it says *TestFlight upload skipped*, a secret is missing: back to D |
-| **Archive, sign and upload** | 20–40 min (a GitHub Mac can also wait in the queue for a while) | The upload step ends without errors and the summary says *Uploaded 0.1.0 (N)*; N is the build number |
+| **Test and upload / Build and test (iOS Simulator, full)** | 45–55 min, plus any wait for a GitHub Mac | The app's full tests pass |
+| **Test and upload / Archive, sign and upload** | 20–40 min (a GitHub Mac can also wait in the queue for a while) | The upload step ends without errors and the summary says *Uploaded 0.1.0 (N)*; N is the build number |
 | **GitHub release and What to Test** | 5–35 min | Prints *What to Test set on 0.1.0 (N)* |
 
 Apple emails you when processing starts and when it's done ("has completed processing").
@@ -282,7 +285,8 @@ Open the failed job, then the red step; the error is near the end of its log.
 | Archive or Export | `Authentication failed` / `401` | Key ID, Issuer ID and file don't belong together, or the key was revoked: check them against B3 |
 | Archive | `No profiles for 'app.thingforge…'`, or a capability or entitlement error | Compare the App IDs with A3 and A4: App Groups configured on the app and the share extension, Time Sensitive Notifications on the app, nothing else |
 | Archive | `No Account for Team` | `APPLE_TEAM_ID` isn't the paid team's ID (A1) |
-| Archive | errors in Swift code | Not signing: `main` doesn't build; the App workflow shows the same |
+| Build and test | a failing test or snapshot | Not signing: `main` doesn't pass its tests; fix that first (the weekly run on `main` shows the same) |
+| Archive | errors in Swift code | Not signing: `main` doesn't build; the weekly run on `main` shows the same |
 | Upload | `No suitable application records were found` | The app record (B2) is missing or has another bundle ID |
 | Upload | `The bundle version must be higher` | That build number exists: run again (new run number) |
 | Upload | `Invalid Provisioning Profile` or `Missing entitlement` | Same as the capability row above, then run again |
@@ -296,4 +300,4 @@ Open the failed job, then the red step; the error is near the end of its log.
 - **Membership:** the program renews yearly. If it lapses, uploads fail and TestFlight builds stop installing.
 
 ## A self-hosted Mac
-Set the repository variable `APP_RUNNER` (Settings › Secrets and variables › Actions › **Variables**) to the runner's label. Every macOS job (App, App size, Update SlicerKit, Tester release) then runs there. `XCODE_VERSION` selects `/Applications/Xcode_<version>.app` when that folder exists; otherwise the Mac's selected Xcode is used. The job removes the key it wrote; Xcode keeps the signing certificate it made in that Mac's login keychain.
+Set the repository variable `APP_RUNNER` (Settings › Secrets and variables › Actions › **Variables**) to the runner's label. Every macOS job (all of them are in `apple.yml`: the tests, App size, the SlicerKit pin, the TestFlight upload) then runs there. `XCODE_VERSION` selects `/Applications/Xcode_<version>.app` when that folder exists; otherwise the Mac's selected Xcode is used. The job removes the key it wrote; Xcode keeps the signing certificate it made in that Mac's login keychain.

@@ -20,6 +20,6 @@ Every Swift package the app uses, its kind and its license. This page is the one
 
 **Planned, with no folder yet:** `HubClient` (Apple-only, AGPL-3.0: generated from the hub's OpenAPI). The geometry core for generators isn't a package here: it's Sampo3D's `Sampo3DGeometry` (forge D-61, D-55), and `DesignKit` is dropped.
 
-**Portable** = Foundation and Swift concurrency only (no SwiftUI, UIKit, Combine, SwiftData), so Android can reuse it later (D-29). The list is the matrix in [`portable.yml`](../.github/workflows/portable.yml), which builds and tests each one on Linux: `ProjectFormat`, `PrinterKit`, `ForgeTokens`, `ForgeAI`, `MeshKit`, `CatalogKit` and `Diagnostics`.
+**Portable** = Foundation and Swift concurrency only (no SwiftUI, UIKit, Combine, SwiftData), so Android can reuse it later (D-29). The list is the `portable` job's matrix in [`ci.yml`](../.github/workflows/ci.yml), which builds and tests each one on Linux: `ProjectFormat`, `PrinterKit`, `ForgeTokens`, `ForgeAI`, `MeshKit`, `CatalogKit` and `Diagnostics`.
 
 **MPL-2.0 packages** have their own `LICENSE` and must stay free of AGPL-derived code: written from scratch, never copied from OrcaSlicer, PrusaSlicer, or other AGPL sources (D-23). Each source file starts with `// SPDX-License-Identifier: MPL-2.0`. Packages without their own `LICENSE` are covered by the repo's AGPL-3.0.

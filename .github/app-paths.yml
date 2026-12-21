@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The paths that decide the app's Mac tests, in one place (dorny/paths-filter's filter format).
+# Read by apple.yml's `changes` job (whether to test and which plan) and by ci.yml's
+# `App / required` gate (whether the pull request needs the Mac tests, and whether commits since
+# the tested one touched the app).
+#
+# app: anything that can change the app's build or tests.
+# local-model: ForgeLocalModel, whose tests run on the Mac only when it changed.
+# ui: what the snapshot suites draw: views, their strings and sample data, ForgeUI, the tokens,
+#   the Gallery and its bundled rules, the references and the test plans. Read with
+#   `predicate-quantifier: every`, so a file counts when it matches the first line and none of
+#   the others: the app's logic (slicing, intents, stores, printer connections, background
+#   services) runs the Unit plan. When in doubt a file stays in; the weekly run draws every
+#   snapshot anyway.
+app:
+  - "App/**"
+  - "Gallery/**"
+  - "TestSupport/**"
+  - "docs/conventions/ui.md"
+  - "Extensions/**"
+  - "Packages/**"
+  - "Config/**"
+  - "Forge.xcodeproj/**"
+  - "*.xctestplan"
+  - ".github/app-paths.yml"
+  - ".github/workflows/apple.yml"
+local-model:
+  - "Packages/ForgeLocalModel/**"
+ui:
+  - "{App/Sources/**,TestSupport/Snapshot.swift,App/Tests/*SnapshotTests.swift,App/Tests/Snapshots/**,Gallery/**,docs/conventions/ui.md,Packages/ForgeUI/**,Packages/ForgeTokens/**,*.xctestplan}"
+  - "!App/Sources/Slicing/**"
+  - "!App/Sources/Intents/**"
+  - "!App/Sources/**/*Store.swift"
+  - "!App/Sources/Printer/{PrinterConnectors,PrinterLibrary,BonjourPrinterDiscovery,PrintRequirements+GCode}.swift"
+  - "!App/Sources/Printer/Doctor/LogBrowser.swift"
+  - "!App/Sources/Projects/SharedImports.swift"
+  - "!App/Sources/Workspace/{ARContent,PlateSlicing}.swift"
+  - "!App/Sources/Create/CaptureSession.swift"
+  - "!App/Sources/System/{AppServices,PrintMonitor,PrintActivityController,PrintNotifications}.swift"
