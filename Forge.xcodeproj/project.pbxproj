@@ -40,6 +40,7 @@
 		F11E5A00000000000000000E /* ForgePreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A000000000000000002 /* ForgePreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F11E5A00000000000000000F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000010 /* ModelViewer */; };
 		F11E5A000000000000000011 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000012 /* ForgeUI */; };
+		F11E5A000000000000000040 /* ModelViewerWGPU in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000041 /* ModelViewerWGPU */; };
 		F11E5A000000000000000013 /* GCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000014 /* GCodeKit */; };
 		F11E5A000000000000000015 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = F11E5A000000000000000016 /* GCodeKitUI */; };
 		F11E5A000000000000000023 /* ForgeThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F11E5A000000000000000017 /* ForgeThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -267,6 +268,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11E5A00000000000000000F /* ModelViewer in Frameworks */,
+				F11E5A000000000000000040 /* ModelViewerWGPU in Frameworks */,
 				F11E5A000000000000000011 /* ForgeUI in Frameworks */,
 				F11E5A000000000000000013 /* GCodeKit in Frameworks */,
 				F11E5A000000000000000015 /* GCodeKitUI in Frameworks */,
@@ -611,6 +613,7 @@
 			name = ForgePreview;
 			packageProductDependencies = (
 				F11E5A000000000000000010 /* ModelViewer */,
+				F11E5A000000000000000041 /* ModelViewerWGPU */,
 				F11E5A000000000000000012 /* ForgeUI */,
 				F11E5A000000000000000014 /* GCodeKit */,
 				F11E5A000000000000000016 /* GCodeKitUI */,
@@ -1616,6 +1619,10 @@
 		F11E5A000000000000000012 /* ForgeUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ForgeUI;
+		};
+		F11E5A000000000000000041 /* ModelViewerWGPU */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ModelViewerWGPU;
 		};
 		F11E5A000000000000000014 /* GCodeKit */ = {
 			isa = XCSwiftPackageProductDependency;

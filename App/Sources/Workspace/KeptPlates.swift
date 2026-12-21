@@ -207,7 +207,7 @@ final class KeptPlates {
     /// The whole plate drawn from the canvas's usual angle, on a transparent ground.
     nonisolated static func png(of plate: Plate, pixels: Int = 256) -> Data? {
         let placed = plate.objects.map { PreviewMesh.reduce($0.mesh, maxTriangles: 40_000 / max(plate.objects.count, 1)).transformed(by: $0.transform.matrix) }
-        guard !placed.isEmpty, let image = MeshThumbnail.render(TriangleMesh.merged(placed), pixels: pixels) else { return nil }
+        guard !placed.isEmpty, let image = ModelSnapshot.render(TriangleMesh.merged(placed), pixels: pixels) else { return nil }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(destination, image, nil)

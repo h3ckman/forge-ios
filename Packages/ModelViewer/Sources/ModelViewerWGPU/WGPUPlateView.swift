@@ -30,7 +30,7 @@ struct WGPUPlateView: View {
                 }
                 .onChange(of: editor?.revision, initial: true) {
                     guard let editor else { return }
-                    scene.palette.accent = WGPUCanvasScene.Palette.linear(accent: .accentColor)
+                    scene.palette.accent = WGPUCanvasScene.Palette.linear(.accentColor)
                     scene.sync(editor)
                 }
             }
@@ -102,7 +102,7 @@ private struct FrameTimesLabel: View {
 
 extension WGPUCanvasScene.Palette {
     /// A SwiftUI colour as linear RGBA, resolved in the dark appearance the canvas uses.
-    static func linear(accent color: Color) -> SIMD4<Float> {
+    static func linear(_ color: Color) -> SIMD4<Float> {
         let r = color.resolve(in: EnvironmentValues())
         return SIMD4(r.linearRed, r.linearGreen, r.linearBlue, r.opacity)
     }

@@ -197,7 +197,7 @@ final class ModelPageWork {
         guard let mesh else { deviceRender = .failed; return }
         let tint: SIMD3<Double> = dark ? [0.72, 0.76, 0.82] : [0.55, 0.60, 0.68]
         let image = await Task.detached(priority: .userInitiated) {
-            MeshThumbnail.render(mesh, pixels: pixels, style: .init(color: tint, background: nil)).map { UIImage(cgImage: $0) }
+            ModelSnapshot.render(mesh, pixels: pixels, color: tint).map { UIImage(cgImage: $0) }
         }.value
         deviceRender = image.map(DeviceRender.ready) ?? .failed
     }

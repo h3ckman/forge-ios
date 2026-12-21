@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import ModelViewer
+import ModelViewerWGPU
 import ProjectFormat
 import SwiftUI
 
@@ -73,7 +74,7 @@ struct ModelViewerCoverView: View {
                     .foregroundStyle(.secondary)
             }
         case .loaded(let model):
-            ModelPreviewView(model: model)
+            ModelView(model: model, background: .black)
                 .ignoresSafeArea(edges: .bottom)
                 .accessibilityIdentifier("model.viewer")
         case .failed(let reason):

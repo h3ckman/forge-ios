@@ -11,8 +11,7 @@ extension PlateEditor {
     public var objectsCamera: ViewportCamera? {
         let bounds = plate.objects.reduce(Box3.empty) { $0.union($1.worldBounds) }
         guard !bounds.isEmpty else { return nil }
-        return displayedCamera.fitted(to: ViewportBounds(min: SIMD3<Float>(bounds.min), max: SIMD3<Float>(bounds.max)),
-                                      in: viewport, obscured: obscured)
+        return displayedCamera.fitted(to: bounds.viewportBounds, in: viewport, obscured: obscured)
     }
 
     /// Frames every object on the plate; an empty plate goes home.
