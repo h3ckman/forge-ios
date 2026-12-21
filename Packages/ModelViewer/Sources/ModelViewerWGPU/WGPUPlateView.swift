@@ -52,12 +52,14 @@ struct WGPUPlateView: View {
 /// evaluated every time the view is recreated).
 @MainActor
 private final class SceneHolder {
-    private var made: (editor: ObjectIdentifier, scene: WGPUCanvasScene?)?
+    /// The editor the scene was made for, held weakly so a new editor never gets a dead one's scene.
+    private weak var editor: PlateEditor?
+    private var scene: WGPUCanvasScene?
 
     func scene(for editor: PlateEditor) -> WGPUCanvasScene? {
-        if let made, made.editor == ObjectIdentifier(editor) { return made.scene }
-        let scene = WGPUCanvasScene(editor: editor)
-        made = (ObjectIdentifier(editor), scene)
+        if self.editor === editor { return scene }
+        self.editor = editor
+        scene = WGPUCanvasScene(editor: editor)
         return scene
     }
 }
