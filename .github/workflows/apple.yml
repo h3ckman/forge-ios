@@ -1,0 +1,711 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Every Mac job of forge-ios (forge D-70), on GitHub's Xcode 27 image or the APP_RUNNER
+# repository variable's runner. It runs:
+# - once per pull request into main, when it's opened ready or marked ready for review (for
+#   Alex's visual review); never on each push, and never on pull requests into other branches.
+#   A pull request that touches no UI path runs the Unit test plan, which skips the snapshot
+#   suites; so does one labeled skip-snapshots (only with Alex's OK). One that touches UI runs the
+#   Forge plan without the Gallery's matrix (GalleryTests/GallerySnapshotTests), which flakes on
+#   CI's runner when it draws UIKit presentations (h3ckman/forge-ios#345). ForgeLocalModel's
+#   tests run only when that package changed. The paths are in .github/app-paths.yml.
+# - on dispatch, on any branch: gh workflow run apple.yml --ref <branch> -f plan=Forge. `plan` is
+#   Forge (for an app pull request), Unit (enough only without UI paths or with skip-snapshots),
+#   full (the default: the matrix too) or none; `size` adds the App size report. A dispatch on a
+#   pull request's branch tests its head commit, and the last job re-runs that pull request's
+#   `App / required` gate (ci.yml), which reads the plan from the test job's name.
+# - when called: by weekly.yml on main (everything, and the App size report), by weekly.yml to
+#   move to a new SlicerKit (the pin job only), and by release.yml (everything, then the
+#   TestFlight upload).
+# A called workflow's jobs get no more than the caller's token allows, checked for every job in
+# this file whether it runs or not, so each caller grants the most any job here asks for; each job
+# names the least it needs.
+name: Apple
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: "What to test: full (Forge plan with the Gallery's matrix), Forge, Unit, or none"
+        type: choice
+        options: [full, Forge, Unit, none]
+        default: full
+      size:
+        description: "Also make the App size report"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      size:
+        description: "Also make the App size report"
+        type: boolean
+        default: false
+      testflight:
+        description: "release.yml only: archive, sign and upload to App Store Connect after the tests"
+        type: boolean
+        default: false
+      version:
+        description: "testflight: the marketing version (preflight's output)"
+        type: string
+        default: ""
+      build-number:
+        description: "testflight: the build number (release.yml's run number)"
+        type: string
+        default: ""
+      slicerkit-version:
+        description: "weekly.yml only: move to this SlicerKit release and open the pull request (nothing else runs)"
+        type: string
+        default: ""
+      slicerkit-current:
+        description: "slicerkit-version: the version pinned now"
+        type: string
+        default: ""
+    secrets:
+      ASC_KEY_ID:
+        required: false
+      ASC_ISSUER_ID:
+        required: false
+      ASC_KEY:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+
+permissions: {}
+
+# One run at a time per caller and ref. A dispatch or pull-request run (this workflow's own name)
+# cancels an older one on the same ref; a run called by weekly.yml or release.yml is in its
+# caller's group (a called run sees its caller's name) and is never cancelled, and the pin job's
+# call has a group of its own.
+concurrency:
+  group: apple-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.slicerkit-version || 'tests' }}
+  cancel-in-progress: ${{ github.workflow == 'Apple' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Decide what to test
+    # A draft waits: marking it ready for review starts this run.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read  # paths-filter lists the pull request's files
+    outputs:
+      test: ${{ steps.decide.outputs.test }}
+      plan: ${{ steps.decide.outputs.plan }}
+      label: ${{ steps.decide.outputs.label }}
+      gallery: ${{ steps.decide.outputs.gallery }}
+      local-model: ${{ steps.decide.outputs.local-model }}
+      size: ${{ steps.decide.outputs.size }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/app-paths.yml
+          sparse-checkout-cone-mode: false
+
+      # On a pull request paths-filter lists the files through the API. The first reads `app` and
+      # `local-model`; the second reads `ui`, with `every`, as .github/app-paths.yml explains.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          filters: .github/app-paths.yml
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: ui
+        if: github.event_name == 'pull_request'
+        with:
+          predicate-quantifier: every
+          filters: .github/app-paths.yml
+
+      # A called run sees its caller's event, and only the inputs its trigger declares.
+      - name: Decide
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          APP: ${{ steps.filter.outputs.app }}
+          UI: ${{ steps.ui.outputs.ui }}
+          LOCAL_MODEL: ${{ steps.filter.outputs.local-model }}
+          SKIP_SNAPSHOTS: ${{ contains(github.event.pull_request.labels.*.name, 'skip-snapshots') }}
+          PLAN: ${{ inputs.plan }}
+          SIZE: ${{ inputs.size }}
+          SLICERKIT: ${{ inputs.slicerkit-version }}
+        run: |
+          test=true plan=Forge gallery=true local_model=true size=false
+          if [ "$EVENT" = pull_request ]; then
+            test=$APP gallery=false local_model=$LOCAL_MODEL
+            if [ "$UI" != true ] || [ "$SKIP_SNAPSHOTS" = true ]; then plan=Unit; fi
+          elif [ -n "$SLICERKIT" ]; then
+            test=false
+          else
+            case "${PLAN:-full}" in
+              full) ;;
+              Forge) gallery=false ;;
+              Unit) plan=Unit gallery=false ;;
+              none) test=false ;;
+              *) echo "::error::Unknown plan: $PLAN"; exit 1 ;;
+            esac
+            [ "$SIZE" != true ] || size=true
+          fi
+          # The label names what ran, in the test job's name, where ci.yml's gate reads it:
+          # Unit, Forge (without the Gallery's matrix), full (with it), or none when nothing is tested.
+          label=$plan
+          if [ "$plan" = Forge ] && [ "$gallery" = true ]; then label=full; fi
+          if [ "$test" != true ]; then label=none; fi
+          echo "Test: $test (plan $label, ForgeLocalModel $local_model); App size: $size; skip-snapshots label: $SKIP_SNAPSHOTS"
+          {
+            echo "test=$test"; echo "plan=$plan"; echo "label=$label"; echo "gallery=$gallery"
+            echo "local-model=$local_model"; echo "size=$size"
+          } >> "$GITHUB_OUTPUT"
+
+  # The tests, with SlicerKit at the published version Forge.xcodeproj pins (the engine comes
+  # prebuilt in SlicerKit's release, so nothing here builds C++). The iPhone 18 Pro Max is the
+  # device the snapshot references come from. ci.yml's gate reads this job by its name, plan included.
+  test:
+    name: Build and test (iOS Simulator, ${{ needs.changes.outputs.label }})
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
+    # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
+    # XCODE_VERSION repository variables override both.
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    # The full plan, with the Gallery's matrix, runs close to 44 minutes. A pull request runs the
+    # Unit plan, or the Forge plan without the matrix. ci.yml's gate waits longer than this.
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      # The iOS runtime the snapshot references were recorded on (24B8117, TEST-7); a newer
+      # runtime on the image would draw them differently.
+      SNAPSHOT_IOS: "27.2"
+      # The Forge plan skips the Gallery's matrix unless this run does everything.
+      SKIP_GALLERY: ${{ needs.changes.outputs.plan == 'Forge' && needs.changes.outputs.gallery != 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode
+        run: |
+          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+
+      # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
+      - name: Metal toolchain
+        run: xcodebuild -showComponent MetalToolchain >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+
+      - name: Restore Swift packages
+        id: spm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ${{ runner.temp }}/dd/SourcePackages
+          key: spm-${{ env.XCODE_VERSION }}-${{ hashFiles('Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # The simulator boots after the build, not during it: a fresh simulator keeps the
+      # runner's three cores busy for minutes, and overlapped with the build it made the build
+      # 2-5x slower, more than the boot it hid (h3ckman/forge-ios#213).
+      # The iPhone 18 Pro Max on the SNAPSHOT_IOS runtime, where the snapshot references come
+      # from. A missing runtime or device fails here rather than being downloaded: it means the
+      # image changed, which is worth a look before the references are trusted again.
+      - name: Find the simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | python3 -Ic '
+          import json, os, sys
+          devices = json.load(sys.stdin)["devices"]
+          device, wanted = "iPhone 18 Pro Max", os.environ["SNAPSHOT_IOS"]
+          runtime = "com.apple.CoreSimulator.SimRuntime.iOS-" + wanted.replace(".", "-")
+          match = [d["udid"] for d in devices.get(runtime, []) if d["name"] == device]
+          if not match:
+              found = sorted(r.rsplit(".", 1)[-1] + ": " + (", ".join(sorted(d["name"] for d in ds)) or "no devices")
+                             for r, ds in devices.items() if ".iOS-" in r)
+              sys.exit("::error::No " + device + " on iOS " + wanted + " (SNAPSHOT_IOS). iOS runtimes found:\n" + "\n".join(found))
+          print(match[0])')
+          echo "Destination: $udid, $(xcrun simctl list devices available | grep "$udid" | sed 's/^ *//') on iOS $SNAPSHOT_IOS"
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+
+      # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
+      - name: Build for testing
+        env:
+          TEST_PLAN: ${{ needs.changes.outputs.plan }}
+        run: |
+          skip=(); if [ "$SKIP_GALLERY" = true ]; then skip=(-skip-testing:GalleryTests/GallerySnapshotTests); fi
+          echo "Plan: $TEST_PLAN, skipping: ${skip[*]:-nothing beyond the plan}"
+          xcodebuild build-for-testing -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" "${skip[@]}" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      - name: Boot the simulator
+        run: time xcrun simctl bootstatus "$SIMULATOR" -b
+
+      - name: Test
+        id: test
+        env:
+          TEST_PLAN: ${{ needs.changes.outputs.plan }}
+        run: |
+          skip=(); if [ "$SKIP_GALLERY" = true ]; then skip=(-skip-testing:GalleryTests/GallerySnapshotTests); fi
+          echo "Plan: $TEST_PLAN, skipping: ${skip[*]:-nothing beyond the plan}"
+          xcodebuild test-without-building -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" "${skip[@]}" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/Forge.xcresult" \
+            ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      # The helper records a missing reference and passes, so a new snapshot without one would
+      # stay green; any reference this run wrote fails it. `*.failed.png` is ignored in git.
+      - name: Check for new references
+        if: always() && steps.test.outcome != 'skipped'
+        run: |
+          new=$(git ls-files --others --exclude-standard -- App/Tests/Snapshots Gallery/Tests/Snapshots)
+          if [ -n "$new" ]; then
+            while IFS= read -r file; do
+              echo "::error file=$file::$file has no committed reference, so this run recorded it. Record it locally, look at it, and commit it."
+            done <<< "$new"
+            exit 1
+          fi
+
+      # Saved even when a test fails: the packages resolved all the same.
+      - name: Save Swift packages
+        if: always() && steps.spm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ${{ runner.temp }}/dd/SourcePackages
+          key: ${{ steps.spm.outputs.cache-primary-key }}
+
+      # A snapshot that no longer matches leaves <name>.failed.png beside its reference; keep
+      # them so the new pictures can be checked and, when the change is intended, committed.
+      # The app's and the Gallery's land in App/ and Gallery/ inside the artifact.
+      - name: Keep changed snapshots
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: changed-snapshots
+          path: |
+            App/Tests/Snapshots/*.failed.png
+            Gallery/Tests/Snapshots/*.failed.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Each test's timing, for finding what makes CI slower than a Mac on a desk:
+      # `xcrun xcresulttool get test-results tests --path Forge.xcresult`.
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/Forge.xcresult
+          if-no-files-found: ignore
+          retention-days: 5
+
+      # The on-device model's package on macOS, where llama.cpp links (tests use a stub
+      # runtime; no model is downloaded).
+      - name: ForgeLocalModel tests
+        if: needs.changes.outputs.local-model == 'true'
+        run: swift test --package-path Packages/ForgeLocalModel
+
+  # The App Store size (docs/app/size.md): archives Forge for a generic iOS device, works out each
+  # variant's download and install size by component with tools/app-size/size_report.py, and,
+  # away from main, compares with the newest report from main. Warns past the budget or on big
+  # growth; fails past Apple's cellular download limit, or when a Simulator or Mac slice or debug
+  # info reaches the bundle. The report is the job summary and the `app-size-report` artifact,
+  # which forge's metrics read from main; a dispatch on a pull request's branch also writes it as
+  # one comment there, updated in place.
+  size:
+    name: App size (App Store download)
+    needs: changes
+    if: needs.changes.outputs.size == 'true'
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read         # the baseline artifact
+      pull-requests: write  # the comment
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode
+        run: |
+          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+
+      # Unsigned: CI has no team, and the report thins the bundle itself (Apple's export
+      # needs signing). The linker map splits the main binary by package.
+      - name: Archive for a generic iOS device
+        run: |
+          xcodebuild archive -project Forge.xcodeproj -scheme Forge -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Forge.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO LD_GENERATE_MAP_FILE=YES CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      # The newest app-size-report from a run on main, whichever workflow made it (weekly.yml, or
+      # a dispatch on main); forge's metrics read the same.
+      - name: Last report from main
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-size-report&per_page=50" \
+            --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == \"main\" and .workflow_run.id != $RUN_ID)][0].id // empty")
+          if [ -n "$artifact" ]; then
+            mkdir -p "$RUNNER_TEMP/baseline"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/baseline.zip"
+            unzip -o "$RUNNER_TEMP/baseline.zip" -d "$RUNNER_TEMP/baseline"
+          else
+            echo "No report from main yet; this one has nothing to compare with."
+          fi
+
+      - name: Size report
+        id: report
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          link_map=$(find "$RUNNER_TEMP/dd" -name 'Forge-LinkMap-*-arm64.txt' -path '*Forge.build*' | head -1)
+          set +e
+          python3 -I tools/app-size/size_report.py \
+            --app "$RUNNER_TEMP/Forge.xcarchive/Products/Applications/Forge.app" \
+            ${link_map:+--link-map "$link_map"} \
+            --baseline "$RUNNER_TEMP/baseline/app-size.json" \
+            --json "$RUNNER_TEMP/report/app-size.json" --markdown "$RUNNER_TEMP/report/app-size.md"
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/report/app-size.md" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+
+      - name: Keep the report
+        if: always() && steps.report.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-size-report
+          path: ${{ runner.temp }}/report/app-size.json
+          retention-days: 90
+
+      # One comment on the branch's open pull request, updated on each dispatch.
+      - name: Comment on the pull request
+        if: github.ref != 'refs/heads/main' && steps.report.outcome == 'success'
+        continue-on-error: true
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No open pull request from $GITHUB_REF_NAME; the report is in the job summary."
+            exit 0
+          fi
+          body="$RUNNER_TEMP/report/comment.md"
+          { echo '<!-- forge-app-size -->'; cat "$RUNNER_TEMP/report/app-size.md"; } > "$body"
+          comment_id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- forge-app-size -->")) | .id' | head -1)
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F "body=@$body" > /dev/null
+          else
+            gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+          fi
+
+      - name: Within Apple's limit
+        if: steps.report.outcome == 'success'
+        env:
+          STATUS: ${{ steps.report.outputs.status }}
+        run: exit "$STATUS"
+
+  # Moves Forge to a newer SlicerKit, for weekly.yml (which checks for one on Linux, Mondays, on
+  # dispatch and when SlicerKit's release sends "slicerkit-release"). It updates the pin in
+  # Forge.xcodeproj and Package.resolved, builds and tests the app with it, and opens the pull
+  # request. A pull request opened with the built-in token starts no workflow, so ci.yml never runs
+  # on it and nothing else posts its required checks: this job posts `release-note / check` (the
+  # note is in the description) and, only when its build and tests passed on the commit it pushed,
+  # `App / required`, then merges it (SlicerKit versions are routine library releases). When they
+  # fail, the pull request stays open without `App / required` and the run fails, for a person.
+  slicerkit:
+    name: Move to the new SlicerKit
+    if: inputs.slicerkit-version != ''
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    timeout-minutes: 45
+    permissions:
+      contents: write        # the branch, and the merge
+      pull-requests: write   # the pull request
+      statuses: write        # its two required checks
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      GH_TOKEN: ${{ github.token }}
+      PROJECT: Forge.xcodeproj/project.pbxproj
+      CURRENT: ${{ inputs.slicerkit-current }}
+      LATEST: ${{ inputs.slicerkit-version }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # Two weekly runs can both find the release before either opens its pull request (the
+      # concurrency group is released between the check and this job). The second stops here, so it
+      # never re-pushes slicerkit/<version> from an older main or opens a second pull request.
+      - name: Is there a pull request for it already?
+        id: existing
+        run: |
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "slicerkit/$LATEST" --state all --json number --jq 'length')
+          if [ "$count" != 0 ]; then
+            echo "A pull request from slicerkit/$LATEST already exists; nothing to do."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.existing.outputs.found == 'false'
+
+      - name: Pin the new version
+        if: steps.existing.outputs.found == 'false'
+        run: |
+          [[ $LATEST =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a SlicerKit version: $LATEST"; exit 1; }
+          sed -i '' "/XCRemoteSwiftPackageReference \"SlicerKit\" \*\/ = {/,/};/s/version = .*;/version = $LATEST;/" "$PROJECT"
+          git diff --stat
+
+      - name: Select Xcode
+        if: steps.existing.outputs.found == 'false'
+        run: |
+          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+
+      # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
+      - name: Metal toolchain
+        if: steps.existing.outputs.found == 'false'
+        run: xcodebuild -showComponent MetalToolchain >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build and test with it
+        if: steps.existing.outputs.found == 'false'
+        id: test
+        continue-on-error: true
+        run: |
+          xcodebuild -resolvePackageDependencies -project Forge.xcodeproj -scheme Forge
+          xcodebuild test -project Forge.xcodeproj -scheme Forge \
+            -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
+            ARCHS=arm64
+
+      # The commit holds exactly the tree that was built and tested.
+      - name: Open the pull request
+        id: pr
+        if: steps.existing.outputs.found == 'false'
+        env:
+          RESULT: ${{ steps.test.outcome }}
+        run: |
+          branch="slicerkit/$LATEST"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "Use SlicerKit $LATEST"
+          git push -u origin "$branch"
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ "$RESULT" = success ]; then status="Build and tests passed with $LATEST ($RUN_URL)."
+          else status="**Build or tests failed with $LATEST** ($RUN_URL); fix before merging."; fi
+          fence=$(printf '\140\140\140')
+          {
+            echo "Moves Forge from SlicerKit $CURRENT to $LATEST."
+            echo
+            echo "$status"
+            echo
+            echo "SlicerKit [$LATEST](https://github.com/h3ckman/SlicerKit/releases/tag/$LATEST), from $CURRENT."
+            echo
+            echo "## Release note"
+            echo "${fence}release-note"
+            echo "Under the hood: SlicerKit $LATEST."
+            echo "$fence"
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --head "$branch" --title "Use SlicerKit $LATEST" --body-file "$RUNNER_TEMP/body.md"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=success \
+            -f context="release-note / check" -f description="Automated PR: note in the description"
+          [ "$RESULT" = success ]
+
+      # Only after the build and tests passed on that commit; never on a failure.
+      - name: Post App / required
+        if: steps.test.outcome == 'success' && steps.pr.outcome == 'success'
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context="App / required" \
+            -f target_url="$RUN_URL" -f description="SlicerKit pin job: built and tested this commit"
+
+      - name: Merge it
+        if: steps.test.outcome == 'success' && steps.pr.outcome == 'success'
+        run: |
+          number=$(gh pr view "slicerkit/$LATEST" --json number --jq .number)
+          gh pr merge "$number" --squash --delete-branch --subject "Use SlicerKit $LATEST (#$number)"
+
+  # A tester build's archive, signing and upload, for release.yml only (forge D-57,
+  # docs/guides/testflight.md): after the full tests pass, archives the Release configuration with
+  # release.yml's run number as the build number, signs it automatically with the App Store Connect
+  # API key, exports an App Store IPA and uploads it to App Store Connect, where it reaches
+  # TestFlight. The build's dSYMs become an artifact for release.yml's GitHub release. It runs only
+  # when called with testflight: true from this repository's release.yml on main: a dispatch or a
+  # pull request has no such input, a release dispatched from another branch doesn't reach it, and
+  # no other job here reads a secret.
+  testflight:
+    name: Archive, sign and upload
+    needs: [changes, test]
+    if: >-
+      inputs.testflight && needs.test.result == 'success'
+      && github.workflow_ref == format('{0}/.github/workflows/release.yml@refs/heads/main', github.repository)
+    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
+      BUILD: ${{ inputs.build-number }}
+      VERSION: ${{ inputs.version }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the inputs
+        run: |
+          [ -n "$VERSION" ] && [ -n "$BUILD" ] || { echo "::error::release.yml passes version and build-number"; exit 1; }
+          [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$TEAM_ID" ] || { echo "::error::release.yml passes the App Store Connect secrets"; exit 1; }
+
+      - name: Select Xcode
+        run: |
+          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
+          xcodebuild -version
+
+      # The key goes to a private folder of this job, where xcodebuild and altool read it, and
+      # is removed at the end even on a self-hosted Mac.
+      - name: Install the API key
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          keys="$RUNNER_TEMP/private_keys"
+          mkdir -p "$keys"
+          chmod 700 "$keys"
+          printf '%s\n' "$ASC_KEY" > "$keys/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$keys/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          echo "API_PRIVATE_KEYS_DIR=$keys" >> "$GITHUB_ENV"
+
+      # The team comes from the secret (no Signing.local.xcconfig here), so the identifiers are
+      # app.thingforge's (D-58). -allowProvisioningUpdates lets Xcode register what's missing and
+      # make or fetch certificates and profiles through the API key.
+      - name: Archive
+        run: |
+          xcodebuild archive -project Forge.xcodeproj -scheme Forge -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Thingforge.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD"
+          plist="$RUNNER_TEMP/Thingforge.xcarchive/Products/Applications/Forge.app/Info.plist"
+          echo "Archived $(plutil -extract CFBundleIdentifier raw "$plist") $(plutil -extract CFBundleShortVersionString raw "$plist") ($(plutil -extract CFBundleVersion raw "$plist"))"
+
+      # Each build's dSYMs go on its ios-v release (release.yml attaches them), so a problem
+      # report someone sends can be symbolicated later by binary UUID with
+      # tools/diagnostics/symbolicate.py (forge D-60). The app's source is public (AGPL-3.0), so
+      # its symbols are too.
+      - name: Keep the dSYMs
+        run: |
+          mkdir -p "$RUNNER_TEMP/dsyms"
+          archive="$RUNNER_TEMP/Thingforge.xcarchive"
+          [ -d "$archive/dSYMs" ] || { echo "::error::The archive has no dSYMs"; exit 1; }
+          zip_name="Thingforge-$VERSION-$BUILD-dSYMs.zip"
+          ditto -c -k --keepParent "$archive/dSYMs" "$RUNNER_TEMP/dsyms/$zip_name"
+          find "$archive/dSYMs" -name '*.dSYM' -exec dwarfdump --uuid {} \; \
+            | sed "s|$archive/dSYMs/||" > "$RUNNER_TEMP/dsyms/Thingforge-$VERSION-$BUILD-uuids.txt"
+          cat "$RUNNER_TEMP/dsyms/Thingforge-$VERSION-$BUILD-uuids.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsyms
+          path: ${{ runner.temp }}/dsyms
+          retention-days: 30
+
+      - name: Export the App Store IPA
+        run: |
+          cp tools/testflight/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Thingforge.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -l "$RUNNER_TEMP/export"
+
+      - name: Upload to App Store Connect
+        run: |
+          ipa=$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' | head -1)
+          [ -n "$ipa" ] || { echo "::error::The export made no IPA"; exit 1; }
+          cd "$RUNNER_TEMP"
+          xcrun altool --upload-app --type ios --file "$ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          {
+            echo "### Uploaded $VERSION ($BUILD)"
+            echo "App Store Connect processes it next (usually 5 to 30 minutes); it then shows in TestFlight."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/ExportOptions.plist"
+
+  # After a pull-request run or a dispatch (not a call), re-runs ci.yml's `App / required` gate so
+  # it reads these tests: only when this commit is still the head of an open pull request into
+  # main, and only when that commit's newest ci.yml gate finished with "failure". A gate still
+  # waiting reads them itself; a cancelled one belongs to a run a newer one replaced, and re-running
+  # an older ci.yml run would join the pull request's concurrency group and cancel the head's own.
+  # A fork's pull request gets a read-only token: there, re-run the gate by hand ("Re-run failed
+  # jobs" on its ci.yml run).
+  recheck:
+    name: Re-check App / required
+    needs: [changes, test, size]
+    if: >-
+      always() && needs.changes.result != 'skipped'
+      && startsWith(github.workflow_ref, format('{0}/.github/workflows/apple.yml@', github.repository))
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write         # re-run the gate job
+      pull-requests: read    # the pull request's head
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      # A failed API call warns and ends the job green, so a passing Apple run doesn't turn red over
+      # it; the gate can still be re-run by hand.
+      - name: Re-run the gate if it failed
+        run: |
+          set -euo pipefail
+          trap 'echo "::warning::A GitHub API call failed, so App / required wasn'"'"'t re-checked; re-run it by hand (\"Re-run failed jobs\" on the pull request'"'"'s ci.yml run)."; exit 0' ERR
+          if [ -z "$PR" ]; then
+            PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --base main --state open \
+              --json number --jq '.[0].number // empty')
+          fi
+          if [ -z "$PR" ]; then
+            echo "No open pull request into main from this branch, so there's no gate to re-check."
+            exit 0
+          fi
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open" and .base.ref == "main") | .head.sha')
+          if [ "$head" != "$SHA" ]; then
+            echo "Pull request #$PR's head is ${head:-not open into main}, not $SHA: this run tested an older commit, so its gate stays as it is."
+            exit 0
+          fi
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=pull_request&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$runs" ]; then
+            echo "No ci.yml run on $SHA, so there's no gate to re-check."
+            exit 0
+          fi
+          gate=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$runs/jobs?filter=latest&per_page=100" \
+            --jq '[.jobs[] | select(.name == "App / required")][0] | "\(.id) \(.status) \(.conclusion)"')
+          read -r job status conclusion <<< "$gate"
+          echo "App / required in ci.yml run $runs on #$PR's head: $status, $conclusion"
+          if [ "$job" = null ] || [ "$status" != completed ] || [ "$conclusion" != failure ]; then
+            exit 0
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/jobs/$job/rerun" \
+            || echo "::warning::Couldn't re-run App / required (job $job); re-run it by hand from ci.yml run $runs."

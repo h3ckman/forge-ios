@@ -1,0 +1,360 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# forge-ios's checks on Linux, on pull requests and pushes to main (forge D-70: ci.yml holds every
+# Linux check; new jobs go here, not into a new file). The Mac jobs are in apple.yml.
+# - release-note: the release-note check (forge D-57), from forge's reusable workflow at @kit-v1;
+#   required on main as "release-note / check", so its job id stays.
+# - app: the gate for the app's Mac tests, required on main as "App / required" (the job's name
+#   is the check's name). It lives here, not in apple.yml, because a dispatched run's checks
+#   don't count toward a required check, and the newest run of every workflow on the head commit
+#   must pass (GitHub, "Troubleshooting required status checks"). It reads apple.yml's runs; see
+#   the job.
+# - docs: the docs check and the kit check, from this repo's pinned copy (forge D-66).
+# - portable: the portable packages (forge D-29: Foundation only) on Linux, so an Apple-only API
+#   slipping into them shows up; Diagnostics too, whose decoding, signatures and retention are
+#   Foundation only. tokens: ForgeTokens' generated Swift against forge's design/tokens at the
+#   commit the file names; catalog: CatalogKit's copy of forge's catalog/ the same way.
+# Every job runs on a body edit and on "ready for review" too: this workflow is one check suite,
+# and a job skipped on its newest run would show "skipped" in place of its last result, hiding a
+# failure.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release-note:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write   # the note: label
+      issues: write          # labels are set through the issues API
+    uses: h3ckman/forge/.github/workflows/release-note.yml@kit-v1
+    with:
+      tools-ref: kit-v1
+
+  # The app's Mac tests run in apple.yml once, when a pull request into main is opened ready or
+  # marked ready for review (D-70). This gate reports on every head commit of such a pull request:
+  #   1. no app path (.github/app-paths.yml) in the pull request: passes;
+  #   2. a draft: fails until it's marked ready;
+  #   3. apple.yml's test job passed on the head commit with a plan enough for this pull request
+  #      (its pull-request run or a dispatch): passes; one still running: waits for it (on
+  #      "opened" and "ready for review", first for it to start), then passes or fails with it;
+  #   4. the newest commit of this pull request whose tests passed with such a plan, and no app
+  #      path changed since: passes;
+  #   5. otherwise fails, naming the dispatch that tests the head commit. apple.yml's last job
+  #      re-runs this one when its tests finish, which turns it green.
+  # A plan is enough when the pull request touches no UI path (the `ui` list), or carries the
+  # skip-snapshots label (Alex only): any plan; otherwise Forge or full, never Unit. The plan is in
+  # the test job's name, "Build and test (iOS Simulator, <Unit|Forge|full>)".
+  # The wait (100 minutes) covers apple.yml's test job (55) and its decision job (5), with 40 for a
+  # macOS runner's queue; past it the gate fails, and apple.yml's re-run picks it up again.
+  app:
+    name: App / required
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    # Not ubuntu-slim: its jobs stop at 15 minutes, and this one can wait for the Mac.
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    permissions:
+      contents: read        # the path list, and the compare API
+      pull-requests: read   # the pull request's files and commits
+      actions: read         # apple.yml's runs and jobs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/app-paths.yml
+          sparse-checkout-cone-mode: false
+
+      # As in apple.yml's `changes` job: the first reads `app`, the second `ui`, with `every`.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: .github/app-paths.yml
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: ui
+        with:
+          predicate-quantifier: every
+          filters: .github/app-paths.yml
+
+      - name: Check the Mac tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          ACTION: ${{ github.event.action }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          APP: ${{ steps.filter.outputs.app }}
+          UI: ${{ steps.ui.outputs.ui }}
+          WAIT_MINUTES: "100"
+          # apple.yml's test job, by the start of its name.
+          TEST_JOB: Build and test (iOS Simulator,
+        run: |
+          set -euo pipefail
+          if [ "$APP" != true ]; then
+            echo "No app path changed, so the Mac tests aren't needed."
+            exit 0
+          fi
+          if [ "$DRAFT" = true ]; then
+            echo "::error::A draft pull request isn't tested. Mark it ready for review (gh pr ready $PR --repo $REPO) to run the app's tests."
+            exit 1
+          fi
+          # Read live, not from the event: a re-run replays the event, and the label can change after it.
+          skip_snapshots=$(gh api "repos/$REPO/issues/$PR/labels" --paginate --jq 'any(.[]; .name == "skip-snapshots")')
+          if [ "$UI" = true ] && [ "$skip_snapshots" != true ]; then
+            enough=" Forge full " need=Forge
+            echo "This pull request touches UI paths: the Mac tests count with the Forge or full plan."
+          else
+            enough=" Unit Forge full " need=Unit
+            echo "The Mac tests count with any plan (UI paths: $UI; skip-snapshots: $skip_snapshots)."
+          fi
+          dispatch="gh workflow run apple.yml --repo $REPO --ref $HEAD_REF -f plan=$need"
+
+          # A finished run's test job: "<conclusion> <plan>", or "none -" when it has no test job.
+          test_result() {
+            gh api "repos/$REPO/actions/runs/$1/jobs?filter=latest&per_page=100" \
+              --jq "[.jobs[] | select(.name | startswith(\"$TEST_JOB\"))][0]
+                    | if . == null then \"none -\"
+                      else \"\(.conclusion) \(.name | capture(\", (?<plan>[A-Za-z]+)\\\\)$\").plan // \"-\")\" end"
+          }
+
+          deadline=$((SECONDS + WAIT_MINUTES * 60))
+          start_by=$((SECONDS + 180))
+          while :; do
+            runs=$(gh api "repos/$REPO/actions/workflows/apple.yml/runs?head_sha=$HEAD_SHA&per_page=20" \
+              --jq '.workflow_runs[] | "\(.id) \(.status)"')
+            pending="" failed="" short=""
+            while read -r id status; do
+              [ -n "$id" ] || continue
+              if [ "$status" != completed ]; then
+                pending=$id
+                continue
+              fi
+              read -r conclusion plan <<< "$(test_result "$id")"
+              case "$conclusion" in
+                success)
+                  if [[ $enough == *" $plan "* ]]; then
+                    echo "The Mac tests passed on $HEAD_SHA with the $plan plan: $SERVER/$REPO/actions/runs/$id"
+                    exit 0
+                  fi
+                  short="$id ($plan plan)" ;;
+                none|skipped) ;;
+                *) failed=$id ;;
+              esac
+            done <<< "$runs"
+            if [ -n "$pending" ]; then
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error::The Mac tests on $HEAD_SHA are still running after $WAIT_MINUTES minutes ($SERVER/$REPO/actions/runs/$pending). This check re-runs when they finish."
+                exit 1
+              fi
+              echo "Waiting for the Mac tests: $SERVER/$REPO/actions/runs/$pending"
+              sleep 30
+              continue
+            fi
+            if [ -n "$failed" ]; then
+              echo "::error::The Mac tests failed on $HEAD_SHA: $SERVER/$REPO/actions/runs/$failed. Fix them, push, and test the new head: $dispatch"
+              exit 1
+            fi
+            if { [ "$ACTION" = opened ] || [ "$ACTION" = ready_for_review ]; } && [ "$SECONDS" -lt "$start_by" ]; then
+              echo "Waiting for apple.yml's run for this pull request to start."
+              sleep 20
+              continue
+            fi
+            break
+          done
+          if [ -n "$short" ]; then
+            echo "::error::The Mac tests passed on $HEAD_SHA in run $short, which skips the snapshots this pull request's UI changes need. Run them: $dispatch (this check re-runs when they finish)."
+            exit 1
+          fi
+
+          # The newest commit of this pull request whose Mac tests passed with a plan that's enough.
+          commits=$(gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --paginate --jq '.[].sha')
+          earlier=$(gh api "repos/$REPO/actions/workflows/apple.yml/runs?branch=$HEAD_REF&status=completed&per_page=50" \
+            --jq '.workflow_runs[] | "\(.id) \(.head_sha)"')
+          tested="" tested_run=""
+          while read -r id sha; do
+            [ -n "$id" ] || continue
+            grep -qx "$sha" <<< "$commits" || continue
+            read -r conclusion plan <<< "$(test_result "$id")"
+            if [ "$conclusion" = success ] && [[ $enough == *" $plan "* ]]; then tested=$sha tested_run=$id; break; fi
+          done <<< "$earlier"
+
+          if [ -n "$tested" ]; then
+            # The same app list apple.yml reads. ** becomes *, which in [[ ]] also crosses "/":
+            # a looser match, so a doubtful file asks for the tests.
+            mapfile -t globs < <(sed -n '/^app:$/,/^[a-z-]*:$/s/^  - "\(.*\)"$/\1/p' .github/app-paths.yml)
+            [ "${#globs[@]}" -gt 0 ] || { echo "::error::No app paths read from .github/app-paths.yml"; exit 1; }
+            compare=$(gh api "repos/$REPO/compare/$tested...$HEAD_SHA" --jq '[.files[].filename] | (length|tostring), .[]')
+            count=$(head -1 <<< "$compare")
+            touched=""
+            if [ "$count" -ge 300 ]; then
+              touched="(300 files or more; the compare API lists no more)"
+            else
+              while read -r file; do
+                [ -n "$file" ] || continue
+                for glob in "${globs[@]}"; do
+                  pattern=${glob//\*\*/*}
+                  # shellcheck disable=SC2053 # the right side is a glob on purpose
+                  if [[ $file == $pattern ]]; then touched=$file; break 2; fi
+                done
+              done < <(tail -n +2 <<< "$compare")
+            fi
+            if [ -z "$touched" ]; then
+              echo "No app path changed since $tested, whose Mac tests passed: $SERVER/$REPO/actions/runs/$tested_run"
+              exit 0
+            fi
+            echo "Since $tested, whose Mac tests passed, an app path changed: $touched"
+          fi
+
+          echo "::error::The Mac tests haven't run on $HEAD_SHA. Run them: $dispatch (this check re-runs when they finish)."
+          exit 1
+
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Docs and kit checks
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE" ]; then scripts/check.sh --only docs,kit --base "origin/$BASE"; else scripts/check.sh --only docs,kit --all; fi
+
+  # Which portable checks this change needs. On a pull request paths-filter lists the files through
+  # the API; on a push it compares with the commit before; a dispatch runs them all.
+  portable-changes:
+    name: Decide the portable checks
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      portable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.portable == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          filters: |
+            portable:
+              - "Packages/ProjectFormat/**"
+              - "Packages/PrinterKit/**"
+              - "Packages/ForgeTokens/**"
+              - "Packages/ForgeAI/**"
+              - "Packages/MeshKit/**"
+              - "Packages/CatalogKit/**"
+              - "Packages/Diagnostics/**"
+              - "spec/**"
+              - ".github/workflows/ci.yml"
+
+  portable:
+    name: Linux (${{ matrix.package }})
+    needs: portable-changes
+    if: needs.portable-changes.outputs.portable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [ProjectFormat, PrinterKit, ForgeTokens, ForgeAI, MeshKit, CatalogKit, Diagnostics]
+    # Official Swift image, pinned by digest (tag 6.4.3-noble), as in SlicerKit's core.yml.
+    container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    defaults:
+      run:
+        working-directory: Packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift build
+      - run: swift test
+
+  tokens:
+    name: Tokens match forge
+    needs: portable-changes
+    if: needs.portable-changes.outputs.portable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the forge commit the generated file names
+        id: source
+        run: |
+          commit=$(sed -n 's#^// Source: h3ckman/forge design/tokens at \([0-9a-f]\{40\}\)$#\1#p' \
+            Packages/ForgeTokens/Sources/ForgeTokens/Tokens.generated.swift)
+          if [ -z "$commit" ]; then
+            echo "::error::Tokens.generated.swift names no committed forge commit; regenerate from forge after committing the tokens there."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ steps.source.outputs.commit }}
+          path: forge
+          persist-credentials: false
+      - run: swift run --package-path Packages/ForgeTokens forge-tokens --check --tokens forge/design/tokens
+
+  catalog:
+    name: Catalogue matches forge
+    needs: portable-changes
+    if: needs.portable-changes.outputs.portable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the forge commit the copy names
+        id: source
+        run: |
+          commit=$(sed -n 's#^forge \([0-9a-f]\{40\}\)$#\1#p' Packages/CatalogKit/Sources/CatalogKit/Content/SOURCE)
+          if [ -z "$commit" ]; then
+            echo "::error::Content/SOURCE names no forge commit; run Packages/CatalogKit/sync-catalog.py after committing the content in forge."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ steps.source.outputs.commit }}
+          path: forge
+          persist-credentials: false
+      - run: python3 Packages/CatalogKit/sync-catalog.py --check forge
