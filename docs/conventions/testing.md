@@ -16,7 +16,7 @@ The rules for tests in forge-ios: which framework, what a test fakes, snapshots 
 
 ### 1. Swift Testing; XCTest only for UI tests
 Unit, snapshot and package tests use Swift Testing (`@Suite`, `@Test`, `#expect`). XCTest is only for UI tests that drive the app with `XCUIApplication`.
-Examples: `Gallery/Tests/RegistryTests.swift:8`, `Packages/PrinterKit/Tests/PrinterKitTests/ConformanceTests.swift:18`; the one XCTest file is `App/UITests/StoreScreenshots.swift`.
+Examples: `Gallery/Tests/RegistryTests.swift:8`, `Packages/PrinterKit/Tests/PrinterKitTests/ConformanceTests.swift:18`; the XCTest files are `App/UITests/StoreScreenshots.swift` and `App/UITests/PlateKeyboardUITests.swift` (the plate's keys on an iPad simulator), both in the `StoreScreenshots` plan's target.
 **Check:** `git grep -l 'import XCTest' -- '*.swift'` lists only `App/UITests/`.
 
 ### 2. Fake at the seam, not below it

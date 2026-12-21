@@ -4,11 +4,10 @@ import ForgeUI
 import ModelViewer
 import SwiftUI
 
-/// Settings › Developer: the overhaul's switch, the plate's renderer and the switches for
-/// checking work in progress on a device (forge D-56, D-67), each explained under its title.
+/// Settings › Developer: the overhaul's switch and the switches for checking work in progress
+/// on a device (forge D-56, D-67), each explained under its title.
 struct SettingsDeveloperSection: View {
-    @AppStorage(PlateRenderer.usesRealityKitKey) private var usesRealityKit = false
-    @AppStorage(PlateRenderer.frameTimesKey) private var showsFrameTimes = false
+    @AppStorage(PlateCanvas.frameTimesKey) private var showsFrameTimes = false
     @AppStorage(ARCamera.tapToFocusKey) private var tapToFocus = false
     @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuiltPhase1 = false
     @Environment(ProblemReports.self) private var problems
@@ -26,18 +25,11 @@ struct SettingsDeveloperSection: View {
             Text("Work in progress: turn it off to see the app as it ships.")
         }
         Section {
-            Toggle(isOn: $usesRealityKit) {
-                Text("Use RealityKit Plate")
-                Text("Draws the plate with RealityKit instead of Sampo3D's wgpu renderer, from the next plate you open.")
+            Toggle(isOn: $showsFrameTimes) {
+                Text("Show Frame Times")
+                Text("How long the wgpu plate takes to draw each frame, over the plate.")
             }
-            .accessibilityIdentifier("developer.realitykit")
-            if !usesRealityKit {
-                Toggle(isOn: $showsFrameTimes) {
-                    Text("Show Frame Times")
-                    Text("How long the wgpu plate takes to draw each frame, over the plate.")
-                }
-                .accessibilityIdentifier("developer.frame-times")
-            }
+            .accessibilityIdentifier("developer.frame-times")
             // Device check D4 (docs/plans/create-camera.md): does tracking hold while it refocuses?
             Toggle(isOn: $tapToFocus) {
                 Text("Tap to Focus in Part")
@@ -54,8 +46,6 @@ struct SettingsDeveloperSection: View {
             Button("Add Sample Problem Reports") {
                 Task { await ProblemReportSamples.add(to: problems) }
             }
-        } footer: {
-            Text("The plate draws with Sampo3D's wgpu renderer unless Use RealityKit Plate is on.")
         }
     }
 }

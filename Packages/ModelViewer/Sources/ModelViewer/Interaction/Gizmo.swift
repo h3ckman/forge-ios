@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import Sampo3D
 import simd
 
 public enum GizmoMode: String, CaseIterable, Sendable, Identifiable {
@@ -48,12 +49,12 @@ public struct GizmoLayout: Sendable {
     public var halfExtent: SIMD3<Double>
     public var localHalfExtent: SIMD3<Double>
 
-    public init?(object: PlateObject, camera: OrbitCamera, viewport: CGSize) {
+    public init?(object: PlateObject, camera: ViewportCamera, viewport: CGSize) {
         let b = object.worldBounds
         let c = b.center
-        guard let projected = camera.project(c, viewport: viewport) else { return nil }
+        guard let projected = camera.project(SIMD3<Float>(c), in: viewport) else { return nil }
         center = c
-        armLength = camera.worldPerPoint(atDepth: projected.depth, viewportHeight: Double(viewport.height)) * Self.armPoints
+        armLength = Double(camera.worldPerPoint(atDepth: projected.depth, viewHeight: viewport.height)) * Self.armPoints
         objectRotation = object.transform.rotation
         halfExtent = b.size / 2
         localHalfExtent = object.mesh.bounds.size / 2 * simd_abs(object.transform.scale)
@@ -119,7 +120,7 @@ public struct GizmoLayout: Sendable {
     }
 
     /// The handle under a screen point, if any (nearest wins).
-    public func hitTest(_ point: CGPoint, mode: GizmoMode, camera: OrbitCamera, viewport: CGSize) -> GizmoHandle? {
+    public func hitTest(_ point: CGPoint, mode: GizmoMode, camera: ViewportCamera, viewport: CGSize) -> GizmoHandle? {
         hitTestWithDistance(point, mode: mode, camera: camera, viewport: viewport)?.handle
     }
 
@@ -129,10 +130,10 @@ public struct GizmoLayout: Sendable {
     /// The nearest handle within the hit radius, how far (points) the touch is from it, and
     /// how deep (mm from the eye) the nearest part of it is, so a handle behind the object
     /// doesn't steal a touch on the object.
-    public func hitTestWithDistance(_ point: CGPoint, mode: GizmoMode, camera: OrbitCamera,
+    public func hitTestWithDistance(_ point: CGPoint, mode: GizmoMode, camera: ViewportCamera,
                                     viewport: CGSize) -> (handle: GizmoHandle, distance: Double, depth: Double)? {
         func screen(_ p: SIMD3<Double>) -> (SIMD2<Double>, Double)? {
-            camera.project(p, viewport: viewport).map { (SIMD2(Double($0.point.x), Double($0.point.y)), $0.depth) }
+            camera.project(SIMD3<Float>(p), in: viewport).map { (SIMD2(Double($0.point.x), Double($0.point.y)), Double($0.depth)) }
         }
         let p = SIMD2(Double(point.x), Double(point.y))
         var best: (handle: GizmoHandle, distance: Double, depth: Double)?
@@ -202,13 +203,13 @@ public struct GizmoDrag: Sendable {
     public private(set) var readout = ""
 
     public init(handle: GizmoHandle, object: PlateObject, layout: GizmoLayout, at point: CGPoint,
-                grab: SIMD3<Double>? = nil, camera: OrbitCamera, viewport: CGSize) {
+                grab: SIMD3<Double>? = nil, camera: ViewportCamera, viewport: CGSize) {
         self.handle = handle
         start = object.transform
         self.layout = layout
         startPoint = point
         self.grab = grab
-        let ray = camera.ray(through: point, viewport: viewport)
+        let ray = camera.ray(through: point, in: viewport)
         switch handle {
         case .moveAxis(let a), .scaleAxis(let a):
             startAxisParameter = Self.axisParameter(ray, origin: layout.center, axis: layout.direction(of: a, for: handle))
@@ -219,12 +220,12 @@ public struct GizmoDrag: Sendable {
     }
 
     /// The transform for the finger at `point`. Objects are dropped to the bed by the editor.
-    public mutating func update(to point: CGPoint, camera: OrbitCamera, viewport: CGSize, snapping: Snapping) -> ObjectTransform {
+    public mutating func update(to point: CGPoint, camera: ViewportCamera, viewport: CGSize, snapping: Snapping) -> ObjectTransform {
         var t = start
-        let ray = camera.ray(through: point, viewport: viewport)
+        let ray = camera.ray(through: point, in: viewport)
         switch handle {
         case .body:
-            guard let grab, let hit = ray.intersectPlane(point: grab, normal: [0, 0, 1]) else { return t }
+            guard let grab, let hit = Self.intersectPlane(ray, point: grab, normal: [0, 0, 1]) else { return t }
             let d = hit - grab
             let dx = snapping.snapMove(d.x), dy = snapping.snapMove(d.y)
             t.position += SIMD3(dx, dy, 0)
@@ -243,7 +244,7 @@ public struct GizmoDrag: Sendable {
             accumulatedAngle += delta
             lastAngle = a
             // Counter-clockwise on screen is a positive turn when the axis points at the eye.
-            let facing = simd_dot(axis.unit, camera.eye - layout.center) >= 0 ? 1.0 : -1.0
+            let facing = simd_dot(axis.unit, SIMD3<Double>(camera.position) - layout.center) >= 0 ? 1.0 : -1.0
             let degrees = snapping.snapAngle(degrees: accumulatedAngle * facing * 180 / .pi)
             t.rotation = (simd_quatd(angle: degrees * .pi / 180, axis: axis.unit) * start.rotation).normalized
             readout = String(format: "%@ %+.0f°", axis.name, degrees)
@@ -255,7 +256,7 @@ public struct GizmoDrag: Sendable {
             t.scale[axis.rawValue] = start.scale[axis.rawValue] * f
             readout = String(format: "%@ %.0f %%", axis.name, f * 100)
         case .scaleUniform:
-            guard let c = camera.project(layout.center, viewport: viewport)?.point else { return t }
+            guard let c = camera.project(SIMD3<Float>(layout.center), in: viewport)?.point else { return t }
             let d0 = hypot(startPoint.x - c.x, startPoint.y - c.y)
             let d1 = hypot(point.x - c.x, point.y - c.y)
             let f: Double = d0 > 3 ? Double(d1 / d0) : 1
@@ -268,18 +269,28 @@ public struct GizmoDrag: Sendable {
 
     /// Where along an axis line (through `origin`) the ray passes closest; nil when the axis
     /// points almost straight at the eye.
-    static func axisParameter(_ ray: Ray, origin: SIMD3<Double>, axis: SIMD3<Double>) -> Double? {
-        let b = simd_dot(axis, ray.direction)
+    static func axisParameter(_ ray: ViewportRay, origin: SIMD3<Double>, axis: SIMD3<Double>) -> Double? {
+        let direction = SIMD3<Double>(ray.direction)
+        let b = simd_dot(axis, direction)
         let denom = 1 - b * b
         guard denom > 1e-4 else { return nil }
-        let w0 = origin - ray.origin
-        let d = simd_dot(axis, w0), e = simd_dot(ray.direction, w0)
+        let w0 = origin - SIMD3<Double>(ray.origin)
+        let d = simd_dot(axis, w0), e = simd_dot(direction, w0)
         return (b * e - d) / denom
     }
 
+    /// Where the ray meets the plane through `point` with normal `normal`, if it does (ahead).
+    static func intersectPlane(_ ray: ViewportRay, point: SIMD3<Double>, normal: SIMD3<Double>) -> SIMD3<Double>? {
+        let origin = SIMD3<Double>(ray.origin), direction = SIMD3<Double>(ray.direction)
+        let denom = simd_dot(normal, direction)
+        guard abs(denom) > 1e-9 else { return nil }
+        let t = simd_dot(normal, point - origin) / denom
+        return t > 0 ? origin + direction * t : nil
+    }
+
     /// Angle of a screen point around the projected center, counter-clockwise, y up.
-    static func screenAngle(_ p: CGPoint, _ center: SIMD3<Double>, _ camera: OrbitCamera, _ viewport: CGSize) -> Double? {
-        guard let c = camera.project(center, viewport: viewport)?.point else { return nil }
+    static func screenAngle(_ p: CGPoint, _ center: SIMD3<Double>, _ camera: ViewportCamera, _ viewport: CGSize) -> Double? {
+        guard let c = camera.project(SIMD3<Float>(center), in: viewport)?.point else { return nil }
         let dx = Double(p.x - c.x), dy = Double(c.y - p.y)
         guard dx * dx + dy * dy > 4 else { return nil }
         return atan2(dy, dx)

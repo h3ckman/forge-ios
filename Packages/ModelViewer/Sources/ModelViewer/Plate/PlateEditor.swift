@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 import Observation
+import Sampo3D
 import simd
+import SwiftUI
 
 /// The state behind a plate canvas: the plate, the selection, the gizmo, the camera, and
 /// undo. One per Workspace window, owned by the Workspace's model; the canvas, the object
@@ -15,6 +17,8 @@ public final class PlateEditor {
         didSet { if selection != oldValue { layFlatPreview = nil; changed() } }
     }
     public var mode: GizmoMode = .move { didSet { changed() } }
+    /// Counts the Pencil's mode changes (a double tap or squeeze), for the canvas's haptic.
+    public private(set) var pencilModeChanges = 0
     public var snapping = Snapping()
     /// While on, a tap picks a face to lay the selected object on (two taps: preview, then apply).
     public var isPickingFace = false {
@@ -22,12 +26,22 @@ public final class PlateEditor {
     }
     /// The face a first tap picked, shown highlighted until a second tap or "Lay flat" applies it.
     public private(set) var layFlatPreview: PlateHit?
-    /// Not observed: a camera step redraws only the 3D view (through `onCameraChange`), never
-    /// SwiftUI or the objects (forge-ios#58).
-    @ObservationIgnored public var camera: OrbitCamera { didSet { onCameraChange?() } }
-    /// Called after every camera or viewport change; the canvas moves its camera and gizmo.
-    @ObservationIgnored package var onCameraChange: (@MainActor () -> Void)?
-    /// Whether the camera is still at the home view (then it refits when the canvas resizes).
+    /// The camera, `nil` at the home view, which refits as the canvas changes size. It's the
+    /// binding Sampo3D's `ViewportView` moves: gestures write it, and commands set it (animated
+    /// inside `withAnimation`). Only the viewport's gesture layer reads it, so a gesture step
+    /// redraws the 3D view and never the rest of the canvas (forge-ios#58).
+    public var camera: ViewportCamera? {
+        didSet {
+            displayedCamera = camera ?? homeCamera
+            if (camera == nil) != cameraIsHome { cameraIsHome = camera == nil }
+        }
+    }
+    /// The camera on screen, animation and coasting frames included: what taps, drags, the
+    /// gizmo's size and the View menu's moves start from. The renderer sets it with every frame
+    /// it draws; not observed, so a frame never redraws SwiftUI.
+    @ObservationIgnored public private(set) var displayedCamera: ViewportCamera
+    /// Whether the camera is at the home view. Written only when it changes, so views that
+    /// watch it aren't redrawn by every gesture step.
     public private(set) var cameraIsHome = true
     public private(set) var history = PlateHistory()
     /// The readout of the drag in progress ("X +12.0 mm"), nil when nothing is being dragged.
@@ -38,29 +52,23 @@ public final class PlateEditor {
     public private(set) var revision = 0
     /// Bumped only when the plate itself changes (what a slice depends on).
     public private(set) var plateRevision = 0
+    /// The canvas's size in points.
     public var viewport = CGSize(width: 400, height: 400) {
-        didSet {
-            guard viewport != oldValue else { return }
-            if cameraIsHome { camera = homeCamera } else { onCameraChange?() }
-        }
+        didSet { if viewport != oldValue, cameraIsHome { displayedCamera = homeCamera } }
     }
     /// Points at the bottom of the canvas covered by other UI (the inspector sheet on a phone);
     /// the home view keeps the plate above it.
     public var obscuredBottom: CGFloat = 0 {
-        didSet { if obscuredBottom != oldValue, cameraIsHome { camera = homeCamera } }
+        didSet { if obscuredBottom != oldValue, cameraIsHome { displayedCamera = homeCamera } }
     }
 
-    private var drag: Interaction?
-
-    private enum Interaction {
-        case gizmo(GizmoDrag, objectID: UUID, before: Plate, fine: Bool)
-        case orbit(last: CGPoint)
-    }
+    /// The gizmo drag in progress.
+    private var drag: (gizmo: GizmoDrag, objectID: UUID, before: Plate, fine: Bool)?
 
     public init(plate: Plate = Plate()) {
         self.plate = plate
-        camera = OrbitCamera.home(volumeMin: plate.machine.volume.min, volumeMax: plate.machine.volume.max)
-        camera = homeCamera
+        displayedCamera = ViewportCamera(target: .zero, distance: 100)
+        displayedCamera = homeCamera
     }
 
     // MARK: Reading
@@ -71,7 +79,7 @@ public final class PlateEditor {
     public var fitProblem: UUID? { plate.objects.first { !plate.fit(of: $0).fits }?.id }
     public var canUndo: Bool { history.canUndo }
     public var canRedo: Bool { history.canRedo }
-    public var isDragging: Bool { if case .gizmo = drag { true } else { false } }
+    public var isDragging: Bool { drag != nil }
 
     // MARK: Commands (each one undo step)
 
@@ -176,150 +184,66 @@ public final class PlateEditor {
 
     // MARK: Camera
 
-    public func resetCamera() {
-        camera = homeCamera
-        cameraIsHome = true
+    /// What the home view frames: the build volume.
+    public var homeBounds: ViewportBounds {
+        let v = plate.machine.volume
+        return ViewportBounds(min: SIMD3<Float>(v.min), max: SIMD3<Float>(v.max))
     }
 
-    /// The home view fitted to the visible part of the canvas.
-    public var homeCamera: OrbitCamera {
-        let visible = max(1, viewport.height - obscuredBottom)
-        let aspect = Double(viewport.width / visible)
-        var home = OrbitCamera.home(volumeMin: plate.machine.volume.min, volumeMax: plate.machine.volume.max, aspect: aspect)
-        // Fitted for the visible height; the full viewport is taller, so widen the distance by
-        // the ratio, then lift the plate above the covered part.
-        home.distance *= Double(viewport.height / visible)
-        home.maxDistance = home.distance * 4
-        if obscuredBottom > 0 {
-            home.pan(dx: 0, dy: -Double(obscuredBottom) / 2, viewportHeight: Double(viewport.height))
-        }
-        return home
+    /// Where the home view looks: the bed's center, a quarter of the way up the volume.
+    public var homeFocus: SIMD3<Float> {
+        let b = homeBounds
+        return SIMD3(b.center.x, b.center.y, b.min.z + b.size.z * 0.25)
     }
+
+    /// The home view fitted to the part of the canvas above `obscuredBottom`, as Sampo3D's
+    /// viewport computes it.
+    public var homeCamera: ViewportCamera {
+        ViewportCamera.home(fitting: homeBounds, focus: homeFocus, in: viewport, obscured: obscured)
+    }
+
+    /// The canvas's covered edges, for Sampo3D.
+    public var obscured: ViewportInsets { ViewportInsets(bottom: obscuredBottom) }
 
     /// Back to the home view, animated over 0.3 s unless Reduce Motion is on.
-    public func goHome(animated: Bool = true) {
-        let target = homeCamera
-        guard animated else { resetCamera(); return }
-        CameraAnimation.run(from: camera, to: target, apply: { [weak self] in self?.camera = $0 },
-                            done: { [weak self] in self?.cameraIsHome = true })
+    public func goHome(animated: Bool = true) { setCamera(nil, animated: animated) }
+
+    /// Zooms toward the target by whole 1.15× steps (positive: closer), within the home view's
+    /// limits, as Sampo3D's ⌘+ and ⌘− do.
+    public func zoom(steps: Float) {
+        var zoomed = displayedCamera
+        zoomed.zoom(by: pow(ViewportCamera.zoomStep, steps), limits: ViewportCamera.distanceLimits(home: homeCamera.distance))
+        setCamera(zoomed, animated: false)
     }
 
-    public func orbit(dx: Double, dy: Double) { leaveHome(); camera.orbit(dx: dx, dy: dy) }
-    public func orbit(yaw: Double, pitch: Double) { leaveHome(); camera.orbit(yaw: yaw, pitch: pitch) }
-    public func pan(dx: Double, dy: Double) { leaveHome(); camera.pan(dx: dx, dy: dy, viewportHeight: Double(viewport.height)) }
-    public func zoom(by factor: Double) { leaveHome(); camera.zoom(by: factor) }
-
-    /// Writes `cameraIsHome` only when it changes: every write notifies its observers.
-    private func leaveHome() { if cameraIsHome { cameraIsHome = false } }
-
-    // MARK: Canvas input (points in the canvas, origin top-left)
-
-    /// What a one-finger (or Pencil, or primary-button) drag starting here will do.
-    public enum DragTarget: Equatable, Sendable {
-        case handle(GizmoHandle)
-        case object(UUID)
-        case camera
+    /// Sets the camera; animated, the viewport moves to it over 0.3 s (Sampo3D jumps under
+    /// Reduce Motion).
+    func setCamera(_ target: ViewportCamera?, animated: Bool) {
+        if animated { withAnimation { camera = target } } else { camera = target }
     }
 
-    /// Decides what a drag starting at `point` grabs. A handle of the selected object first;
-    /// then the selected object itself (moves it across the bed); with `pickUp` (a long press,
-    /// or the Pencil) any object, which it selects. Otherwise the drag orbits the camera.
-    ///
-    /// Handles get 44-point targets, but on a small object those would cover it, so: a touch
-    /// right on a handle's drawn shape grabs the handle if that part of it is in front of the
-    /// object under the finger; a touch on the object grabs the object; otherwise the nearest
-    /// handle within reach.
-    public func dragTarget(at point: CGPoint, pickUp: Bool = false) -> DragTarget {
-        var handle: (handle: GizmoHandle, distance: Double, depth: Double)?
-        if let o = selectedObject, let layout = GizmoLayout(object: o, camera: camera, viewport: viewport) {
-            handle = layout.hitTestWithDistance(point, mode: mode, camera: camera, viewport: viewport)
-        }
-        let ray = camera.ray(through: point, viewport: viewport)
-        let hit = plate.hit(ray)
-        let hitDepth = hit.map { simd_dot($0.point - camera.eye, camera.forward) } ?? .infinity
-        if let handle, handle.distance <= GizmoLayout.exactRadius, handle.depth < hitDepth {
-            return .handle(handle.handle)
-        }
-        if let hit, hit.objectID == selection || pickUp {
-            return .object(hit.objectID)
-        }
-        if let handle { return .handle(handle.handle) }
-        return .camera
-    }
+    /// The renderer drew `camera`: taps and drags pick with it, and the gizmo keeps its size.
+    package func cameraDidDisplay(_ camera: ViewportCamera) { displayedCamera = camera }
 
-    /// Starts a drag. `fine` (Pencil) uses finer snapping; `snap == false` (⇧ held) turns it off.
-    public func beginDrag(at point: CGPoint, pickUp: Bool = false, fine: Bool = false) {
-        dragReadout = nil
-        switch dragTarget(at: point, pickUp: pickUp) {
-        case .handle(let h):
-            guard let o = selectedObject, let layout = GizmoLayout(object: o, camera: camera, viewport: viewport) else { return }
-            let d = GizmoDrag(handle: h, object: o, layout: layout, at: point, camera: camera, viewport: viewport)
-            drag = .gizmo(d, objectID: o.id, before: plate, fine: fine)
-            activeHandle = h
-        case .object(let id):
-            let ray = camera.ray(through: point, viewport: viewport)
-            guard let hit = plate.hit(ray), let o = plate[id] else { return }
-            selection = id
-            guard let layout = GizmoLayout(object: o, camera: camera, viewport: viewport) else { return }
-            let d = GizmoDrag(handle: .body, object: o, layout: layout, at: point, grab: hit.point, camera: camera, viewport: viewport)
-            drag = .gizmo(d, objectID: id, before: plate, fine: fine)
-            activeHandle = .body
-        case .camera:
-            drag = .orbit(last: point)
-        }
-        changed()
-    }
+    // MARK: Canvas input (points in the canvas, origin top-left; `ViewportManipulating`)
 
-    public func continueDrag(to point: CGPoint, snap: Bool = true) {
-        switch drag {
-        case .gizmo(var d, let id, let before, let fine):
-            var s = fine ? Snapping.fine : snapping
-            if !snap { s.isEnabled = false }
-            let t = d.update(to: point, camera: camera, viewport: viewport, snapping: s)
-            plate[id]?.transform = t
-            if case .moveAxis = d.handle {} else if case .body = d.handle {} else { plate.dropToBed(id) }
-            dragReadout = d.readout
-            drag = .gizmo(d, objectID: id, before: before, fine: fine)
-            plateRevision += 1
-            changed()
-        case .orbit(let last):
-            orbit(dx: Double(point.x - last.x), dy: Double(point.y - last.y))
-            drag = .orbit(last: point)
-        case nil:
-            break
+    /// Plain arrow keys nudge the selection 1 mm across the bed; Sampo3D's viewport orbits with
+    /// them otherwise, and with ⌥ always.
+    public func keyPressed(_ press: ViewportInput.KeyPress) -> Bool {
+        guard selection != nil, press.modifiers.isEmpty else { return false }
+        switch press.key {
+        case .leftArrow: nudge(dx: -1, dy: 0)
+        case .rightArrow: nudge(dx: 1, dy: 0)
+        case .upArrow: nudge(dx: 0, dy: 1)
+        case .downArrow: nudge(dx: 0, dy: -1)
+        default: return false
         }
-    }
-
-    public func endDrag() {
-        if case .gizmo(let d, let id, let before, _) = drag {
-            plate.dropToBed(id)
-            let name = switch d.handle {
-            case .body, .moveAxis: "Move"
-            case .ring: "Rotate"
-            case .scaleAxis, .scaleUniform: "Scale"
-            }
-            if plate[id]?.transform != before[id]?.transform {
-                history.record(before, selection: selection, name: name)
-            }
-            plateChanged()
-        }
-        drag = nil
-        dragReadout = nil
-        activeHandle = nil
-        changed()
-    }
-
-    public func cancelDrag() {
-        if case .gizmo(_, _, let before, _) = drag { plate = before; plateChanged() }
-        drag = nil
-        dragReadout = nil
-        activeHandle = nil
-        changed()
+        return true
     }
 
     /// A tap: picks a face while picking faces, otherwise selects what's under it (or nothing).
     public func tap(at point: CGPoint) {
-        let hit = plate.hit(camera.ray(through: point, viewport: viewport))
+        let hit = plate.hit(displayedCamera.ray(through: point, in: viewport))
         if isPickingFace {
             guard let hit, hit.objectID == selection else { isPickingFace = false; return }
             if let preview = layFlatPreview, preview.objectID == hit.objectID,
@@ -352,4 +276,103 @@ public final class PlateEditor {
     private func changed() { revision &+= 1 }
 }
 
-extension PlateEditor: CameraControlling {}
+// MARK: - Drags and taps from Sampo3D's viewport
+
+/// Sampo3D's `ViewportInput` decides what a drag grabs (forge docs/features/workspace.md,
+/// "Gestures"), from what `hitTest` reports: the gizmo's handles of the selected object and the
+/// objects under a point. Camera drags never reach the editor.
+extension PlateEditor: ViewportManipulating {
+    public typealias Handle = GizmoHandle
+    public typealias Object = UUID
+
+    /// Handles get 44-point targets, but on a small object those would cover it, so a handle
+    /// counts as touched on its drawn shape only within `GizmoLayout.exactRadius`.
+    public func hitTest(_ point: CGPoint, camera: ViewportCamera, in size: CGSize) -> ViewportHit<GizmoHandle, UUID> {
+        var result = ViewportHit<GizmoHandle, UUID>()
+        if let o = selectedObject, let layout = GizmoLayout(object: o, camera: camera, viewport: size),
+           let handle = layout.hitTestWithDistance(point, mode: mode, camera: camera, viewport: size) {
+            result.handle = .init(handle.handle, isOnShape: handle.distance <= GizmoLayout.exactRadius, depth: Float(handle.depth))
+        }
+        if let hit = plate.hit(camera.ray(through: point, in: size)) {
+            result.object = .init(hit.objectID, isSelected: hit.objectID == selection,
+                                  depth: camera.depth(of: SIMD3<Float>(hit.point)))
+        }
+        return result
+    }
+
+    /// A double tap on an object fits it into view.
+    public func bounds(of object: UUID) -> ViewportBounds? {
+        plate[object].map { ViewportBounds(min: SIMD3<Float>($0.worldBounds.min), max: SIMD3<Float>($0.worldBounds.max)) }
+    }
+
+    /// Starts a drag; the Pencil's `.fine` precision snaps in finer steps.
+    public func beginDrag(_ target: ViewportDragTarget<GizmoHandle, UUID>, at point: CGPoint, precision: ViewportDragPrecision) {
+        dragReadout = nil
+        let camera = displayedCamera, fine = precision == .fine
+        switch target {
+        case .handle(let h):
+            guard let o = selectedObject, let layout = GizmoLayout(object: o, camera: camera, viewport: viewport) else { return }
+            drag = (GizmoDrag(handle: h, object: o, layout: layout, at: point, camera: camera, viewport: viewport), o.id, plate, fine)
+            activeHandle = h
+        case .object(let id):
+            guard let hit = plate.hit(camera.ray(through: point, in: viewport)), let o = plate[id] else { return }
+            selection = id
+            guard let layout = GizmoLayout(object: o, camera: camera, viewport: viewport) else { return }
+            drag = (GizmoDrag(handle: .body, object: o, layout: layout, at: point, grab: hit.point, camera: camera, viewport: viewport),
+                    id, plate, fine)
+            activeHandle = .body
+        case .camera:
+            return
+        }
+        changed()
+    }
+
+    /// `snapping` is false while ⇧ is held.
+    public func continueDrag(to point: CGPoint, snapping snaps: Bool) {
+        guard var d = drag else { return }
+        var s = d.fine ? Snapping.fine : snapping
+        if !snaps { s.isEnabled = false }
+        let t = d.gizmo.update(to: point, camera: displayedCamera, viewport: viewport, snapping: s)
+        plate[d.objectID]?.transform = t
+        if case .moveAxis = d.gizmo.handle {} else if case .body = d.gizmo.handle {} else { plate.dropToBed(d.objectID) }
+        dragReadout = d.gizmo.readout
+        drag = d
+        plateRevision += 1
+        changed()
+    }
+
+    public func endDrag() {
+        if let d = drag {
+            plate.dropToBed(d.objectID)
+            let name = switch d.gizmo.handle {
+            case .body, .moveAxis: "Move"
+            case .ring: "Rotate"
+            case .scaleAxis, .scaleUniform: "Scale"
+            }
+            if plate[d.objectID]?.transform != d.before[d.objectID]?.transform {
+                history.record(d.before, selection: selection, name: name)
+            }
+            plateChanged()
+        }
+        finishDrag()
+    }
+
+    public func cancelDrag() {
+        if let d = drag { plate = d.before; plateChanged() }
+        finishDrag()
+    }
+
+    /// A double tap or squeeze on Apple Pencil cycles move → rotate → scale.
+    public func pencilAction() {
+        let all = GizmoMode.allCases
+        mode = all[((all.firstIndex(of: mode) ?? 0) + 1) % all.count]
+        pencilModeChanges += 1
+    }
+
+    private func finishDrag() {
+        drag = nil
+        dragReadout = nil
+        activeHandle = nil
+        changed()
+    }
+}

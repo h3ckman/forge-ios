@@ -410,9 +410,9 @@ struct WorkspaceCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button("Reset View") { workspace?.editor.goHome() }
                 .keyboardShortcut("0", modifiers: .command)
-            Button("Zoom In") { workspace?.editor.zoom(by: OrbitCamera.zoomStep) }
+            Button("Zoom In") { workspace?.editor.zoom(steps: 1) }
                 .keyboardShortcut("+", modifiers: .command)
-            Button("Zoom Out") { workspace?.editor.zoom(by: 1 / OrbitCamera.zoomStep) }
+            Button("Zoom Out") { workspace?.editor.zoom(steps: -1) }
                 .keyboardShortcut("-", modifiers: .command)
         }
     }

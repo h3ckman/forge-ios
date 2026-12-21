@@ -34,7 +34,6 @@ struct ForgeApp: App {
         _ai = State(initialValue: ai)
         PrintNotifier.shared.install()
         DemoMode.shared.apply()
-        PlateRenderer.removeOldChoice()
         stores = .live
     }
 

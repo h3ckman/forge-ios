@@ -4,40 +4,41 @@ import CoreGraphics
 import ImageIO
 import Foundation
 import Testing
+import Sampo3D
 import Sampo3DRender
 import simd
 @testable import ModelViewer
 @testable import ModelViewerWGPU
 
-/// The wgpu plate (forge D-56) against the RealityKit one's rules: the same camera, and
-/// handles where `GizmoLayout` puts them. The last test draws, so it needs a GPU.
+/// The wgpu plate (forge D-56) against the editor's rules: Sampo3D's camera, and handles where
+/// `GizmoLayout` puts them. The last test draws, so it needs a GPU.
 @Suite("wgpu plate") @MainActor struct WGPUCanvasTests {
     let viewport = CGSize(width: 800, height: 600)
 
     func editorWithCube() -> (PlateEditor, UUID) {
         let editor = PlateEditor()
         editor.viewport = viewport
-        editor.resetCamera()
         let id = editor.add([ImportedObject(name: "Cube", mesh: .box(size: [20, 20, 20]), placement: nil)])[0]
         editor.selection = id
         return (editor, id)
     }
 
-    @Test func framesProjectLikeTheOrbitCamera() {
+    @Test func framesProjectLikeTheCamera() {
         let (editor, _) = editorWithCube()
-        let frame = WGPUCanvasScene.frame(editor.camera, size: viewport)
-        for p in [SIMD3<Double>(0, 0, 0), [235, 235, 0], [117.5, 117.5, 250], [30, 200, 40]] {
-            let clip = frame.projection * frame.view * SIMD4<Float>(SIMD3<Float>(p), 1)
+        let camera = editor.displayedCamera
+        let frame = WGPUCanvasScene.frame(camera, size: viewport, extent: editor.homeBounds)
+        for p in [SIMD3<Float>(0, 0, 0), [235, 235, 0], [117.5, 117.5, 250], [30, 200, 40]] {
+            let clip = frame.projection * frame.view * SIMD4<Float>(p, 1)
             let ndc = SIMD2(clip.x, clip.y) / clip.w
             let screen = CGPoint(x: Double(ndc.x + 1) / 2 * viewport.width, y: Double(1 - ndc.y) / 2 * viewport.height)
-            let expected = editor.camera.project(p, viewport: viewport)!.point
+            let expected = camera.project(p, in: viewport)!.point
             #expect(abs(screen.x - expected.x) < 0.01 && abs(screen.y - expected.y) < 0.01)
         }
     }
 
     @Test func handlesSitWhereTheGizmoLayoutPutsThem() throws {
         let (editor, _) = editorWithCube()
-        let layout = try #require(GizmoLayout(object: editor.selectedObject!, camera: editor.camera, viewport: viewport))
+        let layout = try #require(GizmoLayout(object: editor.selectedObject!, camera: editor.displayedCamera, viewport: viewport))
         func at(_ h: RenderHandle, _ local: SIMD3<Float>) -> SIMD3<Float> {
             let p = h.transform * SIMD4(local, 1)
             return SIMD3(p.x, p.y, p.z)
@@ -70,6 +71,19 @@ import simd
         #expect(WGPUCanvasScene.handles(editor) { _ in .one }.isEmpty, "no gizmo while picking a face")
     }
 
+    /// Sampo3D's viewport asks the scene what the home view frames and tells it every camera
+    /// it shows; the editor picks and sizes the gizmo with that camera. Needs a GPU.
+    @Test func rendererFramesTheVolumeAndTellsTheEditorWhatItDraws() {
+        let (editor, _) = editorWithCube()
+        guard let scene = WGPUCanvasScene(editor: editor) else { return }
+        #expect(scene.bounds == editor.homeBounds)
+        #expect(scene.homeFocus == editor.homeFocus)
+        var turned = editor.displayedCamera
+        turned.orbit(yaw: 0.3, pitch: 0)
+        scene.draw(from: turned)
+        #expect(editor.displayedCamera == turned)
+    }
+
     @Test func liftMovesTrianglesOffTheirSurface() {
         let lifted = WGPUCanvasScene.lift([[0, 0, 0], [1, 0, 0], [0, 1, 0]])
         #expect(lifted.allSatisfy { abs($0.z - 0.15) < 1e-6 })
@@ -78,12 +92,12 @@ import simd
     /// Draws the selected cube offscreen: the bed, the object in the accent colour, the
     /// background around them. Needs a GPU; passes without one.
     @Test func drawsThePlate() throws {
-        guard let context = RenderContext.shared, let scene = WGPUCanvasScene(context: context) else { return }
         let (editor, _) = editorWithCube()
+        guard let context = RenderContext.shared, let scene = WGPUCanvasScene(editor: editor, context: context) else { return }
         scene.palette.accent = [1, 0, 0, 1]
         scene.sync(editor)
         let target = try RenderTarget(context: context, width: 800, height: 600)
-        try target.draw(scene.scene, frame: WGPUCanvasScene.frame(editor.camera, size: viewport))
+        try target.draw(scene.scene, frame: WGPUCanvasScene.frame(editor.displayedCamera, size: viewport, extent: editor.homeBounds))
         let image = try target.image()
         if let out = ProcessInfo.processInfo.environment["WGPU_PLATE_IMAGE"],
            let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: out) as CFURL, "public.png" as CFString, 1, nil) {
@@ -99,7 +113,7 @@ import simd
             let i = (Int(p.y) * 800 + Int(p.x)) * 4
             return SIMD3(Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))
         }
-        let cube = pixel(editor.camera.project([117.5, 117.5, 10], viewport: viewport)!.point)
+        let cube = pixel(editor.displayedCamera.project([117.5, 117.5, 10], in: viewport)!.point)
         #expect(cube.x > cube.y + 60 && cube.x > cube.z + 60, "the selected cube is in the accent colour: \(cube)")
         let corner = pixel(CGPoint(x: 4, y: 4))
         #expect(corner.x < 50 && corner.x == corner.y, "the background is the canvas grey: \(corner)")
