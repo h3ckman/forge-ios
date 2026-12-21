@@ -104,7 +104,6 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
           APP: ${{ steps.filter.outputs.app }}
           UI: ${{ steps.ui.outputs.ui }}
-          SKIP_SNAPSHOTS: ${{ contains(github.event.pull_request.labels.*.name, 'skip-snapshots') }}
           WAIT_MINUTES: "100"
           # apple.yml's test job, by the start of its name.
           TEST_JOB: Build and test (iOS Simulator,
@@ -118,12 +117,14 @@ jobs:
             echo "::error::A draft pull request isn't tested. Mark it ready for review (gh pr ready $PR --repo $REPO) to run the app's tests."
             exit 1
           fi
-          if [ "$UI" = true ] && [ "$SKIP_SNAPSHOTS" != true ]; then
+          # Read live, not from the event: a re-run replays the event, and the label can change after it.
+          skip_snapshots=$(gh api "repos/$REPO/issues/$PR/labels" --paginate --jq 'any(.[]; .name == "skip-snapshots")')
+          if [ "$UI" = true ] && [ "$skip_snapshots" != true ]; then
             enough=" Forge full " need=Forge
             echo "This pull request touches UI paths: the Mac tests count with the Forge or full plan."
           else
             enough=" Unit Forge full " need=Unit
-            echo "The Mac tests count with any plan (UI paths: $UI; skip-snapshots: $SKIP_SNAPSHOTS)."
+            echo "The Mac tests count with any plan (UI paths: $UI; skip-snapshots: $skip_snapshots)."
           fi
           dispatch="gh workflow run apple.yml --repo $REPO --ref $HEAD_REF -f plan=$need"
 

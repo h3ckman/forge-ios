@@ -157,9 +157,10 @@ jobs:
             [ "$SIZE" != true ] || size=true
           fi
           # The label names what ran, in the test job's name, where ci.yml's gate reads it:
-          # Unit, Forge (without the Gallery's matrix) or full (with it).
+          # Unit, Forge (without the Gallery's matrix), full (with it), or none when nothing is tested.
           label=$plan
           if [ "$plan" = Forge ] && [ "$gallery" = true ]; then label=full; fi
+          if [ "$test" != true ]; then label=none; fi
           echo "Test: $test (plan $label, ForgeLocalModel $local_model); App size: $size; skip-snapshots label: $SKIP_SNAPSHOTS"
           {
             echo "test=$test"; echo "plan=$plan"; echo "label=$label"; echo "gallery=$gallery"
@@ -442,24 +443,43 @@ jobs:
       LATEST: ${{ inputs.slicerkit-version }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      # Two weekly runs can both find the release before either opens its pull request (the
+      # concurrency group is released between the check and this job). The second stops here, so it
+      # never re-pushes slicerkit/<version> from an older main or opens a second pull request.
+      - name: Is there a pull request for it already?
+        id: existing
+        run: |
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "slicerkit/$LATEST" --state all --json number --jq 'length')
+          if [ "$count" != 0 ]; then
+            echo "A pull request from slicerkit/$LATEST already exists; nothing to do."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.existing.outputs.found == 'false'
 
       - name: Pin the new version
+        if: steps.existing.outputs.found == 'false'
         run: |
           [[ $LATEST =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a SlicerKit version: $LATEST"; exit 1; }
           sed -i '' "/XCRemoteSwiftPackageReference \"SlicerKit\" \*\/ = {/,/};/s/version = .*;/version = $LATEST;/" "$PROJECT"
           git diff --stat
 
       - name: Select Xcode
+        if: steps.existing.outputs.found == 'false'
         run: |
           if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
           xcodebuild -version
 
       # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
       - name: Metal toolchain
+        if: steps.existing.outputs.found == 'false'
         run: xcodebuild -showComponent MetalToolchain >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
 
       - name: Build and test with it
+        if: steps.existing.outputs.found == 'false'
         id: test
         continue-on-error: true
         run: |
@@ -471,6 +491,7 @@ jobs:
       # The commit holds exactly the tree that was built and tested.
       - name: Open the pull request
         id: pr
+        if: steps.existing.outputs.found == 'false'
         env:
           RESULT: ${{ steps.test.outcome }}
         run: |
@@ -654,9 +675,12 @@ jobs:
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PR: ${{ github.event.pull_request.number }}
     steps:
+      # A failed API call warns and ends the job green, so a passing Apple run doesn't turn red over
+      # it; the gate can still be re-run by hand.
       - name: Re-run the gate if it failed
         run: |
           set -euo pipefail
+          trap 'echo "::warning::A GitHub API call failed, so App / required wasn'"'"'t re-checked; re-run it by hand (\"Re-run failed jobs\" on the pull request'"'"'s ci.yml run)."; exit 0' ERR
           if [ -z "$PR" ]; then
             PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --base main --state open \
               --json number --jq '.[0].number // empty')

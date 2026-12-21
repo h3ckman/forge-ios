@@ -81,8 +81,9 @@ jobs:
           fi
 
   # The pin's two jobs share one group across every run (schedule, dispatch, SlicerKit's
-  # repository_dispatch), as update-slicerkit.yml's workflow did: a second run's check waits for the
-  # first run's pin job, then finds its pull request and stops.
+  # repository_dispatch), as update-slicerkit.yml's workflow did, so their runs take turns. The group
+  # is released between the check and the pin job, so two runs can both find the same release: the
+  # pin job checks again for a pull request from slicerkit/<version> first and stops if there is one.
   slicerkit:
     name: Newer SlicerKit release?
     concurrency:
