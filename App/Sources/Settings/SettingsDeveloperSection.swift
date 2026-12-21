@@ -28,7 +28,7 @@ struct SettingsDeveloperSection: View {
         Section {
             Toggle(isOn: $usesRealityKit) {
                 Text("Use RealityKit Plate")
-                Text("Draws the plate with RealityKit instead of ViewportKit's wgpu renderer, from the next plate you open.")
+                Text("Draws the plate with RealityKit instead of Sampo3D's wgpu renderer, from the next plate you open.")
             }
             .accessibilityIdentifier("developer.realitykit")
             if !usesRealityKit {
@@ -55,7 +55,7 @@ struct SettingsDeveloperSection: View {
                 Task { await ProblemReportSamples.add(to: problems) }
             }
         } footer: {
-            Text("The plate draws with ViewportKit's wgpu renderer unless Use RealityKit Plate is on.")
+            Text("The plate draws with Sampo3D's wgpu renderer unless Use RealityKit Plate is on.")
         }
     }
 }

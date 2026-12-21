@@ -122,7 +122,7 @@ Each practice from the landscape, against what we do. "Same": we do it. "Differe
 | Boot the simulator before or alongside the build | After the build, on purpose ([#213](https://github.com/h3ckman/forge-ios/issues/213)) | Different, and fine: measured on the 3-core runner | — |
 | Run only what a change can affect; full runs nightly | `Unit` plan when no UI path changes; nightly full plan | Same, but coarse: any app view runs the Gallery's 16 minutes | B6 |
 | Faster runners, or Xcode Cloud | The standard 3-CPU `xcode-27` runner | Different, and fine for now: `-xlarge` runners and Xcode Cloud hours beyond the free 25 cost money (Alex's call); the nightly full plan alone would use about 22 of Xcode Cloud's 25 free hours a month | Later |
-| Shard long suites across runners | One job | Different, and fine for now: two macOS runners per run would starve SlicerKit's and ViewportKit's CI; revisit if the matrix passes 30 minutes | — |
+| Shard long suites across runners | One job | Different, and fine for now: two macOS runners per run would starve SlicerKit's and sampo-3d's CI; revisit if the matrix passes 30 minutes | — |
 | Keep the result bundle; summarize it in the job | `.xcresult` kept 5 days; no summary | Missing (the summary) | B4 |
 | Accessibility audits in UI tests (`performAccessibilityAudit`) | None; accessibility is reviewed by eye and by the `accessibility3` snapshots | Missing | C1 |
 | VoiceOver checks (`XCUIVoiceOverService`) | None; the live pass judged VoiceOver from the code | Missing | C2 |
@@ -132,7 +132,7 @@ Each practice from the landscape, against what we do. "Same": we do it. "Differe
 | One simulator per job or agent; clones for parallel runs | One per session, created and deleted (`sandbox-and-commands.md`); no clones | Same (and avoids Xcode 27.2's clone bug) | — |
 
 ## Options
-The options as weighed, each with its decision. They combine: the plan takes B now, A as a lane, and C later. Costs use the numbers above: the full plan is 44 minutes on CI, macOS runners are shared with SlicerKit, ViewportKit and OrcaCore, and the family has 2 build slots.
+The options as weighed, each with its decision. They combine: the plan takes B now, A as a lane, and C later. Costs use the numbers above: the full plan is 44 minutes on CI, macOS runners are shared with SlicerKit, sampo-3d and OrcaCore, and the family has 2 build slots.
 
 ### A. Sessions build, test, preview and drive the Simulator through Xcode's MCP server
 **Decision:** adopted as a second lane for interactive work with Alex present, not the default (the trial; forge's [`xcode-mcp-sessions.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/xcode-mcp-sessions.md)). Project changes through Xcode are allowed, not required (A3). Registration stays as it is (A7).

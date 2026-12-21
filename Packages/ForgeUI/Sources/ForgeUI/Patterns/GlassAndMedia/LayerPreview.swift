@@ -4,7 +4,7 @@ import SwiftUI
 /// The G-code preview of a part, drawn in code: a round tower sliced up to `layer`, its walls in
 /// the G-code feature colors, the current layer's infill drawn on top, and the layers still to
 /// print as a faint ghost. It's the ground under the layer scrubber in the Gallery and previews;
-/// the real preview comes from ViewportKit.
+/// the real preview comes from Sampo3D.
 public struct LayerPreview: View {
     /// How the part is drawn.
     public enum Style: Sendable, Hashable {
