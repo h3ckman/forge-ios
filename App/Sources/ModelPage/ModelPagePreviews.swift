@@ -16,7 +16,7 @@ enum ModelPagePreviewSample {
     @MainActor func route(in discover: DiscoverModel) -> ModelPageRoute {
         switch self {
         case .original:
-            return .catalog(discover.content?.originals.first { $0.shape != nil } ?? Self.vase)
+            return .catalog(discover.content?.originals.first { $0.access == .build } ?? Self.vase)
         case .photos:
             return .catalog(Self.vase)
         case .art:

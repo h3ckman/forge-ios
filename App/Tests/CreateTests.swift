@@ -4,6 +4,7 @@ import Foundation
 import Testing
 import ProjectFormat
 import ProjectStore
+import Sampo3DGeometry
 @testable import Forge
 
 @Suite("Create: capture session and prompts (forge D-45)") @MainActor
@@ -223,9 +224,11 @@ struct CreateTests {
 }
 
 /// *Make It* for parts (forge-ios#227): a shape from the description or the person's choice,
-/// sized from the capture, built as one closed shell per body.
+/// sized from the capture, built by its generator in Sampo3D's core as one closed shell per part.
 @Suite("Create: making a part") @MainActor
-struct PartMakerTests {
+struct MakeAPartTests {
+    let units = DisplayUnits(length: .millimeters, locale: Locale(identifier: "en_US"))
+
     @Test func theDescriptionPicksTheShape() {
         #expect(PartShape.matching("A spacer between the shelf and the wall") == .spacer)
         #expect(PartShape.matching("a box with a lid for SD cards") == .box)
@@ -241,11 +244,13 @@ struct PartMakerTests {
         #expect(session.prompts == [.outerDiameter, .holeDiameter, .height])
         session.addTyped(12, label: "", prompt: .outerDiameter)
         session.addTyped(5.5, label: "", prompt: .holeDiameter)
-        #expect(session.partPlan.blocker?.contains("overall height") == true)
+        #expect(session.partPlan.blocker(units: units)?.contains("overall height") == true)
         session.addTyped(10, label: "", prompt: .height)
         #expect(session.partPlan.isReady)
         session.addTyped(12, label: "", prompt: .holeDiameter)
-        #expect(session.partPlan.problem != nil)
+        #expect(!session.partPlan.isReady)
+        #expect(session.partPlan.findings.map(\.key) == ["spacer.hole_too_wide"])
+        #expect(session.partPlan.problem(units: units) == "Make the hole at most 11 mm wide: 1 mm smaller than the outside, so the wall holds.")
     }
 
     /// *Use* on the camera gives width, depth and height; a box takes its inside from them.
@@ -258,18 +263,53 @@ struct PartMakerTests {
         #expect(plan.isReady)
         #expect(plan.values[DimensionPrompt.insideSize.id] == 80)
         #expect(plan.values[DimensionPrompt.insideHeight.id] == 28)
+        #expect(plan.generatorValues == ["inner_width": 80, "inner_depth": 41, "inner_height": 28])
+    }
+
+    /// A holder shorter than its floor and a millimeter of room can't hold anything: the core
+    /// says so, in words, rather than making it taller.
+    @Test func aHolderTooShallowSaysHowTallItMustBe() {
+        let plan = PartPlan(shape: .holder, values: [DimensionPrompt.holdsWidth.id: 40, DimensionPrompt.height.id: 2.5],
+                            findings: Generators.check("round-holder", values: ["holds_diameter": 40, "height": 2.5]))
+        #expect(!plan.isReady)
+        #expect(plan.findings.map(\.key) == ["round-holder.too_shallow"])
+        #expect(plan.problem(units: units) == "Make it at least 3 mm tall, so there's room inside above its floor.")
     }
 
     @Test(arguments: PartShape.allCases)
-    func everyShapeIsClosed(_ shape: PartShape) {
+    func everyShapeIsClosed(_ shape: PartShape) async throws {
         let values = Dictionary(uniqueKeysWithValues: shape.prompts.map { ($0.id, $0 == .holeDiameter ? 5.0 : 30.0) })
-        let mesh = PartMaker.mesh(shape, values: values)
-        #expect(mesh.isWatertight)
-        #expect(mesh.volume > 0)
-        #expect(mesh.positions.map(\.z).min() == 0)
+        let (result, _) = try await PartPlan(shape: shape, values: values).build()
+        #expect(!result.parts.isEmpty)
+        for part in result.parts {
+            #expect(part.stats.isWatertight, "\(shape) \(part.id)")
+            #expect(part.stats.volume > 0, "\(shape) \(part.id)")
+            #expect(part.stats.bounds?.min.z == 0, "\(shape) \(part.id)")
+        }
     }
 
-    @Test func makingSavesTheModelBesideTheCapture() async throws {
+    /// The sizes Make a Part's parts had before the core built them: a block of its own sizes,
+    /// and a holder's cup of 2 mm walls and floor round what it holds plus 0.3 mm.
+    @Test func partsKeepTheirSizes() async throws {
+        let (block, _) = try await PartPlan(shape: .block, values: ["width": 30, "depth": 20, "height": 10]).build()
+        #expect(abs(block.parts[0].stats.volume - 6000) < 1e-3)
+        let (holder, _) = try await PartPlan(shape: .holder, values: ["holdsWidth": 40, "height": 40]).build()
+        let outside = try #require(holder.size)
+        #expect(abs(Double(outside.x) - (40 + 2 * 0.3 + 2 * 2)) < 0.01)
+        #expect(abs(Double(outside.z) - 40) < 1e-3)
+    }
+
+    /// Box with Lid's two outputs both reach the plate, as objects of their own, side by side.
+    @Test func aBoxAndItsLidAreTwoObjectsOnThePlate() async throws {
+        let (result, manifest) = try await PartPlan(shape: .box, values: ["insideSize": 60, "insideDepth": 40, "insideHeight": 25]).build()
+        let objects = result.plateObjects(named: "SD card box", manifest: manifest)
+        #expect(objects.map(\.name) == ["Box", "Lid"])
+        let box = try #require(objects.first?.placement), lid = try #require(objects.last?.placement)
+        #expect(box.x < 0 && lid.x > 0)
+        #expect(abs((lid.x - box.x) - (64 + 10)) < 1e-3)
+    }
+
+    @Test func makingSavesTheModelAndItsRunBesideTheCapture() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("parts-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -278,8 +318,12 @@ struct PartMakerTests {
         for (prompt, value) in [(DimensionPrompt.outerDiameter, 12.0), (.holeDiameter, 5.5), (.height, 10)] {
             session.addTyped(value, label: "", prompt: prompt)
         }
-        let saved = try await PartMaker.make(session.partPlan, from: session, to: .onThisDevice(root))
-        #expect(FileManager.default.fileExists(atPath: saved.model.path))
-        #expect(FileManager.default.fileExists(atPath: saved.model.deletingPathExtension().appendingPathExtension("part.json").path))
+        let made = try await GeneratorMaker.make(session.partPlan, from: session, to: .onThisDevice(root))
+        #expect(FileManager.default.fileExists(atPath: made.saved.model.path))
+        let run = made.saved.model.deletingLastPathComponent().appendingPathComponent(GeneratorMaker.runFileName)
+        let record = try JSONDecoder.forge.decode(GeneratorMaker.Run.self, from: Data(contentsOf: run))
+        #expect(record.generator.id == "spacer")
+        #expect(record.values["hole_diameter"] == 5.5)
+        #expect(made.objects.count == 1)
     }
 }

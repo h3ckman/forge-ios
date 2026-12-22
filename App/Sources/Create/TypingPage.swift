@@ -21,6 +21,7 @@ struct TypingPage: View {
 
     @Environment(\.workspaceLayout) private var layout
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.displayUnits) private var units
     @FocusState private var focus: TypingField?
 
     private var twoColumns: Bool { horizontalSizeClass == .regular && layout != .compact }
@@ -219,7 +220,7 @@ struct TypingPage: View {
     private var blocker: String? {
         switch session.goal {
         case .scan: onMakeIt == nil ? String(localized: "Make It builds a model once there are 20 photos or a walk-around.") : nil
-        case .part: session.partPlan.blocker
+        case .part: session.partPlan.blocker(units: units)
         }
     }
 }

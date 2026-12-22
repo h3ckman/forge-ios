@@ -1098,7 +1098,9 @@ struct CreateView: View {
         Task {
             defer { isMaking = false }
             do {
-                open(try await PartMaker.make(plan, from: session, to: location))
+                let made = try await GeneratorMaker.make(plan, from: session, to: location,
+                                                         context: CreateFlow.generatorContext(for: PrinterLibrary.shared.selected))
+                open(made.saved, objects: made.objects)
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -1115,12 +1117,12 @@ struct CreateView: View {
 
     /// A made model is saved: a fresh capture starts and the model opens on the plate, which
     /// slices into its project.
-    private func open(_ saved: ScanModelSession.Saved) {
+    private func open(_ saved: ScanModelSession.Saved, objects: [ImportedObject]? = nil) {
         session = CaptureSession()
         camera?.resetCapture()
         stopMeasuring()
         do {
-            let objects = try MeshImport.read(contentsOf: saved.model)
+            let objects = try objects ?? MeshImport.read(contentsOf: saved.model)
             openWorkspace.with(objects, title: saved.project.lastPathComponent,
                                destination: SliceDestination(location: saved.location, modelFile: saved.model))
         } catch {

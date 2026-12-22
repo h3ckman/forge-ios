@@ -74,7 +74,7 @@ final class CaptureSession {
     var partShape: PartShape?
 
     /// What *Make It* would do now.
-    var partPlan: PartPlan { PartMaker.plan(for: self) }
+    var partPlan: PartPlan { PartPlan(for: self) }
 
     /// The prompts still wanted that have no row of their own yet. A dimension whose only
     /// reading is too uncertain is still wanted, but it already shows, with its warning, as a

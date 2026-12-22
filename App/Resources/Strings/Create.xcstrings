@@ -84,6 +84,9 @@
     "Add Photos" : {
       "comment" : "Build Model: back to the camera for photos\nCamera panel: adds photos to the scan\nCamera: Photos, spoken"
     },
+    "Add the sizes the part needs first." : {
+      "comment" : "Make It: the part isn't ready to make"
+    },
     "Added 3 sizes · ^[%lld too rough](inflect: true): measure by hand" : {
       "comment" : "Camera: Use added sizes, some too uncertain"
     },
@@ -352,13 +355,30 @@
       "comment" : "Typing page: what the part is made as"
     },
     "Make a Part" : {
-      "comment" : "Create's home: the tile for PartMaker's shapes"
+      "comment" : "Create's home: the tile for Make a Part's shapes"
     },
     "Make a part that fits: point at the object, then tap Use" : {
       "comment" : "Camera: Part's first step with LiDAR"
     },
     "Make a part that fits: tap Measure or Enter a Size" : {
       "comment" : "Camera: Part's first step without LiDAR"
+    },
+    "Make it at least %@ tall, so there's room inside above its floor." : {
+      "comment" : "Generator editor: a round holder too short for its floor and wall"
+    },
+    "Make the hole at most %@ wide: %@ smaller than the outside, so the wall holds." : {
+      "comment" : "Generator editor: a hole too wide for the part's outside",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make the hole at most %1$@ wide: %2$@ smaller than the outside, so the wall holds."
+          }
+        }
+      }
+    },
+    "Make the inside at least %@ wide and deep, so the lid's lip fits." : {
+      "comment" : "Generator editor: a box too small inside for its lid's lip"
     },
     "Making it printable…" : {
       "comment" : "Build Model: repairing the mesh"
@@ -535,7 +555,7 @@
       "comment" : "Generator editor: handwriting fonts, in the font picker"
     },
     "Shapes" : {
-      "comment" : "Typing page: PartMaker's shapes in the picker"
+      "comment" : "Typing page: Make a Part's shapes in the picker"
     },
     "Size" : {
       "comment" : "Build Model: a typed size's field\nBuild Model: the model's size\nBuild Model: the size's section"

@@ -146,7 +146,7 @@ struct GeneratorEditorTests {
     func run() async throws {
         let model = try await Self.editor("text-keychain")
         let result = try #require(model.preview)
-        let stl = GeneratorMaker.mesh(of: result).stl()
+        let stl = try result.mesh.stlData(header: "Thingforge generator: text-keychain")
         let run = GeneratorMaker.run(of: result, manifest: model.manifest, file: "Thingforge Keychain.stl", stl: stl,
                                      fonts: Generators.fonts, created: Date(timeIntervalSince1970: 0))
         #expect(run.format == 1)
@@ -161,7 +161,7 @@ struct GeneratorEditorTests {
         #expect(run.app.platform == "ios")
         let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder.forge.encode(run)) as? [String: Any])
         #expect(Set(json.keys).isSuperset(of: ["format", "generator", "core", "values", "outputs", "app", "created"]))
-        #expect(GeneratorMaker.mesh(of: result).faces.count == result.parts.reduce(0) { $0 + $1.stats.triangleCount })
+        #expect((stl.count - 84) / 50 == result.parts.reduce(0) { $0 + $1.stats.triangleCount })
     }
 
     @Test("Opening a generator by an id the app doesn't have says so, and opens nothing")

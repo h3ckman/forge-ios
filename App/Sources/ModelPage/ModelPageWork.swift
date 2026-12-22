@@ -5,6 +5,7 @@ import ModelViewer
 import Observation
 import ProjectFormat
 import ProjectStore
+import Sampo3DGeometry
 import UIKit
 
 /// What a model's page does: Print… (download, unpack, then the plate), Download (file the model
@@ -42,8 +43,10 @@ final class ModelPageWork {
     private(set) var working: Work?
     var problem: Problem?
     private(set) var added: Added?
-    /// An Original's sizes, by parameter name.
-    var values: ShapeRecipe.Values = [:]
+    /// An Original's sizes, millimeters by its generator's setting id.
+    var values: [String: Double] = [:]
+    /// An Original's size at `values`, from its last build.
+    private(set) var builtSize: Dimensions?
     private(set) var deviceRender: DeviceRender = .none
     /// The model files this page downloaded, by the catalog file they came from.
     private(set) var downloads: [URL: [URL]] = [:]
@@ -72,7 +75,7 @@ final class ModelPageWork {
     func hasDeviceRender(_ subject: ModelPageSubject) -> Bool {
         if case .failed = deviceRender { return false }
         if let file = subject.file { return file.kind == .model }
-        return subject.item?.shape != nil || !downloads.isEmpty
+        return subject.item.flatMap(BuiltOriginal.init) != nil || !downloads.isEmpty
     }
 
     // MARK: Print… and Download
@@ -80,8 +83,14 @@ final class ModelPageWork {
     /// Print…: the model on a new plate. An Original is built at the chosen sizes; anything else
     /// is downloaded from its source, unpacked, and read in millimeters.
     func open(_ file: CatalogFile?, of item: CatalogItem, catalog: Catalog, workspace: OpenWorkspaceAction) async {
-        if let recipe = item.shape {
-            workspace.with(CatalogActions.objects(for: recipe, values: values, name: item.title), title: item.title)
+        if let original = BuiltOriginal(item) {
+            working = .printing(nil)
+            defer { working = nil }
+            do {
+                workspace.with(try await original.objects(values, name: item.title), title: item.title)
+            } catch {
+                problem = Problem(reason: error.localizedDescription)
+            }
             return
         }
         guard let file else { problem = Problem(reason: CatalogActions.ActionError.nothingToOpen.localizedDescription); return }
@@ -102,9 +111,9 @@ final class ModelPageWork {
         defer { working = nil }
         do {
             var files: [(name: String, data: URL, source: URL?)] = []
-            if let recipe = item.shape {
+            if let original = BuiltOriginal(item) {
                 let temp = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).stl")
-                try recipe.mesh(values).stl().write(to: temp)
+                try await original.build(values).mesh.stlData(header: "Thingforge Originals").write(to: temp)
                 files.append(("\(item.title).stl", temp, nil))
             } else {
                 for file in item.files {
@@ -142,8 +151,8 @@ final class ModelPageWork {
     /// What View in 3D shows for a catalog's model: an Original at its sizes, or `file`
     /// (the first one when nil), downloaded from its source.
     func viewerModel(_ file: CatalogFile?, of item: CatalogItem, catalog: Catalog) async throws -> PreviewModel {
-        if let recipe = item.shape {
-            return await Self.previewModel(CatalogActions.objects(for: recipe, values: values, name: item.title))
+        if let original = BuiltOriginal(item) {
+            return await Self.previewModel(try await original.objects(values, name: item.title))
         }
         guard let file = file ?? item.files.first(where: { !$0.isArchive }) ?? item.files.first else {
             throw CatalogActions.ActionError.nothingToOpen
@@ -183,9 +192,17 @@ final class ModelPageWork {
         }
         guard let item = subject.item else { return }
         let mesh: TriangleMesh?
-        if let recipe = item.shape {
+        if let original = BuiltOriginal(item) {
             if case .none = deviceRender { deviceRender = .rendering }
-            mesh = CatalogActions.objects(for: recipe, values: values.isEmpty ? recipe.defaults : values, name: item.title).first?.mesh
+            do {
+                let result = try await original.build(values)
+                builtSize = result.size.map { Dimensions(x: Double($0.x), y: Double($0.y), z: Double($0.z)) }
+                mesh = result.triangleMesh
+            } catch {
+                // Sizes the core can't build: the sizes say why, and the last picture stays.
+                if case .rendering = deviceRender { deviceRender = .failed }
+                return
+            }
         } else if let local = downloads.values.first?.first {
             if case .none = deviceRender { deviceRender = .rendering }
             mesh = await Task.detached(priority: .userInitiated) {

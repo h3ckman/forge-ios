@@ -51,7 +51,7 @@ struct ModelPageView: View {
 
     private var subject: ModelPageSubject {
         switch route {
-        case .catalog(let item): ModelPageSubject(item: item, source: discover.source(item.source), values: work.values)
+        case .catalog(let item): ModelPageSubject(item: item, source: discover.source(item.source), builtSize: work.builtSize)
         case .file(let file): ModelPageSubject(file: file, location: projects.folder(of: file.url)?.placeAndName)
         }
     }
@@ -107,7 +107,7 @@ struct ModelPageView: View {
         }
         .libraryOpening(opener)
         .onAppear {
-            if work.values.isEmpty, let recipe = subject.item?.shape { work.values = recipe.defaults }
+            if work.values.isEmpty, let original = subject.item.flatMap(BuiltOriginal.init) { work.values = original.presetSizes }
         }
         .task(id: "\(subject.key)#\(readAttempt)") { await readListing() }
         .task(id: "\(subject.key)|\(work.values)|\(work.downloads.count)|\(colorScheme)") {
@@ -171,7 +171,7 @@ struct ModelPageView: View {
     }
 
     @ViewBuilder private func details(_ item: CatalogItem, subject: ModelPageSubject) -> some View {
-        if let recipe = item.shape { ModelSizesView(recipe: recipe, work: work) }
+        if let original = BuiltOriginal(item) { ModelSizesView(original: original, work: work) }
         if let summary = item.summary {
             ExpandableText(Text(summary), lineLimit: 3, more: Text("More", tableName: "Discover", comment: "Model page: expands collapsed text"))
                 .accessibilityIdentifier("model.description")
@@ -281,8 +281,8 @@ struct ModelPageView: View {
 
     /// An Original whose sizes have problems can't be built.
     private var canBuild: Bool {
-        guard let recipe = subject.item?.shape else { return true }
-        return recipe.problems(work.values).isEmpty
+        guard let original = subject.item.flatMap(BuiltOriginal.init) else { return true }
+        return !original.findings(work.values).contains(where: \.isError)
     }
 
     private var printingFile: URL? {

@@ -1,25 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import CatalogKit
 import CryptoKit
 import Foundation
+import ModelViewer
 import ProjectFormat
 import ProjectStore
 import Sampo3DGeometry
 
-/// Saves what a generator made, as Make a Part's result is saved: a new project with the model
-/// in its first iteration folder (`v1/<name>.stl`) and, beside it, the run that made it
+/// Saves what a generator made, from its editor or Make a Part: a project with the model in its
+/// next iteration folder (`vN/<name>.stl`) and, beside it, the run that made it
 /// (`generator.json`, forge `spec/generator-run.schema.json`), so it can be made again.
 enum GeneratorMaker {
     /// The run's file name in the iteration folder.
     static let runFileName = "generator.json"
 
-    /// Writes `result` into a new project named `name` in `location`, from a draft of its own
-    /// so the person's draft in Create stays as it is. Returns where the model is.
+    /// What making saved, and the parts for the plate.
+    struct Made {
+        var saved: ScanModelSession.Saved
+        /// One plate object per part, where the generator put it: a box and its lid side by side.
+        var objects: [ImportedObject]
+    }
+
+    /// Make a Part: builds `plan`'s part with its generator, saves it into the capture's own
+    /// project, and gives its parts for the plate.
+    @MainActor static func make(_ plan: PartPlan, from session: CaptureSession, to location: ProjectLocation,
+                                context: GeneratorContext = GeneratorContext()) async throws -> Made {
+        let (result, manifest) = try await plan.build(context: context)
+        let name = session.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? (plan.shape?.title ?? manifest.title) : session.description
+        let saved = try await save(result, manifest: manifest, name: name, from: session, to: location)
+        return Made(saved: saved, objects: result.plateObjects(named: name, manifest: manifest))
+    }
+
+    /// Writes `result` into a project named `name` in `location`: `session`'s, or else a new
+    /// draft of its own, so the person's draft in Create stays as it is. Returns where the model is.
     @MainActor static func save(_ result: GeneratorResult, manifest: GeneratorManifest, name: String,
-                                to location: ProjectLocation) async throws -> ScanModelSession.Saved {
+                                from session: CaptureSession? = nil, to location: ProjectLocation) async throws -> ScanModelSession.Saved {
         guard !result.parts.isEmpty else { throw MakeError.nothingMade }
-        let session = CaptureSession()
-        session.description = name
+        let session = session ?? {
+            let draft = CaptureSession()
+            draft.description = name
+            return draft
+        }()
         let fileName = ProjectLayout.projectFolderName(from: name) ?? manifest.title
         let fm = FileManager.default
         let iteration = ProjectLayout.nextIterationFolder { fm.fileExists(atPath: session.staging.appendingPathComponent($0).path) }
@@ -27,7 +48,7 @@ enum GeneratorMaker {
         let fonts = Generators.fonts
         try await Task.detached(priority: .userInitiated) {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-            let stl = mesh(of: result).stl(header: "Thingforge generator: \(manifest.id)")
+            let stl = try result.mesh.stlData(header: "Thingforge generator: \(manifest.id)")
             try stl.write(to: folder.appendingPathComponent("\(fileName).stl"))
             let record = run(of: result, manifest: manifest, file: "\(fileName).stl", stl: stl, fonts: fonts, created: .now)
             try JSONEncoder.forge.encode(record).write(to: folder.appendingPathComponent(runFileName))
@@ -35,22 +56,6 @@ enum GeneratorMaker {
         let project = try await session.save(to: location)
         return ScanModelSession.Saved(project: project, model: project.appendingPathComponent("\(iteration)/\(fileName).stl"),
                                       location: location)
-    }
-
-    /// Every part as one mesh, millimeters and Z up, as the core made it.
-    static func mesh(of result: GeneratorResult) -> ShapeMesh {
-        var positions: [SIMD3<Double>] = []
-        var faces: [SIMD3<Int>] = []
-        for part in result.parts {
-            for piece in part.mesh.parts {
-                let offset = positions.count
-                positions += piece.positions.map { SIMD3<Double>($0) }
-                faces += stride(from: 0, to: piece.indices.count - 2, by: 3).map { i in
-                    SIMD3(offset + Int(piece.indices[i]), offset + Int(piece.indices[i + 1]), offset + Int(piece.indices[i + 2]))
-                }
-            }
-        }
-        return ShapeMesh(positions: positions, faces: faces)
     }
 
     /// The run for one STL holding every part: one output per part, each naming that file.

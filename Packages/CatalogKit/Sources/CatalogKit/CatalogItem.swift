@@ -73,7 +73,7 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public enum Access: Hashable, Sendable {
         /// Files Thingforge can download straight from the source.
         case download
-        /// A shape Thingforge builds on the device (Originals).
+        /// A model Thingforge builds on the device from its generator (Originals).
         case build
         /// Only a page to open in the browser (sites without file downloads).
         case link
@@ -124,10 +124,9 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public var modified: Date?
     /// What a remix was made from, when known.
     public var basedOn: [CatalogReference]
-    /// For Originals: the shape and its parameters.
-    public var shape: ShapeRecipe?
-    /// For Originals that are a generator preset (forge D-61): the generator and values that made
-    /// the files, so Customise can open it. The files work without it.
+    /// For Originals that are a generator preset (forge D-61): the generator and the values that
+    /// make the model. With files, the files are the model and work without it; with none, the
+    /// app builds the model on the device from it.
     public var generator: CatalogGenerator?
     public var metrics: CatalogMetrics?
     /// What the content policy and the UI need to know about it.
@@ -157,7 +156,7 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         testPrinted: Bool = false, material: String? = nil, nozzle: Double? = nil,
         printMinutes: Double? = nil, filamentGrams: Double? = nil, testPrinter: String? = nil, parts: Int? = nil,
         printSettings: [String: CatalogSettingValue] = [:], created: Date? = nil, published: Date? = nil,
-        modified: Date? = nil, basedOn: [CatalogReference] = [], shape: ShapeRecipe? = nil, generator: CatalogGenerator? = nil,
+        modified: Date? = nil, basedOn: [CatalogReference] = [], generator: CatalogGenerator? = nil,
         metrics: CatalogMetrics? = nil, flags: Set<Flag> = [], extras: [String: String] = [:]
     ) {
         self.id = id
@@ -186,7 +185,6 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
         self.published = published
         self.modified = modified
         self.basedOn = basedOn
-        self.shape = shape
         self.generator = generator
         self.metrics = metrics
         self.flags = flags
@@ -196,15 +194,14 @@ public struct CatalogItem: Identifiable, Hashable, Codable, Sendable {
     public var source: CatalogSourceID { id.source }
 
     public var access: Access {
-        if shape != nil { return .build }
+        if generator != nil && files.isEmpty { return .build }
         if !files.isEmpty && !flags.contains(.paid) { return .download }
         return .link
     }
 
-    /// The size to judge fit by: the item's own, else its shape's at the defaults, else its
-    /// largest file's.
+    /// The size to judge fit by: the item's own, else its largest file's.
     public var printSize: Dimensions? {
-        dimensions ?? shape.map { $0.dimensions($0.defaults) } ?? files.compactMap(\.dimensions).max { $0.volume < $1.volume }
+        dimensions ?? files.compactMap(\.dimensions).max { $0.volume < $1.volume }
     }
 }
 

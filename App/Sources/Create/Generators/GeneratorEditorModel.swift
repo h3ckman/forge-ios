@@ -122,10 +122,7 @@ final class GeneratorEditorModel: Identifiable {
     /// The size of what the values make, millimeters along X, Y and Z.
     var size: SIMD3<Float>? {
         guard let preview, !isChecking else { return nil }
-        let boxes = preview.parts.compactMap(\.stats.bounds)
-        guard let first = boxes.first else { return nil }
-        let box = boxes.dropFirst().reduce(first) { GeneratorStats.Bounds(min: pointwiseMin($0.min, $1.min), max: pointwiseMax($0.max, $1.max)) }
-        return box.size
+        return preview.size
     }
 
     /// The made model's name: the manifest's first output title with the values put in

@@ -7,7 +7,9 @@ import Foundation
 // know (unknown fields, flags and setting ids), so a newer writer doesn't break this app.
 //
 // Items saved or cached before the shared format (Swift's synthesized shape, with `title`
-// where the shared one has `name`) still decode, so the person's Saved list survives.
+// where the shared one has `name`) still decode, so the person's Saved list survives. So do
+// Originals saved when a simple shape was a `shape` recipe rather than a `generator`: the recipe
+// is read as the Basic Shape generator at its defaults (`LegacyShape`).
 
 extension CatalogItem {
     private enum Keys: String, CodingKey {
@@ -56,8 +58,8 @@ extension CatalogItem {
             published: try CatalogDate.decode(c, .datePublished),
             modified: try CatalogDate.decode(c, .dateModified),
             basedOn: try c.decodeIfPresent([CatalogReference].self, forKey: .isBasedOn) ?? [],
-            shape: try c.decodeIfPresent(ShapeRecipe.self, forKey: .shape),
-            generator: try c.decodeIfPresent(CatalogGenerator.self, forKey: .generator),
+            generator: try c.decodeIfPresent(CatalogGenerator.self, forKey: .generator)
+                ?? c.decodeIfPresent(LegacyShape.self, forKey: .shape)?.generator,
             metrics: try c.decodeIfPresent(CatalogMetrics.self, forKey: .metrics),
             flags: Set((try c.decodeIfPresent([String].self, forKey: .flags) ?? []).compactMap(Flag.init(rawValue:))),
             extras: try c.decodeIfPresent([String: String].self, forKey: .extras) ?? [:]
@@ -83,7 +85,7 @@ extension CatalogItem {
             notes: try l.decodeIfPresent([String].self, forKey: .notes) ?? [],
             testPrinted: try l.decodeIfPresent(Bool.self, forKey: .testPrinted) ?? false,
             published: try l.decodeIfPresent(Date.self, forKey: .published),
-            shape: try c.decodeIfPresent(ShapeRecipe.self, forKey: .shape),
+            generator: try c.decodeIfPresent(LegacyShape.self, forKey: .shape)?.generator,
             metrics: try c.decodeIfPresent(CatalogMetrics.self, forKey: .metrics),
             flags: Set((try c.decodeIfPresent([String].self, forKey: .flags) ?? []).compactMap(Flag.init(rawValue:))),
             extras: try c.decodeIfPresent([String: String].self, forKey: .extras) ?? [:]
@@ -122,7 +124,6 @@ extension CatalogItem {
             try p.encodeIfPresent(parts, forKey: .parts)
             if !printSettings.isEmpty { try p.encode(printSettings, forKey: .settings) }
         }
-        try c.encodeIfPresent(shape, forKey: .shape)
         try c.encodeIfPresent(generator, forKey: .generator)
         if let metrics, !metrics.isEmpty {
             try c.encode(metrics, forKey: .metrics)
@@ -292,5 +293,26 @@ extension CatalogFile {
         if let modified { try c.encode(CatalogDate.text(modified), forKey: .dateModified) }
         try c.encodeIfPresent(downloads, forKey: .downloads)
         try c.encodeIfPresent(checksum, forKey: .checksum)
+    }
+}
+
+/// A simple shape as Originals described one before they were Basic Shape presets (forge
+/// `catalog/originals.json` until format 2's `generator`): a kind and its parameters' defaults.
+/// Read only, as the Basic Shape generator (forge D-61) with those values.
+private struct LegacyShape: Decodable {
+    struct Parameter: Decodable {
+        var name: String
+        var `default`: Double
+    }
+
+    var kind: String
+    var parameters: [Parameter]
+
+    var generator: CatalogGenerator {
+        // Basic Shape names its kinds in snake case; the recipe named one in camel case.
+        let shape = kind == "hexPrism" ? "hex_prism" : kind
+        var values: [String: CatalogSettingValue] = ["shape": .text(shape)]
+        for parameter in parameters { values[parameter.name] = .number(parameter.default) }
+        return CatalogGenerator(id: "basic-shape", version: 1, values: values)
     }
 }

@@ -33,14 +33,16 @@ struct ContentTests {
         }
     }
 
-    @Test func originalsBuildWithTheirDefaults() throws {
-        for item in try CatalogContent.bundled().originals where item.files.isEmpty {
-            let shape = try #require(item.shape, "\(item.id) has neither files nor a shape")
+    /// Originals with no files are built on the device from their generator: today the seven
+    /// simple shapes, each a Basic Shape preset (the app builds them with Sampo3D's core).
+    @Test func originalsWithoutFilesAreGeneratorPresets() throws {
+        let built = try CatalogContent.bundled().originals.filter { $0.files.isEmpty }
+        #expect(built.count == 7)
+        for item in built {
+            let generator = try #require(item.generator, "\(item.id) has neither files nor a generator")
             #expect(item.access == .build)
-            #expect(shape.problems(shape.defaults).isEmpty, "\(item.id)")
-            let mesh = shape.mesh(shape.defaults, segments: 32)
-            #expect(mesh.isWatertight, "\(item.id)")
-            #expect(mesh.volume > 0, "\(item.id)")
+            #expect(generator.id == "basic-shape", "\(item.id)")
+            #expect(generator.values["shape"] != nil, "\(item.id)")
         }
     }
 
@@ -73,63 +75,6 @@ struct ContentTests {
         let wheel = try #require(try CatalogContent.bundled().featured.items.first { $0.id.key == "nasa-mars-2020-wheel" })
         #expect(wheel.files.first?.units == .inches)
         #expect(LengthUnit.inches.millimeters == 25.4)
-    }
-}
-
-@Suite("Shapes")
-struct ShapeTests {
-    func recipe(_ kind: ShapeRecipe.Kind, _ params: [(String, Double)], rules: [ShapeRecipe.Rule] = []) -> ShapeRecipe {
-        ShapeRecipe(kind: kind, parameters: params.map { .init(name: $0.0, title: $0.0, defaultValue: $0.1, min: 0, max: 500) }, rules: rules)
-    }
-
-    @Test func boxVolumeAndSize() {
-        let r = recipe(.box, [("width", 20), ("depth", 10), ("height", 5)])
-        let mesh = r.mesh(r.defaults)
-        #expect(mesh.isWatertight)
-        #expect(abs(mesh.volume - 1000) < 1e-6)
-        #expect(r.dimensions(r.defaults) == Dimensions(x: 20, y: 10, z: 5))
-        let xs = mesh.positions.map(\.x)
-        #expect(abs(xs.max()! - 10) < 1e-9 && abs(xs.min()! + 10) < 1e-9)
-        #expect(mesh.positions.map(\.z).min() == 0)
-    }
-
-    @Test func roundShapesApproachTheirVolume() {
-        let cylinder = recipe(.cylinder, [("diameter", 20), ("height", 10)])
-        #expect(abs(cylinder.mesh(cylinder.defaults, segments: 256).volume - .pi * 100 * 10) / (.pi * 1000) < 0.001)
-        let tube = recipe(.tube, [("outer_diameter", 20), ("inner_diameter", 10), ("height", 10)])
-        let tubeMesh = tube.mesh(tube.defaults, segments: 256)
-        #expect(tubeMesh.isWatertight)
-        #expect(abs(tubeMesh.volume - .pi * (100 - 25) * 10) / (.pi * 750) < 0.001)
-        let cone = recipe(.cone, [("bottom_diameter", 20), ("top_diameter", 0), ("height", 30)])
-        #expect(abs(cone.mesh(cone.defaults, segments: 256).volume - .pi * 100 * 30 / 3) / (.pi * 1000) < 0.001)
-        let frustum = recipe(.cone, [("bottom_diameter", 20), ("top_diameter", 10), ("height", 30)])
-        #expect(frustum.mesh(frustum.defaults).isWatertight)
-    }
-
-    @Test func pyramidAndHex() {
-        let pyramid = recipe(.pyramid, [("base", 30), ("height", 30)])
-        #expect(abs(pyramid.mesh(pyramid.defaults).volume - 30 * 30 * 30 / 3) < 1e-6)
-        let hex = recipe(.hexPrism, [("across_flats", 10), ("height", 10)])
-        let area = 3.0.squareRoot() / 2 * 100
-        #expect(abs(hex.mesh(hex.defaults).volume - area * 10) < 1e-6)
-        #expect(abs(hex.dimensions(hex.defaults).y - 10) < 1e-9)
-    }
-
-    @Test func stlHasEveryFace() {
-        let r = recipe(.box, [("width", 20), ("depth", 10), ("height", 5)])
-        let mesh = r.mesh(r.defaults)
-        let stl = mesh.stl()
-        #expect(stl.count == 84 + mesh.faces.count * 50)
-        #expect(stl[80..<84].withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } == UInt32(mesh.faces.count))
-    }
-
-    @Test func valuesAreClampedAndRulesChecked() {
-        let rule = ShapeRecipe.Rule(less: "inner_diameter", than: "outer_diameter", by: 1, message: "too thin")
-        var r = recipe(.tube, [("outer_diameter", 10), ("inner_diameter", 5), ("height", 5)], rules: [rule])
-        r.parameters[0].max = 50
-        #expect(r.resolved(["outer_diameter": 900])["outer_diameter"] == 50)
-        #expect(r.problems(["inner_diameter": 9.5]) == ["too thin"])
-        #expect(r.problems([:]).isEmpty)
     }
 }
 
@@ -376,39 +321,5 @@ struct StorageTests {
         _ = try await provider.download(file, of: makeItem("site", "1", "One"))
         _ = try await provider.download(file, of: makeItem("site", "1", "One"))
         #expect(counter.count == 4)
-    }
-}
-
-@Suite("Lofted shapes") struct LoftTests {
-    /// A cup: outside up, inside down. One closed shell with the cup's own volume.
-    @Test func aCupIsOneClosedShell() {
-        let (ro, ri, h, base) = (22.0, 20.0, 40.0, 2.0)
-        let n = 128
-        let cup = ShapeMesh.loft(start: [0, 0, 0], rings: [
-            ShapeMesh.circle(radius: ro, z: 0, sides: n), ShapeMesh.circle(radius: ro, z: h, sides: n),
-            ShapeMesh.circle(radius: ri, z: h, sides: n), ShapeMesh.circle(radius: ri, z: base, sides: n),
-        ], end: [0, 0, base])
-        #expect(cup.isWatertight)
-        let expected = Double.pi * (ro * ro * h - ri * ri * (h - base))
-        #expect(abs(cup.volume - expected) / expected < 0.01)
-    }
-
-    /// A lid with a lip on top: the plate, then a step in and up.
-    @Test func aRectangularLidIsOneClosedShell() {
-        let lid = ShapeMesh.loft(start: [0, 0, 0], rings: [
-            ShapeMesh.rectangle(width: 60, depth: 40, z: 0), ShapeMesh.rectangle(width: 60, depth: 40, z: 2),
-            ShapeMesh.rectangle(width: 55, depth: 35, z: 2), ShapeMesh.rectangle(width: 55, depth: 35, z: 6),
-            ShapeMesh.rectangle(width: 52, depth: 32, z: 6), ShapeMesh.rectangle(width: 52, depth: 32, z: 2),
-        ], end: [0, 0, 2])
-        #expect(lid.isWatertight)
-        let expected = 60.0 * 40 * 2 + (55.0 * 35 - 52.0 * 32) * 4
-        #expect(abs(lid.volume - expected) < 1e-6)
-    }
-
-    @Test func mergedBodiesKeepTheirVolumes() {
-        let a = ShapeMesh.prism(sides: 4, bottomRadius: 10, topRadius: nil, height: 5)
-        let both = ShapeMesh.merged([a, a.translated([50, 0, 0])])
-        #expect(both.isWatertight)
-        #expect(abs(both.volume - 2 * a.volume) < 1e-6)
     }
 }
