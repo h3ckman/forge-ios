@@ -86,6 +86,23 @@ import simd
         #expect(simd_distance(SIMD3<Double>(a.max), SIMD3<Double>(b.max)) < 1e-4)
     }
 
+    /// The same when the preparation decimates: the steps called one by one and the recipe
+    /// replayed on the scan give the same mesh.
+    @Test("A decimated scan's recipe rebuilds it too")
+    func decimatedRecipeRebuildsTheModel() async throws {
+        let source = ScanModelSession.sampleScan()
+        let scan = try await PrintableScan.prepare(source, units: .objectCapture, triangleBudget: 1_000)
+        #expect(scan.preparation.map(\.name) == ["convertUnits", "repair", "decimate"])
+        let (model, _, choices) = try await scan.finished(cut: .horizontal(z: 1), cutIsSuggested: false, size: nil)
+        let recipe = MeshRecipe(source: .init(file: "captures/test/model.usdz", capture: "objectCapture", detail: "reduced", reconstructedOn: "device"),
+                                operations: scan.operations(choices), provenance: .init(title: "Knob", application: "Forge test", source: "test"))
+        let replayed = try await recipe.apply(to: source)
+        #expect(replayed.triangleCount == model.triangleCount)
+        let (a, b) = (try #require(replayed.bounds), try #require(model.bounds))
+        #expect(simd_distance(SIMD3<Double>(a.min), SIMD3<Double>(b.min)) < 1e-4)
+        #expect(simd_distance(SIMD3<Double>(a.max), SIMD3<Double>(b.max)) < 1e-4)
+    }
+
     /// A recipe saved before Sampo3D's core made the scans (by MeshKit, format 1) still reads,
     /// so an older project's scan can be made again.
     @Test("A recipe MeshKit wrote reads as Sampo3D's")

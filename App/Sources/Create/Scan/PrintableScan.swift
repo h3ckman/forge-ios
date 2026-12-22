@@ -28,7 +28,9 @@ struct PrintableScan: Sendable {
     /// Prepares `source`, read in its own numbers (`ViewportReadOptions.unconverted`): converts
     /// it to millimeters, Z up, repairs it, and decimates it to `triangleBudget`, off the main
     /// actor (SWIFT-3). The repair runs once on its own for its report and the triangle count,
-    /// which decide the steps; the prepared mesh is those steps run as a recipe.
+    /// which decide the steps; the prepared mesh is those steps run as a recipe. Running the
+    /// steps one by one instead would save that second repair, but rounds to `Float` between
+    /// them, and a decimated scan's recipe would then rebuild a different mesh.
     @concurrent static func prepare(_ source: ViewportMesh, units: SourceUnits, repair: RepairOptions = RepairOptions(),
                                     triangleBudget: Int = defaultTriangleBudget) async throws -> PrintableScan {
         let (repaired, report) = try await source.converted(from: units).repaired(repair)
