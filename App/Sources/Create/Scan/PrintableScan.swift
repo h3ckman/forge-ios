@@ -26,8 +26,9 @@ struct PrintableScan: Sendable {
     let suggestedCut: MeshPlane
 
     /// Prepares `source`, read in its own numbers (`ViewportReadOptions.unconverted`): converts
-    /// it to millimeters, Z up, repairs it, and decimates it to `triangleBudget`.
-    static func prepare(_ source: ViewportMesh, units: SourceUnits, repair: RepairOptions = RepairOptions(),
+    /// it to millimeters, Z up, repairs it, and decimates it to `triangleBudget`, off the main
+    /// actor (SWIFT-3).
+    @concurrent static func prepare(_ source: ViewportMesh, units: SourceUnits, repair: RepairOptions = RepairOptions(),
                         triangleBudget: Int = defaultTriangleBudget) async throws -> PrintableScan {
         var steps: [MeshOperation] = [.convertUnits(units)]
         let (repaired, report) = try await source.converted(from: units).repaired(repair)
@@ -72,9 +73,11 @@ struct PrintableScan: Sendable {
     /// Every step, for the recipe.
     func operations(_ choices: Choices) -> [MeshOperation] { preparation + finishing(choices) }
 
-    /// The finished mesh for a cut and a size, and the choices that made it: the scale that
-    /// gives `size` is found on the cut mesh, before it's centered.
-    func finished(cut: MeshPlane?, cutIsSuggested: Bool, size: SizeTarget?) async throws -> (mesh: ViewportMesh, choices: Choices) {
+    /// The finished mesh for a cut and a size, its health, and the choices that made it: the
+    /// scale that gives `size` is found on the cut mesh, before it's centered. Off the main actor
+    /// (SWIFT-3): the core's synchronous steps take a while on a full scan.
+    @concurrent func finished(cut: MeshPlane?, cutIsSuggested: Bool, size: SizeTarget?) async throws
+        -> (mesh: ViewportMesh, health: MeshHealth, choices: Choices) {
         var choices = Choices(cut: cut, cutIsSuggested: cut != nil && cutIsSuggested)
         var mesh = prepared
         if let cut {
@@ -86,7 +89,8 @@ struct PrintableScan: Sendable {
             choices.scaleReference = size.reference
             mesh = try mesh.scaled(by: factor)
         }
-        return (try mesh.centeredOnBed(), choices)
+        let centered = try mesh.centeredOnBed()
+        return (centered, try centered.health, choices)
     }
 
     /// The repair after a cut: welds and fills like the first, and keeps every piece.

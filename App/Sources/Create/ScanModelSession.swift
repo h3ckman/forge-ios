@@ -356,8 +356,7 @@ final class ScanModelSession: Identifiable {
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled else { return }
             do {
-                let (mesh, choices) = try await scan.finished(cut: cut, cutIsSuggested: suggested, size: size)
-                let health = try mesh.health
+                let (mesh, health, choices) = try await scan.finished(cut: cut, cutIsSuggested: suggested, size: size)
                 guard !Task.isCancelled, let self else { return }
                 result = mesh
                 resultHealth = health
