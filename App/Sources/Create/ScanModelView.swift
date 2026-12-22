@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CaptureKit
 import ForgeUI
-import MeshKit
 import ProjectFormat
 import ProjectStore
+import Sampo3DFormats
+import Sampo3DGeometry
 import SwiftUI
 
 /// Make a model from a scan (forge `docs/scanning.md`): build it on the device (or ask the
@@ -120,7 +121,7 @@ struct ScanModelView: View {
 
     @ViewBuilder private var profile: some View {
         if let profile = session.profile {
-            ScanProfile(silhouette: profile.path, bounds: profile.bounds, flatBase: session.flatBase, cutHeight: session.cutHeight)
+            ScanProfile(outline: profile, flatBase: session.flatBase, cutHeight: session.cutHeight)
         }
     }
 
@@ -388,7 +389,7 @@ struct ScanChoicesForm: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                if let size = session.result?.bounds.size {
+                if let size = session.result?.size {
                     LabeledContent("Size") {
                         Text("\(size.x, format: .number.precision(.fractionLength(1))) × \(size.y, format: .number.precision(.fractionLength(1))) × \(size.z, format: .number.precision(.fractionLength(1))) mm")
                             .monospacedDigit()
@@ -439,21 +440,27 @@ struct ScanChoicesForm: View {
 
 /// The scan from the front (X across, Z up) with the base cut: what's below the line goes.
 struct ScanProfile: View {
-    let silhouette: Path
-    let bounds: Bounds
+    /// A mesh seen from the front: its triangles flattened onto X and Z, and its bounds.
+    struct Outline: Sendable {
+        let path: Path
+        let min: SIMD3<Float>
+        let max: SIMD3<Float>
+    }
+
+    let outline: Outline
     let flatBase: Bool
     let cutHeight: Double
 
     var body: some View {
         Canvas { context, size in
-            guard !bounds.isEmpty else { return }
-            let w = max(bounds.size.x, 1), h = max(bounds.size.z, 1)
+            let (low, high) = (SIMD3<Double>(outline.min), SIMD3<Double>(outline.max))
+            let w = max(high.x - low.x, 1), h = max(high.z - low.z, 1)
             let scale = min(size.width / w, size.height / h) * 0.9
             let offsetX = (size.width - w * scale) / 2, offsetY = (size.height - h * scale) / 2
             let transform = CGAffineTransform(translationX: offsetX, y: size.height - offsetY)
                 .scaledBy(x: scale, y: -scale)
-                .translatedBy(x: -bounds.min.x, y: -bounds.min.z)
-            context.fill(silhouette.applying(transform), with: .color(.secondary.opacity(0.55)))
+                .translatedBy(x: -low.x, y: -low.z)
+            context.fill(outline.path.applying(transform), with: .color(.secondary.opacity(0.55)))
             if flatBase {
                 let y = size.height - offsetY - cutHeight * scale
                 context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: size.height - y)), with: .color(.red.opacity(0.15)))
@@ -471,20 +478,27 @@ struct ScanProfile: View {
 
     /// Every triangle seen from the front, at most about 40,000 of them: enough for the shape.
     /// Each is wound the same way on screen, so front and back faces add up instead of
-    /// cancelling under the non-zero fill.
-    nonisolated static func silhouette(of mesh: Mesh) -> (path: Path, bounds: Bounds) {
+    /// cancelling under the non-zero fill. Nil for a mesh with no triangles.
+    nonisolated static func outline(of mesh: ViewportMesh) -> Outline? {
+        guard let bounds = mesh.bounds else { return nil }
         var path = Path()
-        let step = max(1, mesh.faces.count / 40_000)
-        for i in stride(from: 0, to: mesh.faces.count, by: step) {
-            let (a, b, c) = mesh.corners(mesh.faces[i])
-            let turn = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
-            guard turn != 0 else { continue }
-            let (p, q) = turn > 0 ? (b, c) : (c, b)
-            path.move(to: CGPoint(x: a.x, y: a.z))
-            path.addLine(to: CGPoint(x: p.x, y: p.z))
-            path.addLine(to: CGPoint(x: q.x, y: q.z))
-            path.closeSubpath()
+        let step = max(1, mesh.triangleCount / 40_000)
+        var t = 0
+        for part in mesh.parts {
+            for i in stride(from: 0, to: part.indices.count - 2, by: 3) {
+                defer { t += 1 }
+                guard t % step == 0 else { continue }
+                let (a, b, c) = (part.positions[Int(part.indices[i])], part.positions[Int(part.indices[i + 1])],
+                                 part.positions[Int(part.indices[i + 2])])
+                let turn = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
+                guard turn != 0 else { continue }
+                let (p, q) = turn > 0 ? (b, c) : (c, b)
+                path.move(to: CGPoint(x: CGFloat(a.x), y: CGFloat(a.z)))
+                path.addLine(to: CGPoint(x: CGFloat(p.x), y: CGFloat(p.z)))
+                path.addLine(to: CGPoint(x: CGFloat(q.x), y: CGFloat(q.z)))
+                path.closeSubpath()
+            }
         }
-        return (path, mesh.bounds)
+        return Outline(path: path, min: bounds.min, max: bounds.max)
     }
 }

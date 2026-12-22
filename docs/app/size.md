@@ -66,4 +66,4 @@ Or, as one plain command for the second step, [`scripts/app-size-measure.sh`](..
 ## Next
 - Strip the Orca engine in SlicerKit's release (keeping its dSYM), and look at its 13 MB of bundled printer profiles (vendor subsets or on demand): the biggest install-size win left.
 - A signed export in CI once there's a team for TestFlight (D-43), to put Apple's own App Thinning report beside this one.
-- Try `-Osize` for the app's Swift code against MeshKit's and the Workspace's timings.
+- Try `-Osize` for the app's Swift code against the scan's and the Workspace's timings.

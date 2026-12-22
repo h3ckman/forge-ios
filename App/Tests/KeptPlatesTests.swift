@@ -110,6 +110,87 @@ import simd
         }
     }
 
+    /// A tetrahedron's four faces, then one facet with two corners at the same point: no area.
+    static let stlWithAFlatFacet = """
+    solid flat
+    facet normal 0 0 -1
+    outer loop
+    vertex 0 0 0
+    vertex 0 10 0
+    vertex 10 0 0
+    endloop
+    endfacet
+    facet normal 0 -1 0
+    outer loop
+    vertex 0 0 0
+    vertex 10 0 0
+    vertex 0 0 10
+    endloop
+    endfacet
+    facet normal -1 0 0
+    outer loop
+    vertex 0 0 0
+    vertex 0 0 10
+    vertex 0 10 0
+    endloop
+    endfacet
+    facet normal 1 1 1
+    outer loop
+    vertex 10 0 0
+    vertex 0 10 0
+    vertex 0 0 10
+    endloop
+    endfacet
+    facet normal 0 0 0
+    outer loop
+    vertex 10 0 0
+    vertex 10 0 0
+    vertex 0 10 0
+    endloop
+    endfacet
+    endsolid flat
+    """
+
+    /// The same tetrahedron with a fifth triangle that uses a vertex twice: what reading a 3MF
+    /// MeshKit wrote (an older kept plate, a scan's 3MF) can put on a plate.
+    static let tetrahedronWithARepeatedVertex = TriangleMesh(
+        positions: [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]],
+        indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3, 1, 1, 2])
+
+    /// Keeps a plate holding `objects` and restores it.
+    static func keepAndRestore(_ objects: [ImportedObject]) async throws -> (kept: [PlateObject], restored: [PlateObject]) {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let model = WorkspaceModel.test()
+        model.editor.add(objects)
+        let kept = try await store.keep(model)
+        let restored = try await store.restore(kept, printers: [], slicer: StandInSlicer(stageDelay: .zero),
+                                               activity: SliceActivity(isEnabled: false))
+        return (model.editor.plate.objects, restored.editor.plate.objects)
+    }
+
+    /// Sampo3D's STL reader gives each facet its own three corners, so a facet with no area
+    /// keeps them apart: it's written and read back like any other.
+    @Test("A plate with an STL whose facet has no area is kept and restores whole")
+    func stlWithAFlatFacet() async throws {
+        let objects = try MeshImport.read(Data(Self.stlWithAFlatFacet.utf8), fileExtension: "stl", name: "Flat")
+        let (kept, restored) = try await Self.keepAndRestore(objects)
+        #expect(kept.first?.mesh.triangleCount == 5)
+        #expect(restored.first?.mesh.triangleCount == 5)
+        #expect(simd_distance(try #require(kept.first).worldBounds.max, try #require(restored.first).worldBounds.max) < 1e-3)
+    }
+
+    /// Sampo3D's 3MF writer refuses a triangle that uses a vertex twice; it has no area, so the
+    /// kept plate leaves it out and keeps the rest (Ruling on h3ckman/forge-ios#377).
+    @Test("A plate with a triangle that repeats a vertex is kept without it")
+    func repeatedVertexIsLeftOut() async throws {
+        let (kept, restored) = try await Self.keepAndRestore([ImportedObject(name: "Tetra", mesh: Self.tetrahedronWithARepeatedVertex)])
+        let indices = try #require(kept.first?.mesh.indices)
+        #expect(stride(from: 0, to: indices.count, by: 3).contains { indices[$0] == indices[$0 + 1] })
+        #expect(restored.first?.mesh.triangleCount == 4)
+        #expect(simd_distance(try #require(kept.first).worldBounds.max, try #require(restored.first).worldBounds.max) < 1e-3)
+    }
+
     @Test("The kept 3MF places every object for other apps too")
     func threeMFOpensElsewhere() async throws {
         let store = Self.store()

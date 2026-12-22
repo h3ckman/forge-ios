@@ -79,7 +79,7 @@ Thingforge never moves, renames or deletes a file in the person's folders; it wr
 
 ### 14. Millimeters and Z-up inside
 Object Capture and USD output is Y-up in meters: convert (×1000, rotate −90° about X) before writing STL.
-**Check:** MeshKit's tests.
+**Check:** CaptureKit's `ScanReadingTests` (a scan read in its own units and converted once).
 
 ### 15. Words come from a String Catalog
 User-facing text is looked up in a String Catalog, as [`SWIFT-8`](docs/conventions/swift.md#8-the-english-text-is-the-key) says.

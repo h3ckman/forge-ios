@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/h3ckman/forge-ios/spec/mesh-recipe.schema.json",
   "title": "Forge mesh recipe (<name>.recipe.json)",
-  "description": "How a printable model was made from a scan: the source model and every operation in order, so the model can be rebuilt from the scan with a step changed and anyone can see what was done to it (forge docs/scanning.md, D-42). Lives beside the model it describes, in the project's iteration folder (v1/scan.stl, v1/scan.3mf, v1/scan.recipe.json). Operations are applied by MeshKit; lengths are millimeters, Z up, after convertUnits. Licensed CC BY 4.0 (forge D-42).",
+  "description": "How a printable model was made from a scan: the source model and every operation in order, so the model can be rebuilt from the scan with a step changed and anyone can see what was done to it (forge docs/scanning.md, D-42). Lives beside the model it describes, in the project's iteration folder (v1/scan.stl, v1/scan.3mf, v1/scan.recipe.json). Operations are applied by Sampo3D's geometry core (MeshRecipe.apply), on the source as read, in its own units; lengths are millimeters, Z up, after convertUnits. Licensed CC BY 4.0 (forge D-42).",
   "type": "object",
   "required": ["format", "source", "operations", "outputs", "provenance"],
   "properties": {
