@@ -31,6 +31,11 @@ final class DiscoverModel {
     private(set) var catalog: Catalog
     /// Thingforge's own sources and the person's; sites join after them.
     @ObservationIgnored private var ownProviders: [any CatalogProvider] = []
+    /// The sites in the catalogue now, and what the person hid, for rebuilding it.
+    @ObservationIgnored private var sites: [any CatalogProvider] = []
+    @ObservationIgnored private var filter = CatalogContentFilter()
+    /// Whether the Originals built on the device carry their size yet (`BuiltOriginal.sized`).
+    @ObservationIgnored private var originalsAreSized = false
     let saved: SavedItems
     /// Thingforge's own content, for the Featured list's date and the categories.
     let content: CatalogContent?
@@ -71,12 +76,28 @@ final class DiscoverModel {
         catalog = Catalog(providers: providers + sites, filter: filter)
         self.projects = projects
         ownProviders = providers
+        self.sites = sites
+        self.filter = filter
     }
 
     /// The person turned a site on or off, or hid something: rebuild and reload.
     func setSites(_ sites: [any CatalogProvider], filter: CatalogContentFilter) {
+        self.sites = sites
+        self.filter = filter
         catalog = Catalog(providers: ownProviders + sites, filter: filter)
         Task { await load() }
+    }
+
+    /// Gives the Originals built on the device their size, from Sampo3D's core, once, so their
+    /// cards say whether they fit the printer as the downloaded ones do.
+    private func sizeOriginals() async {
+        guard !originalsAreSized, var content else { return }
+        originalsAreSized = true
+        content.originals = await BuiltOriginal.sized(content.originals)
+        ownProviders = ownProviders.map { provider in
+            provider is OriginalsProvider ? OriginalsProvider(content: content, name: String(localized: "Thingforge Originals")) : provider
+        }
+        catalog = Catalog(providers: ownProviders + sites, filter: filter)
     }
 
     @ObservationIgnored private let projects: @MainActor () -> [Project]
@@ -95,6 +116,7 @@ final class DiscoverModel {
     func load() async {
         let interval = Signposts.begin("catalogue.home", .catalogue)
         defer { interval.end() }
+        await sizeOriginals()
         let (home, failures) = await catalog.home()
         self.failures = failures
         self.home = .loaded(home)

@@ -2,7 +2,7 @@
 import ProjectFormat
 import SwiftUI
 
-/// Make It As, on the typing page (Part only): PartMaker's four shapes, the description's
+/// Make It As, on the typing page (Part only): Make a Part's four shapes, the description's
 /// match chosen until the person picks, and the built generators, which open their editor
 /// rather than being chosen. Its footer says what the shape is.
 struct PartPickerView: View {
@@ -22,7 +22,7 @@ struct PartPickerView: View {
                             .tag(PartShape?.some(shape))
                     }
                 } header: {
-                    Text("Shapes", tableName: "Create", comment: "Typing page: PartMaker's shapes in the picker")
+                    Text("Shapes", tableName: "Create", comment: "Typing page: Make a Part's shapes in the picker")
                 }
                 if let openGenerator, !generators.items.isEmpty {
                     Section {

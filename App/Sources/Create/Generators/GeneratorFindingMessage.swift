@@ -44,6 +44,18 @@ enum GeneratorFindingMessage {
             guard let maximum = number("maximum") else { break }
             return String(localized: "Cut the letters at most \(amount(maximum, field: field, units: units)) deep, or make the plate thicker.",
                           table: "Create", comment: "Generator editor: cut-in letters deeper than the plate allows")
+        case "spacer.hole_too_wide", "basic-shape.hole_too_wide":
+            guard let maximum = number("maximum"), let smallerBy = number("smaller_by") else { break }
+            return String(localized: "Make the hole at most \(units.length(maximum)) wide: \(units.length(smallerBy)) smaller than the outside, so the wall holds.",
+                          table: "Create", comment: "Generator editor: a hole too wide for the part's outside")
+        case "round-holder.too_shallow":
+            guard let minimum = number("minimum") else { break }
+            return String(localized: "Make it at least \(units.length(minimum)) tall, so there's room inside above its floor.", table: "Create",
+                          comment: "Generator editor: a round holder too short for its floor and wall")
+        case "box-with-lid.no_room_for_lip":
+            guard let minimum = number("minimum") else { break }
+            return String(localized: "Make the inside at least \(units.length(minimum)) wide and deep, so the lid's lip fits.", table: "Create",
+                          comment: "Generator editor: a box too small inside for its lid's lip")
         case "parts.larger_than_bed":
             return String(localized: "It’s bigger than your printer’s bed.", table: "Create",
                           comment: "Generator editor: a warning that the part doesn't fit the printer")

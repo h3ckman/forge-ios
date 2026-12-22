@@ -25,15 +25,6 @@ enum CatalogActions {
         }
     }
 
-    /// The mesh of a built shape, centered on its bounds as the plate expects.
-    static func objects(for recipe: ShapeRecipe, values: ShapeRecipe.Values, name: String) -> [ImportedObject] {
-        let shape = recipe.mesh(values)
-        let height = recipe.dimensions(values).z
-        let positions = shape.positions.map { SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z - height / 2)) }
-        let indices = shape.faces.flatMap { [UInt32($0.x), UInt32($0.y), UInt32($0.z)] }
-        return [ImportedObject(name: name, mesh: TriangleMesh(positions: positions, indices: indices))]
-    }
-
     /// Downloads `file` from its source (through the provider, which adds the person's sign-in
     /// when a site needs it) into a fresh temporary folder; returns the local copy.
     static func download(_ file: CatalogFile, of item: CatalogItem, catalog: Catalog) async throws -> URL {

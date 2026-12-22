@@ -36,8 +36,9 @@ public struct FeaturedProvider: CatalogProvider {
 }
 
 /// Thingforge Originals (forge D-33 stage 2): our own models. Designed ones are files in forge
-/// (`catalog/originals/`), downloaded like Featured's; simple shapes are built on the device
-/// from a recipe, so they're adjustable and need no download.
+/// (`catalog/originals/`), downloaded like Featured's; simple shapes carry only their generator
+/// and values (`CatalogItem.generator`), which the app builds on the device, so they're
+/// adjustable and need no download.
 public struct OriginalsProvider: CatalogProvider {
     public let originals: [CatalogItem]
     public let allCategories: [CatalogCategory]

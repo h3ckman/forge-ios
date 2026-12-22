@@ -22,7 +22,7 @@ struct ModelMediaTests {
     }
 
     private static func subject(_ item: CatalogItem) -> ModelPageSubject {
-        ModelPageSubject(item: item, source: nil, values: [:])
+        ModelPageSubject(item: item, source: nil)
     }
 
     @Test func photosComeFirst() {

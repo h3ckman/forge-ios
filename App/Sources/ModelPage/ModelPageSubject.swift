@@ -58,13 +58,14 @@ struct ModelPageSubject {
     /// their own and one file doesn't.
     var listsFiles: Bool { files.count > 1 || files.contains(where: \.isArchive) }
 
-    init(item: CatalogItem, source: CatalogSource?, values: ShapeRecipe.Values) {
+    /// `builtSize` is an Original's size at the sizes chosen, when it has been built.
+    init(item: CatalogItem, source: CatalogSource?, builtSize: Dimensions? = nil) {
         route = .catalog(item)
         title = item.title
         creator = item.creator
         self.source = source
         license = item.license
-        size = item.shape.map { $0.dimensions(values.isEmpty ? $0.defaults : values) } ?? item.printSize
+        size = builtSize ?? item.printSize
         fileFacts = nil
     }
 

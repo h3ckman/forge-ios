@@ -2,7 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// Generators, on Create's home: Describe It first, then Make a Part (PartMaker's four shapes,
+/// Generators, on Create's home: Describe It first, then Make a Part (its four shapes, each a generator,
 /// on the typing page), then one tile per built generator, each a render of what it makes. A
 /// generator shows only when something can open it (`openGenerator`). No See All until there
 /// are about eight.
@@ -71,7 +71,7 @@ struct GeneratorShelfView: View {
             .accessibilityIdentifier("create.describe-it")
         case .makeAPart:
             Button(action: makeAPart) {
-                Tile(title: Text("Make a Part", tableName: "Create", comment: "Create's home: the tile for PartMaker's shapes"),
+                Tile(title: Text("Make a Part", tableName: "Create", comment: "Create's home: the tile for Make a Part's shapes"),
                      line: Text("A spacer, round holder, box with a lid or block, to your sizes", tableName: "Create",
                                 comment: "Create's home: what Make a Part makes")) {
                     GeneratedArt(.from(.modeling, seed: 3, color: .blue))

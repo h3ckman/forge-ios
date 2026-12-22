@@ -129,10 +129,11 @@ struct DiscoverTests {
         #expect(!model.isSaved(cube))
     }
 
-    @Test func shapesBecomePlateObjectsCenteredOnTheirBounds() throws {
+    @Test func shapesBecomePlateObjectsCenteredOnTheirBounds() async throws {
         let cube = try #require(try CatalogContent.bundled().originals.first { $0.id.key == "calibration-cube" })
-        let recipe = try #require(cube.shape)
-        let objects = CatalogActions.objects(for: recipe, values: ["width": 30], name: "Cube")
+        let original = try #require(BuiltOriginal(cube))
+        let objects = try await original.objects(["width": 30], name: "Cube")
+        #expect(objects.count == 1 && objects.first?.placement == nil)
         let bounds = try #require(objects.first?.mesh.bounds)
         #expect(abs(bounds.size.x - 30) < 0.001 && abs(bounds.size.z - 20) < 0.001)
         #expect(abs(bounds.center.z) < 0.001)

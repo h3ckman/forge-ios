@@ -2,6 +2,7 @@
 import CatalogKit
 import ForgeUI
 import ModelViewer
+import Sampo3DGeometry
 import SwiftUI
 
 /// A model's page (forge D-33): pictures, who made it and where it's from, the licence in plain
@@ -18,11 +19,15 @@ struct CatalogItemView: View {
         _item = State(initialValue: item)
     }
     @Environment(\.openWorkspace) private var openWorkspace
+    @Environment(\.displayUnits) private var units
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @Environment(\.workspaceLayout) private var layout
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var values: ShapeRecipe.Values = [:]
+    /// A built Original's sizes, millimeters by its generator's setting id.
+    @State private var values: [String: Double] = [:]
+    /// A built Original's size at `values`, from its last build.
+    @State private var builtSize: Dimensions?
     @State private var working: Work?
     @State private var problem: String?
     @State private var added: String?
@@ -30,12 +35,11 @@ struct CatalogItemView: View {
 
     enum Work: Equatable { case opening(URL?), adding }
 
-    private var size: Dimensions? {
-        if let recipe = item.shape { return recipe.dimensions(values) }
-        return item.printSize
-    }
+    private var size: Dimensions? { builtSize ?? item.printSize }
 
-    private var shapeProblems: [String] { item.shape?.problems(values) ?? [] }
+    private var original: BuiltOriginal? { BuiltOriginal(item) }
+
+    private var shapeProblems: [GeneratorFinding] { original?.findings(values).filter(\.isError) ?? [] }
     private var source: CatalogSource? { model.source(item.source) }
 
     /// Another site's model (forge `docs/content-policy.md`): reports go to the site, where its
@@ -64,7 +68,7 @@ struct CatalogItemView: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            if let recipe = item.shape { sizeSection(recipe) }
+            if let original { sizeSection(original) }
             fitSection
             licenseSection
             if let instructions = item.instructions { instructionsSection(instructions) }
@@ -95,7 +99,11 @@ struct CatalogItemView: View {
             }
             Button("OK", role: .cancel) {}
         } message: { Text(added ?? "") }
-        .onAppear { if values.isEmpty, let recipe = item.shape { values = recipe.defaults } }
+        .onAppear { if values.isEmpty, let original { values = original.presetSizes } }
+        .task(id: values) {
+            guard let original, let size = try? await original.build(values).size else { return }
+            builtSize = Dimensions(x: Double(size.x), y: Double(size.y), z: Double(size.z))
+        }
         .task(id: item.id) {
             guard source?.kind == .site, let full = try? await model.catalog.item(item.id) else { return }
             item = full
@@ -138,7 +146,7 @@ struct CatalogItemView: View {
             .tabViewStyle(.page)
             .frame(height: 300)
         } else {
-            CatalogArtwork(item: item, model: model, values: item.shape == nil ? nil : values, aspect: layout == .compact ? 4 / 3 : 16 / 9)
+            CatalogArtwork(item: item, model: model, sizes: original == nil ? nil : values, aspect: layout == .compact ? 4 / 3 : 16 / 9)
                 .clipShape(.rect(cornerRadius: Tokens.Radius.l))
                 .frame(maxHeight: layout == .compact ? nil : 400)
                 .frame(maxWidth: .infinity)
@@ -196,20 +204,26 @@ struct CatalogItemView: View {
 
     // MARK: Sections
 
-    private func sizeSection(_ recipe: ShapeRecipe) -> some View {
-        Section {
-            ForEach(recipe.parameters) { p in
-                NumberEntry(Text(p.title), value: Binding(get: { values[p.name] ?? p.defaultValue }, set: { values[p.name] = $0 }),
-                            in: p.min...p.max, step: p.step, unit: p.unit, fractionDigits: p.step < 0.1 ? 2 : (p.step < 1 ? 1 : 0))
+    private func sizeSection(_ original: BuiltOriginal) -> some View {
+        let fields = original.fields
+        let preset = original.presetSizes
+        return Section {
+            ForEach(fields) { field in
+                if case .number(let minimum?, let maximum?, let step, _, _) = field.kind {
+                    let fallback = preset[field.id] ?? minimum
+                    let step = step ?? ModelSizesView.step(fallback)
+                    NumberEntry(Text(verbatim: field.title), value: Binding(get: { values[field.id] ?? fallback }, set: { values[field.id] = $0 }),
+                                in: minimum...maximum, step: step, unit: "mm", fractionDigits: ModelSizesView.fractionDigits(step))
+                }
             }
-            Button("Reset Sizes", systemImage: "arrow.counterclockwise") { values = recipe.defaults }
-                .disabled(values == recipe.defaults)
+            Button("Reset Sizes", systemImage: "arrow.counterclockwise") { values = preset }
+                .disabled(values == preset)
         } header: {
             Text("Sizes")
         } footer: {
-            VStack(alignment: .leading) {
-                ForEach(shapeProblems, id: \.self) { Text($0).foregroundStyle(.red) }
-                if let description = recipe.parameters.compactMap(\.description).first { Text(description) }
+            ForEach(shapeProblems, id: \.self) { finding in
+                Text(verbatim: GeneratorFindingMessage.text(for: finding, field: fields.first { finding.settings.contains($0.id) }, units: units))
+                    .foregroundStyle(.red)
             }
         }
     }
@@ -329,8 +343,14 @@ struct CatalogItemView: View {
     // MARK: Actions
 
     private func open(_ file: CatalogFile?) async {
-        if let recipe = item.shape {
-            openWorkspace.with(CatalogActions.objects(for: recipe, values: values, name: item.title), title: item.title)
+        if let original {
+            working = .opening(nil)
+            defer { working = nil }
+            do {
+                openWorkspace.with(try await original.objects(values, name: item.title), title: item.title)
+            } catch {
+                problem = error.localizedDescription
+            }
             return
         }
         guard let file else { problem = CatalogActions.ActionError.nothingToOpen.localizedDescription; return }
@@ -353,9 +373,9 @@ struct CatalogItemView: View {
         defer { working = nil }
         do {
             var files: [(name: String, data: URL, source: URL?)] = []
-            if let recipe = item.shape {
+            if let original {
                 let temp = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).stl")
-                try recipe.mesh(values).stl().write(to: temp)
+                try await original.build(values).mesh.stlData(header: "Thingforge Originals").write(to: temp)
                 files.append(("\(item.title).stl", temp, nil))
             } else {
                 for file in item.files {

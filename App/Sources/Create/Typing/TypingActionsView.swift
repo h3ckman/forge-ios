@@ -15,6 +15,7 @@ struct TypingActionsView: View {
     let onSave: () -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.displayUnits) private var units
 
     var body: some View {
         VStack(spacing: Tokens.Spacing.s) {
@@ -87,7 +88,7 @@ struct TypingActionsView: View {
     private var blocker: String? {
         switch session.goal {
         case .scan: onMakeIt == nil ? String(localized: "Make It builds a model once there are 20 photos or a walk-around.") : nil
-        case .part: session.partPlan.blocker
+        case .part: session.partPlan.blocker(units: units)
         }
     }
 }

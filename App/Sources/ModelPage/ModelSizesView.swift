@@ -1,47 +1,59 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CatalogKit
 import ForgeUI
+import Sampo3DGeometry
 import SwiftUI
 
-/// An Original's sizes, set before it's built: a number per parameter, Reset Sizes, and what's
-/// wrong with the sizes chosen, each with a symbol as well as a color (UI-42).
+/// An Original's sizes, set before it's built: a number per size its generator offers, Reset
+/// Sizes, and what the core finds wrong with the sizes chosen, each with a symbol as well as a
+/// color (UI-42).
 struct ModelSizesView: View {
-    let recipe: ShapeRecipe
+    let original: BuiltOriginal
     @Bindable var work: ModelPageWork
+    @Environment(\.displayUnits) private var units
 
     var body: some View {
+        let fields = original.fields
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             Text("Sizes", tableName: "Discover", comment: "Model page: an Original's sizes, header")
                 .font(.title3.bold())
                 .accessibilityAddTraits(.isHeader)
             RowsCard {
-                ForEach(recipe.parameters) { parameter in
-                    NumberEntry(Text(parameter.title), value: $work[value: parameter.name, default: parameter.defaultValue],
-                                in: parameter.min...parameter.max, step: parameter.step, unit: parameter.unit,
-                                fractionDigits: parameter.step < 0.1 ? 2 : (parameter.step < 1 ? 1 : 0))
-                        .accessibilityIdentifier("model.size.\(parameter.name)")
+                ForEach(fields) { field in
+                    if case .number(let minimum?, let maximum?, let step, _, _) = field.kind {
+                        let fallback = original.presetSizes[field.id] ?? minimum
+                        NumberEntry(Text(verbatim: field.title), value: $work[value: field.id, default: fallback],
+                                    in: minimum...maximum, step: step ?? Self.step(fallback), unit: "mm",
+                                    fractionDigits: Self.fractionDigits(step ?? Self.step(fallback)))
+                            .accessibilityIdentifier("model.size.\(field.id)")
+                    }
                 }
             }
             Button {
-                work.values = recipe.defaults
+                work.values = original.presetSizes
             } label: {
                 Label(String(localized: "Reset Sizes", table: "Discover", comment: "Model page: an Original's sizes back to their defaults"),
                       systemImage: "arrow.counterclockwise")
             }
             .actionButton(.secondary)
-            .disabled(work.values == recipe.defaults)
-            let problems = recipe.problems(work.values)
-            ForEach(problems, id: \.self) { problem in
-                Label(problem, systemImage: "exclamationmark.triangle")
+            .disabled(work.values == original.presetSizes)
+            ForEach(original.findings(work.values), id: \.self) { finding in
+                Label(GeneratorFindingMessage.text(for: finding, field: fields.first { finding.settings.contains($0.id) }, units: units),
+                      systemImage: finding.isError ? "exclamationmark.triangle" : "info.circle")
                     .font(.footnote)
-                    .foregroundStyle(Tokens.Color.Status.critical)
-            }
-            if let description = recipe.parameters.compactMap(\.description).first {
-                Text(description)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(finding.isError ? Tokens.Color.Status.critical : Tokens.Color.Status.warning)
             }
         }
         .accessibilityIdentifier("model.sizes")
     }
+
+    /// The step for a size whose manifest gives none, from the preset's own size: twentieths of a
+    /// millimeter under one (a first layer's thickness), tenths for a size with a fraction (a
+    /// 5.2 mm hole), halves for the rest.
+    static func step(_ size: Double) -> Double {
+        if size < 1 { return 0.05 }
+        return size.rounded() == size ? 0.5 : 0.1
+    }
+
+    static func fractionDigits(_ step: Double) -> Int { step < 0.1 ? 2 : (step < 1 ? 1 : 0) }
 }

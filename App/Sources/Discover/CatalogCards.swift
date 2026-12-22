@@ -27,11 +27,13 @@ extension View {
     }
 }
 
-/// A model's picture: the source's image, or for Originals the shape drawn on the device.
+/// A model's picture: the source's image, or for an Original built on the device, its build
+/// drawn on the device.
 struct CatalogArtwork: View {
     let item: CatalogItem
     let model: DiscoverModel
-    var values: ShapeRecipe.Values? = nil
+    /// A built Original's sizes, millimeters by setting id; nil for its preset.
+    var sizes: [String: Double]? = nil
     /// Width over height; the picture fills it and is cropped to it.
     var aspect: CGFloat = 4 / 3
     /// Whether the category's symbol stands in while there's no picture; off where words lie
@@ -51,13 +53,13 @@ struct CatalogArtwork: View {
     private var content: some View {
         ZStack {
             Rectangle().fill(.fill.tertiary)
-            if let recipe = item.shape {
+            if let original = BuiltOriginal(item) {
                 if let rendered {
                     Image(uiImage: rendered).resizable().scaledToFit().padding(Tokens.Spacing.m)
                 } else {
                     placeholder
                 }
-                Color.clear.task(id: "\(values ?? recipe.defaults)") { await render(recipe) }
+                Color.clear.task(id: "\(sizes ?? [:])") { await render(original) }
             } else if model.loadsImages, let url = item.images.first.map({ $0.thumbnail ?? $0.url }) {
                 AsyncImage(url: url, transaction: Transaction(animation: .default)) { phase in
                     if let image = phase.image {
@@ -88,9 +90,9 @@ struct CatalogArtwork: View {
         }
     }
 
-    private func render(_ recipe: ShapeRecipe) async {
-        let objects = CatalogActions.objects(for: recipe, values: values ?? recipe.defaults, name: item.title)
-        guard let mesh = objects.first?.mesh else { return }
+    private func render(_ original: BuiltOriginal) async {
+        // Sizes the core can't build keep the last picture; the page says what's wrong with them.
+        guard let mesh = try? await original.build(sizes ?? [:]).triangleMesh, !mesh.isEmpty else { return }
         let tint: SIMD3<Double> = colorScheme == .dark ? [0.72, 0.76, 0.82] : [0.55, 0.60, 0.68]
         let image = await Task.detached(priority: .userInitiated) {
             ModelSnapshot.render(mesh, pixels: 360, color: tint).map { UIImage(cgImage: $0) }

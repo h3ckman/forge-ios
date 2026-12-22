@@ -112,9 +112,8 @@ final class CreateFlow {
     func makeGenerated(_ result: GeneratorResult, by editor: GeneratorEditorModel, to location: ProjectLocation,
                        openWorkspace: OpenWorkspaceAction) async throws {
         let saved = try await GeneratorMaker.save(result, manifest: editor.manifest, name: editor.outputTitle, to: location)
-        let objects = try MeshImport.read(contentsOf: saved.model)
         let afterCover = OpenWorkspaceAction { [self] plate in openPlate(plate, with: openWorkspace) }
-        afterCover.with(objects, title: saved.project.lastPathComponent,
+        afterCover.with(result.plateObjects(named: editor.outputTitle, manifest: editor.manifest), title: saved.project.lastPathComponent,
                         destination: SliceDestination(location: saved.location, modelFile: saved.model))
     }
 
@@ -184,7 +183,9 @@ final class CreateFlow {
         isMaking = true
         defer { isMaking = false }
         do {
-            open(try await PartMaker.make(plan, from: session, to: location), with: openWorkspace)
+            let made = try await GeneratorMaker.make(plan, from: session, to: location,
+                                                     context: Self.generatorContext(for: PrinterLibrary.shared.selected))
+            open(made.saved, objects: made.objects, with: openWorkspace)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -207,11 +208,12 @@ final class CreateFlow {
     }
 
     /// A made model is saved: a fresh draft starts and the model opens on the plate, which
-    /// slices into its project.
-    func open(_ saved: ScanModelSession.Saved, with openWorkspace: OpenWorkspaceAction) {
+    /// slices into its project. `objects` are its parts when making gave them; else the
+    /// model file is read.
+    func open(_ saved: ScanModelSession.Saved, objects: [ImportedObject]? = nil, with openWorkspace: OpenWorkspaceAction) {
         startFresh()
         do {
-            let objects = try MeshImport.read(contentsOf: saved.model)
+            let objects = try objects ?? MeshImport.read(contentsOf: saved.model)
             let afterCovers = OpenWorkspaceAction { [self] plate in openPlate(plate, with: openWorkspace) }
             afterCovers.with(objects, title: saved.project.lastPathComponent,
                              destination: SliceDestination(location: saved.location, modelFile: saved.model))
