@@ -6,6 +6,7 @@ import Sampo3DFormats
 import Sampo3DGeometry
 import SwiftUI
 import Testing
+import simd
 @testable import Forge
 
 /// Make a model from a scan, with the sample scan (no reconstruction in the Simulator).
@@ -62,6 +63,27 @@ import Testing
         #expect(recipe.source.file.hasPrefix("captures/") && recipe.source.file.hasSuffix("model.usdz"))
         #expect(recipe.outputs.allSatisfy { FileManager.default.fileExists(atPath: saved.project.appendingPathComponent($0).path) })
         #expect(FileManager.default.fileExists(atPath: saved.project.appendingPathComponent("forge.json").path))
+    }
+
+    /// The saved recipe, replayed by the core on the scan as read, rebuilds the saved model: the
+    /// model is made by the same steps the recipe records.
+    @Test("Replaying the saved recipe on the scan gives the saved model")
+    func recipeRebuildsTheModel() async throws {
+        let session = ScanModelSession.sample()
+        session.sizeTarget = .typed(50)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("scan-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saved = try await session.save(to: .onThisDevice(root), application: "Forge test")
+        let folder = saved.model.deletingLastPathComponent()
+        let recipeFile = try #require(try FileManager.default.contentsOfDirectory(atPath: folder.path).first { $0.hasSuffix(".recipe.json") })
+        let recipe = try MeshRecipe(json: Data(contentsOf: folder.appendingPathComponent(recipeFile)))
+        #expect(recipe.operations.map(\.name) == ["convertUnits", "repair", "planeCut", "repair", "scale", "centerOnBed"])
+        let replayed = try await recipe.apply(to: ScanModelSession.sampleScan())
+        let model = try ViewportMesh(contentsOf: saved.model)
+        #expect(replayed.triangleCount == model.triangleCount)
+        let (a, b) = (try #require(replayed.bounds), try #require(model.bounds))
+        #expect(simd_distance(SIMD3<Double>(a.min), SIMD3<Double>(b.min)) < 1e-4)
+        #expect(simd_distance(SIMD3<Double>(a.max), SIMD3<Double>(b.max)) < 1e-4)
     }
 
     /// A recipe saved before Sampo3D's core made the scans (by MeshKit, format 1) still reads,

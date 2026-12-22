@@ -4,10 +4,10 @@ import Sampo3DFormats
 import Sampo3DGeometry
 
 /// The steps from a reconstructed scan to a mesh a slicer takes (forge `docs/scanning.md`,
-/// "Repair and decimate"), each one Sampo3D's geometry core, split where the person makes
-/// choices: the preparation (units, repair, decimation) runs once; the base cut and the scale run
-/// again whenever the person changes them. The steps are what the scan's recipe records, so the
-/// recipe replays them on the scan as read.
+/// "Repair and decimate"), split where the person makes choices: the preparation (units, repair,
+/// decimation) runs once; the base cut and the scale run again whenever the person changes them.
+/// Both run as the steps the scan's recipe records, through the core's `MeshRecipe.apply`, so the
+/// saved recipe replayed on the scan as read rebuilds the saved model.
 struct PrintableScan: Sendable {
     /// A few hundred thousand triangles is plenty for a 0.4 mm nozzle (SlicerKit
     /// `docs/on-device.md`); more only slows slicing.
@@ -27,19 +27,23 @@ struct PrintableScan: Sendable {
 
     /// Prepares `source`, read in its own numbers (`ViewportReadOptions.unconverted`): converts
     /// it to millimeters, Z up, repairs it, and decimates it to `triangleBudget`, off the main
-    /// actor (SWIFT-3).
+    /// actor (SWIFT-3). The repair runs once on its own for its report and the triangle count,
+    /// which decide the steps; the prepared mesh is those steps run as a recipe.
     @concurrent static func prepare(_ source: ViewportMesh, units: SourceUnits, repair: RepairOptions = RepairOptions(),
-                        triangleBudget: Int = defaultTriangleBudget) async throws -> PrintableScan {
-        var steps: [MeshOperation] = [.convertUnits(units)]
+                                    triangleBudget: Int = defaultTriangleBudget) async throws -> PrintableScan {
         let (repaired, report) = try await source.converted(from: units).repaired(repair)
-        steps.append(.repair(repair))
-        var mesh = repaired
-        if mesh.triangleCount > triangleBudget {
-            steps.append(.decimate(targetTriangles: triangleBudget))
-            mesh = try await mesh.decimated(to: triangleBudget)
-        }
-        return PrintableScan(units: units, repairOptions: repair, triangleBudget: triangleBudget, prepared: mesh,
-                             repairReport: report, preparation: steps, suggestedCut: try await mesh.suggestedBase())
+        var steps: [MeshOperation] = [.convertUnits(units), .repair(repair)]
+        if repaired.triangleCount > triangleBudget { steps.append(.decimate(targetTriangles: triangleBudget)) }
+        let prepared = try await run(steps, on: source)
+        return PrintableScan(units: units, repairOptions: repair, triangleBudget: triangleBudget, prepared: prepared,
+                             repairReport: report, preparation: steps, suggestedCut: try await prepared.suggestedBase())
+    }
+
+    /// Runs `steps` on `mesh` in the core, as a saved recipe replays them.
+    @concurrent static func run(_ steps: [MeshOperation], on mesh: ViewportMesh) async throws -> ViewportMesh {
+        let recipe = MeshRecipe(source: .init(file: "", capture: "", detail: "", reconstructedOn: ""), operations: steps,
+                                provenance: .init(title: "", application: "", source: ""))
+        return try await recipe.apply(to: mesh)
     }
 
     /// The person's choices.
@@ -73,24 +77,20 @@ struct PrintableScan: Sendable {
     /// Every step, for the recipe.
     func operations(_ choices: Choices) -> [MeshOperation] { preparation + finishing(choices) }
 
-    /// The finished mesh for a cut and a size, its health, and the choices that made it: the
-    /// scale that gives `size` is found on the cut mesh, before it's centered. Off the main actor
-    /// (SWIFT-3): the core's synchronous steps take a while on a full scan.
+    /// The finished mesh for a cut and a size, its health, and the choices that made it, run as
+    /// `finishing(choices)` so the recipe holds exactly the steps that made it. The scale that
+    /// gives `size` is found on the mesh finished without one (cut and centered, the same size).
+    /// Off the main actor (SWIFT-3).
     @concurrent func finished(cut: MeshPlane?, cutIsSuggested: Bool, size: SizeTarget?) async throws
         -> (mesh: ViewportMesh, health: MeshHealth, choices: Choices) {
         var choices = Choices(cut: cut, cutIsSuggested: cut != nil && cutIsSuggested)
-        var mesh = prepared
-        if let cut {
-            mesh = try await mesh.cut(by: cut).mesh
-            mesh = try await mesh.repaired(afterCut).mesh
-        }
+        var mesh = try await Self.run(finishing(choices), on: prepared)
         if let size, let factor = try mesh.scaleFactor(toMatch: size.millimeters, along: size.axis), factor != 1 {
             choices.scale = factor
             choices.scaleReference = size.reference
-            mesh = try mesh.scaled(by: factor)
+            mesh = try await Self.run(finishing(choices), on: prepared)
         }
-        let centered = try mesh.centeredOnBed()
-        return (centered, try centered.health, choices)
+        return (mesh, try mesh.health, choices)
     }
 
     /// The repair after a cut: welds and fills like the first, and keeps every piece.
