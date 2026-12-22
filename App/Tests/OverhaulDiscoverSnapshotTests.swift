@@ -4,6 +4,7 @@ import CatalogKitApple
 import SwiftUI
 import Testing
 import UIKit
+@testable import ModelViewer
 @testable import Forge
 
 /// The rebuilt Discover, model page and Search, one picture per core view for the overhaul's
@@ -14,8 +15,10 @@ import UIKit
 /// `Snapshots/overhaul-discover-*.png`.
 @Suite("Overhaul Discover snapshots", .serialized) @MainActor
 struct OverhaulDiscoverSnapshotTests {
-    /// Renders after `frames` frames, so the made-up sites' answers are in.
-    private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String, frames: Int = 30) async throws {
+    /// Renders after `frames` frames, so the made-up sites' answers are in, and once `isReady`
+    /// says what's drawn off the main actor is done.
+    private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String, frames: Int = 30,
+                          isReady: @escaping @MainActor () -> Bool = { true }) async throws {
         var drawn = 0
         let view = view
             .environment(\.locale, Locale(identifier: "en_US"))
@@ -24,7 +27,7 @@ struct OverhaulDiscoverSnapshotTests {
             .environment(LibraryDetails.shared)
         let image = try await AppSnapshot.render(view, in: layout) {
             drawn += 1
-            return drawn > frames
+            return drawn > frames && isReady()
         }
         try Snapshot.assert(image, named: "overhaul-discover-\(name)-\(layout.name)")
     }
@@ -43,9 +46,12 @@ struct OverhaulDiscoverSnapshotTests {
 
     // MARK: D1: the model page
 
+    /// The Original is built by Sampo3D's core and drawn on the device, both off the main actor:
+    /// wait for its picture, which a slow runner draws after the 30th frame.
     @Test("The model page, an Original with its sizes")
     func modelPage() async throws {
-        try await snapshot(ModelPagePreview(.original), .compact, "model-page")
+        let drawn = ModelSnapshot.finishedCount
+        try await snapshot(ModelPagePreview(.original), .compact, "model-page") { ModelSnapshot.finishedCount > drawn }
     }
 
     /// An Original's sizes in the order the Originals listed them, each with its hint: the page's
