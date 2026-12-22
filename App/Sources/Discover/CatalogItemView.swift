@@ -214,6 +214,7 @@ struct CatalogItemView: View {
                     let step = step ?? ModelSizesView.step(fallback)
                     NumberEntry(Text(verbatim: field.title), value: Binding(get: { values[field.id] ?? fallback }, set: { values[field.id] = $0 }),
                                 in: minimum...maximum, step: step, unit: "mm", fractionDigits: ModelSizesView.fractionDigits(step))
+                        .accessibilityHint(Text(verbatim: field.summary ?? ""))
                 }
             }
             Button("Reset Sizes", systemImage: "arrow.counterclockwise") { values = preset }
@@ -221,9 +222,14 @@ struct CatalogItemView: View {
         } header: {
             Text("Sizes")
         } footer: {
-            ForEach(shapeProblems, id: \.self) { finding in
-                Text(verbatim: GeneratorFindingMessage.text(for: finding, field: fields.first { finding.settings.contains($0.id) }, units: units))
-                    .foregroundStyle(.red)
+            VStack(alignment: .leading) {
+                ForEach(shapeProblems, id: \.self) { finding in
+                    Text(verbatim: GeneratorFindingMessage.text(for: finding, field: fields.first { finding.settings.contains($0.id) }, units: units))
+                        .foregroundStyle(.red)
+                }
+                ForEach(fields.filter { $0.summary != nil }) { field in
+                    Text(verbatim: field.summary ?? "").accessibilityHidden(true)
+                }
             }
         }
     }

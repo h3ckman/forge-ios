@@ -56,10 +56,16 @@ struct BuiltOriginalTests {
         #expect(abs(Double(try #require(hexagon.size).y) - 10) < 1e-4)
     }
 
-    /// The page offers the preset's own sizes: a tube's diameters and height, not a box's.
-    @Test func theSizesAreThePresetsOwn() throws {
+    /// The page offers the preset's own sizes, in the order the Originals listed them: a tube's
+    /// diameters and height, not a box's.
+    @Test func theSizesAreThePresetsOwnInTheirOrder() throws {
         let spacer = try Self.original("round-spacer")
-        #expect(Set(spacer.fields.map(\.id)) == ["outer_diameter", "inner_diameter", "height"])
+        #expect(spacer.fields.map(\.id) == ["outer_diameter", "inner_diameter", "height"])
+        #expect(spacer.fields.first { $0.id == "inner_diameter" }?.summary == "The tube's hole: a screw's size plus 0.2 mm for a free fit.")
+        #expect(try Self.original("calibration-cube").fields.map(\.id) == ["width", "depth", "height"])
+        #expect(try Self.original("first-layer-square").fields.map(\.id) == ["width", "depth", "height"])
+        #expect(try Self.original("cone").fields.map(\.id) == ["bottom_diameter", "top_diameter", "height"])
+        #expect(try Self.original("hex-prism").fields.map(\.id) == ["across_flats", "height"])
         #expect(spacer.presetSizes == ["outer_diameter": 12, "inner_diameter": 5.2, "height": 10])
         #expect(spacer.values(["height": 20])["shape"] == "tube")
     }

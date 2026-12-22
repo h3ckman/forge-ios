@@ -19,17 +19,29 @@ struct BuiltOriginal: Hashable, Sendable {
         preset = generator.values.mapValues(GeneratorValue.init)
     }
 
-    /// The sizes people may change: the manifest's number settings that show for the preset,
-    /// those shown only for its kind first (a tube's diameters), then the rest (its height), as
-    /// the Originals listed their sizes before they were presets.
+    /// The sizes people may change: the manifest's number settings that show for the preset, in
+    /// the order its generator declares them (`sizeOrder`), which is how the Originals listed their
+    /// sizes before they were presets: a box's width, depth, then height.
     var fields: [GeneratorField] {
         let values = self.values()
         let shown = GeneratorForm(manifest: manifest).fields.filter { field in
             guard case .number = field.kind else { return false }
             return field.isVisible(in: values)
         }
-        return shown.filter { !$0.dependsOn.isEmpty } + shown.filter(\.dependsOn.isEmpty)
+        let order = Self.sizeOrder[manifest.id] ?? []
+        return shown.enumerated().sorted { a, b in
+            let (i, j) = (order.firstIndex(of: a.element.id) ?? order.count, order.firstIndex(of: b.element.id) ?? order.count)
+            return i != j ? i < j : a.offset < b.offset
+        }.map(\.element)
     }
+
+    /// The order a generator declares its sizes in, by manifest id. A manifest's settings are a
+    /// JSON object, which has no order, so it can't say; Basic Shape's struct in Sampo3D's core
+    /// declares them in this order. Sizes not listed follow, in the form's order.
+    static let sizeOrder: [String: [String]] = [
+        "basic-shape": ["width", "depth", "diameter", "outer_diameter", "inner_diameter", "across_flats", "bottom_diameter",
+                        "top_diameter", "base", "height"],
+    ]
 
     /// The preset's size for each field, in millimeters by setting id: what Reset Sizes goes back to.
     var presetSizes: [String: Double] {

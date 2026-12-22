@@ -118,6 +118,33 @@ struct SharedFormatTests {
         #expect(item.printSettings["future_setting"] == .text("on"))
     }
 
+    /// An Original saved in the synthesized shape, when it carried a `shape` recipe: it reads as
+    /// the Basic Shape generator at that shape's defaults, so Saved keeps building it.
+    @Test func anOriginalSavedWithAShapeReadsAsBasicShape() async throws {
+        let json = #"""
+        [{"saved": "2026-12-10T08:00:00Z", "item": {
+          "id": {"source": "originals", "key": "hex-prism"}, "title": "Hex prism", "summary": "A hexagonal prism.",
+          "creator": {"name": "Thingforge"}, "license": {"id": "CC-BY-NC-SA-4.0", "name": "CC BY-NC-SA 4.0"},
+          "images": [], "files": [], "links": [], "tags": ["hexagon"], "categories": ["shapes"], "notes": [],
+          "testPrinted": false, "flags": [], "extras": {},
+          "shape": {"kind": "hexPrism", "parameters": [
+            {"name": "across_flats", "title": "Across flats", "default": 10, "min": 3, "max": 150, "step": 0.5, "unit": "mm"},
+            {"name": "height", "title": "Height", "default": 20, "min": 1, "max": 200, "step": 0.5, "unit": "mm"}]}}}]
+        """#
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("catalogkit-\(UUID().uuidString)/saved.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: file)
+        let item = try #require(await SavedItems(file: file).items.first)
+        #expect(item.title == "Hex prism")
+        #expect(item.access == .build)
+        #expect(item.generator == CatalogGenerator(id: "basic-shape", version: 1, values: [
+            "shape": .text("hex_prism"), "across_flats": .number(10), "height": .number(20),
+        ]))
+        let rewritten = try JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as? [String: Any]
+        #expect(rewritten?["shape"] == nil && rewritten?["generator"] != nil)
+    }
+
     @Test func itemsSavedBeforeTheSharedFormatStillLoad() async throws {
         // The synthesized shape CatalogItem had before, as SavedItems wrote it.
         let json = #"""

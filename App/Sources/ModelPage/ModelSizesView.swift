@@ -4,9 +4,9 @@ import ForgeUI
 import Sampo3DGeometry
 import SwiftUI
 
-/// An Original's sizes, set before it's built: a number per size its generator offers, Reset
-/// Sizes, and what the core finds wrong with the sizes chosen, each with a symbol as well as a
-/// color (UI-42).
+/// An Original's sizes, set before it's built: a number per size its generator offers, the
+/// manifest's line on each under them, Reset Sizes, and what the core finds wrong with the sizes
+/// chosen, each with a symbol as well as a color (UI-42).
 struct ModelSizesView: View {
     let original: BuiltOriginal
     @Bindable var work: ModelPageWork
@@ -25,9 +25,18 @@ struct ModelSizesView: View {
                         NumberEntry(Text(verbatim: field.title), value: $work[value: field.id, default: fallback],
                                     in: minimum...maximum, step: step ?? Self.step(fallback), unit: "mm",
                                     fractionDigits: Self.fractionDigits(step ?? Self.step(fallback)))
+                            .accessibilityHint(Text(verbatim: field.summary ?? ""))
                             .accessibilityIdentifier("model.size.\(field.id)")
                     }
                 }
+            }
+            // Each size's line, under the card as the one hint was, in the sizes' order; VoiceOver
+            // reads each as its row's hint.
+            ForEach(fields.filter { $0.summary != nil }) { field in
+                Text(verbatim: field.summary ?? "")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             Button {
                 work.values = original.presetSizes
@@ -48,10 +57,10 @@ struct ModelSizesView: View {
     }
 
     /// The step for a size whose manifest gives none, from the preset's own size: twentieths of a
-    /// millimeter under one (a first layer's thickness), tenths for a size with a fraction (a
-    /// 5.2 mm hole), halves for the rest.
+    /// millimeter between 0 and 1 (a first layer's thickness), tenths for a size with a fraction
+    /// (a 5.2 mm hole), halves for the rest (a cone's 0 mm top included).
     static func step(_ size: Double) -> Double {
-        if size < 1 { return 0.05 }
+        if size > 0 && size < 1 { return 0.05 }
         return size.rounded() == size ? 0.5 : 0.1
     }
 

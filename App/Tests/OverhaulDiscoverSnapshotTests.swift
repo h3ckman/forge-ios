@@ -48,6 +48,19 @@ struct OverhaulDiscoverSnapshotTests {
         try await snapshot(ModelPagePreview(.original), .compact, "model-page")
     }
 
+    /// An Original's sizes in the order the Originals listed them, each with its hint: the page's
+    /// own snapshot stops at the card's top, where a row moving wouldn't show.
+    @Test("An Original's sizes", arguments: ["round-spacer", "cone"])
+    func originalSizes(_ key: String) async throws {
+        let item = try #require(try CatalogContent.bundled().originals.first { $0.id.key == key })
+        let original = try #require(BuiltOriginal(item))
+        let work = ModelPageWork()
+        work.values = original.presetSizes
+        let view = ScrollView { ModelSizesView(original: original, work: work).padding() }
+            .background(Color(.systemGroupedBackground))
+        try await snapshot(view, .compact, "original-sizes-\(key)", frames: 3)
+    }
+
     /// On a model with its site in place, which answers with the listing it already has: the
     /// preview's model has no sites, so its page says the listing couldn't be read.
     @Test("The model page for a link-only model")
