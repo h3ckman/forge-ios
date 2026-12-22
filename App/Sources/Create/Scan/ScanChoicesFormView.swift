@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CaptureKit
 import ForgeUI
-import MeshKit
+import Sampo3DGeometry
 import SwiftUI
 
 /// The built model's choices, before Use This Model: a flat base cut at a height (against the
@@ -109,7 +109,7 @@ struct ScanChoicesFormView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            if let size = session.result?.bounds.size {
+            if let size = session.result?.size {
                 LabeledContent {
                     Text(verbatim: "\(size.x.formatted(.number.precision(.fractionLength(1)))) × \(size.y.formatted(.number.precision(.fractionLength(1)))) × \(size.z.formatted(.number.precision(.fractionLength(1)))) mm")
                         .monospacedDigit()

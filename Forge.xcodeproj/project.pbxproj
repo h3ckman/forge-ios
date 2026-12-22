@@ -9,12 +9,12 @@
 /* Begin PBXBuildFile section */
 		01D12049F608E1283BD1597F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = 550C53202E459A93B71B0AAF /* ModelViewer */; };
 		05C96E467E743790C36C002E /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B00E39477A86C5FC8B20A53 /* ProjectStore */; };
-		3E5A7B100000000000000001 /* MeshKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3E5A7B100000000000000003 /* MeshKit */; };
 		4E1B0C000000000000000002 /* Help in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000001 /* Help */; };
 		5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */; };
 		5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */; };
 		5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */; };
 		5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000002 /* Sampo3DGeometry */; };
+		5A3D0C0E0000000000000004 /* Sampo3DFormats in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000005 /* Sampo3DFormats */; };
 		5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E6A645BAD62D6FEAE4FCA95C /* ForgeUI */; };
 		5F0A1E00000000000000000E /* ForgeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F0A1E000000000000000001 /* ForgeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5F0A1E000000000000000012 /* LiveActivityShared in Frameworks */ = {isa = PBXBuildFile; productRef = 5F0A1E000000000000000011 /* LiveActivityShared */; };
@@ -124,7 +124,6 @@
 
 /* Begin PBXFileReference section */
 		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		3E5A7B100000000000000002 /* MeshKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MeshKit; path = Packages/MeshKit; sourceTree = SOURCE_ROOT; };
 		4E1B0C000000000000000001 /* Help */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Help; path = Resources/Help; sourceTree = "<group>"; };
 		53BB598DE8515CBF53817CF8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PrinterKit; path = Packages/PrinterKit; sourceTree = SOURCE_ROOT; };
 		5C0EE5000000000000000002 /* ForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -232,7 +231,6 @@
 				01D12049F608E1283BD1597F /* ModelViewer in Frameworks */,
 				7A6E0C5D1B2C3D4E5F600001 /* ModelViewerWGPU in Frameworks */,
 				C4A7E1000000000000000001 /* CaptureKit in Frameworks */,
-				3E5A7B100000000000000001 /* MeshKit in Frameworks */,
 				C47A10C00000000000000001 /* CatalogKit in Frameworks */,
 				C47A10C00000000000000005 /* CatalogKitApple in Frameworks */,
 				A1A1E1000000000000000001 /* ForgeAI in Frameworks */,
@@ -243,6 +241,7 @@
 				5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */,
 				5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */,
+				5A3D0C0E0000000000000004 /* Sampo3DFormats in Frameworks */,
 				5F0A1E000000000000000012 /* LiveActivityShared in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -304,7 +303,6 @@
 				74ED7DDC0654AF88BA238106 /* ForgeUI */,
 				BB7B7EE780C66C2CB69E0E1B /* ModelViewer */,
 				C4A7E1000000000000000002 /* CaptureKit */,
-				3E5A7B100000000000000002 /* MeshKit */,
 				C47A10C00000000000000002 /* CatalogKit */,
 				A1A1E1000000000000000002 /* ForgeAI */,
 				5F0A1E000000000000000015 /* LiveActivityShared */,
@@ -554,7 +552,6 @@
 				550C53202E459A93B71B0AAF /* ModelViewer */,
 				7A6E0C5D1B2C3D4E5F600002 /* ModelViewerWGPU */,
 				C4A7E1000000000000000003 /* CaptureKit */,
-				3E5A7B100000000000000003 /* MeshKit */,
 				C47A10C00000000000000003 /* CatalogKit */,
 				C47A10C00000000000000006 /* CatalogKitApple */,
 				A1A1E1000000000000000003 /* ForgeAI */,
@@ -565,6 +562,7 @@
 				5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */,
 				5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */,
 				5A3D0C0E0000000000000002 /* Sampo3DGeometry */,
+				5A3D0C0E0000000000000005 /* Sampo3DFormats */,
 				5F0A1E000000000000000011 /* LiveActivityShared */,
 			);
 			productName = Forge;
@@ -695,7 +693,6 @@
 				F7CFCB93210E10A1050FC9B7 /* XCLocalSwiftPackageReference "Packages/ForgeUI" */,
 				E41FCC56723B92816D93E242 /* XCLocalSwiftPackageReference "Packages/ModelViewer" */,
 				C4A7E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/CaptureKit" */,
-				3E5A7B100000000000000004 /* XCLocalSwiftPackageReference "Packages/MeshKit" */,
 				C47A10C00000000000000004 /* XCLocalSwiftPackageReference "Packages/CatalogKit" */,
 				5F0A1E000000000000000010 /* XCLocalSwiftPackageReference "Packages/LiveActivityShared" */,
 				A1A1E1000000000000000004 /* XCLocalSwiftPackageReference "Packages/ForgeAI" */,
@@ -1452,10 +1449,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/PrinterKit;
 		};
-		3E5A7B100000000000000004 /* XCLocalSwiftPackageReference "Packages/MeshKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/MeshKit;
-		};
 		5F0A1E000000000000000010 /* XCLocalSwiftPackageReference "Packages/LiveActivityShared" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/LiveActivityShared;
@@ -1525,10 +1518,6 @@
 		2B00E39477A86C5FC8B20A53 /* ProjectStore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ProjectStore;
-		};
-		3E5A7B100000000000000003 /* MeshKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = MeshKit;
 		};
 		550C53202E459A93B71B0AAF /* ModelViewer */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1664,6 +1653,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */;
 			productName = Sampo3DGeometry;
+		};
+		5A3D0C0E0000000000000005 /* Sampo3DFormats */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */;
+			productName = Sampo3DFormats;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 import ImageIO
-import MeshKit
 import ModelViewer
 import Observation
 import PrinterKit
+import Sampo3DFormats
+import Sampo3DGeometry
 import UniformTypeIdentifiers
 import simd
 
@@ -40,15 +41,20 @@ struct KeptPlate: Codable, Identifiable, Hashable, Sendable {
 
 enum KeptPlateError: LocalizedError {
     case damaged
+    /// An object's place on the plate isn't a number, so the 3MF can't hold it.
+    case unplaceable(String)
 
     var errorDescription: String? {
-        String(localized: "This kept plate can't be opened: its files are damaged.")
+        switch self {
+        case .damaged: String(localized: "This kept plate can't be opened: its files are damaged.")
+        case .unplaceable(let name): String(localized: "This plate can't be kept: \(name) has a place on the plate that isn't a number.")
+        }
     }
 }
 
 /// Plates kept from closing, newest first, in the app's own
 /// `Application Support/Plates/<id>/` (never in the person's projects, forge D-12): each a
-/// 3MF with every object's transform (MeshKit), a `plate.json` with the printer and slice
+/// 3MF with every object's transform (written by Sampo3DFormats), a `plate.json` with the printer and slice
 /// settings, and a thumbnail. Restoring opens the plate exactly as it was kept.
 @MainActor @Observable
 final class KeptPlates {
@@ -124,12 +130,15 @@ final class KeptPlates {
         defer { try? fm.removeItem(at: staging) }
 
         let thumbnail = png(of: plate)
-        let objects = plate.objects.map { object in
-            ThreeMFObject(name: object.name, mesh: meshKitMesh(object.mesh), transform: threeMFTransform(object.transform.matrix))
+        let objects = try plate.objects.map { object in
+            guard let transform = ThreeMFTransform(values: threeMFTransform(object.transform.matrix)) else {
+                throw KeptPlateError.unplaceable(object.name)
+            }
+            return ThreeMFObject(name: object.name, mesh: viewportMesh(object.mesh), transform: transform)
         }
-        let provenance = Provenance(title: record.title, application: application, created: record.kept,
-                                    source: String(localized: "A plate kept in Thingforge"))
-        try ThreeMFWriter.data(for: objects, provenance: provenance, thumbnail: thumbnail)
+        let provenance = MeshRecipe.Provenance(title: record.title, application: application, created: record.kept,
+                                               source: String(localized: "A plate kept in Thingforge"))
+        try ThreeMFPackage(objects: objects, metadata: .provenance(provenance), thumbnail: thumbnail).data()
             .write(to: staging.appending(path: modelFile))
         try encoder.encode(record).write(to: staging.appending(path: recordFile))
         if let thumbnail { try thumbnail.write(to: staging.appending(path: thumbnailFile)) }
@@ -190,10 +199,16 @@ final class KeptPlates {
         return d
     }()
 
-    nonisolated static func meshKitMesh(_ mesh: TriangleMesh) -> MeshKit.Mesh {
+    /// An object's mesh for the 3MF, without the triangles that use a corner twice. Those have
+    /// no area, so the plate looks and slices the same; an imported STL can hold them once its
+    /// corners are shared, and Sampo3D's 3MF writer refuses them.
+    nonisolated static func viewportMesh(_ mesh: TriangleMesh) -> ViewportMesh {
         let i = mesh.indices
-        return MeshKit.Mesh(positions: mesh.positions.map { SIMD3<Double>($0) },
-                            faces: stride(from: 0, to: i.count - 2, by: 3).map { Face(Int(i[$0]), Int(i[$0 + 1]), Int(i[$0 + 2])) })
+        let kept = stride(from: 0, to: i.count - 2, by: 3).filter { t in
+            i[t] != i[t + 1] && i[t + 1] != i[t + 2] && i[t] != i[t + 2]
+        }
+        let indices = kept.count * 3 == i.count ? i : kept.flatMap { [i[$0], i[$0 + 1], i[$0 + 2]] }
+        return ViewportMesh(parts: [ViewportMesh.Part(positions: mesh.positions, indices: indices)], format: .threeMF)
     }
 
     /// 3MF's row-major 4×3 with points as row vectors: the columns of a column-vector matrix.

@@ -145,7 +145,7 @@ struct ScanBuildView: View {
 
     @ViewBuilder private var profile: some View {
         if let profile = session.profile {
-            ScanProfile(silhouette: profile.path, bounds: profile.bounds, flatBase: session.flatBase, cutHeight: session.cutHeight)
+            ScanProfile(outline: profile, flatBase: session.flatBase, cutHeight: session.cutHeight)
         }
     }
 
