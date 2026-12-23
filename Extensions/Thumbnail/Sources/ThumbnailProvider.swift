@@ -9,13 +9,26 @@ import QuickLookThumbnailing
 /// Thumbnails for STL, 3MF, OBJ and G-code in Files: the picture the slicer embedded (3MF,
 /// G-code) when there is one, else the model (Sampo3D's `ViewportSnapshot`) or toolpath drawn
 /// on the CPU with a small triangle budget, so even big files stay within the extension's memory.
+/// Each request logs its memory (`QuickLookMemory`).
 final class ThumbnailProvider: QLThumbnailProvider {
+    /// Triangles a model's thumbnail is read and drawn with: a bigger file is reduced while it's
+    /// read (Sampo3D's budgeted read), never refused.
     static let maxTriangles = 40_000
 
     override func provideThumbnail(for request: QLFileThumbnailRequest, _ handler: @escaping (QLThumbnailReply?, (any Error)?) -> Void) {
+        let memory = QuickLookMemory("thumbnail", file: request.fileURL)
         let size = request.maximumSize
         let pixels = max(32, min(1024, Int(max(size.width, size.height) * request.scale)))
-        guard let image = Self.image(for: request.fileURL, pixels: pixels) else {
+        let image: CGImage?
+        do {
+            image = try Self.image(for: request.fileURL, pixels: pixels, memory: memory)
+        } catch {
+            memory.end(QuickLookMemory.outcome(error))
+            handler(nil, error)
+            return
+        }
+        guard let image else {
+            memory.end("no picture")
             handler(nil, CocoaError(.fileReadCorruptFile))
             return
         }
@@ -31,22 +44,29 @@ final class ThumbnailProvider: QLThumbnailProvider {
         }, nil)
     }
 
-    static func image(for url: URL, pixels: Int) -> CGImage? {
+    /// The picture for `url`; nil when there's nothing to draw. Throws when a model can't be read.
+    static func image(for url: URL, pixels: Int, memory: QuickLookMemory) throws -> CGImage? {
         switch url.pathExtension.lowercased() {
         case "gcode", "gco", "g":
-            return gcode(url, pixels: pixels)
+            let image = gcode(url, pixels: pixels)
+            memory.end("G-code")
+            return image
         case "3mf":
-            if let data = ThreeMFThumbnail.embedded(contentsOf: url), let image = decode(data) { return image }
-            return model(url, pixels: pixels)
+            if let data = ThreeMFThumbnail.embedded(contentsOf: url), let image = decode(data) {
+                memory.end("the file's own picture")
+                return image
+            }
+            return try model(url, pixels: pixels, memory: memory)
         default:
-            return model(url, pixels: pixels)
+            return try model(url, pixels: pixels, memory: memory)
         }
     }
 
-    static func model(_ url: URL, pixels: Int) -> CGImage? {
-        guard let model = try? PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles,
-                                                              readLimit: PreviewModelLoader.thumbnailReadLimit) else { return nil }
-        return ModelSnapshot.render(model.mesh, pixels: min(pixels, ModelSnapshot.thumbnailPixels))
+    static func model(_ url: URL, pixels: Int, memory: QuickLookMemory) throws -> CGImage? {
+        let model = try PreviewModelLoader.load(contentsOf: url, targetTriangles: maxTriangles)
+        let image = ModelSnapshot.render(model.mesh, pixels: min(pixels, ModelSnapshot.thumbnailPixels))
+        memory.end(QuickLookMemory.outcome(fileTriangles: model.fileTriangleCount, drawnTriangles: model.mesh.triangleCount))
+        return image
     }
 
     static func gcode(_ url: URL, pixels: Int) -> CGImage? {

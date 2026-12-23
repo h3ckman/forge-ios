@@ -21,7 +21,7 @@ let package = Package(
         // Sampo3D (forge D-52), the 3D library the app links once: the camera, input and still
         // pictures (Sampo3DFormats' ViewportSnapshot) here, the wgpu renderer in ModelViewerWGPU,
         // and its generators in the app target (Sampo3DGeometry), from the same release (Sampo3D VK-13).
-        .package(url: "https://github.com/h3ckman/sampo-3d", .upToNextMinor(from: "0.6.0")),
+        .package(url: "https://github.com/h3ckman/sampo-3d", exact: "0.7.0"),
     ],
     targets: [
         .target(name: "ModelViewer", dependencies: [.product(name: "Sampo3D", package: "sampo-3d"),
