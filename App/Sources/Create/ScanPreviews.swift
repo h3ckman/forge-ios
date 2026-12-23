@@ -106,7 +106,7 @@ struct WalkAroundReviewSample: View {
                     .padding(.bottom, 16)
             }
         } panel: {
-            ScanReviewPanel(review: review, footer: "Making a model takes a few minutes, on this device.",
+            ScanReviewPanel(review: review, footer: "Building the model takes a few minutes, on this device.",
                             onMakeModel: {}, onNext: { _ in }, onAddPhotos: { _ in })
         }
     }

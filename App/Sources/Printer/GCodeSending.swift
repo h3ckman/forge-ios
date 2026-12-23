@@ -75,6 +75,6 @@ final class GCodeSending {
         status = String(localized: "Printing \(result.file.path).")
     }
 
-    /// Whether the printer takes files: what Send to Printer needs.
+    /// Whether the printer takes files: what Upload Only needs.
     static func canSend(to store: PrinterStore) -> Bool { store.can(.fileUploading) && !store.isExportOnly }
 }

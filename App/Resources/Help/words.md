@@ -22,7 +22,7 @@ Thingforge uses one word for each thing, and where it can, the word desktop slic
 - **Printer health:** the checks Thingforge runs over a printer's logs and recent jobs.
 
 ## Making things
-- **Scan:** a model made from photos of a real object.
+- **Scan:** a model made from photos of a real object. **Build Model** makes it.
 - **Draft:** unfinished work in Create (a description, measurements and photos) you can come back to.
 - **Measurement:** a size you measured or typed, with where it came from: LiDAR, a scan, typing or AI. [Measuring parts](forge-help://measuring).
 - **Generator:** a design you set the sizes of, which Thingforge builds on your device. Like a customizable model on a computer. [Generators](forge-help://generators).

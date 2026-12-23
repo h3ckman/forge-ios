@@ -75,11 +75,11 @@ import ProjectFormat
     @Test func summaries() {
         let vase = LibraryItem.project(Self.vase)
         let record = ProjectDetails(prints: [Self.vase.files[1].url: .init(created: nil, duration: .seconds(3 * 3600 + 12 * 60), grams: 12, printer: nil)])
-        #expect(vase.summary(record).hasPrefix("1 model · prints in 3"))
-        #expect(LibraryItem.project(Self.clip).summary(nil) == "1 model · not sliced yet")
+        #expect(vase.line(record).hasPrefix("1 model · prints in 3"))
+        #expect(LibraryItem.project(Self.clip).line(nil) == "1 model · not sliced yet")
         let scan = LibraryItem.project(Self.scan)
         #expect(scan.isCapture(Self.details[Self.scan.url]))
-        #expect(scan.summary(Self.details[Self.scan.url]) == "Capture · 3 photos · 4 sizes")
+        #expect(scan.line(Self.details[Self.scan.url]) == "Scan · 3 photos · 4 measurements")
     }
 
     @Test func browsingShowsAFoldersOwnItemsFoldersFirst() {
@@ -110,7 +110,7 @@ import ProjectFormat
 
     @Test func folderSummaryCountsItsItems() {
         let shelves = Self.library.groups[0]
-        #expect(LibraryItem.folder(shelves).summary(nil) == "1 item")
+        #expect(LibraryItem.folder(shelves).line(nil) == "1 item")
         #expect(LibraryItem.folder(Self.library).modified == Date(timeIntervalSinceReferenceDate: 20 * 86_400))
     }
 

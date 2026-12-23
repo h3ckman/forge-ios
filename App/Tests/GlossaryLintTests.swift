@@ -2,39 +2,25 @@
 import Foundation
 import Testing
 
-/// The glossary's banned words (forge `docs/plans/ui-overhaul/04-words.md`, *How it lands*) in
-/// the text the rebuilt screens show: every string literal in their Swift files, outside
-/// comments, previews, translators' comments, accessibility ids, symbol names and
-/// interpolations. A hit fails with its `file:line`; a word that's right where it stands goes in
-/// `allowlist`, with why.
+/// The glossary's banned words (forge `docs/glossary.md`, and `docs/plans/ui-overhaul/04-words.md`,
+/// *How it lands*) in the text every screen shows: every string literal in the app's and the
+/// extensions' Swift files, outside comments, previews, translators' comments, accessibility
+/// ids, symbol names and interpolations. A hit fails with its `file:line`; a word that's right
+/// where it stands goes in `allowlist`, with why.
 @Suite("Glossary lint") struct GlossaryLintTests {
-    /// The overhaul's rebuilt screens: whole folders, and the rebuilt files in folders that
-    /// still hold old ones. A new file in a rebuilt folder is checked without a change here.
-    /// The extensions (share sheet, Quick Look, thumbnails, widgets) are checked whole.
-    static let rebuiltFolders = [
-        "App/Sources/Create/Camera", "App/Sources/Create/Describe", "App/Sources/Create/Generators", "App/Sources/Create/Home",
-        "App/Sources/Create/Scan", "App/Sources/Create/Typing", "App/Sources/Discover/Home", "App/Sources/Library",
-        "App/Sources/ModelPage", "App/Sources/Plate", "App/Sources/Shell", "Extensions",
-    ]
-    static let rebuiltFiles = [
-        "App/Sources/Intents/OpenCameraIntent.swift",
-        "App/Sources/Search/AppRouter+TakeSearchQuery.swift", "App/Sources/Search/AppSearchField.swift",
-        "App/Sources/Search/SearchDestinations.swift", "App/Sources/Search/SearchLandingView.swift",
-        "App/Sources/Search/SearchPageView.swift", "App/Sources/Search/SearchRecents.swift",
-        "App/Sources/Search/SearchRecentsListView.swift", "App/Sources/Search/SearchResultsLayout.swift",
-        "App/Sources/Search/SearchResultsView.swift", "App/Sources/Search/SearchRoute.swift", "App/Sources/Search/SearchScope.swift",
-        "App/Sources/Settings/SettingsCreateSection.swift", "App/Sources/Shared/CategoryLook.swift",
-        "App/Sources/Shared/CategoryTileView.swift", "App/Sources/System/Preferences+Create.swift",
-    ]
+    /// Every screen: the app and the extensions (share sheet, Quick Look, thumbnails, widgets).
+    /// A new file is checked without a change here.
+    static let checkedFolders = ["App/Sources", "Extensions"]
 
     /// Words that are right where they stand: (the banned word, the text it's in, why).
     static let allowlist: [(word: String, text: String, why: String)] = [
         ("Prints", "Sell Prints", "a license's term for printed objects, as Creative Commons and the sites word it; not G-code"),
+        ("Prints", "No Prints Yet", "the printer's history, where a print is a job (the glossary's Print), not a G-code file"),
     ]
 
-    @Test func rebuiltScreensUseTheGlossary() throws {
+    @Test func everyScreenUsesTheGlossary() throws {
         var hits: [String] = []
-        for file in try Self.rebuiltSources() {
+        for file in try Self.checkedSources() {
             for text in file.texts {
                 for word in BannedWord.all where word.matches(text.text) {
                     if Self.allowlist.contains(where: { $0.word == word.name && text.text.contains($0.text) }) { continue }
@@ -45,9 +31,9 @@ import Testing
         #expect(hits.isEmpty, "banned words (forge 04-words); use the glossary's word, or allowlist it with why:\n\(hits.joined(separator: "\n"))")
     }
 
-    @Test func everyRebuiltPlaceExists() throws {
+    @Test func everyCheckedFolderExists() throws {
         let fm = FileManager.default
-        for path in Self.rebuiltFolders + Self.rebuiltFiles {
+        for path in Self.checkedFolders {
             #expect(fm.fileExists(atPath: Self.root.appending(path: path).path), "\(path) is gone: update the list")
         }
     }
@@ -57,6 +43,7 @@ import Testing
         ("Keep", "A plate you keep when closing it waits here."),
         ("Send to printer", "Send to Printer"), ("Prints", "Prints"), ("Machine", "Machine profile"), ("Capture", "New Capture"),
         ("Forge", "Forge needs the camera"), ("Open on the Plate", "Open on the Plate"), ("Add to Library", "Add to Library"),
+        ("Make a Model", "Make a Model"), ("Make a Model", "Making a model takes a few minutes"),
     ])
     func flags(_ name: String, _ text: String) throws {
         let word = try #require(BannedWord.all.first { $0.name == name })
@@ -119,6 +106,8 @@ import Testing
             BannedWord(name: "Forge", patterns: [#"\bForge\b"#], caseSensitive: true),
             BannedWord(name: "Open on the Plate", patterns: [#"\bopen on the plate\b"#]),
             BannedWord(name: "Add to Library", patterns: [#"\badd to library\b"#]),
+            // Create says Make It, and a scan's step Build Model (04-words, Alex, 2026-12-18).
+            BannedWord(name: "Make a Model", patterns: [#"\bmak(e|es|ing) a model\b"#]),
         ]
     }
 
@@ -126,15 +115,15 @@ import Testing
 
     static let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    static func rebuiltSources() throws -> [Source] {
+    static func checkedSources() throws -> [Source] {
         let fm = FileManager.default
-        var paths = rebuiltFiles
+        var paths: [String] = []
         let rootPath = root.standardizedFileURL.path + "/"
-        for folder in rebuiltFolders {
+        for folder in checkedFolders {
             let urls = fm.enumerator(at: root.appending(path: folder), includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
             paths += urls.filter { $0.pathExtension == "swift" }.map { $0.standardizedFileURL.path.replacingOccurrences(of: rootPath, with: "") }
         }
-        #expect(paths.count > rebuiltFiles.count, "no Swift files under \(root.path)")
+        #expect(!paths.isEmpty, "no Swift files under \(root.path)")
         return try paths.filter { !$0.hasSuffix("Previews.swift") }.sorted().map { path in
             let text = try String(contentsOf: root.appending(path: path), encoding: .utf8)
             return Source(path: path, lines: text.components(separatedBy: "\n"))
@@ -146,9 +135,10 @@ import Testing
         let path: String
         let lines: [String]
 
-        /// Literals whose argument label or call names something people don't read.
-        static let unread = ["comment:", "accessibilityIdentifier(", "systemImage:", "systemName:", "Image("]
-        /// A multi-line literal's quotes; its lines are left out (the rebuilt screens have none).
+        /// Literals whose argument label or call names something people don't read (a folder's
+        /// name in a path included).
+        static let unread = ["comment:", "accessibilityIdentifier(", "systemImage:", "systemName:", "Image(", "appendingPathComponent("]
+        /// A multi-line literal's quotes; its lines are left out (the screens have none).
         static let multilineQuote = String(repeating: "\"", count: 3)
 
         /// The literals people may read, interpolations blanked, with their line numbers.

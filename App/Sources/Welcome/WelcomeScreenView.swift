@@ -30,7 +30,7 @@ struct WelcomeScreenView: View {
                           detail: Text("Make a part from a photo, a measurement or a few words."),
                           systemImage: "square.stack.3d.up.fill", color: .teal),
                     .init(id: "print", title: Text("Print"),
-                          detail: Text("Slice on this device, then send it to your printer or save the G-code."),
+                          detail: Text("Slice on this device, then print it or save the G-code."),
                           systemImage: "printer.fill", color: .blue),
                 ],
                 note: .init(Text("Your models, prints and printers stay on this \(device). Nothing leaves it unless you share it. [Learn More](forge-help://privacy)"),

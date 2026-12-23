@@ -3,9 +3,8 @@ import Foundation
 import ProjectFormat
 
 extension LibraryItem {
-    /// One line in the glossary's words, for the rebuilt Library's cards and rows: "1 model ·
-    /// 1 G-code", "Scan · 3 photos · 2 measurements", "G-code · 2.4 MB", "4 items". `summary`
-    /// keeps today's words for the old views.
+    /// One line in the glossary's words, for Library's cards and rows: "1 model · 1 G-code",
+    /// "Scan · 3 photos · 2 measurements", "G-code · 2.4 MB", "4 items".
     func line(_ details: ProjectDetails?) -> String {
         if isCapture(details), let scan = details?.captures.first {
             var parts = [String(localized: "Scan")]

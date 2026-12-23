@@ -17,9 +17,9 @@ struct PrinterMachineSectionView: View {
             side(Text("Depth (Y)"), \.y, id: "depth")
             side(Text("Height (Z)"), \.z, id: "height")
         } header: {
-            Text("Machine")
+            Text("Build Volume")
         } footer: {
-            Text("Build volume in millimeters. Filled in from what the printer reports when it connects; check it.")
+            Text("In millimeters. Filled in from what the printer reports when it connects; check it.")
         }
     }
 

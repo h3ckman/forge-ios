@@ -60,7 +60,7 @@ extension LibraryItem {
         return name
     }
 
-    /// A capture with nothing else: its card says Capture.
+    /// A scan with nothing else: its card says Scan.
     func isCapture(_ details: ProjectDetails?) -> Bool {
         switch self {
         case .folder: false
@@ -68,39 +68,6 @@ extension LibraryItem {
         case .project(let project):
             !(details?.captures.isEmpty ?? true)
                 && !project.files.contains { $0.kind == .model && !$0.folder.hasPrefix(ProjectLayout.capturesFolder) }
-        }
-    }
-
-    /// One line in words: "1 model · prints in 3 h 12 m", "Capture · 3 photos · 4 sizes".
-    func summary(_ details: ProjectDetails?) -> String {
-        if isCapture(details), let capture = details?.captures.first {
-            var parts = [String(localized: "Capture")]
-            if capture.photos > 0 { parts.append(capture.photos == 1 ? String(localized: "1 photo") : String(localized: "\(capture.photos) photos")) }
-            if capture.dimensions > 0 { parts.append(capture.dimensions == 1 ? String(localized: "1 size") : String(localized: "\(capture.dimensions) sizes")) }
-            return parts.joined(separator: " · ")
-        }
-        switch self {
-        case .folder(let group):
-            let count = group.groups.count + group.projects.count + group.files.count
-            return count == 1 ? String(localized: "1 item") : String(localized: "\(count) items")
-        case .file(let file, _):
-            var parts = [file.kind == .gcode ? String(localized: "G-code") : file.url.pathExtension.uppercased()]
-            if let size = file.size { parts.append(size.formatted(.byteCount(style: .file))) }
-            return parts.joined(separator: " · ")
-        case .project(let project):
-            var parts: [String] = []
-            let models = project.files.count { $0.kind == .model && !$0.folder.hasPrefix(ProjectLayout.capturesFolder) }
-            if models > 0 { parts.append(models == 1 ? String(localized: "1 model") : String(localized: "\(models) models")) }
-            let newestPrint = project.files.filter { $0.kind == .gcode }.max { ($0.modified ?? .distantPast) < ($1.modified ?? .distantPast) }
-            if let newestPrint, let duration = details?.prints[newestPrint.url]?.duration {
-                parts.append(String(localized: "prints in \(duration.formatted(.units(allowed: [.hours, .minutes], width: .narrow)))"))
-            } else if project.gcodeCount > 0 {
-                parts.append(project.gcodeCount == 1 ? String(localized: "1 print") : String(localized: "\(project.gcodeCount) prints"))
-            } else if models > 0 {
-                parts.append(String(localized: "not sliced yet"))
-            }
-            if let captures = details?.captures.count, captures > 0 { parts.append(captures == 1 ? String(localized: "1 capture") : String(localized: "\(captures) captures")) }
-            return parts.joined(separator: " · ")
         }
     }
 }

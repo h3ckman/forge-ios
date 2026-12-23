@@ -81,7 +81,7 @@ struct LibraryCounts: Hashable {
         captures = Set(library.allProjects.flatMap { project in
             project.files.compactMap { file -> String? in
                 let parts = file.folder.split(separator: "/")
-                guard parts.count >= 2, parts[0] == "captures" else { return nil }
+                guard parts.count >= 2, parts[0] == ProjectLayout.capturesFolder else { return nil }
                 return project.url.path + "/" + parts[1]
             }
         }).count
