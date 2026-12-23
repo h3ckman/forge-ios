@@ -80,6 +80,12 @@ import UIKit
         }, then: presentsAlert || inspect != nil ? step : nil)
     }
 
+    /// Cases iOS draws one of two ways from run to run, left out of the matrix until they settle;
+    /// their references stay, as the picture a person sees.
+    /// - The toolbar's confirmation dialog lands at the top left in about half the runs, and no
+    ///   wait moves it beside its button (h3ckman/forge-ios#444).
+    nonisolated static let unsettled: Set<String> = ["native.confirmation-dialogs--toolbar--full--iphone-light-system"]
+
     /// What an alert case's wait found: when the alert was first seen, another window that held
     /// one, and what the window held just before drawing (h3ckman/forge-ios#345).
     @MainActor final class AlertRun {
@@ -242,7 +248,8 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
     /// comma-separated; the Gallery test plan passes the build setting of that name, and an empty
     /// one means the whole matrix) only those entries' cases, in matrix order. On CI (`CI=true`,
     /// which the Forge test plan passes) the alert cases are left out: CI's runner draws the page
-    /// without the alert, and they run on a Mac instead (h3ckman/forge-ios#345).
+    /// without the alert, and they run on a Mac instead (h3ckman/forge-ios#435). The unsettled
+    /// cases are left out everywhere (`GallerySnapshotTests.unsettled`).
     static var all: [SnapshotCase] {
         let environment = ProcessInfo.processInfo.environment
         let ids = environment["GALLERY_SNAPSHOT_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
@@ -250,6 +257,7 @@ struct SnapshotCase: CustomTestStringConvertible, Sendable {
         let onCI = environment["CI"] == "true"
         return matrix().filter {
             (only?.contains($0.entry) ?? true) && !(onCI && GallerySnapshotTests.presentingAlert.contains($0.name))
+                && !GallerySnapshotTests.unsettled.contains($0.name)
         }
     }
 
