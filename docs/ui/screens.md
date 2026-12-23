@@ -503,7 +503,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Rules:** UI-6 (the accessory), UI-21 (asking before Exit), UI-42 (the capsule says Demo in words), UI-44 (it stops growing at the largest non-accessibility size and shows the large-content viewer); SWIFT-9 (`shell.demo-label`, `shell.demo-exit`, `printer.export.demo`).
 - **Choices within Apple's range:** the label is hidden when demo mode came from the launch argument (UI tests and the store screenshots), so App Store pictures never show it.
 - **States:** demo on with a print (capsule, print, Exit); demo on without one, or on Printer (capsule and Exit); inline; Exit's question; demo off (no label; Try Demo Mode on the empty Printer tab).
-- **Not yet:** the webcam clip, logs for Printer Health, a project with versions and photos, and Discover's offline feed (forge `docs/plans/ui-overhaul/11-demo.md`). Spotlight in demo mode: *Intents and Spotlight*, below.
+- **Not yet:** the webcam clip, logs for Printer Health, a project with versions and photos, and Discover's offline feed (forge `docs/plans/done/ui-overhaul/11-demo.md`). Spotlight in demo mode: *Intents and Spotlight*, below.
 
 ### Share extension
 - **Code:** `Extensions/Share/Sources/` (`ShareViewController`, `ShareModel` and `SharedTypes` in `ShareViewController.swift`; `ShareView`; `Share.xcstrings`); the `ForgeShare` target links ForgeUI.

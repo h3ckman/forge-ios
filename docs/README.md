@@ -8,7 +8,7 @@ A map of the iPhone and iPad app's docs: what each folder holds and where to sta
 |---|---|
 | [`conventions/`](conventions/) | The rulebooks: [UI](conventions/ui.md) (with [structure](conventions/ui-structure.md), [presentation](conventions/ui-presentation.md), [style](conventions/ui-style.md)), [SwiftUI](conventions/swiftui.md) (with [layout](conventions/swiftui-layout.md), [navigation](conventions/swiftui-navigation.md), [style](conventions/swiftui-style.md)), [Swift](conventions/swift.md), [testing](conventions/testing.md), [docs](conventions/docs.md) |
 | [`app/`](app/) | The app as a whole: [overview](app/overview.md) (screens and flows, tab by tab), [navigation](app/navigation.md), [system surfaces](app/system-surfaces.md), [files and AR](app/files-and-ar.md), [size](app/size.md), [problem reports](app/problem-reports.md) |
-| [`features/`](features/) | [Discover](features/discover.md), [Create](features/create.md), [the Workspace](features/workspace.md), [AI](features/ai.md) |
+| [`features/`](features/) | [Discover](features/discover.md), [Create](features/create.md), [the plate](features/plate.md), [AI](features/ai.md) |
 | [`ui/`](ui/) | [The Gallery](ui/gallery.md), [shared components](ui/components.md), [help and tips](ui/help-and-tips.md), [snapshot tests](ui/snapshot-tests.md) |
 | [`guides/`](guides/) | [TestFlight](guides/testflight.md), [printing on a real printer](guides/printing-on-a-real-printer.md), [the Swift rules' examples](guides/swift-examples.md) |
 | [`store/`](store/README.md) | The App Store listing, privacy, age rating, review notes, screenshots, and [compliance](store/compliance.md) for an AGPL app |
