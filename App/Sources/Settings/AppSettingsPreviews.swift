@@ -74,5 +74,7 @@ private struct PagePreview<Page: View>: View {
 #Preview("Hidden · compact") { PagePreview(.compact) { SettingsHiddenView(sites: DiscoverSites.shared) } }
 #Preview("Licenses · compact") { PagePreview(.compact) { SettingsLicensesView() } }
 #Preview("Licenses · AX5") { PagePreview(.compact) { SettingsLicensesView() }.dynamicTypeSize(.accessibility5) }
+#Preview("Generator Fonts · compact") { PagePreview(.compact) { SettingsGeneratorFontsView() } }
+#Preview("Generator Fonts · AX5") { PagePreview(.compact) { SettingsGeneratorFontsView() }.dynamicTypeSize(.accessibility5) }
 #Preview("Animation Speed · compact") { PagePreview(.compact) { SettingsAnimationSpeedView() } }
 #endif
