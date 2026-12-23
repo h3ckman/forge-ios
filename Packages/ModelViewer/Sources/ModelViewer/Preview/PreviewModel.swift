@@ -35,7 +35,10 @@ public enum PreviewModelLoader {
     /// STL is reduced as it streams, so only the reduced mesh is held; other files are read
     /// whole first, without normals (Sampo3D's "Reading within a memory budget").
     public static func load(contentsOf url: URL, targetTriangles: Int) throws -> PreviewModel {
-        let options = ViewportReadOptions(readsNormals: false, targetTriangleCount: targetTriangles)
+        var options = ViewportReadOptions(readsNormals: false, targetTriangleCount: targetTriangles)
+        // A binary STL streams, so its size costs nothing here: no limit on its triangles. Other
+        // files are read whole, so Sampo3D's limit stays.
+        if url.pathExtension.lowercased() == "stl" { options.maximumTriangleCount = .max }
         let mesh = try MeshImport.viewportMesh(fileExtension: url.pathExtension) {
             try ViewportMesh(contentsOf: url, options: options)
         }
