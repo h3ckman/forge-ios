@@ -1,10 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # Checks where the workflows' Mac jobs run (forge D-72): in every file in .github/workflows, every
-# job's runs-on that isn't an ubuntu-* label is the fork guard with MAC_RUNNER, so a fork's pull
-# request never reaches a paid runner; apple.yml's testflight job, which signs, stays on GitHub's
-# xcode-27 behind the testflight environment; and nothing under .github/ names the retired
-# APP_RUNNER. ci.yml runs it on Linux, so a new Mac job can't skip the guard.
+# job's runs-on that isn't an ubuntu-* label is the fork guard with MAC_RUNNER, so the workflows
+# as merged never send a fork's pull request to a paid runner; apple.yml's testflight job, which
+# signs, stays on GitHub's xcode-27 behind the testflight environment; and nothing under .github/
+# names the retired APP_RUNNER. ci.yml runs it on Linux, so a new Mac job can't skip the guard.
+# A fork's pull request can edit both the workflows and this script, so the gate against a hostile
+# fork is the repository's "Require approval for all external contributors" setting (forge D-72).
 # Usage: ./scripts/check-mac-runners.sh [repository root, default this one]
 set -eu
 
