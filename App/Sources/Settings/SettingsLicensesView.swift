@@ -10,6 +10,8 @@ struct SettingsLicensesView: View {
     private let notices = ThirdPartyNotice.localModel
     /// The fonts Sampo3D compiles in for the text generators, each with its license.
     private let fonts = Generators.fonts.filter(\.isBundled)
+    /// The bundled fonts' licenses, each once.
+    private var fontLicenses: String { Set(fonts.compactMap(\.license)).sorted().joined(separator: ", ") }
 
     var body: some View {
         List {
@@ -28,6 +30,14 @@ struct SettingsLicensesView: View {
                 Text("Thingforge's on-device model runs with llama.cpp. The model file is downloaded separately and keeps its own license.")
             }
             Section {
+                link(Text(verbatim: "OrcaSlicer"), licence: "AGPL-3.0", to: SlicerKitRelease.orcaNotice)
+                link(Text(verbatim: "SlicerKit"), licence: "MPL-2.0", to: SlicerKitRelease.license)
+            } header: {
+                Text("Slicing")
+            } footer: {
+                Text("Thingforge slices with OrcaSlicer's engine through SlicerKit, and its printer, process and filament profiles come from OrcaSlicer. OrcaSlicer's notice lists the libraries its engine includes and their licenses.")
+            }
+            Section {
                 link(Text(verbatim: "Sampo3D"), licence: "MPL-2.0", to: URL(string: "https://github.com/h3ckman/sampo-3d/blob/main/LICENSE")!)
             } header: {
                 Text("3D Library")
@@ -42,7 +52,7 @@ struct SettingsLicensesView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                link(Text("Font Licenses"), licence: "OFL-1.1, Apache-2.0",
+                link(Text("Font Licenses"), licence: fontLicenses,
                      to: URL(string: "https://github.com/h3ckman/sampo-3d/tree/main/third_party/fonts")!)
             } header: {
                 Text("Generator Fonts")

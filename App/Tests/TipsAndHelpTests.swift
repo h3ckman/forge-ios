@@ -145,6 +145,16 @@ private struct WelcomeStage<Content: View>: View {
         let image = try await AppSnapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
         try Snapshot.assert(image, named: "licence-qwen-compact")
     }
+
+    /// Settings › Licenses, scrolled to the end so the slicing and font sections show (forge-ios#418).
+    @Test func licensesPage() async throws {
+        let view = NavigationStack { SettingsLicensesView() }
+        for (name, scrolledToEnd) in [("top", false), ("end", true)] {
+            let image = try await AppSnapshot.render(view, size: CGSize(width: 393, height: 852), regular: false,
+                                                     scrolledToEnd: scrolledToEnd)
+            try Snapshot.assert(image, named: "licenses-\(name)-compact")
+        }
+    }
 }
 
 @Suite("Licence text") struct LicenceTextTests {
