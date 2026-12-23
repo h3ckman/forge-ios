@@ -40,6 +40,7 @@ struct OverhaulPrinterSnapshotTests {
     /// with none), so the dashboard's own `connect(to:)` finds it in place.
     private func connected(to record: PrinterRecord?) async throws -> PrinterStore {
         let store = PrinterStore()
+        store.clock = { Self.now }
         if let record, record.connection.connector == .demo {
             // On the fixed clock, so its progress, temperatures and history don't move between runs.
             store.attach(DemoPrinter(clock: { Self.now }), address: "", as: record)

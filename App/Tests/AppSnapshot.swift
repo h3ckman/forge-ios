@@ -23,9 +23,9 @@ enum AppSnapshot {
         let view = view
             .environment(\.workspaceLayout, layout.layout)
             .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
-        return try await Snapshot.render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
-                                         increasedContrast: layout.increasedContrast, tint: accent,
-                                         scrolledToEnd: scrolledToEnd, until: { _ in ready() }, then: step)
+        return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
+                                increasedContrast: layout.increasedContrast, scrolledToEnd: scrolledToEnd,
+                                until: { _ in ready() }, then: step)
     }
 
     /// `Snapshot.render(_:size:regular:)`, in the accent's window.
@@ -34,7 +34,10 @@ enum AppSnapshot {
                                   timeout: Duration = .seconds(5),
                                   until ready: @MainActor (UIWindow) -> Bool = { _ in true },
                                   then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
-        try await Snapshot.render(view, size: size, regular: regular, dark: dark, increasedContrast: increasedContrast,
-                                  tint: accent, scrolledToEnd: scrolledToEnd, timeout: timeout, until: ready, then: step)
+        // The kit's own motion stopped, as the Gallery's snapshots stop it: a breathing symbol or a
+        // printing placeholder would otherwise be drawn wherever its loop happens to be.
+        try await Snapshot.render(view.motionPolicy(speed: 0, reduced: false), size: size, regular: regular, dark: dark,
+                                  increasedContrast: increasedContrast, tint: accent, scrolledToEnd: scrolledToEnd,
+                                  timeout: timeout, until: ready, then: step)
     }
 }

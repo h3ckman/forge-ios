@@ -13,15 +13,37 @@ struct PrintActivityAnswerView: View {
         return end > now
     }
 
+    /// What the countdown reads at `now`: hours, minutes and seconds left, as the live one draws them.
+    static func frozenCountdown(from now: Date, to end: Date) -> String {
+        let left = Duration.seconds(max(0, end.timeIntervalSince(now)).rounded())
+        return left.formatted(.time(pattern: left >= .seconds(3_600) ? .hourMinuteSecond : .minuteSecond))
+    }
+
     var body: some View {
         let now = fixedNow ?? .now
         if Self.countsDown(state, now: now), let end = state.endDate {
-            // A fixed clock pauses the countdown at it, so a picture of it doesn't tick.
-            Text(timerInterval: now...end, pauseTime: fixedNow, countsDown: true)
-                .monospacedDigit()
+            CountdownText(end: end)
         } else {
             PercentText(progress: PrintActivityStyle.fraction(state))
         }
+    }
+}
+
+/// The live countdown to `end`; with a fixed clock (`\.printActivityNow`), the time left at it,
+/// still. A timer paused at a date before today would draw as finished.
+struct CountdownText: View {
+    let end: Date
+    @Environment(\.printActivityNow) private var fixedNow
+
+    var body: some View {
+        Group {
+            if let fixedNow {
+                Text(verbatim: PrintActivityAnswerView.frozenCountdown(from: fixedNow, to: end))
+            } else {
+                Text(timerInterval: Date.now...end, countsDown: true)
+            }
+        }
+        .monospacedDigit()
     }
 }
 

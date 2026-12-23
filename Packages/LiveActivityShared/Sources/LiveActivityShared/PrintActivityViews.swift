@@ -48,11 +48,11 @@ public enum PrintActivityStyle {
 /// Time left as a live countdown while printing; the end state otherwise.
 struct TimeLeftText: View {
     let state: PrintActivityState
+    @Environment(\.printActivityNow) private var fixedNow
 
     var body: some View {
-        if state.phase == .printing, let end = state.endDate, end > .now {
-            Text(timerInterval: Date.now...end, countsDown: true)
-                .monospacedDigit()
+        if PrintActivityAnswerView.countsDown(state, now: fixedNow ?? .now), let end = state.endDate {
+            CountdownText(end: end)
         } else if state.phase == .paused {
             Text("Paused", bundle: .module, comment: "Live Activity: time left while paused")
         } else if state.phase.isFinal {

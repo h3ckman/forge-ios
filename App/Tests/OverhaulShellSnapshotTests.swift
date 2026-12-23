@@ -36,10 +36,12 @@ struct OverhaulShellSnapshotTests {
         let demo = DemoMode(defaults: defaults, arguments: [])
         #expect(demo.isOn && !demo.fromLaunchArgument)
 
-        // Connected as `RootView` connects it, so it keeps this connection.
+        // Attached as the demo's own printer, so `RootView`'s `connect(to:)` keeps this connection.
         let record = DemoMode.printerRecord
         let store = PrinterStore()
-        store.connect(to: record)
+        // The demo printer on the fixed clock, so the print's progress doesn't move between runs.
+        store.clock = { OverhaulPrinterSnapshotTests.now }
+        store.attach(DemoPrinter(clock: { OverhaulPrinterSnapshotTests.now }), address: "", as: record)
         for _ in 0..<100 where !store.hasJob { try await Task.sleep(for: .milliseconds(20)) }
         try #require(store.hasJob)
 

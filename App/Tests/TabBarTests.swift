@@ -72,6 +72,7 @@ struct TabBarSnapshotTests {
     private func root(on tab: RootView.Section, _ c: Case) async throws -> some View {
         let library = PrinterLibrary(records: [DemoMode.printerRecord], selectedID: DemoMode.printerID)
         let store = PrinterStore()
+        store.clock = { OverhaulPrinterSnapshotTests.now }
         // On the fixed clock, so its progress and temperatures don't move between runs.
         store.attach(DemoPrinter(clock: { OverhaulPrinterSnapshotTests.now }), address: "", as: DemoMode.printerRecord)
         for _ in 0..<100 where !store.hasJob { try await Task.sleep(for: .milliseconds(20)) }
