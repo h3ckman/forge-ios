@@ -26,7 +26,8 @@ final class PlateKeyboardUITests: XCTestCase {
         app.launch()
         openSamplePlate()
 
-        let canvas = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Plate")).firstMatch
+        // By its id: the inspector's title says "Plate" too.
+        let canvas = app.descendants(matching: .any)["plate.canvas"]
         XCTAssertTrue(canvas.waitForExistence(timeout: 30), "the plate didn't open")
         XCTAssertTrue(wait(for: canvas, valueContains: "selected,"), "the part isn't selected: \(canvas.value ?? "")")
         let move = app.buttons["Move"]
@@ -106,13 +107,14 @@ final class PlateKeyboardUITests: XCTestCase {
     }
 
     /// A drag on the part of the canvas people see: right of the object list and left of the
-    /// inspector when they're open, and left of the model in the middle.
+    /// inspector when they're open, and left of the model in the middle. The list and the
+    /// inspector are columns of their own, found by their bars: one in the canvas's left half,
+    /// one in its right half.
     private func openCanvasDrag(on canvas: XCUIElement) -> (XCUICoordinate, XCUICoordinate) {
         let frame = canvas.frame
-        let objectList = app.buttons["Add Model…"]
-        let inspector = app.navigationBars["Inspector"]
-        let left = objectList.exists ? max(frame.minX, objectList.frame.maxX) : frame.minX
-        let right = inspector.exists ? min(frame.maxX, inspector.frame.minX) : frame.maxX
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        let left = bars.filter { $0.maxX < frame.midX }.map(\.maxX).max() ?? frame.minX
+        let right = bars.filter { $0.minX > frame.midX }.map(\.minX).min() ?? frame.maxX
         XCTAssertGreaterThan(right - left, frame.width / 3, "too little open canvas between \(left) and \(right)")
         let origin = canvas.coordinate(withNormalizedOffset: .zero)
         func point(_ x: Double, _ y: Double) -> XCUICoordinate {
