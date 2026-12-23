@@ -133,7 +133,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## The print outside the app
 
 ### Live Activity: Lock Screen
-- **Code:** `Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityLockScreenView.swift`, `PrintPhaseBadgeView`, `PrintActivityAnswerView`, `PrintActivityFactsView`, `PrintActivityHeatersView`, `PrintActivityStyle+Kit`; chosen in `PrintActivityWidget` by the attributes' `usesKitLook`, which `App/Sources/System/PrintActivityController.swift` sets with the printer's `look`.
+- **Code:** `Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityLockScreenView.swift`, `PrintPhaseBadgeView`, `PrintActivityAnswerView`, `PrintActivityFactsView`, `PrintActivityHeatersView`, `PrintActivityStyle+Kit`; drawn by `PrintActivityWidget`, with the printer's `look` that `App/Sources/System/PrintActivityController.swift` sets in the attributes.
 - **Built from:** a header of `IdentityBadge(.small)` in the printer's color, its name, and the phase as a still `Label` capsule tinted by the phase; the file in `.headline` with the countdown or percent; a `ProgressView` tinted by the phase; a facts line (percent · layer, then "Done about 14:32") in a `ViewThatFits`; then the message, the heaters on `HeatScale`, or the stale note.
 - **Modeled on:** `native.live-activity` (the Lock Screen and stale variants).
 - **Apple's apps:** Clock's timer and Maps' directions on the Lock Screen (one live number trailing, the rest in a quiet line).
