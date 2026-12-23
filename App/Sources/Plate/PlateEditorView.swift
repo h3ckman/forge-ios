@@ -196,7 +196,7 @@ struct PlateEditorView: View {
         .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
         .toolbar {
             PlateToolbar(model: model, showsClose: arrangement != .split(navigatorShown: true) || columns == .detailOnly,
-                         close: close, toggleInspector: toggleInspector, handOff: handOff, help: { openHelp(.workspace) })
+                         close: close, toggleInspector: toggleInspector, handOff: handOff, help: { openHelp(.plate) })
         }
     }
 
@@ -260,7 +260,7 @@ struct PlateEditorView: View {
             if !model.editor.plate.objects.isEmpty {
                 TipView(gesturesTip) { _ in
                     gesturesTip.invalidate(reason: .actionPerformed)
-                    openHelp(.workspace)
+                    openHelp(.plate)
                 }
                 .frame(maxWidth: 420)
                 .padding(.horizontal, Tokens.Spacing.l)

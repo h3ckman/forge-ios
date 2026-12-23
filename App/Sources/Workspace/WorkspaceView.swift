@@ -209,7 +209,7 @@ struct WorkspaceView: View {
             if !model.editor.plate.objects.isEmpty {
                 TipView(gesturesTip) { _ in
                     gesturesTip.invalidate(reason: .actionPerformed)
-                    openHelp(.workspace)
+                    openHelp(.plate)
                 }
                     .frame(maxWidth: 420)
                     .padding(.horizontal, Tokens.Spacing.l)
@@ -425,7 +425,7 @@ struct WorkspaceGesturesTip: Tip {
 
     var id: String { "workspace.gestures" }
     var title: Text { Text("Move around the plate") }
-    var message: Text? { Text("Drag to turn, pinch to zoom, two fingers to pan. Tap a part, then drag to move it.") }
+    var message: Text? { Text("Drag to turn, pinch to zoom, two fingers to pan. Tap an object, then drag to move it.") }
     var image: Image? { Image(systemName: "hand.draw") }
     var actions: [Action] { [Action(id: "learnMore", title: String(localized: "Learn more"))] }
     var rules: [Rule] {

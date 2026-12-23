@@ -5,8 +5,8 @@ import SwiftUI
 import ForgeUI
 
 /// SlicerKit's G-code palette with every color from Forge's design tokens, keyed by
-/// GCodeKit's feature names, on the dark canvas desktop slicers use (docs/features/workspace.md).
-/// Shared by the Workspace's Preview mode and the Quick Look extensions.
+/// GCodeKit's feature names, on the dark canvas desktop slicers use (docs/features/plate.md).
+/// Shared by the plate's Preview and the Quick Look extensions.
 enum ForgeGCodePalette {
     static let canvasBackground = Color(white: 0.12)
 

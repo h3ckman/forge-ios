@@ -115,7 +115,7 @@
 		<string>_prusalink._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Thingforge uses the camera to photograph, measure, and scan the part you want to make. Photos and scans stay on this device and in your projects folder.</string>
+	<string>Thingforge uses the camera to photograph, measure, and scan the part you want to make. Photos and scans stay on this device and in your Library.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>

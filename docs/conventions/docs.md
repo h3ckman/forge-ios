@@ -17,7 +17,7 @@ A doc goes in the folder for its kind; `docs/layout.toml` lists the folders, and
 |---|---|
 | `conventions/` | Rulebooks: UI, SwiftUI, Swift, testing, docs |
 | `app/` | The app as a whole: navigation, system surfaces, files, size, problem reports |
-| `features/` | One doc per feature area: Discover, Create, the Workspace, AI |
+| `features/` | One doc per feature area: Discover, Create, the plate, AI |
 | `ui/` | The kit and the Gallery, help and tips, snapshot tests |
 | `guides/` | How-tos for a person at a device or a console |
 | `store/` | The App Store: listing, privacy, review notes, compliance (the store tools read these by path) |

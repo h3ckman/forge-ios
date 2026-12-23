@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** working toward the public beta on TestFlight (forge D-43); slicing on the device works, 2026-12-11. The gates (G1, beta, store) and the cross-repo phases are in forge's [`docs/roadmap.md`](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md); this file is the app's own next work. Every line has an issue before work starts (D-37).
+**Status:** working toward the public beta on TestFlight (forge D-43); the UI overhaul's rebuilt screens are about to switch on for everyone · **Updated:** 2026-12-22. The gates (G1, beta, store) and the cross-repo phases are in forge's [`docs/roadmap.md`](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md); this file is the app's own next work. Every line has an issue before work starts (D-37).
 
 ## The public beta bar (D-43)
 Import → place, orient and scale → slice on the device with Orca → layer preview → send through Moonraker or OctoPrint, or export → the Printer tab → projects with slice records.
@@ -52,8 +52,9 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] The UI overhaul, rebuilt behind one switch (`OverhaulSwitch.rebuilt`, forge D-67; plans in forge `docs/plans/ui-overhaul/`; every screen's record in [`ui/screens.md`](ui/screens.md)):
   - [x] Phase 1, the printer end to end and the frame: the Printer tab, setup, the preflight and doctor, the Live Activity, Siri, Settings, the welcome, help and problem reports ([`reports/2026-12-18-overhaul-phase-1.md`](reports/2026-12-18-overhaul-phase-1.md), PR [#378](https://github.com/h3ckman/forge-ios/pull/378))
   - [x] Phase 2, the core flows: Library, the model page, Discover and Search, Create, the camera and the plate ([`reports/2026-12-19-overhaul-phase-2.md`](reports/2026-12-19-overhaul-phase-2.md), PR [#379](https://github.com/h3ckman/forge-ios/pull/379))
-  - [ ] The app-wide pass: String Catalogs, the shell and its `forge://` links, the extensions, intents and Spotlight, demo mode, the store screenshots test, the clean-up, and Create's Generators on Sampo3D ([`reports/2026-12-20-overhaul-app-wide.md`](reports/2026-12-20-overhaul-app-wide.md), [#375](https://github.com/h3ckman/forge-ios/issues/375))
-  - [ ] Alex's device pass (the list is in the app-wide report), then Phase 3: the docs pass and switching on, area by area
+  - [x] The app-wide pass: String Catalogs, the shell and its `forge://` links, the extensions, intents and Spotlight, demo mode, the store screenshots test, the clean-up, and Create's Generators on Sampo3D ([`reports/2026-12-20-overhaul-app-wide.md`](reports/2026-12-20-overhaul-app-wide.md), [#375](https://github.com/h3ckman/forge-ios/issues/375))
+  - [x] Phase 3's first steps: the app on Sampo3D everywhere (RealityKit's plate, PartMaker and MeshKit gone) and Alex's device pass, accepted on 2026-12-22 (forge `docs/plans/ui-overhaul/phase-3.md`)
+  - [ ] Phase 3's last steps: the docs pass, help pages included ([#415](https://github.com/h3ckman/forge-ios/issues/415)), then switching on for everyone and the checks before shipping
 - [x] Polish from device testing: full-width buttons large, the welcome in one accent, Library opening one-file projects in 3D with its kind picker back, Create's first parts made on the device (spacer, round holder, box with a lid, block) with feedback on *Use* and photos, one word for each thing ([`plans/done/create-library-polish.md`](plans/done/create-library-polish.md), [#227](https://github.com/h3ckman/forge-ios/issues/227))
 - [ ] Create with AI, the rest: building the other templates' parts on the generator core (D-61), an AI conversation behind *Answer a few questions*, Lead's own flow, photo facts (D-45, D-09)
 - [x] Printer doctor, the checks (forge D-50, [#36](https://github.com/h3ckman/forge-ios/issues/36)): job end cause, heater glitches and swings, MCU timing from the history and logs; health card, job summary, preflight warning, log viewer

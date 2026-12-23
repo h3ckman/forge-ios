@@ -122,7 +122,7 @@ struct PrinterHealthTip: Tip {
 
     var id: String { "printer.health" }
     var title: Text { Text("Thingforge spotted something") }
-    var message: Text? { Text("It read the printer's logs and found something worth a look. Details shows what and the lines behind it.") }
+    var message: Text? { Text("It read the printer's logs and found something worth a look. Open the card to see what, and the log lines behind it.") }
     var image: Image? { Image(systemName: "stethoscope") }
     var actions: [Action] { [Action(id: "learnMore", title: String(localized: "Learn more"))] }
     var rules: [Rule] {
