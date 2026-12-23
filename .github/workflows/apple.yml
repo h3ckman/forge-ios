@@ -212,9 +212,12 @@ jobs:
           if ! xcrun -sdk iphonesimulator metal --version; then
             echo "The Metal toolchain can't run for $(xcode-select -p); downloading it."
             xcodebuild -downloadComponent MetalToolchain
+            # xcrun caches each lookup, so the failed one above would otherwise be answered again.
+            xcrun --kill-cache
             if ! xcrun -sdk iphonesimulator metal --version; then
               echo "::error::The metal tool still can't run for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
               xcodebuild -showComponent MetalToolchain || true
+              xcrun --verbose -sdk iphonesimulator --find metal || true
               exit 1
             fi
           fi
@@ -511,9 +514,12 @@ jobs:
           if ! xcrun -sdk iphonesimulator metal --version; then
             echo "The Metal toolchain can't run for $(xcode-select -p); downloading it."
             xcodebuild -downloadComponent MetalToolchain
+            # xcrun caches each lookup, so the failed one above would otherwise be answered again.
+            xcrun --kill-cache
             if ! xcrun -sdk iphonesimulator metal --version; then
               echo "::error::The metal tool still can't run for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
               xcodebuild -showComponent MetalToolchain || true
+              xcrun --verbose -sdk iphonesimulator --find metal || true
               exit 1
             fi
           fi
