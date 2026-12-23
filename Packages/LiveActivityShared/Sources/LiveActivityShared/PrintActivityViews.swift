@@ -66,10 +66,11 @@ struct TimeLeftText: View {
 /// "Done ~14:32" (or "about" when worked out from file progress).
 struct EndTimeText: View {
     let state: PrintActivityState
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         if let end = state.endDate, state.phase == .printing {
-            let time = end.formatted(date: .omitted, time: .shortened)
+            let time = end.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: timeZone))
             if state.endIsEstimate {
                 Text("Done about \(time)", bundle: .module, comment: "Live Activity: estimated end time, from file progress")
             } else {

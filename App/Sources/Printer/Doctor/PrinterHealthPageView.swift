@@ -9,6 +9,7 @@ import SwiftUI
 /// status; the findings read like Health's Checklist. Check Again reads the printer once more.
 struct PrinterHealthPageView: View {
     @Environment(PrinterStore.self) private var store
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         let doctor = store.doctor
@@ -69,7 +70,7 @@ struct PrinterHealthPageView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     Text(DoctorText.health(diagnosis.health)).font(.headline)
-                    Text(Self.checked(diagnosis)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(Self.checked(diagnosis, timeZone: timeZone)).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -89,9 +90,9 @@ struct PrinterHealthPageView: View {
         }
     }
 
-    /// "Checked 10:42 from klippy.log and moonraker.log."
-    static func checked(_ diagnosis: Diagnosis) -> String {
-        let time = diagnosis.generatedAt.formatted(date: .omitted, time: .shortened)
+    /// "Checked 10:42 from klippy.log and moonraker.log.", the time in `timeZone`.
+    static func checked(_ diagnosis: Diagnosis, timeZone: TimeZone) -> String {
+        let time = diagnosis.generatedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: timeZone))
         let source = diagnosis.logs.isEmpty ? String(localized: "the job history") : diagnosis.logs.formatted(.list(type: .and))
         return String(localized: "Checked \(time) from \(source).")
     }

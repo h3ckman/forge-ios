@@ -79,9 +79,14 @@ final class PrinterStore {
     var printerName: String { record?.name ?? identity?.printerModel ?? String(localized: "Printer") }
     var printerID: UUID? { record?.id }
 
-    /// Show a connection that already exists (previews).
-    func attach(_ connection: any PrinterConnection, address: String) {
+    /// Show a connection that already exists (previews and tests). With `record`, it counts as
+    /// that printer's connection, so `connect(to:)` the same printer keeps it.
+    func attach(_ connection: any PrinterConnection, address: String, as record: PrinterRecord? = nil) {
         attempt?.cancel()
+        if let record {
+            target = Target(record)
+            self.record = record
+        }
         self.address = address
         attempt = Task { await open(connection) }
     }

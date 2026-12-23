@@ -9,8 +9,8 @@ import UIKit
 /// the second: printer health's "Checked …" line and the Lock Screen's countdown, like the
 /// dashboard's `\.printerClockNow`.
 @Suite("Fixed clocks", .serialized) @MainActor struct FixedClockTests {
-    /// 2026-12-12, 09:40 UTC.
-    static let now = Date(timeIntervalSince1970: 1_796_982_000)
+    /// 2026-12-11, 09:40 UTC.
+    nonisolated static let now = Date(timeIntervalSince1970: 1_796_982_000)
     static let utc = TimeZone(identifier: "UTC")!
 
     @Test("Printer health's check time is the doctor's clock, in the given time zone")
