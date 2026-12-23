@@ -82,8 +82,9 @@ final class LibraryThumbnails {
 
     /// The same picture the thumbnail extension draws, drawn here when Quick Look has none
     /// (an extension that isn't registered yet, a file type it doesn't claim): the embedded
-    /// preview of G-code and 3MF, else the mesh on the CPU with a small triangle budget.
-    private nonisolated static func drawn(_ url: URL, pixels: Int) -> UIImage? {
+    /// preview of G-code and 3MF, else the mesh on the CPU with a small triangle budget, read
+    /// without the extension's file-size gate (`PreviewModelLoader.loadInApp`).
+    nonisolated static func drawn(_ url: URL, pixels: Int) -> UIImage? {
         switch url.pathExtension.lowercased() {
         case "gcode", "gco", "g", "bgcode":
             guard let thumbnail = (try? GCodeDocument.metadata(contentsOf: url))?.largestThumbnail, thumbnail.format != .qoi else { return nil }
@@ -93,7 +94,7 @@ final class LibraryThumbnails {
         default:
             break
         }
-        guard let model = try? PreviewModelLoader.load(contentsOf: url, targetTriangles: 40_000),
+        guard let model = try? PreviewModelLoader.loadInApp(contentsOf: url, targetTriangles: 40_000),
               let image = ModelSnapshot.render(model.mesh, pixels: min(pixels, ModelSnapshot.thumbnailPixels)) else { return nil }
         return UIImage(cgImage: image)
     }
