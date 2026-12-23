@@ -6,7 +6,7 @@ import Foundation
 /// the source, so the screen links it there. `LicensesTests` fails when the pin in
 /// `Package.resolved` moves without this.
 enum SlicerKitRelease {
-    static let version = "0.4.0"
+    static let version = "0.5.0"
 
     private static let source = URL(string: "https://github.com/h3ckman/SlicerKit/blob/\(version)")!
 
