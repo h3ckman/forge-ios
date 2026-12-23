@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # Checks where the workflows' Mac jobs run (forge D-72): in every file in .github/workflows, every
 # job's runs-on that isn't an ubuntu-* label is the fork guard with MAC_RUNNER, so the workflows
-# as merged never send a fork's pull request to a paid runner; apple.yml's testflight job, which
+# as merged never send a fork's pull request to a paid runner; no workflow with such a job is
+# triggered by pull_request_target, which the guard's event check doesn't see; apple.yml's testflight job, which
 # signs, stays on GitHub's xcode-27 behind the testflight environment; and nothing under .github/
 # names the retired APP_RUNNER. ci.yml runs it on Linux, so a new Mac job can't skip the guard.
 # A fork's pull request can edit both the workflows and this script, so the gate against a hostile
@@ -36,6 +37,18 @@ list_jobs() {
   ' "$1"
 }
 
+# Whether the workflow's top-level `on:` names pull_request_target, inline or as a key. That
+# trigger runs for a fork's pull request with event_name pull_request_target, which the guard's
+# `github.event_name == 'pull_request'` doesn't catch.
+on_pull_request_target() {
+  awk '
+    /^on:/ { in_on = 1; if ($0 ~ /pull_request_target/) found = 1; next }
+    /^[^ #]/ { in_on = 0 }
+    in_on && /^[ \t]*[^#]*pull_request_target/ { found = 1 }
+    END { exit !found }
+  ' "$1"
+}
+
 tab=$(printf '\t')
 for workflow in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -f "$workflow" ] || continue
@@ -46,6 +59,7 @@ for workflow in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml
     failed=1
     continue
   fi
+  mac_jobs=""
   while IFS="$tab" read -r job runs env uses count; do
     if [ "$count" -gt 1 ]; then
       echo "error: $file: job $job has $count runs-on lines; it needs exactly one" >&2
@@ -57,6 +71,7 @@ for workflow in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml
     case "$runs" in
       ubuntu-*) continue ;;
     esac
+    mac_jobs="$mac_jobs $job"
     if [ "$file" = apple.yml ] && [ "$job" = testflight ]; then
       if [ "$runs" != xcode-27 ]; then
         echo "error: apple.yml: job testflight runs on '$runs'; it signs, so it stays on GitHub's runner: runs-on: xcode-27" >&2
@@ -76,6 +91,10 @@ for workflow in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml
   done <<EOF
 $jobs
 EOF
+  if [ -n "$mac_jobs" ] && on_pull_request_target "$workflow"; then
+    echo "error: $file: triggered by pull_request_target, which the fork guard doesn't cover, and it has jobs off ubuntu-*:$mac_jobs. Use pull_request." >&2
+    failed=1
+  fi
 done
 
 if hits=$(grep -rn 'APP_RUNNER' "$root/.github"); then
