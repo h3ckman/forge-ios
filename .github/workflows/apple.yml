@@ -202,23 +202,20 @@ jobs:
           version: ${{ env.XCODE_VERSION }}
 
       # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
-      # Checked by compiling a one-line shader: `xcodebuild -showComponent` exits 0 on a runner
-      # whose toolchain can't run.
+      # Checked by running the metal tool: `xcodebuild -showComponent` exits 0 on a runner whose
+      # toolchain can't run. (`metal --version`, not a compile: scripts/check.repo.sh notes that a
+      # one-line compile through xcrun can fail where the build itself compiles.)
       - name: Metal toolchain
         run: |
-          probe=$(mktemp -d "$RUNNER_TEMP/metal.XXXXXX")
-          printf 'kernel void probe() {}\n' > "$probe/probe.metal"
-          compiles() { xcrun -sdk iphonesimulator metal -c "$probe/probe.metal" -o "$probe/probe.air"; }
-          if ! compiles; then
-            echo "The Metal toolchain can't compile for $(xcode-select -p); downloading it."
+          if ! xcrun -sdk iphonesimulator metal --version; then
+            echo "The Metal toolchain can't run for $(xcode-select -p); downloading it."
             xcodebuild -downloadComponent MetalToolchain
-            if ! compiles; then
-              echo "::error::The Metal toolchain still can't compile a shader for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
+            if ! xcrun -sdk iphonesimulator metal --version; then
+              echo "::error::The metal tool still can't run for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
               xcodebuild -showComponent MetalToolchain || true
               exit 1
             fi
           fi
-          xcrun -sdk iphonesimulator metal --version
 
       - name: Restore Swift packages
         id: spm
@@ -505,23 +502,19 @@ jobs:
         with:
           version: ${{ env.XCODE_VERSION }}
 
-      # As in the test job: checked by compiling a one-line shader.
+      # As in the test job: checked by running the metal tool.
       - name: Metal toolchain
         if: steps.existing.outputs.found == 'false'
         run: |
-          probe=$(mktemp -d "$RUNNER_TEMP/metal.XXXXXX")
-          printf 'kernel void probe() {}\n' > "$probe/probe.metal"
-          compiles() { xcrun -sdk iphonesimulator metal -c "$probe/probe.metal" -o "$probe/probe.air"; }
-          if ! compiles; then
-            echo "The Metal toolchain can't compile for $(xcode-select -p); downloading it."
+          if ! xcrun -sdk iphonesimulator metal --version; then
+            echo "The Metal toolchain can't run for $(xcode-select -p); downloading it."
             xcodebuild -downloadComponent MetalToolchain
-            if ! compiles; then
-              echo "::error::The Metal toolchain still can't compile a shader for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
+            if ! xcrun -sdk iphonesimulator metal --version; then
+              echo "::error::The metal tool still can't run for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
               xcodebuild -showComponent MetalToolchain || true
               exit 1
             fi
           fi
-          xcrun -sdk iphonesimulator metal --version
 
       - name: Build and test with it
         if: steps.existing.outputs.found == 'false'
