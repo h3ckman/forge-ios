@@ -67,6 +67,27 @@ private func writeASCIISphereSTL(to url: URL, radius: Float, segments: Int, ring
     try text.write(to: url, atomically: true, encoding: .utf8)
 }
 
+/// The same sphere as OBJ, its corners shared.
+private func writeOBJSphere(to url: URL, radius: Float, segments: Int, rings: Int) throws {
+    var text = "o sphere\n"
+    for j in 0...rings {
+        for i in 0..<segments {
+            let theta = Float(i) / Float(segments) * 2 * .pi
+            let phi = Float(j) / Float(rings) * .pi
+            let p = SIMD3(sin(phi) * cos(theta), sin(phi) * sin(theta), cos(phi)) * radius
+            text += "v \(p.x) \(p.y) \(p.z)\n"
+        }
+    }
+    func index(_ i: Int, _ j: Int) -> Int { j * segments + i % segments + 1 }
+    for j in 0..<rings {
+        for i in 0..<segments {
+            let a = index(i, j), b = index(i + 1, j), c = index(i + 1, j + 1), d = index(i, j + 1)
+            text += "f \(a) \(d) \(c)\nf \(a) \(c) \(b)\n"
+        }
+    }
+    try text.write(to: url, atomically: true, encoding: .utf8)
+}
+
 /// Set once, read from any thread.
 private final class Flag: Sendable {
     private let state = Mutex(false)
@@ -138,21 +159,43 @@ private func footprint() -> (now: UInt64, peak: UInt64) {
     }
 
     /// A file over the target is reduced, never refused: a binary STL as it streams, a text
-    /// file after it's read whole.
+    /// STL and an OBJ after they're read whole.
     @Test func filesOverTheTargetAreReducedNotRefused() throws {
         let binary = FileManager.default.temporaryDirectory.appendingPathComponent("sphere-\(UUID()).stl")
         let text = FileManager.default.temporaryDirectory.appendingPathComponent("sphere-ascii-\(UUID()).stl")
+        let obj = FileManager.default.temporaryDirectory.appendingPathComponent("sphere-\(UUID()).obj")
         defer {
-            try? FileManager.default.removeItem(at: binary)
-            try? FileManager.default.removeItem(at: text)
+            for url in [binary, text, obj] { try? FileManager.default.removeItem(at: url) }
         }
         try writeSphereSTL(to: binary, radius: 30, segments: 100, rings: 50)  // 10 000 triangles
         try writeASCIISphereSTL(to: text, radius: 30, segments: 100, rings: 50)
-        for url in [binary, text] {
+        try writeOBJSphere(to: obj, radius: 30, segments: 100, rings: 50)
+        #expect(try PreviewModelLoader.isBinarySTL(binary))
+        #expect(try !PreviewModelLoader.isBinarySTL(text))
+        for url in [binary, text, obj] {
             let model = try PreviewModelLoader.load(contentsOf: url, targetTriangles: 1_000)
             #expect(model.fileTriangleCount == 10_000, "\(url.lastPathComponent)")
             #expect(model.mesh.triangleCount <= 1_000 && model.mesh.triangleCount > 100, "\(url.lastPathComponent)")
             #expect(abs(model.size.x - 60) < 8, "\(url.lastPathComponent)")
+        }
+    }
+
+    /// Files read whole are refused past the gate with "too large"; a binary STL streams, so
+    /// the gate never stops it.
+    @Test func filesReadWholeAreRefusedPastTheGate() throws {
+        #expect(PreviewModelLoader.maxParsedFileBytes == 120 * 1024 * 1024)
+        let binary = try fixture("tetra-binary.stl")
+        let streamed = try PreviewModelLoader.load(contentsOf: binary, targetTriangles: 1000, maxWholeFileBytes: 10)
+        #expect(streamed.fileTriangleCount == 4)
+        for name in ["tetra-ascii.stl", "quad-pyramid.obj", "two-cubes.3mf"] {
+            let url = try fixture(name)
+            let bytes = try #require(try url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+            #expect(throws: PreviewError.tooLarge(bytes: bytes), "\(name)") {
+                try PreviewModelLoader.load(contentsOf: url, targetTriangles: 1000, maxWholeFileBytes: 10)
+            }
+            #expect(throws: Never.self, "\(name)") {
+                try PreviewModelLoader.load(contentsOf: url, targetTriangles: 1000, maxWholeFileBytes: bytes)
+            }
         }
     }
 
