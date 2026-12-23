@@ -1,47 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import CaptureKit
 import ForgeUI
-import ModelViewer
 import SwiftUI
-
-/// Switches for checking work in progress on a device (forge D-56).
-struct DeveloperSettingsSection: View {
-    @AppStorage(PlateCanvas.frameTimesKey) private var showsFrameTimes = false
-    @AppStorage(ARCamera.tapToFocusKey) private var tapToFocus = false
-    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuiltPhase1 = false
-
-    var body: some View {
-        Section {
-            Toggle(isOn: $rebuiltPhase1) {
-                Text(OverhaulSwitch.rebuilt.title)
-            }
-            .accessibilityIdentifier("developer.overhaul-rebuilt")
-        } footer: {
-            Text("Shows the Printer tab, printer setup, Settings and the welcome as they're being rebuilt on the design baseline. Work in progress: turn it off to see the app as it ships.")
-        }
-        Section {
-            Toggle("Show Frame Times", isOn: $showsFrameTimes)
-            // Device check D4 (docs/plans/create-camera.md): does tracking hold while it refocuses?
-            Toggle("Tap to Focus in Part", isOn: $tapToFocus)
-            #if DEBUG
-            NavigationLink("Record Camera Frames") { FrameRecorderView() }
-            NavigationLink {
-                AnimationSpeedSettings()
-            } label: {
-                LabeledContent("Animation Speed") { Text(AnimationSpeed.current.name) }
-            }
-            #endif
-            // MetricKit reports only on a device, a day later; this fills Problem Reports now.
-            Button("Add Sample Problem Reports") {
-                Task { await ProblemReportSamples.add(to: .shared) }
-            }
-        } header: {
-            Text("Developer")
-        } footer: {
-            Text("Show Frame Times shows how long the plate takes to draw each frame, over the plate.")
-        }
-    }
-}
 
 /// Our own animations' speed, for studying a transition on a device (forge
 /// `docs/research/printed-icon.md`, "Animation speed"). Debug builds only: release and

@@ -3,17 +3,14 @@ import ForgeUI
 import Foundation
 import SwiftUI
 
-/// The snippet cards the printer intents show with the overhaul switch on: the status card for
-/// Printer Status and Time Left, the confirmation for Pause and Resume, and a message when the
-/// print isn't in a state to pause or resume. Nil, or the old flow, with the switch off.
+/// The snippet cards the printer intents show: the status card for Printer Status and Time Left,
+/// the confirmation for Pause and Resume, and a message when the print isn't in a state to pause
+/// or resume.
 @MainActor
 enum PrinterSnippets {
-    static var isOn: Bool { OverhaulSwitch.rebuilt.isOn }
-
-    /// The printer's status card; nil with the switch off.
-    static func status(of store: PrinterStore) -> PrinterSnippetView? {
-        guard isOn else { return nil }
-        return PrinterSnippetView(content: .status(PrintStatus(store: store, touch: touch(of: store), units: .saved())))
+    /// The printer's status card.
+    static func status(of store: PrinterStore) -> PrinterSnippetView {
+        PrinterSnippetView(content: .status(PrintStatus(store: store, touch: touch(of: store), units: .saved())))
     }
 
     /// Why Pause or Resume can't run now, and what helps.

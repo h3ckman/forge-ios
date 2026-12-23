@@ -29,11 +29,7 @@ struct OverhaulShellSnapshotTests {
 
     @Test("The Demo accessory beside the print", arguments: [Snapshot.Layout.compact, .compactAX, .compactDark])
     func demoAccessory(_ layout: Snapshot.Layout) async throws {
-        UserDefaults.standard.set(true, forKey: OverhaulSwitch.rebuilt.rawValue)
-        defer {
-            UserDefaults.standard.removeObject(forKey: OverhaulSwitch.rebuilt.rawValue)
-            AppRouter.shared.tab = .discover
-        }
+        defer { AppRouter.shared.tab = .discover }
         // On in its own defaults before it's made, so turning it on writes nothing to the app's
         // printers or folders.
         defaults.set(true, forKey: DemoMode.enabledKey)

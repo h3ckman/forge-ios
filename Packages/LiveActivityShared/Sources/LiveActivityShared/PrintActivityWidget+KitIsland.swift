@@ -6,7 +6,7 @@ import SwiftUI
 import WidgetKit
 
 extension PrintActivityWidget {
-    /// The rebuilt Dynamic Island, drawn when the activity's `usesKitLook` is on. Compact and
+    /// The Dynamic Island. Compact and
     /// minimal lead with the progress ring in the printer's color; expanded enlarges them: the
     /// phase and percent leading, the printer and time left trailing, the file in the center, and
     /// the bar with one line under it. The key line takes the printer's color. Nothing moves on

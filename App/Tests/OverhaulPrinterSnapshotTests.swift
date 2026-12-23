@@ -122,7 +122,7 @@ struct OverhaulPrinterSnapshotTests {
 
     private static let activity = PrintActivityAttributes(
         info: PrintActivityInfo(printerName: "Ender 3 Pro", file: "gears/planetary-carrier_0.2mm_PLA.gcode"),
-        look: PrintActivityLook(color: "teal", symbol: "cube.fill"), usesKitLook: true)
+        look: PrintActivityLook(color: "teal", symbol: "cube.fill"))
 
     private static var printingState: PrintActivityState {
         PrintActivityState(phase: .printing, progress: 0.42, layer: 57, layerCount: 140,

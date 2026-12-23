@@ -73,11 +73,7 @@ struct OverhaulLibrarySnapshotTests {
           .enabled("The sidebar draws only on an iPad") { await MainActor.run { UIDevice.current.userInterfaceIdiom == .pad } })
     func rootSidebar() async throws {
         _ = try await samples()
-        UserDefaults.standard.set(true, forKey: OverhaulSwitch.rebuilt.rawValue)
-        defer {
-            UserDefaults.standard.removeObject(forKey: OverhaulSwitch.rebuilt.rawValue)
-            AppRouter.shared.tab = .discover
-        }
+        defer { AppRouter.shared.tab = .discover }
         AppRouter.shared.tab = .projects
         let view = RootView(library: PrinterLibrary(records: []),
                             folders: [SidebarFolder(id: SidebarFolder.appFolderID, name: "Thingforge", isSaveLocation: true)],

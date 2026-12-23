@@ -20,7 +20,6 @@ struct PrintAgainView: View {
     @State private var status: String?
     @State private var working = false
     @State private var preflight: PreflightRoute?
-    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -82,20 +81,11 @@ struct PrintAgainView: View {
         Section {
             switch store.link {
             case .connected:
-                if store.canUploadAndPrint, let data, let staged, rebuilt {
+                if store.canUploadAndPrint, let data, let staged {
                     Button("Upload and Print…", systemImage: "play.fill") {
                         preflight = PreflightRoute(filename: file.name, data: data, requirements: PrintRequirements(gcodeAt: staged))
                     }
                     .accessibilityIdentifier("print-again.preflight")
-                } else if store.canUploadAndPrint, let data, let staged {
-                    NavigationLink {
-                        PreflightSheet(store: store, record: printer, filename: file.name, data: data,
-                                       requirements: PrintRequirements(gcodeAt: staged)) { result in
-                            status = String(localized: "Printing \(result.file.path) on \(printer.name).")
-                        }
-                    } label: {
-                        Label("Upload and print…", systemImage: "play.fill")
-                    }
                 } else {
                     Text("\(printer.name) can't start prints from Thingforge. Use Export below.")
                         .foregroundStyle(.secondary)

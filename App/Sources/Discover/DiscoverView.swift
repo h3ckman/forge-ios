@@ -32,7 +32,7 @@ struct DiscoverView: View {
                     let home = model.shelves
                     // The tips scroll with the page, inline at its top.
                     VStack(alignment: .leading, spacing: 0) {
-                        TipView(OverhaulSwitch.rebuilt.isOn ? TipsSetting.tour.currentTip as? TourStartTip : tourTip) { _ in
+                        TipView(TipsSetting.tour.currentTip as? TourStartTip) { _ in
                             tourTip.invalidate(reason: .actionPerformed)
                             openHelp(.gettingStarted)
                         }

@@ -25,9 +25,9 @@ final class PrintActivityController {
         didSet { host.relay = relay }
     }
 
-    /// The printer's look for a new activity, by the printer's name, and whether the rebuilt
-    /// design draws it (`OverhaulSwitch.rebuilt`). Both are fixed for the activity's life.
-    typealias Appearance = @MainActor (_ printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool)
+    /// The printer's look for a new activity, by the printer's name. It's fixed for the
+    /// activity's life.
+    typealias Appearance = @MainActor (_ printerName: String) -> PrintActivityLook?
 
     /// The defaults key for Settings › Notifications › Live Activity; missing means on.
     static let settingKey = "notifications.liveActivity"
@@ -48,10 +48,10 @@ final class PrintActivityController {
     /// Whether the person wants a new print on the Lock Screen and in the Dynamic Island.
     var isSwitchedOn: Bool { defaults.object(forKey: Self.settingKey) as? Bool ?? true }
 
-    /// The selected printer's look, when it's the printer the activity follows, and the switch.
-    static func savedAppearance(printerName: String) -> (look: PrintActivityLook?, usesKitLook: Bool) {
+    /// The selected printer's look, when it's the printer the activity follows.
+    static func savedAppearance(printerName: String) -> PrintActivityLook? {
         let record = PrinterLibrary.shared.selected.flatMap { $0.name == printerName ? $0 : nil }
-        return (record.map { PrintActivityLook($0.touch) }, OverhaulSwitch.rebuilt.isOn)
+        return record.map { PrintActivityLook($0.touch) }
     }
 
     /// Follows the printer. `connected` is false while the link is down: the activity then
@@ -146,8 +146,7 @@ final class PrintActivityController {
         }
         // Switched off in Settings: no new activity. One already running still ends as usual.
         guard isSwitchedOn else { return }
-        let (look, usesKitLook) = appearance(info.printerName)
-        let attributes = PrintActivityAttributes(info: info, look: look, usesKitLook: usesKitLook)
+        let attributes = PrintActivityAttributes(info: info, look: appearance(info.printerName))
         guard host.isEnabled, let id = host.request(attributes, state: state, staleDate: Self.staleDate(state, now: now)) else { return }
         current = (id, info)
         lastState = state

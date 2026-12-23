@@ -15,7 +15,6 @@ struct SliceHandOffView: View {
     @State private var status: String?
     @State private var working = false
     @State private var preflight: PreflightRoute?
-    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
 
     var body: some View {
         Form {
@@ -74,22 +73,13 @@ struct SliceHandOffView: View {
             Section {
                 switch store.link {
                 case .connected:
-                    if store.canUploadAndPrint, let data, rebuilt {
+                    if store.canUploadAndPrint, let data {
                         // The inspector's stack has a typed path, which takes only its own pages,
                         // so the preflight is pushed by `navigationDestination(item:)`.
                         Button("Upload and Print…", systemImage: "play.fill") {
                             preflight = PreflightRoute(filename: model.gcodeFilename, data: data, requirements: requirements)
                         }
                         .accessibilityIdentifier("hand-off.preflight")
-                    } else if store.canUploadAndPrint, let data {
-                        NavigationLink {
-                            PreflightSheet(store: store, record: printer, filename: model.gcodeFilename, data: data,
-                                           requirements: requirements) { result in
-                                status = String(localized: "Printing \(result.file.path) on \(printer.name).")
-                            }
-                        } label: {
-                            Label("Upload and print…", systemImage: "play.fill")
-                        }
                     }
                     if store.can(.fileUploading), !store.isExportOnly, data != nil {
                         Button("Upload without starting", systemImage: "arrow.up.doc") { Task { await upload() } }

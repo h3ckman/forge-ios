@@ -9,8 +9,8 @@ import UniformTypeIdentifiers
 // Forge's intents (forge D-51: how Siri, Shortcuts and a person's own assistant drive Forge).
 // None starts a print or moves the printer on its own (D-17): reading needs nothing, Pause and
 // Resume ask first, and Slice a File opens Forge where the person carries on.
-// With the overhaul switch on (`OverhaulSwitch.rebuilt`), the printer intents also show the kit's
-// snippet cards; with it off, their snippet is `EmptyView`, the API's default for none.
+// The printer intents show the kit's snippet cards (`PrinterSnippets`); an answer without a
+// card has `EmptyView`, the API's default for none.
 
 struct PrintTimeLeftIntent: AppIntent {
     static let title: LocalizedStringResource = "Time Left on Print"
@@ -26,7 +26,6 @@ struct PrintTimeLeftIntent: AppIntent {
         let (answer, snippet) = try await PrinterAccess.with(printer?.id) { store in
             (PrinterAnswers.timeLeft(store.snapshot, printer: store.printerName), PrinterSnippets.status(of: store))
         }
-        guard let snippet else { return .result(value: answer, dialog: "\(answer)", view: EmptyView()) }
         return .result(value: answer, dialog: "\(answer)", view: snippet)
     }
 }
@@ -98,20 +97,15 @@ struct PausePrintIntent: AppIntent {
         let (done, snippet) = try await PrinterAccess.with(printer?.id) { store -> (String, PrinterSnippetView?) in
             let name = store.printerName
             if let reason = JobIntentCheck.reason(.pause, snapshot: store.snapshot, canControl: store.can(.jobControlling)) {
-                // With the switch on, the print's state is an answer with its card; off, an error as before.
-                guard PrinterSnippets.isOn else { throw PrinterAccessError.cannot(JobIntentCheck.words(reason, printer: name)) }
+                // The print's state is an answer with its card, not an error.
                 return (JobIntentCheck.words(reason, printer: name), PrinterSnippets.blocked(reason))
             }
             let file = store.snapshot.job?.file.map(PrinterAnswers.display) ?? String(localized: "the print")
             let actionName = ConfirmationActionName.custom(acceptLabel: "Pause", acceptAlternatives: [], denyLabel: "Keep Printing",
                                                            denyAlternatives: [])
             let dialog: IntentDialog = "Pause \(file) on \(name) at \(PrinterAnswers.percent(store.progress))?"
-            if PrinterSnippets.isOn {
-                let card = PrinterSnippets.confirmation(.pause, store: store)
-                try await requestConfirmation(actionName: actionName, dialog: dialog) { @Sendable in card }
-            } else {
-                try await requestConfirmation(actionName: actionName, dialog: dialog)
-            }
+            let card = PrinterSnippets.confirmation(.pause, store: store)
+            try await requestConfirmation(actionName: actionName, dialog: dialog) { @Sendable in card }
             await store.pause()
             if let error = store.lastError { throw PrinterAccessError.cannot(error) }
             return (String(localized: "Paused \(file) on \(name)."), nil)
@@ -135,7 +129,6 @@ struct ResumePrintIntent: AppIntent {
         let (done, snippet) = try await PrinterAccess.with(printer?.id) { store -> (String, PrinterSnippetView?) in
             let name = store.printerName
             if let reason = JobIntentCheck.reason(.resume, snapshot: store.snapshot, canControl: store.can(.jobControlling)) {
-                guard PrinterSnippets.isOn else { throw PrinterAccessError.cannot(JobIntentCheck.words(reason, printer: name)) }
                 return (JobIntentCheck.words(reason, printer: name), PrinterSnippets.blocked(reason))
             }
             let file = store.snapshot.job?.file.map(PrinterAnswers.display) ?? String(localized: "the print")
@@ -143,12 +136,8 @@ struct ResumePrintIntent: AppIntent {
             let actionName = ConfirmationActionName.custom(acceptLabel: "Resume", acceptAlternatives: [], denyLabel: "Stay Paused",
                                                            denyAlternatives: [])
             let dialog: IntentDialog = "Resume \(file) on \(name)? The printer will move again."
-            if PrinterSnippets.isOn {
-                let card = PrinterSnippets.confirmation(.resume, store: store)
-                try await requestConfirmation(actionName: actionName, dialog: dialog) { @Sendable in card }
-            } else {
-                try await requestConfirmation(actionName: actionName, dialog: dialog)
-            }
+            let card = PrinterSnippets.confirmation(.resume, store: store)
+            try await requestConfirmation(actionName: actionName, dialog: dialog) { @Sendable in card }
             await store.resume()
             if let error = store.lastError { throw PrinterAccessError.cannot(error) }
             return (String(localized: "Resumed \(file) on \(name)."), nil)
@@ -215,7 +204,7 @@ struct OpenProjectIntent: OpenIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        try ProjectRoute.to(target.url, rebuilt: OverhaulSwitch.rebuilt.isOn, projects: .shared)
+        try ProjectRoute.to(target.url, projects: .shared)
             .open(name: target.name, router: .shared, library: .shared, projects: .shared)
         return .result()
     }

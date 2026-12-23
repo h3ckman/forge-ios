@@ -4,8 +4,8 @@ import XCTest
 /// The plate's letter keys on a hardware keyboard, after a drag on open canvas has given
 /// Sampo3D's gesture view the keyboard focus (h3ckman/forge-ios#395): M, R and S choose the tool,
 /// F starts laying on a face. Esc and ⌫ don't reach the canvas yet (h3ckman/forge-ios#397), so
-/// they're non-strict expected failures, which pass either way. Runs on an iPad simulator in demo mode, on the
-/// old screens, from the sample project's model. It's a UI test, in the `StoreScreenshots`
+/// they're non-strict expected failures, which pass either way. Runs on an iPad simulator in demo mode,
+/// from the sample project's Print…, which opens its model on the plate. It's a UI test, in the `StoreScreenshots`
 /// plan's target and outside `Unit` and `Forge`:
 /// `xcodebuild test -project Forge.xcodeproj -scheme Screenshots -testPlan StoreScreenshots -destination '<an iPad simulator>' ARCHS=arm64 -only-testing:ForgeUITests/PlateKeyboardUITests`.
 @MainActor
@@ -22,14 +22,14 @@ final class PlateKeyboardUITests: XCTestCase {
         try XCTSkipIf(ProcessInfo.processInfo.environment["SCREENSHOT_APPEARANCE"] != nil, "a store screenshots run")
         XCUIDevice.shared.orientation = .landscapeLeft
         app = XCUIApplication()
-        app.launchArguments += ["-demo.enabled", "YES", "-overhaul.rebuilt", "NO"]
+        app.launchArguments += ["-demo.enabled", "YES"]
         app.launch()
         openSamplePlate()
 
         let canvas = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Plate")).firstMatch
         XCTAssertTrue(canvas.waitForExistence(timeout: 30), "the plate didn't open")
         XCTAssertTrue(wait(for: canvas, valueContains: "selected,"), "the part isn't selected: \(canvas.value ?? "")")
-        let move = app.buttons["Move (M)"]
+        let move = app.buttons["Move"]
         XCTAssertTrue(waitSelected(move), "the plate didn't start on Move")
 
         // A drag on open canvas orbits, and gives Sampo3D's gesture view the keyboard focus.
@@ -40,7 +40,7 @@ final class PlateKeyboardUITests: XCTestCase {
 
         // Wait for the focus: R until it chooses Rotate. The simulator sometimes drops the first
         // key after a drag (h3ckman/forge-ios#395, on the device-pass list), so three tries at most.
-        let rotate = app.buttons["Rotate (R)"]
+        let rotate = app.buttons["Rotate"]
         var tries = 0
         repeat {
             tries += 1
@@ -51,7 +51,7 @@ final class PlateKeyboardUITests: XCTestCase {
             return
         }
         XCTContext.runActivity(named: "The canvas took the keyboard: R chose Rotate on try \(tries)") { _ in }
-        for (key, tool) in [("s", "Scale (S)"), ("m", "Move (M)"), ("r", "Rotate (R)")] {
+        for (key, tool) in [("s", "Scale"), ("m", "Move"), ("r", "Rotate")] {
             app.typeKey(key, modifierFlags: [])
             XCTAssertTrue(waitSelected(app.buttons[tool]), "\(key.uppercased()) didn't choose \(tool)")
         }
@@ -81,7 +81,7 @@ final class PlateKeyboardUITests: XCTestCase {
 
     private let sampleName = "Twisted Vase"
 
-    /// Library's sample project, then its model, which opens on the plate.
+    /// Library's sample project, then its page's Print…, which opens its model on the plate.
     private func openSamplePlate() {
         // The iPad's tabs are buttons in the bar at the top, or cells in the sidebar, named by their symbol.
         let library = app.descendants(matching: .any)
@@ -100,9 +100,9 @@ final class PlateKeyboardUITests: XCTestCase {
         }
         XCTAssertTrue(project.waitForExistence(timeout: 20), "the sample project is missing")
         project.tap()
-        let model = app.staticTexts["\(sampleName).stl"]
-        XCTAssertTrue(model.waitForExistence(timeout: 15), "the sample model is missing")
-        model.tap()
+        let print = app.descendants(matching: .any).matching(identifier: "library.project.print").firstMatch
+        XCTAssertTrue(print.waitForExistence(timeout: 15), "the project page didn't open")
+        print.tap()
     }
 
     /// A drag on the part of the canvas people see: right of the object list and left of the

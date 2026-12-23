@@ -18,14 +18,12 @@ final class StoreScreenshots: XCTestCase {
     /// One appearance per run: `tools/store/screenshots.sh` sets the simulator's appearance
     /// and names it in `SCREENSHOT_APPEARANCE` (xcodebuild's `TEST_RUNNER_` prefix passes it
     /// on). Switching it from inside the test doesn't reach the app reliably.
-    /// `SCREENSHOT_REBUILT=1` takes the rebuilt screens (`-overhaul.rebuilt YES`) instead.
     func testScreens() throws {
         let environment = ProcessInfo.processInfo.environment
         let appearance = environment["SCREENSHOT_APPEARANCE"] ?? "light"
-        let rebuilt = environment["SCREENSHOT_REBUILT"] == "1"
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         app = XCUIApplication()
-        app.launchArguments += ["-demo.enabled", "YES", "-overhaul.rebuilt", rebuilt ? "YES" : "NO"]
+        app.launchArguments += ["-demo.enabled", "YES"]
         app.launch()
         let suffix = "\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")-\(appearance)"
 
@@ -40,7 +38,7 @@ final class StoreScreenshots: XCTestCase {
             settle(3)
             openTab("Library")
         }
-        if rebuilt { rebuiltScreens(suffix) } else { screens(suffix) }
+        projectToPrinter(suffix)
 
         // Create's home, then Discover.
         openTab("Create")
@@ -62,41 +60,11 @@ final class StoreScreenshots: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND NOT (label CONTAINS %@)", sampleName, "%")).firstMatch
     }
 
-    // MARK: The screens before the rebuild
-
-    /// The sample project with its slice, then its model on the plate, sliced on the device, its
-    /// toolpath, and the simulated printer.
-    private func screens(_ suffix: String) {
-        tap(sampleProject)
-        XCTAssertTrue(app.staticTexts[sampleFile].waitForExistence(timeout: 15), "the sample slice is missing")
-        settle()
-        snap("04-project", suffix)
-        tap(app.staticTexts["\(sampleName).stl"])
-        XCTAssertTrue(app.buttons["Slice"].firstMatch.waitForExistence(timeout: 30), "the plate didn't open")
-        settle()
-        snap("01-plate", suffix)
-        tap(button("Slice"))
-        let summary = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Print time")).firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: 120), "the slice didn't finish")
-        settle()
-        snap("02-sliced", suffix)
-        tap(button("Preview"))
-        settle(4)
-        snap("03-preview", suffix)
-        tap(app.buttons["Close"].firstMatch)
-
-        // The simulated printer, part way through the vase.
-        openTab("Printer")
-        XCTAssertTrue(app.staticTexts[sampleFile].waitForExistence(timeout: 15), "the simulated printer isn't printing")
-        settle(2)
-        snap("05-printer", suffix)
-    }
-
-    // MARK: The rebuilt screens
+    // MARK: From the project to the printer
 
     /// The sample project's page, then Print… puts its model on the plate, Slice slices it on the
     /// device, and the slice's Print… opens the hand-off; then the simulated printer.
-    private func rebuiltScreens(_ suffix: String) {
+    private func projectToPrinter(_ suffix: String) {
         tap(sampleProject)
         XCTAssertTrue(app.descendants(matching: .any)["library.project"].waitForExistence(timeout: 15), "the project page didn't open")
         settle()
@@ -131,14 +99,6 @@ final class StoreScreenshots: XCTestCase {
     private func openTab(_ name: String) {
         let candidates = [app.tabBars.buttons[name], app.cells[name], app.buttons[name]].map(\.firstMatch)
         tap(candidates.first { $0.waitForExistence(timeout: 3) } ?? app.buttons[name].firstMatch)
-    }
-
-    /// The visible button with this label, the widest when there are several: on iPad the
-    /// plate has a small Slice icon in its toolbar besides the inspector's Slice button.
-    private func button(_ label: String) -> XCUIElement {
-        _ = app.buttons[label].firstMatch.waitForExistence(timeout: 20)
-        return app.buttons.matching(identifier: label).allElementsBoundByIndex
-            .filter(\.isHittable).max { $0.frame.width < $1.frame.width } ?? app.buttons[label].firstMatch
     }
 
     /// The hittable element with this accessibility id, the widest when there are several.

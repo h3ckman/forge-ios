@@ -16,9 +16,6 @@ final class PrintMonitor {
     /// How long to wait for the doctor's findings after a job ends.
     var findingTimeout: Duration = .seconds(20)
 
-    /// Whether Ready to Print is sent: it arrives with the rebuilt Settings (`OverhaulSwitch.rebuilt`).
-    var sendsReadyToPrint: () -> Bool = { OverhaulSwitch.rebuilt.isOn }
-
     private var detector = PrintEventDetector()
     private var readiness = ReadyToPrintDetector()
 
@@ -32,7 +29,7 @@ final class PrintMonitor {
         let connected = store.link == .connected
         activities.update(snapshot: snapshot, connected: connected, printerName: store.printerName)
         for event in detector.receive(snapshot) { handle(event, from: store) }
-        if readiness.receive(snapshot), sendsReadyToPrint() {
+        if readiness.receive(snapshot) {
             deliver(.ready(printer: store.printerName), store.printerID)
         }
     }

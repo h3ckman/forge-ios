@@ -252,8 +252,6 @@ final class PrinterStore {
         do {
             let result = try await PrintStart.uploadAndPrint(data, filename: filename, on: printer, clearance: clearance)
             lastError = nil
-            // With the rebuilt screens, the preflight shows the notification primer first.
-            if !OverhaulSwitch.rebuilt.isOn { PrintNotifier.shared.askAtFirstPrint() }
             return result
         } catch {
             lastError = PrinterErrorText.starting(error)

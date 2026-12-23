@@ -52,12 +52,12 @@ final class DemoMode {
     }
 
     /// Brings the printers and the Projects tab in line with `isOn`: at launch, and when the
-    /// switch changes. Safe to call again. The rebuilt screens' samples follow `rebuilt`.
-    func apply(library: PrinterLibrary = .shared, projects: ProjectsStore = .shared, rebuilt: Bool = OverhaulSwitch.rebuilt.isOn) {
+    /// switch changes. Safe to call again.
+    func apply(library: PrinterLibrary = .shared, projects: ProjectsStore = .shared) {
         let hasDemoPrinter = library.records.contains { $0.id == Self.printerID }
         if isOn {
             try? DemoContent.write(fresh: fromLaunchArgument)
-            try? DemoContent.writeRebuiltSamples(rebuilt)
+            try? DemoContent.writeScanSample()
             if library.selected?.id != Self.printerID {
                 defaults.set(library.selected?.id.uuidString, forKey: Self.previousPrinterKey)
             }

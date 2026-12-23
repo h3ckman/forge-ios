@@ -7,18 +7,24 @@ import Testing
 @Suite struct PrintActivityAttributesTests {
     static let spec = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../spec").standardizedFileURL
 
-    /// Attributes pushed before the look and the switch existed still start an activity, drawn
-    /// as it was.
+    /// Attributes pushed before the look existed still start an activity.
     @Test func olderAttributesDecode() throws {
         let pushed = #"{"info":{"printerName":"Ender","file":"benchy.gcode"}}"#
         let attributes = try JSONDecoder().decode(PrintActivityAttributes.self, from: Data(pushed.utf8))
         #expect(attributes.info == PrintActivityInfo(printerName: "Ender", file: "benchy.gcode"))
-        #expect(attributes.look == nil && attributes.usesKitLook == nil)
+        #expect(attributes.look == nil)
+    }
+
+    /// Attributes from while the UI overhaul's switch existed carry `usesKitLook`; they still decode.
+    @Test func attributesWithTheRetiredSwitchDecode() throws {
+        let pushed = #"{"info":{"printerName":"Ender","file":"benchy.gcode"},"look":{"color":"teal"},"usesKitLook":false}"#
+        let attributes = try JSONDecoder().decode(PrintActivityAttributes.self, from: Data(pushed.utf8))
+        #expect(attributes.look?.identityColor == .teal)
     }
 
     @Test func roundTrip() throws {
         let attributes = PrintActivityAttributes(info: PrintActivityInfo(printerName: "Ender", file: "benchy.gcode"),
-                                                 look: PrintActivityLook(color: "teal", symbol: "cube.fill"), usesKitLook: true)
+                                                 look: PrintActivityLook(color: "teal", symbol: "cube.fill"))
         let decoded = try JSONDecoder().decode(PrintActivityAttributes.self, from: JSONEncoder().encode(attributes))
         #expect(decoded == attributes)
         #expect(decoded.look?.identityColor == .teal)
@@ -34,7 +40,7 @@ import Testing
     @Test func specExampleAndSchema() throws {
         let example = try Data(contentsOf: Self.spec.appending(path: "examples/print-activity-attributes.json"))
         let attributes = try JSONDecoder().decode(PrintActivityAttributes.self, from: example)
-        #expect(attributes.usesKitLook == true && attributes.look?.identityColor == .teal)
+        #expect(attributes.look?.identityColor == .teal)
 
         let schema = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.spec.appending(path: "print-activity-state.schema.json")))
         let defs = try #require((schema as? [String: Any])?["$defs"] as? [String: Any])

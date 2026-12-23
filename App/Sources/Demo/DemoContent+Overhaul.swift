@@ -2,29 +2,23 @@
 import Foundation
 import ProjectFormat
 
-/// The samples only the rebuilt screens show (forge `docs/plans/done/ui-overhaul/11-demo.md`): a
-/// scan project, and a draft for Create's Continue. They have their own marker beside the
-/// samples, so the original samples and `DemoContent.version` stay as they are, and they go
-/// again when the rebuilt screens are off.
+/// The samples the UI overhaul added (forge `docs/plans/done/ui-overhaul/11-demo.md`): a scan
+/// project, and a draft for Create's Continue. The scan has its own marker beside the samples,
+/// so the original samples and `DemoContent.version` stay as they are.
 extension DemoContent {
-    /// Bumped when the rebuilt screens' samples change, so devices write them again.
-    static let rebuiltVersion = 1
+    /// Bumped when the scan sample changes, so devices write it again.
+    static let scanSampleVersion = 1
     /// The sample scan's project folder.
     static let scanProjectName = "Cabinet Knob"
 
-    /// Writes the scan project with the rebuilt screens on (unless this version is already
-    /// there), and removes it with them off. Call it after `write(to:now:fresh:)`, which
-    /// replaces the folder when the original samples change.
-    static func writeRebuiltSamples(_ rebuilt: Bool, to root: URL = folder, now: Date = .now) throws {
+    /// Writes the scan project, unless this version is already there. Call it after
+    /// `write(to:now:fresh:)`, which replaces the folder when the original samples change.
+    static func writeScanSample(to root: URL = folder, now: Date = .now) throws {
         let fm = FileManager.default
+        // The marker's name predates the overhaul's switch-on; devices already have it.
         let marker = root.appendingPathComponent(".rebuilt-samples-version")
         let project = root.appendingPathComponent(scanProjectName, isDirectory: true)
-        guard rebuilt else {
-            try? fm.removeItem(at: project)
-            try? fm.removeItem(at: marker)
-            return
-        }
-        if (try? String(contentsOf: marker, encoding: .utf8)) == String(rebuiltVersion), fm.fileExists(atPath: project.path) { return }
+        if (try? String(contentsOf: marker, encoding: .utf8)) == String(scanSampleVersion), fm.fileExists(atPath: project.path) { return }
         try? fm.removeItem(at: project)
 
         let created = now.addingTimeInterval(-86_400)
@@ -50,7 +44,7 @@ extension DemoContent {
         let model = version.appendingPathComponent("\(scanProjectName).stl")
         try DemoGeometry.stl(DemoGeometry.knob(), name: scanProjectName).write(to: model)
         try? fm.setAttributes([.modificationDate: created], ofItemAtPath: model.path)
-        try Data(String(rebuiltVersion).utf8).write(to: marker)
+        try Data(String(scanSampleVersion).utf8).write(to: marker)
     }
 
     /// The draft in progress that Create's Continue shows in demo mode: a hook to fit a rail,

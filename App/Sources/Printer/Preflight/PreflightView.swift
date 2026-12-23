@@ -182,8 +182,8 @@ struct PreflightView: View {
             defer { starting = false }
             if let result = await store.uploadAndPrint(data, filename: filename, clearance: clearance) {
                 onStarted(result)
-                // The store leaves iOS's question to the primer only with the switch on.
-                if OverhaulSwitch.rebuilt.isOn, await NotificationPrimer.isDue() {
+                // The store leaves iOS's question to the primer.
+                if await NotificationPrimer.isDue() {
                     showingPrimer = true
                 } else {
                     dismiss()

@@ -37,7 +37,7 @@ import Testing
     #expect(router.tab == .library(.prints))
 }
 
-/// The selected tab as the window keeps it (SWIFTUI-8), with the rebuilt screens.
+/// The selected tab as the window keeps it (SWIFTUI-8).
 @Suite struct StoredTabTests {
     static let folder = UUID(), printer = UUID()
 
@@ -75,41 +75,27 @@ import Testing
     }
 }
 
-/// What `AppRouter.open(_:)` does with each `forge://` link, with the rebuilt screens on and off.
+/// What `AppRouter.open(_:)` does with each `forge://` link.
 @MainActor @Suite struct AppRouterLinkTests {
     private let printer = PrinterRecord(name: "Ender", connection: .init(connector: .moonraker, address: "ender.local"))
     private let projects = ProjectsStore()
 
-    private func open(_ string: String, rebuilt: Bool = true) -> (AppRouter, Bool, PrinterLibrary) {
+    private func open(_ string: String) -> (AppRouter, Bool, PrinterLibrary) {
         let router = AppRouter()
         let library = PrinterLibrary(records: [printer, DemoMode.printerRecord], selectedID: DemoMode.printerID)
-        let handled = router.open(URL(string: string)!, rebuilt: rebuilt, library: library, projects: projects)
+        let handled = router.open(URL(string: string)!, library: library, projects: projects)
         return (router, handled, library)
     }
 
     private var location: LibraryFolder { projects.folders[0] }
 
-    @Test func theOriginalLinksWorkEitherWay() {
-        for rebuilt in [false, true] {
-            #expect(open("forge://printer", rebuilt: rebuilt).0.tab == .printer)
-            #expect(open("forge://projects", rebuilt: rebuilt).0.tab == .projects)
-            let (router, handled, _) = open("forge://create/camera", rebuilt: rebuilt)
-            #expect(handled)
-            #expect(router.tab == .create)
-            #expect(router.createCamera == .part)
-        }
-    }
-
-    @Test func theNewLinksWaitForTheRebuiltScreens() {
-        for link in ["forge://printer-x", "forge://settings", "forge://model/thingiverse/1",
-                     "forge://library/folder/\(location.id.uuidString)"] {
-            let (router, handled, _) = open(link, rebuilt: false)
-            #expect(!handled, "\(link)")
-            #expect(router.tab == .discover)
-            #expect(router.settingsLink == nil)
-            #expect(router.modelLink == nil)
-            #expect(router.libraryFilter == nil)
-        }
+    @Test func theOriginalLinksWork() {
+        #expect(open("forge://printer").0.tab == .printer)
+        #expect(open("forge://projects").0.tab == .projects)
+        let (router, handled, _) = open("forge://create/camera")
+        #expect(handled)
+        #expect(router.tab == .create)
+        #expect(router.createCamera == .part)
     }
 
     @Test func aPrinterLinkSelectsIt() {
