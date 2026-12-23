@@ -39,3 +39,4 @@ Source for the points above: a third-party risk assessment of the current Apple 
 - [ ] The build's tag is pushed and its SlicerKit and OrcaCore releases are public.
 - [ ] Privacy policy ("collects nothing") and App Store privacy labels (D-43): drafted in [`store/`](README.md) ([#93](https://github.com/h3ckman/forge-ios/issues/93)), Alex approves and publishes.
 - [ ] The fallback route above has an owner and a rough date.
+- [ ] Anything the app runs or lets people make beyond its binary (SCAD scripts, AI-written generators, shared generators, plug-ins) checked against [`plug-ins-and-generated-content.md`](plug-ins-and-generated-content.md), and described in the App Review notes.

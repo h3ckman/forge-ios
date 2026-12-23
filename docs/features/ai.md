@@ -81,7 +81,7 @@ Add `--feature create.csg-program` for the second set, and `--provider openai --
 
 ## Not built yet
 - Thingforge's on-device model measured on a 4 GB iPhone (footprint, speed, battery); the Apple-hosted asset pack set up in App Store Connect; Apple's model's own eval run, which Automatic would then use per feature.
-- AI picking and filling a generator (Describe It fills Make a Part's sizes today); a mesh kernel for CSG programs, and `create.csg-program` in Create's screens.
+- AI picking and filling a generator (Describe It fills Make a Part's sizes today); a mesh kernel for CSG programs, and `create.csg-program` in Create's screens. AI that writes a whole generator is AI-made content under Apple's guideline 1.2 ([`../store/plug-ins-and-generated-content.md`](../store/plug-ins-and-generated-content.md)).
 - OpenAI-compatible accounts and servers in Settings › AI.
 - Photos: neither provider gets images yet (`photoFacts` is empty until something reads facts off photos; Foundation Models takes image attachments on iOS 27).
 - A chat behind *Guide Me*, Lead's own flow, AI corrections of LiDAR readings (D-45).

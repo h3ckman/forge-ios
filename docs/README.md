@@ -11,9 +11,9 @@ A map of the iPhone and iPad app's docs: what each folder holds and where to sta
 | [`features/`](features/) | [Discover](features/discover.md), [Create](features/create.md), [the plate](features/plate.md), [AI](features/ai.md) |
 | [`ui/`](ui/) | [The Gallery](ui/gallery.md), [shared components](ui/components.md), [help and tips](ui/help-and-tips.md), [snapshot tests](ui/snapshot-tests.md) |
 | [`guides/`](guides/) | [TestFlight](guides/testflight.md), [printing on a real printer](guides/printing-on-a-real-printer.md), [the Swift rules' examples](guides/swift-examples.md) |
-| [`store/`](store/README.md) | The App Store listing, privacy, age rating, review notes, screenshots, and [compliance](store/compliance.md) for an AGPL app |
+| [`store/`](store/README.md) | The App Store listing, privacy, age rating, review notes, screenshots, [compliance](store/compliance.md) for an AGPL app, and [Apple's rules on plug-ins, downloaded code and AI-made content](store/plug-ins-and-generated-content.md) |
 | [`plans/`](plans/README.md) | Plans in progress; finished ones in `plans/done/` |
-| [`reports/`](reports/) | Dated records, frozen: device tests, audits, mockup reviews, the [on-device model comparison](reports/ai/local-model-comparison.md) |
+| [`reports/`](reports/) | Dated records, frozen: device tests, audits, mockup reviews, the [on-device model comparison](reports/ai/local-model-comparison.md), [Paseo's plug-ins](reports/2026-12-23-paseo-plugins.md) as App Store precedent |
 | [`mockups/`](mockups/README.md) | Design rounds as plain HTML |
 
 ## Where to start
