@@ -45,8 +45,10 @@ public enum PreviewModelLoader {
         try load(contentsOf: url, targetTriangles: targetTriangles, maxWholeFileBytes: maxParsedFileBytes)
     }
 
-    /// `load(contentsOf:targetTriangles:)` with the gate for files read whole given, for tests.
-    static func load(contentsOf url: URL, targetTriangles: Int, maxWholeFileBytes: Int) throws -> PreviewModel {
+    /// `load(contentsOf:targetTriangles:)` with the caller's own gate for files read whole: the
+    /// app's pictures pass a higher one than the extensions' (`PreviewModelLoader.loadInApp` in the
+    /// app), and tests a small one.
+    public static func load(contentsOf url: URL, targetTriangles: Int, maxWholeFileBytes: Int) throws -> PreviewModel {
         let ext = url.pathExtension.lowercased()
         guard supportedExtensions.contains(ext) else { throw MeshImportError.unsupportedFormat(ext) }
         var options = ViewportReadOptions(readsNormals: false, targetTriangleCount: targetTriangles)
