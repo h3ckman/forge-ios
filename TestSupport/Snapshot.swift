@@ -226,9 +226,23 @@ import UIKit
         URL(fileURLWithPath: "\(file)").deletingLastPathComponent().appendingPathComponent("Snapshots")
     }
 
-    /// Compares `image` with `Snapshots/<name>.png` beside the calling test file; more than
-    /// `tolerance` of the pixels differing noticeably fails.
-    static func assert(_ image: UIImage, named name: String, tolerance: Double = 0.02, file: StaticString = #filePath) throws {
+    /// How a picture is compared with its reference (`docs/ui/snapshot-tests.md`, "How a picture is compared").
+    enum Comparison: Sendable, Equatable {
+        /// Fails when more than `share` of the pixels differ noticeably (any channel by more
+        /// than 8 of 255). The Gallery's check, at 0.02.
+        case pixelShare(Double)
+        /// Fails when any `size`×`size`-pixel square of the picture holds more than
+        /// `pixelsPerTile` noticeably differing pixels. A change that means something (a color,
+        /// a row, a line of text) changes many pixels in one place; rendering noise doesn't.
+        case tiles(size: Int, pixelsPerTile: Int)
+
+        /// The app's check.
+        static let strict = Comparison.tiles(size: 16, pixelsPerTile: 8)
+    }
+
+    /// Compares `image` with `Snapshots/<name>.png` beside the calling test file, by `comparison`.
+    static func assert(_ image: UIImage, named name: String, comparison: Comparison = .pixelShare(0.02),
+                       file: StaticString = #filePath) throws {
         let png = try #require(image.pngData())
         let folder = directory(for: file)
         let reference = folder.appendingPathComponent("\(name).png")
@@ -240,12 +254,26 @@ import UIKit
         }
         // The same picture encodes to the same bytes: most runs end here, without decoding either.
         if recorded == png { return }
-        let difference = Self.difference(old, image)
-        if difference > tolerance {
+        if let mismatch = Self.mismatch(old, image, comparison: comparison) {
             let failed = folder.appendingPathComponent("\(name).failed.png")
             try png.write(to: failed)
-            Issue.record("\(name) differs from its reference by \(Int(difference * 100)) % of pixels; see \(failed.lastPathComponent)")
+            Issue.record("\(name) differs from its reference: \(mismatch); see \(failed.lastPathComponent)")
         }
+    }
+
+    /// Why `b` fails to match `a` by `comparison`, or nil when it matches.
+    static func mismatch(_ a: UIImage, _ b: UIImage, comparison: Comparison) -> String? {
+        guard let ca = a.cgImage, let cb = b.cgImage else { return "a picture has no bitmap" }
+        guard ca.width == cb.width, ca.height == cb.height else {
+            return "its size is \(cb.width)×\(cb.height) pixels, the reference's \(ca.width)×\(ca.height)"
+        }
+        let (pa, pb) = (pixels(ca), pixels(cb))
+        let share: Double = switch comparison {
+        case .pixelShare(let share): share
+        case .tiles: 0.02
+        }
+        let difference = Self.share(differing: pa, pb)
+        return difference > share ? "\(Int(difference * 100)) % of pixels differ" : nil
     }
 
     /// The share of pixels that differ noticeably (any channel by more than 8 of 255).
