@@ -15,6 +15,8 @@ struct PrinterDashboardView: View {
     @Environment(\.forgeMotion) private var motion
     @Environment(\.openHelp) private var openHelp
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.printerClockNow) private var fixedNow
+    @Environment(\.timeZone) private var timeZone
     @State private var sending = GCodeSending()
     /// What the file picker picks, kept apart from `isPicking`: SwiftUI sets that to false
     /// before it calls the completion (forge-ios#176).
@@ -82,7 +84,7 @@ struct PrinterDashboardView: View {
     // MARK: The page
 
     private func page(_ record: PrinterRecord) -> some View {
-        let status = PrinterDashboardStatus(store: store, printerName: record.name)
+        let status = PrinterDashboardStatus(store: store, printerName: record.name, now: fixedNow ?? .now, timeZone: timeZone)
         return ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
                 IdentityHeroHeader(record.touch, photo: photo) {

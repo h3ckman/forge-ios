@@ -58,6 +58,7 @@ private struct AppearanceHost: View {
             }
             Tab("Create", systemImage: "plus.square.on.square", value: .create) {
                 CreateHomeView(keptPlates: .preview(), showingSettings: .constant(false))
+                    .appStores()
             }
         }
         .tabViewStyle(.sidebarAdaptable)

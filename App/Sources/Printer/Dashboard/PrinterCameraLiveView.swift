@@ -17,6 +17,8 @@ struct PrinterCameraLiveView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.displayUnits) private var units
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.printerClockNow) private var fixedNow
+    @Environment(\.timeZone) private var timeZone
     @Environment(\.forgeMotion) private var motion
 
     init(store: PrinterStore, cameras: [PrinterCamera], startingAt camera: PrinterCamera, printerName: String) {
@@ -104,7 +106,7 @@ struct PrinterCameraLiveView: View {
     /// The print's readings, while there's a print.
     private var readout: PrintReadout? {
         guard store.hasJob, let job = store.snapshot.job else { return nil }
-        let status = PrinterDashboardStatus(store: store, printerName: printerName)
+        let status = PrinterDashboardStatus(store: store, printerName: printerName, now: fixedNow ?? .now, timeZone: timeZone)
         let nozzle = store.snapshot.heater(role: .nozzle(0))?.actual
         let bed = store.snapshot.heater(role: .bed)?.actual
         return PrintReadout(title: Text(status.title), progress: store.progress ?? 0,

@@ -2,6 +2,7 @@
 import ForgeUI
 import Foundation
 import PrinterKit
+import SwiftUI
 
 /// What the Printer tab's hero says about the printer now: its state from the connection, the
 /// firmware and the job, and the words around it. Plain values from the store, so every state
@@ -36,7 +37,7 @@ struct PrinterDashboardStatus: Equatable {
     }
 
     init(link: PrinterStore.Link, snapshot: PrinterSnapshot, timeLeft: (seconds: TimeInterval, isEstimate: Bool)?,
-         lastError: String?, printerName: String, now: Date = .now) {
+         lastError: String?, printerName: String, now: Date = .now, timeZone: TimeZone = .current) {
         let job = snapshot.job
         let reportsJob: Bool
         switch job?.state {
@@ -60,7 +61,7 @@ struct PrinterDashboardStatus: Equatable {
         if state == .printing || state == .paused, let timeLeft {
             let left = Duration.seconds(timeLeft.seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
             self.timeLeft = String(localized: "\(left) left")
-            let done = now.addingTimeInterval(timeLeft.seconds).formatted(date: .omitted, time: .shortened)
+            let done = now.addingTimeInterval(timeLeft.seconds).formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: timeZone))
             finish = timeLeft.isEstimate
                 ? String(localized: "Done about \(done) · from file progress")
                 : String(localized: "Done about \(done) · printer's estimate")
@@ -73,9 +74,9 @@ struct PrinterDashboardStatus: Equatable {
         message = lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
-    @MainActor init(store: PrinterStore, printerName: String, now: Date = .now) {
+    @MainActor init(store: PrinterStore, printerName: String, now: Date = .now, timeZone: TimeZone = .current) {
         self.init(link: store.link, snapshot: store.snapshot, timeLeft: PrinterStore.timeLeft(in: store.snapshot),
-                  lastError: store.lastError, printerName: printerName, now: now)
+                  lastError: store.lastError, printerName: printerName, now: now, timeZone: timeZone)
     }
 
     private static func state(link: PrinterStore.Link, snapshot: PrinterSnapshot) -> (PrinterStateBadge.State, String?) {
@@ -109,4 +110,10 @@ struct PrinterDashboardStatus: Equatable {
         guard let path, !path.isEmpty else { return nil }
         return (path as NSString).lastPathComponent
     }
+}
+
+extension EnvironmentValues {
+    /// The time the Printer tab's "Done about" counts from: nil reads the clock; snapshot tests
+    /// fix it (with `\.timeZone`), so their pictures don't change with the hour.
+    @Entry var printerClockNow: Date?
 }
