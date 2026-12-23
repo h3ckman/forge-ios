@@ -10,6 +10,12 @@ enum AppSnapshot {
     /// The asset catalog's AccentColor, from the app the tests run in.
     @MainActor static var accent: UIColor? { UIColor(named: "AccentColor", in: .main, compatibleWith: nil) }
 
+    /// `Snapshot.assert(_:named:)` by the app's check, `.strict`, which a changed color, a
+    /// swapped row or a missing line of text fails (h3ckman/forge-ios#407).
+    @MainActor static func assert(_ image: UIImage, named name: String, file: StaticString = #filePath) throws {
+        try Snapshot.assert(image, named: name, comparison: .strict, file: file)
+    }
+
     /// `Snapshot.render(_:in:)`, in the accent's window.
     @MainActor static func render(_ view: some View, in layout: Snapshot.Layout, scrolledToEnd: Bool = false,
                                   until ready: @MainActor () -> Bool = { true },

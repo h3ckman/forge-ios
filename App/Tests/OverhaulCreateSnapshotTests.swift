@@ -29,7 +29,7 @@ struct OverhaulCreateSnapshotTests {
             drawn += 1
             return drawn > frames && ready()
         }
-        try Snapshot.assert(image, named: "overhaul-create-\(name)-\(layout.name)")
+        try AppSnapshot.assert(image, named: "overhaul-create-\(name)-\(layout.name)")
     }
 
     // MARK: C1: Create

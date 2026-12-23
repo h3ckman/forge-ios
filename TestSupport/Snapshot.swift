@@ -254,32 +254,53 @@ import UIKit
         }
         // The same picture encodes to the same bytes: most runs end here, without decoding either.
         if recorded == png { return }
-        if let mismatch = Self.mismatch(old, image, comparison: comparison) {
+        switch Self.compare(old, image, by: comparison) {
+        case .matches(let noise):
+            // Not byte for byte: how close it came, to keep `.strict`'s numbers honest.
+            print("Snapshot \(name) matches its reference; \(noise)")
+        case .differs(let why):
             let failed = folder.appendingPathComponent("\(name).failed.png")
             try png.write(to: failed)
-            Issue.record("\(name) differs from its reference: \(mismatch); see \(failed.lastPathComponent)")
+            Issue.record("\(name) differs from its reference: \(why); see \(failed.lastPathComponent)")
         }
+    }
+
+    /// What comparing two pictures found: a match, with what differed below the limit, or a
+    /// difference, with where.
+    enum Outcome: Equatable {
+        case matches(String)
+        case differs(String)
     }
 
     /// Why `b` fails to match `a` by `comparison`, or nil when it matches.
     static func mismatch(_ a: UIImage, _ b: UIImage, comparison: Comparison) -> String? {
-        guard let ca = a.cgImage, let cb = b.cgImage else { return "a picture has no bitmap" }
-        guard ca.width == cb.width, ca.height == cb.height else {
-            return "its size is \(cb.width)×\(cb.height) pixels, the reference's \(ca.width)×\(ca.height)"
-        }
-        let (pa, pb) = (pixels(ca), pixels(cb))
-        let share: Double = switch comparison {
-        case .pixelShare(let share): share
-        case .tiles: 0.02
-        }
-        let difference = Self.share(differing: pa, pb)
-        return difference > share ? "\(Int(difference * 100)) % of pixels differ" : nil
+        if case .differs(let why) = compare(a, b, by: comparison) { why } else { nil }
     }
 
-    /// The share of pixels that differ noticeably (any channel by more than 8 of 255).
-    static func difference(_ a: UIImage, _ b: UIImage) -> Double {
-        guard let ca = a.cgImage, let cb = b.cgImage, ca.width == cb.width, ca.height == cb.height else { return 1 }
-        return share(differing: pixels(ca), pixels(cb))
+    /// Compares `b` with `a`, its reference, by `comparison`.
+    static func compare(_ a: UIImage, _ b: UIImage, by comparison: Comparison) -> Outcome {
+        guard let ca = a.cgImage, let cb = b.cgImage else { return .differs("a picture has no bitmap") }
+        guard ca.width == cb.width, ca.height == cb.height else {
+            return .differs("its size is \(cb.width)×\(cb.height) pixels, the reference's \(ca.width)×\(ca.height)")
+        }
+        let (pa, pb) = (pixels(ca), pixels(cb))
+        switch comparison {
+        case .pixelShare(let limit):
+            let difference = share(differing: pa, pb)
+            let words = "\(Int(difference * 100)) % of pixels differ"
+            return difference > limit ? .differs(words) : .matches(words)
+        case .tiles(let size, let limit):
+            let found = tiles(differing: pa, pb, width: ca.width, size: size)
+            // A reference read from disk has a scale of 1; the drawn picture knows its own.
+            let scale = max(a.scale, b.scale)
+            let changed = found.counts.filter { $0 > limit }.count
+            guard changed > 0, let first = found.counts.firstIndex(where: { $0 > limit }) else {
+                return .matches("its most changed \(size)-pixel square has \(found.counts.max() ?? 0) differing pixels")
+            }
+            let x = Double(first % found.columns * size) / scale, y = Double(first / found.columns * size) / scale
+            return .differs("\(changed) of its \(size)-pixel squares changed (more than \(limit) pixels each), "
+                + "the first at x \(Int(x)), y \(Int(y)) points")
+        }
     }
 
     /// RGBA bytes of `c` at its own size.
@@ -309,6 +330,31 @@ import UIKit
             }
         }
         return Double(differing) / Double(a.count / 4)
+    }
+
+    /// How many pixels differ noticeably (any channel by more than 8 of 255) in each
+    /// `size`×`size` square of two pictures `width` pixels wide, row by row; the last row and
+    /// column of squares may be smaller. Optimized even in Debug builds.
+    @_optimize(speed)
+    nonisolated static func tiles(differing a: [UInt8], _ b: [UInt8], width: Int, size: Int) -> (counts: [Int], columns: Int) {
+        precondition(size > 0 && width > 0 && a.count == b.count && a.count % (width * 4) == 0)
+        let height = a.count / (width * 4)
+        let columns = (width + size - 1) / size, rows = (height + size - 1) / size
+        var counts = [Int](repeating: 0, count: columns * rows)
+        if a == b { return (counts, columns) }
+        a.withUnsafeBufferPointer { pa in
+            b.withUnsafeBufferPointer { pb in
+                for y in 0..<height {
+                    let row = y * width * 4, tileRow = y / size * columns
+                    for x in 0..<width {
+                        let i = row + x * 4
+                        if abs(Int(pa[i]) - Int(pb[i])) > 8 || abs(Int(pa[i + 1]) - Int(pb[i + 1])) > 8
+                            || abs(Int(pa[i + 2]) - Int(pb[i + 2])) > 8 { counts[tileRow + x / size] += 1 }
+                    }
+                }
+            }
+        }
+        return (counts, columns)
     }
 }
 

@@ -29,7 +29,7 @@ struct OverhaulDiscoverSnapshotTests {
             drawn += 1
             return drawn > frames && isReady()
         }
-        try Snapshot.assert(image, named: "overhaul-discover-\(name)-\(layout.name)")
+        try AppSnapshot.assert(image, named: "overhaul-discover-\(name)-\(layout.name)")
     }
 
     // MARK: D2: Discover

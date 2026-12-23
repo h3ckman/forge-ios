@@ -159,6 +159,6 @@ import Testing
     @Test(arguments: [Snapshot.Layout.compact, .compactHeight, .expanded, .compactAX])
     func walkAround(_ c: Snapshot.Layout) async throws {
         let image = try await AppSnapshot.render(WalkAroundReviewSample(review: .sampleWalkAround), in: c)
-        try Snapshot.assert(image, named: "review-walkaround-\(c.name)")
+        try AppSnapshot.assert(image, named: "review-walkaround-\(c.name)")
     }
 }

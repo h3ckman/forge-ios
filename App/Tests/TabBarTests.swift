@@ -84,7 +84,7 @@ struct TabBarSnapshotTests {
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
         let image = try await AppSnapshot.render(view, in: c)
-        try Snapshot.assert(image, named: "tab-bar-\(name)-\(c.name)")
+        try AppSnapshot.assert(image, named: "tab-bar-\(name)-\(c.name)")
     }
 
     @Test("The tab bar on Printer", arguments: Self.cases)

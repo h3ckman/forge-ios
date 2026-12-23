@@ -32,7 +32,7 @@ struct OverhaulPrinterSnapshotTests {
     private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String) async throws {
         let view = view.environment(\.printerClockNow, Self.now).environment(\.timeZone, TimeZone(identifier: "UTC")!)
         let image = try await AppSnapshot.render(view, in: layout)
-        try Snapshot.assert(image, named: "overhaul-printer-\(name)-\(layout.name)")
+        try AppSnapshot.assert(image, named: "overhaul-printer-\(name)-\(layout.name)")
     }
 
     /// A store already connected to `record` (the demo mode's simulated printer, or export only

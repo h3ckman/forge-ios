@@ -24,7 +24,7 @@ struct OverhaulShellSnapshotTests {
             drawn += 1
             return drawn > frames
         }
-        try Snapshot.assert(image, named: "overhaul-shell-\(name)-\(layout.name)")
+        try AppSnapshot.assert(image, named: "overhaul-shell-\(name)-\(layout.name)")
     }
 
     @Test("The Demo accessory beside the print", arguments: [Snapshot.Layout.compact, .compactAX, .compactDark])

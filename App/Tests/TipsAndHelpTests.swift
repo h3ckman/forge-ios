@@ -72,7 +72,7 @@ import ProjectFormat
     func gettingStarted(_ name: String, _ size: CGSize, _ regular: Bool) async throws {
         let page = try #require(HelpPage(.gettingStarted))
         let image = try await AppSnapshot.render(NavigationStack { HelpView(page) }, size: size, regular: regular)
-        try Snapshot.assert(image, named: "help-page-\(name)")
+        try AppSnapshot.assert(image, named: "help-page-\(name)")
     }
 }
 
@@ -95,7 +95,7 @@ import ProjectFormat
             for (name, scrolledToEnd) in [("top", false), ("end", true)] {
                 let image = try await AppSnapshot.render(NavigationStack { view }, size: CGSize(width: 393, height: 852),
                                                          regular: false, scrolledToEnd: scrolledToEnd)
-                try Snapshot.assert(image, named: "\(page)-\(name)-compact")
+                try AppSnapshot.assert(image, named: "\(page)-\(name)-compact")
             }
         }
     }
