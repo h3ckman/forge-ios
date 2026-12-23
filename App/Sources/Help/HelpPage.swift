@@ -6,14 +6,17 @@ struct HelpTopic: RawRepresentable, Hashable, Sendable {
     let rawValue: String
 
     static let ai = HelpTopic(rawValue: "ai")
+    static let appearance = HelpTopic(rawValue: "appearance")
+    static let generators = HelpTopic(rawValue: "generators")
     static let gettingStarted = HelpTopic(rawValue: "getting-started")
+    static let measuring = HelpTopic(rawValue: "measuring")
+    static let plate = HelpTopic(rawValue: "plate")
     static let printerDoctor = HelpTopic(rawValue: "printer-doctor")
     static let printers = HelpTopic(rawValue: "printers")
     static let privacy = HelpTopic(rawValue: "privacy")
     static let projectsFolder = HelpTopic(rawValue: "projects-folder")
     static let slicing = HelpTopic(rawValue: "slicing")
     static let words = HelpTopic(rawValue: "words")
-    static let workspace = HelpTopic(rawValue: "workspace")
     static let zeroconf = HelpTopic(rawValue: "zeroconf")
 }
 

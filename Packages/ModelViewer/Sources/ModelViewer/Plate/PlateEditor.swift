@@ -277,8 +277,8 @@ public final class PlateEditor {
 
 // MARK: - Drags and taps from Sampo3D's viewport
 
-/// Sampo3D's `ViewportInput` decides what a drag grabs (forge docs/features/workspace.md,
-/// "Gestures"), from what `hitTest` reports: the gizmo's handles of the selected object and the
+/// Sampo3D's `ViewportInput` decides what a drag grabs (forge-ios docs/features/plate.md,
+/// "Input"), from what `hitTest` reports: the gizmo's handles of the selected object and the
 /// objects under a point. Camera drags never reach the editor.
 extension PlateEditor: ViewportManipulating {
     public typealias Handle = GizmoHandle

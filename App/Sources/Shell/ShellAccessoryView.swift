@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The tab bar's bottom accessory with the rebuilt screens (UI-6): the print's status while one
 /// shows, and in demo mode a Demo capsule before it and Exit after it, so demo mode always says
-/// it's on and how to leave (forge `docs/plans/ui-overhaul/11-demo.md`). Beside the capsule the
+/// it's on and how to leave (forge `docs/plans/done/ui-overhaul/11-demo.md`). Beside the capsule the
 /// print says only the printer and how far along; inline beside the minimized bar, demo mode
 /// keeps only the capsule and Exit. Exit asks first: it puts the person's own printers and
 /// projects back.

@@ -2,7 +2,7 @@
 import Foundation
 import ProjectFormat
 
-/// The samples only the rebuilt screens show (forge `docs/plans/ui-overhaul/11-demo.md`): a
+/// The samples only the rebuilt screens show (forge `docs/plans/done/ui-overhaul/11-demo.md`): a
 /// scan project, and a draft for Create's Continue. They have their own marker beside the
 /// samples, so the original samples and `DemoContent.version` stay as they are, and they go
 /// again when the rebuilt screens are off.
