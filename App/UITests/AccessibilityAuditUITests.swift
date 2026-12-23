@@ -28,7 +28,7 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     /// The look a run audits, as `AUDIT_LOOK` names it.
-    enum Look: String {
+    enum Look: String, Sendable {
         case light
         case dark
         case lightContrast = "light-contrast"
@@ -102,8 +102,8 @@ final class AccessibilityAuditUITests: XCTestCase {
         audit(.health)
 
         // The list only shrinks: an entry nothing matched has outlived its finding.
-        for (index, entry) in AuditAllowlist.entries.enumerated() where !matched.contains(index) && Self.applies(entry, to: look) {
-            XCTFail("AuditAllowlist's entry for '\(entry.element)' on \(entry.screen?.rawValue ?? "every screen") matched nothing: remove it")
+        for (index, entry) in AuditAllowlist.entries.enumerated() where !matched.contains(index) && entry.looks.contains(look) {
+            XCTFail("AuditAllowlist's entry for \(entry.element) on \(entry.screen?.rawValue ?? "every screen") matched nothing in \(look.rawValue): remove it, or the look")
         }
         app.terminate()
     }
@@ -116,7 +116,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             do {
                 try app.performAccessibilityAudit(for: look.types) { issue in
                     let element = Self.name(of: issue.element)
-                    if let index = AuditAllowlist.entry(for: issue.auditType, element: element, on: screen) {
+                    if let index = AuditAllowlist.entry(for: issue.auditType, element: element, on: screen, in: self.look) {
                         self.matched.insert(index)
                         return true
                     }
@@ -133,11 +133,6 @@ final class AccessibilityAuditUITests: XCTestCase {
     private static func name(of element: XCUIElement?) -> String {
         guard let element, element.exists else { return "no element" }
         return element.identifier.isEmpty ? element.label : element.identifier
-    }
-
-    /// Whether this look audits for the entry's type, so an entry for a type it skips isn't stale.
-    private static func applies(_ entry: AuditAllowlist.Entry, to look: Look) -> Bool {
-        look.types.contains(entry.type)
     }
 
     /// The run's look, checked against the simulator's: an audit in the wrong look proves nothing.
