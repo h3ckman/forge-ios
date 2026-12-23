@@ -51,8 +51,8 @@ import ProjectFormat
 /// Help pages, Markdown in `App/Resources/Help`.
 @Suite("Help pages") struct HelpPageTests {
     @Test func everyTopicTheAppOpensHasAPage() {
-        let topics: [HelpTopic] = [.ai, .gettingStarted, .printerDoctor, .printers, .privacy, .projectsFolder,
-                                   .slicing, .words, .workspace, .zeroconf]
+        let topics: [HelpTopic] = [.ai, .appearance, .generators, .gettingStarted, .measuring, .plate, .printerDoctor,
+                                   .printers, .privacy, .projectsFolder, .slicing, .words, .zeroconf]
         for topic in topics { #expect(HelpPage(topic) != nil, "no help page \(topic.rawValue)") }
         #expect(HelpPage.all.count == topics.count)
     }

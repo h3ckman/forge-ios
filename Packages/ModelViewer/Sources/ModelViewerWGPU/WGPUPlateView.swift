@@ -14,7 +14,7 @@ public enum WGPUPlate {
 
 /// The plate's 3D view: a `RenderSurface` kept in step with the editor, inside Sampo3D's
 /// `ViewportView`, whose gestures move the camera and hand drags, taps and undo taps to the
-/// editor (forge docs/features/workspace.md, "Gestures").
+/// editor (forge-ios docs/features/plate.md, "Input").
 struct WGPUPlateView: View {
     @Bindable var editor: PlateEditor
     let showsFrameTimes: Bool

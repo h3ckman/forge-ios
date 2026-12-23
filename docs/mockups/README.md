@@ -1,6 +1,6 @@
 # Mockups
 
-_Status: importer and renderer built; three rounds of the navigation rework imported ([forge-ios#129](https://github.com/h3ckman/forge-ios/issues/129)). Plan, finished: [`plans/done/mockups-in-repo.md`](../plans/done/mockups-in-repo.md)._
+_Status: importer and renderer built; three rounds of the navigation rework imported ([h3ckman/forge-ios#129](https://github.com/h3ckman/forge-ios/issues/129)) · Updated: 2026-12-22 ([h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)). Plan, finished: [`plans/done/mockups-in-repo.md`](../plans/done/mockups-in-repo.md)._
 
 Thingforge's design mockups live here as plain HTML: one file per state of a screen, styled from forge's design tokens, opened straight from disk in a browser, and edited like code. No design tool is the source of truth. A round can still go to Figma or Penpot when a canvas is wanted.
 
@@ -35,4 +35,4 @@ docs/mockups/
 Open `docs/mockups/index.html` in Safari, or in Claude's built-in browser. Every page opens from disk, with no server and no network.
 
 ## Efforts
-- **Navigation rework** ([`navigation-rework/`](navigation-rework/README.md)): rounds 1–3 imported and reviewed; round 3 is the reference.
+- **Navigation rework** ([`navigation-rework/`](navigation-rework/README.md)): rounds 1–3 imported and reviewed, 2026-12-12. Round 3 was the reference for that build. The screens the app shows now are the UI overhaul's rebuilt ones, drawn with the kit, so the reference for how a screen looks is the app itself and the Gallery ([`ui/gallery.md`](../ui/gallery.md), [`ui/screens.md`](../ui/screens.md)), not these rounds.

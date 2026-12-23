@@ -26,7 +26,7 @@ The app runs in demo mode from the launch argument (`-demo.enabled YES`): the sa
 
 | File | Shows |
 |---|---|
-| `01-plate-<device>-<appearance>.png` | The sample vase on the 3D plate in the Workspace |
+| `01-plate-<device>-<appearance>.png` | The sample vase on the plate |
 | `02-sliced-<device>-<appearance>.png` | The same, sliced on the device: time, filament, layers, Print… |
 | `03-preview-<device>-<appearance>.png` | The toolpath preview of that slice |
 | `03-print-<device>-<appearance>.png` | Rebuilt screens only, in place of `03-preview`: the slice's Print… hand-off |

@@ -1,8 +1,8 @@
 # Problem reports
 
-**Status:** built, 2026-12-12 ([h3ckman/forge-ios#115](https://github.com/h3ckman/forge-ios/issues/115)); first real reports wait for TestFlight builds on devices · Decision: forge [D-60](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-60-problem-reports-on-the-device.md)
+**Status:** built, 2026-12-12 ([h3ckman/forge-ios#115](https://github.com/h3ckman/forge-ios/issues/115)); first real reports wait for TestFlight builds on devices · **Updated:** 2026-12-22 ([h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)) · Decision: forge [D-60](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-60-problem-reports-on-the-device.md)
 
-When Thingforge quits unexpectedly, stops responding, keeps the processor busy, writes too much or opens slowly, iOS hands it a MetricKit report, usually at the next launch. Thingforge keeps the report **on the device** with what the app was doing, shows it in **Settings › Help › Problem reports**, and sends it **only when the person chooses** (forge D-24). Nothing goes automatically, so the App Store label stays *Data Not Collected* ([`store/privacy-label.md`](../store/privacy-label.md)). No third-party SDK.
+When Thingforge quits unexpectedly, stops responding, keeps the processor busy, writes too much or opens slowly, iOS hands it a MetricKit report, usually at the next launch. Thingforge keeps the report **on the device** with what the app was doing, shows it in **Settings › Help › Problem Reports**, and sends it **only when the person chooses** (forge D-24). Nothing goes automatically, so the App Store label stays *Data Not Collected* ([`store/privacy-label.md`](../store/privacy-label.md)). No third-party SDK.
 
 ## Pieces
 
@@ -16,18 +16,18 @@ When Thingforge quits unexpectedly, stops responding, keeps the processor busy, 
 
 ## How a report travels
 1. **Launch:** `ProblemReports.shared.start()` is the first line of `ForgeApp.init`. It only registers with `MXMetricManager`; reading the app's binary UUIDs, the engine version and the stored reports waits for a utility-priority task.
-2. **While the app runs**, a small context is recorded whenever it changes (tab, Workspace mode, Settings, the printer connector's kind, AI choice, tips, the wgpu plate, demo mode), as a timeline of the last 64 in `Application Support/Diagnostics/context.json`.
+2. **While the app runs**, a small context is recorded whenever it changes (tab, the plate's Prepare or Preview, Settings, the printer connector's kind, AI choice, tips, demo mode), as a timeline of the last 64 in `Application Support/Diagnostics/context.json`.
 3. **Delivery:** MetricKit calls the subscriber on its own queue at the next launch (crashes, hangs) or once a day (metrics). The JSON is decoded there; one bad entry is skipped and counted, the rest kept. Each diagnostic is matched with the context **of its time and build** (the newest entry at or before the payload's time), not the one at delivery. `pastDiagnosticPayloads` repeats recent payloads, and each report's id is a hash of its JSON and time, so it's kept once.
 4. **Storage:** `Application Support/Diagnostics/reports/` and `metrics/`, excluded from backups, kept 30 days or 10 MB together, oldest first.
 5. **The person** sees the list, opens one, reads it (the raw report is behind a disclosure), and sends it with the share sheet or **Email to Thingforge** (`support@thingforge.app`, the report attached and its text as the body), or deletes it.
 6. **On our side:** `symbolicate.py` names our frames with the build's dSYMs; `report_issue.py` files or updates the issue for its signature.
 
 ## The screen
-Settings › Help › **Problem reports** (always there, with or without tips, printers or projects; D-36):
+Settings › Help › **Problem Reports** (always there, with or without tips, printers or projects; D-36):
 - **The list:** one row per problem (reports with the same signature and kind are grouped, "3 times"), newest first, new ones in semibold; swipe to delete, **Delete All** in the toolbar with a confirmation. Empty, it explains what will appear and that nothing is sent.
-- **Offer to Send After a Crash**, off by default. On, a new real crash (never a simulated one) opens its report as a sheet at the next launch, with Send and **Not Now**.
+- **Offer to Send After a Crash**, off by default. On, a new real crash (never a simulated one) opens its report as a sheet at the next launch, with Send, Email and Delete; its close button is **Not Now**.
 - **Performance**, when iOS has sent daily metrics: typical and slow open times, resume time, pauses, peak memory, closes by iOS, and our own intervals (slicing, profiles, printer connection, Discover, launch setup) with their typical durations.
-- **A report:** the summary in words ("Thingforge stopped responding for 4.2 s on Prepare"), the likely cause in plain words, when, how often, duration or exception; *What Thingforge was doing* (screen, printer connection's kind, demo mode, version, device, system); the top eight frames with our own binaries in semibold and the signature; **Raw report**; Send Report…, Email to Thingforge, Delete.
+- **A report:** the summary in words ("Thingforge stopped responding for 4.2 s on Prepare"), the likely cause in plain words, when, how often, duration or exception; *What Thingforge Was Doing* (screen, printer connection's kind, demo mode, version, device, system); the top eight frames with our own binaries in semibold and the signature; **Raw Report**; Send Report…, Email to Thingforge, Delete.
 - Standard `Form`, `NavigationLink`, `ShareLink`, `confirmationDialog`; snapshot-tested at compact, expanded and compact with accessibility text (`App/Tests/ProblemReportsTests.swift`, `Snapshots/problem-reports-*`).
 
 ## What the context may hold
