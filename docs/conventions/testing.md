@@ -8,7 +8,7 @@ paths:
 
 # How we test
 
-**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
+**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428), [h3ckman/forge-ios#432](https://github.com/h3ckman/forge-ios/issues/432)
 
 The rules for tests in forge-ios: which framework, what a test fakes, snapshots and test plans, lint tests, previews, and the commands that run them. How a snapshot is drawn and which sizes a screen records is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md); the Gallery's matrix is [`ui/gallery.md`](../ui/gallery.md). Cite these rules as `TEST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
@@ -16,7 +16,7 @@ The rules for tests in forge-ios: which framework, what a test fakes, snapshots 
 
 ### 1. Swift Testing; XCTest only for UI tests
 Unit, snapshot and package tests use Swift Testing (`@Suite`, `@Test`, `#expect`). XCTest is only for UI tests that drive the app with `XCUIApplication`.
-Examples: `Gallery/Tests/RegistryTests.swift:8`, `Packages/PrinterKit/Tests/PrinterKitTests/ConformanceTests.swift:18`; the XCTest files are `App/UITests/StoreScreenshots.swift` and `App/UITests/PlateKeyboardUITests.swift` (the plate's keys on an iPad simulator), both in the `StoreScreenshots` plan's target.
+Examples: `Gallery/Tests/RegistryTests.swift:8`, `Packages/PrinterKit/Tests/PrinterKitTests/ConformanceTests.swift:18`; the XCTest files are `App/UITests/StoreScreenshots.swift`, `App/UITests/PlateKeyboardUITests.swift` (the plate's keys on an iPad simulator) and `App/UITests/AccessibilityAuditUITests.swift` (the accessibility audit, run by the `Audit` plan), all in the `ForgeUITests` target, which the `Screenshots` scheme runs.
 **Check:** `git grep -l 'import XCTest' -- '*.swift'` lists only `App/UITests/`.
 
 ### 2. Fake at the seam, not below it
@@ -84,6 +84,14 @@ docker run --rm -v "$PWD":/work -w /work swift:6.4.4-noble@sha256:bebbd782deedca
 ```
 
 The same file opens the repo in a dev container or a GitHub Codespace on that image.
+
+The accessibility audit, with contrast, over the app's rebuilt screens in Light, Dark and Light with Increase Contrast (the `Audit` plan, never on a pull request; [`plans/ship-checks.md`](../plans/ship-checks.md)). It builds once and runs the plan once per look on the simulator it's given, an iPhone 18 Pro Max on iOS 27.2 of your own (`xcrun simctl create`); in Claude Code it runs with the sandbox off:
+
+```bash
+tools/audit/run.sh <simulator udid>
+```
+
+Its accepted findings are in `App/UITests/AuditAllowlist.swift`, each with its reason; the list only shrinks.
 
 The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-commit hook runs, `--all` for every file. Turn the hook on once per clone (Claude Code's session start does it for you):
 
