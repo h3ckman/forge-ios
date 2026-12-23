@@ -65,55 +65,6 @@ import ProjectFormat
     }
 }
 
-/// The welcome (forge D-25; `docs/ui/snapshot-tests.md`): full screen at compact width, a form
-/// sheet over a dimmed window at regular width, as `welcomeSheet` presents it. References are
-/// `Snapshots/welcome-*.png`.
-@Suite("Welcome snapshots", .serialized) @MainActor struct WelcomeSnapshotTests {
-    static func welcome(regular: Bool, isRevisit: Bool = false) -> some View {
-        WelcomeStage(regular: regular) { WelcomeView(isRevisit: isRevisit) }
-    }
-
-    @Test(arguments: Snapshot.Layout.screen)
-    func welcome(_ layout: Snapshot.Layout) async throws {
-        let image = try await AppSnapshot.render(Self.welcome(regular: layout.regular), in: layout)
-        try Snapshot.assert(image, named: "welcome-\(layout.name)")
-    }
-
-    /// Reopened from Settings › Help: the button reads Done.
-    @Test func reopened() async throws {
-        let view = Self.welcome(regular: false, isRevisit: true)
-        let image = try await AppSnapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
-        try Snapshot.assert(image, named: "welcome-reopened")
-    }
-
-    @Test func dark() async throws {
-        let image = try await AppSnapshot.render(Self.welcome(regular: false), in: .compactDark)
-        try Snapshot.assert(image, named: "welcome-compact-dark")
-    }
-}
-
-private struct WelcomeStage<Content: View>: View {
-    let regular: Bool
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        if regular {
-            GeometryReader { proxy in
-                ZStack {
-                    Color(.systemGroupedBackground).ignoresSafeArea()
-                    Color.black.opacity(0.2).ignoresSafeArea()
-                    content
-                        .frame(width: min(580, proxy.size.width - 80), height: min(760, proxy.size.height - 80))
-                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                        .shadow(color: .black.opacity(0.15), radius: 30)
-                }
-            }
-        } else {
-            content
-        }
-    }
-}
-
 /// A help page as Settings › Help pages shows it, at both widths (forge-ios#61). References
 /// are `Snapshots/help-page-*.png`.
 @Suite("Help page snapshots", .serialized) @MainActor struct HelpPageSnapshotTests {
@@ -135,17 +86,8 @@ private struct WelcomeStage<Content: View>: View {
     }
 }
 
-/// A licence page (forge-ios#61). Search's page before a query is in `SearchSnapshotTests`;
-/// Discover's home without sites is `DiscoverSnapshotTests`' `home-thingforge`. References are
-/// `Snapshots/licence-*.png`.
-@Suite("Empty states and licences", .serialized) @MainActor struct EmptyStateSnapshotTests {
-    @Test func qwenLicence() async throws {
-        let notice = try #require(ThirdPartyNotice.localModel.first { $0.licence == "Apache-2.0" })
-        let view = NavigationStack { LicenceTextView(notice: notice) }
-        let image = try await AppSnapshot.render(view, size: CGSize(width: 393, height: 852), regular: false)
-        try Snapshot.assert(image, named: "licence-qwen-compact")
-    }
-
+/// Settings › Licenses. References are `Snapshots/licenses-*.png`.
+@Suite("Licences", .serialized) @MainActor struct LicencesSnapshotTests {
     /// Settings › Licenses, at its top and scrolled to its end, and the Generator Fonts page it
     /// opens (forge-ios#418).
     @Test func licensesPage() async throws {
@@ -165,12 +107,12 @@ private struct WelcomeStage<Content: View>: View {
     func reflowsHardWrappedLines(_ newline: String) {
         let text = ["   Apache License", "   Version 2.0", "", "      \"License\" shall mean the terms",
                     "      and conditions.", "", ""].joined(separator: newline)
-        #expect(LicenceTextView.paragraphs(text) == ["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."])
+        #expect(SettingsLicenseTextView.paragraphs(text) == ["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."])
     }
 
     @Test func everyShippedLicenceHasText() {
         for notice in ThirdPartyNotice.localModel {
-            #expect(LicenceTextView.paragraphs(notice.text).count > 1, "\(notice.name)")
+            #expect(SettingsLicenseTextView.paragraphs(notice.text).count > 1, "\(notice.name)")
         }
     }
 }

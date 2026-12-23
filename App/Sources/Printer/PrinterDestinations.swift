@@ -5,19 +5,18 @@ import SwiftUI
 struct PrinterDestinations: ViewModifier {
     let store: PrinterStore
     let library: PrinterLibrary
-    @AppStorage(OverhaulSwitch.rebuilt.rawValue) private var rebuilt = false
 
     func body(content: Content) -> some View {
         content.navigationDestination(for: PrinterRoute.self) { route in
             switch route {
             case .health:
-                if rebuilt { PrinterHealthPageView() } else { PrinterHealthView(store: store) }
+                PrinterHealthPageView()
             case .log(let highlight):
-                if rebuilt { LogTextView(highlight: highlight) } else { LogViewer(doctor: store.doctor, highlight: highlight) }
+                LogTextView(highlight: highlight)
             case .logFile(let name):
-                if rebuilt { LogTextView(file: name) } else { LogViewer(doctor: store.doctor, file: name) }
+                LogTextView(file: name)
             case .printers:
-                if rebuilt { PrintersView(library: library) } else { PrinterListView(library: library) }
+                PrintersView(library: library)
             case .help(let topic):
                 if let page = HelpPage(topic) {
                     HelpView(page)

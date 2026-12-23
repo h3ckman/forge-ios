@@ -77,6 +77,8 @@ struct TabBarSnapshotTests {
         AppRouter.shared.tab = tab
         return RootView(library: library, folders: [SidebarFolder(id: SidebarFolder.appFolderID, name: "Thingforge", isSaveLocation: true)], showsWelcome: false)
             .environment(store)
+            .environment(\.printerClockNow, OverhaulPrinterSnapshotTests.now)
+            .environment(\.timeZone, TimeZone(identifier: "UTC")!)
             .appStores()
     }
 

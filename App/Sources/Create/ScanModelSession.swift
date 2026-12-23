@@ -256,11 +256,11 @@ final class ScanModelSession: Identifiable {
         case .unsupported:
             return String(localized: "This device can’t build models from photos. Ask your Mac to build it instead.")
         case .unreadableImages:
-            return String(localized: "These photos couldn’t be read to build a model. Photos taken here in Thingforge, or a Walk around capture, work best.")
+            return String(localized: "These photos couldn’t be read to build a model. Photos taken here in Thingforge, or a Walk around scan, work best.")
         case .processingFailed:
             return source == .objectCapture
                 ? String(localized: "This scan couldn’t be turned into a model on this device. Try Walk around again with slower, closer passes, or ask your Mac to build it.")
-                : String(localized: "The photos couldn’t be matched to each other, so there’s nothing to build from. This happens when they overlap too little, show different things, or the object is plain or shiny. Take photos all round one object, each overlapping the last; use Walk around for a guided capture; or ask your Mac, which matches photos better.")
+                : String(localized: "The photos couldn’t be matched to each other, so there’s nothing to build from. This happens when they overlap too little, show different things, or the object is plain or shiny. Take photos all round one object, each overlapping the last; use Walk around for a guided scan; or ask your Mac, which matches photos better.")
         case .outOfSpace(let bytes):
             if let bytes, bytes > 0 {
                 let size = bytes.formatted(.byteCount(style: .file))

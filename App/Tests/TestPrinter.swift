@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import PrinterKit
+@testable import Forge
+
+/// A printer with a fixed state and no camera (a camera would load a picture over the network).
+actor TestPrinter: PrinterConnection, FileUploading, JobControlling, EmergencyStopping {
+    let identity = PrinterIdentity(connector: ConnectorID("test"), printerModel: "Ender-3 Pro", firmware: "Klipper v0.12")
+    let capabilities: Set<PrinterCapability> = [.fileUploading, .jobControlling, .emergencyStopping]
+    private(set) var connectionState: ConnectionState = .disconnected
+    let currentSnapshot: PrinterSnapshot
+    private(set) var uploaded: [String] = []
+    private(set) var started: [String] = []
+    private(set) var stops = 0
+    private var startError: PrinterError?
+
+    init(snapshot: PrinterSnapshot, startError: PrinterError? = nil) {
+        currentSnapshot = snapshot
+        self.startError = startError
+    }
+
+    func connect() async throws { connectionState = .connected }
+    func disconnect() async { connectionState = .disconnected }
+    func snapshots() async -> AsyncStream<PrinterSnapshot> {
+        let snapshot = currentSnapshot
+        return AsyncStream { $0.yield(snapshot) }
+    }
+    func events() async -> AsyncStream<PrinterEvent> { AsyncStream { _ in } }
+    func files() async throws -> [RemoteFile] { [] }
+    func upload(_ data: Data, filename: String, options: UploadOptions) async throws -> UploadResult {
+        uploaded.append(filename)
+        return UploadResult(file: RemoteFile(path: filename))
+    }
+    func deleteFile(_ path: String) async throws {}
+    func startPrint(_ path: String) async throws {
+        if let startError { throw startError }
+        started.append(path)
+    }
+    func pausePrint() async throws {}
+    func resumePrint() async throws {}
+    func cancelPrint() async throws {}
+    func emergencyStop() async throws { stops += 1 }
+}
+
+extension PrinterSnapshot {
+    static let idleCold = PrinterSnapshot(
+        firmware: .ready,
+        heaters: [
+            Heater(id: "extruder", role: .nozzle(0), name: "extruder", actual: 22, target: 0),
+            Heater(id: "heater_bed", role: .bed, name: "heater_bed", actual: 21, target: 0),
+        ],
+        job: PrintJob(state: .idle)
+    )
+    static let printingWarm = PrinterSnapshot(
+        firmware: .ready,
+        heaters: [
+            Heater(id: "extruder", role: .nozzle(0), name: "extruder", actual: 209, target: 210),
+            Heater(id: "heater_bed", role: .bed, name: "heater_bed", actual: 60, target: 60),
+        ],
+        job: PrintJob(state: .printing, file: "other.gcode")
+    )
+}

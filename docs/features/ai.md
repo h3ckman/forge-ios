@@ -1,6 +1,6 @@
 # AI: one set of instructions, the model the person picks
 
-**Status:** Current with Rebuilt Screens on · **Updated:** 2026-12-22 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)
+**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
 First built for forge D-51 in [forge-ios#38](https://github.com/h3ckman/forge-ios/issues/38). Shared content in `forge`: `ai/` (instruction sets, eval sets, their JSON Schemas; the standards we follow are in its README), `design/templates/` (AI's part templates) and `spec/csg-program.schema.json`.
 

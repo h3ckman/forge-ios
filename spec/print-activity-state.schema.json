@@ -53,7 +53,7 @@
             "symbol": { "description": "An SF Symbol name, such as printer.fill.", "type": "string" }
           }
         },
-        "usesKitLook": { "description": "True draws the rebuilt activity (the UI overhaul's phase 1); false or missing, the first design.", "type": "boolean" }
+        "usesKitLook": { "description": "Ignored: the UI overhaul's switch set it, and every activity now draws the rebuilt design. Older attributes may still carry it, and they still decode.", "type": "boolean", "deprecated": true }
       }
     }
   }

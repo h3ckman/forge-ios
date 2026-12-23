@@ -5,15 +5,15 @@ import ForgeUI
 import SwiftUI
 import WidgetKit
 
-// The rebuilt activity's previews: every phase in every presentation, with the printer's look
+// The activity's previews: every phase in every presentation, with the printer's look
 // and without one, and the Lock Screen at an accessibility text size and out of date.
 
 extension PrintActivityAttributes {
     static let previewKit = PrintActivityAttributes(
         info: PrintActivityInfo(printerName: "Ender 3 Pro", file: "gears/planetary-carrier_0.2mm_PLA.gcode"),
-        look: PrintActivityLook(color: "teal", symbol: "cube.fill"), usesKitLook: true)
+        look: PrintActivityLook(color: "teal", symbol: "cube.fill"))
     static let previewKitNoLook = PrintActivityAttributes(
-        info: PrintActivityInfo(printerName: "Voron 2.4", file: "benchy.gcode"), usesKitLook: true)
+        info: PrintActivityInfo(printerName: "Voron 2.4", file: "benchy.gcode"))
 }
 
 extension PrintActivityState {

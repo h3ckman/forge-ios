@@ -77,22 +77,6 @@ extension ScanModelSession {
     }
 }
 
-#Preview("Make a model · ready") {
-    ScanModelView(session: .sample(), onUse: { _ in }, onClose: {})
-}
-
-#Preview("Make a model · landscape", traits: .landscapeLeft) {
-    ScanModelView(session: .sample(), onUse: { _ in }, onClose: {})
-}
-
-#Preview("Review · photo scan") {
-    ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
-}
-
-#Preview("Review · photo scan, iPad", traits: .fixedLayout(width: 1180, height: 820)) {
-    ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
-}
-
 #Preview("Review · walk-around") {
     WalkAroundReviewSample(review: .sampleWalkAround)
 }
@@ -122,7 +106,7 @@ struct WalkAroundReviewSample: View {
                     .padding(.bottom, 16)
             }
         } panel: {
-            ScanReviewPanel(review: review, footer: "Making a model takes a few minutes, on this device.",
+            ScanReviewPanel(review: review, footer: "Building the model takes a few minutes, on this device.",
                             onMakeModel: {}, onNext: { _ in }, onAddPhotos: { _ in })
         }
     }

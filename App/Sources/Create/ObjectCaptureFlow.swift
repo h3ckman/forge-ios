@@ -59,24 +59,14 @@ struct ObjectCaptureFlow: View {
             }
             VStack {
                 HStack {
-                    if OverhaulSwitch.rebuilt.isOn {
-                        Button(role: .close) {
-                            session?.cancel()
-                            onDone(.cancelled)
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.large)
-                    } else {
-                        Button("Cancel", systemImage: "xmark") {
-                            session?.cancel()
-                            onDone(.cancelled)
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
-                        .controlSize(.large)
+                    Button(role: .close) {
+                        session?.cancel()
+                        onDone(.cancelled)
                     }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
                     Spacer()
                 }
                 Spacer()
@@ -102,7 +92,7 @@ struct ObjectCaptureFlow: View {
             HStack {
                 Button("Reset", systemImage: "arrow.counterclockwise") { _ = session?.resetDetection() }
                     .buttonStyle(.glass)
-                primary("Start capture", systemImage: "camera.aperture") { session?.startCapturing() }
+                primary("Start Scanning", systemImage: "camera.aperture") { session?.startCapturing() }
             }
         case .capturing where passComplete:
             EmptyView()
@@ -158,7 +148,7 @@ struct ObjectCaptureFlow: View {
             ScanReviewPanel(
                 review: ScanReview(capture: .walkAround(currentWalkAround, live: true), size: size),
                 footer: Reconstruction.isSupported
-                    ? "Making a model takes a few minutes, on this device."
+                    ? "Building the model takes a few minutes, on this device."
                     : "This device can’t build models. Thingforge’s Mac helper builds it at full detail once the project syncs.",
                 onMakeModel: { finish(then: .makeModel) },
                 onNext: { next in

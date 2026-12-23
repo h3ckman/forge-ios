@@ -61,24 +61,6 @@ extension AITier {
     }
 }
 
-/// Part · Scan as a segmented control in a glass capsule over the camera, as Create's modes
-/// looked before the two goals (Alex, forge-ios#175: "reminiscent of Apple's camera app and
-/// felt native"). A tap switches; swiping across the camera also does.
-struct GoalSwitcher: View {
-    @Binding var goal: CaptureGoal
-
-    var body: some View {
-        Picker("Goal", selection: Binding(get: { goal }, set: { new in withAnimation(.snappy) { goal = new } })) {
-            ForEach(CaptureGoal.allCases) { Text($0.title).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
-        .padding(4)
-        .glassEffect(.regular, in: .capsule)
-        .accessibilityHint(goal.summary)
-    }
-}
-
 /// Off · Help · Lead for this capture, as rows with what each does. Steps beyond the
 /// available tier are shown, disabled, with what they need.
 struct AIAssistanceSection: View {
@@ -189,100 +171,6 @@ struct DescribeBar: View {
 }
 
 // MARK: - The goal's section in the panel
-
-/// The panel's section for the goal: Part's questions and prompts, or Scan's tips.
-struct GoalSection: View {
-    @Bindable var session: CaptureSession
-    var onQuestions: () -> Void = {}
-    var onMakeModel: (() -> Void)?
-    var onAddFromPhotos: (() -> Void)?
-    var onAddFromFiles: (() -> Void)?
-    var supportsObjectCapture = false
-
-    var body: some View {
-        Section {
-            switch session.goal {
-            case .part: TipView(PartGoalTip())
-            case .scan: TipView(ScanGoalTip())
-            }
-            switch session.goal {
-            case .part:
-                Button(action: onQuestions) {
-                    Label("Answer a few questions", systemImage: "bubble.left.and.text.bubble.right")
-                }
-            case .scan:
-                ScanTipsCard(photoCount: session.record.photos.count, photosBeingAdded: session.photosBeingAdded,
-                             objectCaptureDone: session.record.objectCaptureImages != nil,
-                             supportsObjectCapture: supportsObjectCapture,
-                             prompt: session.coveragePrompt,
-                             onMakeModel: onMakeModel,
-                             onAddFromPhotos: onAddFromPhotos,
-                             onAddFromFiles: onAddFromFiles)
-            }
-        } header: {
-            Text(session.goal.title)
-        } footer: {
-            Text(session.goal.summary)
-        }
-    }
-}
-
-/// Scan: what makes a good scan, in one row of the mode's section.
-struct ScanTipsCard: View {
-    let photoCount: Int
-    /// Photos picked and still being stored.
-    var photosBeingAdded = 0
-    let objectCaptureDone: Bool
-    let supportsObjectCapture: Bool
-    /// A thin side from the last coverage check, to fill next.
-    var prompt: PhotoCoverage.Gap?
-    /// Shown once there's enough to build a model from.
-    var onMakeModel: (() -> Void)?
-    var onAddFromPhotos: (() -> Void)?
-    var onAddFromFiles: (() -> Void)?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(objectCaptureDone ? "Object Capture images saved" : "Photos from every side")
-                .font(.headline)
-            if let prompt {
-                Label(CoverageText.prompt(prompt), systemImage: "camera.viewfinder")
-                    .font(.subheadline.bold())
-            }
-            if !objectCaptureDone {
-                PhotoCountLine(count: photoCount, adding: photosBeingAdded)
-            }
-            Text(supportsObjectCapture
-                 ? "Take photos all round, or Walk around for a guided Object Capture. Soft light, a plain background, the object still."
-                 : "Take photos all round (20 or more, two heights): soft light, a plain background, the object still. Object Capture needs a device with LiDAR.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            ViewThatFits(in: .horizontal) {
-                HStack { buttons }
-                VStack(alignment: .leading) { buttons }
-            }
-            .padding(.top, 4)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
-    }
-
-    @ViewBuilder private var buttons: some View {
-        if onAddFromPhotos != nil || onAddFromFiles != nil {
-            Menu {
-                if let onAddFromPhotos { Button("From Photos", systemImage: "photo.on.rectangle", action: onAddFromPhotos) }
-                if let onAddFromFiles { Button("From Files", systemImage: "folder", action: onAddFromFiles) }
-            } label: {
-                Label("Add photos", systemImage: "plus.rectangle.on.rectangle")
-            }
-            .actionButton(.secondary)
-        }
-        if let onMakeModel {
-            Button("Make a model", systemImage: "cube.transparent", action: onMakeModel)
-                .actionButton(.primary)
-        }
-    }
-}
 
 /// "12 photos · 20+ to try, 50+ for a good model" in the Scan section; "12 photos · adding 17
 /// more…" while picked photos are still being stored.

@@ -5,7 +5,7 @@ paths:
 
 # How we write Swift
 
-**Status:** Current · **Updated:** 2026-12-21 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297), [h3ckman/forge-ios#388](https://github.com/h3ckman/forge-ios/issues/388)
+**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297), [h3ckman/forge-ios#388](https://github.com/h3ckman/forge-ios/issues/388), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
 The rules for every `.swift` file and `Package.swift` in forge-ios: concurrency, where state lives, strings, accessibility ids and what Release builds leave out. How SwiftUI views are written is [`swiftui.md`](swiftui.md) (SWIFTUI-n); what people see is [`ui.md`](ui.md) (UI-n). Cite these rules as `SWIFT-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
@@ -50,7 +50,7 @@ A view gets its stores through the environment or its `init`, never from a singl
 ## Strings
 
 ### 8. The English text is the key
-User-facing text is written in English in the source and looked up in the String Catalog, never typed into a view any other way. In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`. The app's rebuilt screens name a table per area (`tableName:` or `table:`: Create, Discover, Library, Plate, Search, and Shared for words across areas), each a catalog in `App/Resources/Strings/`; the old screens, the Gallery and the extensions get theirs in forge's [`04-words`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/04-words.md). Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-8).
+User-facing text is written in English in the source and looked up in the String Catalog, never typed into a view any other way. In a view, `Text("…")` and other `LocalizedStringKey` initializers. Outside a view, `String(localized:comment:)`, with a comment that says where the text appears. In a package, add `bundle: .module`. The screens rebuilt in the overhaul's Phase 2 name a table per area (`tableName:` or `table:`: Create, Discover, Library, Plate, Search, and Shared for words across areas), each a catalog in `App/Resources/Strings/`; Phase 1's screens (the Printer tab, Settings, the welcome, help and problem reports), the Gallery and the extensions get theirs in forge's [`04-words`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/04-words.md). Examples: [`guides/swift-examples.md`](../guides/swift-examples.md#swift-8).
 **Check:** `SourceLintTests.noVerbatimTextInTheKit` for `Text(verbatim: "…")` with letters in ForgeUI, outside `#Preview` blocks and the DEBUG part of `#if DEBUG`; Review; Xcode's extraction fills the package and app catalogs.
 
 ## Accessibility

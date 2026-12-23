@@ -1,6 +1,6 @@
 # Discover and the catalog
 
-**Status:** Current with Rebuilt Screens on · **Updated:** 2026-12-22 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)
+**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
 Discover finds models to print: Thingforge's own picks and Originals, which need no account, and the sites a person signs in to. Search asks every source at once. Both sit on one catalog layer, `CatalogKit`. Decisions: forge D-33 (Discover), D-23 (licenses), D-24 (private by default), D-36 (works alone), D-59 (sign-in per site). How each screen is built: [`ui/screens.md`](../ui/screens.md#discover-phase-2-d2), *The model page*, *Discover* and *Search*; the overhaul's plan: forge [`docs/plans/ui-overhaul/07-discover.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/07-discover.md).
 

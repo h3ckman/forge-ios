@@ -294,7 +294,8 @@ final class CaptureSession {
     /// `location` as a new project named from the description. Returns the project's folder.
     func save(to location: ProjectLocation) async throws -> URL {
         let name = ProjectLayout.projectFolderName(from: record.description)
-            ?? String(localized: "Capture \(record.created.formatted(date: .abbreviated, time: .shortened))")
+            ?? (goal == .scan ? String(localized: "Scan \(record.created.formatted(date: .abbreviated, time: .shortened))")
+                              : String(localized: "Part \(record.created.formatted(date: .abbreviated, time: .shortened))"))
                 .replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
         let fm = FileManager.default
         record.goal = goal

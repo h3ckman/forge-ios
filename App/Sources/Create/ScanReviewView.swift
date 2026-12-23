@@ -60,7 +60,7 @@ struct ScanReviewPanel: View {
     /// Advice under the actions: too few photos, a device limit, photos that didn't match.
     var notes: [String] = []
     var footer: LocalizedStringKey?
-    var primaryTitle: LocalizedStringKey = "Make a Model"
+    var primaryTitle: LocalizedStringKey = "Build Model"
     var primaryDisabled = false
     let onMakeModel: () -> Void
     var onNext: ((ScanReview.Next) -> Void)?

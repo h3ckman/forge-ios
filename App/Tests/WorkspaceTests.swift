@@ -84,13 +84,6 @@ import PrinterKit
         await model.loadProfiles()
         await model.loadProcessValues()
         #expect(model.processValues?.layerHeight != nil)
-        #expect(CommonSettingsRows.fromProcess(nil) == String(localized: "Process"))
-    }
-
-    @Test func numbersNeverShowMinusZero() {
-        #expect(NumberRow.format(-0.0001) == "0")
-        #expect(NumberRow.format(-1.5) == "-1.50")
-        #expect(NumberRow.format(90) == "90")
     }
 
     @Test func importsAnSTLFromFiles() async throws {

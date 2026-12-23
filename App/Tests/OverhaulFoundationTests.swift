@@ -7,15 +7,6 @@ import PrinterKit
 
 @Suite("The overhaul's foundation")
 struct OverhaulFoundationTests {
-    /// A switch that names no issue could outlive its ship (forge D-67).
-    @Test func everySwitchNamesItsIssue() {
-        for overhaulSwitch in OverhaulSwitch.allCases {
-            #expect(overhaulSwitch.rawValue.hasPrefix("overhaul."), "\(overhaulSwitch) is a UserDefaults key under overhaul.")
-            #expect(overhaulSwitch.issue.contains("h3ckman/"), "\(overhaulSwitch) names the issue that removes it")
-            #expect(overhaulSwitch.issue.split(separator: "#").last.flatMap { Int($0) } != nil)
-        }
-    }
-
     @Test func readingsKeepOneASecondForAMinute() {
         var readings = HeaterReadings()
         let start = Date(timeIntervalSince1970: 1_765_000_000)

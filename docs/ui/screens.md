@@ -1,6 +1,6 @@
 # Thingforge's screens: what each is built from, and why
 
-**Status:** Current: the UI overhaul's Phase 1, Phase 2 and the app-wide pass, as the app is with Rebuilt Screens on · **Updated:** 2026-12-22 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212), [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)
+**Status:** Current: the UI overhaul's Phase 1, Phase 2 and the app-wide pass, on for everyone · **Updated:** 2026-12-23 · **Part of:** forge D-63, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212), [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
 Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the Gallery scene or entries it's modeled on, the Apple apps it borrows from (in words: Alex's reference shots stay private), the rules that decided something, and the choices made where Apple's guidance is loose ([UI-52](../conventions/ui-structure.md#52-follow-apple-in-spirit)). The Gallery and ForgeUI are frozen references for the overhaul (Alex, 2026-12-18): new combinations live in the app, and a kit defect gets an arrangement in the app that avoids it, listed here. The kit's pieces are in [`components.md`](components.md); the Gallery is [`gallery.md`](gallery.md).
 
@@ -133,7 +133,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## The print outside the app
 
 ### Live Activity: Lock Screen
-- **Code:** `Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityLockScreenView.swift`, `PrintPhaseBadgeView`, `PrintActivityAnswerView`, `PrintActivityFactsView`, `PrintActivityHeatersView`, `PrintActivityStyle+Kit`; chosen in `PrintActivityWidget` by the attributes' `usesKitLook`, which `App/Sources/System/PrintActivityController.swift` sets with the printer's `look`.
+- **Code:** `Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityLockScreenView.swift`, `PrintPhaseBadgeView`, `PrintActivityAnswerView`, `PrintActivityFactsView`, `PrintActivityHeatersView`, `PrintActivityStyle+Kit`; drawn by `PrintActivityWidget`, with the printer's `look` that `App/Sources/System/PrintActivityController.swift` sets in the attributes.
 - **Built from:** a header of `IdentityBadge(.small)` in the printer's color, its name, and the phase as a still `Label` capsule tinted by the phase; the file in `.headline` with the countdown or percent; a `ProgressView` tinted by the phase; a facts line (percent · layer, then "Done about 14:32") in a `ViewThatFits`; then the message, the heaters on `HeatScale`, or the stale note.
 - **Modeled on:** `native.live-activity` (the Lock Screen and stale variants).
 - **Apple's apps:** Clock's timer and Maps' directions on the Lock Screen (one live number trailing, the rest in a quiet line).
@@ -162,7 +162,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## Settings
 
 ### Settings
-- **Code:** `App/Sources/Settings/AppSettingsView.swift`, `SettingsRoute`, `SettingsTileLabel`, `SettingsHelpSection`, `SettingsDeveloperSection`, `DefaultMaterial`; the switch point in `RootView.swift`.
+- **Code:** `App/Sources/Settings/AppSettingsView.swift`, `SettingsRoute`, `SettingsTileLabel`, `SettingsHelpSection`, `SettingsDeveloperSection`, `DefaultMaterial`; presented from `RootView.swift`.
 - **Built from:** `NavigationStack(path:)` with `navigationDestination(for: SettingsRoute.self)`; a large title with `Button(role: .close)` trailing; a `Form` of `IconTileRow`s in `NavigationLink(value:)` (Printers with the selected printer's live line and the count; Notifications); `.menu` pickers for temperature and length; an `.inline` Appearance picker; a `.navigationLink` Default Material picker; AI, Sources and Hidden; Help (Show Tips, Reset Tips, Help Pages, the welcome, Problem Reports with the unseen count); Demo Mode; Developer; About (version, Source Code ↗, Licenses).
 - **Modeled on:** `scene.settings`, `kit.settings-form`.
 - **Apple's apps:** Settings' Accessibility (full-color tiles); Maps' Preferences (large title, X trailing, inline single choice with a footer); Settings' About (version and build).
@@ -185,7 +185,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## First launch and help
 
 ### Welcome
-- **Code:** `App/Sources/Welcome/WelcomeScreenView.swift`, `View+WelcomeScreen.swift` (`welcomeScreenOnLaunch`, `welcomeScreenSheet`); switch points in `RootView.swift`.
+- **Code:** `App/Sources/Welcome/WelcomeScreenView.swift`, `View+WelcomeScreen.swift` (`welcomeScreenOnLaunch`, `welcomeScreenSheet`), from `RootView.swift`.
 - **Built from:** `WelcomeScreen` with `PrintedMark(.mark)` printing itself in (finished at once with Reduce Motion); the title, the D-36 line ("Every tab works on its own: no printer or account needed."), three feature tiles (Discover, Create, Print), a note naming the device with Learn More pushing the privacy page; Continue (Done when reopened); Try the Demo Printer the first time, while demo mode is off.
 - **Modeled on:** `scene.first-launch`, `kit.welcome-screen`.
 - **Apple's apps:** Apple Support's first launch (three rows, the privacy note above a full-width Continue).
@@ -201,7 +201,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Rules:** UI-15, UI-23, UI-24, UI-26.
 
 ### Tips
-- **Code:** `Help/TipsSetting.swift` (`TipsSetting.tour`), `Discover/DiscoverView.swift`, `Printer/Dashboard/PrinterDashboardView.swift`, `Plate/PlateSliceButtonView.swift` (the first-slice tip; `FirstSliceTip` itself is still declared in `Workspace/SliceInspector.swift`).
+- **Code:** `Help/TipsSetting.swift` (`TipsSetting.tour`), `Discover/DiscoverTips.swift`, `Printer/TourPrinterTip.swift`, `Printer/Dashboard/PrinterDashboardView.swift`, `Plate/PlateSliceButtonView.swift` (the first-slice tip; `FirstSliceTip` and `WorkspaceGesturesTip` are declared in `Plate/PlateTips.swift`).
 - **Built from:** the tour's tips in a `TipGroup(.ordered)`, inline `TipView`s read from its `currentTip` (Discover's first, then the Printer tab's); `.popoverTip` on the plate's Print… or Export… for the first slice. Every other tip and its rules are unchanged.
 - **Modeled on:** `kit.tips`, `scene.first-launch`.
 - **Apple's apps:** Clips (a tooltip pointing at the record control).
@@ -216,7 +216,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Rules:** UI-16, UI-22, UI-51; SWIFTUI-41.
 
 ### Problem Reports
-- **Code:** `App/Sources/ProblemReports/` (`ProblemReportListView`, `ProblemReportRowView`, `ProblemReportView`, `ProblemReportRouteView`, `PerformanceSummaryView`, `ProblemReportOfferView`); switch points in `Settings/AppSettingsView.swift` and `RootView.swift`.
+- **Code:** `App/Sources/ProblemReports/` (`ProblemReportListView`, `ProblemReportRowView`, `ProblemReportView`, `ProblemReportRouteView`, `PerformanceSummaryView`, `ProblemReportOfferView`); from `Settings/AppSettingsView.swift` and `RootView.swift`.
 - **Built from:** a `Form` of `IconTileRow`s per grouped report (bold while unread; date, version, count, Sent), swipe to delete, the offer toggle explained, Performance, Delete All with its anchored dialog; the report page with what Thingforge was doing, where, the raw report and what's sent, then Send Report…, Email and Delete; the offer as a sheet with Not Now leading. Pushed by value (`SettingsRoute.problemReport`, `.performance`).
 - **Modeled on:** `scene.settings`, `kit.settings-form`.
 - **Apple's apps:** Settings' Analytics Data (reports, then the raw text).
@@ -225,7 +225,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## The model page (Phase 2, D1)
 
 ### The model page
-- **Code:** `App/Sources/ModelPage/` (`ModelPageView`, `ModelMediaView`, `ModelMedia`, `ModelPageActionsView`, `ModelFactsView`, `ModelFit`, `ModelSizesView`, `ModelLicenseCardView`, `ModelNotesView`, `ModelFilesCardView`, `ModelLinksCardView`, `ModelViewerCoverView`, `ModelPageWork`, `ModelPageSubject`, `ModelPageRoute`, `CatalogItemDestinationView`, `View+ModelPageDestination`); the switch point in `Discover/CatalogCards.swift`.
+- **Code:** `App/Sources/ModelPage/` (`ModelPageView`, `ModelMediaView`, `ModelMedia`, `ModelPageActionsView`, `ModelFactsView`, `ModelFit`, `ModelSizesView`, `ModelLicenseCardView`, `ModelNotesView`, `ModelFilesCardView`, `ModelLinksCardView`, `ModelViewerCoverView`, `ModelPageWork`, `ModelPageSubject`, `ModelPageRoute`, `View+ModelPageDestination`); pushed by Discover's and Search's `RebuiltCatalogDestinations`.
 - **Built from:** a `ScrollView` with full-bleed pictures in a paged `TabView` under `MediaScrim(.top)`; View in 3D on glass (`GlassEffectContainer`, `.zoomSource`); the name in `.largeTitle.bold()`; Print… filled (`.actionButton(.primary, fillsWidth:)`) and Download, which becomes a non-interactive "In Library" with the project's name under it; facts in `MetricStrip`, with the fit in words; an Original's sizes in a `RowsCard`, the ones its generator offers in the order the Originals listed them, with the manifest's line for each under the card, checked and built by Sampo3D's core (`BuiltOriginal`); `ExpandableText`; the license as a `GroupBox` card with ↗; Files as a `RowsCard` of menus (View in 3D, Print…); links as `.linkRow(.web)`; the title fading into `ToolbarItem(.title)` with `.scrollEdgeEffectStyle(.soft)`; a compact Print… in the bar once the big one scrolls away; View in 3D as a dark `fullScreenCover` with `.zoomTransition`, the model in ModelViewerWGPU's `ModelView` (Sampo3D's viewport and wgpu renderer, on black).
 - **Pictures, in order:** photos, then the catalog's renders, then a still render of the file on the device, then art; link-only models say "Get on <Site> ↗".
 - **Modeled on:** `scene.model-page`; `kit.cards`, `kit.card-states`, `kit.content-states`.
@@ -237,7 +237,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## The Library root (Phase 2, L1)
 
 ### The root and the browser
-- **Code:** `App/Sources/Library/` (`LibraryView`, `LibraryRootToolbar`, `LibraryBrowserView`, `LibraryBrowserSection`, `LibraryDestinationView`, `LibraryGridView`, `LibraryListView`, `LibraryColumnsView`, `LibraryCardView`, `LibraryRowView`, `LibraryFolderArtView`, `LibraryItemMenuView`, `LibraryItemPreviewView`, `LibraryItemActions`, `LibraryKindMenuView`, `LibraryViewOptionsMenuView`, `LibraryAddMenuView`, `LibrarySaveLocationMenuView`, `LibrarySelectMode`, `LibrarySelectionActionsView`, the states' views, `LibraryFileTransfer`, `LibraryImporter`); the switch point in `RootView.swift`.
+- **Code:** `App/Sources/Library/` (`LibraryView`, `LibraryRootToolbar`, `LibraryBrowserView`, `LibraryBrowserSection`, `LibraryDestinationView`, `LibraryGridView`, `LibraryListView`, `LibraryColumnsView`, `LibraryCardView`, `LibraryRowView`, `LibraryFolderArtView`, `LibraryItemMenuView`, `LibraryItemPreviewView`, `LibraryItemActions`, `LibraryKindMenuView`, `LibraryViewOptionsMenuView`, `LibraryAddMenuView`, `LibrarySaveLocationMenuView`, `LibrarySelectMode`, `LibrarySelectionActionsView`, the states' views, `LibraryFileTransfer`, `LibraryImporter`); its tab in `RootView.swift`.
 - **Built from:**
   - **The title:** a large "Library" with the count in `.navigationSubtitle` and the save location as `.toolbarTitleMenu`.
   - **The toolbar:** Select leading as a text button; Sort & View (`arrow.up.arrow.down`) and Add (`plus`) as one glass group; Settings as a glass circle last.
@@ -261,7 +261,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## Library pages (Phase 2, L2)
 
 ### Project page, folder pages, Get Info, the print sheet, plates in progress, save location, the iPad sidebar
-- **Code:** `App/Sources/Library/` (`LibraryProjectPageView`, `LibraryProjectHeroView`, `LibraryGCodeRowView`, `LibraryScanRowView`, `LibraryFileRowView`, `LibraryPathMenuView`, `LibraryInfoPageView`, `LibraryInfoFacts`, `LibraryPrintSheetView`, `LibraryContinueCardView`, `LibraryPlatesInProgressView`, `LibraryPlateRowView`, `FirstSaveNoteSheetView`, `FirstSaveNoteSheetPresenter`, `SaveLocationPickerView`, `SidebarLibraryKindLabelView`, `SidebarLocationRowView`, `LibraryPagesPreviews`); the switch points in `LibraryView`, `LibraryDestinationView`, `LibraryBrowserView`, `LibraryColumnsView` and `RootView.swift`.
+- **Code:** `App/Sources/Library/` (`LibraryProjectPageView`, `LibraryProjectHeroView`, `LibraryGCodeRowView`, `LibraryScanRowView`, `LibraryFileRowView`, `LibraryPathMenuView`, `LibraryInfoPageView`, `LibraryInfoFacts`, `LibraryPrintSheetView`, `LibraryContinueCardView`, `LibraryPlatesInProgressView`, `LibraryPlateRowView`, `FirstSaveNoteSheetView`, `FirstSaveNoteSheetPresenter`, `SaveLocationPickerView`, `SidebarLibraryKindLabelView`, `SidebarLocationRowView`, `LibraryPagesPreviews`); reached from `LibraryView`, `LibraryDestinationView`, `LibraryBrowserView`, `LibraryColumnsView` and `RootView.swift`.
 - **Built from:**
   - **The project page:** an inset-grouped `List` at a readable width; the cover at 4:3 with View in 3D on glass over its corner; the name in `.title2.bold()`; Print… filled full width (a `Menu` of models when there are several); then G-code rows with a secondary Print… each, scans, the files as Library's rows with their menus and a Get Info swipe (G-code says the printer it was sliced for and when, never the folder slicing named after the time), and Show in Files. Get Info in the bar.
   - **Folder pages:** L1's browser, with a `.toolbarTitleMenu` path: the folder as a disabled header, the folders above, Library, then Get Info and Show in Files.
@@ -287,7 +287,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## Discover (Phase 2, D2)
 
 ### Discover's home, lists and categories, the sources sheet
-- **Code:** `App/Sources/Discover/Home/` (`DiscoverHomeView`, `DiscoverHomePhase`, `DiscoverHeroCardView`, `CatalogModelCardView`, `CatalogCardMenuView`, `CatalogFitMark`, `CatalogShelfSectionView`, `CatalogBrowserEntry`, `DiscoverColumns`, `DiscoverSourceNoteView`, `CatalogError+Explained`, `CatalogListPageView`, `CatalogShelfPageView`, `CategoryPageView`, `RebuiltCatalogDestinations`, `DiscoverSourcesSheetView`, `View+DiscoverSourcesSheet`, `DiscoverHomePreviews`); `App/Sources/Shared/` (`CategoryTileView`, `CategoryLook`); `failures` in `DiscoverModel`; the switch point in `RootView.swift`.
+- **Code:** `App/Sources/Discover/Home/` (`DiscoverHomeView`, `DiscoverHomePhase`, `DiscoverHeroCardView`, `CatalogModelCardView`, `CatalogCardMenuView`, `CatalogFitMark`, `CatalogShelfSectionView`, `CatalogBrowserEntry`, `DiscoverColumns`, `DiscoverSourceNoteView`, `CatalogError+Explained`, `CatalogListPageView`, `CatalogShelfPageView`, `CategoryPageView`, `RebuiltCatalogDestinations`, `DiscoverSourcesSheetView`, `View+DiscoverSourcesSheet`, `DiscoverHomePreviews`); `App/Sources/Shared/` (`CategoryTileView`, `CategoryLook`); `failures` in `DiscoverModel`; its tab in `RootView.swift`.
 - **Built from:**
   - **The home:** a `ScrollView` on the grouped background inside `ContentStateView`, redacted shelves while it loads; the tips inline; stories as full-bleed `EditorialCard`s in a `Shelf` paging one at a time, with no placeholder symbol under the words while the art loads; Featured, Thingforge Originals, Continue, each signed-in site, the other lists and Saved as `SectionHeader` over `Shelf`, with See All as a value link; Browse by Category as two rows of `CategoryTileView`s; From Other Sites as a card; the Featured list's date.
   - **Cards:** `ModelCard` with `CatalogArtwork`, its marks the fit (fits turned is ours), the license and Made with AI; a context menu with a preview (Save, Share, Hide This Model). Every card and tile is a zoom source under its route.
@@ -311,7 +311,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## Search (Phase 2, D3)
 
 ### Search's landing, results and recent searches
-- **Code:** `App/Sources/Search/` (`SearchPageView`, `SearchLandingView`, `SearchResultsView`, `SearchResultsLayout`, `SearchScope`, `SearchRoute`, `SearchDestinations`, `SearchRecents`, `SearchRecentsListView`, `AppSearchField`, `AppRouter+TakeSearchQuery`, `SearchPreviews`); `PrinterFilesListView`'s `matching` filter; the switch points in `RootView.swift`.
+- **Code:** `App/Sources/Search/` (`SearchPageView`, `SearchLandingView`, `SearchResultsView`, `SearchResultsLayout`, `SearchScope`, `SearchRoute`, `SearchDestinations`, `SearchRecents`, `SearchRecentsListView`, `AppSearchField`, `AppRouter+TakeSearchQuery`, `SearchPreviews`); `PrinterFilesListView`'s `matching` filter; from `RootView.swift`.
 - **Built from:**
   - **The field:** `AppSearchField`, on the search tab's content at compact width (the Search circle becomes the field) and in the page's drawer at regular width, never both; scopes (All, Thingforge, each signed-in site) on text entry.
   - **The landing:** a `ScrollView` on the grouped background: the sign-in card inline; Suggested as a `RowsCard` of four Featured `MediaRow`s with the license chip; Recent Searches, the latest three with Clear, and See All past three; Browse by Category as an adaptive grid of `CategoryTileView`s; then Sources (`IconTileRow`s, Sign In in a site's row), Your Library with counts, Printer (by capability) and Help, each a `SectionHeader` over a `RowsCard`, two across at regular width.
@@ -336,7 +336,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## The plate and G-code (Phase 2, C3)
 
 ### The plate
-- **Code:** `App/Sources/Plate/` (`PlateEditorView`, `PlateToolbar`, `PlateToolPaletteView`, `PlateViewControlsView`, `PlateAddMenuView`, `PlateSliceButtonView`, `PlateModeSwitchView`, `PlateEmptyStateView`, `PlateObjectListView`, `PlateClosePrompt`, `PlateZoom`, `PlatePreviews`); ModelViewer's `PlateEditor+Views` (Fit All, the standard views) and `StandardView`; `zoomSource` on `WorkspaceSession`; the switch point in `RootView.swift`.
+- **Code:** `App/Sources/Plate/` (`PlateEditorView`, `PlateToolbar`, `PlateToolPaletteView`, `PlateViewControlsView`, `PlateAddMenuView`, `PlateSliceButtonView`, `PlateModeSwitchView`, `PlateEmptyStateView`, `PlateObjectListView`, `PlateClosePrompt`, `PlateZoom`, `PlatePreviews`); ModelViewer's `PlateEditor+Views` (Fit All, the standard views) and `StandardView`; `zoomSource` on `WorkspaceSession`; presented from `RootView.swift`.
 - **Built from:** a `fullScreenCover` with its own stack, zooming from `WorkspaceSession.zoomSource` in the root's `plateZoom` namespace; the real `PlateCanvas` full bleed, on Sampo3D's `ViewportView` (its camera and gestures, the same as every 3D view's) drawn by its wgpu renderer; `Button(role: .close)` with ⌘W; the plate's name inline with `.navigationSubtitle` ("2 objects · fits Ender-3 Pro", "Slicing 42%", "Sliced · 1 hr, 12 min", or the objects outside the build volume with a caution symbol); the Inspector toggle and a `.secondaryAction` overflow (Arrange All, View in AR, Help); `GlassToolPalette` (Move, Rotate, Scale) with Lay on Face and Snapping as glass toggles, docked by its grabber, and Lay on Face's bar in its place while a face is picked; `GlassButtonGroup(axis: .vertical)` for Home, Fit All and the View menu; a floating glass ＋ `Menu` (From Library…, Import a Model…, Test Cube); a `CaptureBadge` caution over the canvas when something doesn't fit; `.bottomBar` with Undo and Redo (named for VoiceOver: "Undo Lay Flat"), Prepare · Preview once there's G-code, and the slice button in `.prominentButton(.glass)` (Slice, a progress ring with Cancel Slice, Print… or Export…, Slice again after an edit); the empty plate as `ContentUnavailableView` on `.regularMaterial`; the gestures tip inline and the first-slice tip as a popover on Print….
 - **Arrangements:** a phone: the canvas whole, the inspector a swipe-dismissable `.inspector` sheet (smallest detent, medium, large; the plate's home view stays above it); a phone on its side: a side panel beside the canvas; medium and wider: `NavigationSplitView` with the object list, the canvas, and the `.inspector` column.
 - **Modeled on:** `scene.plate-editor`; `kit.canvas-editor`, `kit.floating-glass-controls`, `kit.slice-summary`.
@@ -364,7 +364,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 - **Not yet:** one canvas for both modes (when Sampo3D's renderer draws G-code in the plate).
 
 ### G-code viewer
-- **Code:** `GCode/GCodeViewerView`, `GCodeColorKeyView`, `GCodeLoadState`, and the shared scrubber; the switch point in `RootView.swift`.
+- **Code:** `GCode/GCodeViewerView`, `GCodeColorKeyView`, `GCodeLoadState`, and the shared scrubber; presented from `RootView.swift`.
 - **Built from:** a dark `fullScreenCover` with its own stack: `Button(role: .close)`, the file's name with "time · filament" from `GCodeFacts` as the subtitle; Color By (a `Menu` with an inline `Picker` of the preview's colorings) and Key (`GCodeColorKeyView` in a popover, a sheet on iPhone) in one trailing group; the overflow with Travel Moves, Show Layer Alone and Share…; "Layer 120 of 340" on an `InstructionCapsule` under the bar, rolling its digits; the scrubber at the bottom; **Print…** in `.prominentButton(.glass)` pushing Before Printing when the selected printer is connected and can print, else **Export…** (Share…, Save to Files or SD Card…).
 - **Modeled on:** `kit.layer-scrubber`; `kit.live-camera`'s reader chrome.
 - **Apple's apps:** Books' reader (a glass close and one glass group of tools, a page count in a capsule under it, the content full bleed, a scrubber at the bottom); Photos' viewer.
@@ -376,7 +376,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## Create (Phase 2, C1)
 
 ### Create home
-- **Code:** `App/Sources/Create/Home/` (`CreateHomeView`, `CreateFlow`, `CreateRoute`, `CreateCameraRequest`, `CameraHeroCardView`, `CameraHeroArtView`, `GeneratorShelfView`, `GeneratorShelfItem`, `GeneratorShelfSource`, `OpenGeneratorAction`, `CreateStartFromView`, `CreateContinueView`, `DraftRowView`, `CreatePlatesListView`, `CreateHomePreviews`); the switch point in `RootView.swift`.
+- **Code:** `App/Sources/Create/Home/` (`CreateHomeView`, `CreateFlow`, `CreateRoute`, `CreateCameraRequest`, `CameraHeroCardView`, `CameraHeroArtView`, `GeneratorShelfView`, `GeneratorShelfItem`, `GeneratorShelfSource`, `OpenGeneratorAction`, `CreateStartFromView`, `CreateContinueView`, `DraftRowView`, `CreatePlatesListView`, `CreateHomePreviews`); its tab in `RootView.swift`.
 - **Built from:**
   - **The page:** a `ScrollView` on the grouped background with a large "Create" and Settings as a glass circle last; its own `NavigationStack` on `CreateFlow.path`.
   - **The camera hero:** a `GroupBox` in `.card()`, the kit's still `CaptureFeed` under a locked `GuideFrame`, the title in `.title2.bold()` and a line, then Measure a Part (`.actionButton(.primary)`) and Scan an Object (`.secondary`) in a `ViewThatFits`, each a `.zoomSource` of the camera cover.
@@ -442,7 +442,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## The camera and scan (Phase 2, C2)
 
 ### Camera
-- **Code:** `App/Sources/Create/Camera/` (`CameraScreenView`, `CameraController`, `CameraCoaching`, `CameraTopBarView`, `CameraToolTrayView`, `CameraBottomRowView`, `CameraModeSwitchView`, `CameraThumbnailView`, `CameraSideLayoutView`, `CameraFullScreenView`, `CameraUnavailableView`, `LensPickerView`, `MeasuringReadoutView`, `CapturePanelView`, `CameraPreviews`); the switch point in `CreateHomeView.camera(_:)`; `OpenCameraIntent`, `AppRouter.createCamera` and `forge://create/camera`.
+- **Code:** `App/Sources/Create/Camera/` (`CameraScreenView`, `CameraController`, `CameraCoaching`, `CameraTopBarView`, `CameraToolTrayView`, `CameraBottomRowView`, `CameraModeSwitchView`, `CameraThumbnailView`, `CameraSideLayoutView`, `CameraFullScreenView`, `CameraUnavailableView`, `LensPickerView`, `MeasuringReadoutView`, `CapturePanelView`, `CameraPreviews`); presented by `CreateHomeView.camera(_:)`; `OpenCameraIntent`, `AppRouter.createCamera` and `forge://create/camera`.
 - **Built from:**
   - **The cover:** a full-screen cover with its own `NavigationStack`, zooming out of the hero button that opened it (none on arrival or from the Action button), `.captureSurface()` and the dark scheme on the cover only; the tab bar and the print bar hide.
   - **The feed:** CaptureKit's `CameraPreview` (the kit's `CameraPlaceholder` in previews), `MediaScrim`s top and bottom, Part's `ObjectInFocusLayer` with Use, `CaptureFocusMark` where a tap focused ("AE/AF Lock" when held), the kit's `Reticle(.target)` while measuring, the black engine-swap fade and the white photo flash; `swipesBetweenModes` for Part · Scan.
@@ -478,10 +478,10 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## App-wide (Phase 2, P2.4)
 
 ### Words and String Catalogs
-- **Code:** `App/Resources/Strings/` (`Create`, `Discover`, `Library`, `Plate`, `Search` and `Shared`, one String Catalog per table the rebuilt screens name), filled by Xcode from the source (`SWIFT_EMIT_LOC_STRINGS` in `Config/Base.xcconfig`); `App/Tests/GlossaryLintTests.swift`; the Help page "Words in Thingforge" (`App/Resources/Help/words.md`).
+- **Code:** `App/Resources/Strings/` (`Create`, `Discover`, `Library`, `Plate`, `Search` and `Shared`, one String Catalog per table the screens name), filled by Xcode from the source (`SWIFT_EMIT_LOC_STRINGS` in `Config/Base.xcconfig`); `App/Tests/GlossaryLintTests.swift`; the Help page "Words in Thingforge" (`App/Resources/Help/words.md`).
 - **Rules:** SWIFT-7 (Discover's destinations take Library's store, the sites and the sources request from `RootView`), SWIFT-8, UI-29; forge `docs/plans/ui-overhaul/04-words.md` for the glossary and its banned words.
-- **The lint:** the rebuilt screens' string literals (with `App/Sources/Shell` and every extension's sources, `Extensions/`), outside comments, previews, translators' comments, accessibility ids and symbol names, checked for Workspace, Save for Later, Keep (a plate), Send to printer, "Prints" for files, Machine, Capture (except Object Capture), Forge, Open on the Plate and Add to Library. Its allowlist holds the license's "Sell Prints".
-- **Not yet:** Phase 1's screens in the lint. The extensions' own catalogs and their place in the lint: below.
+- **The lint:** every screen's string literals (`App/Sources` and every extension's sources, `Extensions/`), outside comments, previews, translators' comments, accessibility ids, symbol names and path components, checked for Workspace, Save for Later, Keep (a plate), Send to printer, "Prints" for files, Machine, Capture (except Object Capture), Forge, Open on the Plate, Add to Library and Make a Model. Its allowlist holds the license's "Sell Prints" and the printer history's "No Prints Yet", where a print is a job.
+- **Words fixed with the switch-on** ([#428](https://github.com/h3ckman/forge-ios/issues/428)): the Printer tab's Send G-code card says Upload Only for the upload that doesn't start the print; Object Capture's review says Build Model and "Building the model takes a few minutes"; the walk-around starts with Start Scanning; a printer's build volume section is titled Build Volume; an untitled draft's project is named Scan or Part with its date; the welcome's Print row reads "Slice on this device, then print it or save the G-code." Discover keeps Save and Saved (Alex, 2026-12-23). Its extensions' own catalogs: below.
 
 ### The shell
 - **Code:** `App/Sources/RootView.swift`; `App/Sources/Shell/` (`AppLink`, `AppStores`, `RootView+StoredTab`, `ShellAccessoryView`); `System/AppRouter.swift` (the links' requests); Library's root reads `AppRouter.libraryLink`, Settings takes a starting page (`AppSettingsView(startingRoute:)`); `ForgeApp` gathers `AppStores` once.

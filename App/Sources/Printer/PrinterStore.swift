@@ -252,8 +252,6 @@ final class PrinterStore {
         do {
             let result = try await PrintStart.uploadAndPrint(data, filename: filename, on: printer, clearance: clearance)
             lastError = nil
-            // With the rebuilt screens, the preflight shows the notification primer first.
-            if !OverhaulSwitch.rebuilt.isOn { PrintNotifier.shared.askAtFirstPrint() }
             return result
         } catch {
             lastError = PrinterErrorText.starting(error)
@@ -285,10 +283,8 @@ final class PrinterStore {
     var progress: Double? { snapshot.progress }
 
     /// Time left: the printer's own estimate where it has one, else estimated from the
-    /// printing time so far and progress (`isTimeLeftEstimated` says which, for the UI).
+    /// printing time so far and progress (`timeLeft(in:)` says which).
     var timeLeft: TimeInterval? { Self.timeLeft(in: snapshot)?.seconds }
-
-    var isTimeLeftEstimated: Bool { snapshot.job?.timeLeft == nil }
 
     /// Time left in a snapshot, and whether it was estimated from file progress rather than
     /// given by the printer. Shared with the Live Activity and the intents.

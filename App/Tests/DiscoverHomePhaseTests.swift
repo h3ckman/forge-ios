@@ -94,7 +94,7 @@ struct DiscoverModelFailuresTests {
 }
 
 /// A signed-in site whose home times out until it's told to answer; modeled on
-/// `DiscoverSnapshotTests`' `FakeSite`.
+/// `DiscoverTests.swift`'s `FakeSite`.
 struct FlakySite: CatalogProvider {
     actor Answers {
         private(set) var isOn = false

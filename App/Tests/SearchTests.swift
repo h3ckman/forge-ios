@@ -8,13 +8,8 @@ import Testing
 import TipKit
 @testable import Forge
 
-/// Search's Browse page and results (forge D-33 update; round 3, Flow 3), at the layouts of
-/// `docs/ui/snapshot-tests.md`. Pictures stay placeholders and the printer is a
-/// stand-in, so nothing depends on the network. References are `Snapshots/search-*.png`.
-@Suite("Search snapshots", .serialized) @MainActor
-struct SearchSnapshotTests {
-    typealias Case = Snapshot.Layout
-
+@Suite("Search") @MainActor
+struct SearchTests {
     static let printer = SearchBrowseState.Printer(
         name: "Ender 3", capabilities: [.fileUploading, .macroRunning, .jobHistory],
         files: { [RemoteFile(path: "Calibration Cube.gcode", size: 310_000), RemoteFile(path: "Desk Gear.gcode", size: 820_000)] })
@@ -27,101 +22,21 @@ struct SearchSnapshotTests {
             printer: printer)
     }
 
-    private func model() async -> DiscoverModel {
-        let model = DiscoverModel(savedFile: nil, projects: { [] })
-        model.loadsImages = false
-        await model.load()
-        return model
-    }
-
-    private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
-        // The app's tip style, set once at its root.
-        let image = try await AppSnapshot.render(view.forgeTipStyle().appStores(), in: c)
-        try Snapshot.assert(image, named: "search-\(name)-\(c.name)")
-    }
-
-    @Test("Browse, before typing", arguments: Snapshot.Layout.screen)
-    func browse(_ c: Case) async throws {
-        let model = await model()
-        let view = NavigationStack {
-            SearchView(model: model, router: AppRouter(), browseState: Self.state()).navigationTitle("Search")
-        }
-        try await snapshot(view, c, "browse")
-    }
-
-    @Test("Browse, scrolled to the end", arguments: [Snapshot.Layout.compact, .compactAX])
-    func browseScrolled(_ c: Case) async throws {
-        let model = await model()
-        let view = NavigationStack {
-            SearchView(model: model, router: AppRouter(), browseState: Self.state()).navigationTitle("Search")
-        }
-        .defaultScrollAnchor(.bottom)
-        try await snapshot(view, c, "browse-scrolled")
-    }
-
-    @Test("Browse with the sign-in card and no printer", arguments: [Snapshot.Layout.compact, .expanded])
-    func browseBare(_ c: Case) async throws {
-        // The sign-in card shows, and no other tip.
-        Tips.showTipsForTesting([DiscoverSignInTip.self])
-        defer { Tips.hideTipsForTesting([DiscoverSignInTip.self]) }
-        let model = await model()
-        var state = Self.state(signedIn: false)
-        state.printer = nil
-        let view = NavigationStack {
-            SearchView(model: model, router: AppRouter(), browseState: state).navigationTitle("Search")
-        }
-        // On a fresh device TipKit fades the card in on its first showing; let that pass.
-        _ = try await AppSnapshot.render(view.appStores(), in: c)
-        try await snapshot(view, c, "browse-bare")
-    }
-
-    /// Results for a query another tab sent: catalogue sources, then the printer's files and help.
-    @Test("Results", arguments: Snapshot.Layout.screen)
-    func results(_ c: Case) async throws {
-        let model = await model()
-        var groups: [FederatedSearch.Group] = []
-        for await group in model.catalog.search.stream(CatalogQuery(text: "cube", pageSize: SearchView.perSource + 1)) {
-            groups.append(group)
-        }
-        let router = AppRouter()
-        router.search("cube")
-        let view = NavigationStack {
-            SearchView(model: model, router: router, browseState: Self.state(), found: ("cube", groups)).navigationTitle("Search")
-        }
-        try await snapshot(view, c, "results")
-        #expect(router.searchQuery == nil)
-    }
-}
-
-@Suite("Search") @MainActor
-struct SearchTests {
     /// Another tab's *Search everywhere for "…"* switches to Search, and Search takes the
     /// query once.
     @Test func searchQueryFillsTheFieldOnce() {
         let router = AppRouter()
         router.search("hook")
         #expect(router.tab == .search)
-        #expect(SearchView.takeQuery(from: router) == "hook")
+        #expect(router.takeSearchQuery() == "hook")
         #expect(router.searchQuery == nil)
-        #expect(SearchView.takeQuery(from: router) == nil)
-    }
-
-    /// The field shows the query after the view takes it: the rendered page is the results, not
-    /// Browse, and the router is cleared.
-    @Test func searchViewTakesTheRoutersQuery() async throws {
-        let router = AppRouter()
-        router.search("cube")
-        let model = DiscoverModel(savedFile: nil, projects: { [] })
-        model.loadsImages = false
-        let view = NavigationStack { SearchView(model: model, router: router, browseState: SearchBrowseState()) }
-        _ = try await AppSnapshot.render(view.appStores(), size: CGSize(width: 393, height: 852), regular: false)
-        #expect(router.searchQuery == nil)
+        #expect(router.takeSearchQuery() == nil)
     }
 
     @Test func theSignInCardWaitsForASiteToOffer() {
         #expect(!SearchBrowseState().needsSignIn)
-        #expect(SearchSnapshotTests.state(signedIn: false).needsSignIn)
-        #expect(!SearchSnapshotTests.state(signedIn: true).needsSignIn)
+        #expect(Self.state(signedIn: false).needsSignIn)
+        #expect(!Self.state(signedIn: true).needsSignIn)
     }
 
     @Test func printerRowsFollowItsCapabilities() {
@@ -146,12 +61,5 @@ struct SearchTests {
                                    files: [file("loose.gcode", .gcode)])
         let counts = LibraryCounts(library)
         #expect(counts == LibraryCounts(models: 4, prints: 2, captures: 2, folders: 1))
-    }
-
-    @Test func pastJobsReadAsWords() {
-        let job = JobRecord(id: "1", file: "parts/tower.gcode", state: .complete, printingTime: 3 * 3600 + 12 * 60)
-        let text = PrinterHistoryText.detail(job)
-        #expect(text.hasPrefix("Finished"))
-        #expect(text.contains("3"))
     }
 }

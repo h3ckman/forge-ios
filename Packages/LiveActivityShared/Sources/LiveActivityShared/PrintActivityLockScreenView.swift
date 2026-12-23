@@ -2,8 +2,7 @@
 import ForgeUI
 import SwiftUI
 
-/// The rebuilt Lock Screen (and StandBy, Watch and CarPlay) presentation, drawn when the
-/// activity's `usesKitLook` is on: the printer named in its own color with the phase beside it,
+/// The Lock Screen (and StandBy, Watch and CarPlay) presentation: the printer named in its own color with the phase beside it,
 /// the file and the big answer, the bar, then the facts. Laid out for the Lock Screen's
 /// 160 points: two lines of facts, the last one giving way to the stale note.
 public struct PrintActivityLockScreenView: View {

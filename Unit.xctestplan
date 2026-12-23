@@ -13,25 +13,13 @@
       "skippedTests" : {
         "suites" : [
           {
-            "name" : "CreateSnapshotTests"
-          },
-          {
             "name" : "DepthOverlaySnapshotTests"
-          },
-          {
-            "name" : "DiscoverSnapshotTests"
-          },
-          {
-            "name" : "EmptyStateSnapshotTests"
           },
           {
             "name" : "HelpPageSnapshotTests"
           },
           {
-            "name" : "KeptPlateSnapshotTests"
-          },
-          {
-            "name" : "LibrarySnapshotTests"
+            "name" : "LicencesSnapshotTests"
           },
           {
             "name" : "OverhaulCreateSnapshotTests"
@@ -52,31 +40,13 @@
             "name" : "OverhaulShellSnapshotTests"
           },
           {
-            "name" : "PrinterSetupSnapshotTests"
-          },
-          {
-            "name" : "PrintingFlowSnapshotTests"
-          },
-          {
             "name" : "ProblemReportsSnapshotTests"
-          },
-          {
-            "name" : "ScanModelSnapshotTests"
           },
           {
             "name" : "ScanReviewSnapshotTests"
           },
           {
-            "name" : "SearchSnapshotTests"
-          },
-          {
             "name" : "TabBarSnapshotTests"
-          },
-          {
-            "name" : "WelcomeSnapshotTests"
-          },
-          {
-            "name" : "WorkspaceSnapshotTests"
           }
         ]
       },

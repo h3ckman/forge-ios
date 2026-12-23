@@ -7,8 +7,8 @@ import PrinterKit
 /// device and nothing moves: commands change the simulation only.
 ///
 /// The print advances with the clock, so the tab looks alive; a sent file starts a new
-/// print, and pause, resume, cancel and the emergency stop behave as on a real printer. With
-/// the rebuilt screens it also keeps a history of earlier prints, finished and stopped.
+/// print, and pause, resume, cancel and the emergency stop behave as on a real printer. It
+/// also keeps a history of earlier prints, finished and stopped.
 actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencyStopping, TemperatureControlling, MacroRunning,
     JobHistory {
     /// The sample print: the file in the sample project, how long it takes, how far it is.
@@ -40,12 +40,9 @@ actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
     private var eventStreams: [UUID: AsyncStream<PrinterEvent>.Continuation] = [:]
     private let clock: @Sendable () -> Date
 
-    /// - Parameter keepsHistory: lists `.jobHistory`, which only the rebuilt screens show.
-    init(clock: @escaping @Sendable () -> Date = Date.init, keepsHistory: Bool = OverhaulSwitch.rebuilt.isOn) {
+    init(clock: @escaping @Sendable () -> Date = Date.init) {
         self.clock = clock
-        var capabilities: Set<PrinterCapability> = [.fileUploading, .jobControlling, .emergencyStopping, .temperatureControlling, .macroRunning]
-        if keepsHistory { capabilities.insert(.jobHistory) }
-        self.capabilities = capabilities
+        capabilities = [.fileUploading, .jobControlling, .emergencyStopping, .temperatureControlling, .macroRunning, .jobHistory]
         let now = clock()
         files = [
             RemoteFile(path: Self.sampleFile, modified: now.addingTimeInterval(-2 * 3600), size: 1_400_000),

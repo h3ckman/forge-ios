@@ -4,9 +4,9 @@ import PrinterKit
 import SwiftUI
 
 /// Send G-code anywhere: share it (AirDrop, Messages…), save it to Files or an SD card in a
-/// USB-C reader, or send it to the connected printer when it takes files. Starting a print goes
-/// only through the preflight (D-17). The actions go by weight (UI-23): Upload and Print is the
-/// one filled button, and they stack when the row doesn't fit.
+/// USB-C reader, or upload it to the connected printer when it takes files (Upload Only).
+/// Starting a print goes only through the preflight (D-17). The actions go by weight (UI-23):
+/// Upload and Print is the one filled button, and they stack when the row doesn't fit.
 struct SendGCodeCardView: View {
     let store: PrinterStore
     let sending: GCodeSending
@@ -27,7 +27,7 @@ struct SendGCodeCardView: View {
                 }
             } else {
                 Text(canSend
-                     ? "Share a G-code file, save it to Files or an SD card, or send it to the printer."
+                     ? "Share a G-code file, save it to Files or an SD card, or upload it to the printer."
                      : "Share a G-code file, or save it to Files or an SD card in a USB-C reader.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -54,7 +54,7 @@ struct SendGCodeCardView: View {
                 .accessibilityIdentifier("printer.send.print")
         }
         if canSend {
-            Button("Send to Printer", systemImage: "printer") { Task { await sending.send(to: store) } }
+            Button("Upload Only", systemImage: "arrow.up.doc") { Task { await sending.send(to: store) } }
                 .actionButton(.secondary)
                 .disabled(store.link != .connected)
         }

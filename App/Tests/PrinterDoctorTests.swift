@@ -33,7 +33,7 @@ import PrinterKit
     @Test("The job summary shows for the stopped job; the preflight warns before the next")
     func summaryAndPreflight() async throws {
         let store = await PrinterStore.doctorPreview()
-        let job = try #require(JobSummaryCard.job(for: store))
+        let job = try #require(LastJobCardView.job(for: store))
         #expect(job.file == DoctorPreviewData.file)
         let preflight = store.preflight(machine: nil, hardware: nil, requirements: PrintRequirements())
         let health = try #require(preflight.checks.first { $0.id == .printerHealth })
@@ -61,7 +61,7 @@ import PrinterKit
         for _ in 0..<100 where store.link != .connected { try? await Task.sleep(for: .milliseconds(10)) }
         #expect(store.link == .connected)
         #expect(store.doctor.phase == .unavailable)
-        #expect(JobSummaryCard.job(for: store) == nil)
+        #expect(LastJobCardView.job(for: store) == nil)
     }
 
     @Test("The story says what happened, with the evidence's numbers")
@@ -76,24 +76,5 @@ import PrinterKit
         #expect(DoctorText.jobTitle(last) == "Last print stopped by a sensor glitch")
         #expect(DoctorText.nextStep(last)?.contains("thermistor") == true)
         #expect(DoctorText.concern(.connectionUnstable).isEmpty == false)
-    }
-
-    // MARK: Snapshots
-
-    @Test("The Printer tab with the doctor's cards", arguments: Snapshot.Layout.screen)
-    func dashboard(_ layout: Snapshot.Layout) async throws {
-        let store = await PrinterStore.doctorPreview()
-        let view = NavigationStack { PrinterDashboard(store: store).navigationTitle("Printer") }
-        let image = try await AppSnapshot.render(view, in: layout)
-        try Snapshot.assert(image, named: "printer-doctor-\(layout.name)")
-    }
-
-    @Test("The log viewer at the job's evidence", arguments: [Snapshot.Layout.compact, .expanded])
-    func logViewer(_ layout: Snapshot.Layout) async throws {
-        let store = await PrinterStore.doctorPreview()
-        let evidence = store.doctor.diagnosis?.lastJob?.jobID.flatMap { store.doctor.diagnosis?.jobEvidence[$0]?.first }
-        let view = NavigationStack { LogViewer(doctor: store.doctor, highlight: evidence) }
-        let image = try await AppSnapshot.render(view, in: layout)
-        try Snapshot.assert(image, named: "printer-log-\(layout.name)")
     }
 }

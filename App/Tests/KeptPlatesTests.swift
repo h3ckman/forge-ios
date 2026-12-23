@@ -261,34 +261,3 @@ import simd
         }
     }
 }
-
-/// *Keep this plate?* over the Workspace, and *Continue* (`docs/ui/snapshot-tests.md`).
-@Suite("Kept plate snapshots", .serialized) @MainActor struct KeptPlateSnapshotTests {
-    @Test(arguments: Snapshot.Layout.screen)
-    func keepPrompt(_ layout: Snapshot.Layout) async throws {
-        let model = await KeptPlatesTests.editedPlate()
-        let image = try await AppSnapshot.render(WorkspaceView(model: model, drawsCanvas: false, askingToKeep: true), in: layout)
-        try Snapshot.assert(image, named: "keep-plate-\(layout.name)")
-    }
-
-    @Test(arguments: Snapshot.Layout.screen)
-    func continueSection(_ layout: Snapshot.Layout) async throws {
-        let store = KeptPlatesTests.store()
-        defer { try? FileManager.default.removeItem(at: store.folder) }
-        for (title, minutes) in [("Bracket test", 26 * 60.0), ("Plate", 5.0)] {
-            let model = await KeptPlatesTests.editedPlate()
-            let kept = WorkspaceModel(title: title, plate: model.editor.plate, slicer: StandInSlicer(stageDelay: .zero),
-                                      activity: SliceActivity(isEnabled: false))
-            try await store.keep(kept, at: .now.addingTimeInterval(-minutes * 60))
-        }
-        let view = NavigationStack {
-            ScrollView {
-                ContinueSection(store: store)
-                    .padding(Tokens.Spacing.l)
-            }
-            .navigationTitle("Library")
-        }
-        let image = try await AppSnapshot.render(view, in: layout)
-        try Snapshot.assert(image, named: "continue-\(layout.name)")
-    }
-}

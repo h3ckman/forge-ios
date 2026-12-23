@@ -184,17 +184,6 @@ struct CreateTests {
         #expect(session.aiValuesToReview.isEmpty)
     }
 
-    /// Create opens on the camera; after that, as it was last left (forge-ios#175).
-    @Test func createOpensOnTheCameraThenAsLastLeft() {
-        let defaults = UserDefaults.standard
-        let saved = defaults.string(forKey: CreatePage.defaultsKey)
-        defer { defaults.set(saved, forKey: CreatePage.defaultsKey) }
-        defaults.removeObject(forKey: CreatePage.defaultsKey)
-        #expect(CreatePage.lastShown == .camera)
-        defaults.set(CreatePage.typing.rawValue, forKey: CreatePage.defaultsKey)
-        #expect(CreatePage.lastShown == .typing)
-    }
-
     @Test func thePanelIsTitledWithTheDescription() {
         #expect(PanelTitle.text(for: "  wall holder for this tape measure ") == "wall holder for this tape measure")
         #expect(PanelTitle.text(for: " ") == String(localized: "New Part"))

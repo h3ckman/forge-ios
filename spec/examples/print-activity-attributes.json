@@ -6,6 +6,5 @@
   "look": {
     "color": "teal",
     "symbol": "cube.fill"
-  },
-  "usesKitLook": true
+  }
 }

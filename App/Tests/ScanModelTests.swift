@@ -184,17 +184,3 @@ import simd
         #expect(capture.coveragePrompt == nil)
     }
 }
-
-/// Make a model (forge D-25): at every class, since it branches at each (side by side from
-/// expanded and in compact height, a wider column at large, a taller viewer at medium).
-/// References in `Snapshots/scan-*.png`.
-@Suite("Make a model snapshots", .serialized) @MainActor struct ScanModelSnapshotTests {
-    @Test(arguments: Snapshot.Layout.every)
-    func ready(_ c: Snapshot.Layout) async throws {
-        let session = ScanModelSession.sample()
-        await session.settled()
-        let view = ScanModelView(session: session, onUse: { _ in }, onClose: {})
-        let image = try await AppSnapshot.render(view, in: c)
-        try Snapshot.assert(image, named: "scan-\(c.name)")
-    }
-}

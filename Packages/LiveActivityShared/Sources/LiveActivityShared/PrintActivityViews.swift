@@ -2,9 +2,9 @@
 import SwiftUI
 import ForgeUI
 
-/// The pieces every presentation of the print Live Activity is built from: the state badge,
-/// progress, time left and temperatures. Colours come from the printer-state tokens, the
-/// same as the Printer tab's status dot.
+/// The pieces every presentation of the print Live Activity is built from: the state's color,
+/// symbol and word, progress, time left and the layer. Colors come from the printer-state
+/// tokens, the same as the Printer tab's status dot.
 public enum PrintActivityStyle {
     public static func color(_ phase: PrintActivityState.Phase) -> AdaptiveColor {
         switch phase {
@@ -42,21 +42,6 @@ public enum PrintActivityStyle {
         case .failed: LocalizedStringResource("Stopped", bundle: .module, comment: "Live Activity: printer state, the print failed")
         case .offline: LocalizedStringResource("Not connected", bundle: .module, comment: "Live Activity: printer state")
         }
-    }
-}
-
-/// The state badge: a dot and the state's name.
-struct PhaseBadge: View {
-    let phase: PrintActivityState.Phase
-
-    var body: some View {
-        Label {
-            Text(PrintActivityStyle.title(phase))
-        } icon: {
-            Image(systemName: PrintActivityStyle.symbol(phase))
-        }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(PrintActivityStyle.color(phase))
     }
 }
 
@@ -112,87 +97,5 @@ struct LayerText: View {
         } else if let layer = state.layer {
             Text("Layer \(layer)", bundle: .module, comment: "Live Activity: current layer")
         }
-    }
-}
-
-/// Nozzle and bed, reading and target.
-struct TemperaturesView: View {
-    let state: PrintActivityState
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if let nozzle = state.nozzle {
-                reading(nozzle, symbol: "flame", label: LocalizedStringResource("Nozzle", bundle: .module, comment: "Live Activity: nozzle temperature"))
-            }
-            if let bed = state.bed {
-                reading(bed, symbol: "square.stack.3d.down.forward", label: LocalizedStringResource("Bed", bundle: .module, comment: "Live Activity: bed temperature"))
-            }
-        }
-        .font(.caption)
-        .monospacedDigit()
-    }
-
-    private func reading(_ t: PrintActivityState.Temperature, symbol: String, label: LocalizedStringResource) -> some View {
-        Label {
-            if let target = t.target, target > 0 {
-                Text(verbatim: "\(Int(t.actual.rounded()))° / \(Int(target.rounded()))°")
-            } else {
-                Text(verbatim: "\(Int(t.actual.rounded()))°")
-            }
-        } icon: {
-            Image(systemName: symbol)
-        }
-        .accessibilityLabel(Text(label))
-    }
-}
-
-/// The progress bar, tinted by state.
-struct PrintProgressBar: View {
-    let state: PrintActivityState
-
-    var body: some View {
-        ProgressView(value: state.phase == .finished ? 1 : min(max(state.progress ?? 0, 0), 1))
-            .tint(PrintActivityStyle.color(state.phase))
-    }
-}
-
-/// The Lock Screen (and StandBy, Watch and CarPlay) presentation.
-public struct PrintActivityLockScreen: View {
-    let info: PrintActivityInfo
-    let state: PrintActivityState
-
-    public init(info: PrintActivityInfo, state: PrintActivityState) {
-        self.info = info
-        self.state = state
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                PhaseBadge(phase: state.phase)
-                Spacer()
-                Text(info.printerName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            HStack(alignment: .firstTextBaseline) {
-                Text(info.shortFile).font(.headline).lineLimit(1)
-                Spacer()
-                TimeLeftText(state: state).font(.headline)
-            }
-            PrintProgressBar(state: state)
-            HStack {
-                PercentText(progress: state.phase == .finished ? 1 : state.progress)
-                LayerText(state: state)
-                Spacer()
-                EndTimeText(state: state)
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            if let message = state.message, state.phase != .printing {
-                Text(message).font(.caption).lineLimit(2)
-            } else {
-                TemperaturesView(state: state).foregroundStyle(.secondary)
-            }
-        }
-        .padding()
     }
 }

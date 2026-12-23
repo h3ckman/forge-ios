@@ -4,8 +4,8 @@ import Testing
 import UIKit
 @testable import Forge
 
-/// Create's camera screen is dark whatever the system appearance, and that stays inside
-/// Create: after visiting it, the other tabs follow the system again (forge-ios#103).
+/// Create's dark surfaces stay inside Create: after visiting it, the other tabs follow the
+/// system's appearance again (forge-ios#103).
 @Suite("Create keeps its dark appearance to itself", .serialized) @MainActor
 struct CreateAppearanceTests {
     /// iPhone (compact, where the details are a sheet) and iPad (regular, an inspector column).
@@ -57,7 +57,8 @@ private struct AppearanceHost: View {
                 NavigationStack { SchemeReader(probe: probe) }
             }
             Tab("Create", systemImage: "plus.square.on.square", value: .create) {
-                NavigationStack { CreateView(drawsCamera: false) }
+                CreateHomeView(keptPlates: .preview(), showingSettings: .constant(false))
+                    .appStores()
             }
         }
         .tabViewStyle(.sidebarAdaptable)

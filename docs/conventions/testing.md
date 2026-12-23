@@ -8,7 +8,7 @@ paths:
 
 # How we test
 
-**Status:** Current · **Updated:** 2026-12-22 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
 The rules for tests in forge-ios: which framework, what a test fakes, snapshots and test plans, lint tests, previews, and the commands that run them. How a snapshot is drawn and which sizes a screen records is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md); the Gallery's matrix is [`ui/gallery.md`](../ui/gallery.md). Cite these rules as `TEST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
@@ -51,7 +51,7 @@ Snapshot references are recorded on the iPhone 18 Pro Max simulator, arm64. Othe
 ## Lint tests
 
 ### 8. A rule a script can decide becomes a source-lint test
-When a rule can be checked by reading source, it becomes a test in `Gallery/Tests/SourceLintTests.swift`, with any exception in `LintAllowlist.swift`, each with its reason. The allowlist only shrinks. The lint scans `Packages/ForgeUI/Sources` and `Gallery/Sources`. The app's glossary lint, `App/Tests/GlossaryLintTests.swift`, checks the rebuilt screens' text for the glossary's banned words, with its allowlist and reasons in the test.
+When a rule can be checked by reading source, it becomes a test in `Gallery/Tests/SourceLintTests.swift`, with any exception in `LintAllowlist.swift`, each with its reason. The allowlist only shrinks. The lint scans `Packages/ForgeUI/Sources` and `Gallery/Sources`. The app's glossary lint, `App/Tests/GlossaryLintTests.swift`, checks every screen's text (`App/Sources` and `Extensions/`) for the glossary's banned words, with its allowlist and reasons in the test.
 **Why:** a test fails the `Unit` plan every session and CI runs; a rule on a page doesn't.
 **Check:** `SourceLintTests` and `GlossaryLintTests`; Review of any line added to `LintAllowlist.swift` or the glossary lint's allowlist.
 

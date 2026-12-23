@@ -99,15 +99,6 @@ enum LibraryPage: Hashable {
 enum LibraryScope: String, CaseIterable, Identifiable {
     case all, models, prints, captures
     var id: Self { self }
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .all: "All"
-        case .models: "Models"
-        case .prints: "Prints"
-        case .captures: "Captures"
-        }
-    }
 }
 
 enum LibrarySort: String, CaseIterable, Identifiable {

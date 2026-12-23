@@ -17,7 +17,7 @@ struct SidebarLocationRowView: View {
                 }
             }
         } icon: {
-            Image(systemName: folder.id == SidebarFolder.appFolderID ? FirstSaveNote.deviceSymbol : "folder")
+            Image(systemName: folder.id == SidebarFolder.appFolderID ? FirstSaveNoteSheetView.deviceSymbol : "folder")
         }
     }
 }

@@ -224,23 +224,4 @@ struct LibraryStorageTests {
         }
         return worst
     }
-
-    // MARK: Snapshots
-
-    @Test("The first-save note and Save to", arguments: Snapshot.Layout.screen)
-    func snapshots(_ layout: Snapshot.Layout) async throws {
-        let f = try Fixture()
-        let shelf = try f.project("Shelf/Bracket").deletingLastPathComponent()
-        let store = f.store()
-        await store.addFolder(shelf, saveHere: false)
-        let view = NavigationStack {
-            Form {
-                Section { SaveToRow(store: store) }
-                Section { FirstSaveNote(store: store) }
-            }
-            .navigationTitle("Save")
-        }
-        let image = try await AppSnapshot.render(view, in: layout)
-        try Snapshot.assert(image, named: "library-save-\(layout.name)")
-    }
 }

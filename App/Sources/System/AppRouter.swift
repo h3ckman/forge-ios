@@ -54,23 +54,12 @@ final class AppRouter {
         var page: SettingsRoute?
     }
 
-    /// Handles a `forge://` link (`AppLink`) or a file. With the rebuilt screens off, only
-    /// `forge://printer`, `forge://projects` and `forge://create/camera`, as before them.
-    /// Returns false for anything it doesn't handle.
+    /// Handles a `forge://` link (`AppLink`) or a file. Returns false for anything it doesn't
+    /// handle.
     @discardableResult
-    func open(_ url: URL, rebuilt: Bool = OverhaulSwitch.rebuilt.isOn, library: PrinterLibrary = .shared,
-              projects: ProjectsStore = .shared) -> Bool {
+    func open(_ url: URL, library: PrinterLibrary = .shared, projects: ProjectsStore = .shared) -> Bool {
         if url.isFileURL { return openFile(url) }
         guard url.scheme == AppLink.scheme else { return false }
-        guard rebuilt else {
-            switch url.host() {
-            case "printer": tab = .printer
-            case "projects": tab = .projects
-            case "create" where url.path() == "/camera": openCreateCamera(.part)
-            default: return false
-            }
-            return true
-        }
         guard let link = AppLink(url) else { return false }
         return open(link, library: library, projects: projects)
     }

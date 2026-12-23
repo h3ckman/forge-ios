@@ -26,7 +26,11 @@ struct OverhaulPrinterSnapshotTests {
         machine: MachineDefinition(model: "Ender-3 Pro", buildVolume: BuildVolume(x: 235, y: 235, z: 250), gcodeFlavor: "klipper"),
         hardware: HardwareSnapshot(nozzleDiameter: 0.4, nozzleMaterial: "Brass", loadedMaterial: "PLA", buildPlate: "Textured PEI"))
 
+    /// The time "Done about" counts from, fixed so the pictures don't change with the hour.
+    static let now = Date(timeIntervalSince1970: 1_796_982_000)
+
     private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String) async throws {
+        let view = view.environment(\.printerClockNow, Self.now).environment(\.timeZone, TimeZone(identifier: "UTC")!)
         let image = try await AppSnapshot.render(view, in: layout)
         try Snapshot.assert(image, named: "overhaul-printer-\(name)-\(layout.name)")
     }
@@ -122,7 +126,7 @@ struct OverhaulPrinterSnapshotTests {
 
     private static let activity = PrintActivityAttributes(
         info: PrintActivityInfo(printerName: "Ender 3 Pro", file: "gears/planetary-carrier_0.2mm_PLA.gcode"),
-        look: PrintActivityLook(color: "teal", symbol: "cube.fill"), usesKitLook: true)
+        look: PrintActivityLook(color: "teal", symbol: "cube.fill"))
 
     private static var printingState: PrintActivityState {
         PrintActivityState(phase: .printing, progress: 0.42, layer: 57, layerCount: 140,
