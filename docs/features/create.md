@@ -58,6 +58,7 @@ A generator makes a part from a few settings, with no drawing. The generators ar
 - **The size** of what the values make shows first ("82 × 24 × 3.6 mm"), rebuilt a moment after each change.
 - **Findings:** the core checks the values and its findings show under the setting they name, in plain words from `GeneratorFindingMessage`. Errors in red stop *Make*; warnings, such as thin strokes or a part bigger than the bed, don't.
 - **Make** saves a new project in Library with `v1/<name>.stl` and the run beside it (`generator.json`, forge `spec/generator-run.schema.json`: the generator, its values and the outputs, so it can be made again), named from the manifest ("Mia Keychain"), and opens it on a new plate, one plate object per part. The draft in Create is left as it was.
+- **Generators people or AI write** (SCAD scripts with a manifest), and sharing them, are content under Apple's guideline 1.2, not new app features: the rules and what each asks of us are in [`../store/plug-ins-and-generated-content.md`](../store/plug-ins-and-generated-content.md).
 
 ## Camera engines and recorded frames
 _Built for [forge-ios#148](https://github.com/h3ckman/forge-ios/issues/148) (E0 of [`plans/create-camera.md`](../plans/create-camera.md)), 2026-12-12._
