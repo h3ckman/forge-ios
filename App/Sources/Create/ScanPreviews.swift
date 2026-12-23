@@ -77,22 +77,6 @@ extension ScanModelSession {
     }
 }
 
-#Preview("Make a model · ready") {
-    ScanModelView(session: .sample(), onUse: { _ in }, onClose: {})
-}
-
-#Preview("Make a model · landscape", traits: .landscapeLeft) {
-    ScanModelView(session: .sample(), onUse: { _ in }, onClose: {})
-}
-
-#Preview("Review · photo scan") {
-    ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
-}
-
-#Preview("Review · photo scan, iPad", traits: .fixedLayout(width: 1180, height: 820)) {
-    ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
-}
-
 #Preview("Review · walk-around") {
     WalkAroundReviewSample(review: .sampleWalkAround)
 }

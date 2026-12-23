@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import CaptureKit
+import ForgeUI
+import ProjectFormat
+import SwiftUI
+import UIKit
+
+/// The panel's title: the description, or "New Part" before there is one.
+enum PanelTitle {
+    static func text(for description: String) -> String {
+        let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? String(localized: "New Part") : trimmed
+    }
+}
+
+/// The capture's photos as thumbnails.
+struct PhotoGrid: View {
+    let urls: [URL]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 6)], spacing: 6) {
+            ForEach(urls, id: \.self) { Thumbnail(url: $0) }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("^[\(urls.count) photo](inflect: true)"))
+    }
+}
+
+/// "measured", "LiDAR ±8 mm", "AI-inferred", with an icon and a colour for the confidence;
+/// a reading too uncertain to use says so under it.
+struct SourceBadge: View {
+    let reading: DimensionReading
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            badge
+            if ReadingText.isTooUncertain(reading) {
+                Text("Too uncertain to use. Measure it with calipers or a ruler.")
+                    .foregroundStyle(.orange)
+            }
+        }
+        .font(.caption.weight(.medium))
+    }
+
+    private var badge: some View {
+        HStack(spacing: 6) {
+            Label(ReadingText.source(reading), systemImage: ReadingText.symbol(for: reading.source))
+                .foregroundStyle(color)
+            if reading.ai {
+                Text("AI")
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .overlay(Capsule().stroke(.purple))
+                    .foregroundStyle(.purple)
+                    .accessibilityLabel(reading.aiProvider.map { Text("from AI, \($0)") } ?? Text("from AI"))
+            }
+        }
+    }
+
+    private var color: Color {
+        if ReadingText.isTooUncertain(reading) { return .orange }
+        return switch reading.confidence {
+        case .measured: .green
+        case .estimated: .blue
+        case .inferred: .purple
+        }
+    }
+}
+
+/// A short decimal field with "mm" after it; submits a positive number.
+struct MillimeterField: View {
+    @Binding var text: String
+    let onSubmit: (Double) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField("0.0", text: $text)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 72)
+                .onSubmit(submit)
+            Text("mm").foregroundStyle(.secondary).accessibilityHidden(true)
+            Button("Add", systemImage: "plus.circle.fill", action: submit)
+                .labelStyle(.iconOnly)
+                .disabled(Self.parse(text) == nil)
+        }
+    }
+
+    private func submit() {
+        guard let value = Self.parse(text) else { return }
+        onSubmit(value)
+    }
+
+    /// A positive number, with either a point or a comma as the decimal separator.
+    static func parse(_ text: String) -> Double? {
+        let value = Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        return value.flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+    }
+}
+
+private struct Thumbnail: View {
+    let url: URL
+    @State private var image: UIImage?
+
+    var body: some View {
+        Rectangle()
+            .fill(.quaternary)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image { Image(uiImage: image).resizable().scaledToFill() }
+            }
+            .clipShape(.rect(cornerRadius: 8))
+            .task(id: url) {
+                let url = self.url
+                image = await Task.detached { UIImage(contentsOfFile: url.path)?.preparingThumbnail(of: CGSize(width: 200, height: 200)) }.value
+            }
+    }
+}
+
+// MARK: - Entering a dimension
+
+enum DimensionEntry: Identifiable, Hashable {
+    /// Type a value, for `prompt` if given. `noLiDAR`: the person tried to measure on a device
+    /// without LiDAR.
+    case typed(DimensionPrompt?, noLiDAR: Bool = false)
+    /// Name the pending LiDAR measurement.
+    case naming
+
+    var id: String {
+        switch self {
+        case .typed(let prompt, let noLiDAR): "typed-\(prompt?.id ?? "")-\(noLiDAR)"
+        case .naming: "naming"
+        }
+    }
+}
+
+struct DimensionEntrySheet: View {
+    let session: CaptureSession
+    let entry: DimensionEntry
+    @Environment(\.dismiss) private var dismiss
+    @State private var label = ""
+    @State private var prompt: DimensionPrompt?
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if case .naming = entry, let pending = session.pendingMeasurement {
+                    let reading = DimensionReading(valueMM: pending.valueMM, source: .lidar, toleranceMM: pending.toleranceMM)
+                    Section {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Measured")
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(ReadingText.value(reading.valueMM)).monospacedDigit().fontWeight(.semibold)
+                                Text(ReadingText.source(reading))
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(ReadingText.isTooUncertain(reading) ? .orange : .blue)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    } footer: {
+                        if ReadingText.isTooUncertain(reading) {
+                            Label {
+                                Text("Too uncertain to use: the camera can be \(ReadingText.tolerance(pending.toleranceMM)) out either way on something \(ReadingText.value(pending.valueMM)) long. Measure it with calipers or a ruler and type the value below; the camera’s reading is kept, marked as uncertain.")
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                            }
+                            .foregroundStyle(.orange)
+                        } else {
+                            Text("A number you type for the same dimension later takes priority.")
+                        }
+                    }
+                }
+                Section("What is it?") {
+                    TextField("For example, hole diameter", text: $label)
+                        .onChange(of: label) { _, new in if new != prompt?.label { prompt = nil } }
+                    let choices = session.prompts
+                    if !choices.isEmpty {
+                        WrappingHStack(spacing: 8) {
+                            ForEach(choices) { choice in
+                                Button(choice.label) {
+                                    prompt = choice
+                                    label = choice.label
+                                }
+                                .actionButton(.secondary)
+                            }
+                        }
+                    }
+                }
+                if pendingIsTooUncertain {
+                    Section("Your measurement") {
+                        valueField
+                    }
+                }
+                if case .typed(_, let noLiDAR) = entry {
+                    Section {
+                        valueField
+                    } header: {
+                        Text("Value")
+                    } footer: {
+                        Text(noLiDAR
+                             ? "Measuring with the camera needs a device with LiDAR. Type what your calipers or ruler say."
+                             : "Calipers or a ruler beat the camera: a typed value takes priority.")
+                    }
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        if case .naming = entry { session.pendingMeasurement = nil }
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add", action: add).disabled(!canAdd)
+                }
+            }
+            .onAppear {
+                if case .typed(let given, _) = entry, let given {
+                    prompt = given
+                    label = given.label
+                }
+            }
+        }
+    }
+
+    private var valueField: some View {
+        HStack {
+            TextField("Value", text: $text)
+                .keyboardType(.decimalPad)
+                .monospacedDigit()
+            Text("mm").foregroundStyle(.secondary)
+        }
+    }
+
+    private var pendingIsTooUncertain: Bool {
+        guard case .naming = entry, let pending = session.pendingMeasurement else { return false }
+        return Measuring.isTooUncertain(valueMM: pending.valueMM, toleranceMM: pending.toleranceMM)
+    }
+
+    private var title: LocalizedStringKey {
+        if case .naming = entry { "New measurement" } else { "Add a measurement" }
+    }
+
+    private var canAdd: Bool {
+        if case .naming = entry { return session.pendingMeasurement != nil }
+        return MillimeterField.parse(text) != nil
+    }
+
+    private func add() {
+        switch entry {
+        case .naming:
+            let typed = pendingIsTooUncertain ? MillimeterField.parse(text) : nil
+            session.commitPending(label: label, prompt: prompt)
+            if let typed { session.addTyped(typed, label: label, prompt: prompt) }
+        case .typed:
+            guard let value = MillimeterField.parse(text) else { return }
+            session.addTyped(value, label: label, prompt: prompt)
+        }
+        dismiss()
+    }
+}
+
+/// Lays its children out in rows, wrapping to the next row instead of clipping, so chips
+/// keep their whole words at any width and text size.
+struct WrappingHStack: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(for: subviews, width: proposal.width ?? .infinity)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(for: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height))
+                x += min(size.width, bounds.width) + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(for subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var row = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            let itemWidth = min(size.width, width)
+            if !row.indices.isEmpty && row.width + spacing + itemWidth > width {
+                rows.append(row)
+                row = Row()
+            }
+            row.width += (row.indices.isEmpty ? 0 : spacing) + itemWidth
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+        }
+        if !row.indices.isEmpty { rows.append(row) }
+        return rows
+    }
+}

@@ -35,19 +35,6 @@ actor PreviewFullPrinter: PrinterConnection, FileUploading, JobControlling, Emer
     func perform(_ action: RecoveryAction) async throws {}
 }
 
-/// A printer that only reports its state: no controls, no E-stop, no uploads.
-actor PreviewReadOnlyPrinter: PrinterConnection {
-    let identity = PrinterIdentity(connector: ConnectorID("preview-read-only"))
-    let capabilities: Set<PrinterCapability> = []
-    private(set) var connectionState: ConnectionState = .disconnected
-    let currentSnapshot = PrinterSnapshot.previewPrinting(chamber: false)
-
-    func connect() async throws { connectionState = .connected }
-    func disconnect() async { connectionState = .disconnected }
-    func snapshots() async -> AsyncStream<PrinterSnapshot> { .just(currentSnapshot) }
-    func events() async -> AsyncStream<PrinterEvent> { AsyncStream { _ in } }
-}
-
 extension PrinterSnapshot {
     static func previewPrinting(chamber: Bool) -> PrinterSnapshot {
         var heaters = [
@@ -71,45 +58,4 @@ extension AsyncStream where Element == PrinterSnapshot {
     }
 }
 
-private enum PreviewPrinter { case full, readOnly, exportOnly }
-
-private struct PrinterPreview: View {
-    let printer: PreviewPrinter
-    let layout: WorkspaceLayout
-    @State private var store = PrinterStore()
-
-    init(_ printer: PreviewPrinter, _ layout: WorkspaceLayout) {
-        self.printer = printer
-        self.layout = layout
-    }
-
-    var body: some View {
-        NavigationStack {
-            PrinterDashboard(store: store).navigationTitle("Printer")
-        }
-        .environment(\.workspaceLayout, layout)
-        .task {
-            switch printer {
-            case .full: store.attach(PreviewFullPrinter(), address: "forge-pi.local")
-            case .readOnly: store.attach(PreviewReadOnlyPrinter(), address: "printer.local")
-            case .exportOnly: store.attach(ExportConnection(folder: ExportStaging.folder), address: "")
-            }
-        }
-    }
-}
-
-#Preview("Full · compact") { PrinterPreview(.full, .compact) }
-#Preview("Full · medium") { PrinterPreview(.full, .medium) }
-#Preview("Full · expanded") { PrinterPreview(.full, .expanded) }
-#Preview("Full · large") { PrinterPreview(.full, .large) }
-#Preview("Full · compact · AX text") { PrinterPreview(.full, .compact).dynamicTypeSize(.accessibility3) }
-#Preview("Read-only · compact") { PrinterPreview(.readOnly, .compact) }
-#Preview("Read-only · medium") { PrinterPreview(.readOnly, .medium) }
-#Preview("Read-only · expanded") { PrinterPreview(.readOnly, .expanded) }
-#Preview("Read-only · large") { PrinterPreview(.readOnly, .large) }
-#Preview("Export only · compact") { PrinterPreview(.exportOnly, .compact) }
-#Preview("Export only · medium") { PrinterPreview(.exportOnly, .medium) }
-#Preview("Export only · expanded") { PrinterPreview(.exportOnly, .expanded) }
-#Preview("Export only · large") { PrinterPreview(.exportOnly, .large) }
-#Preview("Export only · compact · AX text") { PrinterPreview(.exportOnly, .compact).dynamicTypeSize(.accessibility3) }
 #endif

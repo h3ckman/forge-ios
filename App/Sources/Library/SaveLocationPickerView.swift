@@ -24,7 +24,7 @@ struct SaveLocationPickerView: View {
                     Text(folder.name)
                     Text(folder.place)
                 } icon: {
-                    Image(systemName: folder.isAppFolder ? FirstSaveNote.deviceSymbol : "folder")
+                    Image(systemName: folder.isAppFolder ? FirstSaveNoteSheetView.deviceSymbol : "folder")
                 }
                 .tag(Choice.folder(folder.id))
             }

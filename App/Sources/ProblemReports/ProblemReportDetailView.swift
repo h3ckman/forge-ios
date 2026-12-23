@@ -194,20 +194,3 @@ struct MailComposer: UIViewControllerRepresentable {
         }
     }
 }
-
-/// After a crash, when the person turned on "Offer to Send After a Crash": the report, with
-/// Send and Not Now. Nothing goes unless they send it.
-struct ProblemReportOfferSheet: View {
-    let report: ProblemReport
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ProblemReportDetailView(model: .shared, reports: [report])
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } }
-                }
-        }
-        .presentationDetents([.medium, .large])
-    }
-}

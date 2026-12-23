@@ -17,10 +17,28 @@ import UIKit
 /// References are `Snapshots/overhaul-library-*.png`.
 @Suite("Overhaul Library snapshots", .serialized) @MainActor
 struct OverhaulLibrarySnapshotTests {
+    /// When the samples were written: a fixed date, so the pictures don't change with the day.
+    nonisolated static let written = Date(timeIntervalSinceReferenceDate: 787_000_000)
+    /// Library's view settings, cleared before and after.
+    static let settings = ["library.sort", "library.layout", "library.groupByProject", "library.foldersFirst", "library.showEverything"]
+
+    /// Library showing the samples, with the view settings at their defaults.
+    static func samples() async throws -> ProjectsStore {
+        for key in Self.settings { UserDefaults.standard.removeObject(forKey: key) }
+        try DemoContent.write(now: written, fresh: true)
+        let store = ProjectsStore.shared
+        store.showSamples(true)
+        await store.refresh(force: true)
+        for _ in 0..<100 where store.isRefreshing || store.state == .loading { try await Task.sleep(for: .milliseconds(100)) }
+        guard case .loaded(let library) = store.state else { throw CancellationError() }
+        await LibraryDetails.shared.load(library.allProjects, location: store.location(of:))
+        return store
+    }
+
     private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String, frames: Int = 0) async throws {
         defer {
             ProjectsStore.shared.showSamples(false)
-            for key in LibrarySnapshotTests.settings { UserDefaults.standard.removeObject(forKey: key) }
+            for key in Self.settings { UserDefaults.standard.removeObject(forKey: key) }
         }
         var drawn = 0
         let view = view
@@ -34,14 +52,14 @@ struct OverhaulLibrarySnapshotTests {
         try Snapshot.assert(image, named: "overhaul-library-\(name)-\(layout.name)")
     }
 
-    private func samples() async throws -> ProjectGroup {
-        let store = try await LibrarySnapshotTests.samples()
+    private func sampleLibrary() async throws -> ProjectGroup {
+        let store = try await Self.samples()
         guard case .loaded(let library) = store.state else { throw CancellationError() }
         return library
     }
 
     private func vase() async throws -> Project {
-        try #require(try await samples().allProjects.first { $0.name == "Twisted Vase" })
+        try #require(try await sampleLibrary().allProjects.first { $0.name == "Twisted Vase" })
     }
 
     private func root() -> LibraryView {
@@ -55,14 +73,14 @@ struct OverhaulLibrarySnapshotTests {
 
     @Test("The root in Icons")
     func rootIcons() async throws {
-        _ = try await samples()
+        _ = try await sampleLibrary()
         UserDefaults.standard.set(LibraryLayout.grid.rawValue, forKey: "library.layout")
         try await snapshot(root(), .compact, "root-icons")
     }
 
     @Test("The root in List, at accessibility text")
     func rootList() async throws {
-        _ = try await samples()
+        _ = try await sampleLibrary()
         UserDefaults.standard.set(LibraryLayout.list.rawValue, forKey: "library.layout")
         try await snapshot(root(), .compactAX, "root-list")
     }
@@ -72,7 +90,7 @@ struct OverhaulLibrarySnapshotTests {
     @Test("The root on iPad, with the sidebar",
           .enabled("The sidebar draws only on an iPad") { await MainActor.run { UIDevice.current.userInterfaceIdiom == .pad } })
     func rootSidebar() async throws {
-        _ = try await samples()
+        _ = try await sampleLibrary()
         defer { AppRouter.shared.tab = .discover }
         AppRouter.shared.tab = .projects
         let view = RootView(library: PrinterLibrary(records: []),

@@ -75,7 +75,7 @@ import SlicerKit
     @Test(arguments: [("Generic PETG @System", "PETG"), ("Creality Generic PLA", "PLA"), ("Generic PLA+ @System", "PLA"),
                       ("Bambu PA-CF", "PA"), ("Mystery", nil)] as [(String, String?)])
     func materialFromAFilamentName(name: String, material: String?) {
-        #expect(SliceHandOffView.material(in: name) == material)
+        #expect(PlateHandOffView.material(in: name) == material)
     }
 
     // MARK: A slice with G-code
@@ -191,8 +191,8 @@ import SlicerKit
     }
 
     @Test func layerHeightsFollowTheNozzle() {
-        #expect(CommonSettingsRows.layerHeights(nozzle: 0.4) == [0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32])
-        #expect(CommonSettingsRows.layerHeights(nozzle: 0.2).max() == 0.16)
+        #expect(PlateSettingsFormView.layerHeights(nozzle: 0.4) == [0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32])
+        #expect(PlateSettingsFormView.layerHeights(nozzle: 0.2).max() == 0.16)
     }
 
     @Test func guardUsesTheSavedPrintersVolumeAndBlocksColdExtrusion() async throws {

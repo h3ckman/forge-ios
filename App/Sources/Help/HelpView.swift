@@ -100,38 +100,3 @@ struct HelpView: View {
             ?? AttributedString(text)
     }
 }
-
-/// Every help page, searchable: Settings › Help › Help pages.
-///
-/// Rows push their page with a view link rather than a value link: the library is itself
-/// pushed by a view link from a `Form`, and a `navigationDestination(for:)` declared in a
-/// view pushed that way isn't registered with the stack, so value rows would push nothing.
-struct HelpLibraryView: View {
-    private let pages: [HelpPage]
-    @State private var query = ""
-
-    init(_ pages: [HelpPage] = HelpPage.all) { self.pages = pages }
-
-    private var shown: [HelpPage] {
-        guard !query.isEmpty else { return pages }
-        return pages.filter { $0.title.localizedCaseInsensitiveContains(query) || $0.markdown.localizedCaseInsensitiveContains(query) }
-    }
-
-    var body: some View {
-        List(shown) { page in
-            NavigationLink(page.title) { HelpView(page) }
-        }
-        .navigationTitle(String(localized: "Help", comment: "Help pages: title"))
-        .searchable(text: $query)
-        .overlay {
-            if shown.isEmpty {
-                if query.isEmpty {
-                    ContentUnavailableView(String(localized: "No help pages yet", comment: "Help pages: empty"),
-                                           systemImage: "book")
-                } else {
-                    ContentUnavailableView.search(text: query)
-                }
-            }
-        }
-    }
-}

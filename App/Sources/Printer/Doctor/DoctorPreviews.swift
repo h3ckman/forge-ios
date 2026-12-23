@@ -159,27 +159,6 @@ extension PrinterStore {
     }
 }
 
-private struct DoctorPreview: View {
-    enum Screen { case dashboard, health, log }
-    let screen: Screen
-    let layout: WorkspaceLayout
-    @State private var store: PrinterStore?
-
-    var body: some View {
-        NavigationStack {
-            if let store {
-                switch screen {
-                case .dashboard: PrinterDashboard(store: store).navigationTitle("Printer")
-                case .health: PrinterHealthView(store: store)
-                case .log: LogViewer(doctor: store.doctor, highlight: store.doctor.diagnosis?.findings.first?.evidence.first)
-                }
-            }
-        }
-        .environment(\.workspaceLayout, layout)
-        .task { store = await PrinterStore.doctorPreview() }
-    }
-}
-
 /// `-doctor.previewKlippyMB 80` at launch shows the doctor's preview printer with a
 /// `klippy.log` that long, to try the log viewer on a real printer's log size. Only the
 /// launch argument counts, not a saved default: one left behind on a simulator would
@@ -197,13 +176,4 @@ private struct DoctorPreview: View {
     }
 }
 
-#Preview("Doctor · dashboard · compact") { DoctorPreview(screen: .dashboard, layout: .compact) }
-#Preview("Doctor · dashboard · medium") { DoctorPreview(screen: .dashboard, layout: .medium) }
-#Preview("Doctor · dashboard · expanded") { DoctorPreview(screen: .dashboard, layout: .expanded) }
-#Preview("Doctor · dashboard · large") { DoctorPreview(screen: .dashboard, layout: .large) }
-#Preview("Doctor · dashboard · AX text") { DoctorPreview(screen: .dashboard, layout: .compact).dynamicTypeSize(.accessibility3) }
-#Preview("Doctor · health · compact") { DoctorPreview(screen: .health, layout: .compact) }
-#Preview("Doctor · health · expanded") { DoctorPreview(screen: .health, layout: .expanded) }
-#Preview("Doctor · log · compact") { DoctorPreview(screen: .log, layout: .compact) }
-#Preview("Doctor · log · expanded") { DoctorPreview(screen: .log, layout: .expanded) }
 #endif

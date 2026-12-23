@@ -18,7 +18,7 @@ struct FirstSaveNoteSheetView: View {
                 Label {
                     savedHere
                 } icon: {
-                    Image(systemName: FirstSaveNote.deviceSymbol)
+                    Image(systemName: Self.deviceSymbol)
                 }
                 .font(.headline)
                 Text("Keep projects in iCloud Drive instead, to see them on your other devices?", tableName: "Library",
@@ -53,6 +53,15 @@ struct FirstSaveNoteSheetView: View {
             await store.addFolder(url, saveHere: true)
             store.dismissFirstSaveNote()
         }
+    }
+
+    /// The symbol for this device, beside a folder that's on it.
+    static var deviceSymbol: String {
+        #if canImport(UIKit)
+        UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+        #else
+        "internaldrive"
+        #endif
     }
 
     private var savedHere: Text {

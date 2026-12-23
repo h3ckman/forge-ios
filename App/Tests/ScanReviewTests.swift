@@ -152,16 +152,10 @@ import Testing
     }
 }
 
-/// The review on fake data, at every screen's sizes plus compact height, where the panel moves
-/// beside the picture (`docs/ui/snapshot-tests.md`); references in `Snapshots/review-*.png`.
+/// The walk-around review on fake data, at every screen's sizes plus compact height, where the
+/// panel moves beside the picture (`docs/ui/snapshot-tests.md`); references in
+/// `Snapshots/review-walkaround-*.png`.
 @Suite("Scan review snapshots", .serialized) @MainActor struct ScanReviewSnapshotTests {
-    @Test(arguments: [Snapshot.Layout.compact, .compactHeight, .expanded, .compactAX])
-    func photoScan(_ c: Snapshot.Layout) async throws {
-        let view = ScanModelView(session: .sampleStart(size: true), onUse: { _ in }, onClose: {}, onAddPhotos: { _ in })
-        let image = try await AppSnapshot.render(view, in: c)
-        try Snapshot.assert(image, named: "review-photos-\(c.name)")
-    }
-
     @Test(arguments: [Snapshot.Layout.compact, .compactHeight, .expanded, .compactAX])
     func walkAround(_ c: Snapshot.Layout) async throws {
         let image = try await AppSnapshot.render(WalkAroundReviewSample(review: .sampleWalkAround), in: c)

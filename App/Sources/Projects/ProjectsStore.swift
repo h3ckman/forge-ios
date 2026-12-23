@@ -36,7 +36,7 @@ final class ProjectsStore {
     /// Why the last read stopped short, or which folders couldn't be read, for a note under the list.
     private(set) var notice: String?
     /// A project was just saved for the first time ever, on this device: time for the
-    /// first-save note (`FirstSaveNote`).
+    /// first-save note (`FirstSaveNoteSheetView`).
     private(set) var firstSaveNoteDue = false
     private(set) var showsSamples: Bool
 
