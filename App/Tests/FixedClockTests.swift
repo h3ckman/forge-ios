@@ -34,4 +34,15 @@ import UIKit
         let second = try await AppSnapshot.render(view, in: .compact)
         #expect(Snapshot.mismatch(first, second, comparison: .strict) == nil)
     }
+
+    @Test("The temperature chart's readings follow the store's clock, so a fixed one keeps one")
+    func readingsFollowTheStoresClock() async throws {
+        let store = PrinterStore()
+        store.clock = { Self.now }
+        store.attach(DemoPrinter(clock: { Self.now }), address: "")
+        for _ in 0..<100 where store.readings.readings(of: "extruder").isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        // The demo printer publishes every second; with the clock still, none of them is a second later.
+        try await Task.sleep(for: .milliseconds(2_500))
+        #expect(store.readings.readings(of: "extruder").count == 1)
+    }
 }
