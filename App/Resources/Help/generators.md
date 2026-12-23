@@ -4,7 +4,7 @@ A generator is a design you set the sizes of. Thingforge builds it on your devic
 ## Choosing one
 Create's home lists them under **Generators**: Name Keychain, Name Plate, Spacer, Round Holder, Box with Lid, Block and Basic Shape (a box, cylinder, tube, hexagonal prism, cone or pyramid).
 - **Make a Part** opens a page where you describe the part, enter the dimensions that matter, and pick the shape under **Make It As**. [Measuring parts](forge-help://measuring).
-- **Describe It** lets AI choose a generator and fill in its sizes from a few words. [AI in Thingforge](forge-help://ai).
+- **Describe It** puts your words into Make a Part, and AI suggests the sizes. [AI in Thingforge](forge-help://ai).
 
 ## Setting the sizes
 Tap a generator to open its settings, grouped as the design needs, with the less-used ones under **More**. Lengths show in your unit (Settings › Units) and are kept in millimeters.

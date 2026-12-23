@@ -40,7 +40,7 @@ Thingforge takes you from an idea to a printed part, on your iPhone or iPad.
 MAKE IT
 • Scan an object with Object Capture, measure with LiDAR, or start from photos and a few numbers.
 • Make a part from a few settings: a name keychain, a name plate, a spacer, a round holder, a box with a lid and more.
-• Describe a part in words and let AI fill in a template you check and adjust. Every value AI picks is marked, and you decide.
+• Describe a part in words and let AI suggest its sizes, which you check and adjust. Every value AI picks is marked, and you decide.
 • Open STL, 3MF and OBJ files from Files, iCloud Drive or the share sheet.
 
 SLICE IT
