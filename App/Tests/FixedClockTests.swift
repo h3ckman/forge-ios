@@ -45,4 +45,10 @@ import UIKit
         try await Task.sleep(for: .milliseconds(2_500))
         #expect(store.readings.readings(of: "extruder").count == 1)
     }
+
+    @Test("A fixed clock's countdown reads the time left, as the live one would at that moment")
+    func frozenCountdownReadsTheTimeLeft() {
+        #expect(PrintActivityAnswerView.frozenCountdown(from: Self.now, to: Self.now.addingTimeInterval(5_400)) == "1:30:00")
+        #expect(PrintActivityAnswerView.frozenCountdown(from: Self.now, to: Self.now.addingTimeInterval(65)) == "1:05")
+    }
 }
