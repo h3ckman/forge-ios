@@ -93,8 +93,7 @@ final class LibraryThumbnails {
         default:
             break
         }
-        guard let model = try? PreviewModelLoader.load(contentsOf: url, maxTriangles: 40_000,
-                                                              readLimit: PreviewModelLoader.thumbnailReadLimit),
+        guard let model = try? PreviewModelLoader.load(contentsOf: url, targetTriangles: 40_000),
               let image = ModelSnapshot.render(model.mesh, pixels: min(pixels, ModelSnapshot.thumbnailPixels)) else { return nil }
         return UIImage(cgImage: image)
     }

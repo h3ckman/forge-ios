@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/sampo-3d",
       "state" : {
-        "revision" : "f4fc5e115b032de4a6989c0808f60dc55417e9e4",
-        "version" : "0.6.0"
+        "revision" : "7eee810da0ac81f0d16e5c300504503981ca25d0",
+        "version" : "0.7.0"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/SlicerKit",
       "state" : {
-        "revision" : "8b189d1fca3b2f524ae10517b4c8ad0dfbb373be",
-        "version" : "0.4.0"
+        "revision" : "195db42170a9072221cfe51d28d6859bbbe36c88",
+        "version" : "0.5.0"
       }
     }
   ],

@@ -62,11 +62,12 @@ public struct ModelView: View {
             }
         }
         // After the first frame rather than in `body`, so the view shows while the mesh goes to
-        // the GPU. That copy stays on the main actor: Sampo3D's `RenderScene` is `@MainActor`.
+        // the GPU. The copy runs off the main actor; only adding it to the scene runs here.
         .task(id: ModelKey(mesh: ObjectIdentifier(model.mesh), attempt: attempt)) {
             phase = .preparing
             do throws(WGPUModelScene.Failure) {
-                phase = .ready(try WGPUModelScene(mesh: model.mesh))
+                let prepared = try await WGPUModelScene.prepare(model.mesh)
+                phase = .ready(try WGPUModelScene(mesh: prepared, bounds: model.mesh.isEmpty ? nil : model.mesh.bounds.viewportBounds))
             } catch {
                 phase = .failed(error)
             }
@@ -95,13 +96,27 @@ final class WGPUModelScene: ViewportRenderer {
     /// The camera the viewport last showed; nil until it first draws.
     private(set) var displayed: ViewportCamera?
 
-    init(mesh: TriangleMesh, context: RenderContext? = .shared) throws(Failure) {
-        guard let scene = RenderScene(context: context) else { throw .noGPU }
-        self.scene = scene
-        bounds = mesh.isEmpty ? nil : mesh.bounds.viewportBounds
+    /// Copies `mesh` to the GPU off the main actor (SWIFT-3), flat shaded from the triangles
+    /// themselves, as the plate draws its objects.
+    @concurrent
+    nonisolated static func prepare(_ mesh: TriangleMesh, context: RenderContext? = .shared) async throws(Failure) -> RenderMesh {
+        guard let context else { throw .noGPU }
         do {
-            // Flat shaded from the triangles themselves, as the plate draws its objects.
-            let id = try scene.addMesh(positions: mesh.positions, indices: mesh.indices)
+            return try RenderMesh(context: context, positions: mesh.positions, indices: mesh.indices)
+        } catch let error as RenderError {
+            throw .upload(error)
+        } catch {
+            preconditionFailure("RenderMesh throws only RenderError: \(error)")
+        }
+    }
+
+    /// A scene of one mesh already on the GPU (`prepare`), framed by `bounds`.
+    init(mesh: RenderMesh, bounds: ViewportBounds?) throws(Failure) {
+        guard let scene = RenderScene(context: mesh.context) else { throw .noGPU }
+        self.scene = scene
+        self.bounds = bounds
+        do {
+            let id = try scene.addMesh(mesh)
             scene.setMesh(id, transform: matrix_identity_float4x4, color: WGPUCanvasScene.Palette.object)
         } catch let error as RenderError {
             throw .upload(error)

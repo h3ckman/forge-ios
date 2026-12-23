@@ -12,18 +12,35 @@ import UniformTypeIdentifiers
 /// Quick Look's preview of STL, 3MF, OBJ and G-code files in Files, Mail and Messages: the
 /// model to turn and zoom with its size, or the G-code toolpath with the slicer's time and
 /// filament. Large files are reduced (models) or summarized (G-code) to stay within the
-/// extension's memory. Its words are in the Preview table (`Preview.xcstrings`).
+/// extension's memory, and each request logs its memory (`QuickLookMemory`). Its words are in
+/// the Preview table (`Preview.xcstrings`).
 final class PreviewViewController: UIViewController, QLPreviewingController {
-    /// Triangles kept for the interactive model; the rest is clustered away.
+    /// Triangles kept for the interactive model: a bigger file is reduced while it's read
+    /// (Sampo3D's budgeted read), never refused.
     nonisolated static let maxTriangles = 300_000
     /// G-code up to this size is parsed for the 3D toolpath (about 40 bytes a move to parse,
     /// 28 on the GPU); larger files show their header and thumbnail.
     nonisolated static let maxPreviewedGCodeBytes = 48 * 1024 * 1024
 
     private var host: UIHostingController<AnyView>?
+    private var memory: QuickLookMemory?
 
     func preparePreviewOfFile(at url: URL) async throws {
-        let content = try await Task.detached(priority: .userInitiated) { try Self.load(url) }.value
+        let memory = QuickLookMemory("preview", file: url)
+        self.memory = memory
+        let content: Content
+        do {
+            content = try await Task.detached(priority: .userInitiated) { try Self.load(url) }.value
+        } catch {
+            memory.end(QuickLookMemory.outcome(error))
+            throw error
+        }
+        switch content {
+        case .model(let model):
+            memory.end(QuickLookMemory.outcome(fileTriangles: model.fileTriangleCount, drawnTriangles: model.mesh.triangleCount))
+        case .gcode(let document, _, _):
+            memory.end(document == nil ? "G-code summary" : "G-code")
+        }
         let view = AnyView(PreviewRoot(content: content, fileName: url.lastPathComponent))
         let host = UIHostingController(rootView: view)
         addChild(host)
@@ -32,6 +49,13 @@ final class PreviewViewController: UIViewController, QLPreviewingController {
         self.view.addSubview(host.view)
         host.didMove(toParent: self)
         self.host = host
+    }
+
+    /// The model goes to the GPU after the preview is prepared, so the peak that counts it is
+    /// logged as the preview closes.
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        memory?.end("closed")
     }
 
     enum Content: Sendable {
@@ -48,8 +72,7 @@ final class PreviewViewController: UIViewController, QLPreviewingController {
             let document = GCodeDocument(data: try Data(contentsOf: url, options: .alwaysMapped))
             return .gcode(document, document.metadata.thumbnails.isEmpty ? metadata : document.metadata, fileBytes: bytes)
         }
-        return .model(try PreviewModelLoader.load(contentsOf: url, maxTriangles: maxTriangles,
-                                                         readLimit: PreviewModelLoader.previewReadLimit))
+        return .model(try PreviewModelLoader.load(contentsOf: url, targetTriangles: maxTriangles))
     }
 }
 
