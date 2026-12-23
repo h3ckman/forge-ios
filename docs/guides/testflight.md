@@ -209,14 +209,15 @@ Then delete `AuthKey_….p8` from Downloads and empty the Bin: the password mana
 
 - [ ] Four secrets listed; `.p8` gone from Downloads
 
-### D2. The testflight environment
-The upload job waits for your approval in this environment, so no tester build goes out without you. Create it before any run names it: GitHub creates a missing environment itself, with no reviewer.
-1. Open [forge-ios › Settings › Environments](https://github.com/h3ckman/forge-ios/settings/environments) → **New environment**.
-2. **Name:** `testflight` (exactly) → **Configure environment**.
-3. Tick **Required reviewers**, add yourself (`h3ckman`) → **Save protection rules**.
-4. Leave its secrets empty: the four secrets stay repository secrets.
+### D2. The TestFlight environment
+The upload job (`environment: testflight` in `apple.yml`) waits for your approval in this environment, so no tester build goes out without you. **Done 2026-12-23:** you created it as `TestFlight`, with yourself as its required reviewer. GitHub ignores case here ("Environment names are not case sensitive", [Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)), so that existing `TestFlight` environment is the one the job uses.
 
-- [ ] `testflight` environment with you as its required reviewer
+To check it, or to set it up again on a new repository, before any run names it (GitHub creates a missing environment itself, with no reviewer):
+1. Open [forge-ios › Settings › Environments](https://github.com/h3ckman/forge-ios/settings/environments): `TestFlight` is listed. If it isn't, click **New environment**, name it `TestFlight` (any case matches) → **Configure environment**.
+2. Under **Required reviewers**, you (`h3ckman`) are listed. If not, tick it, add yourself → **Save protection rules**.
+3. Leave its secrets empty: the four secrets stay repository secrets.
+
+- [x] `TestFlight` environment with you as its required reviewer
 
 ## E. The first build
 ### E1. Start the run
