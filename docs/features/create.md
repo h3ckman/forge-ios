@@ -1,6 +1,6 @@
 # Create: parts to fit, copies of objects, and generators
 
-**Status:** Current with Rebuilt Screens on · **Updated:** 2026-12-22 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)
+**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
 Create makes a part to fit, or a copy of an object's shape. A part can start from a generator's settings, words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or AI's suggestions, in any combination, and every size shows where its number came from. Nothing in Create needs a printer, a projects folder or the camera (forge D-36), and nothing leaves the device unless the person picks a cloud AI (D-24).
 

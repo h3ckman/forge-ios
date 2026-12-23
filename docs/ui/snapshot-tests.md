@@ -15,7 +15,7 @@ The rules that keep a snapshot to its first frame:
 ## Which sizes a screen snapshots
 The layouts are `Snapshot.Layout` in `TestSupport/Snapshot.swift`: compact (a phone, 393 × 852), compact height (a phone on its side), medium, expanded and large (iPads), compact with accessibility text (`accessibility3`), and compact and expanded in Dark. `Snapshot.Layout.screen` is compact, expanded and compact with accessibility text.
 
-The rebuilt screens' suites are the `Overhaul…SnapshotTests` files in `App/Tests/` (Printer, Library, Discover, Create, the shell, and the frame pages such as Settings), one picture per core view and state:
+The screens' suites are the `Overhaul…SnapshotTests` files in `App/Tests/` (Printer, Library, Discover, Create, the shell, and the frame pages such as Settings), one picture per core view and state:
 
 | Snapshot | When |
 |---|---|

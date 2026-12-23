@@ -1,6 +1,6 @@
 # Files and AR: Thingforge's files across iOS
 
-_Status: current with Rebuilt Screens on ([forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)); first built in [forge-ios#47](https://github.com/h3ckman/forge-ios/issues/47). Updated: 2026-12-23 ([forge-ios#422](https://github.com/h3ckman/forge-ios/issues/422), [forge-ios#424](https://github.com/h3ckman/forge-ios/issues/424)). Shared plan in `forge`: `docs/research/apple-frameworks.md` (Quick Look, share extension, AR Quick Look / RealityKit), D-12 (project storage), D-24, D-33, D-42._
+_Status: current ([forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)); first built in [forge-ios#47](https://github.com/h3ckman/forge-ios/issues/47). Updated: 2026-12-23 ([forge-ios#422](https://github.com/h3ckman/forge-ios/issues/422), [forge-ios#424](https://github.com/h3ckman/forge-ios/issues/424)). Shared plan in `forge`: `docs/research/apple-frameworks.md` (Quick Look, share extension, AR Quick Look / RealityKit), D-12 (project storage), D-24, D-33, D-42._
 
 STL, 3MF, OBJ and G-code are first-class files on the iPhone and iPad: Files, Mail and Messages preview them in 3D and show thumbnails, the share sheet saves them (and links to them) into a project, Files opens them in Thingforge in place, and the plate's View in AR shows a model life size through the camera.
 
