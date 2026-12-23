@@ -1,6 +1,6 @@
 # App Store listing: text drafts
 
-_Status: draft for Alex's approval, 2026-12-12 ([h3ckman/forge-ios#93](https://github.com/h3ckman/forge-ios/issues/93)); nothing is entered in App Store Connect until Alex approves (forge D-43). Name and subtitle decided in forge D-58. Character limits are App Store Connect's; counts are checked by `tools/store/check_listing.py`._
+_Status: draft for Alex's approval, 2026-12-12 ([h3ckman/forge-ios#93](https://github.com/h3ckman/forge-ios/issues/93)); nothing is entered in App Store Connect until Alex approves (forge D-43). Name and subtitle decided in forge D-58. Wording brought to the app as built, 2026-12-22 ([h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)). Character limits are App Store Connect's; counts are checked by `tools/store/check_listing.py`._
 
 Fields are in the order App Store Connect shows them. Text inside the fences is what gets pasted.
 
@@ -20,9 +20,9 @@ Fields are in the order App Store Connect shows them. Text inside the fences is 
 | Price | Free (forge D-38: free release first) |
 | Availability | All territories, after Alex's D-38 clearance check |
 
-**Category reasoning:** Productivity is where people look for tools that make things (Shapr3D, uMake and slicer companions sit in Graphics & Design or Productivity). Graphics & Design is the alternative; Productivity fits the printer control and projects as well as the modelling. Alex picks.
+**Category reasoning:** Productivity is where people look for tools that make things (Shapr3D, uMake and slicer companions sit in Graphics & Design or Productivity). Graphics & Design is the alternative; Productivity fits the printer control and projects as well as the modeling. Alex picks.
 
-**Content rights:** **Yes**, the app shows third-party content, all of it free to show: Discover's Featured list is public-domain NASA models (pictures and files fetched from NASA's own repository, with NASA's media guidelines on each model page), the sample projects and Thingforge Originals are Thingforge's own (CC BY-NC-SA 4.0), and the printer profiles come from OrcaSlicer's AGPL sources (credited in Settings › Licenses). When sites such as MyMiniFactory and Thingiverse join (forge D-59), the rights statement adds that each model shows its creator and licence and is fetched from the site with the person's own account (D-33).
+**Content rights:** **Yes**, the app shows third-party content, all of it free to show: Discover's Featured list is public-domain NASA models (pictures and files fetched from NASA's own repository, with NASA's media guidelines on each model page), the sample projects and Thingforge Originals are Thingforge's own (CC BY-NC-SA 4.0), and the printer profiles come from OrcaSlicer's AGPL sources (credited in Settings › Licenses). MyMiniFactory and Thingiverse join Discover only when the person signs in to them (forge D-59); the rights statement then adds that each model shows its creator and license and is fetched from the site with the person's own account (D-33).
 
 ## Version information
 
@@ -39,29 +39,30 @@ Thingforge takes you from an idea to a printed part, on your iPhone or iPad.
 
 MAKE IT
 • Scan an object with Object Capture, measure with LiDAR, or start from photos and a few numbers.
+• Make a part from a few settings: a name keychain, a name plate, a spacer, a round holder, a box with a lid and more.
 • Describe a part in words and let AI fill in a template you check and adjust. Every value AI picks is marked, and you decide.
 • Open STL, 3MF and OBJ files from Files, iCloud Drive or the share sheet.
 
 SLICE IT
 • A full slicer on your device, built on the open-source OrcaSlicer engine.
-• Printer, process and filament profiles, with the settings that matter up front.
+• Printer, process and filament profiles, with layer height, infill and supports up front.
 • See print time, filament and layers, preview the toolpaths, and check the G-code before it goes anywhere.
 
 PRINT IT
 • Klipper printers through Moonraker, and OctoPrint. Or save the G-code to Files or an SD card: no printer connection needed.
-• Every remote print starts with a quick checklist, so nothing starts by surprise.
+• Every print you start from Thingforge begins with a quick Before Printing checklist, so nothing starts by surprise.
 • Follow the print from the Lock Screen and Dynamic Island, and ask Siri how it's going.
 
 YOUR FILES, YOUR WAY
-• Projects reads your own folder, in iCloud Drive or on your device, as it is. Thingforge never moves, renames or deletes your files.
-• Every slice is saved next to its model with the settings it used, so you can print it again.
+• Library reads your own folders, in iCloud Drive or on your device, as they are. Thingforge never moves, renames or deletes your files.
+• Every slice of a model in your Library is saved in its project with the settings it used, so you can print it again.
 
 PRIVATE BY DEFAULT
 • No account, no ads, no tracking. Thingforge collects nothing.
 • On-device AI: Apple's model or Thingforge's own. If you'd like Claude instead, use your own Anthropic key: requests go straight from your device to Anthropic.
 
 USE AS MUCH OR AS LITTLE AS YOU WANT
-Every tab works on its own. Slice without a printer, watch a printer without a projects folder, or try everything first with the sample projects and simulated printer in Settings › Demo mode.
+Every tab works on its own. Slice without a printer, watch a printer without a projects folder, or try everything first with the sample projects and simulated printer in Settings › Demo Mode.
 
 Built for iPhone and iPad, with layouts for every window size.
 
