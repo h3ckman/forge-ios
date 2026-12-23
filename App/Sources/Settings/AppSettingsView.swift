@@ -249,6 +249,7 @@ struct AppSettingsView: View {
             if let metrics = problems.metrics.first { PerformanceSummaryView(metrics: metrics) }
         case .licenses: SettingsLicensesView()
         case .license(let notice): SettingsLicenseTextView(notice: notice)
+        case .generatorFonts: SettingsGeneratorFontsView()
         #if DEBUG
         case .recordFrames: FrameRecorderView()
         case .animationSpeed: SettingsAnimationSpeedView()

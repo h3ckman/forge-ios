@@ -18,6 +18,7 @@ enum SettingsRoute: Hashable {
     case performance
     case licenses
     case license(ThirdPartyNotice)
+    case generatorFonts
     #if DEBUG
     case recordFrames
     case animationSpeed
