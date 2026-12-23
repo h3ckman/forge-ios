@@ -3,10 +3,9 @@ To make a part that fits, Thingforge needs the sizes that matter: a hole, a gap,
 
 ## With the camera
 - **Measure:** place two points on the camera view to measure between them. On an iPhone or iPad with LiDAR, the distance comes with how sure it is, such as ±2 mm. A reading too rough to use says so; measure that one by hand.
-- **Photos:** take photos, or add them **From Photos** or **From Files**, to keep with the part.
-- **Walk Around:** walk around the object with Object Capture to scan it.
+- **The shutter** takes photos to keep with the part, and **Import** adds a file.
 
-On a device without LiDAR, Measure asks you to enter the size instead.
+On a device without LiDAR, Measure asks you to enter the size instead. To copy an object's shape rather than measure it, use **Scan an Object**: it adds **Photos** and **Walk Around**, which scans the object with Object Capture.
 
 ## By hand
 - **Enter a Size** types a measurement, for example what your calipers or ruler say. Calipers are the most accurate way to measure a small part.
