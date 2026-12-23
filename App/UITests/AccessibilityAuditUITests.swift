@@ -40,7 +40,8 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private var app: XCUIApplication!
     private var look = Look.light
-    private var matched = Set<Int>()
+    /// How many findings each allowlist entry accepted in this run.
+    private var matches: [Int: Int] = [:]
 
     override func setUp() async throws {
         continueAfterFailure = true
@@ -102,25 +103,33 @@ final class AccessibilityAuditUITests: XCTestCase {
         audit(.health)
 
         // The list only shrinks: an entry nothing matched has outlived its finding.
-        for (index, entry) in AuditAllowlist.entries.enumerated() where !matched.contains(index) && entry.looks.contains(look) {
-            XCTFail("AuditAllowlist's entry for \(entry.element) on \(entry.screen?.rawValue ?? "every screen") matched nothing in \(look.rawValue): remove it, or the look")
+        for (index, entry) in AuditAllowlist.entries.enumerated() where entry.look == look && matches[index, default: 0] == 0 {
+            XCTFail("AuditAllowlist's entry for \(entry.element) on \(entry.screen.rawValue) matched nothing in \(look.rawValue): remove it")
         }
         app.terminate()
     }
 
     // MARK: The audit
 
-    /// Audits what's on screen; a finding the allowlist doesn't accept fails the test.
+    /// Audits what's on screen; a finding the allowlist doesn't accept fails the test, with the
+    /// entry that would accept it.
     private func audit(_ screen: Screen) {
         XCTContext.runActivity(named: "Audit \(screen.rawValue), \(look.rawValue)") { _ in
             do {
                 try app.performAccessibilityAudit(for: look.types) { issue in
                     let element = Self.name(of: issue.element)
-                    if let index = AuditAllowlist.entry(for: issue.auditType, element: element, on: screen, in: self.look) {
-                        self.matched.insert(index)
+                    let message = issue.compactDescription
+                    if let index = AuditAllowlist.entry(for: issue.auditType, element: element, message: message, on: screen, in: self.look) {
+                        let count = self.matches[index, default: 0] + 1
+                        self.matches[index] = count
+                        if case .unnamed(_, let atMost) = AuditAllowlist.entries[index].element, count > atMost {
+                            XCTFail("\(screen.rawValue), \(self.look.rawValue): '\(message)' on an unnamed element \(count) times, more than the \(atMost) accepted")
+                        }
                         return true
                     }
-                    XCTFail("\(screen.rawValue), \(self.look.rawValue): \(issue.compactDescription) on '\(element)'. \(issue.detailedDescription)")
+                    let named: AuditAllowlist.Element = element.map { .named($0) } ?? .unnamed(message: message, atMost: 1)
+                    XCTFail("\(screen.rawValue), \(self.look.rawValue): \(message) on \(named). \(issue.detailedDescription) "
+                        + "ALLOWLIST .init(.\(screen), .\(self.look), \(Self.literal(issue.auditType)), \(Self.literal(named)), \"<issue>\")")
                     return true
                 }
             } catch {
@@ -129,10 +138,28 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
     }
 
-    /// An element as the allowlist names it: its id, or its label when it has none.
-    private static func name(of element: XCUIElement?) -> String {
-        guard let element, element.exists else { return "no element" }
-        return element.identifier.isEmpty ? element.label : element.identifier
+    /// An element as the allowlist names it: its id, or its label when it has none, with live
+    /// values masked; nil when it's gone.
+    private static func name(of element: XCUIElement?) -> String? {
+        guard let element, element.exists else { return nil }
+        return AuditAllowlist.name(element.identifier.isEmpty ? element.label : element.identifier)
+    }
+
+    /// An audit type as Swift writes it, for the line a failure prints.
+    private static func literal(_ type: XCUIAccessibilityAuditType) -> String {
+        let names: [(XCUIAccessibilityAuditType, String)] = [
+            (.contrast, ".contrast"), (.elementDetection, ".elementDetection"), (.hitRegion, ".hitRegion"),
+            (.sufficientElementDescription, ".sufficientElementDescription"), (.dynamicType, ".dynamicType"),
+            (.textClipped, ".textClipped"), (.trait, ".trait"),
+        ]
+        return names.first { $0.0 == type }?.1 ?? "XCUIAccessibilityAuditType(rawValue: \(type.rawValue))"
+    }
+
+    private static func literal(_ element: AuditAllowlist.Element) -> String {
+        switch element {
+        case .named(let name): ".named(\(String(reflecting: name)))"
+        case .unnamed(let message, let count): ".unnamed(message: \(String(reflecting: message)), atMost: \(count))"
+        }
     }
 
     /// The run's look, checked against the simulator's: an audit in the wrong look proves nothing.
