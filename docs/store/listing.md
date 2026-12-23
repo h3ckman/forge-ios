@@ -15,14 +15,18 @@ Fields are in the order App Store Connect shows them. Text inside the fences is 
 | Primary language | English (U.S.) |
 | Primary category | Productivity |
 | Secondary category | Utilities |
-| Content rights | "No, it does not contain, show, or access third-party content." See below |
+| Content rights | "Yes, it contains, shows, or accesses third-party content, and I have the necessary rights." See below |
 | Age rating | 4+ (answers in [`age-rating.md`](age-rating.md)) |
 | Price | Free (forge D-38: free release first) |
 | Availability | All territories, after Alex's D-38 clearance check |
 
 **Category reasoning:** Productivity is where people look for tools that make things (Shapr3D, uMake and slicer companions sit in Graphics & Design or Productivity). Graphics & Design is the alternative; Productivity fits the printer control and projects as well as the modeling. Alex picks.
 
-**Content rights:** **Yes**, the app shows third-party content, all of it free to show: Discover's Featured list is public-domain NASA models (pictures and files fetched from NASA's own repository, with NASA's media guidelines on each model page), the sample projects and Thingforge Originals are Thingforge's own (CC BY-NC-SA 4.0), and the printer profiles come from OrcaSlicer's AGPL sources (credited in Settings › Licenses). MyMiniFactory and Thingiverse join Discover only when the person signs in to them (forge D-59); the rights statement then adds that each model shows its creator and license and is fetched from the site with the person's own account (D-33).
+**Content rights:** **Yes.** To paste into App Store Connect or the App Review notes:
+
+```
+Thingforge contains, shows and accesses third-party content, and has the rights to all of it. Discover's Featured models are public-domain NASA models: their pictures and files come straight from NASA's own GitHub repository, with NASA's media guidelines on each model page. MyMiniFactory and Thingiverse appear only after a person signs in to each site on that site's own page; Thingforge then uses the site's official API through its registered app, shows each model's creator and license, and downloads files with the person's own account. Thingforge Originals and the demo samples are Thingforge's own (CC BY-NC-SA 4.0). The printer, process and filament profiles come from OrcaSlicer (AGPL-3.0), which Thingforge's slicer is built on. The generators' fonts are from Google Fonts (SIL Open Font License 1.1). The optional on-device AI model, Qwen3.5 2B (Apache-2.0), is downloaded from Thingforge's own release only when the person asks.
+```
 
 ## Version information
 
