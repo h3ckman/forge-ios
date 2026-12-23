@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The portable packages' Linux toolchain, as ci.yml's portable and tokens jobs run it:
+// the same official Swift image, pinned by the same digest. Move the two together.
+// No features, extensions or prebuilds: the image holds everything those jobs use.
+{
+  "name": "forge-ios portable packages (Swift 6.4.4, Ubuntu 24.04)",
+  "image": "swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64"
+}

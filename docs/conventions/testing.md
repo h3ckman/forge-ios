@@ -8,7 +8,7 @@ paths:
 
 # How we test
 
-**Status:** Current · **Updated:** 2026-12-20 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
+**Status:** Current · **Updated:** 2026-12-22 · [h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)
 
 The rules for tests in forge-ios: which framework, what a test fakes, snapshots and test plans, lint tests, previews, and the commands that run them. How a snapshot is drawn and which sizes a screen records is [`ui/snapshot-tests.md`](../ui/snapshot-tests.md); the Gallery's matrix is [`ui/gallery.md`](../ui/gallery.md). Cite these rules as `TEST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
@@ -76,6 +76,14 @@ One package (the portable ones also run on Linux in CI):
 ```bash
 swift test --package-path Packages/<Name>
 ```
+
+One portable package on Linux, in the image CI's `portable` job uses (the one [`.devcontainer/devcontainer.json`](../../.devcontainer/devcontainer.json) names; Docker on a Mac runs it as arm64, CI as amd64). The scratch path keeps the build inside the container:
+
+```bash
+docker run --rm -v "$PWD":/work -w /work swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64 swift test --package-path Packages/<Name> --scratch-path /tmp/build
+```
+
+The same file opens the repo in a dev container or a GitHub Codespace on that image.
 
 The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-commit hook runs, `--all` for every file. Turn the hook on once per clone (Claude Code's session start does it for you):
 
