@@ -1,5 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # actionlint's settings for forge-ios's workflows.
+# Its built-in list of GitHub-hosted runner labels (1.7.12, the newest release) predates GitHub's
+# xcode-27 image (generally available 2026-10-15), so the label is declared here, as in sampo-3d;
+# actionlint still checks every other label. Drop it once actionlint knows it.
+self-hosted-runner:
+  labels:
+    - xcode-27
 # actionlint 1.7.12 doesn't know the vulnerability-alerts permission (GitHub, 2026-09-03), which lets
 # the kit's weekly run read Dependabot alerts with its caller's token (forge docs/guides/weekly-run.md):
 # https://github.com/rhysd/actionlint/issues/713

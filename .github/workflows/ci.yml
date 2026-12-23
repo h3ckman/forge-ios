@@ -9,7 +9,8 @@
 #   don't count toward a required check, and the newest run of every workflow on the head commit
 #   must pass (GitHub, "Troubleshooting required status checks"). It reads apple.yml's runs; see
 #   the job.
-# - docs: the docs check and the kit check, from this repo's pinned copy (forge D-66).
+# - docs: the docs check and the kit check, from this repo's pinned copy (forge D-66), and the
+#   check of where apple.yml's Mac jobs run (scripts/check-mac-runners.sh).
 # - portable: the portable packages (forge D-29: Foundation only) on Linux, so an Apple-only API
 #   slipping into them shows up; Diagnostics too, whose decoding, signatures and retention are
 #   Foundation only. tokens: ForgeTokens' generated Swift against forge's design/tokens at the
@@ -241,6 +242,9 @@ jobs:
           BASE: ${{ github.base_ref }}
         run: |
           if [ -n "$BASE" ]; then scripts/check.sh --only docs,kit --base "origin/$BASE"; else scripts/check.sh --only docs,kit --all; fi
+      # Where apple.yml's Mac jobs run (forge D-72): a fork's pull request never reaches MAC_RUNNER.
+      - name: Mac runners
+        run: scripts/check-mac-runners.sh
 
   # Which portable checks this change needs. On a pull request paths-filter lists the files through
   # the API; on a push it compares with the commit before; a dispatch runs them all.
