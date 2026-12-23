@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Selects the installed Xcode whose version (CFBundleShortVersionString) is `version`, by what each
+# Xcode says it is rather than by its path, since runners install it in different places: GitHub's
+# image under /Applications, Blacksmith's on a mounted volume (/Volumes/XC272/Xcode_27.2.app).
+# Fails with every Xcode it found when none matches, or when the matches are different builds.
+# Kit 1.6 replaces this copy with forge's shared action, pinned by SHA (forge D-72).
+name: Select Xcode
+description: Select the installed Xcode with this version, or fail listing the ones found
+inputs:
+  version:
+    description: "The Xcode version, as its CFBundleShortVersionString reads (27.2)"
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode ${{ inputs.version }}
+      shell: bash
+      env:
+        WANTED: ${{ inputs.version }}
+      run: '"$GITHUB_ACTION_PATH/select-xcode.sh"'

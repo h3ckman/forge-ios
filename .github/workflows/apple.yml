@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Every Mac job of forge-ios (forge D-70), on GitHub's Xcode 27 image or the APP_RUNNER
-# repository variable's runner. It runs:
+# Every Mac job of forge-ios (forge D-70). Where they run (forge D-72): the runner the MAC_RUNNER
+# variable names, GitHub's Xcode 27 image when it's unset; a pull request from a fork always runs
+# on GitHub's image (the guard in each runs-on, which scripts/check-mac-runners.sh checks on
+# Linux); and the signing job always runs on GitHub's image, in the testflight environment. Each
+# job selects Xcode by its version (XCODE_VERSION, .github/actions/select-xcode), wherever the
+# runner installed it. It runs:
 # - once per pull request into main, when it's opened ready or marked ready for review (for
 #   Alex's visual review); never on each push, and never on pull requests into other branches.
 #   A pull request that touches no UI path runs the Unit test plan, which skips the snapshot
@@ -174,9 +178,8 @@ jobs:
     name: Build and test (iOS Simulator, ${{ needs.changes.outputs.label }})
     needs: changes
     if: needs.changes.outputs.test == 'true'
-    # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
-    # XCODE_VERSION repository variables override both.
-    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    # Xcode 27.2 matches the snapshot references; the XCODE_VERSION repository variable overrides it.
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'xcode-27' || vars.MAC_RUNNER || 'xcode-27' }}
     # The full plan, with the Gallery's matrix, runs close to 44 minutes. A pull request runs the
     # Unit plan, or the Forge plan without the matrix. ci.yml's gate waits longer than this.
     timeout-minutes: 55
@@ -184,22 +187,38 @@ jobs:
       contents: read
     env:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
-      # The iOS runtime the snapshot references were recorded on (24B8117, TEST-7); a newer
-      # runtime on the image would draw them differently.
+      # The iOS runtime the snapshot references were recorded on (TEST-7), by version and build;
+      # another runtime, even another build of 27.2, could draw them differently.
       SNAPSHOT_IOS: "27.2"
+      SNAPSHOT_IOS_BUILD: 24B8117
       # The Forge plan skips the Gallery's matrix unless this run does everything.
       SKIP_GALLERY: ${{ needs.changes.outputs.plan == 'Forge' && needs.changes.outputs.gallery != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Select Xcode
-        run: |
-          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
-          xcodebuild -version
+        uses: ./.github/actions/select-xcode
+        with:
+          version: ${{ env.XCODE_VERSION }}
 
       # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
+      # Checked by compiling a one-line shader: `xcodebuild -showComponent` exits 0 on a runner
+      # whose toolchain can't run.
       - name: Metal toolchain
-        run: xcodebuild -showComponent MetalToolchain >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+        run: |
+          probe=$(mktemp -d "$RUNNER_TEMP/metal.XXXXXX")
+          printf 'kernel void probe() {}\n' > "$probe/probe.metal"
+          compiles() { xcrun -sdk iphonesimulator metal -c "$probe/probe.metal" -o "$probe/probe.air"; }
+          if ! compiles; then
+            echo "The Metal toolchain can't compile for $(xcode-select -p); downloading it."
+            xcodebuild -downloadComponent MetalToolchain
+            if ! compiles; then
+              echo "::error::The Metal toolchain still can't compile a shader for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
+              xcodebuild -showComponent MetalToolchain || true
+              exit 1
+            fi
+          fi
+          xcrun -sdk iphonesimulator metal --version
 
       - name: Restore Swift packages
         id: spm
@@ -213,23 +232,36 @@ jobs:
       # The simulator boots after the build, not during it: a fresh simulator keeps the
       # runner's three cores busy for minutes, and overlapped with the build it made the build
       # 2-5x slower, more than the boot it hid (h3ckman/forge-ios#213).
-      # The iPhone 18 Pro Max on the SNAPSHOT_IOS runtime, where the snapshot references come
-      # from. A missing runtime or device fails here rather than being downloaded: it means the
-      # image changed, which is worth a look before the references are trusted again.
+      # The iPhone 18 Pro Max on the SNAPSHOT_IOS runtime, of build SNAPSHOT_IOS_BUILD, where the
+      # snapshot references come from. A missing runtime, build or device fails here rather than
+      # being downloaded: it means the image changed, which is worth a look before the references
+      # are trusted again.
       - name: Find the simulator
         run: |
-          udid=$(xcrun simctl list devices available --json | python3 -Ic '
+          RUNTIMES=$(xcrun simctl list runtimes --json)
+          DEVICES=$(xcrun simctl list devices available --json)
+          export RUNTIMES DEVICES
+          udid=$(python3 -Ic '
           import json, os, sys
-          devices = json.load(sys.stdin)["devices"]
-          device, wanted = "iPhone 18 Pro Max", os.environ["SNAPSHOT_IOS"]
+          runtimes = json.loads(os.environ["RUNTIMES"])["runtimes"]
+          devices = json.loads(os.environ["DEVICES"])["devices"]
+          device, wanted, build = "iPhone 18 Pro Max", os.environ["SNAPSHOT_IOS"], os.environ["SNAPSHOT_IOS_BUILD"]
           runtime = "com.apple.CoreSimulator.SimRuntime.iOS-" + wanted.replace(".", "-")
+          builds = sorted({r.get("buildversion", "?") for r in runtimes if r["identifier"] == runtime})
+          if builds != [build]:
+              found = sorted(r["identifier"].rsplit(".", 1)[-1] + ": build " + r.get("buildversion", "?")
+                             + ("" if r.get("isAvailable") else " (unavailable)")
+                             for r in runtimes if r.get("platform") == "iOS")
+              sys.exit("::error::The iOS " + wanted + " runtime is build " + (", ".join(builds) or "missing") + ", not "
+                       + build + " (SNAPSHOT_IOS_BUILD), which the snapshot references were recorded on. iOS runtimes found:\n"
+                       + "\n".join(found))
           match = [d["udid"] for d in devices.get(runtime, []) if d["name"] == device]
           if not match:
               found = sorted(r.rsplit(".", 1)[-1] + ": " + (", ".join(sorted(d["name"] for d in ds)) or "no devices")
                              for r, ds in devices.items() if ".iOS-" in r)
               sys.exit("::error::No " + device + " on iOS " + wanted + " (SNAPSHOT_IOS). iOS runtimes found:\n" + "\n".join(found))
           print(match[0])')
-          echo "Destination: $udid, $(xcrun simctl list devices available | grep "$udid" | sed 's/^ *//') on iOS $SNAPSHOT_IOS"
+          echo "Destination: $udid, $(xcrun simctl list devices available | grep "$udid" | sed 's/^ *//') on iOS $SNAPSHOT_IOS ($SNAPSHOT_IOS_BUILD)"
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
 
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
@@ -324,7 +356,7 @@ jobs:
     name: App size (App Store download)
     needs: changes
     if: needs.changes.outputs.size == 'true'
-    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'xcode-27' || vars.MAC_RUNNER || 'xcode-27' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -337,9 +369,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Select Xcode
-        run: |
-          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
-          xcodebuild -version
+        uses: ./.github/actions/select-xcode
+        with:
+          version: ${{ env.XCODE_VERSION }}
 
       # Unsigned: CI has no team, and the report thins the bundle itself (Apple's export
       # needs signing). The linker map splits the main binary by package.
@@ -429,7 +461,7 @@ jobs:
   slicerkit:
     name: Move to the new SlicerKit
     if: inputs.slicerkit-version != ''
-    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'xcode-27' || vars.MAC_RUNNER || 'xcode-27' }}
     timeout-minutes: 45
     permissions:
       contents: write        # the branch, and the merge
@@ -469,14 +501,27 @@ jobs:
 
       - name: Select Xcode
         if: steps.existing.outputs.found == 'false'
-        run: |
-          if [ -n "$XCODE_VERSION" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
-          xcodebuild -version
+        uses: ./.github/actions/select-xcode
+        with:
+          version: ${{ env.XCODE_VERSION }}
 
-      # The Gallery's shader entries need the Metal toolchain, a separate download since Xcode 26.
+      # As in the test job: checked by compiling a one-line shader.
       - name: Metal toolchain
         if: steps.existing.outputs.found == 'false'
-        run: xcodebuild -showComponent MetalToolchain >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+        run: |
+          probe=$(mktemp -d "$RUNNER_TEMP/metal.XXXXXX")
+          printf 'kernel void probe() {}\n' > "$probe/probe.metal"
+          compiles() { xcrun -sdk iphonesimulator metal -c "$probe/probe.metal" -o "$probe/probe.air"; }
+          if ! compiles; then
+            echo "The Metal toolchain can't compile for $(xcode-select -p); downloading it."
+            xcodebuild -downloadComponent MetalToolchain
+            if ! compiles; then
+              echo "::error::The Metal toolchain still can't compile a shader for $(xcode-select -p) after xcodebuild -downloadComponent MetalToolchain."
+              xcodebuild -showComponent MetalToolchain || true
+              exit 1
+            fi
+          fi
+          xcrun -sdk iphonesimulator metal --version
 
       - name: Build and test with it
         if: steps.existing.outputs.found == 'false'
@@ -545,14 +590,16 @@ jobs:
   # TestFlight. The build's dSYMs become an artifact for release.yml's GitHub release. It runs only
   # when called with testflight: true from this repository's release.yml on main: a dispatch or a
   # pull request has no such input, a release dispatched from another branch doesn't reach it, and
-  # no other job here reads a secret.
+  # no other job here reads a secret. It runs on GitHub's runner whatever MAC_RUNNER says, and in
+  # the testflight environment, whose required reviewer (Alex) approves each upload (forge D-72).
   testflight:
     name: Archive, sign and upload
     needs: [changes, test]
     if: >-
       inputs.testflight && needs.test.result == 'success'
       && github.workflow_ref == format('{0}/.github/workflows/release.yml@refs/heads/main', github.repository)
-    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
+    runs-on: xcode-27
+    environment: testflight
     timeout-minutes: 60
     permissions:
       contents: read
@@ -572,12 +619,12 @@ jobs:
           [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$TEAM_ID" ] || { echo "::error::release.yml passes the App Store Connect secrets"; exit 1; }
 
       - name: Select Xcode
-        run: |
-          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"; fi
-          xcodebuild -version
+        uses: ./.github/actions/select-xcode
+        with:
+          version: ${{ env.XCODE_VERSION }}
 
       # The key goes to a private folder of this job, where xcodebuild and altool read it, and
-      # is removed at the end even on a self-hosted Mac.
+      # is removed at the end, whatever happened.
       - name: Install the API key
         env:
           ASC_KEY: ${{ secrets.ASC_KEY }}

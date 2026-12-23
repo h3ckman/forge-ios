@@ -35,6 +35,6 @@ ui:
   - "!App/Sources/Printer/{PrinterConnectors,PrinterLibrary,BonjourPrinterDiscovery,PrintRequirements+GCode}.swift"
   - "!App/Sources/Printer/Doctor/LogBrowser.swift"
   - "!App/Sources/Projects/SharedImports.swift"
-  - "!App/Sources/Workspace/{ARContent,PlateSlicing}.swift"
+  - "!App/Sources/Plate/ARContent.swift"
   - "!App/Sources/Create/CaptureSession.swift"
   - "!App/Sources/System/{AppServices,PrintMonitor,PrintActivityController,PrintNotifications}.swift"
