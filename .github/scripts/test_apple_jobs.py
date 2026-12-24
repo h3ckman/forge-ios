@@ -38,6 +38,22 @@ def runs_on(lines):
     return None
 
 
+class GuardedTests(unittest.TestCase):
+    # The kit's weekly check (h3ckman/forge#403): the guard first, and no `||` anywhere, since in
+    # `guard && x || y` the `y` alone could run the job on a pull request.
+    def test_the_guard_first_and_no_or_is_guarded(self):
+        self.assertTrue(guarded("github.event_name != 'pull_request' && inputs.size"))
+        self.assertTrue(guarded("github.event_name != 'pull_request' && a && (b == 'c')"))
+
+    def test_an_or_anywhere_is_not_guarded(self):
+        self.assertFalse(guarded("github.event_name != 'pull_request' && x || y"))
+        self.assertFalse(guarded("github.event_name != 'pull_request' && (x || y)"))
+
+    def test_a_guard_that_isnt_first_is_not_guarded(self):
+        self.assertFalse(guarded("inputs.size && github.event_name != 'pull_request'"))
+        self.assertFalse(guarded(None))
+
+
 class PullRequestGuardTests(unittest.TestCase):
     def test_every_mac_job_but_the_tests_says_it_never_runs_on_a_pull_request(self):
         # The kit's weekly report reads triggers, not conditions, so a Mac job in a workflow that a
@@ -49,8 +65,8 @@ class PullRequestGuardTests(unittest.TestCase):
             if job == "test":
                 continue
             with self.subTest(job=job):
-                self.assertTrue((first_condition(jobs[job]) or "").startswith(GUARD),
-                                f"{job}'s if: should start with {GUARD!r}")
+                self.assertTrue(guarded(first_condition(jobs[job])),
+                                f"{job}'s if: should start with {GUARD!r} and hold no ||")
         self.assertEqual(sorted(j for j in mac if j != "test"), ["size", "slicerkit", "testflight"])
 
 
