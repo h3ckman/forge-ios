@@ -2,7 +2,7 @@
 
 **Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
-Discover finds models to print: Thingforge's own picks and Originals, which need no account, and the sites a person signs in to. Search asks every source at once. Both sit on one catalog layer, `CatalogKit`. Decisions: forge D-33 (Discover), D-23 (licenses), D-24 (private by default), D-36 (works alone), D-59 (sign-in per site). How each screen is built: [`ui/screens.md`](../ui/screens.md#discover-phase-2-d2), *The model page*, *Discover* and *Search*; the overhaul's plan: forge [`docs/plans/ui-overhaul/07-discover.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/07-discover.md).
+Discover finds models to print: Thingforge's own picks and Originals, which need no account, and the sites a person signs in to. Search asks every source at once. Both sit on one catalog layer, `CatalogKit`. Decisions: forge D-33 (Discover), D-23 (licenses), D-24 (private by default), D-36 (works alone), D-59 (sign-in per site). How each screen is built: [`ui/screens.md`](../ui/screens.md#discover-phase-2-d2), *The model page*, *Discover* and *Search*; the overhaul's plan: forge [`docs/plans/done/ui-overhaul/07-discover.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/done/ui-overhaul/07-discover.md).
 
 ## The home (`App/Sources/Discover/Home`)
 App Store–like but calmer, laid out by window width (D-25). `DiscoverHomeContent` builds it from the catalog's joined home, so it's tested without a screen. In order:

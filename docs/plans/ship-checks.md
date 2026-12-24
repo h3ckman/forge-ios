@@ -1,6 +1,6 @@
 # Plan: Ship's checks: an accessibility audit and a stricter snapshot check ([h3ckman/forge-ios#432](https://github.com/h3ckman/forge-ios/issues/432))
 
-**Status:** in progress (started 2026-12-23; spec agreed with Manager · Forge the same day) · **Updated:** 2026-12-23 · **Part of:** the UI overhaul's last gate, step 7 of forge's [Phase 3](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/phase-3.md) ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212))
+**Status:** in progress (started 2026-12-23; spec agreed with Manager · Forge the same day) · **Updated:** 2026-12-23 · **Part of:** the UI overhaul's last gate, step 7 of forge's [Phase 3](https://github.com/h3ckman/forge/blob/main/docs/plans/done/ui-overhaul/phase-3.md) ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212))
 
 **Goal:** the overhaul's last gate has real checks. An accessibility audit, contrast included, runs over the app's rebuilt screens in Light, Dark and Increase Contrast. The app's snapshot check fails on a changed accent, a swapped row or a missing line of text. The flaky and broken UI tests become deterministic. A verifier can then run the full snapshot pass and the audit at one SHA, and Alex can do his device pass on that build.
 

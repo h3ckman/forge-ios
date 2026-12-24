@@ -14,7 +14,7 @@ Thingforge links OrcaSlicer's engine (through SlicerKit), llama.cpp, Sampo3D's w
 The budget is checked on the *worst case* (below), the number least likely to be beaten by App Store Connect's own. Change the numbers in [`tools/app-size/config.json`](../../tools/app-size/config.json), and the reasons here.
 
 ## Where it stands
-The latest measurement, 2026-12-22, at `3ee1fd1c` (`main` with the scan and the plates in progress on Sampo3D, MeshKit gone): **45.8 MB** download, **86.5 MB** worst case, **101.6 MB** install. It was taken for forge's UI overhaul plan, `docs/plans/ui-overhaul/phase-3.md` step 2d ([h3ckman/forge-ios#377](https://github.com/h3ckman/forge-ios/issues/377)), which also checked that the app and both Quick Look extensions each link one Rust standard library. That run gave totals, not components; the last breakdown by component is the one below.
+The latest measurement, 2026-12-22, at `3ee1fd1c` (`main` with the scan and the plates in progress on Sampo3D, MeshKit gone): **45.8 MB** download, **86.5 MB** worst case, **101.6 MB** install. It was taken for forge's UI overhaul plan, `docs/plans/done/ui-overhaul/phase-3.md` step 2d ([h3ckman/forge-ios#377](https://github.com/h3ckman/forge-ios/issues/377)), which also checked that the app and both Quick Look extensions each link one Rust standard library. That run gave totals, not components; the last breakdown by component is the one below.
 
 Release archive, 2026-12-21, Xcode 27.2: Sampo3D 0.6.0, SlicerKit 0.4.0 (OrcaSlicer 2.5.4), llama.cpp b13146 ([h3ckman/forge-ios#395](https://github.com/h3ckman/forge-ios/issues/395)). "Before" is the same archive of `main` at 0f296df4, on Sampo3D 0.4.0 and SlicerKit 0.3.0.
 
