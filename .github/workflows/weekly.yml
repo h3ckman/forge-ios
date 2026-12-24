@@ -31,6 +31,7 @@ jobs:
   weekly:
     if: github.event_name != 'repository_dispatch'
     permissions:
+      actions: write   # the runs job deletes old runs on deleted branches
       contents: read
       issues: write
       pull-requests: read
@@ -48,7 +49,7 @@ jobs:
       contents: write
       pull-requests: write
       statuses: write
-      actions: write
+      actions: read
     uses: ./.github/workflows/apple.yml
     with:
       size: true
@@ -137,7 +138,7 @@ jobs:
       contents: write
       pull-requests: write
       statuses: write
-      actions: write
+      actions: read
     uses: ./.github/workflows/apple.yml
     with:
       slicerkit-version: ${{ needs.slicerkit.outputs.latest }}

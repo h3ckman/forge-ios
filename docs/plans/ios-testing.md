@@ -2,7 +2,7 @@
 
 **Status:** proposed (2026-12-17); merged the same day with the director's review, the Xcode MCP trial and Alex's decisions · **Updated:** 2026-12-20
 
-**Since 2026-12-20 (forge D-70, [h3ckman/forge-ios#390](https://github.com/h3ckman/forge-ios/issues/390)):** the App workflow (`app.yml`) is now `apple.yml`. Its tests run once per pull request into `main`, when it becomes ready; the full run moved from nightly to the weekly run on `main` (`weekly.yml`). Where this plan says "nightly", read "weekly"; the SlicerKit pin moved from `update-slicerkit.yml` to `weekly.yml` and `apple.yml`'s pin job ([`CONVENTIONS.md`](../../CONVENTIONS.md), CONV-24 to CONV-26).
+**Since 2026-12-20 (forge D-70, [h3ckman/forge-ios#390](https://github.com/h3ckman/forge-ios/issues/390)):** the App workflow (`app.yml`) is now `apple.yml`. Its tests run on every push to a pull request into `main` since [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377), stopping at the first failure; the full run moved from nightly to the weekly run on `main` (`weekly.yml`). Where this plan says "nightly", read "weekly"; the SlicerKit pin moved from `update-slicerkit.yml` to `weekly.yml` and `apple.yml`'s pin job ([`CONVENTIONS.md`](../../CONVENTIONS.md), CONV-24 to CONV-26).
 
 **Goal:** answer Alex's question of 2026-12-17, "Are we doing iOS simulator testing correctly?", and his follow-up about Xcode's own MCP server. It maps how Apple and the community work today, compares that with forge-ios, and sets out what we adopt, keep, change, defer or drop. Nothing here changes the baseline's tests or references before the `design/baseline` tag; each step says when it lands.
 
