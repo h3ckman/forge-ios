@@ -43,8 +43,8 @@ extension Snapshot {
     static func assert(_ image: UIImage, named name: String, comparison: Comparison = .pixelShare(0.02),
                        file: StaticString = #filePath) throws
 
-    /// The tiles that differ, for `assert` and for the tests that prove the check.
-    nonisolated static func changedTiles(_ a: [UInt8], _ b: [UInt8], width: Int, size: Int, pixelsPerTile: Int) -> Int
+    /// How many pixels differ in each square, for `compare` and for the tests that prove the check.
+    nonisolated static func tiles(differing a: [UInt8], _ b: [UInt8], width: Int, size: Int) -> (counts: [Int], columns: Int)
 }
 ```
 
@@ -58,10 +58,10 @@ extension Snapshot {
 Both follow the dashboard's `\.printerClockNow`: an environment value that's nil in the app (read the real clock) and a fixed date in snapshot tests, with `\.timeZone` fixed beside it.
 
 - **Printer health's "Checked …" line** (`App/Sources/Printer/Doctor/PrinterHealthPageView.swift:93`): the time is formatted with the environment's `\.timeZone`, not the device's, and the snapshot test builds its diagnosis with a fixed `generatedAt`. `checked(_:)` takes the time zone as a parameter, so its unit test fixes it too.
-- **The Lock Screen's countdown** (`Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityAnswerView.swift:12–17`): a new `@Entry var printActivityNow: Date?` in LiveActivityShared. When it's set, the countdown is `Text(timerInterval: now...end, pauseTime: now, countsDown: true)`, which draws a fixed remainder, and `countsDown(_:)` compares with it. Live Activities never set it, so they behave as today. This is LiveActivityShared, not ForgeUI; it's outside the brief's "What you own", so it needs Manager · Forge's OK with this spec.
+- **The Lock Screen's countdown** (`Packages/LiveActivityShared/Sources/LiveActivityShared/PrintActivityAnswerView.swift:12–17`): a new `@Entry var printActivityNow: Date?` in LiveActivityShared. When it's set, the countdown draws the time left at it as still text (`CountdownText`, `frozenCountdown(from:to:)`), since a timer paused at a date before today draws as finished, and `countsDown(_:now:)` compares with it. As built, the Dynamic Island's `TimeLeftText` shares `CountdownText`. Live Activities never set it, so they behave as today. This is LiveActivityShared, not ForgeUI; it's outside the brief's "What you own", so it needs Manager · Forge's OK with this spec.
 
 ### The plate's canvas id
-`PlateCanvas` (`Packages/ModelViewer/Sources/ModelViewer/Canvas/PlateCanvas.swift:43`) gets `.accessibilityIdentifier("plate.canvas")` (SWIFT-9), set where the app places it if `ModelViewer` shouldn't name the app's area: `App/Sources/Plate/`. The test finds the canvas by that id, the object list by the rebuilt plate's "Add" menu, and the inspector by its bar, `plate.inspector` (an id on `PlateInspectorView`'s stack). Nothing else in the views changes.
+`PlateCanvas` (`Packages/ModelViewer/Sources/ModelViewer/Canvas/PlateCanvas.swift:43`) gets `.accessibilityIdentifier("plate.canvas")` (SWIFT-9), set where the app places it if `ModelViewer` shouldn't name the app's area: `App/Sources/Plate/`. The test finds the canvas by that id, and the object list and the inspector by their columns' navigation bars, left and right of the canvas's middle. As built, no other id was needed: an id on a whole column would land on every element in it.
 
 ### The accessibility audit
 - **Where it lives:** `App/UITests/AccessibilityAuditUITests.swift`, an XCTest UI test (TEST-1) in the `ForgeUITests` target, run by a new plan, `Audit.xctestplan`, added to the `Screenshots` scheme beside `StoreScreenshots.xctestplan` (a scheme edit, no new scheme). `Audit` selects only the audit's class; `StoreScreenshots` adds the audit's class to its `skippedTests`, so the store's pictures never run it.
