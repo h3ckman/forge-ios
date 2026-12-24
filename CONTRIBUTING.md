@@ -11,7 +11,7 @@ Thanks for looking. Thingforge is early, personal, open-source work, and help is
 ## How the code is organized
 Start with [`AGENTS.md`](AGENTS.md) (the short guide, for people too), then [`CONVENTIONS.md`](CONVENTIONS.md) (the rules), [`docs/app/overview.md`](docs/app/overview.md) and [`Packages/README.md`](Packages/README.md). The plan for every Thingforge repo, including the decisions (`D-nn`), lives in [h3ckman/forge](https://github.com/h3ckman/forge/tree/main/docs). Slicing changes belong in [SlicerKit](https://github.com/h3ckman/SlicerKit), not here.
 
-To build: [`README.md`](README.md), *Build and run*. Before you open a pull request, check your change against the definition of done in [`CONVENTIONS.md`](CONVENTIONS.md) (`CONV-28`); the tests and how to run them are in [`docs/conventions/testing.md`](docs/conventions/testing.md).
+To build: [`README.md`](README.md), *Build and run*. Before you open a pull request, check your change against the definition of done in [`CONVENTIONS.md`](CONVENTIONS.md) (`CONV-28`); the tests are in [`docs/conventions/testing.md`](docs/conventions/testing.md), and how to run them in the [`run-tests`](.claude/skills/run-tests/SKILL.md) skill.
 
 ## License and the CLA
 This repo is **AGPL-3.0-only**; the packages with their own `LICENSE` are **MPL-2.0** ([`Packages/README.md`](Packages/README.md) lists them) and must never contain AGPL-derived code. Check the license of any dependency, snippet, asset, or model before adding it (`CONV-16`).

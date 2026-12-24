@@ -13,7 +13,7 @@ It's where a session looks before it builds a screen, where Alex reviews the loo
 ## Kit first
 A screen is built only from kit pieces (rule 2). When it needs something the kit lacks:
 1. **Look** for it in the Gallery.
-2. **Add it to the kit first:** in `Packages/ForgeUI/Sources/ForgeUI/Kit/`, taking plain values (never app models), then a Gallery entry with sample data, its variants, every state, the rules it follows and its snapshots. When it's a native control with another look, it's a style on iOS's own control, named and placed as rule 49 and [`components.md`](components.md#styles-extending-ios-s-own-controls-ui-49) say (the shared ones are in `Kit/Styles/`, each with an entry).
+2. **Add it to the kit first:** in `Packages/ForgeUI/Sources/ForgeUI/Kit/`, taking plain values (never app models), then a Gallery entry with sample data, its variants, every state, the rules it follows and its snapshots. When it's a native control with another look, it's a style on iOS's own control, named and placed as rule 49 and [`components.md`](components.md#styles-extending-ioss-own-controls-ui-49) say (the shared ones are in `Kit/Styles/`, each with an entry).
 3. **Build** the screen from kit pieces, with no one-off styling.
 4. **Review:** the PR shows the Gallery's snapshot differences and the screen's images.
 
@@ -165,10 +165,7 @@ The entry page's backdrop and size controls belong there too. In `EntryPage`'s b
 Browse, Search, the entry pages, the snapshot matrix and the accessibility identifiers (`GalleryID`) are generated from this list; the accessibility audits and UI tests will be too, at the polish pass's final gate ([`roadmap.md`](../roadmap.md), 0d).
 
 ## Adding an entry
-1. Native: add a `static let` `GalleryEntry` to its group's file in `Gallery/Sources/Entries/Native/` and put it in the group's `all`. A family that would crowd its group's file gets a file and an enum of its own, added to `Registry.all` beside its group (`Effects.swift` and `ChartComposites.swift`; an effect's Metal shaders sit in a folder beside it). Kit: add the piece to `Packages/ForgeUI/Sources/ForgeUI/Kit/` first, then its entry in `Gallery/Sources/Entries/Kit/`.
-2. Draw it as a `private struct` view taking the `EntryContext`. A native entry is never restyled beyond what the theme sets (rule 1): never set its tint, fonts or colors. A form or list uses `stage: .fill` and gets its height on the stage from `formsStageHeight(_:)`; leave its insets and background to iOS.
-3. Something that presents (a sheet, alert, popover) uses `stage: .screen`, keeps a button on the stage that presents it, and also presents on appearing when `\.presentsOnAppear` is true (the stage and snapshots, not cards).
-4. Cite at least one rule. Run the Gallery's tests: `RegistryTests` checks ids, rules, variants and states; the snapshot suite records the new entry's pictures on its first run. Look at each and commit them.
+The steps, native or kit: the [`gallery-entry`](../../.claude/skills/gallery-entry/SKILL.md) skill.
 
 ## The matrix
 `GallerySnapshotTests` draws every native and kit entry from the registry, with the shared helper in `TestSupport/Snapshot.swift` ([`snapshot-tests.md`](snapshot-tests.md)):

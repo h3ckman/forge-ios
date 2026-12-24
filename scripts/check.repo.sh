@@ -52,4 +52,7 @@ repo_checks() {
   if [ "$CHECK_MODE" = all ] || changed '\.swift$'; then
     run rules "the source lint's rules in App, Extensions and the other UI packages" rule_checks
   fi
+  if [ "$CHECK_MODE" = all ] || changed '\.swift$|^docs/conventions/|^tools/rules/'; then
+    run rule-paths "every view and test file loads its rulebooks (tools/rules/loaded.py)" python3 tools/rules/loaded.py --check
+  fi
 }
