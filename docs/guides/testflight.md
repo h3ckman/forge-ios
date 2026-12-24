@@ -1,6 +1,6 @@
 # TestFlight: setting up and running the upload
 
-**Status:** the pipeline is in place; it waits for Alex's setup below, 2026-12-20 ([h3ckman/forge-ios#92](https://github.com/h3ckman/forge-ios/issues/92), forge plan step 6 in [`thingforge-brand-and-release.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/thingforge-brand-and-release.md)).
+**Status:** the pipeline is in place; it waits for Alex's setup below, 2026-12-24 (built in [h3ckman/forge-ios#92](https://github.com/h3ckman/forge-ios/issues/92); the first build is [h3ckman/forge-ios#458](https://github.com/h3ckman/forge-ios/issues/458); forge plan step 6 in [`thingforge-brand-and-release.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/thingforge-brand-and-release.md)).
 
 The **Tester release** workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) turns one click into a TestFlight build:
 - it runs the app's full tests on a Mac first (forge D-70: a release tests before it publishes);
@@ -24,7 +24,7 @@ The build number is `release.yml`'s run number, so it rises on every run (skippe
 
 ## Before you start
 **You need:**
-- the paid Apple Developer Program membership, active (enrolled 2026-12-11), and its Apple Account with two-factor authentication;
+- the paid Apple Developer Program membership, active (enrolled 2026-12-12), and its Apple Account with two-factor authentication;
 - your password manager, for the API key file;
 - your iPhone (and iPad) with the **TestFlight** app from the App Store;
 - for part D's terminal route: `gh`, signed in as `h3ckman`.

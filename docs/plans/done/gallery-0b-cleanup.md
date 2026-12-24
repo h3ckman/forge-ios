@@ -1,6 +1,6 @@
 # Plan: 0b cleanup, one way to extend native controls ([h3ckman/forge-ios#234](https://github.com/h3ckman/forge-ios/issues/234))
 
-**Status:** done (2026-12-15) · **Updated:** 2026-12-15 · **Part of:** forge's polish pass, [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/ui-overhaul/00-phase-0.md) 0b; before the scenes, so they're built on the final kit
+**Status:** done (2026-12-15) · **Updated:** 2026-12-15 · **Part of:** forge's polish pass, [Phase 0](https://github.com/h3ckman/forge/blob/main/docs/plans/done/ui-overhaul/00-phase-0.md) 0b; before the scenes, so they're built on the final kit
 
 **Outcome:** landed in h3ckman/forge-ios#239. Every style in ForgeUI is a native control's style in `Kit/Styles/` with a short form and an entry, or private to its component; rule 49 and `components.md` describe the pattern; the Gallery's cards are `GroupBox`es in the surface style. The names in the table and the HUD toggle wait for Alex at checkpoint 0b. Tests run with the checkpoint, on #239.
 

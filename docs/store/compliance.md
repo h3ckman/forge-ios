@@ -6,7 +6,7 @@ _Status: kept current; written 2026-12-10 (forge D-38, D-43, D-23, D-32). **Not 
 The app is AGPL-3.0 because it links OrcaSlicer's engine (libslic3r) through SlicerKit's engine package (D-23). The plan (D-43) is a public TestFlight beta first, then a free App Store release with Orca on the device, as OrcaPad and PalmSlice do. This page says what we do to comply, what risk remains even so, and what happens if a listing is pulled.
 
 ## What we do to comply
-- **Source and licences in the app:** Settings › Licenses shows the AGPL-3.0 text, the MPL-2.0 text for the packages that use it, each engine package's `NOTICE.md` (OrcaSlicer, Slic3r, PrusaSlicer and their dependencies), and a link to this repo's source.
+- **Source and licences in the app:** Settings › Licenses shows the AGPL-3.0 text, the MPL-2.0 text for the packages that use it, each engine package's `NOTICE.md` (OrcaSlicer, Slic3r, PrusaSlicer and their dependencies), and a link to this repo's source. Not all of it is there yet ([forge-ios#436](https://github.com/h3ckman/forge-ios/issues/436)): it has to be before anyone outside the project gets a build.
 - **Notices kept intact:** every source file starts with its SPDX line; third-party code stays under `third_party/` with its licence; copyright and licence notices of everything we ship stay in the binary's Licenses screen.
 - **Corresponding source for every build:** each TestFlight and App Store build is made from a tagged commit in this repo, and the in-app source link points to that tag. The tag pins one SlicerKit release, which pins one OrcaCore release with its build recipe, so the full corresponding source of the engine is reachable from the same link. Nothing in a shipped build comes from code that isn't public.
 - **AGPL §13 (network use):** the app offers no network service to others; the optional hub (forge `services/hub`) is a separate program with its own source.
@@ -35,7 +35,7 @@ Source for the points above: a third-party risk assessment of the current Apple 
 
 ## Before the first store submission (checklist)
 - [x] Alex confirms the store route (D-38): Orca now, our own engine next (2026-12-10).
-- [ ] Settings › Licenses: AGPL and MPL texts, every engine `NOTICE.md`, source link to the build's tag.
+- [ ] Settings › Licenses: AGPL and MPL texts, every engine `NOTICE.md`, source link to the build's tag ([forge-ios#436](https://github.com/h3ckman/forge-ios/issues/436)).
 - [ ] The build's tag is pushed and its SlicerKit and OrcaCore releases are public.
 - [ ] Privacy policy ("collects nothing") and App Store privacy labels (D-43): drafted in [`store/`](README.md) ([#93](https://github.com/h3ckman/forge-ios/issues/93)), Alex approves and publishes.
 - [ ] The fallback route above has an owner and a rough date.

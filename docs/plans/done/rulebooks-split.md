@@ -1,6 +1,8 @@
 # Plan: short rulebooks that load what a task needs ([h3ckman/forge-ios#439](https://github.com/h3ckman/forge-ios/issues/439))
 
-**Status:** in progress (started 2026-12-24; Alex agreed the spec and its four decisions on 2026-12-24) · **Updated:** 2026-12-24
+**Status:** done (2026-12-24; Alex agreed the spec and its four decisions the same day) · **Updated:** 2026-12-24
+
+**Outcome:** landed in [h3ckman/forge-ios#455](https://github.com/h3ckman/forge-ios/pull/455): a view file loads 61,341 bytes of rules instead of 98,798, a test 11,768 instead of 18,186, and the repo check's `rule-paths` step keeps the patterns right. Step 7, the Gallery's Rules tab, is its own issue, [h3ckman/forge-ios#457](https://github.com/h3ckman/forge-ios/issues/457).
 
 **Goal:** a session that opens a Swift file loads the rules for it in a few thousand tokens, not twenty-five thousand, with every numbered rule still in exactly one place; and `CLAUDE.md` becomes the one line `@AGENTS.md` ([h3ckman/forge#386](https://github.com/h3ckman/forge/issues/386)). From the prompt audit, proposal 5 ([h3ckman/forge#354](https://github.com/h3ckman/forge/issues/354)); Alex approved the split on 2026-12-23.
 
