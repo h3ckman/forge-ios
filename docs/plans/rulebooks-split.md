@@ -1,6 +1,6 @@
 # Plan: short rulebooks that load what a task needs ([h3ckman/forge-ios#439](https://github.com/h3ckman/forge-ios/issues/439))
 
-**Status:** proposed (started 2026-12-24) · **Updated:** 2026-12-24
+**Status:** in progress (started 2026-12-24; Alex agreed the spec and its four decisions on 2026-12-24) · **Updated:** 2026-12-24
 
 **Goal:** a session that opens a Swift file loads the rules for it in a few thousand tokens, not twenty-five thousand, with every numbered rule still in exactly one place; and `CLAUDE.md` becomes the one line `@AGENTS.md` ([h3ckman/forge#386](https://github.com/h3ckman/forge/issues/386)). From the prompt audit, proposal 5 ([h3ckman/forge#354](https://github.com/h3ckman/forge/issues/354)); Alex approved the split on 2026-12-23.
 
@@ -25,14 +25,14 @@ UI-5 today is a heading, a 324-byte paragraph and a Check line; after:
 
 ```markdown
 ### 5. Tabs only navigate
-A tab never runs an action, never hides when empty, and badges only what needs attention. [More](reference/ui.md#ui-5)
+A tab never runs an action, never hides when empty, and badges only what needs attention. [More](reference/ui-structure.md#ui-5)
 **Check:** Review.
 ```
 
 A book's introduction keeps its citation line ("Cite as UI-n", numbers never change) and says where the reference doc is; anything else in it moves too.
 
 ## The reference docs
-One per rulebook family, in `docs/conventions/reference/`: `ui.md`, `swiftui.md`, `swift.md`, `testing.md`. Each has one `## PREFIX-n` heading per rule that has more to say, with the rule's title linked back to it, the shape `docs/guides/swift-examples.md` already uses for the Swift rules; that file moves in as `reference/swift.md`. No `### ` headings, so the docs check never reads one as a second home for a rule. They aren't path rules: a session reads one when a rule's line isn't enough. `docs.md` (one rule) needs none.
+One per rulebook file, in `docs/conventions/reference/` under the same name (`ui-structure.md` → `reference/ui-structure.md`), so each stays under the docs check's 400-line cap for files in `docs/conventions/`; the spec first said one per family. Each has one `## PREFIX-n` heading per rule that has more to say, with the rule's title linked back to it, the shape the Swift rules' examples already used; `docs/guides/swift-examples.md` moved in as `reference/swift.md`. No `### ` headings, so the docs check never reads one as a second home for a rule. They aren't path rules: a session reads one when a rule's line isn't enough. `docs.md` (one rule) needs none.
 
 ## Each rulebook
 
@@ -57,7 +57,7 @@ The issue asks for narrower patterns by file type where it's clear. For views it
 
 | Rulebook | `paths:` today | After |
 |---|---|---|
-| the four UI books | `App/Sources/**`, `Gallery/Sources/**`, `Extensions/**` and four package folders, every file type | the same folders, `**/*.swift` and `**/*.xcstrings` only (UI-29 is about the String Catalog), so assets and plists load nothing |
+| the four UI books | `App/Sources/**`, `Gallery/Sources/**`, `Extensions/**` and four package folders, every file type | the same folders, Swift files only, plus the String Catalogs (UI-29 is about their words): `Extensions/` and the four packages' `*.xcstrings`, and `App/Resources/Strings/*.xcstrings`, where the app's catalogs live. Assets and plists load nothing |
 | the four SwiftUI books | `{App,Gallery}/Sources/**/*.swift`, `Extensions/**/*.swift`, four packages | unchanged |
 | `swift.md` | `**/*.swift` | unchanged |
 | `testing.md` | `**/Tests/**`, `App/UITests/**`, `TestSupport/**`, `*.xctestplan` | unchanged |
@@ -78,16 +78,16 @@ How-tos load only when used, as skills in `.claude/skills/<name>/SKILL.md` ("Des
 
 Each description costs about 250 bytes in every session, 750 bytes for the three.
 
-## After, estimated
+## After
 
-| Opening | Before | After, estimated |
-|---|---|---|
-| the view | 98,798 | about 39,000 |
-| the model | 98,798 | about 39,000 |
-| the test | 18,186 | about 9,100 |
-| the view and its test | 106,744 | about 41,800 |
+| Opening | Before | Estimated | Measured |
+|---|---|---|---|
+| the view | 98,798 | about 39,000 | 61,341 |
+| the model | 98,798 | about 39,000 | 61,341 |
+| the test | 18,186 | about 9,100 | 11,768 |
+| the view and its test | 106,744 | about 41,800 | 64,879 |
 
-The PR replaces these estimates with `tools/rules/loaded.py`'s numbers after the split, and a fresh session's `/context` after opening the view.
+Measured with `tools/rules/loaded.py` after the split. The rules' own lines came in near the estimate; the estimate left out each rule's `[More]` link (5,655 bytes across the UI and SwiftUI books) and allowed 700 bytes a book for the introductions, topic pointers and the Spellings table, which take 13,364. Going further means fewer books to load (merging a family's books) or a model not loading the view books, which needs patterns this spec rejected.
 
 ## `CLAUDE.md`
 After the split, as forge-ios's rows in section 6 of forge's [`docs/plans/agents-layout.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/agents-layout.md) say: `CLAUDE.md`'s lines move into `AGENTS.md`, rewritten per row (the `CONVENTIONS.md` line dropped, the kickoff and session-rules lines in the template's wording, "the iOS Simulator tools" becomes "a simulator", the skills line naming the kit's and this repo's `mockups`, `run-tests`, `snapshots` and `gallery-entry`), and `CLAUDE.md` becomes `@AGENTS.md`. `AGENTS.md` stays under its 80 lines. forge-android's move is the example ([h3ckman/forge-android#33](https://github.com/h3ckman/forge-android/pull/33)).
@@ -95,15 +95,16 @@ After the split, as forge-ios's rows in section 6 of forge's [`docs/plans/agents
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | This spec and `tools/rules/loaded.py`, as a draft PR; Alex agrees it | forge-ios#439 | in progress |
-| 2 | `loaded.py --check` and its tests, committed failing on the view-pattern case | forge-ios#439 | not started |
-| 3 | The split, one family at a time: the reference docs, the short rules, the UI books' patterns, the links into them | forge-ios#439 | not started |
-| 4 | The three skills, and their docs' pointers | forge-ios#439 | not started |
-| 5 | `CLAUDE.md` into `AGENTS.md` | forge#386 | not started |
-| 6 | The checks and the after-bytes in the PR body | forge-ios#439 | not started |
+| 1 | This spec and `tools/rules/loaded.py`, as a draft PR; Alex agrees it | forge-ios#439 | done |
+| 2 | `loaded.py --check` and its tests, committed failing first; the check in `scripts/check.repo.sh` | forge-ios#439 | done |
+| 3 | The split, one family at a time: the reference docs, the short rules, the UI books' patterns, the links into them | forge-ios#439 | done |
+| 4 | The three skills, and their docs' pointers | forge-ios#439 | done |
+| 5 | `CLAUDE.md` into `AGENTS.md` | forge#386 | done |
+| 6 | The checks and the after-bytes in the PR body | forge-ios#439 | done |
+| 7 | The Gallery's Rules tab shows each rule's reference entry | [forge-ios#457](https://github.com/h3ckman/forge-ios/issues/457) | not started |
 
 ## How we'll know it's done
-- `python3 tools/rules/loaded.py --check` passes, and its tests pass (`python3 -m unittest discover tools/rules`).
+- `python3 tools/rules/loaded.py --check` passes, and its tests pass (`python3 -m unittest discover -s tools/rules`).
 - `python3 tools/rules/loaded.py <the three files>` prints the after-bytes, in the PR beside the before.
 - Every rule number from before is a `### N.` heading exactly once (the docs check's `rule`), and every link resolves: `python3 scripts/docs-check/check.py . --strict`.
 - `./scripts/check.sh` passes; the Gallery's `RulesDocumentTests` and `RegistryTests` pass on the Mac (`App / required`).
@@ -116,6 +117,8 @@ After the split, as forge-ios's rows in section 6 of forge's [`docs/plans/agents
 - **The Gallery's parser:** its Rules tab reads the short books as it reads the long ones today.
 
 ## Decisions for Alex
+Alex, 2026-12-24: yes to each recommendation below; the follow-up for decision 4 is [h3ckman/forge-ios#457](https://github.com/h3ckman/forge-ios/issues/457).
+
 1. **Where the reference docs live.** (a) `docs/conventions/reference/<family>.md`, beside the rules they explain; `docs.md`'s folder table gains a line. (b) `docs/guides/<family>-examples.md`, as `swift-examples.md` is today; guides are otherwise how-tos for a person at a device. Recommendation: (a), moving `swift-examples.md` in. If not answered: (a).
 2. **Apple's links.** (a) They move to the reference doc with the examples: the short books stay near the estimates. (b) The short rule keeps its one Apple link: about 8 KB more for a view file. Recommendation: (a); `ui.md`'s and `swiftui.md`'s introductions then say the reference doc holds each rule's Apple source. If not answered: (a).
 3. **Where `loaded.py --check` runs.** (a) In `scripts/check.repo.sh`'s `rules` check, so every commit and the pre-commit hook run it; that file is protected, so it needs your yes. (b) Only by hand and in the PR body. Recommendation: (a). If not answered: (b), and an issue for (a).
