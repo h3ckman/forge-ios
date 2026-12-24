@@ -12,14 +12,15 @@
 #   slipping into them shows up; Diagnostics too, whose decoding, signatures and retention are
 #   Foundation only. tokens: ForgeTokens' generated Swift against forge's design/tokens at the
 #   commit the file names; catalog: CatalogKit's copy of forge's catalog/ the same way.
-# The app's Mac tests, required on main as "App / required", are apple.yml's test job itself.
-# A title or description edit runs the release-note check alone, which reads them (Alex,
-# 2026-12-23); every other job is skipped. An edit that changes the target branch carries
-# `github.event.changes.base` (the `edited` payload's schema, octokit/webhooks
-# payload-schemas/api.github.com/pull_request/edited.schema.json) and runs everything, since the
-# merge commit changed. A skipped job reports "Success" and shows in place of that commit's last
-# result for it (GitHub Docs, "Using conditions to control job execution"), so only jobs that
-# aren't required checks are skipped, and a failure an edit hides comes back on the next push.
+# Editing a pull request's title or description (the edited event without changes.base) runs only the
+# release-note check, the one job that reads them; every other job carries the same if: and is skipped.
+# A skipped job reports success and replaces that job's earlier result on the commit, so a required
+# check is never skipped here. main's ruleset requires two: the release-note check, which runs on every
+# edit, and App / required, which is apple.yml's test job and doesn't run on edited at all, so an edit
+# neither runs nor skips it. The other jobs' earlier results show as skipped after an edit; none of
+# them gates a merge (Alex, 2026-12-23, h3ckman/forge#377). Changing the base branch is also an edited
+# event, with changes.base set: everything runs, since the merge commit under test changed. Edits get
+# their own concurrency group, so an edit never cancels a run that's testing code.
 # .github/scripts/ci_edits.py checks all of this.
 name: CI
 
@@ -32,10 +33,8 @@ on:
 
 permissions: {}
 
-# An edit that isn't a base change runs in a group of its own, so it never cancels a run testing
-# code, and a newer edit cancels it.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && !github.event.changes.base && 'text' || 'code' }}
+  group: ci-${{ github.event.action == 'edited' && !github.event.changes.base && 'edit-' || '' }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -54,7 +53,7 @@ jobs:
       tools-ref: kit-v1
 
   docs:
-    if: github.event.action != 'edited' || github.event.changes.base
+    if: github.event.action != 'edited' || github.event.changes.base   # not on a title or description edit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -78,8 +77,7 @@ jobs:
   # the API; on a push it compares with the commit before; a dispatch runs them all.
   portable-changes:
     name: Decide the portable checks
-    # The portable, tokens and catalog jobs need this one, so they're skipped with it.
-    if: github.event.action != 'edited' || github.event.changes.base
+    if: github.event.action != 'edited' || github.event.changes.base   # not on a title or description edit
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

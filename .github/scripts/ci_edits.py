@@ -57,6 +57,7 @@ def _jobs(text):
         if current is None or not field:
             continue
         name, value = field.groups()
+        value = re.sub(r"\s+#.*$", "", value)  # a trailing comment; none of these values holds a #
         if name == "needs":
             current["needs"] = [n.strip() for n in value.strip("[]").split(",") if n.strip()]
         else:
