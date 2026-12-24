@@ -44,6 +44,7 @@ struct OverhaulLibrarySnapshotTests {
         let view = view
             .environment(\.drawsLibraryThumbnails, false)
             .environment(\.locale, Locale(identifier: "en_US"))
+            .environment(\.timeZone, TimeZone(identifier: "America/New_York")!)
             .appStores()
         let image = try await AppSnapshot.render(view, in: layout) {
             drawn += 1

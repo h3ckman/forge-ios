@@ -22,7 +22,7 @@ import Testing
     @Test func folderSaysWhatItHoldsAndWhere() {
         let minis = ProjectGroup(url: Self.root.appendingPathComponent("Minis"), name: "Minis", groups: [], projects: [],
                                  files: [Self.file("Minis/a.stl", .model), Self.file("Minis/b.stl", .model)])
-        let facts = LibraryInfoFacts(item: .folder(minis), details: nil, metadata: nil, place: "iCloud Drive › 3d Printing")
+        let facts = LibraryInfoFacts(item: .folder(minis), details: nil, metadata: nil, place: "iCloud Drive › 3d Printing", timeZone: .gmt)
         #expect(ids(facts) == ["kind", "contains", "modified", "where"])
         #expect(value("kind", in: facts) == "Folder")
         #expect(value("contains", in: facts) == "2 items")
@@ -34,7 +34,7 @@ import Testing
                               files: [Self.file("Dragon/dragon.stl", .model), Self.file("Dragon/dragon.gcode", .gcode)], isForgeProject: false)
         var details = ProjectDetails()
         details.created = Date(timeIntervalSinceReferenceDate: 0)
-        let facts = LibraryInfoFacts(item: .project(project), details: details, metadata: nil, place: "On My iPhone › Thingforge")
+        let facts = LibraryInfoFacts(item: .project(project), details: details, metadata: nil, place: "On My iPhone › Thingforge", timeZone: .gmt)
         #expect(ids(facts) == ["kind", "models", "gcode", "size", "created", "modified", "where"])
         #expect(value("models", in: facts) == "1")
         #expect(value("gcode", in: facts) == "1")
@@ -56,7 +56,7 @@ import Testing
 
     @Test func gcodeWaitsForItsMetadataThenShowsIt() {
         let gcode = Self.file("benchy.gcode", .gcode)
-        let reading = LibraryInfoFacts(item: .file(gcode, in: nil), details: nil, metadata: .reading, place: "")
+        let reading = LibraryInfoFacts(item: .file(gcode, in: nil), details: nil, metadata: .reading, place: "", timeZone: .gmt)
         #expect(ids(reading).suffix(3) == ["print-time", "filament", "layer-height"])
         #expect(reading.facts.suffix(3).allSatisfy { $0.isPending })
 
@@ -64,7 +64,7 @@ import Testing
         metadata.estimatedDuration = .seconds(3 * 3600 + 12 * 60)
         metadata.filamentGrams = 12
         metadata.layerHeight = 0.2
-        let read = LibraryInfoFacts(item: .file(gcode, in: nil), details: nil, metadata: .read(metadata), place: "")
+        let read = LibraryInfoFacts(item: .file(gcode, in: nil), details: nil, metadata: .read(metadata), place: "", timeZone: .gmt)
         #expect(ids(read) == ["kind", "size", "modified", "where", "on-device", "print-time", "filament", "layer-height"])
         #expect(value("kind", in: read) == "G-code")
         #expect(value("on-device", in: read) == "Yes")
@@ -72,13 +72,13 @@ import Testing
         #expect(value("layer-height", in: read) == "0.20 mm")
         #expect(!read.facts.contains { $0.isPending })
 
-        let unreadable = LibraryInfoFacts(item: .file(gcode, in: nil), details: nil, metadata: .read(nil), place: "")
+        let unreadable = LibraryInfoFacts(item: .file(gcode, in: nil), details: nil, metadata: .read(nil), place: "", timeZone: .gmt)
         #expect(!ids(unreadable).contains("print-time"))
     }
 
     @Test func iCloudOnlyFileIsNotOnThisDevice() {
         let stl = Self.file("Minis/knight.stl", .model, inCloud: true)
-        let facts = LibraryInfoFacts(item: .file(stl, in: nil), details: nil, metadata: nil, place: "")
+        let facts = LibraryInfoFacts(item: .file(stl, in: nil), details: nil, metadata: nil, place: "", timeZone: .gmt)
         #expect(value("kind", in: facts) == "STL Model")
         #expect(value("on-device", in: facts) == "No, in iCloud")
     }

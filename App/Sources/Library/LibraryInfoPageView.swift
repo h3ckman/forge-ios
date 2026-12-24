@@ -28,6 +28,7 @@ struct LibraryInfoPageView: View {
     @Environment(\.openWorkspace) private var openWorkspace
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.timeZone) private var timeZone
 
     private var projectDetails: ProjectDetails? { item.project.flatMap { details.details[$0.url] } }
 
@@ -92,7 +93,8 @@ struct LibraryInfoPageView: View {
     private var facts: LibraryInfoFacts {
         let folder = store.folder(of: item.id)
         return LibraryInfoFacts(item: item, details: projectDetails, metadata: metadata,
-                                place: LibraryInfoFacts.place(of: item.id, in: folder, folderPlace: folder?.place))
+                                place: LibraryInfoFacts.place(of: item.id, in: folder, folderPlace: folder?.place),
+                                timeZone: timeZone)
     }
 
     // MARK: Header
