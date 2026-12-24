@@ -1,19 +1,23 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Every Mac job of forge-ios (forge D-70), on GitHub's Xcode 27 image or the APP_RUNNER
-# repository variable's runner. It runs:
-# - once per pull request into main, when it's opened ready or marked ready for review (for
-#   Alex's visual review); never on each push, and never on pull requests into other branches.
-#   A pull request that touches no UI path runs the Unit test plan, which skips the snapshot
-#   suites; so does one labeled skip-snapshots (only with Alex's OK). One that touches UI runs the
-#   Forge plan without the Gallery's matrix (GalleryTests/GallerySnapshotTests), which flakes on
-#   CI's runner when it draws UIKit presentations (h3ckman/forge-ios#345). ForgeLocalModel's
-#   tests run only when that package changed. The paths are in .github/app-paths.yml.
+# Every Mac job of forge-ios (forge D-70, amended for forge-ios by h3ckman/forge#377), on GitHub's
+# Xcode 27 image or the APP_RUNNER repository variable's runner. It runs:
+# - on every push to a pull request into main, drafts included (opened, synchronize, reopened),
+#   never on pull requests into other branches. The test job is the required check itself,
+#   "App / required" (the job's name is the check's name). A new push cancels the run still going.
+#   A pull request that touches no app path skips it, which a required check counts as passing;
+#   one that touches no UI path runs the Unit test plan, which skips the snapshot suites, and so
+#   does one labeled skip-snapshots (only with Alex's OK). One that touches UI runs the Forge plan
+#   without the Gallery's matrix (GalleryTests/GallerySnapshotTests), which flakes on CI's runner
+#   when it draws UIKit presentations (h3ckman/forge-ios#345). ForgeLocalModel's tests run only
+#   when that package changed. The paths are in .github/app-paths.yml.
 # - on dispatch, on any branch: gh workflow run apple.yml --ref <branch> -f plan=Forge. `plan` is
-#   Forge (for an app pull request), Unit (enough only without UI paths or with skip-snapshots),
-#   full (the default: the matrix too) or none; `size` adds the App size report. A dispatch on a
-#   pull request's branch tests its head commit, and the last job re-runs that pull request's
-#   `App / required` gate (ci.yml), which reads the plan from the test job's name.
+#   Forge, Unit, full (the default: the matrix too) or none; `size` adds the App size report.
+#   A dispatch's checks don't count toward a pull request's required check.
+# The tests run in order, and the first failure ends the job (.github/scripts/first-failure.sh):
+# the Unit part (about 2 minutes of tests), then the snapshot suites the pull request touches
+# (.github/scripts/snapshot_suites.py), then every other snapshot suite of the plan. Nothing is
+# skipped on a passing run: the order only puts the fast signal first.
 # - when called: by weekly.yml on main (everything, and the App size report), by weekly.yml to
 #   move to a new SlicerKit (the pin job only), and by release.yml (everything, then the
 #   TestFlight upload).
@@ -25,7 +29,7 @@ name: Apple
 on:
   pull_request:
     branches: [main]
-    types: [opened, ready_for_review]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       plan:
@@ -75,8 +79,9 @@ on:
 
 permissions: {}
 
-# One run at a time per caller and ref. A dispatch or pull-request run (this workflow's own name)
-# cancels an older one on the same ref; a run called by weekly.yml or release.yml is in its
+# One run at a time per caller and pull request or ref. A pull-request run or a dispatch (this
+# workflow's own name) cancels an older one on the same pull request or ref, so a new push stops
+# the tests of the commit it replaces; a run called by weekly.yml or release.yml is in its
 # caller's group (a called run sees its caller's name) and is never cancelled, and the pin job's
 # call has a group of its own.
 concurrency:
@@ -90,8 +95,8 @@ defaults:
 jobs:
   changes:
     name: Decide what to test
-    # A draft waits: marking it ready for review starts this run.
-    if: ${{ !github.event.pull_request.draft }}
+    # A few seconds on Linux, never waiting. The test job runs unless this positively says no, so
+    # when it fails, everything runs.
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
@@ -100,25 +105,30 @@ jobs:
     outputs:
       test: ${{ steps.decide.outputs.test }}
       plan: ${{ steps.decide.outputs.plan }}
-      label: ${{ steps.decide.outputs.label }}
       gallery: ${{ steps.decide.outputs.gallery }}
       local-model: ${{ steps.decide.outputs.local-model }}
       size: ${{ steps.decide.outputs.size }}
+      first: ${{ steps.decide.outputs.first }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         with:
           persist-credentials: false
-          sparse-checkout: .github/app-paths.yml
+          sparse-checkout: |
+            .github/app-paths.yml
+            .github/scripts/snapshot_suites.py
+            Unit.xctestplan
           sparse-checkout-cone-mode: false
 
       # On a pull request paths-filter lists the files through the API. The first reads `app` and
-      # `local-model`; the second reads `ui`, with `every`, as .github/app-paths.yml explains.
+      # `local-model`, and lists the app's changed files; the second reads `ui`, with `every`, as
+      # .github/app-paths.yml explains.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         if: github.event_name == 'pull_request'
         with:
           filters: .github/app-paths.yml
+          list-files: json
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: ui
@@ -139,11 +149,17 @@ jobs:
           PLAN: ${{ inputs.plan }}
           SIZE: ${{ inputs.size }}
           SLICERKIT: ${{ inputs.slicerkit-version }}
+          APP_FILES: ${{ steps.filter.outputs.app_files }}
         run: |
-          test=true plan=Forge gallery=true local_model=true size=false
+          test=true plan=Forge gallery=true local_model=true size=false first=""
           if [ "$EVENT" = pull_request ]; then
             test=$APP gallery=false local_model=$LOCAL_MODEL
             if [ "$UI" != true ] || [ "$SKIP_SNAPSHOTS" = true ]; then plan=Unit; fi
+            if [ "$plan" = Forge ]; then
+              # The snapshot suites this pull request touches, which run before the others.
+              first=$(python3 -Ic 'import json, os; print("\n".join(json.loads(os.environ["APP_FILES"])))' \
+                | python3 -I .github/scripts/snapshot_suites.py touched | tr '\n' ' ')
+            fi
           elif [ -n "$SLICERKIT" ]; then
             test=false
           else
@@ -156,30 +172,33 @@ jobs:
             esac
             [ "$SIZE" != true ] || size=true
           fi
-          # The label names what ran, in the test job's name, where ci.yml's gate reads it:
-          # Unit, Forge (without the Gallery's matrix), full (with it), or none when nothing is tested.
-          label=$plan
-          if [ "$plan" = Forge ] && [ "$gallery" = true ]; then label=full; fi
-          if [ "$test" != true ]; then label=none; fi
-          echo "Test: $test (plan $label, ForgeLocalModel $local_model); App size: $size; skip-snapshots label: $SKIP_SNAPSHOTS"
+          if [ "$test" != true ]; then test=false; fi
+          echo "Test: $test (plan $plan, the Gallery's matrix $gallery, ForgeLocalModel $local_model); App size: $size; skip-snapshots label: $SKIP_SNAPSHOTS"
+          echo "Snapshot suites first: ${first:-none}"
           {
-            echo "test=$test"; echo "plan=$plan"; echo "label=$label"; echo "gallery=$gallery"
-            echo "local-model=$local_model"; echo "size=$size"
+            echo "test=$test"; echo "plan=$plan"; echo "gallery=$gallery"
+            echo "local-model=$local_model"; echo "size=$size"; echo "first=$first"
           } >> "$GITHUB_OUTPUT"
 
   # The tests, with SlicerKit at the published version Forge.xcodeproj pins (the engine comes
   # prebuilt in SlicerKit's release, so nothing here builds C++). The iPhone 18 Pro Max is the
-  # device the snapshot references come from. ci.yml's gate reads this job by its name, plan included.
+  # device the snapshot references come from.
+  # On a pull request this job is the required check, by its name, which stays fixed: a skipped
+  # job reports its name as written, and a skipped required check counts as passing. It runs
+  # unless the changes job positively says there's nothing to test: when that job fails its
+  # outputs are empty, and a job whose `needs` failed would otherwise be skipped, letting a pull
+  # request merge untested. Empty outputs mean the Forge plan, and the matrix except on a pull
+  # request.
   test:
-    name: Build and test (iOS Simulator, ${{ needs.changes.outputs.label }})
+    name: App / required
     needs: changes
-    if: needs.changes.outputs.test == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' && !inputs.slicerkit-version }}
     # GitHub's Xcode 27 image; Xcode 27.2 matches the snapshot references. The APP_RUNNER and
     # XCODE_VERSION repository variables override both.
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
-    # The full plan, with the Gallery's matrix, runs close to 44 minutes. A pull request runs the
-    # Unit plan, or the Forge plan without the matrix. ci.yml's gate waits longer than this.
-    timeout-minutes: 55
+    # The full plan, with the Gallery's matrix, runs close to 44 minutes; its three passes add a
+    # minute or two. A pull request runs the Unit plan, or the Forge plan without the matrix.
+    timeout-minutes: 60
     permissions:
       contents: read
     env:
@@ -187,8 +206,11 @@ jobs:
       # The iOS runtime the snapshot references were recorded on (24B8117, TEST-7); a newer
       # runtime on the image would draw them differently.
       SNAPSHOT_IOS: "27.2"
+      TEST_PLAN: ${{ needs.changes.outputs.plan || 'Forge' }}
       # The Forge plan skips the Gallery's matrix unless this run does everything.
-      SKIP_GALLERY: ${{ needs.changes.outputs.plan == 'Forge' && needs.changes.outputs.gallery != 'true' }}
+      SKIP_GALLERY: ${{ needs.changes.outputs.gallery == 'false' || (needs.changes.outputs.gallery == '' && github.event_name == 'pull_request') }}
+      # The snapshot suites the pull request touches, "Target/Suite" separated by spaces.
+      FIRST: ${{ needs.changes.outputs.first }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -234,10 +256,8 @@ jobs:
 
       # arm64 only: SlicerKit's engine binaries have no Intel simulator slice.
       - name: Build for testing
-        env:
-          TEST_PLAN: ${{ needs.changes.outputs.plan }}
         run: |
-          skip=(); if [ "$SKIP_GALLERY" = true ]; then skip=(-skip-testing:GalleryTests/GallerySnapshotTests); fi
+          skip=(); if [ "$TEST_PLAN" = Forge ] && [ "$SKIP_GALLERY" = true ]; then skip=(-skip-testing:GalleryTests/GallerySnapshotTests); fi
           echo "Plan: $TEST_PLAN, skipping: ${skip[*]:-nothing beyond the plan}"
           xcodebuild build-for-testing -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" "${skip[@]}" \
             -destination "platform=iOS Simulator,id=$SIMULATOR" \
@@ -247,17 +267,48 @@ jobs:
       - name: Boot the simulator
         run: time xcrun simctl bootstatus "$SIMULATOR" -b
 
+      # The plan in up to three passes, each stopped at its first failure, and the first failed
+      # pass ends the step: the Forge plan without its snapshot suites (the Unit part, about two
+      # minutes of tests against twelve for the suites), then the suites this pull request touches,
+      # then the rest. The Unit plan is one pass. A pass's result bundle is kept even when it stops.
       - name: Test
         id: test
-        env:
-          TEST_PLAN: ${{ needs.changes.outputs.plan }}
         run: |
-          skip=(); if [ "$SKIP_GALLERY" = true ]; then skip=(-skip-testing:GalleryTests/GallerySnapshotTests); fi
-          echo "Plan: $TEST_PLAN, skipping: ${skip[*]:-nothing beyond the plan}"
-          xcodebuild test-without-building -project Forge.xcodeproj -scheme Forge -testPlan "$TEST_PLAN" "${skip[@]}" \
-            -destination "platform=iOS Simulator,id=$SIMULATOR" \
-            -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/Forge.xcresult" \
-            ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          mkdir -p "$RUNNER_TEMP/results"
+          # run_tests <name> <filter>…: one pass of the plan.
+          run_tests() {
+            local name=$1
+            shift
+            .github/scripts/first-failure.sh xcodebuild test-without-building -project Forge.xcodeproj -scheme Forge \
+              -testPlan "$TEST_PLAN" "$@" -destination "platform=iOS Simulator,id=$SIMULATOR" \
+              -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/results/$name.xcresult" \
+              ARCHS=arm64 CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          }
+          if [ "$TEST_PLAN" != Forge ]; then
+            echo "== The $TEST_PLAN plan"
+            run_tests "1-$TEST_PLAN"
+            exit 0
+          fi
+          suites=$(python3 -I .github/scripts/snapshot_suites.py suites)
+          skip=() first=() rest=()
+          while IFS= read -r suite; do
+            skip+=("-skip-testing:$suite")
+            if [ "$SKIP_GALLERY" = true ] && [ "$suite" = GalleryTests/GallerySnapshotTests ]; then continue; fi
+            case " $FIRST " in
+              *" $suite "*) first+=("-only-testing:$suite") ;;
+              *) rest+=("-only-testing:$suite") ;;
+            esac
+          done <<< "$suites"
+          echo "== 1. The Forge plan without its snapshot suites"
+          run_tests 1-unit "${skip[@]}"
+          if [ "${#first[@]}" -gt 0 ]; then
+            echo "== 2. The snapshot suites this pull request touches: ${first[*]#-only-testing:}"
+            run_tests 2-touched "${first[@]}"
+          fi
+          if [ "${#rest[@]}" -gt 0 ]; then
+            echo "== 3. The other snapshot suites: ${rest[*]#-only-testing:}"
+            run_tests 3-rest "${rest[@]}"
+          fi
 
       # The helper records a missing reference and passes, so a new snapshot without one would
       # stay green; any reference this run wrote fails it. `*.failed.png` is ignored in git.
@@ -296,21 +347,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # Each test's timing, for finding what makes CI slower than a Mac on a desk:
-      # `xcrun xcresulttool get test-results tests --path Forge.xcresult`.
+      # One result bundle per pass. Each test's timing, for finding what makes CI slower than a Mac
+      # on a desk: `xcrun xcresulttool get test-results tests --path 1-unit.xcresult`.
       - name: Keep the test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
-          path: ${{ runner.temp }}/Forge.xcresult
+          path: ${{ runner.temp }}/results
           if-no-files-found: ignore
           retention-days: 5
 
       # The on-device model's package on macOS, where llama.cpp links (tests use a stub
       # runtime; no model is downloaded).
       - name: ForgeLocalModel tests
-        if: needs.changes.outputs.local-model == 'true'
+        if: needs.changes.outputs.local-model != 'false'
         run: swift test --package-path Packages/ForgeLocalModel
 
   # The App Store size (docs/app/size.md): archives Forge for a generic iOS device, works out each
@@ -421,8 +472,8 @@ jobs:
   # Moves Forge to a newer SlicerKit, for weekly.yml (which checks for one on Linux, Mondays, on
   # dispatch and when SlicerKit's release sends "slicerkit-release"). It updates the pin in
   # Forge.xcodeproj and Package.resolved, builds and tests the app with it, and opens the pull
-  # request. A pull request opened with the built-in token starts no workflow, so ci.yml never runs
-  # on it and nothing else posts its required checks: this job posts `release-note / check` (the
+  # request. A pull request opened with the built-in token starts no workflow, so neither ci.yml nor
+  # this workflow runs on it and nothing else posts its required checks: this job posts `release-note / check` (the
   # note is in the description) and, only when its build and tests passed on the commit it pushed,
   # `App / required`, then merges it (SlicerKit versions are routine library releases). When they
   # fail, the pull request stays open without `App / required` and the run fails, for a person.
@@ -651,61 +702,3 @@ jobs:
       - name: Remove the API key
         if: always()
         run: rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/ExportOptions.plist"
-
-  # After a pull-request run or a dispatch (not a call), re-runs ci.yml's `App / required` gate so
-  # it reads these tests: only when this commit is still the head of an open pull request into
-  # main, and only when that commit's newest ci.yml gate finished with "failure". A gate still
-  # waiting reads them itself; a cancelled one belongs to a run a newer one replaced, and re-running
-  # an older ci.yml run would join the pull request's concurrency group and cancel the head's own.
-  # A fork's pull request gets a read-only token: there, re-run the gate by hand ("Re-run failed
-  # jobs" on its ci.yml run).
-  recheck:
-    name: Re-check App / required
-    needs: [changes, test, size]
-    if: >-
-      always() && needs.changes.result != 'skipped'
-      && startsWith(github.workflow_ref, format('{0}/.github/workflows/apple.yml@', github.repository))
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      actions: write         # re-run the gate job
-      pull-requests: read    # the pull request's head
-    env:
-      GH_TOKEN: ${{ github.token }}
-      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      PR: ${{ github.event.pull_request.number }}
-    steps:
-      # A failed API call warns and ends the job green, so a passing Apple run doesn't turn red over
-      # it; the gate can still be re-run by hand.
-      - name: Re-run the gate if it failed
-        run: |
-          set -euo pipefail
-          trap 'echo "::warning::A GitHub API call failed, so App / required wasn'"'"'t re-checked; re-run it by hand (\"Re-run failed jobs\" on the pull request'"'"'s ci.yml run)."; exit 0' ERR
-          if [ -z "$PR" ]; then
-            PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --base main --state open \
-              --json number --jq '.[0].number // empty')
-          fi
-          if [ -z "$PR" ]; then
-            echo "No open pull request into main from this branch, so there's no gate to re-check."
-            exit 0
-          fi
-          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open" and .base.ref == "main") | .head.sha')
-          if [ "$head" != "$SHA" ]; then
-            echo "Pull request #$PR's head is ${head:-not open into main}, not $SHA: this run tested an older commit, so its gate stays as it is."
-            exit 0
-          fi
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=pull_request&per_page=1" \
-            --jq '.workflow_runs[0].id // empty')
-          if [ -z "$runs" ]; then
-            echo "No ci.yml run on $SHA, so there's no gate to re-check."
-            exit 0
-          fi
-          gate=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$runs/jobs?filter=latest&per_page=100" \
-            --jq '[.jobs[] | select(.name == "App / required")][0] | "\(.id) \(.status) \(.conclusion)"')
-          read -r job status conclusion <<< "$gate"
-          echo "App / required in ci.yml run $runs on #$PR's head: $status, $conclusion"
-          if [ "$job" = null ] || [ "$status" != completed ] || [ "$conclusion" != failure ]; then
-            exit 0
-          fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/jobs/$job/rerun" \
-            || echo "::warning::Couldn't re-run App / required (job $job); re-run it by hand from ci.yml run $runs."

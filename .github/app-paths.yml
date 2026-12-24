@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # The paths that decide the app's Mac tests, in one place (dorny/paths-filter's filter format).
-# Read by apple.yml's `changes` job (whether to test and which plan) and by ci.yml's
-# `App / required` gate (whether the pull request needs the Mac tests, and whether commits since
-# the tested one touched the app).
+# Read by apple.yml's `changes` job: whether to test, which plan, and the changed files that pick
+# the snapshot suites run first.
 #
 # app: anything that can change the app's build or tests.
 # local-model: ForgeLocalModel, whose tests run on the Mac only when it changed.

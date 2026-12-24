@@ -4,6 +4,7 @@
 # Tests for first-failure.sh, with stand-ins for xcodebuild that print its test lines. Run on
 # Linux by ci.yml's docs job and on a Mac by hand: .github/scripts/first-failure-test.sh
 set -uo pipefail
+# shellcheck disable=SC2016 # each stand-in is a script for bash -c, quoted so it expands there
 
 here=$(cd "$(dirname "$0")" && pwd)
 watcher="$here/first-failure.sh"
@@ -30,7 +31,7 @@ run_watcher swift-testing '
   trap "echo interrupted; echo kept > bundle; exit 130" INT
   echo "◇ Test first() started."
   echo "✘ Test first() recorded an issue at A.swift:3:5: Expectation failed"
-  sleep 30
+  for _ in $(seq 300); do sleep 0.1; done
   echo "◇ Test later() started."'
 name="a Swift Testing issue stops the run"
 if [ "$status" -ne 0 ] && [ "$elapsed" -lt 15 ] && [[ $out == *"::error::"* ]] && [[ $out != *"later() started"* ]]; then pass "$name"; else fail "$name (status $status, ${elapsed}s): $out"; fi
@@ -43,7 +44,7 @@ if [[ $out == *"::error::"*"first() recorded an issue"* ]]; then pass "$name"; e
 run_watcher zero-width '
   trap "exit 130" INT
   printf "\342\200\213✘ Test entry(_:) recorded an issue with 1 argument snapshot → x at Snapshot.swift:247:25: Issue recorded\n"
-  sleep 30'
+  for _ in $(seq 300); do sleep 0.1; done'
 name="a line after a zero-width space stops the run"
 if [ "$status" -ne 0 ] && [ "$elapsed" -lt 15 ] && [[ $out == *"::error::"* ]]; then pass "$name"; else fail "$name (status $status, ${elapsed}s): $out"; fi
 
@@ -51,7 +52,7 @@ if [ "$status" -ne 0 ] && [ "$elapsed" -lt 15 ] && [[ $out == *"::error::"* ]]; 
 run_watcher xctest '
   trap "exit 130" INT
   echo "Test Case '"'"'-[ForgeTests.FooTests testBar]'"'"' failed (0.012 seconds)."
-  sleep 30'
+  for _ in $(seq 300); do sleep 0.1; done'
 name="an XCTest failure stops the run"
 if [ "$status" -ne 0 ] && [ "$elapsed" -lt 15 ] && [[ $out == *"::error::"* ]]; then pass "$name"; else fail "$name (status $status, ${elapsed}s): $out"; fi
 
@@ -74,7 +75,7 @@ if [ "$status" -eq 65 ]; then pass "$name"; else fail "$name (status $status): $
 GRACE=2 run_watcher stubborn '
   trap "" INT
   echo "✘ Test a() recorded an issue at A.swift:1:1: Issue recorded"
-  sleep 30'
+  for _ in $(seq 300); do sleep 0.1; done'
 name="a command that ignores the interrupt is ended after the grace period"
 if [ "$status" -ne 0 ] && [ "$elapsed" -lt 15 ] && [[ $out == *"::error::"* ]]; then pass "$name"; else fail "$name (status $status, ${elapsed}s): $out"; fi
 
@@ -82,7 +83,7 @@ if [ "$status" -ne 0 ] && [ "$elapsed" -lt 15 ] && [[ $out == *"::error::"* ]]; 
 run_watcher zero '
   trap "exit 0" INT
   echo "✘ Test a() recorded an issue at A.swift:1:1: Issue recorded"
-  sleep 30'
+  for _ in $(seq 300); do sleep 0.1; done'
 name="a stopped command that exits 0 still fails"
 if [ "$status" -eq 1 ]; then pass "$name"; else fail "$name (status $status): $out"; fi
 
