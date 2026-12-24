@@ -8,7 +8,9 @@
 #
 # The status is the command's own, so a failure this misses still fails the run, later; a command
 # it stopped that exits 0 anyway gives 1. A command that ignores the interrupt is terminated after
-# FIRST_FAILURE_GRACE seconds (default 120).
+# FIRST_FAILURE_GRACE seconds (default 600). xcodebuild needs that long: after the interrupt it
+# cleans up its test session before it writes the bundle, 46 s on a desk Mac and more than 120 s on
+# CI's runner, where a TERM at 120 s left a bundle xcresulttool can't read.
 #
 # Usage: .github/scripts/first-failure.sh <command> [<argument>…]
 # Tests: .github/scripts/first-failure-test.sh
@@ -18,7 +20,7 @@ if [ $# -eq 0 ]; then
   echo "usage: $0 <command> [<argument>…]" >&2
   exit 2
 fi
-grace=${FIRST_FAILURE_GRACE:-120}
+grace=${FIRST_FAILURE_GRACE:-600}
 
 # A Swift Testing issue ("✘ Test a() recorded an issue …"; a known issue says "a known issue") or
 # an XCTest failure ("Test Case '-[A b]' failed …").
