@@ -13,14 +13,19 @@ GUARD = "github.event_name != 'pull_request' && "
 
 
 def first_condition(lines):
-    """The first line of a job's `if:`, without `${{`, or None: one line, or a folded `>-` block."""
+    """A job's `if:` without `${{`, or None: one line, or a folded `>-` block joined as YAML folds it."""
     for i, line in enumerate(lines):
         match = re.match(r"^    if:\s*(.*?)\s*$", line)
         if not match:
             continue
         value = match.group(1)
-        if value in (">-", ">", "|", "|-"):
-            value = lines[i + 1].strip()
+        if value in (">-", ">"):
+            folded = []
+            for more in lines[i + 1:]:
+                if not more.startswith("      "):
+                    break
+                folded.append(more.strip())
+            value = " ".join(folded)
         return re.sub(r"^\$\{\{\s*", "", value)
     return None
 

@@ -374,7 +374,7 @@ jobs:
   size:
     name: App size (App Store download)
     needs: changes
-    if: needs.changes.outputs.size == 'true'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.size == 'true'
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
     timeout-minutes: 45
     permissions:
@@ -479,7 +479,7 @@ jobs:
   # fail, the pull request stays open without `App / required` and the run fails, for a person.
   slicerkit:
     name: Move to the new SlicerKit
-    if: inputs.slicerkit-version != ''
+    if: github.event_name != 'pull_request' && inputs.slicerkit-version != ''
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
     timeout-minutes: 45
     permissions:
@@ -601,6 +601,7 @@ jobs:
     name: Archive, sign and upload
     needs: [changes, test]
     if: >-
+      github.event_name != 'pull_request' &&
       inputs.testflight && needs.test.result == 'success'
       && github.workflow_ref == format('{0}/.github/workflows/release.yml@refs/heads/main', github.repository)
     runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}
