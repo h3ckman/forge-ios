@@ -93,6 +93,12 @@ status=$?
 name="no command is a usage error"
 if [ "$status" -eq 2 ]; then pass "$name"; else fail "$name (status $status)"; fi
 
+# After an interrupt, xcodebuild cleans up its test session before it writes the result bundle:
+# 46 s on a desk Mac, more than 120 s on CI's runner (h3ckman/forge-ios run 51474082620, whose
+# bundle had no Info.plist). The default grace leaves it ten minutes.
+name="the default grace is ten minutes"
+if grep -qx 'grace=${FIRST_FAILURE_GRACE:-600}' "$watcher"; then pass "$name"; else fail "$name"; fi
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failed"
   exit 1
