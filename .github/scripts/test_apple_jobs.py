@@ -54,5 +54,73 @@ class PullRequestGuardTests(unittest.TestCase):
         self.assertEqual(sorted(j for j in mac if j != "test"), ["size", "slicerkit", "testflight"])
 
 
+ROOT = WORKFLOWS.parent.parent
+
+
+def decide_script():
+    """The `changes` job's Decide step, as the shell script it runs."""
+    lines = (WORKFLOWS / "apple.yml").read_text().splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == "- name: Decide")
+    run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
+    indent = len(lines[run]) - len(lines[run].lstrip()) + 2
+    body = []
+    for line in lines[run + 1:]:
+        if line.strip() and len(line) - len(line.lstrip()) < indent:
+            break
+        body.append(line[indent:])
+    return "\n".join(body) + "\n"
+
+
+class DecideTests(unittest.TestCase):
+    def decide(self, **env):
+        import subprocess
+        import tempfile
+        with tempfile.NamedTemporaryFile("r", suffix=".out") as output:
+            base = {"PATH": "/usr/bin:/bin", "EVENT": "pull_request", "APP": "", "UI": "", "LOCAL_MODEL": "false",
+                    "SKIP_SNAPSHOTS": "false", "PLAN": "", "SIZE": "", "SLICERKIT": "", "APP_FILES": "[]",
+                    "GITHUB_OUTPUT": output.name}
+            result = subprocess.run(["bash", "-eo", "pipefail", "-c", decide_script()], cwd=ROOT,
+                                    env={**base, **env}, capture_output=True, text=True)
+            outputs = dict(line.split("=", 1) for line in output.read().splitlines() if "=" in line)
+        return result, outputs
+
+    def test_an_empty_filter_result_fails_rather_than_skipping_the_tests(self):
+        # A failed decision runs everything; an empty one must not read as "no app path changed".
+        for app, ui in [("", ""), ("", "false"), ("true", ""), ("yes", "false")]:
+            with self.subTest(app=app, ui=ui):
+                result, _ = self.decide(APP=app, UI=ui)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("::error::", result.stdout + result.stderr)
+
+    def test_no_app_path_is_nothing_to_test(self):
+        result, outputs = self.decide(APP="false", UI="false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(outputs["test"], "false")
+
+    def test_app_paths_without_ui_run_the_unit_plan(self):
+        result, outputs = self.decide(APP="true", UI="false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((outputs["test"], outputs["plan"]), ("true", "Unit"))
+
+    def test_ui_paths_run_the_forge_plan_with_the_touched_suites_first(self):
+        result, outputs = self.decide(APP="true", UI="true", APP_FILES='["App/Sources/Create/A.swift"]')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((outputs["test"], outputs["plan"]), ("true", "Forge"))
+        self.assertIn("ForgeTests/OverhaulCreateSnapshotTests", outputs["first"])
+
+
+class AppPathsTests(unittest.TestCase):
+    def test_the_scripts_the_test_job_runs_are_app_paths(self):
+        # A change to one of them changes how the app is tested, so it must run the Mac tests.
+        apple = (WORKFLOWS / "apple.yml").read_text()
+        scripts = sorted(set(re.findall(r"\.github/scripts/[A-Za-z0-9_.-]+\.(?:sh|py)", apple)))
+        self.assertTrue(scripts)
+        text = (ROOT / ".github/app-paths.yml").read_text()
+        app = re.findall(r'^  - "([^"]+)"$', text.split("\napp:\n", 1)[1].split("\nlocal-model:\n", 1)[0], re.MULTILINE)
+        for script in scripts:
+            with self.subTest(script=script):
+                self.assertIn(script, app)
+
+
 if __name__ == "__main__":
     unittest.main()
