@@ -86,7 +86,6 @@ final class AccessibilityAuditUITests: XCTestCase {
         app.launchArguments += ["-demo.enabled", "YES"]
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30), "the app didn't launch to its tabs")
-        settle(3)
 
         openTab("Discover")
         settleScreen()
@@ -99,7 +98,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         if !sampleProject.waitForExistence(timeout: 10) {
             app.terminate()
             app.launch()
-            settle(3)
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30), "the app didn't launch to its tabs")
             openTab("Library")
         }
         settleScreen()
@@ -108,7 +107,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         tap(identified("library.settings"))
         visit(.settings)
         tap(identified("settings.close"))
-        settle()
+        waitUntilHittable(sampleProject, "Settings didn't close")
 
         tap(sampleProject)
         XCTAssertTrue(identified("library.project").waitForExistence(timeout: 15), "the project page didn't open")
@@ -117,19 +116,22 @@ final class AccessibilityAuditUITests: XCTestCase {
 
         tap(identified("library.project.print"))
         XCTAssertTrue(identified("plate.slice").waitForExistence(timeout: 30), "the plate didn't open")
+        // A fixed wait: the canvas draws its first frames with nothing to observe from here.
         settle(3)
         visit(.platePrepare)
         tap(identified("plate.slice"))
         XCTAssertTrue(identified("plate.hand-off").waitForExistence(timeout: 120), "the slice didn't finish")
+        // A fixed wait: Preview draws the sliced layers with nothing to observe from here.
         settle()
         visit(.platePreview)
         tap(identified("plate.hand-off"))
+        // A fixed wait: the sheet's arrival can't be observed from here, only its contents.
         settle(2)
         visit(.printSheet)
         app.swipeDown(velocity: .fast)
-        settle()
+        waitUntilHittable(identified("plate.close"), "the print sheet didn't close")
         tap(identified("plate.close"))
-        settle()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15), "the plate didn't close")
 
         openTab("Printer")
         XCTAssertTrue(identified("printer.hero").waitForExistence(timeout: 15), "the printer's dashboard didn't show")
@@ -154,8 +156,9 @@ final class AccessibilityAuditUITests: XCTestCase {
                     if let index = AuditAllowlist.entry(for: issue.auditType, element: element, message: message, on: screen, in: self.look) {
                         let count = self.matches[index, default: 0] + 1
                         self.matches[index] = count
-                        if case .unnamed(_, let atMost) = AuditAllowlist.entries[index].element, count > atMost {
-                            XCTFail("\(screen.rawValue), \(self.look.rawValue): '\(message)' on an unnamed element \(count) times, more than the \(atMost) accepted")
+                        let entry = AuditAllowlist.entries[index]
+                        if let atMost = entry.element.cap, count > atMost {
+                            XCTFail("\(screen.rawValue), \(self.look.rawValue): '\(message)' on \(entry.element) \(count) times, more than the \(atMost) accepted")
                         }
                         return true
                     }
@@ -207,7 +210,8 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private static func literal(_ element: AuditAllowlist.Element) -> String {
         switch element {
-        case .named(let name): ".named(\(String(reflecting: name)))"
+        case .named(let name, nil): ".named(\(String(reflecting: name)))"
+        case .named(let name, let count?): ".named(\(String(reflecting: name)), atMost: \(count))"
         case .unnamed(let message, let count): ".unnamed(message: \(String(reflecting: message)), atMost: \(count))"
         }
     }
@@ -242,8 +246,19 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     private func openTab(_ name: String) {
-        tap(app.tabBars.buttons[name].firstMatch)
+        let tab = app.tabBars.buttons[name].firstMatch
+        tap(tab)
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
+        XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 10), .completed, "the \(name) tab didn't open")
+        // A fixed wait as well: the print bar over the tab bar is drawn differently until its glass
+        // has settled over the new tab's content, which nothing here can observe; without it, its
+        // contrast on Create in Increase Contrast changes from run to run.
         settle()
+    }
+
+    private func waitUntilHittable(_ element: XCUIElement, _ failure: String, file: StaticString = #filePath, line: UInt = #line) {
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 15), .completed, failure, file: file, line: line)
     }
 
     /// The hittable element with this accessibility id, the widest when there are several.
@@ -259,12 +274,14 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     /// Lets a screen settle fully before its audit: its data, images and the tab bar's accessory.
-    /// Nothing is swiped: a swipe down closes the project page and pulls Library's search field in.
+    /// A fixed wait, since no one element says a screen is done; without it, the audit sees
+    /// different rows from run to run. Nothing is swiped: a swipe down closes the project page
+    /// and pulls Library's search field in.
     private func settleScreen() {
         settle(5)
     }
 
-    /// Lets a screen's arrival and its first data land before it's audited.
+    /// A fixed wait, for what can't be observed from a UI test (see each use).
     private func settle(_ seconds: TimeInterval = 1.5) {
         Thread.sleep(forTimeInterval: seconds)
     }

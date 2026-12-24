@@ -16,14 +16,24 @@ enum AuditAllowlist {
 
     /// How an entry names the element a finding is about.
     enum Element: Sendable, Equatable, CustomStringConvertible {
-        /// The element's id, or its label, as `name(_:)` gives it.
-        case named(String)
+        /// How many findings it may accept in a run; nil for any number.
+        var cap: Int? {
+            switch self {
+            case .named(_, let count): count
+            case .unnamed(_, let count): count
+            }
+        }
+
+        /// The element's id, or its label, as `name(_:)` gives it; `atMost` caps how many
+        /// elements a name this bare (a lone number, "#") may accept.
+        case named(String, atMost: Int? = nil)
         /// An element gone before it could be read: the audit's message, at most this many times.
         case unnamed(message: String, atMost: Int)
 
         var description: String {
             switch self {
-            case .named(let name): "'\(name)'"
+            case .named(let name, nil): "'\(name)'"
+            case .named(let name, let count?): "'\(name)' (at most \(count))"
             case .unnamed(let message, let count): "an unnamed element ('\(message)', at most \(count))"
             }
         }
@@ -193,7 +203,7 @@ enum AuditAllowlist {
         .init(.discover, .light, .contrast, .named("See All"), grayAndAccentText),
         .init(.create, .light, .contrast, .named("Measure a part to make one that fits, or scan an object to copy its shape."), grayAndAccentText),
         .init(.create, .light, .contrast, .named("Parts made from a few settings"), grayAndAccentText),
-        .init(.settings, .light, .contrast, .named("#"), grayAndAccentText),
+        .init(.settings, .light, .contrast, .named("#", atMost: 1), grayAndAccentText),
         .init(.settings, .light, .contrast, .named("Appearance"), grayAndAccentText),
         .init(.settings, .light, .contrast, .named("Create"), grayAndAccentText),
         .init(.settings, .light, .contrast, .named("New plates start with this material. A plate can still pick its own, and Printer\'s Loaded Material follows what the printer\'s settings say is loaded."), grayAndAccentText),
@@ -260,7 +270,7 @@ enum AuditAllowlist {
         entries.firstIndex { entry in
             guard entry.screen == screen, entry.look == look, entry.type == type else { return false }
             switch (entry.element, element) {
-            case (.named(let name), let element?): return name == element
+            case (.named(let name, _), let element?): return name == element
             case (.unnamed(let accepted, _), nil): return accepted == message
             default: return false
             }

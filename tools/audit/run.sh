@@ -58,6 +58,19 @@ audit_run() {
   fi
 }
 
+# Lists the reporting run's findings. A result bundle it can't read fails the run, with why.
+list_reports() {
+  local activities
+  if ! activities=$(xcrun xcresulttool get test-results activities --test-id "AccessibilityAuditUITests/testUnsteadyChecksReport()" \
+      --path "$1" --compact 2>&1); then
+    echo "== Couldn't read the reporting run's findings from $1: $activities" >&2
+    failed+=(light-report-listing)
+    return
+  fi
+  local found=$(print -r -- "$activities" | grep -o 'AUDIT-REPORT[^"]*' | sort -u)
+  if [[ -n $found ]]; then print -r -- "$found"; else echo "== The reporting run found nothing"; fi
+}
+
 for look in light dark light-contrast; do
   xcrun simctl ui "$udid" appearance "${APPEARANCE[$look]}"
   xcrun simctl ui "$udid" increase_contrast "${CONTRAST[$look]}"
@@ -67,8 +80,7 @@ for look in light dark light-contrast; do
   # #451); they record each finding as an AUDIT-REPORT activity, listed here, and fail only if they can't run.
   if [[ $look == light ]]; then
     audit_run "$look-report" testUnsteadyChecksReport
-    xcrun xcresulttool get test-results activities --test-id "AccessibilityAuditUITests/testUnsteadyChecksReport()" \
-      --path "$WORK/$look-report.xcresult" --compact 2>/dev/null | grep -o 'AUDIT-REPORT[^"]*' | sort -u || true
+    list_reports "$WORK/$look-report.xcresult"
   fi
 done
 
