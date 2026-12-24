@@ -93,10 +93,10 @@ git config core.hooksPath .githooks
 
 `ARCHS=arm64` because SlicerKit's engine has no Intel simulator slice. The Gallery's tests and `GALLERY_SNAPSHOT_ONLY`: [`ui/gallery.md`](../ui/gallery.md).
 
-**The Mac checks before "ready":** pull requests run only Linux checks, and CI runs the Mac tests once, when a pull request into `main` is marked ready (forge D-70). So before you mark one ready, run on the Mac the commands above that the change touches, and list each command, pass or fail, and the Xcode version (`xcodebuild -version`) in the PR body; no logs. When the Mac can't run them (no build slot, under 20 GB free), for a CI or release change, for a pin bump made by hand, and after a push to a ready pull request that changes app paths, run them on CI instead (a Dependabot bump needs no dispatch: it opens ready, so its pull-request run is its Mac run). `App / required` re-runs when they finish:
+**The Mac checks before "ready":** CI runs the Mac tests on every push to a pull request into `main`, drafts included, as the required check `App / required`, stopping at the first failure (CONV-24). Before you mark one ready, still run on the Mac the commands above that the change touches, and list each command, pass or fail, and the Xcode version (`xcodebuild -version`) in the PR body; no logs. A branch with no pull request into `main` runs them by dispatch, whose checks don't count toward `App / required`:
 
 ```bash
 gh workflow run apple.yml --repo h3ckman/forge-ios --ref <branch> -f plan=Forge
 ```
 
-`-f plan=Forge` runs the snapshot suites without the Gallery's matrix, which flakes on CI's runner; leave the plan out (`full`) only to run the matrix too. `-f plan=Unit` skips the snapshots and is enough only when the PR touches no UI path or carries `skip-snapshots` (Alex only): for any other PR, `App / required` doesn't count a `Unit` run. Add `-f size=true` for the App size report. Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).
+`-f plan=Forge` runs the snapshot suites without the Gallery's matrix, which flakes on CI's runner; leave the plan out (`full`) only to run the matrix too. `-f plan=Unit` skips the snapshots. Add `-f size=true` for the App size report. Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).
