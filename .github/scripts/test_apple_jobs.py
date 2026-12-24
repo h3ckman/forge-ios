@@ -30,6 +30,11 @@ def first_condition(lines):
     return None
 
 
+def guarded(condition):
+    """Whether a job's `if:` keeps it off pull requests: the guard first, and no `||` anywhere."""
+    return condition is not None and condition.startswith(GUARD) and "||" not in condition
+
+
 def runs_on(lines):
     for line in lines:
         match = re.match(r"^    runs-on:\s*(.*?)\s*$", line)
