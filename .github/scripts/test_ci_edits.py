@@ -21,7 +21,7 @@ on:
   push:
     branches: [main]
 concurrency:
-  group: ci-${{{{ github.ref }}}}-${{{{ github.event.action == 'edited' && !github.event.changes.base && 'text' || 'code' }}}}
+  group: ci-${{{{ github.event.action == 'edited' && !github.event.changes.base && 'edit-' || '' }}}}${{{{ github.ref }}}}
   cancel-in-progress: true
 jobs:
   release-note:
@@ -29,7 +29,7 @@ jobs:
     uses: h3ckman/forge/.github/workflows/release-note.yml@kit-v1
 
   docs:   # the cheap checks
-    if: {GUARD}
+    if: {GUARD}   # not on a title or description edit
     runs-on: ubuntu-latest
     steps:
       - run: echo "if: not a job key"
@@ -62,7 +62,8 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(errors(GOOD), [])
 
     def test_a_job_without_the_guard_runs_on_a_text_edit(self):
-        text = GOOD.replace(f"  docs:   # the cheap checks\n    if: {GUARD}\n", "  docs:   # the cheap checks\n")
+        text = GOOD.replace(f"  docs:   # the cheap checks\n    if: {GUARD}   # not on a title or description edit\n",
+                            "  docs:   # the cheap checks\n")
         self.assertEqual(errors(text), ["job docs runs on a title or description edit: give it `if: " + GUARD + "`"])
 
     def test_a_guard_an_or_can_bypass_fails(self):
@@ -87,7 +88,7 @@ class CheckTests(unittest.TestCase):
 
     def test_edits_have_their_own_concurrency_group(self):
         text = GOOD.replace(
-            "-${{ github.event.action == 'edited' && !github.event.changes.base && 'text' || 'code' }}", "")
+            "${{ github.event.action == 'edited' && !github.event.changes.base && 'edit-' || '' }}", "")
         self.assertIn("concurrency", " ".join(errors(text)))
 
     def test_the_mac_required_check_is_not_a_job_here(self):
