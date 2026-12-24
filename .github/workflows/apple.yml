@@ -153,6 +153,12 @@ jobs:
         run: |
           test=true plan=Forge gallery=true local_model=true size=false first=""
           if [ "$EVENT" = pull_request ]; then
+            # paths-filter answers true or false. Anything else (a renamed list in app-paths.yml, say)
+            # is no answer, and failing here runs every test rather than skipping them.
+            case "$APP/$UI" in
+              true/true | true/false | false/true | false/false) ;;
+              *) echo "::error::paths-filter gave app='$APP' and ui='$UI'; expected true or false from the app and ui lists in .github/app-paths.yml"; exit 1 ;;
+            esac
             test=$APP gallery=false local_model=$LOCAL_MODEL
             if [ "$UI" != true ] || [ "$SKIP_SNAPSHOTS" = true ]; then plan=Unit; fi
             if [ "$plan" = Forge ]; then
@@ -172,7 +178,6 @@ jobs:
             esac
             [ "$SIZE" != true ] || size=true
           fi
-          if [ "$test" != true ]; then test=false; fi
           echo "Test: $test (plan $plan, the Gallery's matrix $gallery, ForgeLocalModel $local_model); App size: $size; skip-snapshots label: $SKIP_SNAPSHOTS"
           echo "Snapshot suites first: ${first:-none}"
           {

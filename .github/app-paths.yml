@@ -24,6 +24,8 @@ app:
   - "*.xctestplan"
   - ".github/app-paths.yml"
   - ".github/workflows/apple.yml"
+  - ".github/scripts/first-failure.sh"
+  - ".github/scripts/snapshot_suites.py"
 local-model:
   - "Packages/ForgeLocalModel/**"
 ui:
