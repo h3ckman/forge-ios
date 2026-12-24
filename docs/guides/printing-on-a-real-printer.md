@@ -1,6 +1,6 @@
 # Printing on a real printer: what Alex checks on the Ender
 
-**Status:** to do with Alex at the printer ([h3ckman/forge-ios#22](https://github.com/h3ckman/forge-ios/issues/22)); steps in the rebuilt screens' words ([h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)) · **Updated:** 2026-12-22
+**Status:** to do with Alex at the printer ([h3ckman/forge-ios#22](https://github.com/h3ckman/forge-ios/issues/22)), once printing from the plate is fixed ([h3ckman/forge-ios#460](https://github.com/h3ckman/forge-ios/issues/460)): until then, Before Printing opened from the plate loses the printer, so check 5 can't pass and no print can start from there; steps in the rebuilt screens' words ([h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415)) · **Updated:** 2026-12-24
 
 The printing flow (saved printers, Add Printer's search, Before Printing, the plate's Print and Upload Only; [#18](https://github.com/h3ckman/forge-ios/issues/18), [#19](https://github.com/h3ckman/forge-ios/issues/19), [#27](https://github.com/h3ckman/forge-ios/issues/27)) is tested on PrinterKit's Moonraker mock, its recorded sessions and fake printers in the app's tests and snapshots ([`app/overview.md`](../app/overview.md), Printer tab). Nothing in those tests reaches a printer. These are the checks only the real Klipper printer can answer. Claude never runs the steps that move the printer or start a print: Alex does them, at the printer (forge `AGENTS.md`, D-17).
 
