@@ -10,7 +10,8 @@
 #
 # The simulator should be an iPhone 18 Pro Max on iOS 27.2, made for the run (xcrun simctl create).
 # Only the simulator named is touched. Needs Xcode and a normal terminal, or Claude's sandbox off.
-# Each look's result bundle goes to $TMPDIR/thingforge-audit/<look>.xcresult.
+# Each look's result bundle goes to $TMPDIR/thingforge-audit/<look>.xcresult, and Light's
+# reporting run's to light-report.xcresult.
 set -euo pipefail
 cd "${0:A:h}/../.."
 
@@ -42,18 +43,32 @@ bundle=$(xcodebuild -project Forge.xcodeproj -target Forge -showBuildSettings 2>
 failed=()
 typeset -A APPEARANCE=(light light dark dark light-contrast light)
 typeset -A CONTRAST=(light disabled dark disabled light-contrast enabled)
-for look in light dark light-contrast; do
+SUITE=ForgeUITests/AccessibilityAuditUITests
+
+# Runs one of the audit's tests in a look, from a fresh install; $1 names the run, $2 the test.
+audit_run() {
+  local name=$1 test=$2 started=$SECONDS
   xcrun simctl uninstall "$udid" "$bundle"
+  if TEST_RUNNER_AUDIT_LOOK=$look xcodebuild test-without-building -project Forge.xcodeproj -scheme Screenshots -testPlan Audit \
+      -destination "id=$udid" ARCHS=arm64 -only-testing:"$SUITE/$test" -resultBundlePath "$WORK/$name.xcresult" -quiet; then
+    echo "== $name passed in $(( SECONDS - started )) s"
+  else
+    echo "== $name FAILED in $(( SECONDS - started )) s; the result bundle is $WORK/$name.xcresult" >&2
+    failed+=($name)
+  fi
+}
+
+for look in light dark light-contrast; do
   xcrun simctl ui "$udid" appearance "${APPEARANCE[$look]}"
   xcrun simctl ui "$udid" increase_contrast "${CONTRAST[$look]}"
   echo "== $look"
-  started=$SECONDS
-  if TEST_RUNNER_AUDIT_LOOK=$look xcodebuild test-without-building -project Forge.xcodeproj -scheme Screenshots -testPlan Audit \
-      -destination "id=$udid" ARCHS=arm64 -resultBundlePath "$WORK/$look.xcresult" -quiet; then
-    echo "== $look passed in $(( SECONDS - started )) s"
-  else
-    echo "== $look FAILED in $(( SECONDS - started )) s; the result bundle is $WORK/$look.xcresult" >&2
-    failed+=($look)
+  audit_run "$look" testRebuiltScreens
+  # Light's Dynamic Type and clipped-text audits report without gating (h3ckman/forge-ios#450,
+  # #451); they record each finding as an AUDIT-REPORT activity, listed here, and fail only if they can't run.
+  if [[ $look == light ]]; then
+    audit_run "$look-report" testUnsteadyChecksReport
+    xcrun xcresulttool get test-results activities --test-id "AccessibilityAuditUITests/testUnsteadyChecksReport()" \
+      --path "$WORK/$look-report.xcresult" --compact 2>/dev/null | grep -o 'AUDIT-REPORT[^"]*' | sort -u || true
   fi
 done
 

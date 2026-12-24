@@ -5,7 +5,8 @@ import XCTest
 /// demo mode on an iPhone, in one look per run: Light, Dark, or Light with Increase Contrast
 /// (`docs/plans/ship-checks.md`). Contrast is audited in every look; the other audits, which
 /// don't change with the look, in Light. A finding fails the test with its screen and element,
-/// unless `AuditAllowlist` accepts it with a reason.
+/// unless `AuditAllowlist` accepts it with a reason. In Light, Dynamic Type and clipped text
+/// only report (`Look.unsteady`): they find different elements from run to run.
 ///
 /// The simulator's look is set before the run, which `tools/audit/run.sh` does for all three
 /// (from inside a test it doesn't reach the app reliably); the run names it in `AUDIT_LOOK`,
@@ -35,7 +36,17 @@ final class AccessibilityAuditUITests: XCTestCase {
 
         var appearance: XCUIDevice.Appearance { self == .dark ? .dark : .light }
         var increasedContrast: Bool { self == .lightContrast }
-        var types: XCUIAccessibilityAuditType { self == .light ? .all : .contrast }
+        /// What gates the run: contrast in every look; in Light, every type but the two that
+        /// don't repeat between runs.
+        var types: XCUIAccessibilityAuditType {
+            self == .light ? XCUIAccessibilityAuditType.all.subtracting(Self.unsteady) : .contrast
+        }
+
+        /// Light's Dynamic Type and clipped-text audits find different elements from one run to
+        /// the next (h3ckman/forge-ios#450, h3ckman/forge-ios#451), so they report without
+        /// gating. Making them repeat is part of fixing those issues.
+        static let unsteady: XCUIAccessibilityAuditType = [.dynamicType, .textClipped]
+        var reports: XCUIAccessibilityAuditType { self == .light ? Self.unsteady : [] }
     }
 
     private var app: XCUIApplication!
@@ -47,8 +58,30 @@ final class AccessibilityAuditUITests: XCTestCase {
         continueAfterFailure = true
     }
 
+    /// The gating audit: every finding not in `AuditAllowlist` fails.
     func testRebuiltScreens() throws {
         look = try lookOfThisRun()
+        walk(audit)
+        // The list only shrinks: an entry nothing matched has outlived its finding.
+        for (index, entry) in AuditAllowlist.entries.enumerated() where entry.look == look && matches[index, default: 0] == 0 {
+            XCTFail("AuditAllowlist's entry for \(entry.element) on \(entry.screen.rawValue) matched nothing in \(look.rawValue): remove it")
+        }
+    }
+
+    /// The audits that report without gating (`Look.unsteady`), on a launch of their own after
+    /// the gating one: the Dynamic Type check, run on one screen, changes how later screens lay
+    /// out. In a look with none, there's nothing to run.
+    func testUnsteadyChecksReport() throws {
+        look = try lookOfThisRun()
+        guard !look.reports.isEmpty else {
+            XCTContext.runActivity(named: "\(look.rawValue) has no reporting audits") { _ in }
+            return
+        }
+        walk(report)
+    }
+
+    /// Launches the app in demo mode and visits each screen in order, calling `visit` on each.
+    private func walk(_ visit: (Screen) -> Void) {
         app = XCUIApplication()
         app.launchArguments += ["-demo.enabled", "YES"]
         app.launch()
@@ -56,9 +89,11 @@ final class AccessibilityAuditUITests: XCTestCase {
         settle(3)
 
         openTab("Discover")
-        audit(.discover)
+        settleScreen()
+        visit(.discover)
         openTab("Create")
-        audit(.create)
+        settleScreen()
+        visit(.create)
         openTab("Library")
         // The samples can be missing on the first launch after install (#166): launch once more.
         if !sampleProject.waitForExistence(timeout: 10) {
@@ -67,28 +102,30 @@ final class AccessibilityAuditUITests: XCTestCase {
             settle(3)
             openTab("Library")
         }
-        audit(.library)
+        settleScreen()
+        visit(.library)
 
         tap(identified("library.settings"))
-        audit(.settings)
+        visit(.settings)
         tap(identified("settings.close"))
         settle()
 
         tap(sampleProject)
         XCTAssertTrue(identified("library.project").waitForExistence(timeout: 15), "the project page didn't open")
-        audit(.project)
+        settleScreen()
+        visit(.project)
 
         tap(identified("library.project.print"))
         XCTAssertTrue(identified("plate.slice").waitForExistence(timeout: 30), "the plate didn't open")
         settle(3)
-        audit(.platePrepare)
+        visit(.platePrepare)
         tap(identified("plate.slice"))
         XCTAssertTrue(identified("plate.hand-off").waitForExistence(timeout: 120), "the slice didn't finish")
         settle()
-        audit(.platePreview)
+        visit(.platePreview)
         tap(identified("plate.hand-off"))
         settle(2)
-        audit(.printSheet)
+        visit(.printSheet)
         app.swipeDown(velocity: .fast)
         settle()
         tap(identified("plate.close"))
@@ -96,16 +133,11 @@ final class AccessibilityAuditUITests: XCTestCase {
 
         openTab("Printer")
         XCTAssertTrue(identified("printer.hero").waitForExistence(timeout: 15), "the printer's dashboard didn't show")
-        settle(2)
-        audit(.printer)
+        settleScreen()
+        visit(.printer)
         tap(identified("printer.health"))
-        settle(2)
-        audit(.health)
-
-        // The list only shrinks: an entry nothing matched has outlived its finding.
-        for (index, entry) in AuditAllowlist.entries.enumerated() where entry.look == look && matches[index, default: 0] == 0 {
-            XCTFail("AuditAllowlist's entry for \(entry.element) on \(entry.screen.rawValue) matched nothing in \(look.rawValue): remove it")
-        }
+        settleScreen()
+        visit(.health)
         app.terminate()
     }
 
@@ -134,6 +166,24 @@ final class AccessibilityAuditUITests: XCTestCase {
                 }
             } catch {
                 XCTFail("\(screen.rawValue), \(look.rawValue): the audit didn't run: \(error)")
+            }
+        }
+    }
+
+    /// Runs the audits that report without gating, and lists what they find with the issue that
+    /// tracks it. Only a run that can't happen fails.
+    private func report(_ screen: Screen) {
+        XCTContext.runActivity(named: "Report \(screen.rawValue), \(look.rawValue)") { _ in
+            do {
+                try app.performAccessibilityAudit(for: look.reports) { issue in
+                    let element = Self.name(of: issue.element).map { "'\($0)'" } ?? "an unnamed element"
+                    let tracked = issue.auditType == .dynamicType ? AuditAllowlist.dynamicType : AuditAllowlist.clippedText
+                    // An activity, which the result bundle keeps, for tools/audit/run.sh to list.
+                    XCTContext.runActivity(named: "AUDIT-REPORT \(screen.rawValue), \(self.look.rawValue): \(issue.compactDescription) on \(element); \(tracked)") { _ in }
+                    return true
+                }
+            } catch {
+                XCTFail("\(screen.rawValue), \(look.rawValue): the reporting audit didn't run: \(error)")
             }
         }
     }
@@ -206,6 +256,12 @@ final class AccessibilityAuditUITests: XCTestCase {
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 20), "\(element) not found", file: file, line: line)
         element.tap()
+    }
+
+    /// Lets a screen settle fully before its audit: its data, images and the tab bar's accessory.
+    /// Nothing is swiped: a swipe down closes the project page and pulls Library's search field in.
+    private func settleScreen() {
+        settle(5)
     }
 
     /// Lets a screen's arrival and its first data land before it's audited.

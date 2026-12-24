@@ -91,7 +91,7 @@ The accessibility audit, with contrast, over the app's rebuilt screens in Light,
 tools/audit/run.sh <simulator udid>
 ```
 
-Its accepted findings are in `App/UITests/AuditAllowlist.swift`, each with its reason; the list only shrinks.
+Its accepted findings are in `App/UITests/AuditAllowlist.swift`, each named exactly and linked to the issue that tracks its fix; the list only shrinks. In Light, its Dynamic Type and clipped-text audits print their findings (`AUDIT-REPORT` lines) without gating, until [h3ckman/forge-ios#450](https://github.com/h3ckman/forge-ios/issues/450) and [#451](https://github.com/h3ckman/forge-ios/issues/451) make them repeat.
 
 The repo check: `scripts/check.sh` for the branch, `--staged` for what the pre-commit hook runs, `--all` for every file. Turn the hook on once per clone (Claude Code's session start does it for you):
 
