@@ -11,11 +11,14 @@ read as Claude Code's guide writes them: `**` crosses folders, `*` and `?` stay 
 
     tools/rules/loaded.py <file> [<file> ...]   the rules each file loads, and the bytes
     tools/rules/loaded.py --union <file> ...    the bytes for a session that opens all of them
+    tools/rules/loaded.py --check               every view loads the UI and SwiftUI rulebooks, and
+                                                every test file the testing one; fails naming each miss
 """
 from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -71,9 +74,9 @@ def regex(pattern: str) -> re.Pattern[str]:
 
 
 class Rule:
-    def __init__(self, link: Path) -> None:
-        self.name = link.name
-        lines = link.read_text(encoding="utf-8").splitlines(keepends=True)
+    def __init__(self, name: str, text: str) -> None:
+        self.name = name
+        lines = text.splitlines(keepends=True)
         self.patterns: list[str] = []
         body_start = 0
         if lines and lines[0].strip() == "---":
@@ -92,14 +95,58 @@ class Rule:
 
 
 def rules() -> list[Rule]:
-    return [Rule(p) for p in sorted(RULES.glob("*.md"))]
+    return [Rule(p.name, p.read_text(encoding="utf-8")) for p in sorted(RULES.glob("*.md"))]
+
+
+# A file that declares a type conforming to View, ViewModifier, Shape, Layout or a *Style protocol,
+# returns `some View`, or has a preview.
+VIEW = re.compile(r"^[ \t]*(?:@\w+[ \t]+)*(?:(?:public|internal|private|fileprivate|final|nonisolated)[ \t]+)*"
+                  r"(?:struct|enum|class|actor|extension)[ \t][^{\n]*:[^{\n]*\b(?:View|ViewModifier|Shape|Layout|\w+Style)\b"
+                  r"|\bsome[ \t]+View\b|#Preview\b", re.MULTILINE)
+TEST = re.compile(r"(^|/)(Tests|UITests)/|^TestSupport/")
+
+
+def tracked_swift() -> dict[str, str]:
+    """Every tracked Swift file, by path, with its text."""
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", "*.swift"],
+                            capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    return {rel: (ROOT / rel).read_text(encoding="utf-8", errors="replace") for rel in listed if rel}
+
+
+def coverage_problems(all_rules: list[Rule], files: dict[str, str]) -> list[str]:
+    """A test file that doesn't load testing.md, and a view outside the tests that doesn't load every
+    UI and SwiftUI rulebook, each named with the rules it misses."""
+    view_books = [r for r in all_rules if r.name.startswith(("ui", "swiftui"))]
+    testing = [r for r in all_rules if r.name == "testing.md"]
+    problems = []
+    for rel in sorted(files):
+        if TEST.search(rel):
+            needed, what = testing, "a test file"
+        elif VIEW.search(files[rel]):
+            needed, what = view_books, "a view"
+        else:
+            continue
+        missing = [r.name for r in needed if not r.matches(rel)]
+        if missing:
+            problems.append(f"{rel}: {what} that doesn't load {', '.join(missing)}: "
+                            "add its folder to those rules' paths:")
+    return problems
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("files", nargs="+", help="paths relative to the repo root")
+    parser.add_argument("files", nargs="*", help="paths relative to the repo root")
     parser.add_argument("--union", action="store_true", help="one session opening every file given")
+    parser.add_argument("--check", action="store_true",
+                        help="every view loads the UI and SwiftUI rules, every test file the testing rules")
     args = parser.parse_args()
+    if args.check:
+        problems = coverage_problems(rules(), tracked_swift())
+        for problem in problems:
+            print(f"error: {problem}")
+        return 1 if problems else 0
+    if not args.files:
+        parser.error("name a file, or pass --check")
     scoped = [r for r in rules() if r.patterns]
     loaded_all: dict[str, Rule] = {}
     for rel in args.files:
