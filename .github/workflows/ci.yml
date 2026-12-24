@@ -13,9 +13,14 @@
 #   Foundation only. tokens: ForgeTokens' generated Swift against forge's design/tokens at the
 #   commit the file names; catalog: CatalogKit's copy of forge's catalog/ the same way.
 # The app's Mac tests, required on main as "App / required", are apple.yml's test job itself.
-# Every job runs on a body edit and on "ready for review" too: this workflow is one check suite,
-# and a job skipped on its newest run would show "skipped" in place of its last result, hiding a
-# failure.
+# A title or description edit runs the release-note check alone, which reads them (Alex,
+# 2026-12-23); every other job is skipped. An edit that changes the target branch carries
+# `github.event.changes.base` (the `edited` payload's schema, octokit/webhooks
+# payload-schemas/api.github.com/pull_request/edited.schema.json) and runs everything, since the
+# merge commit changed. A skipped job reports "Success" and shows in place of that commit's last
+# result for it (GitHub Docs, "Using conditions to control job execution"), so only jobs that
+# aren't required checks are skipped, and a failure an edit hides comes back on the next push.
+# .github/scripts/ci_edits.py checks all of this.
 name: CI
 
 on:
@@ -27,8 +32,10 @@ on:
 
 permissions: {}
 
+# An edit that isn't a base change runs in a group of its own, so it never cancels a run testing
+# code, and a newer edit cancels it.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && !github.event.changes.base && 'text' || 'code' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -47,6 +54,7 @@ jobs:
       tools-ref: kit-v1
 
   docs:
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -70,6 +78,8 @@ jobs:
   # the API; on a push it compares with the commit before; a dispatch runs them all.
   portable-changes:
     name: Decide the portable checks
+    # The portable, tokens and catalog jobs need this one, so they're skipped with it.
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
