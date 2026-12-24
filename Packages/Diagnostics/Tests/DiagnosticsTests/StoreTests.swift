@@ -78,6 +78,18 @@ struct StoreTests {
         #expect(all.first?.signature == all.last { $0.diagnostic.kind == .hang }?.signature)
     }
 
+    @Test("Reports that arrive in the same second keep one order: newest first, then by id")
+    func sameSecondOrder() async throws {
+        let s = store()
+        let end = Date(timeIntervalSince1970: 1_796_982_067)
+        // Six at once, so the folder's own listing order is very unlikely to match by chance.
+        let p = payload((1...6).map { Samples.hang(seconds: Double($0)) }, end: end)
+        let added = try await s.add(p, receivedAt: end + 100)
+        #expect(added.count == 6)
+        let ids = await s.reports().map(\.id)
+        #expect(ids == ids.sorted())
+    }
+
     @Test("Seen, sent, delete one, delete all")
     func edits() async throws {
         let s = store()

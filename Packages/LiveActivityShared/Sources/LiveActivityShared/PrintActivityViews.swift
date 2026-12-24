@@ -48,11 +48,11 @@ public enum PrintActivityStyle {
 /// Time left as a live countdown while printing; the end state otherwise.
 struct TimeLeftText: View {
     let state: PrintActivityState
+    @Environment(\.printActivityNow) private var fixedNow
 
     var body: some View {
-        if state.phase == .printing, let end = state.endDate, end > .now {
-            Text(timerInterval: Date.now...end, countsDown: true)
-                .monospacedDigit()
+        if PrintActivityAnswerView.countsDown(state, now: fixedNow ?? .now), let end = state.endDate {
+            CountdownText(end: end)
         } else if state.phase == .paused {
             Text("Paused", bundle: .module, comment: "Live Activity: time left while paused")
         } else if state.phase.isFinal {
@@ -66,10 +66,11 @@ struct TimeLeftText: View {
 /// "Done ~14:32" (or "about" when worked out from file progress).
 struct EndTimeText: View {
     let state: PrintActivityState
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         if let end = state.endDate, state.phase == .printing {
-            let time = end.formatted(date: .omitted, time: .shortened)
+            let time = end.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: timeZone))
             if state.endIsEstimate {
                 Text("Done about \(time)", bundle: .module, comment: "Live Activity: estimated end time, from file progress")
             } else {

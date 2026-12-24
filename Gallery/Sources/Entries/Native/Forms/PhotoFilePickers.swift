@@ -169,7 +169,9 @@ private struct PhotosVariant: View {
     @State private var items: [PhotosPickerItem] = []
     @State private var images: [Int: Image] = [:]
     @State private var presented = false
+    @State private var standInShown = false
     @Environment(\.presentsOnAppear) private var presentsOnAppear
+    @Environment(\.isGallerySnapshot) private var isSnapshot
 
     private var limit: Int { context.flag("multiple") ? 12 : 1 }
 
@@ -207,8 +209,12 @@ private struct PhotosVariant: View {
             }
         }
         .photosPicker(isPresented: $presented, selection: $items, maxSelectionCount: limit, matching: .images)
+        .sheet(isPresented: $standInShown) { PhotosPickerStandIn(context: context) }
         .onAppear {
-            if context.variant == "photos-sheet" && presentsOnAppear && context.state != .disabled { presented = true }
+            guard context.variant == "photos-sheet" && presentsOnAppear && context.state != .disabled else { return }
+            // A snapshot draws the stand-in: iOS's picker runs out of process and shows a
+            // first-run banner on a new simulator, so it can't decide a picture (forge-ios#381).
+            if isSnapshot { standInShown = true } else { presented = true }
         }
         .task(id: items) { await load() }
     }
@@ -283,5 +289,31 @@ private struct PhotosVariant: View {
             if let image = try? await item.loadTransferable(type: Image.self) { loaded[index] = image }
         }
         images = loaded
+    }
+}
+
+/// What a snapshot draws where iOS's Photos picker would be, so a picture of the Photos sheet
+/// doesn't depend on iOS's own UI (h3ckman/forge-ios#381). The Gallery itself shows the real one.
+private struct PhotosPickerStandIn: View {
+    let context: EntryContext
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: Tokens.Spacing.xxs)], spacing: Tokens.Spacing.xxs) {
+                    ForEach(0..<24, id: \.self) { _ in
+                        Color.secondary.opacity(0.15).aspectRatio(1, contentMode: .fit)
+                    }
+                }
+            }
+            .navigationTitle(context.text("Photos"))
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                Text(context.text("Stand-in for iOS's Photos picker"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding()
+            }
+        }
     }
 }

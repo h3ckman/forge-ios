@@ -44,12 +44,13 @@ struct OverhaulLibrarySnapshotTests {
         let view = view
             .environment(\.drawsLibraryThumbnails, false)
             .environment(\.locale, Locale(identifier: "en_US"))
+            .environment(\.timeZone, TimeZone(identifier: "America/New_York")!)
             .appStores()
         let image = try await AppSnapshot.render(view, in: layout) {
             drawn += 1
             return drawn > frames
         }
-        try Snapshot.assert(image, named: "overhaul-library-\(name)-\(layout.name)")
+        try AppSnapshot.assert(image, named: "overhaul-library-\(name)-\(layout.name)")
     }
 
     private func sampleLibrary() async throws -> ProjectGroup {

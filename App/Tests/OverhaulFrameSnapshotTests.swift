@@ -22,7 +22,7 @@ struct OverhaulFrameSnapshotTests {
             .environment(\.timeZone, TimeZone(identifier: "UTC")!)
             .environment(\.locale, Locale(identifier: "en_US"))
         let image = try await AppSnapshot.render(view, in: layout, until: ready)
-        try Snapshot.assert(image, named: "overhaul-frame-\(name)-\(layout.name)")
+        try AppSnapshot.assert(image, named: "overhaul-frame-\(name)-\(layout.name)")
     }
 
     private func problemReports(samples: Bool) async -> ProblemReports {

@@ -149,8 +149,9 @@ enum DoctorPreviewData {
 
 extension PrinterStore {
     /// A store showing the doctor's preview printer, once the checks have run.
-    static func doctorPreview(klippyBytes: Int = 0) async -> PrinterStore {
+    static func doctorPreview(klippyBytes: Int = 0, now: @escaping @Sendable () -> Date = { Date() }) async -> PrinterStore {
         let store = PrinterStore()
+        store.doctor.clock = now
         store.attach(PreviewDoctorPrinter(klippyBytes: klippyBytes), address: "printer.local")
         for _ in 0..<(klippyBytes > 0 ? 6_000 : 200) where store.doctor.phase != .ready {
             try? await Task.sleep(for: .milliseconds(10))

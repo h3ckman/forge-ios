@@ -27,19 +27,26 @@ struct OverhaulPrinterSnapshotTests {
         hardware: HardwareSnapshot(nozzleDiameter: 0.4, nozzleMaterial: "Brass", loadedMaterial: "PLA", buildPlate: "Textured PEI"))
 
     /// The time "Done about" counts from, fixed so the pictures don't change with the hour.
-    static let now = Date(timeIntervalSince1970: 1_796_982_000)
+    nonisolated static let now = Date(timeIntervalSince1970: 1_796_982_000)
 
     private func snapshot(_ view: some View, _ layout: Snapshot.Layout, _ name: String) async throws {
-        let view = view.environment(\.printerClockNow, Self.now).environment(\.timeZone, TimeZone(identifier: "UTC")!)
+        let view = view.environment(\.printerClockNow, Self.now).environment(\.printActivityNow, Self.now)
+            .environment(\.timeZone, TimeZone(identifier: "UTC")!)
         let image = try await AppSnapshot.render(view, in: layout)
-        try Snapshot.assert(image, named: "overhaul-printer-\(name)-\(layout.name)")
+        try AppSnapshot.assert(image, named: "overhaul-printer-\(name)-\(layout.name)")
     }
 
     /// A store already connected to `record` (the demo mode's simulated printer, or export only
     /// with none), so the dashboard's own `connect(to:)` finds it in place.
     private func connected(to record: PrinterRecord?) async throws -> PrinterStore {
         let store = PrinterStore()
-        store.connect(to: record)
+        store.clock = { Self.now }
+        if let record, record.connection.connector == .demo {
+            // On the fixed clock, so its progress, temperatures and history don't move between runs.
+            store.attach(DemoPrinter(clock: { Self.now }), address: "", as: record)
+        } else {
+            store.connect(to: record)
+        }
         for _ in 0..<100 where store.link != .connected || (record != nil && store.snapshot.job == nil) {
             try await Task.sleep(for: .milliseconds(20))
         }
@@ -116,7 +123,7 @@ struct OverhaulPrinterSnapshotTests {
 
     @Test("Printer Health with findings")
     func health() async throws {
-        let store = await PrinterStore.doctorPreview()
+        let store = await PrinterStore.doctorPreview(now: { Self.now })
         #expect(store.doctor.diagnosis?.findings.isEmpty == false)
         let view = NavigationStack { PrinterHealthPageView() }.environment(store)
         try await snapshot(view, .compact, "health")
@@ -130,7 +137,7 @@ struct OverhaulPrinterSnapshotTests {
 
     private static var printingState: PrintActivityState {
         PrintActivityState(phase: .printing, progress: 0.42, layer: 57, layerCount: 140,
-                           endsAt: Date.now.addingTimeInterval(5_400).timeIntervalSince1970,
+                           endsAt: Self.now.addingTimeInterval(5_400).timeIntervalSince1970,
                            nozzle: .init(actual: 214.6, target: 215), bed: .init(actual: 60.1, target: 60))
     }
 

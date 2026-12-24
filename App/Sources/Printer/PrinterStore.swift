@@ -26,6 +26,8 @@ final class PrinterStore {
     private(set) var webcams: [Webcam] = []
     /// The last minute of the heaters' temperatures, for the chart.
     private(set) var readings = HeaterReadings()
+    /// What the readings are stamped with: the real clock, or a fixed one in tests.
+    var clock: @Sendable () -> Date = { Date() }
     /// The printer doctor's checks over this printer's logs and jobs (forge D-50).
     let doctor = PrinterDoctorStore()
     /// Notifications and the Live Activity follow this store when set (the app's own
@@ -79,9 +81,14 @@ final class PrinterStore {
     var printerName: String { record?.name ?? identity?.printerModel ?? String(localized: "Printer") }
     var printerID: UUID? { record?.id }
 
-    /// Show a connection that already exists (previews).
-    func attach(_ connection: any PrinterConnection, address: String) {
+    /// Show a connection that already exists (previews and tests). With `record`, it counts as
+    /// that printer's connection, so `connect(to:)` the same printer keeps it.
+    func attach(_ connection: any PrinterConnection, address: String, as record: PrinterRecord? = nil) {
         attempt?.cancel()
+        if let record {
+            target = Target(record)
+            self.record = record
+        }
         self.address = address
         attempt = Task { await open(connection) }
     }
@@ -157,7 +164,7 @@ final class PrinterStore {
     private func receive(_ new: PrinterSnapshot) {
         let before = lastJobState
         snapshot = new
-        readings.record(new.heaters, at: .now)
+        readings.record(new.heaters, at: clock())
         lastJobState = new.job?.state
         monitor?.receive(new, from: self)
         // A job just ended: read the logs again for what ended it.

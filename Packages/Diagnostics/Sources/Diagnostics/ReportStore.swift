@@ -101,7 +101,8 @@ public actor ReportStore {
 
     /// Every report, newest first. A file that can't be read is skipped.
     public func reports() -> [ProblemReport] {
-        files(in: reportsFolder).sorted { $0.received > $1.received }.compactMap {
+        // Newest first; reports from the same moment by id, so the order never changes between launches.
+        files(in: reportsFolder).sorted { $0.received != $1.received ? $0.received > $1.received : $0.id < $1.id }.compactMap {
             (try? Data(contentsOf: $0.url)).flatMap { try? ProblemReport.decode($0) }
         }
     }

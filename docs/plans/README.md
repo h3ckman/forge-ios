@@ -7,6 +7,7 @@ Plans for work that spans sessions, one file per topic, each with a **Status:** 
 - [`gallery-capture.md`](gallery-capture.md): camera, depth and AR in the Gallery and the kit ([#233](https://github.com/h3ckman/forge-ios/issues/233)).
 
 ## Proposed
+- [`ship-checks.md`](ship-checks.md): the UI overhaul's last gate: an accessibility audit with contrast, a stricter snapshot check, and deterministic UI tests ([#432](https://github.com/h3ckman/forge-ios/issues/432)).
 - [`ios-testing.md`](ios-testing.md): how we harden the snapshot tests, Xcode's MCP server as a second lane, and what's deferred ([#353](https://github.com/h3ckman/forge-ios/issues/353)).
 
 ## Done

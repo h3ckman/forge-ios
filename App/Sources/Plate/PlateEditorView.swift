@@ -209,6 +209,7 @@ struct PlateEditorView: View {
             Group {
                 if drawsCanvas {
                     PlateCanvas(editor: model.editor)
+                        .accessibilityIdentifier("plate.canvas")
                 } else {
                     CanvasPlaceholder()
                 }

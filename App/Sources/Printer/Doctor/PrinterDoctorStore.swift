@@ -32,6 +32,9 @@ final class PrinterDoctorStore {
     /// Nothing sets it yet: whether it's free or paid is undecided.
     var interpreter: (any LogInterpreting)?
 
+    /// When a check happens: the real clock, or a fixed one in previews and tests.
+    var clock: @Sendable () -> Date = { Date() }
+
     private var task: Task<Void, Never>?
     private let collector: LogCollector
     private let doctor: PrinterDoctor
@@ -45,10 +48,10 @@ final class PrinterDoctorStore {
     func refresh(using connection: any PrinterConnection) {
         task?.cancel()
         phase = .checking
-        let collector = collector, doctor = doctor
+        let collector = collector, doctor = doctor, clock = clock
         task = Task {
             do {
-                let result = try await Self.examine(connection, collector: collector, doctor: doctor)
+                let result = try await Self.examine(connection, collector: collector, doctor: doctor, clock: clock)
                 guard !Task.isCancelled else { return }
                 logs = result.logs
                 levels = result.levels
@@ -99,9 +102,10 @@ final class PrinterDoctorStore {
     }
 
     @concurrent
-    private nonisolated static func examine(_ connection: any PrinterConnection, collector: LogCollector, doctor: PrinterDoctor) async throws -> Result {
+    private nonisolated static func examine(_ connection: any PrinterConnection, collector: LogCollector, doctor: PrinterDoctor,
+                                            clock: @Sendable () -> Date) async throws -> Result {
         let collected = try await collector.collect(from: connection)
-        let diagnosis = doctor.diagnose(history: collected.history, logs: collected.logs)
+        let diagnosis = doctor.diagnose(history: collected.history, logs: collected.logs, at: clock())
         return Result(logs: collected.logs, levels: levels(of: collected.logs), diagnosis: diagnosis)
     }
 

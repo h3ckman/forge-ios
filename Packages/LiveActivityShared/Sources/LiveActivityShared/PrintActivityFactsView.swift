@@ -6,6 +6,7 @@ import SwiftUI
 /// then when it should be done. The end time moves under the rest when the line doesn't fit.
 struct PrintActivityFactsView: View {
     let state: PrintActivityState
+    @Environment(\.printActivityNow) private var fixedNow
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -24,7 +25,7 @@ struct PrintActivityFactsView: View {
 
     private var progress: some View {
         HStack(spacing: Tokens.Spacing.xs) {
-            if PrintActivityAnswerView.countsDown(state) {
+            if PrintActivityAnswerView.countsDown(state, now: fixedNow ?? .now) {
                 PercentText(progress: state.progress)
                 if state.layer != nil { Text(verbatim: "·").accessibilityHidden(true) }
             }

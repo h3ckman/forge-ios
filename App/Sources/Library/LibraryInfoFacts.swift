@@ -30,7 +30,8 @@ struct LibraryInfoFacts: Equatable {
 
     let facts: [Fact]
 
-    init(item: LibraryItem, details: ProjectDetails?, metadata: Metadata?, place: String) {
+    init(item: LibraryItem, details: ProjectDetails?, metadata: Metadata?, place: String, timeZone: TimeZone) {
+        let dateStyle = Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: timeZone)
         var facts: [Fact] = [Fact(id: "kind", label: LocalizedStringResource("Kind", table: "Library", comment: "Get Info: what the item is"),
                                   value: Self.kind(of: item))]
         switch item {
@@ -54,11 +55,11 @@ struct LibraryInfoFacts: Equatable {
         }
         if let created = details?.created {
             facts.append(Fact(id: "created", label: LocalizedStringResource("Created", table: "Library", comment: "Get Info: when the project was made"),
-                              value: created.formatted(date: .abbreviated, time: .shortened)))
+                              value: created.formatted(dateStyle)))
         }
         if let modified = item.modified {
             facts.append(Fact(id: "modified", label: LocalizedStringResource("Modified", table: "Library", comment: "Get Info: when it last changed"),
-                              value: modified.formatted(date: .abbreviated, time: .shortened)))
+                              value: modified.formatted(dateStyle)))
         }
         facts.append(Fact(id: "where", label: LocalizedStringResource("Where", table: "Library", comment: "Get Info: the folders it's in"),
                           value: place))

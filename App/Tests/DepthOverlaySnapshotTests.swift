@@ -14,20 +14,20 @@ import UIKit
         layout.dark = true
         let view = DepthOverlayPreviewHost(landscape: c.size.width > c.size.height)
         let image = try await AppSnapshot.render(view, in: layout)
-        try Snapshot.assert(image, named: "depth-overlay-\(c.name)")
+        try AppSnapshot.assert(image, named: "depth-overlay-\(c.name)")
     }
 
     /// From the box's side: the hidden edges move, the size stays.
     @Test func fromTheSide() async throws {
         let view = DepthOverlayPreviewHost(angle: 1.4)
         let image = try await AppSnapshot.render(view, size: Snapshot.Layout.compact.size, regular: false, dark: true)
-        try Snapshot.assert(image, named: "depth-overlay-side")
+        try AppSnapshot.assert(image, named: "depth-overlay-side")
     }
 
     /// Full screen: the box and its size, without *Use*.
     @Test func fullScreen() async throws {
         let view = DepthOverlayPreviewHost(showsUse: false)
         let image = try await AppSnapshot.render(view, size: Snapshot.Layout.compact.size, regular: false, dark: true)
-        try Snapshot.assert(image, named: "depth-overlay-full-screen")
+        try AppSnapshot.assert(image, named: "depth-overlay-full-screen")
     }
 }

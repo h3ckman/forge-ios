@@ -72,7 +72,9 @@ struct TabBarSnapshotTests {
     private func root(on tab: RootView.Section, _ c: Case) async throws -> some View {
         let library = PrinterLibrary(records: [DemoMode.printerRecord], selectedID: DemoMode.printerID)
         let store = PrinterStore()
-        store.attach(DemoPrinter(), address: "")
+        store.clock = { OverhaulPrinterSnapshotTests.now }
+        // On the fixed clock, so its progress and temperatures don't move between runs.
+        store.attach(DemoPrinter(clock: { OverhaulPrinterSnapshotTests.now }), address: "", as: DemoMode.printerRecord)
         for _ in 0..<100 where !store.hasJob { try await Task.sleep(for: .milliseconds(20)) }
         AppRouter.shared.tab = tab
         return RootView(library: library, folders: [SidebarFolder(id: SidebarFolder.appFolderID, name: "Thingforge", isSaveLocation: true)], showsWelcome: false)
@@ -84,7 +86,7 @@ struct TabBarSnapshotTests {
 
     private func snapshot(_ view: some View, _ c: Case, _ name: String) async throws {
         let image = try await AppSnapshot.render(view, in: c)
-        try Snapshot.assert(image, named: "tab-bar-\(name)-\(c.name)")
+        try AppSnapshot.assert(image, named: "tab-bar-\(name)-\(c.name)")
     }
 
     @Test("The tab bar on Printer", arguments: Self.cases)
