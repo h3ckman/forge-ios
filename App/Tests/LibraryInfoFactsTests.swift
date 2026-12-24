@@ -41,6 +41,19 @@ import Testing
         #expect(!facts.facts.contains { String(localized: $0.label) == "Prints" })
     }
 
+    @Test func datesReadInTheGivenTimeZone() {
+        let project = Project(url: Self.root.appendingPathComponent("Dragon"), name: "Dragon",
+                              files: [Self.file("Dragon/dragon.stl", .model)], isForgeProject: false)
+        var details = ProjectDetails()
+        details.created = Date(timeIntervalSinceReferenceDate: 0)
+        let utc = TimeZone(identifier: "UTC")!, tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        let inUTC = LibraryInfoFacts(item: .project(project), details: details, metadata: nil, place: "", timeZone: utc)
+        let inTokyo = LibraryInfoFacts(item: .project(project), details: details, metadata: nil, place: "", timeZone: tokyo)
+        // 2001-01-01 00:00 UTC is 09:00 in Tokyo, whatever the device's own zone.
+        #expect(value("created", in: inUTC)?.contains("12:00") == true)
+        #expect(value("created", in: inTokyo)?.contains("9:00") == true)
+    }
+
     @Test func gcodeWaitsForItsMetadataThenShowsIt() {
         let gcode = Self.file("benchy.gcode", .gcode)
         let reading = LibraryInfoFacts(item: .file(gcode, in: nil), details: nil, metadata: .reading, place: "")
