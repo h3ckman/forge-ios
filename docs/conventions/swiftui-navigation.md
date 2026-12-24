@@ -9,7 +9,7 @@ paths:
 
 **Status:** Current ([#245](https://github.com/h3ckman/forge-ios/issues/245), [#260](https://github.com/h3ckman/forge-ios/issues/260), [#310](https://github.com/h3ckman/forge-ios/issues/310), [h3ckman/forge-ios#439](https://github.com/h3ckman/forge-ios/issues/439)) · **Updated:** 2026-12-24 · **Part of:** forge D-63; the research behind it is forge `docs/research/apple-tutorials.md`
 
-Navigation, toolbars, search, sheets and editing, SWIFTUI-40–62: part of [`swiftui.md`](swiftui.md), the SwiftUI rulebook. Read its *How to use this page* first. Each rule's examples, reasons and Apple sources are in [`reference/swiftui-navigation.md`](reference/swiftui-navigation.md), under its number.
+Navigation, toolbars, search, sheets and editing, SWIFTUI-40–62: part of [`swiftui.md`](swiftui.md), the SwiftUI rulebook. Read its [*How to use this page*](reference/swiftui.md#how-to-use-this-page) first. Each rule's examples, reasons and Apple sources are in [`reference/swiftui-navigation.md`](reference/swiftui-navigation.md), under its number.
 
 ## Navigation
 

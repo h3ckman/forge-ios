@@ -42,7 +42,7 @@ A pixel differs when any color channel moves by more than 8 of 255. What fails d
 **Pictures that move on their own fail `.strict`:** anything that reads the wall clock, a live printer, or an animation's phase. Give it a fixed value in the test: `\.printerClockNow`, `\.printActivityNow` and `\.timeZone` for times; for the demo printer, `DemoPrinter(clock:)` attached with `PrinterStore.attach(_:address:as:)` and the store's own `clock` (the temperature chart's readings); `PrinterStore.doctorPreview(now:)` for printer health. The kit's own motion is stopped for every app snapshot (`AppSnapshot.render`), as for the Gallery's, so a breathing symbol is drawn at rest.
 
 ## Reading and accepting a failure
-A failed snapshot writes `<name>.failed.png` beside its reference in `Snapshots/`. Open it next to the reference and find what changed. If the change is intended, copy it over the reference, look at it again, and commit it. Never re-record blind (deleting references and running again): that accepts whatever the run drew, a missing alert included. References are recorded on the iPhone 18 Pro Max simulator with Xcode 27.2, the same as CI, so a picture from another device or Xcode fails them.
+Reading a failed snapshot, and accepting it only when the change is intended: the [`snapshots`](../../.claude/skills/snapshots/SKILL.md) skill; the device they're recorded on: [TEST-7](../conventions/testing.md#7-references-are-recorded-on-one-device).
 
 ## What CI keeps
 `apple.yml`'s test job keeps two artifacts:
@@ -52,10 +52,7 @@ A failed snapshot writes `<name>.failed.png` beside its reference in `Snapshots/
 Fetch one with `gh run download <run> --repo h3ckman/forge-ios --name changed-snapshots --dir <a folder outside the repo>`. Copy any picture worth keeping outside the repo before it expires.
 
 ## Adding a screen
-1. Build its data in the test (a fixture, a preview store, or an awaited `load()`).
-2. `@Test(arguments: [Snapshot.Layout.compact, .compactAX])`, plus the layouts its branches need (`.compactDark`, `.expanded`), then `Snapshot.assert(try await AppSnapshot.render(view, in: layout), named: "<screen>-\(layout.name)")`. `AppSnapshot` (`App/Tests/AppSnapshot.swift`) draws in a window tinted with the app's AccentColor and sets the layout class and text size, so what UIKit draws takes the app's color, not iOS's blue.
-3. Run it once to record the references, look at each, and commit them.
-4. Add the suite to `Unit.xctestplan`'s `skippedTests`: pull requests that touch no UI run without the snapshot suites ([TEST-6](../conventions/testing.md#6-a-snapshot-suite-is-skipped-in-the-unit-plan)).
+The steps, with the layouts and the `Unit` plan's skip list: the [`snapshots`](../../.claude/skills/snapshots/SKILL.md) skill.
 
 ## What it costs
 Measured on a full local run of the `Forge` plan on the iPhone 18 Pro Max simulator (Apple silicon Mac, Xcode 27.2), tests only:

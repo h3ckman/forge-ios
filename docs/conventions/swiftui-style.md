@@ -9,7 +9,7 @@ paths:
 
 **Status:** Current ([#245](https://github.com/h3ckman/forge-ios/issues/245), [#260](https://github.com/h3ckman/forge-ios/issues/260), [#310](https://github.com/h3ckman/forge-ios/issues/310), [h3ckman/forge-ios#439](https://github.com/h3ckman/forge-ios/issues/439)) · **Updated:** 2026-12-24 · **Part of:** forge D-63; the research behind it is forge `docs/research/apple-tutorials.md`
 
-Theming, glass, symbols, motion and accessibility, SWIFTUI-63–87: part of [`swiftui.md`](swiftui.md), the SwiftUI rulebook. Read its *How to use this page* first. Each rule's examples, reasons and Apple sources are in [`reference/swiftui-style.md`](reference/swiftui-style.md), under its number.
+Theming, glass, symbols, motion and accessibility, SWIFTUI-63–87: part of [`swiftui.md`](swiftui.md), the SwiftUI rulebook. Read its [*How to use this page*](reference/swiftui.md#how-to-use-this-page) first. Each rule's examples, reasons and Apple sources are in [`reference/swiftui-style.md`](reference/swiftui-style.md), under its number.
 
 ## Theming
 Where the tint goes and that it's the `AccentColor` asset: [UI-30](ui-style.md#30-one-accent). How a person's look reaches views (`.appAppearance(_:)` once at the root, `@Environment(\.tintColor)` for the accent as a `Color`, never `.tint(nil)` below the root, a conditional such as `.tint(isOn ? .red : nil)` included, and the change inside `withAnimation`): [UI-53](ui-style.md#53-appearance-changes-values-never-structure). Product colors: [UI-32](ui-style.md#32-product-colors-stay-apart).

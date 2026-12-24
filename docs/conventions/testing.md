@@ -51,4 +51,4 @@ A rule that reading source can check becomes a test in `Gallery/Tests/SourceLint
 **Check:** `SourceLintTests` and `GlossaryLintTests`; Review of any line added to `LintAllowlist.swift` or the glossary lint's allowlist.
 
 ## Commands
-The commands for the app's tests, one package, a portable package on Linux, the accessibility audit, the repo check and the Mac checks before "ready": the `run-tests` skill (`.claude/skills/run-tests/SKILL.md`). Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).
+The commands for the app's tests, one package, a portable package on Linux, the accessibility audit, the repo check and the Mac checks before "ready": the [`run-tests`](../../.claude/skills/run-tests/SKILL.md) skill. Which CI jobs run when: CONV-24–26 in [`CONVENTIONS.md`](../../CONVENTIONS.md).
