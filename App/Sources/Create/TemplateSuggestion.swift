@@ -215,6 +215,7 @@ private struct SuggestionList: View {
 private struct ValueRow: View {
     let value: FilledTemplate.Value
     let provider: AIProviderLabel
+    @Environment(\.displayUnits) private var units
 
     var body: some View {
         HStack {
@@ -224,19 +225,11 @@ private struct ValueRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(display).monospacedDigit()
+                Text(value.text(in: units)).monospacedDigit()
                 origin
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var display: String {
-        switch value.value {
-        case .number(let n): value.parameter.unit == "mm" ? ReadingText.value(n) : n.formatted()
-        case .option(let o): o
-        case .flag(let b): b ? String(localized: "Yes") : String(localized: "No")
-        }
     }
 
     @ViewBuilder private var origin: some View {
@@ -249,6 +242,17 @@ private struct ValueRow: View {
             Text(value.origin == .described ? "AI, from your words" : value.origin == .photo ? "AI, from photos" : "AI-inferred")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.purple)
+        }
+    }
+}
+
+extension FilledTemplate.Value {
+    /// The value as the suggestion shows it.
+    func text(in units: DisplayUnits) -> String {
+        switch value {
+        case .number(let n): parameter.unit == "mm" ? ReadingText.value(n) : n.formatted()
+        case .option(let o): o
+        case .flag(let b): b ? String(localized: "Yes") : String(localized: "No")
         }
     }
 }

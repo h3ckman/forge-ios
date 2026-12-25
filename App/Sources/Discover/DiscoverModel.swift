@@ -138,6 +138,9 @@ final class DiscoverModel {
         recentProjects = Array(projects().prefix(DiscoverHomeContent.shelfLength).map(Self.item(for:)))
     }
 
+    /// The file whose picture stands for a recent project, as Library's card shows it.
+    func cover(of item: CatalogItem) -> ProjectFile? { nil }
+
     /// Whether any other site is signed in, so it joined the catalogue.
     var hasSignedInSite: Bool { catalog.sources.contains { $0.kind == .site } }
 

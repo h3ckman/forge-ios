@@ -10,7 +10,7 @@ struct PrinterTestSectionView: View {
     @Binding var draft: PrinterDraft
     /// The record's id, so a saved Moonraker printer is tested with its own key.
     let id: UUID
-    @State private var test = PrinterConnectionTest.untested
+    @State var test = PrinterConnectionTest.untested
     @State private var running: Task<Void, Never>?
 
     var body: some View {

@@ -95,6 +95,17 @@ struct AITests {
         #expect(width.best?.ai == false)
     }
 
+    /// The sheet showed millimeters to someone who chose inches (h3ckman/forge-ios#412).
+    @Test func aSuggestionShowsLengthsInThePersonsUnit() throws {
+        let filled = FilledTemplate(template: feature.catalog["wall-hook"]!, proposal: TemplateProposal(json: try JSONValue.parse("""
+        {"templateId":"wall-hook","fit":"good","parameters":[{"name":"reach","number":50.8,"basis":"inferred"}],"questions":[],"summary":"A hook."}
+        """)))
+        let reach = try #require(filled["reach"])
+        let locale = Locale(identifier: "en_US")
+        #expect(reach.text(in: DisplayUnits(length: .inches, locale: locale)) == "2 in")
+        #expect(reach.text(in: DisplayUnits(length: .millimeters, locale: locale)) == "50.8 mm")
+    }
+
     @Test func theAssistantAsksTheProviderAndChecksTheAnswer() async throws {
         let session = CaptureSession(tier: .onDevice)
         session.description = "Spacer for an M5 bolt, 12 mm tall"

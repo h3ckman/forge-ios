@@ -53,11 +53,20 @@ struct HelpArticleView: View {
             Text(HelpView.inline(text)).font(.body)
         case .item(let marker, let text):
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
-                Text(verbatim: marker).foregroundStyle(.secondary).accessibilityHidden(true)
+                HelpListMarkerView(marker: marker)
                 Text(HelpView.inline(text))
             }
             .font(.body)
         }
+    }
+}
+
+/// A list item's bullet or number.
+struct HelpListMarkerView: View {
+    let marker: String
+
+    var body: some View {
+        Text(verbatim: marker).foregroundStyle(.secondary).accessibilityHidden(true)
     }
 }
 
