@@ -212,11 +212,13 @@ extension View {
     }
 }
 
-/// `stickyBar` at the top: an inset, with iOS's bar material behind it while the page is under it.
+/// `stickyBar` at the top: an inset, with iOS's bar material behind it while the page is under
+/// it. It goes down with a page pulled past its top, as the large title does.
 private struct PinnedTopBar<Bar: View>: ViewModifier {
     let spacing: CGFloat?
     let bar: Bar
     @State private var coversPage = false
+    @State private var pull: CGFloat = 0
 
     func body(content: Content) -> some View {
         let gap = spacing ?? 0
@@ -224,14 +226,21 @@ private struct PinnedTopBar<Bar: View>: ViewModifier {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > gap } action: { _, covers in
                 coversPage = covers
             }
-            .safeAreaInset(edge: .top, spacing: spacing) {
-                bar.background {
-                    Rectangle().fill(.bar)
-                        .ignoresSafeArea(edges: .horizontal)
-                        .opacity(coversPage ? 1 : 0)
-                        .paced(value: coversPage)
-                }
+            .onScrollGeometryChange(for: CGFloat.self) { max(0, -($0.contentOffset.y + $0.contentInsets.top)) } action: { _, pulled in
+                pull = pulled
             }
+            .safeAreaInset(edge: .top, spacing: spacing) {
+                bar
+                    .background {
+                        Rectangle().fill(.bar)
+                            .ignoresSafeArea(edges: [.top, .horizontal])
+                            .opacity(coversPage ? 1 : 0)
+                            .paced(value: coversPage)
+                    }
+                    .offset(y: pull)
+            }
+            // The material does its work, and with no title bar above, iOS's effect blurs the bar.
+            .scrollEdgeEffectHidden(true, for: .top)
     }
 }
 
