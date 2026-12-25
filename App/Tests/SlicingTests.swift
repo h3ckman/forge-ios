@@ -198,18 +198,20 @@ import SlicerKit
         defer { try? FileManager.default.removeItem(at: root) }
         let modelFile = root.appendingPathComponent("Bracket/bracket.stl")
         try FileManager.default.createDirectory(at: modelFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike),
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike, endlessObjectCount: 2),
                                         destination: SliceDestination(location: .onThisDevice(root), modelFile: modelFile))
         await model.loadProfiles()
         model.addTestCube()
         model.startSlice()
         let first = await Self.end(ofSliceIn: model)
         while model.result == nil { await Task.yield() }
+        model.addTestCube()
         model.startSlice()
-        model.cancelSlice()
         await first.value
+        #expect(model.isSlicing)
         #expect(model.savedFolder == nil)
         #expect(model.saveError == nil)
+        model.cancelSlice()
     }
 
     /// A plate whose first slice is done and being checked.
@@ -323,6 +325,8 @@ import SlicerKit
 /// the engine can be tested and two plates' files told apart.
 struct FakeSlicer: PlateSlicing {
     var profiles: SlicerProfiles
+    /// A plate of this many objects is never finished: its slice runs until it's canceled.
+    var endlessObjectCount: Int?
     var name: String { "FakeSlicer" }
     var version: String { "1.0" }
     var isStandIn: Bool { false }
@@ -341,6 +345,7 @@ struct FakeSlicer: PlateSlicing {
                 let gcode = request.outputFolder.appendingPathComponent("model.gcode")
                 try Data("G28\nG1 Z0.2 F600\n; objects = \(request.plate.objects.count)\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: gcode)
                 continuation.yield(.progress(0.5, "Slicing layers"))
+                if request.plate.objects.count == endlessObjectCount { return }
                 continuation.yield(.finished(SliceResult(
                     duration: 600, filamentGrams: 3, filamentMeters: 1, layers: 100, slicer: name, slicerVersion: version,
                     warnings: [], gcode: gcode,
