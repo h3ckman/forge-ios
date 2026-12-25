@@ -127,4 +127,23 @@ import ProjectFormat
                     "      and conditions.", "", ""].joined(separator: newline)
         #expect(SettingsLicenseTextView.paragraphs(text) == ["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."])
     }
+
+    /// List items and copyright lines keep lines of their own, as in OrcaSlicer's notice; a
+    /// sentence that wraps before the word "copyright" doesn't break there.
+    @Test func keepsListItemsAndCopyrightLinesApart() {
+        let text = """
+            - CuraEngine, under the GNU Affero
+              General Public License
+              Copyright (c) 2016 Scott Lenser
+              Copyright 2018 Ultimaker B.V.
+            - Arc Welder
+
+            Redistributions must keep the above
+            copyright notice.
+            """
+        #expect(SettingsLicenseTextView.paragraphs(text) == [
+            "- CuraEngine, under the GNU Affero General Public License", "Copyright (c) 2016 Scott Lenser",
+            "Copyright 2018 Ultimaker B.V.", "- Arc Welder", "Redistributions must keep the above copyright notice.",
+        ])
+    }
 }
