@@ -60,6 +60,7 @@ final class PlateHandOff {
         guard let gcode = need.gcode else { return }
         if let printer = model.printer { store.connect(to: printer) }
         guard read?.gcode != gcode else { return }
+        status = nil   // it was about the slice before this one
         do {
             let data = try await Task.detached { try Data(contentsOf: gcode) }.value
             guard !Task.isCancelled else { return }
