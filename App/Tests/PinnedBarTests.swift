@@ -29,6 +29,23 @@ struct PinnedBarTests {
         #expect(abs(bar - barAtRest - 100) <= 1, "the pinned row went down \(bar - barAtRest)")
     }
 
+    /// Library has no chips while searching or selecting: iOS's own effect then keeps the page
+    /// from showing sharp behind the title.
+    @Test func theSystemFadesThePageWhileNothingIsPinned() async throws {
+        let frames = PinnedFrames()
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: PinnedPage(frames: frames))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        for showsBar in [true, false, true] {
+            frames.showsBar = showsBar
+            try await Snapshot.frames(5)
+            let scroll = try #require(Self.scrollView(in: window))
+            #expect(scroll.topEdgeEffect.isHidden == showsBar)
+        }
+    }
+
     private static func scrollView(in view: UIView) -> UIScrollView? {
         (view as? UIScrollView) ?? view.subviews.lazy.compactMap(scrollView(in:)).first
     }
@@ -37,6 +54,7 @@ struct PinnedBarTests {
 @Observable @MainActor private final class PinnedFrames {
     var bar: CGFloat?
     var page: CGFloat?
+    var showsBar = true
 }
 
 private struct PinnedPage: View {
@@ -49,8 +67,10 @@ private struct PinnedPage: View {
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { frames.page = $0 }
             }
             .stickyBar {
-                Text(verbatim: "All")
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { frames.bar = $0 }
+                if frames.showsBar {
+                    Text(verbatim: "All")
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { frames.bar = $0 }
+                }
             }
             .navigationTitle(Text(verbatim: "Library"))
         }

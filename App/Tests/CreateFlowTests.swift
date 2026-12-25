@@ -86,6 +86,19 @@ struct CreateFlowTests {
         #expect(flow.session.goal == .scan)
     }
 
+    @Test("A scan whose photos are still arriving stays a scan on the typing page")
+    func scanWithPhotosArrivingStays() async {
+        let flow = CreateFlow()
+        flow.openCamera(.scan, zoomSource: nil)
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        let importing = Task { await flow.session.importPhotos(count: 1) { _ in for await _ in gate {}; return nil } }
+        while flow.session.photosBeingAdded == 0 { await Task.yield() }
+        flow.showTyping()
+        #expect(flow.session.goal == .scan)
+        open.finish()
+        await importing.value
+    }
+
     @Test("Save Draft writes a project and starts a fresh draft")
     func saveDraft() async throws {
         let (location, root) = try Self.location()
