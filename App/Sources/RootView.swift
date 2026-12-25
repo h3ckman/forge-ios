@@ -237,7 +237,11 @@ struct RootView: View {
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
         .defaultAdaptableTabBarPlacement(router.tab.isLibrary && !isTight ? .sidebar : .tabBar)
-        .onGeometryChange(for: Bool.self) { $0.size.width < Self.tightWidth } action: { isTight = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width < Self.tightWidth } action: { isTight in
+            // Once this layout is done: changed during it, as an iPad mini turns, the placement
+            // leaves Library's buttons under the bar.
+            Task { self.isTight = isTight }
+        }
         .tabViewSidebarBottomBar {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 .frame(maxWidth: .infinity, alignment: .leading)

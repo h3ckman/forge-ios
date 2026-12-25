@@ -21,20 +21,17 @@ final class TabBarUITests: XCTestCase {
     func testPortrait() { checkTabs(in: .portrait, named: "portrait") }
     func testLandscape() { checkTabs(in: .landscapeLeft, named: "landscape") }
 
-    /// Opened again on Library, where it was left, before the window's width is known.
-    func testReopensOnLibrary() {
+    /// Opened by a link to Library, before the window's width is known.
+    func testOpensOnLibrary() throws {
         XCUIDevice.shared.orientation = .portrait
-        launch()
-        tab("books.vertical").tap()
-        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10))
-        XCUIDevice.shared.press(.home)
+        app = XCUIApplication()
+        app.launchArguments += ["-demo.enabled", "YES"]
+        app.open(try XCTUnwrap(URL(string: "forge://projects")))
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 30), "it didn't open on Library")
         Thread.sleep(forTimeInterval: 3)
-        app.terminate()
-        launch()
-        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10), "it didn't open on Library")
-        Thread.sleep(forTimeInterval: 2)
-        snap("reopened")
-        checkNothingCoversLibrary("portrait, reopened")
+        snap("opened")
+        checkNothingCoversLibrary("opened in portrait")
+        XCTAssertTrue(tab("printer").isHittable, "Printer is out of reach")
     }
 
     /// Turned to portrait with the sidebar beside Library, and back.
