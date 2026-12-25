@@ -442,6 +442,12 @@
     "The plate or its settings changed since this slice." : {
       "comment" : "Plate: the slice is out of date"
     },
+    "The G-code is still being checked. You can start the print once that's done." : {
+      "comment" : "Before Printing, opened from the plate: the G-code check hasn't answered yet"
+    },
+    "The plate was sliced again. Go back to print the new slice." : {
+      "comment" : "Before Printing, opened from the plate: the page is for an earlier slice"
+    },
     "This model couldn't be shown in AR" : {
       "comment" : "Plate: View in AR failed, title"
     },

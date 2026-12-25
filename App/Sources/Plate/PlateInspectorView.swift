@@ -6,6 +6,7 @@ import SwiftUI
 /// pushed onto it, so nothing stacks a second sheet over the phone's inspector sheet (UI-15).
 struct PlateInspectorView: View {
     @Bindable var model: WorkspaceModel
+    let handOff: PlateHandOff
     /// The compact layouts list the objects in the inspector.
     let showsObjects: Bool
     /// The phone's sheet and side panel have no room for a bar on the first page.
@@ -55,7 +56,9 @@ struct PlateInspectorView: View {
                                        choices: model.filamentChoices, selection: selection.filament)
             }
         case .handOff:
-            PlateHandOffView(model: model)
+            PlateHandOffView(handOff: handOff)
+        case .beforePrinting(let route, let gcode):
+            PlateBeforePrintingView(handOff: handOff, route: route, gcode: gcode)
         }
     }
 }

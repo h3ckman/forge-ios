@@ -10,20 +10,28 @@ import SwiftUI
 /// questionnaires hold Begin until the consent row is ticked; it's the only thing here that
 /// starts a print.
 struct PreflightView: View {
+    /// A start kept by the page's owner, so it outlives the page.
+    struct KeptStart {
+        let start: PreflightStart
+        /// Start Print was tapped; the owner runs the start and closes the page after it.
+        let begin: (Clearance) -> Void
+    }
+
     let store: PrinterStore
     let record: PrinterRecord?
     let filename: String
     let data: Data
     let requirements: PrintRequirements
+    /// Why the file itself can't be printed now, whatever the printer says; nil when it can.
+    var blocker: String?
     /// Presented as a sheet, it owns its stack and closes with an X; pushed, Back leaves it.
     var isSheet = false
+    /// Nil when the page owns its start and closes itself.
+    var kept: KeptStart?
     var onStarted: (UploadResult) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @State private var ticked: Set<PreflightCheck.ID> = []
-    @State private var starting = false
-    @State private var failure: String?
-    /// The first remote start shows the notification primer here, in place, before iOS asks.
-    @State private var showingPrimer = false
+    @State private var ownStart = PreflightStart()
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -34,10 +42,12 @@ struct PreflightView: View {
         }
     }
 
+    private var start: PreflightStart { kept?.start ?? ownStart }
+
     /// The checklist, or once the print has started the first time, the notification primer
     /// in its place: a step of this flow rather than a sheet over it (UI-15).
     @ViewBuilder private var step: some View {
-        if showingPrimer {
+        if start.phase == .startedWithPrimer {
             NotificationPrimerView { turnOn in
                 if turnOn { PrintNotifier.shared.askAtFirstPrint() }
                 dismiss()
@@ -55,12 +65,24 @@ struct PreflightView: View {
         store.preflight(machine: record?.machine, hardware: record?.hardware, requirements: requirements)
     }
 
+    /// Permission to start: the preflight's own, and none while the file itself is blocked.
+    static func clearance(from preflight: Preflight, confirmed: Set<PreflightCheck.ID>, blocker: String?) -> Clearance? {
+        blocker == nil ? preflight.clearance(confirmed: confirmed) : nil
+    }
+
     private var camera: PrinterCamera? { store.preflightWebcam.flatMap(PrinterCamera.init) }
 
     private var page: some View {
         let preflight = preflight
-        let clearance = preflight.clearance(confirmed: ticked)
+        let clearance = Self.clearance(from: preflight, confirmed: ticked, blocker: blocker)
         return Form {
+            if let blocker {
+                Section {
+                    Label { Text(blocker) } icon: { Image(systemName: "exclamationmark.triangle") }
+                        .foregroundStyle(Tokens.Color.Status.warning)
+                }
+                .accessibilityIdentifier("preflight.blocked")
+            }
             Section {
                 LabeledContent {
                     Text(filename)
@@ -82,13 +104,17 @@ struct PreflightView: View {
             } header: {
                 Text("Checks")
             } footer: {
-                if preflight.isBlocked {
+                if blocker != nil {
+                    EmptyView()
+                } else if preflight.isBlocked {
                     Text("Fix what failed to start this print.")
                 } else if clearance == nil {
                     Text("Tick each check once you've looked.")
                 }
             }
         }
+        // The plate's flow stays in place until its start has an answer.
+        .navigationBarBackButtonHidden(kept != nil && start.isStarting)
         .navigationTitle("Before Printing")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -99,7 +125,7 @@ struct PreflightView: View {
             }
         }
         .stickyBar(.bottom) { startBar(clearance) }
-        .interactiveDismissDisabled(starting)
+        .interactiveDismissDisabled(start.isStarting)
     }
 
     /// The printer's badge and name, and its address under the name.
@@ -148,7 +174,7 @@ struct PreflightView: View {
     /// happened above it, and Start Print tries again.
     private func startBar(_ clearance: Clearance?) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            if let failure {
+            if case .failed(let failure) = start.phase {
                 Label {
                     Text(failure)
                 } icon: {
@@ -158,14 +184,14 @@ struct PreflightView: View {
                 .accessibilityIdentifier("preflight.failure")
             }
             Button("Start Print", systemImage: "play.fill") {
-                if let clearance { start(clearance) }
+                if let clearance { begin(clearance) }
             }
             .actionButton(.primary, fillsWidth: true)
-            .disabled(clearance == nil || starting)
-            .opacity(starting ? 0 : 1)
-            .accessibilityHidden(starting)
+            .disabled(clearance == nil || !start.canStart)
+            .opacity(start.isStarting ? 0 : 1)
+            .accessibilityHidden(start.isStarting)
             .overlay {
-                if starting {
+                if start.isStarting {
                     ProgressView { Text("Starting the Print…") }
                         .labelsHidden()
                 }
@@ -175,22 +201,11 @@ struct PreflightView: View {
         .padding()
     }
 
-    private func start(_ clearance: Clearance) {
-        starting = true
-        failure = nil
+    private func begin(_ clearance: Clearance) {
+        if let kept { return kept.begin(clearance) }
         Task {
-            defer { starting = false }
-            if let result = await store.uploadAndPrint(data, filename: filename, clearance: clearance) {
-                onStarted(result)
-                // The store leaves iOS's question to the primer.
-                if await NotificationPrimer.isDue() {
-                    showingPrimer = true
-                } else {
-                    dismiss()
-                }
-            } else {
-                failure = store.lastError ?? String(localized: "The print didn't start.")
-            }
+            await ownStart.run(data, filename: filename, clearance: clearance, on: store, started: onStarted)
+            if ownStart.phase == .started { dismiss() }
         }
     }
 }

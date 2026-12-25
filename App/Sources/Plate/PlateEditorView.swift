@@ -19,6 +19,7 @@ struct PlateEditorView: View {
     /// Previews and snapshot tests draw a placeholder instead of the 3D canvas.
     var drawsCanvas = true
     @Bindable private var model: WorkspaceModel
+    @State private var handOff: PlateHandOff
     @State private var size: CGSize = .zero
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var inspectorShown: Bool
@@ -43,20 +44,27 @@ struct PlateEditorView: View {
     /// The inspector sheet's smallest detent on a phone: the Print Settings header and its first rows.
     static let sheetHeight: CGFloat = 254
 
-    /// - Parameter inspectorShown: whether a phone's inspector sheet is up when the plate opens;
-    ///   the wider arrangements always start with their inspector column.
-    init(session: WorkspaceSession, keptPlates: KeptPlates, libraryFolder: URL?, drawsCanvas: Bool = true, inspectorShown: Bool = false) {
+    /// - Parameters:
+    ///   - inspectorShown: whether a phone's inspector sheet is up when the plate opens; the wider
+    ///     arrangements always start with their inspector column.
+    ///   - handOff: the plate's Print flow, its own by default; a test passes one whose store is
+    ///     already connected to the plate's printer, which `connect(to:)` then leaves in place.
+    init(session: WorkspaceSession, keptPlates: KeptPlates, libraryFolder: URL?, drawsCanvas: Bool = true, inspectorShown: Bool = false,
+         handOff: PlateHandOff? = nil) {
         self.session = session
         self.keptPlates = keptPlates
         self.libraryFolder = libraryFolder
         self.drawsCanvas = drawsCanvas
         model = session.model
+        _handOff = State(initialValue: handOff ?? PlateHandOff(model: session.model))
         _inspectorShown = State(initialValue: inspectorShown)
     }
 
     private var arrangement: WorkspaceArrangement { WorkspaceArrangement(size: size) }
     /// The phone's inspector sheet is up, so prompts and pickers present from it.
     private var sheetIsUp: Bool { arrangement == .sheet && inspectorShown }
+    /// The inspector is on screen, in whichever form this window gives it.
+    private var inspectorIsShown: Bool { arrangement == .sidePanel ? sidePanelShown : inspectorShown }
 
     var body: some View {
         if let source = session.zoomSource, let plateZoom {
@@ -82,12 +90,18 @@ struct PlateEditorView: View {
                     inspectorShown = true
                 }
             }
+            // Turning the phone brings the running start along.
+            if new != arrangement, handOff.start.isStarting {
+                inspectorShown = true
+                sidePanelShown = true
+            }
             size = newSize
         }
         .onChange(of: sheetIsUp ? sheetCover : 0, initial: true) { _, covered in
             // The plate's home view stays above the phone's inspector sheet, up to its middle detent.
             model.editor.obscuredBottom = min(covered, size.height / 2)
         }
+        .interactiveDismissDisabled(handOff.start.isStarting)
         .helpSheet()
         .onAppear { WorkspaceGesturesTip.opened.sendDonation() }
         .onChange(of: model.mode, initial: true) { _, mode in problems.showing(ReportContextTags.screen(mode)) }
@@ -111,6 +125,10 @@ struct PlateEditorView: View {
         .focusedSceneValue(\.workspace, model)
         .task { await model.loadProfiles() }
         .task(id: model.selection) { await model.loadProcessValues() }
+        .task(id: handOff.need(inspectorIsShown: inspectorIsShown)) {
+            await handOff.follow(handOff.need(inspectorIsShown: inspectorIsShown))
+        }
+        .onDisappear { Task { await handOff.hangUp() } }
     }
 
     @ViewBuilder private var content: some View {
@@ -159,6 +177,7 @@ struct PlateEditorView: View {
                         ToolbarItem(placement: .cancellationAction) {
                             Button(role: .close) { close() }
                                 .keyboardShortcut("w", modifiers: .command)
+                                .disabled(handOff.start.isStarting)
                         }
                     }
             } detail: {
@@ -177,7 +196,7 @@ struct PlateEditorView: View {
     }
 
     private func inspector(showsObjects: Bool, hidesRootBar: Bool) -> some View {
-        PlateInspectorView(model: model, showsObjects: showsObjects, hidesRootBar: hidesRootBar) { importModel(fromLibrary: false) }
+        PlateInspectorView(model: model, handOff: handOff, showsObjects: showsObjects, hidesRootBar: hidesRootBar) { importModel(fromLibrary: false) }
     }
 
     /// The canvas or Preview, with the plate's bars.
@@ -196,7 +215,8 @@ struct PlateEditorView: View {
         .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
         .toolbar {
             PlateToolbar(model: model, showsClose: arrangement != .split(navigatorShown: true) || columns == .detailOnly,
-                         close: close, toggleInspector: toggleInspector, handOff: handOff, help: { openHelp(.plate) })
+                         isStartingPrint: handOff.start.isStarting, close: close, toggleInspector: toggleInspector,
+                         handOff: showHandOff, help: { openHelp(.plate) })
         }
     }
 
@@ -324,6 +344,7 @@ struct PlateEditorView: View {
     }
 
     private func toggleInspector() {
+        guard !handOff.start.isStarting else { return }
         switch arrangement {
         case .sidePanel: withAnimation(reduceMotion ? nil : .snappy) { sidePanelShown.toggle() }
         default: inspectorShown.toggle()
@@ -331,7 +352,7 @@ struct PlateEditorView: View {
     }
 
     /// Print… or Export…: the inspector, at the hand-off page.
-    private func handOff() {
+    private func showHandOff() {
         model.showHandOff()
         if arrangement == .sidePanel { sidePanelShown = true } else { inspectorShown = true }
         if arrangement == .sheet { detent = .large }
@@ -347,6 +368,7 @@ struct PlateEditorView: View {
 
     /// Closes the plate, first asking *Save this plate?* when it has unsaved changes.
     private func close() {
+        guard !handOff.start.isStarting else { return }
         if PlateClosePrompt.asks(beforeClosing: model) { askingToSave = true } else { dismiss() }
     }
 

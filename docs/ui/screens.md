@@ -101,12 +101,12 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## Printing and the printer doctor
 
 ### Before Printing (the preflight)
-- **Code:** `Printer/Preflight/PreflightView.swift`, `PreflightCheckRowView.swift`, `PreflightRow.swift`, `PreflightCameraView.swift`, `PreflightRoute.swift`.
+- **Code:** `Printer/Preflight/PreflightView.swift`, `PreflightCheckRowView.swift`, `PreflightRow.swift`, `PreflightCameraView.swift`, `PreflightRoute.swift`, `PreflightStart.swift` (the start and its outcome, which the plate keeps outside the page).
 - **Built from:** a `Form`: File and Printer as `LabeledContent` (the printer with its `IdentityBadge`); the checks as `Label` rows, or `Toggle`s for what the person confirms; the bed's `CameraTile` still; `.stickyBar(.bottom)` with Start Print full width, and a failure's words above it, so Start Print works as Retry.
 - **Modeled on:** `kit.task-sheet` (the bar), `kit.camera-tile`, `kit.state-changes`.
 - **Apple's apps:** Health's checklist (a symbol and words per item); Health's questionnaire start (the full-width button at the bottom, gray until the consent row is ticked).
 - **Rules:** UI-16, UI-23, UI-24, UI-42, UI-44; SWIFTUI-28, SWIFTUI-45, SWIFTUI-52, SWIFTUI-54; forge D-17 (only Start Print calls `uploadAndPrint`).
-- **Choices within Apple's range:** an X when it's a sheet, Back when pushed (from the plate's hand-off, the G-code viewer and Library's print sheet, each through `navigationDestination(item:)` on its own stack).
+- **Choices within Apple's range:** an X when it's a sheet, Back when pushed (from the G-code viewer and Library's print sheet through `navigationDestination(item:)` on their own stacks; from the plate's hand-off as a page on the inspector's path, `PlateBeforePrintingView`, which adds the reason when the plate's slice can't start).
 
 ### Printer Health
 - **Code:** `Printer/Doctor/PrinterHealthPageView.swift`, `PrinterFindingRow.swift`, `PrinterFindingRowView.swift`, `PrintJobRowView.swift`, `JobEnd+Look.swift`.
