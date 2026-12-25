@@ -44,6 +44,48 @@ struct CreateFlowTests {
         #expect(draft.description == "A spacer")
     }
 
+    /// A draft the camera left on Scan asked for 20 photos, whatever sizes were typed.
+    @Test("Make a Part after looking at Scan makes a part, not a scan")
+    func makeAPartAfterScan() {
+        let flow = CreateFlow(session: Self.readyBlock())
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.camera = nil
+        #expect(!flow.canBuild)
+        flow.makeAPart()
+        #expect(flow.path == [.typing])
+        #expect(flow.session.goal == .part)
+        #expect(flow.canBuild)
+        #expect(flow.session.partPlan.isReady)
+    }
+
+    @Test("Describe It after looking at Scan describes a part")
+    func describeItAfterScan() {
+        let flow = CreateFlow()
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.camera = nil
+        flow.describe("A round holder")
+        #expect(flow.path == [.typing])
+        #expect(flow.session.description == "A round holder")
+        #expect(flow.session.goal == .part)
+    }
+
+    @Test("Continuing a draft that has sizes and no scan photos makes a part")
+    func continueAfterScan() {
+        let flow = CreateFlow(session: Self.readyBlock())
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.showTyping()
+        #expect(flow.session.goal == .part)
+        #expect(flow.canBuild)
+    }
+
+    @Test("A scan that has its photos stays a scan on the typing page")
+    func scanWithPhotosStays() {
+        let flow = CreateFlow(session: CaptureSession(record: CaptureRecord(photos: [CapturePhoto(file: "photos/1.heic", taken: .distantPast)])))
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.showTyping()
+        #expect(flow.session.goal == .scan)
+    }
+
     @Test("Save Draft writes a project and starts a fresh draft")
     func saveDraft() async throws {
         let (location, root) = try Self.location()

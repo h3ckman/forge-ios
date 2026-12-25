@@ -74,7 +74,7 @@ struct LibraryCounts: Hashable {
         self.folders = folders
     }
 
-    init(_ library: ProjectGroup, folders: Int = 1) {
+    init(_ library: ProjectGroup, details: [URL: ProjectDetails] = [:], folders: Int = 1) {
         let files = library.allProjects.flatMap(\.files) + library.allLooseFiles
         models = files.count { $0.kind == .model }
         prints = files.count { $0.kind == .gcode }

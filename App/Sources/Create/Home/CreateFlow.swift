@@ -67,6 +67,17 @@ final class CreateFlow {
         if path.last != .typing { path = [.typing] }
     }
 
+    /// Make a Part, on the home: the typing page on the draft.
+    func makeAPart() {
+        showTyping()
+    }
+
+    /// Describe It's words become the draft's, and the typing page shows them.
+    func describe(_ text: String) {
+        session.description = text
+        showTyping()
+    }
+
     /// Opens a plate now, or once the cover that's up has gone.
     func openPlate(_ plate: WorkspaceSession, with openWorkspace: OpenWorkspaceAction) {
         if camera != nil || scanToBuild != nil || generator != nil {
