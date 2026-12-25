@@ -23,6 +23,10 @@ Import → place, orient and scale → slice on the device with Orca → layer p
 - [ ] The plate canvas checked on a real iPhone and iPad: Pencil, trackpad, big meshes ([#14](https://github.com/h3ckman/forge-ios/issues/14))
 - [ ] iPad mini in portrait: the tab bar hides Printer behind an arrow, and opening Library slides the sidebar over the projects ([#164](https://github.com/h3ckman/forge-ios/issues/164))
 - [ ] After a slice: a file name that says what it is on every way out of the app, the slice in Library without a refresh, and thumbnails that fill their tile in Files ([#461](https://github.com/h3ckman/forge-ios/issues/461))
+- [ ] MyMiniFactory and Thingiverse in the first beta: both sites' permission, the public client IDs in the tester build, sign-in that lasts, and the privacy policy naming them ([#105](https://github.com/h3ckman/forge-ios/issues/105))
+- [ ] Making a model from photos fails on a device, and *Walk around* stays black ([#59](https://github.com/h3ckman/forge-ios/issues/59))
+- [ ] The small UI bugs Alex met in the device pass, once they're written down ([#412](https://github.com/h3ckman/forge-ios/issues/412))
+- [ ] The beta open to testers outside the project: the last step, after Beta App Review; when is Alex's call ([#462](https://github.com/h3ckman/forge-ios/issues/462))
 - [x] The plate on Sampo3D's wgpu renderer (ViewportKit's when it landed; forge D-56 step 5), the default since 2026-12-13 on Alex's call ([#94](https://github.com/h3ckman/forge-ios/issues/94), [#218](https://github.com/h3ckman/forge-ios/issues/218)); on Sampo3D's camera and input, with RealityKit's plate and its switch removed ([#219](https://github.com/h3ckman/forge-ios/issues/219), [#395](https://github.com/h3ckman/forge-ios/issues/395)); View in 3D and the Quick Look preview on its wgpu renderer, and every still picture on its CPU snapshot, with RealityKit's preview removed ([#220](https://github.com/h3ckman/forge-ios/issues/220))
 
 ## Phase 1 leftovers ([#2](https://github.com/h3ckman/forge-ios/issues/2))
