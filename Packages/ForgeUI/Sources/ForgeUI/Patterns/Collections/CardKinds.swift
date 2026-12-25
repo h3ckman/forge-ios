@@ -39,18 +39,25 @@ public struct ModelCard<Art: View>: View {
 
     public var body: some View {
         ArtCardLayout(art: art) {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                // Two lines' room whether or not the title needs them, so cards side by side match.
-                title.textRole(.header).font(size.titleFont).lineLimit(size.titleLines, reservesSpace: true)
-                source.textRole(.body).font(size == .compact ? .caption : .subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                if !allMarks.isEmpty {
-                    CardMarks(allMarks).padding(.top, Tokens.Spacing.xxs)
-                }
-            }
+            // As tall as with a title that takes all its lines, so cards side by side match; a
+            // shorter title leaves the room under the marks, not between it and the source.
+            words(reservesTitleLines: true)
+                .hidden()
+                .overlay(alignment: .topLeading) { words(reservesTitleLines: false) }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func words(reservesTitleLines: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+            title.textRole(.header).font(size.titleFont).lineLimit(size.titleLines, reservesSpace: reservesTitleLines)
+            source.textRole(.body).font(size == .compact ? .caption : .subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            if !allMarks.isEmpty {
+                CardMarks(allMarks).padding(.top, Tokens.Spacing.xxs)
+            }
+        }
     }
 
     private var allMarks: [CardMark] {

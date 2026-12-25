@@ -114,11 +114,12 @@ struct TemplateSuggestionSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { assistant.cancel(); dismiss() }
+                        Button(role: .close) { assistant.cancel(); dismiss() }
                     }
                     if case .done(let suggestion) = assistant.state, let filled = suggestion.filled, filled.problems.isEmpty {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Use values") { onApply(filled, suggestion.provider); dismiss() }
+                            Button(role: .confirm) { onApply(filled, suggestion.provider); dismiss() }
+                                .accessibilityLabel(Text("Use values"))
                         }
                     }
                 }
@@ -206,7 +207,7 @@ private struct SuggestionList: View {
             }
             Section {
             } footer: {
-                Text("Use values adds the lengths AI chose to this draft, marked AI. Measurements stay as they are. Building the part from a template comes with on-device design.")
+                Text("The check adds the lengths AI chose to this draft, marked AI. Measurements stay as they are. Building the part from a template comes with on-device design.")
             }
         }
     }
@@ -247,10 +248,10 @@ private struct ValueRow: View {
 }
 
 extension FilledTemplate.Value {
-    /// The value as the suggestion shows it.
+    /// The value as the suggestion shows it, a length in the person's unit.
     func text(in units: DisplayUnits) -> String {
         switch value {
-        case .number(let n): parameter.unit == "mm" ? ReadingText.value(n) : n.formatted()
+        case .number(let n): parameter.unit == "mm" ? units.length(n) : n.formatted()
         case .option(let o): o
         case .flag(let b): b ? String(localized: "Yes") : String(localized: "No")
         }

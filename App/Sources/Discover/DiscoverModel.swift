@@ -50,6 +50,7 @@ final class DiscoverModel {
     private(set) var savedItems: [CatalogItem] = []
     /// The person's latest projects, for Continue.
     private(set) var recentProjects: [CatalogItem] = []
+    private var covers: [CatalogItem.ID: ProjectFile] = [:]
     /// False in snapshot tests and previews: cards show their placeholder, not a network image.
     var loadsImages = true
     /// Overrides the selected printer's build volume (tests and previews).
@@ -135,11 +136,14 @@ final class DiscoverModel {
 
     func refreshPersonal() async {
         savedItems = await saved.items
-        recentProjects = Array(projects().prefix(DiscoverHomeContent.shelfLength).map(Self.item(for:)))
+        let recent = projects().prefix(DiscoverHomeContent.shelfLength).map { ($0, Self.item(for: $0)) }
+        recentProjects = recent.map(\.1)
+        covers = Dictionary(recent.compactMap { project, item in LibraryItem.project(project).coverFile.map { (item.id, $0) } },
+                            uniquingKeysWith: { first, _ in first })
     }
 
     /// The file whose picture stands for a recent project, as Library's card shows it.
-    func cover(of item: CatalogItem) -> ProjectFile? { nil }
+    func cover(of item: CatalogItem) -> ProjectFile? { covers[item.id] }
 
     /// Whether any other site is signed in, so it joined the catalogue.
     var hasSignedInSite: Bool { catalog.sources.contains { $0.kind == .site } }

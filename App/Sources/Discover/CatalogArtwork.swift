@@ -13,8 +13,8 @@ enum CatalogRoute: Hashable {
     case category(CatalogCategory)
 }
 
-/// A model's picture: the source's image, or for an Original built on the device, its build
-/// drawn on the device.
+/// A model's picture: the source's image, for an Original built on the device its build drawn
+/// on the device, or for a recent project the picture Library draws of its model.
 struct CatalogArtwork: View {
     let item: CatalogItem
     let model: DiscoverModel
@@ -27,6 +27,7 @@ struct CatalogArtwork: View {
     var drawsSymbol = true
     @State private var rendered: UIImage?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(ProjectsStore.self) private var projects: ProjectsStore?
 
     var body: some View {
         Color.clear
@@ -46,6 +47,9 @@ struct CatalogArtwork: View {
                     placeholder
                 }
                 Color.clear.task(id: "\(sizes ?? [:])") { await render(original) }
+            } else if let cover = model.cover(of: item), let projects {
+                LibraryThumbnail(file: cover, location: projects.location(of: cover.url), side: 240)
+                    .id(cover.url)
             } else if model.loadsImages, let url = item.images.first.map({ $0.thumbnail ?? $0.url }) {
                 AsyncImage(url: url, transaction: Transaction(animation: .default)) { phase in
                     if let image = phase.image {

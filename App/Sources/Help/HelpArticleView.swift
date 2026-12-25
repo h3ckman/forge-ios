@@ -61,12 +61,18 @@ struct HelpArticleView: View {
     }
 }
 
-/// A list item's bullet or number.
+/// A list item's bullet or number, as wide as the widest a page has, so the items' text starts
+/// at one line.
 struct HelpListMarkerView: View {
     let marker: String
 
     var body: some View {
-        Text(verbatim: marker).foregroundStyle(.secondary).accessibilityHidden(true)
+        Text(verbatim: "00.")
+            .hidden()
+            .overlay(alignment: .trailing) { Text(verbatim: marker).fixedSize() }
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
     }
 }
 
