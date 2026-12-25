@@ -113,6 +113,8 @@ struct PreflightView: View {
                 }
             }
         }
+        // The plate's flow stays in place until its start has an answer.
+        .navigationBarBackButtonHidden(kept != nil && start.isStarting)
         .navigationTitle("Before Printing")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
