@@ -1,11 +1,13 @@
 # Plan: Ship's checks: an accessibility audit and a stricter snapshot check ([h3ckman/forge-ios#432](https://github.com/h3ckman/forge-ios/issues/432))
 
-**Status:** in progress (started 2026-12-23; spec agreed with Manager · Forge the same day) · **Updated:** 2026-12-23 · **Part of:** the UI overhaul's last gate, step 7 of forge's [Phase 3](https://github.com/h3ckman/forge/blob/main/docs/plans/done/ui-overhaul/phase-3.md) ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212))
+**Status:** done (2026-12-24) · **Updated:** 2026-12-24 · **Part of:** the UI overhaul's last gate, step 7 of forge's [Phase 3](https://github.com/h3ckman/forge/blob/main/docs/plans/done/ui-overhaul/phase-3.md) ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212))
+
+**Outcome:** landed in [h3ckman/forge-ios#445](https://github.com/h3ckman/forge-ios/pull/445). What lasts: [`ui/snapshot-tests.md`](../../ui/snapshot-tests.md), and the audit in the `run-tests` skill.
 
 **Goal:** the overhaul's last gate has real checks. An accessibility audit, contrast included, runs over the app's rebuilt screens in Light, Dark and Increase Contrast. The app's snapshot check fails on a changed accent, a swapped row or a missing line of text. The flaky and broken UI tests become deterministic. A verifier can then run the full snapshot pass and the audit at one SHA, and Alex can do his device pass on that build.
 
 ## Steps, in order
-Each item is test first: the failing test is committed and seen red, then the code that makes it pass ([`testing.md`](../conventions/testing.md); Alex, 2026-12-23).
+Each item is test first: the failing test is committed and seen red, then the code that makes it pass ([`testing.md`](../../conventions/testing.md); Alex, 2026-12-23).
 
 | # | Step | Issue | State |
 |---|---|---|---|
@@ -14,7 +16,7 @@ Each item is test first: the failing test is committed and seen red, then the co
 | 3 | The plate's keyboard UI test on the rebuilt plate | [h3ckman/forge-ios#431](https://github.com/h3ckman/forge-ios/issues/431) | done |
 | 4 | The accessibility audit, its plan and allowlist; real findings fixed or filed | [h3ckman/forge-ios#432](https://github.com/h3ckman/forge-ios/issues/432) | done: findings filed under [#442](https://github.com/h3ckman/forge-ios/issues/442) and accepted by name; Light's Dynamic Type and clipped text report without gating |
 | 5 | The Gallery: the Photos sheet's stand-in, the toolbar dialog's anchor wait, the alert cases | [h3ckman/forge-ios#381](https://github.com/h3ckman/forge-ios/issues/381), [h3ckman/forge-ios#345](https://github.com/h3ckman/forge-ios/issues/345) | done: the stand-in; the dialog filed as [#444](https://github.com/h3ckman/forge-ios/issues/444); the alerts filed as [#435](https://github.com/h3ckman/forge-ios/issues/435) |
-| 6 | Docs pass, review, draft PR | [h3ckman/forge-ios#432](https://github.com/h3ckman/forge-ios/issues/432) | in progress |
+| 6 | Docs pass, review, draft PR | [h3ckman/forge-ios#432](https://github.com/h3ckman/forge-ios/issues/432) | done |
 
 Step 1 goes first: it decides which references the later steps re-record.
 
@@ -51,7 +53,7 @@ extension Snapshot {
 - **The app's call sites** (14 lines in `App/Tests`) call `AppSnapshot.assert(_:named:)`, which passes `.strict`. That's the only call-site change. Test names stay as they are.
 - **A failure** writes `<name>.failed.png`, as today, and its message names the changed tiles' count and the first one's position in points ("3 tiles changed, the first at x 120, y 344"), so the eye knows where to look. `.gitignore` already covers `*.failed.png`.
 - **Why tiles, not a lower share:** a missing line of caption text is about 0.3 % of a compact picture at 2×, and a tinted button less, so a share low enough to catch them sits within a host's anti-aliasing noise on a busy screen. A tile counts where the change is.
-- **The numbers:** 16 pixels is 8 points at the app's 2×, about one glyph. Before choosing, step 1 measures the noise: every app reference re-drawn on this Mac against its committed picture, with the largest differing-pixel count per tile and in total reported. The switch-on found CI's pictures and this Mac's identical or within a few pixels ([h3ckman/forge-ios#345](https://github.com/h3ckman/forge-ios/issues/345)'s comments). `pixelsPerTile` is set at about four times the worst measured noise, and the measurement goes in [`snapshot-tests.md`](../ui/snapshot-tests.md) with the numbers.
+- **The numbers:** 16 pixels is 8 points at the app's 2×, about one glyph. Before choosing, step 1 measures the noise: every app reference re-drawn on this Mac against its committed picture, with the largest differing-pixel count per tile and in total reported. The switch-on found CI's pictures and this Mac's identical or within a few pixels ([h3ckman/forge-ios#345](https://github.com/h3ckman/forge-ios/issues/345)'s comments). `pixelsPerTile` is set at about four times the worst measured noise, and the measurement goes in [`snapshot-tests.md`](../../ui/snapshot-tests.md) with the numbers.
 - **Stable across simulators:** references stay recorded on the iPhone 18 Pro Max simulator, iOS 27.2 (TEST-7). The check isn't meant to pass on other devices.
 
 ### Fixed clocks
@@ -88,7 +90,7 @@ On the iPhone 18 Pro Max simulator, iOS 27.2, in demo mode:
 | Settings | from its button on Library's root |
 | Printer Health | from the dashboard |
 
-The Gallery's registry-wide audit isn't in this change: it needs a UI test that launches the Gallery app, its bundle ID read from the build ([`ios-testing.md`](ios-testing.md), *Later*), and an audit per entry (about 300 entries, tens of minutes). It goes in an issue for after the overhaul. The iPad's layouts are a second device in the same issue.
+The Gallery's registry-wide audit isn't in this change: it needs a UI test that launches the Gallery app, its bundle ID read from the build ([`ios-testing.md`](../ios-testing.md), *Later*), and an audit per entry (about 300 entries, tens of minutes). It goes in an issue for after the overhaul. The iPad's layouts are a second device in the same issue.
 
 ## Examples
 - **A changed accent:** the test draws a reference view with `.tint(.orange)` and compares a `.tint(.blue)` one: `.pixelShare(0.02)` passes it, `.strict` fails it. A swapped row: two `LabeledContent` rows, then the same rows swapped. A missing line: a `VStack` of three caption lines, then two. Each is a Swift Testing test in `App/Tests/SnapshotCheckTests.swift`, in the `Unit` plan (it draws, but compares in memory and writes no reference). Each also proves that the same picture drawn twice passes `.strict`.

@@ -11,6 +11,8 @@ import SwiftUI
 /// file is read into a staging copy (an iCloud file downloads first); nothing in Library changes.
 struct LibraryPrintSheetView: View {
     let file: ProjectFile
+    /// What the file is called as it leaves the app (`ProjectsStore.leavingName(of:)`).
+    let name: String
     let location: ProjectLocation
     let printers: PrinterLibrary
     @State private var store: PrinterStore
@@ -26,8 +28,9 @@ struct LibraryPrintSheetView: View {
 
     /// `store` is the sheet's own connection; a test passes one already connected to the
     /// selected printer, which `connect(to:)` then leaves in place.
-    init(file: ProjectFile, location: ProjectLocation, printers: PrinterLibrary, store: PrinterStore = PrinterStore()) {
+    init(file: ProjectFile, name: String, location: ProjectLocation, printers: PrinterLibrary, store: PrinterStore = PrinterStore()) {
         self.file = file
+        self.name = name
         self.location = location
         self.printers = printers
         _store = State(initialValue: store)
@@ -80,7 +83,7 @@ struct LibraryPrintSheetView: View {
     private var fileSection: some View {
         Section {
             LabeledContent {
-                Text(file.name)
+                Text(name)
             } label: {
                 Text("File", tableName: "Library", comment: "Print sheet: the G-code file's row")
             }
@@ -156,7 +159,7 @@ struct LibraryPrintSheetView: View {
     private var exportSection: some View {
         Section {
             if let staged {
-                ShareLink(item: staged, preview: SharePreview(file.name)) {
+                ShareLink(item: staged, preview: SharePreview(name)) {
                     Label { Text("Share…", tableName: "Library", comment: "Print sheet: shares a copy of the file") } icon: { Image(systemName: "square.and.arrow.up") }
                 }
             }
@@ -176,7 +179,7 @@ struct LibraryPrintSheetView: View {
     private var printBar: some View {
         Button {
             guard let data, let staged else { return }
-            preflight = PreflightRoute(filename: file.name, data: data, requirements: PrintRequirements(gcodeAt: staged))
+            preflight = PreflightRoute(filename: name, data: data, requirements: PrintRequirements(gcodeAt: staged))
         } label: {
             Label { Text("Print…", tableName: "Library", comment: "Print sheet: opens Before Printing") } icon: { Image(systemName: "printer") }
         }
@@ -191,7 +194,7 @@ struct LibraryPrintSheetView: View {
         if let printer, attempt == 0 { store.connect(to: printer) }
         do {
             let bytes = try await FolderAccess.read(file.url, in: location) { try Data(contentsOf: $0) }
-            let copy = ExportStaging.folder.appendingPathComponent(file.name)
+            let copy = ExportStaging.folder.appendingPathComponent(name)
             try bytes.write(to: copy, options: .atomic)
             staged = copy
             data = bytes
@@ -210,7 +213,7 @@ struct LibraryPrintSheetView: View {
         do {
             let export = ExportConnection(folder: folder)
             try await export.connect()
-            let result = try await export.upload(data, filename: file.name)
+            let result = try await export.upload(data, filename: name)
             status = String(localized: "Saved as \(result.file.path) in \(folder.lastPathComponent).", table: "Library",
                             comment: "Print sheet: after saving a copy; its name, then the folder")
         } catch {

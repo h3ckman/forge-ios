@@ -39,7 +39,7 @@ enum GCodeLoadState {
     /// another app handed over is shared as it is.
     static func shareable(_ file: OpenedGCode) async throws -> URL {
         guard let location = file.location else { return file.url }
-        let copy = ExportStaging.folder.appendingPathComponent(file.url.lastPathComponent)
+        let copy = ExportStaging.folder.appendingPathComponent(file.name)
         try await FolderAccess.read(file.url, in: location) { url in
             try? FileManager.default.removeItem(at: copy)
             try FileManager.default.copyItem(at: url, to: copy)

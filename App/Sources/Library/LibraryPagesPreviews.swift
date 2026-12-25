@@ -85,7 +85,7 @@ private enum PrintSheetPreviewPrinter {
     @Previewable @State var store = PrintSheetPreviewPrinter.store(for: PrintSheetPreviewPrinter.ender)
     PagePreview {
         Color.clear.sheet(isPresented: .constant(true)) {
-            LibraryPrintSheetView(file: LibraryPreviewSample.tree.files[0], location: ProjectsStore.shared.saveLocation,
+            LibraryPrintSheetView(file: LibraryPreviewSample.tree.files[0], name: LibraryPreviewSample.tree.files[0].name, location: ProjectsStore.shared.saveLocation,
                                   printers: printers, store: store)
         }
     }

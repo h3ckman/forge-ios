@@ -110,9 +110,9 @@ import PrinterKit
 
 extension WorkspaceModel {
     /// A Workspace with the stand-in slicer, no background task, and no G-code check.
-    static func test(slicer: any PlateSlicing = StandInSlicer(stageDelay: .zero), printer: PrinterRecord? = nil,
+    static func test(title: String = "Test", slicer: any PlateSlicing = StandInSlicer(stageDelay: .zero), printer: PrinterRecord? = nil,
                      destination: SliceDestination? = nil, checker: (any GCodeChecking)? = nil) -> WorkspaceModel {
-        WorkspaceModel(title: "Test", slicer: slicer, printer: printer, destination: destination, checker: checker,
+        WorkspaceModel(title: title, slicer: slicer, printer: printer, destination: destination, checker: checker,
                        activity: SliceActivity(isEnabled: false))
     }
 }

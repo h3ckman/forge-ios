@@ -54,7 +54,7 @@ struct GCodeViewerView: View {
                         .accessibilityIdentifier("gcode.status")
                 }
             }
-            .navigationTitle(file.url.lastPathComponent)
+            .navigationTitle(file.name)
             .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -259,7 +259,7 @@ struct GCodeViewerView: View {
     private func print() async {
         do {
             let printable = try await GCodeLoadState.printable(file)
-            preflight = PreflightRoute(filename: file.url.lastPathComponent, data: printable.data, requirements: printable.requirements)
+            preflight = PreflightRoute(filename: file.name, data: printable.data, requirements: printable.requirements)
         } catch {
             printError = error.localizedDescription
         }
@@ -273,7 +273,7 @@ struct GCodeViewerView: View {
             defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
             let export = ExportConnection(folder: folder)
             try await export.connect()
-            let result = try await export.upload(printable.data, filename: file.url.lastPathComponent)
+            let result = try await export.upload(printable.data, filename: file.name)
             status = String(localized: "Saved as \(result.file.path) in \(folder.lastPathComponent).", table: "Plate",
                             comment: "G-code viewer after saving; the file's name, then the folder")
         } catch {

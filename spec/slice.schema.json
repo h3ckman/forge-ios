@@ -206,6 +206,10 @@
     "gcode": {
       "type": "string",
       "description": "The G-code file's name in the same folder."
+    },
+    "title": {
+      "type": "string",
+      "description": "The plate's title when it was sliced, usually the model's name; the G-code is named after it when it leaves the app. Absent in older records."
     }
   }
 }

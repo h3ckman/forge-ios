@@ -3,7 +3,7 @@ import XCTest
 
 /// Apple's accessibility audit (`performAccessibilityAudit`) over the app's rebuilt screens, in
 /// demo mode on an iPhone, in one look per run: Light, Dark, or Light with Increase Contrast
-/// (`docs/plans/ship-checks.md`). Contrast is audited in every look; the other audits, which
+/// (`docs/plans/done/ship-checks.md`). Contrast is audited in every look; the other audits, which
 /// don't change with the look, in Light. A finding fails the test with its screen and element,
 /// unless `AuditAllowlist` accepts it with a reason. In Light, Dynamic Type and clipped text
 /// only report (`Look.unsteady`): they find different elements from run to run.

@@ -7,9 +7,13 @@ import ProjectStore
 /// (forge docs/data-layout.md, D-42; schema in `spec/slice.schema.json`).
 struct SliceRecord: Codable, Equatable {
     static let currentVersion = 1
+    static let fileName = "slice.json"
 
     var format = "forge.slice"
     var version = SliceRecord.currentVersion
+    /// The plate's title when it was sliced, which names the G-code as it leaves the app; `nil` in
+    /// an older record.
+    var title: String?
     var created: Date
     var engine: Engine
     var slicerKit: SlicerKitInfo
@@ -50,8 +54,9 @@ struct SliceRecord: Codable, Equatable {
         var hardware: HardwareSnapshot
     }
 
-    init?(result: SliceResult, printer: PrinterRecord?, created: Date = .now) {
+    init?(result: SliceResult, title: String, printer: PrinterRecord?, created: Date = .now) {
         guard let p = result.provenance, let gcode = result.gcode else { return nil }
+        self.title = title
         self.created = created
         engine = Engine(id: p.engineID, name: p.engineName, version: p.engineVersion, revision: p.engineRevision,
                         license: p.engineLicense)
@@ -116,6 +121,9 @@ enum HardwareNote {
 /// Where a Workspace saves its slices: the iteration folder of the model it opened
 /// (forge D-12: `<iteration>/slices/<when>_<engine>…/`).
 struct SliceDestination: Sendable, Hashable {
+    /// Posted once a slice is saved into a project; the object is its folder.
+    static let didSave = Notification.Name("SliceDestination.didSave")
+
     var location: ProjectLocation
     var folder: URL
 
@@ -134,7 +142,7 @@ struct SliceDestination: Sendable, Hashable {
     func save(_ staged: URL, named name: String) async throws -> URL {
         let location = self.location
         let slices = folder.appendingPathComponent("slices", isDirectory: true)
-        return try await Task.detached(priority: .userInitiated) {
+        let saved = try await Task.detached(priority: .userInitiated) {
             try FolderAccess.withAccess(to: location) {
                 let fm = FileManager.default
                 try fm.createDirectory(at: slices, withIntermediateDirectories: true)
@@ -155,6 +163,8 @@ struct SliceDestination: Sendable, Hashable {
                 return destination
             }
         }.value
+        NotificationCenter.default.post(name: Self.didSave, object: saved)
+        return saved
     }
 }
 
@@ -169,7 +179,7 @@ enum SliceStaging {
 
     /// Writes `slice.json` and `hardware.md` beside the G-code.
     static func writeRecord(_ record: SliceRecord, printer: PrinterRecord?, in folder: URL) throws {
-        try record.encoded().write(to: folder.appendingPathComponent("slice.json"), options: .atomic)
+        try record.encoded().write(to: folder.appendingPathComponent(SliceRecord.fileName), options: .atomic)
         try Data(HardwareNote.markdown(for: printer).utf8).write(to: folder.appendingPathComponent("hardware.md"), options: .atomic)
     }
 }

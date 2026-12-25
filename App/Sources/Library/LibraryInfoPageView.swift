@@ -73,7 +73,7 @@ struct LibraryInfoPageView: View {
                 }
             }
         }
-        .task(id: item.id) {
+        .task(id: item) {
             if let project = item.project { await details.load([project], location: store.location(of:)) }
             if case .file(let file, _) = item, file.kind == .gcode {
                 metadata = .reading
@@ -81,7 +81,7 @@ struct LibraryInfoPageView: View {
             }
         }
         .sheet(item: $printing) { file in
-            LibraryPrintSheetView(file: file, location: store.location(of: file.url), printers: printers)
+            LibraryPrintSheetView(file: file, name: store.leavingName(of: file.url), location: store.location(of: file.url), printers: printers)
         }
         .fullScreenCover(item: $viewing, onDismiss: printAfterLooking) { file in
             ModelViewerCoverView(file: file, projects: store, print: { printAfterViewing = file })
