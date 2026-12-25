@@ -134,7 +134,7 @@ final class PlateHandOff {
     /// Refused while `startBlocker(for:)` has a reason.
     func start(_ route: PreflightRoute, gcode: URL, clearance: Clearance) async {
         let start = start
-        guard !start.isStarting, startBlocker(for: gcode) == nil else { return }
+        guard start.canStart, startBlocker(for: gcode) == nil else { return }
         await start.run(route.data, filename: route.filename, clearance: clearance, on: store) { result in
             messages[gcode] = String(localized: "Printing \(result.file.path) on \(model.printer?.name ?? store.printerName).", table: "Plate",
                                      comment: "Plate: hand-off after Start Print; the file's path on the printer, then the printer")

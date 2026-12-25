@@ -24,9 +24,17 @@ final class PreflightStart {
 
     var isStarting: Bool { phase == .starting }
 
+    /// Not while one runs, and never again once it prints: the page is still there as it closes.
+    var canStart: Bool {
+        switch phase {
+        case .ready, .failed: true
+        case .starting, .startedWithPrimer, .started: false
+        }
+    }
+
     /// Uploads the file and starts it on the store's printer; `started` is called once it prints.
     func run(_ data: Data, filename: String, clearance: Clearance, on store: PrinterStore, started: (UploadResult) -> Void) async {
-        guard !isStarting else { return }
+        guard canStart else { return }
         phase = .starting
         guard let result = await store.uploadAndPrint(data, filename: filename, clearance: clearance) else {
             phase = .failed(store.lastError ?? String(localized: "The print didn't start."))

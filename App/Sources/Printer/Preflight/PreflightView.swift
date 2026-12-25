@@ -187,7 +187,7 @@ struct PreflightView: View {
                 if let clearance { begin(clearance) }
             }
             .actionButton(.primary, fillsWidth: true)
-            .disabled(clearance == nil || start.isStarting)
+            .disabled(clearance == nil || !start.canStart)
             .opacity(start.isStarting ? 0 : 1)
             .accessibilityHidden(start.isStarting)
             .overlay {
