@@ -37,6 +37,25 @@ final class TabBarUITests: XCTestCase {
         checkNothingCoversLibrary("portrait, reopened")
     }
 
+    /// Turned to portrait with the sidebar beside Library, and back.
+    func testTurningOnLibrary() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        tab("books.vertical").tap()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10))
+        for (orientation, name) in [(UIDeviceOrientation.portrait, "turned to portrait"), (.landscapeLeft, "turned back")] {
+            XCUIDevice.shared.orientation = orientation
+            Thread.sleep(forTimeInterval: 3)
+            snap(name)
+            checkNothingCoversLibrary(name)
+            for symbol in tabs { XCTAssertTrue(tab(symbol).isHittable, "\(symbol) is out of reach, \(name)") }
+            let search = tab("magnifyingglass").frame
+            for button in app.navigationBars["Library"].buttons.allElementsBoundByIndex {
+                XCTAssertFalse(button.frame.intersects(search), "the bar covers \(button.label), \(name)")
+            }
+        }
+    }
+
     private func launch() {
         app = XCUIApplication()
         app.launchArguments += ["-demo.enabled", "YES"]

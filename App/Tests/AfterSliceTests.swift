@@ -44,6 +44,15 @@ struct AfterSliceTests {
         #expect(SliceFileName.leaving(url, project: "Hook") == url.lastPathComponent)
     }
 
+    @Test("A model's name too long for a file name is shortened, and the slice's settings stay", arguments: ["模", "a", "👩‍👩‍👧"])
+    func longNamesFit(character: String) {
+        let title = String(repeating: character, count: 250)
+        let name = SliceFileName.gcode(title: title, sliceFolder: Self.slice)
+        #expect(name.utf8.count <= 255)
+        #expect(name.hasPrefix(String(repeating: character, count: 5)))
+        #expect(name.hasSuffix("_orcaslicer-2.5.4_0.20-standard_generic-pla.gcode"))
+    }
+
     @Test("Library's Share and the G-code viewer's hand over a copy with that name")
     func sharedUnderThatName() async throws {
         let library = try TestLibrary()
