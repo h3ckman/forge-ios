@@ -19,6 +19,16 @@ struct CardLayoutTests {
         #expect(height(card("Hook")) == height(card("A rather long title that needs a second line")))
     }
 
+    /// Its words lie over the picture, so room kept under a short title would lift them off its edge.
+    @Test("A full-bleed card keeps no room under a short title")
+    func fullBleedCardKeepsNoRoom() {
+        func card(_ title: String) -> some View {
+            ModelCard(title: Text(verbatim: title), source: Text(verbatim: "Thingforge")) { Color.gray }.cardSize(.fullBleed)
+        }
+        // Narrow enough that the words are taller than the picture's shape.
+        #expect(height(card("Hook"), width: 120) < height(card("A rather long title"), width: 120))
+    }
+
     @Test("A generator's tile is as tall with a short line as with a long one")
     func generatorTilesAreOneHeight() {
         func tile(_ title: String, _ line: String) -> some View {
@@ -44,8 +54,14 @@ struct CardLayoutTests {
         #expect(abs(above - between) <= 1, "above \(above), half the space between rows \(between)")
     }
 
-    private func height(_ view: some View) -> CGFloat {
-        UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: Self.width, height: .greatestFiniteMagnitude)).height
+    @Test("A row that opens something is as tall as one that doesn't")
+    func openingRowsAreAsTall() {
+        let value = LabeledContent { Text(verbatim: "60%") } label: { Text(verbatim: "Part fan") }
+        #expect(height(RowsCard { value }) == height(RowsCard { Button {} label: { value }.buttonStyle(.linkRow) }))
+    }
+
+    private func height(_ view: some View, width: CGFloat = width) -> CGFloat {
+        UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
     }
 }
 
