@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		01D12049F608E1283BD1597F /* ModelViewer in Frameworks */ = {isa = PBXBuildFile; productRef = 550C53202E459A93B71B0AAF /* ModelViewer */; };
 		05C96E467E743790C36C002E /* ProjectStore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B00E39477A86C5FC8B20A53 /* ProjectStore */; };
+		4E1B0C000000000000000012 /* Licenses in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000011 /* Licenses */; };
+		4E1B0C000000000000000014 /* third-party.json in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000013 /* third-party.json */; };
 		4E1B0C000000000000000002 /* Help in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000001 /* Help */; };
 		5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */; };
 		5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */; };
@@ -124,6 +126,8 @@
 
 /* Begin PBXFileReference section */
 		083616D473CEA14CCE83E1B6 /* ForgeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E1B0C000000000000000011 /* Licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Licenses; path = Resources/Licenses; sourceTree = "<group>"; };
+		4E1B0C000000000000000013 /* third-party.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "third-party.json"; path = "third-party.json"; sourceTree = SOURCE_ROOT; };
 		4E1B0C000000000000000001 /* Help */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Help; path = Resources/Help; sourceTree = "<group>"; };
 		53BB598DE8515CBF53817CF8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PrinterKit; path = Packages/PrinterKit; sourceTree = SOURCE_ROOT; };
 		5C0EE5000000000000000002 /* ForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -361,6 +365,8 @@
 				5F0A1E000000000000000016 /* Forge.entitlements */,
 				7F0A1C000000000000000001 /* Thingforge.icon */,
 				4E1B0C000000000000000001 /* Help */,
+				4E1B0C000000000000000011 /* Licenses */,
+				4E1B0C000000000000000013 /* third-party.json */,
 				4E1B0C000000000000000004 /* Resources */,
 			);
 			path = App;
@@ -761,6 +767,8 @@
 			files = (
 				7F0A1C000000000000000002 /* Thingforge.icon in Resources */,
 				4E1B0C000000000000000002 /* Help in Resources */,
+				4E1B0C000000000000000012 /* Licenses in Resources */,
+				4E1B0C000000000000000014 /* third-party.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

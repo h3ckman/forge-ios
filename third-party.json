@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "repo": "h3ckman/forge-ios",
+  "products": {
+    "app": { "description": "Thingforge for iPhone and iPad, with its extensions" }
+  },
+  "components": [
+    {
+      "id": "llama-cpp",
+      "name": "llama.cpp",
+      "version": "b13146",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "path": "third_party/llama.cpp",
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/llama-cpp.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/tree/b13146",
+      "notes": "Built from the tag by third_party/llama.cpp/build-xcframework.sh; the XCFramework is on this repo's llama-b13146 release"
+    },
+    {
+      "id": "qwen3-5-2b",
+      "name": "Qwen3.5 2B",
+      "version": "forge-model-1",
+      "license": "Apache-2.0",
+      "kind": "model",
+      "use": "downloaded",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/qwen3-5-2b.txt",
+      "source": "https://huggingface.co/Qwen/Qwen3.5-2B",
+      "notes": "Q4_K_M GGUF, downloaded from this repo's forge-model-1 release when the person asks; never in git"
+    },
+    {
+      "id": "meter-fixtures",
+      "name": "Meter (ChimeHQ)",
+      "version": "2d5c5c261047f4fa5277e67d115a0864cd6d3052",
+      "license": "BSD-3-Clause",
+      "kind": "data",
+      "use": "test",
+      "path": "Packages/Diagnostics/Tests/DiagnosticsTests/Fixtures/third_party/meter",
+      "licenseFile": "Packages/Diagnostics/Tests/DiagnosticsTests/Fixtures/third_party/meter/LICENSE",
+      "source": "https://github.com/ChimeHQ/Meter/tree/2d5c5c261047f4fa5277e67d115a0864cd6d3052",
+      "notes": "Sample MetricKit payloads; none of Meter's code is used"
+    }
+  ],
+  "includes": [
+    {
+      "name": "slicerkit",
+      "version": "0.5.0",
+      "pin": "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+      "notice": "https://github.com/h3ckman/SlicerKit/blob/0.5.0/engines/orca/NOTICE.md"
+    },
+    {
+      "name": "sampo-3d",
+      "version": "0.7.0",
+      "pin": "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+      "notice": "https://github.com/h3ckman/sampo-3d/blob/0.7.0/rust/NOTICE.md"
+    }
+  ]
+}

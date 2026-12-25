@@ -14,7 +14,7 @@ Everything App Store Connect asks for, drafted in the repo so it's reviewed like
 | [`plug-ins-and-generated-content.md`](plug-ins-and-generated-content.md) | Apple's rules on downloaded code, plug-ins and AI-made content (2.5.2, 4.7, 1.2, 1.2.1, the license agreement's 3.3.1), and what each asks of Thingforge | Design work before it's built; the App Review notes |
 | [`screenshots/`](screenshots/README.md) | How the screenshots are made (`tools/store/screenshots.sh`) | App Store Connect › the version's screenshots |
 
-`python3 tools/store/check_listing.py` checks the text against App Store Connect's character limits and that the privacy page matches the policy.
+`python3 tools/store/check_listing.py` checks the text against App Store Connect's character limits, that every license the content-rights paragraph names is backed by a row of a `third-party.json` (it reads SlicerKit's and Sampo3D's from the packages Xcode resolved under `.build/`), and that the privacy page matches the policy.
 
 ## In the app for the store
 

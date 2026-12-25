@@ -72,9 +72,23 @@ private struct PagePreview<Page: View>: View {
     PagePreview(.compact) { SettingsDiscoverSourcesView(sites: DiscoverSites.shared) }.dynamicTypeSize(.accessibility5)
 }
 #Preview("Hidden · compact") { PagePreview(.compact) { SettingsHiddenView(sites: DiscoverSites.shared) } }
-#Preview("Licenses · compact") { PagePreview(.compact) { SettingsLicensesView() } }
-#Preview("Licenses · AX5") { PagePreview(.compact) { SettingsLicensesView() }.dynamicTypeSize(.accessibility5) }
-#Preview("Generator Fonts · compact") { PagePreview(.compact) { SettingsGeneratorFontsView() } }
-#Preview("Generator Fonts · AX5") { PagePreview(.compact) { SettingsGeneratorFontsView() }.dynamicTypeSize(.accessibility5) }
+#Preview("Licenses · compact") { PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)) } }
+#Preview("Licenses · expanded") { PagePreview(.expanded) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)) } }
+#Preview("Licenses · AX5") {
+    PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)) }.dynamicTypeSize(.accessibility5)
+}
+#Preview("Licenses, a package missing · compact") {
+    PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleDataWithAFailure)) }
+}
+#Preview("Rust Libraries · compact") {
+    PagePreview(.compact) { SettingsLicenseGroupView(group: .rustLibraries, licenses: LicensesModel(catalog: .sampleData)) }
+}
+#Preview("Rust Libraries · AX5") {
+    PagePreview(.compact) { SettingsLicenseGroupView(group: .rustLibraries, licenses: LicensesModel(catalog: .sampleData)) }
+        .dynamicTypeSize(.accessibility5)
+}
+#Preview("License · compact") {
+    PagePreview(.compact) { ForEach(LicenseCatalog.sampleData.notices(in: .fonts).prefix(1)) { SettingsLicenseTextView(notice: $0) } }
+}
 #Preview("Animation Speed · compact") { PagePreview(.compact) { SettingsAnimationSpeedView() } }
 #endif

@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import ForgeLocalModel
 import ForgeUI
 import SwiftUI
 
-/// One license, readable on a phone: its name as a heading that wraps, a link to its source,
-/// and the text as paragraphs that flow to the screen's width, selectable.
+/// One license, readable on a phone: its name as a heading that wraps, its version and license, a
+/// link to its source, and the text as paragraphs that flow to the screen's width, selectable.
 struct SettingsLicenseTextView: View {
-    let notice: ThirdPartyNotice
+    let notice: LicenseNotice
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-                Text(notice.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            LazyVStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+                Text(verbatim: notice.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    Text(verbatim: notice.license)
+                    Text(verbatim: notice.version)
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
                 Link(destination: notice.source) {
-                    Label(notice.licence, systemImage: "arrow.up.right.square")
+                    Label("Source", systemImage: "arrow.up.right.square")
                 }
                 .font(.subheadline)
                 ForEach(Array(Self.paragraphs(notice.text).enumerated()), id: \.offset) { _, paragraph in
-                    Text(paragraph).font(.callout)
+                    Text(verbatim: paragraph).font(.callout)
                 }
             }
             .textSelection(.enabled)
@@ -25,7 +30,7 @@ struct SettingsLicenseTextView: View {
             .frame(maxWidth: 680, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle(notice.licence)
+        .navigationTitle("License")
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -153,7 +153,7 @@ Open [appstoreconnect.apple.com](https://appstoreconnect.apple.com) and sign in 
 |---|---|---|
 | `ITSAppUsesNonExemptEncryption = NO` in the app's `Info.plist` (plan step 6, store-readiness session) | `App/Info.plist` on `main` | The build stops at **Missing Compliance** in TestFlight until you answer once (part E5) |
 | Privacy answers and the privacy policy URL (plan step 6) | App Store Connect › **App Privacy** | Fine for internal testing; needed before external testing |
-| The Licenses screen with each engine's `NOTICE.md` ([`store/compliance.md`](../store/compliance.md)) | the app | Fine for you alone; needed before anyone else tests |
+| The Licenses screen, with the text of every license the app ships ([`store/compliance.md`](../store/compliance.md)) | the app | Fine for you alone; needed before anyone else tests |
 
 Check the first one from a terminal; it prints `false` once it's merged:
 

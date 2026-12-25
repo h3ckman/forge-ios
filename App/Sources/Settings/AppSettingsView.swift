@@ -21,6 +21,7 @@ struct AppSettingsView: View {
     @AppStorage(Preferences.appearanceKey) private var appearance = AppearanceChoice.system
     @AppStorage(Preferences.defaultMaterialKey) private var material: String?
     @State private var path: [SettingsRoute]
+    @State private var licenses = LicensesModel()
 
     /// - Parameter startingRoute: the page Settings opens at, as a `forge://settings/<page>` link
     ///   asks; its root when nil.
@@ -200,7 +201,7 @@ struct AppSettingsView: View {
     private var about: some View {
         Section {
             LabeledContent("Version", value: version)
-            Link(destination: URL(string: "https://github.com/h3ckman/forge-ios")!) {
+            Link(destination: BuildSource.current.url) {
                 LabeledContent {
                     Image(systemName: "arrow.up.right")
                         .font(.footnote.weight(.semibold))
@@ -208,7 +209,7 @@ struct AppSettingsView: View {
                         .accessibilityHidden(true)
                 } label: {
                     Text("Source Code")
-                    Text("AGPL-3.0")
+                    Text(verbatim: "AGPL-3.0 · \(BuildSource.current.version)")
                 }
             }
             .accessibilityIdentifier("settings.source-code")
@@ -247,9 +248,10 @@ struct AppSettingsView: View {
         case .problemReport(let id): ProblemReportRouteView(model: problems, groupID: id)
         case .performance:
             if let metrics = problems.metrics.first { PerformanceSummaryView(metrics: metrics) }
-        case .licenses: SettingsLicensesView()
-        case .license(let notice): SettingsLicenseTextView(notice: notice)
-        case .generatorFonts: SettingsGeneratorFontsView()
+        case .licenses: SettingsLicensesView(licenses: licenses)
+        case .licenseGroup(let group): SettingsLicenseGroupView(group: group, licenses: licenses)
+        case .license(let id):
+            if let notice = licenses.catalog?.notice(id) { SettingsLicenseTextView(notice: notice) }
         #if DEBUG
         case .recordFrames: FrameRecorderView()
         case .animationSpeed: SettingsAnimationSpeedView()

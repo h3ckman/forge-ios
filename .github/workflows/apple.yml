@@ -59,6 +59,10 @@ on:
         description: "testflight: the build number (release.yml's run number)"
         type: string
         default: ""
+      tag:
+        description: "testflight: the tag release.yml makes for this commit after the upload, which Settings › Source Code opens"
+        type: string
+        default: ""
       slicerkit-version:
         description: "weekly.yml only: move to this SlicerKit release and open the pull request (nothing else runs)"
         type: string
@@ -617,6 +621,7 @@ jobs:
       XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.2' }}
       BUILD: ${{ inputs.build-number }}
       VERSION: ${{ inputs.version }}
+      TAG: ${{ inputs.tag }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -625,7 +630,7 @@ jobs:
 
       - name: Check the inputs
         run: |
-          [ -n "$VERSION" ] && [ -n "$BUILD" ] || { echo "::error::release.yml passes version and build-number"; exit 1; }
+          [ -n "$VERSION" ] && [ -n "$BUILD" ] && [ -n "$TAG" ] || { echo "::error::release.yml passes version, build-number and tag"; exit 1; }
           [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$TEAM_ID" ] || { echo "::error::release.yml passes the App Store Connect secrets"; exit 1; }
 
       - name: Select Xcode
@@ -657,7 +662,7 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD"
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD" FORGE_SOURCE_TAG="$TAG"
           plist="$RUNNER_TEMP/Thingforge.xcarchive/Products/Applications/Forge.app/Info.plist"
           echo "Archived $(plutil -extract CFBundleIdentifier raw "$plist") $(plutil -extract CFBundleShortVersionString raw "$plist") ($(plutil -extract CFBundleVersion raw "$plist"))"
 
