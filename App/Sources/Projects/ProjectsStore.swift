@@ -422,6 +422,14 @@ final class ProjectsStore {
 
     // MARK: Files
 
+    /// The name a file has when it leaves the app: shared, saved, uploaded or printed.
+    func leavingName(of file: URL) -> String {
+        guard case .loaded(let root) = state else { return SliceFileName.leaving(file, project: nil) }
+        let path = LibraryFolder.path(of: file)
+        let project = root.allProjects.first { path.hasPrefix(LibraryFolder.path(of: $0.url) + "/") }
+        return SliceFileName.leaving(file, project: project?.name)
+    }
+
     /// Whether a file is on this device (not just an iCloud placeholder), asked of the file
     /// system; `file.isInCloudOnly` is the same answer from when the folder was read.
     func isOnDevice(_ file: ProjectFile) -> Bool {

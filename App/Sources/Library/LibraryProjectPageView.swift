@@ -98,7 +98,7 @@ struct LibraryProjectPageView: View {
         }
         .task(id: project.url) { await details.load([project], location: store.location(of:)) }
         .sheet(item: $printing) { file in
-            LibraryPrintSheetView(file: file, location: store.location(of: file.url), printers: printers)
+            LibraryPrintSheetView(file: file, name: store.leavingName(of: file.url), location: store.location(of: file.url), printers: printers)
         }
         .fullScreenCover(item: $viewing, onDismiss: printAfterLooking) { file in
             ModelViewerCoverView(file: file, projects: store, print: { printAfterViewing = file })

@@ -21,6 +21,8 @@ final class PlateHandOff {
     private struct ReadSlice {
         let gcode: URL
         let data: Data
+        /// What Share hands over.
+        let shared: URL
     }
 
     let model: WorkspaceModel
@@ -45,6 +47,9 @@ final class PlateHandOff {
         return read.data
     }
 
+    /// The slice's file for Share; nil when `data` is.
+    var shareable: URL? { data == nil ? nil : read?.shared }
+
     func need(inspectorIsShown: Bool) -> Need {
         Need(isOpen: inspectorIsShown && model.inspectorPath.contains(.handOff), gcode: model.printableGCode)
     }
@@ -64,7 +69,7 @@ final class PlateHandOff {
         do {
             let data = try await Task.detached { try Data(contentsOf: gcode) }.value
             guard !Task.isCancelled else { return }
-            read = ReadSlice(gcode: gcode, data: data)
+            read = ReadSlice(gcode: gcode, data: data, shared: gcode)
         } catch {
             status = error.localizedDescription
         }

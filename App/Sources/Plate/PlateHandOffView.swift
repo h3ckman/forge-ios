@@ -128,7 +128,7 @@ struct PlateHandOffView: View {
 
     private var exportSection: some View {
         Section {
-            if let url = model.result?.gcode {
+            if let url = handOff.shareable {
                 ShareLink(item: url, preview: SharePreview(model.gcodeFilename)) {
                     Label { Text("Share…", tableName: "Plate", comment: "Plate: hand-off, shares the G-code") }
                         icon: { Image(systemName: "square.and.arrow.up") }

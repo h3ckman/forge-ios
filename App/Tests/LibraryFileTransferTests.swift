@@ -18,7 +18,7 @@ import ProjectStore
         let modified = try original.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
 
         let file = ProjectFile(url: original, kind: .model, folder: "", size: Int64(bytes.count), modified: modified)
-        let transfer = LibraryFileTransfer(file: file, location: .onThisDevice(folder))
+        let transfer = LibraryFileTransfer(file: file, location: .onThisDevice(folder), name: file.name)
         let copy = try await transfer.staged(in: staging)
 
         #expect(copy.lastPathComponent == "Twisted Vase.stl")
