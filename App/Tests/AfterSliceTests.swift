@@ -192,7 +192,10 @@ struct AfterSliceTests {
 
         let request = QLThumbnailGenerator.Request(fileAt: file, size: CGSize(width: 90, height: 90), scale: scale, representationTypes: .thumbnail)
         let image = try await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).cgImage
-        #expect(image.width == Int(90 * scale))
+        try #require(image.width == Int(90 * scale), """
+            A white page instead means iOS's own thumbnailer answered: after many installs its service can lose the app's \
+            extension. Restart the simulator.
+            """)
         let pixels = try Pixels(image)
         for (x, y) in [(0.1, 0.1), (0.9, 0.1), (0.1, 0.9), (0.9, 0.9), (0.5, 0.5)] {
             #expect(pixels.isRed(x, y), "at \(x), \(y) of the tile")
