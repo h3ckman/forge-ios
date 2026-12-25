@@ -19,8 +19,11 @@ final class CreateFlow {
     private(set) var session: CaptureSession
     /// Create's stack above the home.
     var path: [CreateRoute] = []
-    /// The camera cover, while it's up.
-    var camera: CreateCameraRequest?
+    /// The camera cover, while it's up. However it closes (its X, Type, a cover over it), a scan
+    /// with nothing scanned yet is a part again, since sizes alone never make a scan.
+    var camera: CreateCameraRequest? {
+        didSet { if camera == nil, session.goal == .scan, !session.hasScanned { session.goal = .part } }
+    }
     /// The scan's Build Model cover, while it's up.
     var scanToBuild: ScanModelSession?
     /// A generator's editor cover, while it's up.
@@ -61,11 +64,9 @@ final class CreateFlow {
     }
 
     /// The typing page, from the camera's Type, Continue or Make It: the camera closes and the
-    /// page is pushed, once. A scan with nothing scanned yet is typed as a part, since sizes
-    /// alone never make a scan.
+    /// page is pushed, once.
     func showTyping() {
         camera = nil
-        if session.record.photos.isEmpty, session.photosBeingAdded == 0, session.record.objectCaptureImages == nil { session.goal = .part }
         if path.last != .typing { path = [.typing] }
     }
 
