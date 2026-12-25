@@ -38,7 +38,9 @@ private struct AppAppearanceModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .tint(appearance.accent)
+            #if !canImport(UIKit)
             .preferredColorScheme(appearance.colorScheme)
+            #endif
             .environment(\.tintColor, appearance.accent ?? .assetAccent)
             .environment(\.accentFillColor, appearance.accent ?? .assetAccentFill)
             .onChange(of: appearance, initial: true) { _, new in WindowAppearance.apply(new) }
@@ -46,7 +48,9 @@ private struct AppAppearanceModifier: ViewModifier {
 }
 
 /// The part of an appearance SwiftUI's environment doesn't reach: UIKit's own chrome reads the
-/// window's `tintColor`, and a presentation's light or dark comes from the scene's traits.
+/// window's `tintColor`, and light or dark comes from the scene's traits, for every window and
+/// everything presented in it. `preferredColorScheme` isn't used beside them: a sheet that's open
+/// when the choice changes keeps the old one.
 enum WindowAppearance {
     @MainActor static func apply(_ appearance: AppAppearance) {
         #if canImport(UIKit)
