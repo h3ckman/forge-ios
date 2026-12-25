@@ -2,10 +2,10 @@
 import Foundation
 
 extension KeptPlates {
-    /// A store in a temporary folder with two kept plates (previews).
+    /// A store in a temporary folder with two kept plates, from five minutes ago and a day ago (previews).
     static func preview(now: Date = .now) -> KeptPlates {
         let folder = URL.temporaryDirectory.appending(path: "KeptPlatesPreview-\(UUID().uuidString)")
-        for (title, minutes, count) in [("Plate", 5.0, 2), ("Bracket test", 26 * 60.0, 1)] {
+        for (title, minutes, count) in [("Plate", 5.0, 2), ("Bracket test", 24 * 60.0, 1)] {
             let record = KeptPlate(id: UUID(), title: title, kept: now.addingTimeInterval(-minutes * 60), objectCount: count,
                                    machine: .ender3Pro, settings: CommonSettings(), objects: [])
             let dir = folder.appending(path: record.id.uuidString)
