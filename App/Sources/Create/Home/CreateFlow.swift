@@ -60,20 +60,24 @@ final class CreateFlow {
         camera = CreateCameraRequest(goal: .part, zoomSource: nil)
     }
 
-    /// The typing page, from the camera's Type, Describe It or Make It: the camera closes and
-    /// the page is pushed, once.
+    /// The typing page, from the camera's Type, Continue or Make It: the camera closes and the
+    /// page is pushed, once. A scan with nothing scanned yet is typed as a part, since sizes
+    /// alone never make a scan.
     func showTyping() {
         camera = nil
+        if session.record.photos.isEmpty, session.record.objectCaptureImages == nil { session.goal = .part }
         if path.last != .typing { path = [.typing] }
     }
 
-    /// Make a Part, on the home: the typing page on the draft.
+    /// Make a Part, on the home: the typing page on the draft, whatever the camera last did.
     func makeAPart() {
+        session.goal = .part
         showTyping()
     }
 
-    /// Describe It's words become the draft's, and the typing page shows them.
+    /// Describe It's words become the draft's, a part, and the typing page shows them.
     func describe(_ text: String) {
+        session.goal = .part
         session.description = text
         showTyping()
     }
