@@ -207,7 +207,7 @@ private struct SuggestionList: View {
             }
             Section {
             } footer: {
-                Text("The check adds the lengths AI chose to this draft, marked AI. Measurements stay as they are. Building the part from a template comes with on-device design.")
+                Text("Using these values adds the lengths AI chose to this draft, marked AI. Measurements stay as they are. Building the part from a template comes with on-device design.")
             }
         }
     }
