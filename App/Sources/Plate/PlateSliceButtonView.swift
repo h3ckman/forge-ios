@@ -19,6 +19,8 @@ struct PlateSliceButtonView: View {
     }
 
     let model: WorkspaceModel
+    /// A print is being started, so its page stays where it is.
+    var isStartingPrint = false
     /// Opens the inspector at the hand-off page.
     let handOff: () -> Void
     @Environment(\.openHelp) private var openHelp
@@ -63,6 +65,7 @@ struct PlateSliceButtonView: View {
                 firstSliceTip.invalidate(reason: .actionPerformed)
                 openHelp(.slicing)
             }
+            .disabled(isStartingPrint)
             .accessibilityIdentifier("plate.hand-off")
         case .slice(let enabled):
             sliceButton.disabled(!enabled)

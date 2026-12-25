@@ -90,12 +90,18 @@ struct PlateEditorView: View {
                     inspectorShown = true
                 }
             }
+            // Turning the phone brings the running start along.
+            if new != arrangement, handOff.start.isStarting {
+                inspectorShown = true
+                sidePanelShown = true
+            }
             size = newSize
         }
         .onChange(of: sheetIsUp ? sheetCover : 0, initial: true) { _, covered in
             // The plate's home view stays above the phone's inspector sheet, up to its middle detent.
             model.editor.obscuredBottom = min(covered, size.height / 2)
         }
+        .interactiveDismissDisabled(handOff.start.isStarting)
         .helpSheet()
         .onAppear { WorkspaceGesturesTip.opened.sendDonation() }
         .onChange(of: model.mode, initial: true) { _, mode in problems.showing(ReportContextTags.screen(mode)) }
@@ -171,6 +177,7 @@ struct PlateEditorView: View {
                         ToolbarItem(placement: .cancellationAction) {
                             Button(role: .close) { close() }
                                 .keyboardShortcut("w", modifiers: .command)
+                                .disabled(handOff.start.isStarting)
                         }
                     }
             } detail: {
@@ -208,7 +215,8 @@ struct PlateEditorView: View {
         .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
         .toolbar {
             PlateToolbar(model: model, showsClose: arrangement != .split(navigatorShown: true) || columns == .detailOnly,
-                         close: close, toggleInspector: toggleInspector, handOff: showHandOff, help: { openHelp(.plate) })
+                         isStartingPrint: handOff.start.isStarting, close: close, toggleInspector: toggleInspector,
+                         handOff: showHandOff, help: { openHelp(.plate) })
         }
     }
 
@@ -336,6 +344,7 @@ struct PlateEditorView: View {
     }
 
     private func toggleInspector() {
+        guard !handOff.start.isStarting else { return }
         switch arrangement {
         case .sidePanel: withAnimation(reduceMotion ? nil : .snappy) { sidePanelShown.toggle() }
         default: inspectorShown.toggle()
@@ -359,6 +368,7 @@ struct PlateEditorView: View {
 
     /// Closes the plate, first asking *Save this plate?* when it has unsaved changes.
     private func close() {
+        guard !handOff.start.isStarting else { return }
         if PlateClosePrompt.asks(beforeClosing: model) { askingToSave = true } else { dismiss() }
     }
 

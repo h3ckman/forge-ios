@@ -349,6 +349,10 @@ final class WorkspaceModel {
         if let selection { inspectorPath.append(.object(selection)) }
     }
 
+    /// The slice's G-code check hasn't answered yet: from the moment the slice ends, before
+    /// `isChecking`, until there's a `check`.
+    var awaitsCheck: Bool { hasGCode && checker != nil && check == nil }
+
     /// Why Print can't go ahead, or nil.
     var printBlocker: String? {
         guard hasGCode else { return String(localized: "Slice first.") }

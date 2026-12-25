@@ -10,6 +10,7 @@ struct PlateBeforePrintingView: View {
 
     var body: some View {
         PreflightView(store: handOff.store, record: handOff.model.printer, filename: route.filename, data: route.data,
-                      requirements: route.requirements, blocker: handOff.startBlocker(for: gcode)) { handOff.started($0) }
+                      requirements: route.requirements, blocker: handOff.startBlocker(for: gcode),
+                      kept: .init(start: handOff.start) { clearance in Task { await handOff.start(route, gcode: gcode, clearance: clearance) } })
     }
 }

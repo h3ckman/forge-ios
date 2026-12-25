@@ -9,6 +9,8 @@ struct PlateToolbar: ToolbarContent {
     @Bindable var model: WorkspaceModel
     /// False where another column carries the X (the iPad's object list, when shown).
     var showsClose = true
+    /// A print is being started: the plate and its Print page stay in place until it has an answer.
+    var isStartingPrint = false
     let close: () -> Void
     let toggleInspector: () -> Void
     let handOff: () -> Void
@@ -19,6 +21,7 @@ struct PlateToolbar: ToolbarContent {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: close)
                     .keyboardShortcut("w", modifiers: .command)
+                    .disabled(isStartingPrint)
                     .accessibilityIdentifier("plate.close")
             }
         }
@@ -27,6 +30,7 @@ struct PlateToolbar: ToolbarContent {
                 Label { Text("Inspector", tableName: "Plate", comment: "Plate: shows or hides the inspector") }
                     icon: { Image(systemName: "sidebar.trailing") }
             }
+            .disabled(isStartingPrint)
             .accessibilityIdentifier("plate.inspector")
         }
         ToolbarItemGroup(placement: .secondaryAction) {
@@ -71,7 +75,7 @@ struct PlateToolbar: ToolbarContent {
             ToolbarSpacer(.flexible, placement: .bottomBar)
         }
         ToolbarItem(placement: .bottomBar) {
-            PlateSliceButtonView(model: model, handOff: handOff)
+            PlateSliceButtonView(model: model, isStartingPrint: isStartingPrint, handOff: handOff)
         }
     }
 

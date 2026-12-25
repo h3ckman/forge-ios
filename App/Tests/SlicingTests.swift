@@ -254,6 +254,23 @@ struct FakeSlicer: PlateSlicing {
     }
 }
 
+/// A check that answers only when the test says so.
+actor SlowChecker: GCodeChecking {
+    private var isHeld = true
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func check(_ gcode: URL, printer: PrinterRecord?) async throws -> GCodeCheck {
+        if isHeld { await withCheckedContinuation { waiting.append($0) } }
+        return GCodeCheck(findings: [])
+    }
+
+    func answer() {
+        isHeld = false
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
+}
+
 struct FakeChecker: GCodeChecking {
     var findings: [GCodeCheck.Finding]
     func check(_ gcode: URL, printer: PrinterRecord?) async throws -> GCodeCheck { GCodeCheck(findings: findings) }

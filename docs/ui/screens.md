@@ -101,7 +101,7 @@ Each screen rebuilt in the UI overhaul, with the kit pieces it's built from, the
 ## Printing and the printer doctor
 
 ### Before Printing (the preflight)
-- **Code:** `Printer/Preflight/PreflightView.swift`, `PreflightCheckRowView.swift`, `PreflightRow.swift`, `PreflightCameraView.swift`, `PreflightRoute.swift`.
+- **Code:** `Printer/Preflight/PreflightView.swift`, `PreflightCheckRowView.swift`, `PreflightRow.swift`, `PreflightCameraView.swift`, `PreflightRoute.swift`, `PreflightStart.swift` (the start and its outcome, which the plate keeps outside the page).
 - **Built from:** a `Form`: File and Printer as `LabeledContent` (the printer with its `IdentityBadge`); the checks as `Label` rows, or `Toggle`s for what the person confirms; the bed's `CameraTile` still; `.stickyBar(.bottom)` with Start Print full width, and a failure's words above it, so Start Print works as Retry.
 - **Modeled on:** `kit.task-sheet` (the bar), `kit.camera-tile`, `kit.state-changes`.
 - **Apple's apps:** Health's checklist (a symbol and words per item); Health's questionnaire start (the full-width button at the bottom, gray until the consent row is ticked).
