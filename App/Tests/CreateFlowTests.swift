@@ -96,7 +96,7 @@ struct CreateFlowTests {
         flow.showTyping()
         #expect(flow.session.goal == .scan)
         open.finish()
-        await importing.value
+        _ = await importing.value
     }
 
     @Test("Save Draft writes a project and starts a fresh draft")
