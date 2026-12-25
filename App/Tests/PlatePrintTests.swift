@@ -122,6 +122,10 @@ struct PlatePrintTests {
         #expect(plate.handOff.status == plate.model.printBlocker, "it says why")
         plate.handOff.showBeforePrinting()
         #expect(plate.beforePrinting == nil)
+
+        await plate.slice()
+        try await plate.settle { plate.handOff.data != nil }
+        #expect(plate.handOff.status == nil, "the words were about the earlier slice")
     }
 
     @Test("Opened on a changed plate, the page connects by itself after the next slice")
