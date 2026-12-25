@@ -180,7 +180,11 @@ struct OverhaulCreateSnapshotTests {
             try await Task.sleep(for: .milliseconds(20))
         }
         try #require(store.link == .connected)
-        let view = NavigationStack { PlateHandOffView(model: model, store: store) }
+        let handOff = PlateHandOff(model: model, store: store)
+        model.showHandOff()
+        await handOff.follow(handOff.need(inspectorIsShown: true))
+        try #require(handOff.data != nil)
+        let view = NavigationStack { PlateHandOffView(handOff: handOff) }
         try await snapshot(view, layout, "plate-hand-off", frames: 30, scrolledToEnd: layout.accessibilityText)
     }
 
