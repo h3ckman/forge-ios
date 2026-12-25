@@ -16,6 +16,7 @@
 		5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */; };
 		5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */; };
 		5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000002 /* Sampo3DGeometry */; };
+		5A3D0C0E0000000000000006 /* Sampo3DLicenses in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000007 /* Sampo3DLicenses */; };
 		5A3D0C0E0000000000000004 /* Sampo3DFormats in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000005 /* Sampo3DFormats */; };
 		5E45070F9EA3C6438A9B60E6 /* ForgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E6A645BAD62D6FEAE4FCA95C /* ForgeUI */; };
 		5F0A1E00000000000000000E /* ForgeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F0A1E000000000000000001 /* ForgeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -246,6 +247,7 @@
 				5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */,
 				5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */,
 				5A3D0C0E0000000000000004 /* Sampo3DFormats in Frameworks */,
+				5A3D0C0E0000000000000006 /* Sampo3DLicenses in Frameworks */,
 				5F0A1E000000000000000012 /* LiveActivityShared in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -569,6 +571,7 @@
 				5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */,
 				5A3D0C0E0000000000000002 /* Sampo3DGeometry */,
 				5A3D0C0E0000000000000005 /* Sampo3DFormats */,
+				5A3D0C0E0000000000000007 /* Sampo3DLicenses */,
 				5F0A1E000000000000000011 /* LiveActivityShared */,
 			);
 			productName = Forge;
@@ -1505,7 +1508,7 @@
 			repositoryURL = "https://github.com/h3ckman/SlicerKit";
 			requirement = {
 				kind = exactVersion;
-				version = 0.5.0;
+				version = 0.6.0;
 			};
 		};
 		5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */ = {
@@ -1513,7 +1516,7 @@
 			repositoryURL = "https://github.com/h3ckman/sampo-3d";
 			requirement = {
 				kind = exactVersion;
-				version = 0.7.0;
+				version = 0.11.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1666,6 +1669,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */;
 			productName = Sampo3DFormats;
+		};
+		5A3D0C0E0000000000000007 /* Sampo3DLicenses */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */;
+			productName = Sampo3DLicenses;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

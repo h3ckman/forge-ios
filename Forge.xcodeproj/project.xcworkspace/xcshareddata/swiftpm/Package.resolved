@@ -1,13 +1,13 @@
 {
-  "originHash" : "bb6840d52988d256a990da09805c0d0e8cc55c6d93b6426fde6127cd78e46e6b",
+  "originHash" : "7383c2ef079ffe1f472b6c3b7037ddac95b89d531abb4124412ff39e0e9b6679",
   "pins" : [
     {
       "identity" : "sampo-3d",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/sampo-3d",
       "state" : {
-        "revision" : "7eee810da0ac81f0d16e5c300504503981ca25d0",
-        "version" : "0.7.0"
+        "revision" : "ac8a86cfd8c0e10e41a61f50f63499677d22198e",
+        "version" : "0.11.0"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/SlicerKit",
       "state" : {
-        "revision" : "195db42170a9072221cfe51d28d6859bbbe36c88",
-        "version" : "0.5.0"
+        "revision" : "6084db9187013deb4e77671404c41426f6efba78",
+        "version" : "0.6.0"
       }
     }
   ],

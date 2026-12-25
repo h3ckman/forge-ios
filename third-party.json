@@ -46,15 +46,15 @@
   "includes": [
     {
       "name": "slicerkit",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "pin": "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
-      "notice": "https://github.com/h3ckman/SlicerKit/blob/0.5.0/engines/orca/NOTICE.md"
+      "list": "https://github.com/h3ckman/SlicerKit/blob/0.6.0/third-party.json"
     },
     {
       "name": "sampo-3d",
-      "version": "0.7.0",
+      "version": "0.11.0",
       "pin": "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
-      "notice": "https://github.com/h3ckman/sampo-3d/blob/0.7.0/rust/NOTICE.md"
+      "list": "https://github.com/h3ckman/sampo-3d/blob/0.11.0/third-party.json"
     }
   ]
 }
