@@ -40,7 +40,8 @@ public struct ModelCard<Art: View>: View {
     public var body: some View {
         ArtCardLayout(art: art) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                title.textRole(.header).font(size.titleFont).lineLimit(size.titleLines)
+                // Two lines' room whether or not the title needs them, so cards side by side match.
+                title.textRole(.header).font(size.titleFont).lineLimit(size.titleLines, reservesSpace: true)
                 source.textRole(.body).font(size == .compact ? .caption : .subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -379,14 +380,14 @@ public struct RowsCard<Rows: View>: View {
         self.rows = rows()
     }
 
-    // The card pads only its header, top and bottom; each row insets itself by the same amount
-    // (`cardRowInset`), so a link row's pressed fill can run to the card's edges.
+    // Each row insets itself, by the card's padding at its ends (`cardRowInset`) and by the same
+    // space above and below in every row (`cardRowPadding`), so the first and last rows sit like
+    // the rest and a link row's pressed fill runs to the card's edges.
     public var body: some View {
         let inset = size.contentPadding
         GroupBox {
             CardRows(inset: inset) { rows }
-                .padding(.top, title == nil ? inset : 0)
-                .padding(.bottom, inset)
+                .environment(\.cardRowPadding, Tokens.Spacing.m)
         } label: {
             if let title {
                 CardHeader(title: title, subtitle: nil, systemImage: systemImage, color: color)
@@ -418,6 +419,7 @@ private struct CardRowBody: View {
     let configuration: LabeledContentStyleConfiguration
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.cardRowInset) private var inset
+    @Environment(\.cardRowPadding) private var padding
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
@@ -431,6 +433,7 @@ private struct CardRowBody: View {
         .font(.subheadline)
         .foregroundStyle(.primary)
         .padding(.horizontal, inset ?? 0)
+        .padding(.vertical, padding)
         .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

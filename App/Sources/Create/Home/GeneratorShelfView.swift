@@ -121,7 +121,7 @@ struct GeneratorShelfView: View {
                     .layoutPriority(1)
                     .accessibilityHidden(!marksAI)
                 title.font(.headline).lineLimit(2)
-                line?.font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                line?.font(.subheadline).foregroundStyle(.secondary).lineLimit(3, reservesSpace: true)
             }
             .multilineTextAlignment(.leading)
             .foregroundStyle(.primary)
