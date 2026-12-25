@@ -219,6 +219,8 @@ private struct PinnedTopBar<Bar: View>: ViewModifier {
     let bar: Bar
     @State private var coversPage = false
     @State private var pull: CGFloat = 0
+    /// False while the bar holds nothing, as Library's does in select mode.
+    @State private var isPinned = false
 
     func body(content: Content) -> some View {
         let gap = spacing ?? 0
@@ -230,17 +232,24 @@ private struct PinnedTopBar<Bar: View>: ViewModifier {
                 pull = pulled
             }
             .safeAreaInset(edge: .top, spacing: spacing) {
-                bar
-                    .background {
-                        Rectangle().fill(.bar)
-                            .ignoresSafeArea(edges: [.top, .horizontal])
-                            .opacity(coversPage ? 1 : 0)
-                            .paced(value: coversPage)
+                Group(subviews: bar) { subviews in
+                    if !subviews.isEmpty {
+                        bar
+                            .background {
+                                Rectangle().fill(.bar)
+                                    .ignoresSafeArea(edges: [.top, .horizontal])
+                                    .opacity(coversPage ? 1 : 0)
+                                    .paced(value: coversPage)
+                            }
+                            .offset(y: pull)
+                            .onAppear { isPinned = true }
+                            .onDisappear { isPinned = false }
                     }
-                    .offset(y: pull)
+                }
             }
             // The material does its work, and with no title bar above, iOS's effect blurs the bar.
-            .scrollEdgeEffectHidden(true, for: .top)
+            // With nothing pinned there's no material, so the page fades under the title as usual.
+            .scrollEdgeEffectHidden(isPinned, for: .top)
     }
 }
 

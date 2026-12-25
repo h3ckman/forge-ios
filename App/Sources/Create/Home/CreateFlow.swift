@@ -65,7 +65,7 @@ final class CreateFlow {
     /// alone never make a scan.
     func showTyping() {
         camera = nil
-        if session.record.photos.isEmpty, session.record.objectCaptureImages == nil { session.goal = .part }
+        if session.record.photos.isEmpty, session.photosBeingAdded == 0, session.record.objectCaptureImages == nil { session.goal = .part }
         if path.last != .typing { path = [.typing] }
     }
 
