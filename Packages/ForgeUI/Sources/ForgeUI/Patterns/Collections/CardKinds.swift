@@ -40,8 +40,9 @@ public struct ModelCard<Art: View>: View {
     public var body: some View {
         ArtCardLayout(art: art) {
             // As tall as with a title that takes all its lines, so cards side by side match; a
-            // shorter title leaves the room under the marks, not between it and the source.
-            words(reservesTitleLines: true)
+            // shorter title leaves the room under the marks, not between it and the source. Over
+            // full-bleed art, the art's shape sets the height and the words keep to its edge.
+            words(reservesTitleLines: size != .fullBleed)
                 .hidden()
                 .overlay(alignment: .topLeading) { words(reservesTitleLines: false) }
         }
@@ -427,6 +428,7 @@ private struct CardRowBody: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.cardRowInset) private var inset
     @Environment(\.cardRowPadding) private var padding
+    @Environment(\.cardRowMinHeight) private var minHeight
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
@@ -441,7 +443,7 @@ private struct CardRowBody: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, inset ?? 0)
         .padding(.vertical, padding)
-        .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }

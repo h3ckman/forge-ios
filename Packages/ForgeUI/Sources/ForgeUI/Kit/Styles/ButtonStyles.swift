@@ -113,6 +113,7 @@ public struct LinkRowButtonStyle: ButtonStyle {
             configuration.label
                 .environment(\.cardRowInset, 0)
                 .environment(\.cardRowPadding, 0)
+                .environment(\.cardRowMinHeight, 0)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: destination == .web ? "arrow.up.right" : "chevron.forward")
                 .font(.footnote.weight(.semibold))

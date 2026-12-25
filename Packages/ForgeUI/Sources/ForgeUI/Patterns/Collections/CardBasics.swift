@@ -117,6 +117,9 @@ extension EnvironmentValues {
     /// The space above and below each row's words inside a `RowsCard`, the same in every row; none
     /// outside one, where rows are only as tall as a hit target.
     @Entry var cardRowPadding: Double = 0
+    /// The least height of a `.cardRow`: a hit target, or none inside a `.linkRow`, whose own
+    /// height is one.
+    @Entry var cardRowMinHeight: Double = Tokens.Size.hitTarget
 }
 
 /// The corner radius of the card a view is drawn as, read by marks drawn over it from outside.
