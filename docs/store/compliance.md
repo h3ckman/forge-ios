@@ -35,7 +35,7 @@ Source for the points above: a third-party risk assessment of the current Apple 
 
 ## Before the first store submission (checklist)
 - [x] Alex confirms the store route (D-38): Orca now, our own engine next (2026-12-10).
-- [ ] Settings › Licenses: AGPL and MPL texts, a text for everything shipped, and Settings › Source Code opening the build's tag ([forge-ios#436](https://github.com/h3ckman/forge-ios/issues/436)).
+- [x] Settings › Licenses: AGPL and MPL texts, a text for everything shipped, and Settings › Source Code opening the build's tag ([forge-ios#436](https://github.com/h3ckman/forge-ios/issues/436)).
 - [ ] The build's tag is pushed and its SlicerKit and OrcaCore releases are public.
 - [ ] Privacy policy ("collects nothing") and App Store privacy labels (D-43): drafted in [`store/`](README.md) ([#93](https://github.com/h3ckman/forge-ios/issues/93)), Alex approves and publishes.
 - [ ] The fallback route above has an owner and a rough date.

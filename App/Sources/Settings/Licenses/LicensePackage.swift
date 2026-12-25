@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import Sampo3DLicenses
 
 /// A notice as SlicerKit and Sampo3D hand it over; both packages' `Notice` types have this shape.
 struct PackageNotice: Sendable {
@@ -46,9 +47,13 @@ struct LicensePackage: Sendable {
         }
     }
 
-    /// The packages the app links. The releases it pins, SlicerKit 0.5.0 and Sampo3D 0.7.0, carry no texts.
+    /// The packages the app links. Each call reads every text from the app's bundle.
     static let linked = [
-        LicensePackage(.slicerKit) { throw LicenseError.noNotices },
-        LicensePackage(.sampo3D) { throw LicenseError.noNotices },
+        LicensePackage(.slicerKit) { try SlicerEngines.notices() },
+        LicensePackage(.sampo3D) {
+            try Sampo3DLicenses.notices().map {
+                PackageNotice(id: $0.id, name: $0.name, version: $0.version, license: $0.license, source: $0.source, text: $0.text)
+            }
+        },
     ]
 }

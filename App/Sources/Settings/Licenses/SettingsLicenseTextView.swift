@@ -36,8 +36,9 @@ struct SettingsLicenseTextView: View {
 
     /// The license's paragraphs: license files wrap lines at about 80 columns and separate
     /// paragraphs with blank lines (some with Windows line endings), so lines are joined
-    /// within a paragraph and their indentation dropped.
-    static func paragraphs(_ text: String) -> [String] {
+    /// within a paragraph and their indentation dropped. A list item or a copyright line starts
+    /// a paragraph of its own.
+    nonisolated static func paragraphs(_ text: String) -> [String] {
         var paragraphs: [String] = []
         var lines: [String] = []
         func flush() {
@@ -47,7 +48,8 @@ struct SettingsLicenseTextView: View {
         let text = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty { flush() } else { lines.append(line) }
+            if line.isEmpty || line.starts(with: /[-*•] |Copyright ?(\(|©|\d)/) { flush() }
+            if !line.isEmpty { lines.append(line) }
         }
         flush()
         return paragraphs
