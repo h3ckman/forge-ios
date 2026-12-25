@@ -116,6 +116,9 @@ enum HardwareNote {
 /// Where a Workspace saves its slices: the iteration folder of the model it opened
 /// (forge D-12: `<iteration>/slices/<when>_<engine>…/`).
 struct SliceDestination: Sendable, Hashable {
+    /// Posted once a slice is saved into a project; the object is its folder.
+    static let didSave = Notification.Name("SliceDestination.didSave")
+
     var location: ProjectLocation
     var folder: URL
 
@@ -134,7 +137,7 @@ struct SliceDestination: Sendable, Hashable {
     func save(_ staged: URL, named name: String) async throws -> URL {
         let location = self.location
         let slices = folder.appendingPathComponent("slices", isDirectory: true)
-        return try await Task.detached(priority: .userInitiated) {
+        let saved = try await Task.detached(priority: .userInitiated) {
             try FolderAccess.withAccess(to: location) {
                 let fm = FileManager.default
                 try fm.createDirectory(at: slices, withIntermediateDirectories: true)
@@ -155,6 +158,8 @@ struct SliceDestination: Sendable, Hashable {
                 return destination
             }
         }.value
+        NotificationCenter.default.post(name: Self.didSave, object: saved)
+        return saved
     }
 }
 

@@ -21,7 +21,7 @@ final class PlateHandOff {
     private struct ReadSlice {
         let gcode: URL
         let data: Data
-        /// What Share hands over.
+        /// A copy for Share, under the name the file leaves with.
         let shared: URL
     }
 
@@ -47,7 +47,7 @@ final class PlateHandOff {
         return read.data
     }
 
-    /// The slice's file for Share; nil when `data` is.
+    /// The slice's file for Share, under its own name; nil when `data` is.
     var shareable: URL? { data == nil ? nil : read?.shared }
 
     func need(inspectorIsShown: Bool) -> Need {
@@ -67,9 +67,16 @@ final class PlateHandOff {
         guard read?.gcode != gcode else { return }
         status = nil   // it was about the slice before this one
         do {
-            let data = try await Task.detached { try Data(contentsOf: gcode) }.value
+            let name = model.gcodeFilename
+            let slice = try await Task.detached {
+                let folder = ExportStaging.folder.appending(path: "Share-\(UUID().uuidString)", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let copy = folder.appending(path: name)
+                try FileManager.default.copyItem(at: gcode, to: copy)
+                return ReadSlice(gcode: gcode, data: try Data(contentsOf: gcode), shared: copy)
+            }.value
             guard !Task.isCancelled else { return }
-            read = ReadSlice(gcode: gcode, data: data, shared: gcode)
+            read = slice
         } catch {
             status = error.localizedDescription
         }

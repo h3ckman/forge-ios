@@ -96,7 +96,7 @@ struct LibraryProjectPageView: View {
                 .accessibilityIdentifier("library.project.info")
             }
         }
-        .task(id: project.url) { await details.load([project], location: store.location(of:)) }
+        .task(id: project) { await details.load([project], location: store.location(of:)) }
         .sheet(item: $printing) { file in
             LibraryPrintSheetView(file: file, name: store.leavingName(of: file.url), location: store.location(of: file.url), printers: printers)
         }

@@ -362,9 +362,7 @@ final class WorkspaceModel {
 
     /// The file name the printer or Files gets: the plate and its profiles.
     var gcodeFilename: String {
-        let base = result?.provenance.map { SliceRecord.folderName(created: .now, provenance: $0) }
-            .map { String($0.drop { $0 != "_" }.dropFirst()) } ?? "plate"
-        let name = title.replacingOccurrences(of: "/", with: "-")
-        return "\(name)_\(base).gcode"
+        let folder = result?.provenance.map { SliceRecord.folderName(created: .now, provenance: $0) }
+        return SliceFileName.gcode(title: title, sliceFolder: folder ?? "_plate")
     }
 }

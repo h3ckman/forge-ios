@@ -37,9 +37,11 @@ final class ThumbnailProvider: QLThumbnailProvider {
         let fitted = aspect >= size.width / max(size.height, 1)
             ? CGSize(width: size.width, height: size.width / aspect)
             : CGSize(width: size.height * aspect, height: size.height)
+        // The context is `fitted` times the scale in pixels, and its units are pixels, not points.
+        let drawn = CGRect(x: 0, y: 0, width: fitted.width * request.scale, height: fitted.height * request.scale)
         handler(QLThumbnailReply(contextSize: fitted) { context in
             context.interpolationQuality = .medium
-            context.draw(image, in: CGRect(origin: .zero, size: fitted))
+            context.draw(image, in: drawn)
             return true
         }, nil)
     }

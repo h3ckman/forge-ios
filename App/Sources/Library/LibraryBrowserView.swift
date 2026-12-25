@@ -93,7 +93,7 @@ struct LibraryBrowserView: View {
                     .zoomTransition(from: file.url, in: zoom)
             }
             .libraryOpening(opener)
-            .task(id: library.allProjects.map(\.id)) {
+            .task(id: library.allProjects) {
                 await details.load(library.allProjects, location: store.location(of:))
             }
     }

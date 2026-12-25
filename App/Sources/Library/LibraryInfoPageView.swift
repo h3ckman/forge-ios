@@ -73,7 +73,7 @@ struct LibraryInfoPageView: View {
                 }
             }
         }
-        .task(id: item.id) {
+        .task(id: item) {
             if let project = item.project { await details.load([project], location: store.location(of:)) }
             if case .file(let file, _) = item, file.kind == .gcode {
                 metadata = .reading
