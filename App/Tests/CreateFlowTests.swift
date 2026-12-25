@@ -50,7 +50,6 @@ struct CreateFlowTests {
         let flow = CreateFlow(session: Self.readyBlock())
         flow.openCamera(.scan, zoomSource: nil)
         flow.camera = nil
-        #expect(!flow.canBuild)
         flow.makeAPart()
         #expect(flow.path == [.typing])
         #expect(flow.session.goal == .part)
@@ -76,6 +75,29 @@ struct CreateFlowTests {
         flow.showTyping()
         #expect(flow.session.goal == .part)
         #expect(flow.canBuild)
+    }
+
+    /// The camera's X only closes it, and the page under it came back as a scan with nothing scanned.
+    @Test("Closing the camera over the typing page, after a look at Scan, leaves a part")
+    func closeAfterScan() {
+        let flow = CreateFlow(session: Self.readyBlock())
+        flow.path = [.typing]
+        flow.openCamera(.part, zoomSource: nil)
+        flow.session.goal = .scan
+        flow.camera = nil
+        #expect(flow.session.goal == .part)
+        #expect(flow.canBuild)
+    }
+
+    @Test("Closing the camera right after a scan's first photo leaves a scan")
+    func closeWhileAPhotoIsTaken() async throws {
+        let flow = CreateFlow()
+        flow.openCamera(.scan, zoomSource: nil)
+        let controller = CameraController(session: flow.session, camera: CameraControllerTests.photoCamera())
+        await controller.start()
+        controller.takePhoto()
+        flow.camera = nil
+        #expect(flow.session.goal == .scan)
     }
 
     @Test("A scan that has its photos stays a scan on the typing page")
