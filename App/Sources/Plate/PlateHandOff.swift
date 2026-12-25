@@ -32,6 +32,8 @@ final class PlateHandOff {
     private(set) var status: String?
     /// Uploading or saving.
     private(set) var isWorking = false
+    /// Start Print for the slice in Before Printing.
+    private(set) var start = PreflightStart()
 
     init(model: WorkspaceModel, store: PrinterStore = PrinterStore()) {
         self.model = model
@@ -83,6 +85,7 @@ final class PlateHandOff {
     /// Pushes Before Printing for the slice.
     func showBeforePrinting() {
         guard let data, let gcode = model.printableGCode else { return }
+        start = PreflightStart()
         let route = PreflightRoute(filename: model.gcodeFilename, data: data, requirements: requirements)
         model.inspectorPath.append(.beforePrinting(route, gcode: gcode))
     }
@@ -111,8 +114,14 @@ final class PlateHandOff {
         return materials.first { words.contains($0) }
     }
 
-    /// Start Print started the print.
-    func started(_ result: UploadResult) {
+    /// Start Print: uploads Before Printing's slice and starts it, then goes back to the Print page.
+    func start(_ route: PreflightRoute, gcode: URL, clearance: Clearance) async {
+        let start = start
+        await start.run(route.data, filename: route.filename, clearance: clearance, on: store) { started($0) }
+        if start.phase == .started, case .beforePrinting? = model.inspectorPath.last { model.inspectorPath.removeLast() }
+    }
+
+    private func started(_ result: UploadResult) {
         status = String(localized: "Printing \(result.file.path) on \(model.printer?.name ?? store.printerName).", table: "Plate",
                         comment: "Plate: hand-off after Start Print; the file's path on the printer, then the printer")
     }
