@@ -23,7 +23,7 @@ final class LibraryOpener {
         guard opening == nil else { return }
         let location = store.location(of: file.url)
         if file.kind == .gcode {
-            router.gcodeFile = OpenedGCode(url: file.url, location: location)
+            router.gcodeFile = OpenedGCode(url: file.url, location: location, name: store.leavingName(of: file.url))
             return
         }
         opening = file.url

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Runs the accessibility audit (AccessibilityAuditUITests, the Audit test plan) on one iPhone
 # simulator in its three looks: Light, Dark, and Light with Increase Contrast
-# (docs/plans/ship-checks.md). Builds once, then runs the plan once per look, each from a fresh
+# (docs/plans/done/ship-checks.md). Builds once, then runs the plan once per look, each from a fresh
 # install of the app, setting the simulator's look with `simctl ui` before each run and putting
 # it back to Light afterwards.
 #

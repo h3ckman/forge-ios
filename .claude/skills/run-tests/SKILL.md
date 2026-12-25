@@ -30,7 +30,7 @@ docker run --rm -v "$PWD":/work -w /work swift:6.4.4-noble@sha256:bebbd782deedca
 
 The same file opens the repo in a dev container or a GitHub Codespace on that image.
 
-The accessibility audit, with contrast, over the app's rebuilt screens in Light, Dark and Light with Increase Contrast (the `Audit` plan, never on a pull request; [`docs/plans/ship-checks.md`](../../../docs/plans/ship-checks.md)). It builds once and runs the plan once per look on the simulator it's given, an iPhone 18 Pro Max on iOS 27.2 of your own (`xcrun simctl create`); in Claude Code it runs with the sandbox off:
+The accessibility audit, with contrast, over the app's rebuilt screens in Light, Dark and Light with Increase Contrast (the `Audit` plan, never on a pull request; [`docs/plans/done/ship-checks.md`](../../../docs/plans/done/ship-checks.md)). It builds once and runs the plan once per look on the simulator it's given, an iPhone 18 Pro Max on iOS 27.2 of your own (`xcrun simctl create`); in Claude Code it runs with the sandbox off:
 
 ```bash
 tools/audit/run.sh <simulator udid>

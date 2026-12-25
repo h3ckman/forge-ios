@@ -302,7 +302,7 @@ final class WorkspaceModel {
     private func finish(_ result: SliceResult, in folder: URL) async {
         guard let gcode = result.gcode else { return }
         let created = Date.now
-        if let record = SliceRecord(result: result, printer: printer, created: created), let provenance = result.provenance {
+        if let record = SliceRecord(result: result, title: title, printer: printer, created: created), let provenance = result.provenance {
             do {
                 try SliceStaging.writeRecord(record, printer: printer, in: folder)
                 if let destination {
@@ -333,16 +333,20 @@ final class WorkspaceModel {
 
     // MARK: Preview and hand-off
 
-    /// Reads the G-code for Preview mode (once per slice).
+    /// Reads the G-code for Preview mode (once per slice). The plate may be sliced again meanwhile:
+    /// `preview` only ever shows the slice the plate shows.
     func loadPreview() async {
         guard let url = result?.gcode else { preview = .none; return }
         if case .loaded = preview { return }
         preview = .loading
+        let read: PreviewState
         do {
-            preview = .loaded(try await GCodeDocument(contentsOf: url))
+            read = .loaded(try await GCodeDocument(contentsOf: url))
         } catch {
-            preview = .failed(error.localizedDescription)
+            read = .failed(error.localizedDescription)
         }
+        guard result?.gcode == url else { return }
+        preview = read
     }
 
     func showHandOff() { inspectorPath = [.handOff] }
@@ -371,9 +375,7 @@ final class WorkspaceModel {
 
     /// The file name the printer or Files gets: the plate and its profiles.
     var gcodeFilename: String {
-        let base = result?.provenance.map { SliceRecord.folderName(created: .now, provenance: $0) }
-            .map { String($0.drop { $0 != "_" }.dropFirst()) } ?? "plate"
-        let name = title.replacingOccurrences(of: "/", with: "-")
-        return "\(name)_\(base).gcode"
+        let folder = result?.provenance.map { SliceRecord.folderName(created: .now, provenance: $0) }
+        return SliceFileName.gcode(title: title, sliceFolder: folder ?? "_plate")
     }
 }

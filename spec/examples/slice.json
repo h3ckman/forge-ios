@@ -50,6 +50,7 @@
   "slicerKit": {
     "version": "0.1.0-dev"
   },
+  "title": "Hook",
   "version": 1,
   "warnings": []
 }

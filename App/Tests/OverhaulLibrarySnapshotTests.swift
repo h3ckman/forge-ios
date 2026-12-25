@@ -137,7 +137,7 @@ struct OverhaulLibrarySnapshotTests {
         }
         try #require(store.link == .connected)
         let view = Color.clear.sheet(isPresented: .constant(true)) {
-            LibraryPrintSheetView(file: gcode, location: ProjectsStore.shared.saveLocation,
+            LibraryPrintSheetView(file: gcode, name: gcode.name, location: ProjectsStore.shared.saveLocation,
                                   printers: PrinterLibrary(records: [ender]), store: store)
         }
         try await snapshot(view, .compact, "print-sheet")
