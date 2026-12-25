@@ -41,6 +41,8 @@ struct SettingsLicenseTextView: View {
     nonisolated static func paragraphs(_ text: String) -> [String] {
         var paragraphs: [String] = []
         var lines: [String] = []
+        // Built once: long texts run to thousands of lines.
+        let ownLine = /[-*•] |Copyright ?(\(|©|\d)/
         func flush() {
             if !lines.isEmpty { paragraphs.append(lines.joined(separator: " ")) }
             lines = []
@@ -48,7 +50,7 @@ struct SettingsLicenseTextView: View {
         let text = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty || line.starts(with: /[-*•] |Copyright ?(\(|©|\d)/) { flush() }
+            if line.isEmpty || line.starts(with: ownLine) { flush() }
             if !line.isEmpty { lines.append(line) }
         }
         flush()
