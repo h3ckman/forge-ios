@@ -333,16 +333,20 @@ final class WorkspaceModel {
 
     // MARK: Preview and hand-off
 
-    /// Reads the G-code for Preview mode (once per slice).
+    /// Reads the G-code for Preview mode (once per slice). The plate may be sliced again meanwhile:
+    /// `preview` only ever shows the slice the plate shows.
     func loadPreview() async {
         guard let url = result?.gcode else { preview = .none; return }
         if case .loaded = preview { return }
         preview = .loading
+        let read: PreviewState
         do {
-            preview = .loaded(try await GCodeDocument(contentsOf: url))
+            read = .loaded(try await GCodeDocument(contentsOf: url))
         } catch {
-            preview = .failed(error.localizedDescription)
+            read = .failed(error.localizedDescription)
         }
+        guard result?.gcode == url else { return }
+        preview = read
     }
 
     func showHandOff() { inspectorPath = [.handOff] }
