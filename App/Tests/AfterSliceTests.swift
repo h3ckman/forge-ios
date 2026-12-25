@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import PrinterKit
 import ProjectFormat
 import ProjectStore
 import QuickLookThumbnailing
@@ -51,6 +52,79 @@ struct AfterSliceTests {
         #expect(name.utf8.count <= 255)
         #expect(name.hasPrefix(String(repeating: character, count: 5)))
         #expect(name.hasSuffix("_orcaslicer-2.5.4_0.20-standard_generic-pla.gcode"))
+    }
+
+    /// `hook.stl` and `vase.stl` lie loose in the folder: at the top of a location, or beside projects.
+    @Test("A loose model's slice leaves Library under the name it has on the plate", arguments: ["", "Prints/"])
+    func looseModelsKeepTheirNames(folder: String) async throws {
+        let library = try TestLibrary()
+        let hook = try library.file("\(folder)hook.stl")
+        let vase = try library.file("\(folder)vase.stl")
+        try library.file("\(folder)Calibration Cube/cube.stl")
+
+        let hookSlice = try await library.slice(hook, title: "hook")
+        let vaseSlice = try await library.slice(vase, title: "vase")
+        await library.store.refresh(force: true)
+
+        #expect(hookSlice.plateName == "hook_fakeslicer-1.0_0.20-standard_generic-pla.gcode")
+        #expect(try library.leavingName(of: hookSlice.gcode) == hookSlice.plateName)
+        #expect(try library.leavingName(of: vaseSlice.gcode) == vaseSlice.plateName)
+    }
+
+    @Test("The only model at the top of a location gives its slice its name")
+    func onlyModelInALocation() async throws {
+        let library = try TestLibrary()
+        let slice = try await library.slice(library.file("hook.stl"), title: "hook")
+        await library.store.refresh(force: true)
+        #expect(try library.leavingName(of: slice.gcode) == slice.plateName)
+    }
+
+    @Test("A slice recorded without a title is named after its project")
+    func olderRecordsRead() async throws {
+        let library = try TestLibrary()
+        let slice = try await library.slice(library.file("Hook/hook.stl"), title: "hook")
+        let file = slice.gcode.deletingLastPathComponent().appending(path: "slice.json")
+        var record = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        record["title"] = nil
+        try JSONSerialization.data(withJSONObject: record).write(to: file)
+        await library.store.refresh(force: true)
+
+        #expect(throws: Never.self) { try JSONDecoder.forge.decode(SliceRecord.self, from: Data(contentsOf: file)) }
+        #expect(try library.leavingName(of: slice.gcode) == "Hook_fakeslicer-1.0_0.20-standard_generic-pla.gcode")
+    }
+
+    @Test("Save takes a title that isn't a file name as it stands", arguments: [
+        (".hook", "hook"), (" ..hook", "hook"), ("hook\\vase", "hook-vase"), ("hook/vase", "hook-vase"), ("...", ""),
+    ])
+    func savedWithAnyTitle(title: String, saved: String) async throws {
+        let library = try TestLibrary()
+        let slice = try await library.slice(library.file("hook.stl"), title: title)
+        await library.store.refresh(force: true)
+        let name = "\(saved)_fakeslicer-1.0_0.20-standard_generic-pla.gcode"
+        for (way, leaving) in [("plate", slice.plateName), ("library", try library.leavingName(of: slice.gcode))] {
+            let folder = library.root.appending(path: "card-\(way)", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let result = try await ExportConnection(folder: folder).upload(Data("; test\n".utf8), filename: leaving)
+            #expect(result.file.path == name, "from the \(way)")
+        }
+    }
+
+    /// The example is a record the app reads and writes back whole, in keys the schema has.
+    @Test("The slice record in spec/ is the app's")
+    func recordMatchesItsSpec() throws {
+        let spec = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../spec")
+        let example = try Data(contentsOf: spec.appending(path: "examples/slice.json"))
+        let keys = try Self.keys(example)
+        #expect(try Self.keys(JSONDecoder.forge.decode(SliceRecord.self, from: example).encoded()) == keys)
+
+        let schema = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: spec.appending(path: "slice.schema.json"))) as? [String: Any])
+        let properties = try #require(schema["properties"] as? [String: Any])
+        #expect(keys.isSubset(of: properties.keys))
+        #expect(try #require(schema["required"] as? [String]).contains("title") == false, "older records have none")
+    }
+
+    private static func keys(_ json: Data) throws -> Set<String> {
+        Set(try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any]).keys)
     }
 
     @Test("Library's Share and the G-code viewer's hand over a copy with that name")
@@ -158,6 +232,27 @@ private final class TestLibrary {
     func project(_ name: String) -> Project? {
         guard case .loaded(let library) = store.state else { return nil }
         return library.allProjects.first { $0.name == name }
+    }
+
+    /// Slices a plate with this title, opened from `model`, into the folder beside it: the saved
+    /// G-code, and the name it leaves the plate under.
+    func slice(_ model: URL, title: String) async throws -> (gcode: URL, plateName: String) {
+        let workspace = WorkspaceModel.test(title: title, slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
+                                            destination: SliceDestination(location: store.saveLocation, modelFile: model))
+        await workspace.loadProfiles()
+        workspace.addTestCube()
+        workspace.startSlice()
+        await workspace.waitForSlice()
+        let folder = try #require(workspace.savedFolder)
+        return (folder.appending(path: "model.gcode"), workspace.gcodeFilename)
+    }
+
+    /// The name Library gives the G-code, which the scan has to have found.
+    func leavingName(of gcode: URL) throws -> String {
+        guard case .loaded(let library) = store.state else { throw CocoaError(.fileReadUnknown) }
+        let files = library.allLooseFiles + library.allProjects.flatMap(\.files)
+        let file = try #require(files.first { LibraryFolder.path(of: $0.url) == LibraryFolder.path(of: gcode) })
+        return store.leavingName(of: file.url)
     }
 
     deinit { try? FileManager.default.removeItem(at: root) }
