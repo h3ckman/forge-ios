@@ -21,6 +21,8 @@ final class PlateHandOff {
     private struct ReadSlice {
         let gcode: URL
         let data: Data
+        /// A copy for Share, under the name the file leaves with.
+        let shared: URL
     }
 
     let model: WorkspaceModel
@@ -49,6 +51,9 @@ final class PlateHandOff {
         return read.data
     }
 
+    /// The slice's file for Share, under its own name; nil when `data` is.
+    var shareable: URL? { data == nil ? nil : read?.shared }
+
     /// What the last upload, save or print of the slice on the page came to.
     var status: String? { model.result?.gcode.flatMap { messages[$0] } }
 
@@ -69,9 +74,16 @@ final class PlateHandOff {
         if let printer = model.printer { store.connect(to: printer) }
         guard read?.gcode != gcode else { return }
         do {
-            let data = try await Task.detached { try Data(contentsOf: gcode) }.value
+            let name = model.gcodeFilename
+            let slice = try await Task.detached {
+                let folder = ExportStaging.folder.appending(path: "Share-\(UUID().uuidString)", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let copy = folder.appending(path: name)
+                try FileManager.default.copyItem(at: gcode, to: copy)
+                return ReadSlice(gcode: gcode, data: try Data(contentsOf: gcode), shared: copy)
+            }.value
             guard !Task.isCancelled else { return }
-            read = ReadSlice(gcode: gcode, data: data)
+            read = slice
         } catch {
             guard !Task.isCancelled else { return }
             messages[gcode] = error.localizedDescription

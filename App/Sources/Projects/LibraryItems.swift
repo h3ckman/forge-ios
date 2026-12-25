@@ -313,7 +313,7 @@ final class LibraryDetails {
         result.captures.sort { $0.created > $1.created }
 
         for gcode in project.files where gcode.kind == .gcode {
-            let file = gcode.url.deletingLastPathComponent().appendingPathComponent("slice.json")
+            let file = gcode.url.deletingLastPathComponent().appendingPathComponent(SliceRecord.fileName)
             guard let data = smallFile(file), let record = try? JSONDecoder.forge.decode(SliceSummary.self, from: data) else { continue }
             guard record.gcode == nil || record.gcode == gcode.name else { continue }
             result.prints[gcode.url] = .init(created: record.created, duration: record.estimate?.durationSeconds.map { .seconds($0) },
@@ -323,7 +323,7 @@ final class LibraryDetails {
     }
 
     /// The bytes of a small file that is on this device; `nil` for a placeholder or a big file.
-    private nonisolated static func smallFile(_ url: URL) -> Data? {
+    nonisolated static func smallFile(_ url: URL) -> Data? {
         guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
               (values.fileSize ?? 0) < 1_000_000 else { return nil }
         if values.isUbiquitousItem == true, values.ubiquitousItemDownloadingStatus == .notDownloaded { return nil }

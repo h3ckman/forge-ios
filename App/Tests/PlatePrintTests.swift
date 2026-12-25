@@ -85,7 +85,7 @@ struct PlatePrintTests {
 
     // MARK: The slice on screen
 
-    @Test("After a second slice, Print, Upload Only and Save use the new G-code")
+    @Test("After a second slice, Print, Upload Only, Save and Share use the new G-code")
     func secondSliceIsHandedOver() async throws {
         let plate = try await OpenPlate(size: Self.sizes[0])
         defer { plate.close() }
@@ -106,6 +106,10 @@ struct PlatePrintTests {
         await plate.handOff.save(to: folder)
         let saved = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         #expect(try saved.map { try Data(contentsOf: $0) } == [second])
+
+        let shared = try #require(plate.handOff.shareable)
+        #expect(shared.lastPathComponent == plate.model.gcodeFilename)
+        #expect(try Data(contentsOf: shared) == second)
 
         plate.handOff.showBeforePrinting()
         #expect(plate.beforePrinting?.route.data == second)

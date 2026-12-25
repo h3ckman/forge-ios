@@ -48,11 +48,14 @@ final class ProjectsStore {
     private let list: LibraryFolderList
     private let defaults: UserDefaults
     private var metadataCache: [URL: GCodeDocument.Metadata] = [:]
+    /// The title in each slice's record, by the G-code's path, as the folders were last read.
+    private var sliceTitles: [String: String] = [:]
     private var reading: Task<Void, Never>?
     private var generation = 0
     private var partial: [LibraryFolder.ID: FolderAccess.ScanUpdate] = [:]
     private var failures: [LibraryFolder.ID: String] = [:]
     @ObservationIgnored private var saveObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var sliceObserver: (any NSObjectProtocol)?
 
     init(list: LibraryFolderList = .app, defaults: UserDefaults = .standard, samples: Bool = DemoMode.shared.isOn) {
         self.list = list
@@ -64,6 +67,10 @@ final class ProjectsStore {
         saveObserver = NotificationCenter.default.addObserver(forName: ProjectWriter.didCreateProject, object: nil, queue: .main) { [weak self] note in
             let root = note.userInfo?[ProjectWriter.locationKey] as? URL
             MainActor.assumeIsolated { self?.didSave(into: root) }
+        }
+        // A slice saved into a project shows on it at once.
+        sliceObserver = NotificationCenter.default.addObserver(forName: SliceDestination.didSave, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { _ = Task { await self?.refresh(force: true) } }
         }
     }
 
@@ -215,6 +222,7 @@ final class ProjectsStore {
 
     private func resetContents() {
         metadataCache = [:]
+        sliceTitles = [:]
         libraries = [:]
         state = .loading
         unreadFolders = []
@@ -293,14 +301,36 @@ final class ProjectsStore {
 
     private func read(_ folder: LibraryFolder, of all: [LibraryFolder], generation: Int, progressive: Bool) async {
         do {
+            var titled: Set<String> = []
             for try await update in FolderAccess.updates(folder.location) {
+                let titles = await Self.sliceTitles(in: update.library, at: folder.location, except: titled)
                 guard isCurrent(generation) else { return }
+                titled.formUnion(titles.keys)
+                sliceTitles.merge(titles) { $1 }
                 partial[folder.id] = update
                 if progressive { showPartial(all) }
             }
         } catch {
             guard isCurrent(generation) else { return }
             failures[folder.id] = error.localizedDescription
+        }
+    }
+
+    /// The titles in the slices' records, by the G-code's path, but for those in `known`. Like any
+    /// record, one that is only in iCloud isn't downloaded for this.
+    @concurrent private nonisolated static func sliceTitles(in library: ProjectGroup, at location: ProjectLocation,
+                                                            except known: Set<String>) async -> [String: String] {
+        struct Titled: Decodable { var title: String? }
+        let files = library.allLooseFiles + library.allProjects.flatMap(\.files)
+        return FolderAccess.withAccess(to: location) {
+            var titles: [String: String] = [:]
+            for file in files where SliceFileName.isSlice(file.url) {
+                let path = LibraryFolder.path(of: file.url)
+                let record = file.url.deletingLastPathComponent().appendingPathComponent(SliceRecord.fileName)
+                guard !known.contains(path), let data = LibraryDetails.smallFile(record) else { continue }
+                titles[path] = try? JSONDecoder().decode(Titled.self, from: data).title
+            }
+            return titles
         }
     }
 
@@ -421,6 +451,17 @@ final class ProjectsStore {
     }
 
     // MARK: Files
+
+    /// The name a file has when it leaves the app: shared, saved, uploaded or printed.
+    func leavingName(of file: URL) -> String {
+        SliceFileName.leaving(file, title: sliceTitles[LibraryFolder.path(of: file)], project: project(containing: file)?.name)
+    }
+
+    private func project(containing file: URL) -> Project? {
+        guard case .loaded(let root) = state else { return nil }
+        let path = LibraryFolder.path(of: file)
+        return root.allProjects.first { path.hasPrefix(LibraryFolder.path(of: $0.url) + "/") }
+    }
 
     /// Whether a file is on this device (not just an iCloud placeholder), asked of the file
     /// system; `file.isInCloudOnly` is the same answer from when the folder was read.
