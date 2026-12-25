@@ -211,6 +211,31 @@ import SlicerKit
         #expect(model.isSlicing)
         #expect(model.savedFolder == nil)
         #expect(model.saveError == nil)
+        let slices = root.appendingPathComponent("Bracket/slices")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: slices.path).count == 1, "the earlier slice is still saved")
+        model.cancelSlice()
+    }
+
+    @Test("An earlier slice's G-code, read late, isn't shown as the new slice's preview")
+    func earlierPreviewStaysWithItsSlice() async throws {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike, endlessObjectCount: 2))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+        let reading = Task { await model.loadPreview() }
+        while case .none = model.preview { await Task.yield() }
+        guard case .loading = model.preview else {
+            Issue.record("the G-code was read before the new slice began: \(model.preview)")
+            return
+        }
+        model.addTestCube()
+        model.startSlice()
+        await reading.value
+        guard case .none = model.preview else {
+            Issue.record("the new slice shows the earlier one's preview: \(model.preview)")
+            return
+        }
         model.cancelSlice()
     }
 
