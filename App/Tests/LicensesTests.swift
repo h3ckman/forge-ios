@@ -184,7 +184,7 @@ import Testing
             .filter { $0.use == .shipped && !Set(notLinked).isSuperset(of: $0.in ?? ["every product"]) }
         #expect(!shipped.isEmpty)
         let package = try #require(LicensePackage.linked.first { $0.name == name })
-        let notices = Dictionary(uniqueKeysWithValues: ((try? package.notices()) ?? []).map { ($0.id, $0) })
+        let notices = Dictionary(try package.notices().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let missing = shipped.map(\.id).filter { notices[$0] == nil }
         #expect(missing.isEmpty, "\(missing.count) things \(name.rawValue) ships have no notice")
         for row in shipped {
