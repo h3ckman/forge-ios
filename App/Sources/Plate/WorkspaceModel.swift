@@ -240,6 +240,7 @@ final class WorkspaceModel {
         mode = .prepare
         preview = .none
         check = nil
+        isChecking = false
         savedFolder = nil
         saveError = nil
         slice = .slicing(progress: 0, stage: String(localized: "Starting"))
@@ -296,7 +297,8 @@ final class WorkspaceModel {
     }
 
     /// Writes `slice.json` and `hardware.md`, saves the slice into the project, and checks
-    /// the G-code.
+    /// the G-code. The plate may be sliced again meanwhile: the slice is still saved, but `check`,
+    /// `isChecking`, `savedFolder` and `saveError` only ever speak about the slice the plate shows.
     private func finish(_ result: SliceResult, in folder: URL) async {
         guard let gcode = result.gcode else { return }
         let created = Date.now
@@ -304,23 +306,26 @@ final class WorkspaceModel {
             do {
                 try SliceStaging.writeRecord(record, printer: printer, in: folder)
                 if let destination {
-                    savedFolder = try await destination.save(
+                    let saved = try await destination.save(
                         folder, named: SliceRecord.folderName(created: created, provenance: provenance))
+                    if self.result?.gcode == gcode { savedFolder = saved }
                 }
             } catch {
-                saveError = error.localizedDescription
+                if self.result?.gcode == gcode { saveError = error.localizedDescription }
             }
         }
-        if let checker {
-            isChecking = true
-            defer { isChecking = false }
-            do {
-                check = try await checker.check(gcode, printer: printer)
-            } catch {
-                check = GCodeCheck(findings: [.init(severity: .notice, rule: "unchecked",
-                                                    message: error.localizedDescription, line: nil)])
-            }
+        guard let checker, self.result?.gcode == gcode else { return }
+        isChecking = true
+        let answer: GCodeCheck
+        do {
+            answer = try await checker.check(gcode, printer: printer)
+        } catch {
+            answer = GCodeCheck(findings: [.init(severity: .notice, rule: "unchecked",
+                                                 message: error.localizedDescription, line: nil)])
         }
+        guard self.result?.gcode == gcode else { return }
+        check = answer
+        isChecking = false
     }
 
     /// Waits for the slice in progress (tests).
