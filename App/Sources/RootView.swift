@@ -89,8 +89,8 @@ struct RootView: View {
     /// The bar at the top is too narrow for five full names, and an open sidebar would cover the
     /// page: an iPad mini in portrait (744 points), or a window as narrow.
     @State private var isTight = false
-    /// The names need 12 points more than an iPad mini in portrait gives them, and fit on the next
-    /// iPad up (820 points).
+    /// Between an iPad mini in portrait, where the full names don't fit, and the next iPad up
+    /// (820 points), where they do.
     nonisolated private static let tightWidth: CGFloat = 800
     /// Discover by a shorter name (Files has a Browse tab), where the full one would push
     /// Printer out of the bar.

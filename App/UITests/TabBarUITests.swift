@@ -21,12 +21,32 @@ final class TabBarUITests: XCTestCase {
     func testPortrait() { checkTabs(in: .portrait, named: "portrait") }
     func testLandscape() { checkTabs(in: .landscapeLeft, named: "landscape") }
 
-    private func checkTabs(in orientation: UIDeviceOrientation, named name: String) {
-        XCUIDevice.shared.orientation = orientation
+    /// Opened again on Library, where it was left, before the window's width is known.
+    func testReopensOnLibrary() {
+        XCUIDevice.shared.orientation = .portrait
+        launch()
+        tab("books.vertical").tap()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+        launch()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10), "it didn't open on Library")
+        Thread.sleep(forTimeInterval: 2)
+        snap("reopened")
+        checkNothingCoversLibrary("portrait, reopened")
+    }
+
+    private func launch() {
         app = XCUIApplication()
         app.launchArguments += ["-demo.enabled", "YES"]
         app.launch()
         XCTAssertTrue(tab("sparkles").waitForExistence(timeout: 30), "the app didn't open")
+    }
+
+    private func checkTabs(in orientation: UIDeviceOrientation, named name: String) {
+        XCUIDevice.shared.orientation = orientation
+        launch()
 
         for symbol in ["sparkles", "plus.square.on.square", "books.vertical", "printer"] {
             tab(symbol).tap()
@@ -39,8 +59,10 @@ final class TabBarUITests: XCTestCase {
         app.terminate()
     }
 
-    /// The sidebar, when it's open, sits beside Library's page and not over it.
+    /// The sidebar, when it's open, sits beside Library's page and not over it. On an iPad larger
+    /// than the mini, in portrait, iOS opens it over the page.
     private func checkNothingCoversLibrary(_ name: String) {
+        guard app.frame.width < 800 || app.frame.width > app.frame.height else { return }
         let sidebar = app.collectionViews.containing(.cell, identifier: "books.vertical").firstMatch
         guard sidebar.exists, sidebar.isHittable else { return }
         let covered = app.navigationBars["Library"].buttons.allElementsBoundByIndex.filter { $0.frame.intersects(sidebar.frame) }
