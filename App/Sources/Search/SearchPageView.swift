@@ -65,7 +65,7 @@ struct SearchPageView: View {
             .modifier(SearchDestinations(text: $text, sites: sites, projects: projects, printers: printers, printer: browseState?.printer))
             .rebuiltDiscoverSourcesSheet(active: router.tab == .search || browseState != nil, request: sourcesRequest, sites: sites)
             .task { if case .loading = model.home { await model.load() } }
-            .task(id: counted.map(\.url)) { await details?.load(counted, location: projects.location(of:)) }
+            .task(id: counted) { await details?.load(counted, location: projects.location(of:)) }
     }
 
     @ViewBuilder private var content: some View {
