@@ -17,6 +17,8 @@ actor TestPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
     private(set) var started: [String] = []
     private(set) var stops = 0
     private var startError: PrinterError?
+    private var holdsUploads = false
+    private var heldUploads: [CheckedContinuation<Void, Never>] = []
 
     init(snapshot: PrinterSnapshot, startError: PrinterError? = nil) {
         currentSnapshot = snapshot
@@ -36,11 +38,19 @@ actor TestPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
         currentSnapshot = snapshot
         snapshotStreams.forEach { $0.yield(snapshot) }
     }
+    /// Uploads wait, as over a slow network, until `letUploadsGo()`.
+    func holdUploads() { holdsUploads = true }
+    func letUploadsGo() {
+        holdsUploads = false
+        heldUploads.forEach { $0.resume() }
+        heldUploads = []
+    }
     func events() async -> AsyncStream<PrinterEvent> { AsyncStream { _ in } }
     func files() async throws -> [RemoteFile] { [] }
     func upload(_ data: Data, filename: String, options: UploadOptions) async throws -> UploadResult {
         uploaded.append(filename)
         contents.append(data)
+        if holdsUploads { await withCheckedContinuation { heldUploads.append($0) } }
         return UploadResult(file: RemoteFile(path: filename))
     }
     func deleteFile(_ path: String) async throws {}

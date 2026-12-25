@@ -162,6 +162,119 @@ struct PlatePrintTests {
         try #require(plate.model.printBlocker == nil, "the new slice can be printed")
         #expect(plate.handOff.startBlocker(for: gcode) != nil, "but this page is for the earlier one")
     }
+
+    @Test("A start for a changed plate or an earlier slice is refused, whoever asks")
+    func blockedStartIsRefused() async throws {
+        let plate = try await OpenPlate(size: Self.sizes[0])
+        defer { plate.close() }
+        let start = try await plate.readyToStart()
+        plate.model.addTestCube()
+        await start()
+        await plate.slice()
+        await start()
+        #expect(await plate.printer.uploaded.isEmpty)
+        #expect(await plate.printer.started.isEmpty)
+    }
+
+    @Test("Start Print waits until the G-code check has answered")
+    func startWaitsForTheCheck() async throws {
+        let checker = SlowChecker()
+        let plate = try await OpenPlate(size: Self.sizes[0], checker: checker)
+        defer { plate.close() }
+        let start = try await plate.readyToStart()
+        let gcode = try #require(plate.beforePrinting?.gcode)
+        #expect(plate.model.printBlocker == nil, "the Print page doesn't warn while the check runs")
+        #expect(plate.handOff.startBlocker(for: gcode) != nil)
+        await start()
+        #expect(await plate.printer.started.isEmpty)
+
+        await checker.answer()
+        await plate.model.waitForSlice()
+        #expect(plate.handOff.startBlocker(for: gcode) == nil)
+        await start()
+        #expect(await plate.printer.started == [plate.model.gcodeFilename])
+    }
+
+    // MARK: While a print is being started
+
+    @Test("The inspector and the window's shape can't end a start that's under way", arguments: [nil, PrinterError.notConnected])
+    func startOutlivesThePage(error: PrinterError?) async throws {
+        let plate = try await OpenPlate(size: Self.sizes[0], startError: error)
+        defer { plate.close() }
+        let start = try await plate.readyToStart()
+        await plate.printer.holdUploads()
+        let starting = Task { await start() }
+        try await plate.settle { plate.handOff.start.isStarting }
+        try plate.pressInspectorButton()
+        try await plate.frames(10)
+        #expect(plate.title == "Before Printing", "the page stays")
+        try await plate.resize(to: Self.sizes[1])
+        #expect(plate.title == "Before Printing", "on its side too")
+        #expect(plate.handOff.start.isStarting)
+        #expect(plate.store.link == .connected)
+
+        await plate.printer.letUploadsGo()
+        await starting.value
+        try await plate.frames(10)
+        #expect(await plate.printer.uploaded.count == 1)
+        if error == nil {
+            #expect(await plate.printer.started == [plate.model.gcodeFilename])
+            #expect(plate.handOff.start.phase == .started || plate.handOff.start.phase == .startedWithPrimer)
+        } else {
+            #expect(await plate.printer.started.isEmpty)
+            #expect(plate.title == "Before Printing")
+            guard case .failed = plate.handOff.start.phase else { Issue.record("no failure: \(plate.handOff.start.phase)"); return }
+        }
+    }
+
+    @Test("A flow that closes during a start hangs up once the start has its answer", arguments: sizes)
+    func closedFlowHangsUpAfterTheStart(size: CGSize) async throws {
+        let plate = try await OpenPlate(size: size)
+        defer { plate.close() }
+        let start = try await plate.readyToStart()
+        await plate.printer.holdUploads()
+        let starting = Task { await start() }
+        try await plate.settle { plate.handOff.start.isStarting }
+        plate.cover.isShown = false
+        try await plate.frames(60)
+        #expect(plate.store.link == .connected)
+        #expect(await plate.printer.connectionState == .connected)
+
+        await plate.printer.letUploadsGo()
+        await starting.value
+        #expect(await plate.printer.started == [plate.model.gcodeFilename])
+        try await plate.settle { plate.store.link == .idle }
+        #expect(plate.store.link == .idle)
+        #expect(await plate.printer.connectionState == .disconnected)
+    }
+
+    // MARK: Messages
+
+    @Test("An upload that ends after a new slice doesn't speak on the new slice's page")
+    func uploadMessageStaysWithItsSlice() async throws {
+        let plate = try await OpenPlate(size: Self.sizes[0])
+        defer { plate.close() }
+        try await plate.showPrintPage()
+        await plate.printer.holdUploads()
+        let uploading = Task { await plate.handOff.upload() }
+        try await plate.settle { plate.handOff.isWorking }
+        plate.model.addTestCube()
+        await plate.slice()
+        try await plate.settle { plate.handOff.data != nil }
+        await plate.printer.letUploadsGo()
+        await uploading.value
+        #expect(plate.handOff.status == nil)
+    }
+
+    @Test("An earlier slice that can't be read doesn't put its error on the new one's page")
+    func readErrorStaysWithItsSlice() async throws {
+        let plate = try await OpenPlate(size: Self.sizes[0])
+        defer { plate.close() }
+        try await plate.showPrintPage()
+        let earlier = FileManager.default.temporaryDirectory.appending(path: "gone-\(UUID().uuidString).gcode")
+        await plate.handOff.follow(.init(isOpen: true, gcode: earlier))
+        #expect(plate.handOff.status == nil)
+    }
 }
 
 /// A sliced plate, open in a window over a page of its own as the app opens it, with an idle printer
@@ -170,7 +283,7 @@ struct PlatePrintTests {
 private final class OpenPlate {
     let model: WorkspaceModel
     let store = PrinterStore()
-    let printer = TestPrinter(snapshot: .idleCold)
+    let printer: TestPrinter
     let cover = Cover()
     let handOff: PlateHandOff
     private let window: UIWindow
@@ -180,10 +293,13 @@ private final class OpenPlate {
 
     /// `connected`: the test's printer is already on the line, as the plate's own. Otherwise the
     /// plate connects demo mode's simulated printer by itself.
-    init(size: CGSize, connected: Bool = true) async throws {
+    /// `checker`: the G-code check, none by default; with a slow one the plate opens before it answers.
+    /// `startError`: what the printer says to a start.
+    init(size: CGSize, connected: Bool = true, checker: SlowChecker? = nil, startError: PrinterError? = nil) async throws {
+        printer = TestPrinter(snapshot: .idleCold, startError: startError)
         var record = PrinterRecord.previewEnder
         record.connection = .init(connector: .demo, address: "")
-        model = .test(slicer: FakeSlicer(profiles: SlicingTests.orcaLike), printer: record)
+        model = .test(slicer: FakeSlicer(profiles: SlicingTests.orcaLike), printer: record, checker: checker)
         handOff = PlateHandOff(model: model, store: store)
         await model.loadProfiles()
         model.addTestCube()
@@ -191,9 +307,13 @@ private final class OpenPlate {
         window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         host = UIHostingController(rootView: Host(cover: cover, handOff: handOff).appStores())
-        host.traitOverrides.horizontalSizeClass = size.height < 480 ? .compact : .regular
-        host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
-        await slice()
+        fit(size)
+        if checker == nil {
+            await slice()
+        } else {
+            model.startSlice()
+            try await settle { self.model.isChecking }
+        }
         try #require(model.printBlocker == nil)
         if connected {
             store.attach(printer, address: "", as: record)
@@ -224,6 +344,28 @@ private final class OpenPlate {
         try #require(title == "Print")
         try #require(handOff.data != nil)
         try #require(store.link == .connected)
+    }
+
+    /// Opens Before Printing and ticks every check. What it returns is a tap on Start Print there.
+    func readyToStart() async throws -> @MainActor () async -> Void {
+        try await showPrintPage()
+        handOff.showBeforePrinting()
+        try await settle { self.title == "Before Printing" }
+        let (route, gcode) = try #require(beforePrinting)
+        let clearance = try #require(preflight.clearance(confirmed: Set(preflight.needsPerson)))
+        return { [handOff] in await handOff.start(route, gcode: gcode, clearance: clearance) }
+    }
+
+    /// Gives the window another size, as turning a phone does.
+    func resize(to size: CGSize) async throws {
+        window.frame = CGRect(origin: .zero, size: size)
+        fit(size)
+        try await frames(20)
+    }
+
+    private func fit(_ size: CGSize) {
+        host.traitOverrides.horizontalSizeClass = size.height < 480 ? .compact : .regular
+        host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
     }
 
     /// The checks Before Printing shows.
