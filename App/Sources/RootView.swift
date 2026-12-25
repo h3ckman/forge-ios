@@ -86,6 +86,15 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     private var hasSidebar: Bool { sizeClass == .regular && verticalSizeClass == .regular }
+    /// The bar at the top is too narrow for five full names, and an open sidebar would cover the
+    /// page: an iPad mini in portrait (744 points), or a window as narrow.
+    @State private var isTight = false
+    /// The names need 12 points more than an iPad mini in portrait gives them, and fit on the next
+    /// iPad up (820 points).
+    nonisolated private static let tightWidth: CGFloat = 800
+    /// Discover by a shorter name (Files has a Browse tab), where the full one would push
+    /// Printer out of the bar.
+    private var discoverTitle: LocalizedStringKey { hasSidebar && isTight ? "Browse" : "Discover" }
     @Environment(ProblemReports.self) private var problems
 
     /// - Parameters:
@@ -103,7 +112,7 @@ struct RootView: View {
         @Bindable var router = router
         @Bindable var problems = problems
         TabView(selection: $router.tab) {
-            Tab("Discover", systemImage: "sparkles", value: .discover) {
+            Tab(discoverTitle, systemImage: "sparkles", value: .discover) {
                 TabRoot(title: "Discover", showingSettings: $showingSettings, path: $discoverPath) {
                     DiscoverHomeView(model: stores.discover, sites: stores.sites, sourcesRequest: stores.sourcesRequest, projects: stores.projects)
                 }
@@ -227,7 +236,8 @@ struct RootView: View {
         .tabViewCustomization($customization)
         .searchTabInOwnCircle()
         .minimizesTabBarOnScroll()
-        .defaultAdaptableTabBarPlacement(router.tab.isLibrary ? .sidebar : .tabBar)
+        .defaultAdaptableTabBarPlacement(router.tab.isLibrary && !isTight ? .sidebar : .tabBar)
+        .onGeometryChange(for: Bool.self) { $0.size.width < Self.tightWidth } action: { isTight = $0 }
         .tabViewSidebarBottomBar {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 .frame(maxWidth: .infinity, alignment: .leading)
