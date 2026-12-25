@@ -137,6 +137,112 @@ import SlicerKit
         #expect(model.printBlocker != nil)
     }
 
+    // MARK: Two slices, one after the other
+
+    @Test("An earlier slice's check, answering late, says nothing about the new slice")
+    func earlierCheckDoesNotUnlockTheNewSlice() async throws {
+        let checker = SlowChecker()
+        let model = try await Self.checking(checker)
+        let handOff = PlateHandOff(model: model, store: PrinterStore())
+        let first = await Self.end(ofSliceIn: model)
+
+        model.startSlice()
+        await checker.answer(0)
+        await first.value
+        let second = await Self.end(ofSliceIn: model)
+        try await Self.settle { await checker.asked == 2 }
+        let gcode = try #require(model.printableGCode)
+        #expect(model.check == nil)
+        #expect(model.isChecking)
+        #expect(handOff.startBlocker(for: gcode) != nil, "the new slice's own check hasn't answered")
+
+        await checker.answer(1)
+        await second.value
+        #expect(model.check == GCodeCheck(findings: []))
+        #expect(!model.isChecking)
+        #expect(handOff.startBlocker(for: gcode) == nil)
+    }
+
+    @Test("An earlier slice's check that passes last doesn't replace the new slice's failure")
+    func earlierCheckDoesNotReplaceAFailure() async throws {
+        let checker = SlowChecker()
+        let model = try await Self.checking(checker)
+        let first = await Self.end(ofSliceIn: model)
+
+        model.startSlice()
+        let second = await Self.end(ofSliceIn: model)
+        try await Self.settle { await checker.asked == 2 }
+        await checker.answer(1, findings: [.init(severity: .failure, rule: "inside_bed", message: "Extrudes outside the bed", line: 12)])
+        await second.value
+        #expect(model.printBlocker != nil)
+
+        await checker.answer(0)
+        await first.value
+        #expect(model.check?.isPassing == false)
+        #expect(model.printBlocker != nil)
+    }
+
+    @Test("Slicing again while the earlier slice is being checked: nothing is being checked until the new one is")
+    func newSliceIsNotBeingChecked() async throws {
+        let checker = SlowChecker()
+        let model = try await Self.checking(checker)
+        model.startSlice()
+        #expect(!model.isChecking)
+        await checker.answer()
+        await model.waitForSlice()
+    }
+
+    @Test("An earlier slice, saved after a new one began, isn't named as the new one's folder")
+    func earlierSaveStaysWithItsSlice() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("project-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let modelFile = root.appendingPathComponent("Bracket/bracket.stl")
+        try FileManager.default.createDirectory(at: modelFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike),
+                                        destination: SliceDestination(location: .onThisDevice(root), modelFile: modelFile))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.startSlice()
+        let first = await Self.end(ofSliceIn: model)
+        while model.result == nil { await Task.yield() }
+        model.startSlice()
+        model.cancelSlice()
+        await first.value
+        #expect(model.savedFolder == nil)
+        #expect(model.saveError == nil)
+    }
+
+    /// A plate whose first slice is done and being checked.
+    private static func checking(_ checker: SlowChecker) async throws -> WorkspaceModel {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: orcaLike), checker: checker)
+        await model.loadProfiles()
+        model.addTestCube()
+        model.startSlice()
+        try await settle { await checker.asked == 1 }
+        try #require(model.isChecking)
+        return model
+    }
+
+    /// Ends when the slice that's running now has ended, its check included, whatever is sliced after it.
+    private static func end(ofSliceIn model: WorkspaceModel) async -> Task<Void, Never> {
+        var isWaiting = false
+        let end = Task {
+            isWaiting = true
+            await model.waitForSlice()
+        }
+        while !isWaiting { await Task.yield() }
+        return end
+    }
+
+    /// Waits until `ready` holds, at most about three seconds.
+    private static func settle(until ready: () async -> Bool) async throws {
+        for _ in 0..<150 {
+            if await ready() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        Issue.record("it never came")
+    }
+
     @Test func changedSettingsMakeTheResultStale() async throws {
         let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike))
         await model.loadProfiles()
@@ -254,20 +360,29 @@ struct FakeSlicer: PlateSlicing {
     }
 }
 
-/// A check that answers only when the test says so.
+/// A check that answers only when the test says so: every one at once, or each by its number, the
+/// first check asked for being 0.
 actor SlowChecker: GCodeChecking {
     private var isHeld = true
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var waiting: [Int: CheckedContinuation<GCodeCheck, Never>] = [:]
+    /// How many checks have been asked for.
+    private(set) var asked = 0
 
     func check(_ gcode: URL, printer: PrinterRecord?) async throws -> GCodeCheck {
-        if isHeld { await withCheckedContinuation { waiting.append($0) } }
-        return GCodeCheck(findings: [])
+        let number = asked
+        asked += 1
+        guard isHeld else { return GCodeCheck(findings: []) }
+        return await withCheckedContinuation { waiting[number] = $0 }
     }
 
     func answer() {
         isHeld = false
-        waiting.forEach { $0.resume() }
-        waiting = []
+        waiting.values.forEach { $0.resume(returning: GCodeCheck(findings: [])) }
+        waiting = [:]
+    }
+
+    func answer(_ number: Int, findings: [GCodeCheck.Finding] = []) {
+        waiting.removeValue(forKey: number)?.resume(returning: GCodeCheck(findings: findings))
     }
 }
 
