@@ -13,6 +13,10 @@
       {
         "key" : "CI",
         "value" : "$(CI)"
+      },
+      {
+        "key" : "SOURCE_PACKAGES_CHECKOUTS",
+        "value" : "$(BUILD_DIR)/../../SourcePackages/checkouts"
       }
     ],
     "targetForVariableExpansion" : {

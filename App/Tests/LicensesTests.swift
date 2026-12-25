@@ -157,6 +157,52 @@ import Testing
         #expect(catalog.notices(matching: "  ").count == catalog.notices.count)
     }
 
+    // MARK: The packages the app links
+
+    /// A package's own `third-party.json`, as far as these tests read it.
+    private struct PackageList: Decodable {
+        struct Row: Decodable {
+            let id: String
+            let version: String
+            let license: String
+            let use: ThirdPartyList.Use
+            /// The products that carry it.
+            let `in`: [String]?
+        }
+        let components: [Row]
+    }
+
+    /// Every third-party thing a package ships has a notice in the app, as the package's own list
+    /// says in the release the app is built with: the list is read from the checkout this build
+    /// used, not from the notices. A product the app doesn't link is named here, so a new one counts.
+    @Test(arguments: [(LicensePackage.Name.slicerKit, "SlicerKit", ["SlicerKitNative"]),
+                      (LicensePackage.Name.sampo3D, "sampo-3d", [String]())])
+    func everythingAPackageShipsHasANotice(_ name: LicensePackage.Name, _ checkout: String, _ notLinked: [String]) throws {
+        let checkouts = try #require(ProcessInfo.processInfo.environment["SOURCE_PACKAGES_CHECKOUTS"], "the test plan sets it")
+        let list = URL(filePath: checkouts).appending(path: "\(checkout)/third-party.json")
+        let shipped = try JSONDecoder().decode(PackageList.self, from: Data(contentsOf: list)).components
+            .filter { $0.use == .shipped && !Set(notLinked).isSuperset(of: $0.in ?? ["every product"]) }
+        #expect(!shipped.isEmpty)
+        let package = try #require(LicensePackage.linked.first { $0.name == name })
+        let notices = Dictionary(uniqueKeysWithValues: ((try? package.notices()) ?? []).map { ($0.id, $0) })
+        let missing = shipped.map(\.id).filter { notices[$0] == nil }
+        #expect(missing.isEmpty, "\(missing.count) things \(name.rawValue) ships have no notice")
+        for row in shipped {
+            guard let notice = notices[row.id] else { continue }
+            #expect(notice.version == row.version, "\(row.id)")
+            #expect(notice.license == row.license, "\(row.id)")
+        }
+    }
+
+    /// The catalog as the app makes it: nothing fails to read, and each notice has a text and an id of its own.
+    @Test func theAppsOwnCatalogIsWhole() throws {
+        let catalog = try LicenseCatalog(list: .bundled(), packages: LicensePackage.linked, source: .current)
+        #expect(catalog.failures.map(\.message) == [])
+        #expect(catalog.notices.allSatisfy { $0.text.contains { !$0.isWhitespace } })
+        #expect(Set(catalog.notices.map(\.id)).count == catalog.notices.count)
+        for group in LicenseGroup.allCases { #expect(!catalog.notices(in: group).isEmpty, "\(group)") }
+    }
+
     // MARK: Source Code
 
     @Test func aReleaseBuildLinksItsTag() {
