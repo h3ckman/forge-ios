@@ -136,11 +136,20 @@ class AppPathsTests(unittest.TestCase):
         apple = (WORKFLOWS / "apple.yml").read_text()
         scripts = sorted(set(re.findall(r"\.github/scripts/[A-Za-z0-9_.-]+\.(?:sh|py)", apple)))
         self.assertTrue(scripts)
-        text = (ROOT / ".github/app-paths.yml").read_text()
-        app = re.findall(r'^  - "([^"]+)"$', text.split("\napp:\n", 1)[1].split("\nlocal-model:\n", 1)[0], re.MULTILINE)
         for script in scripts:
             with self.subTest(script=script):
-                self.assertIn(script, app)
+                self.assertIn(script, self.app_paths())
+
+    def test_the_files_the_license_tests_read_are_app_paths(self):
+        # third-party.json ships in the app; LicensesTests compares it and the texts with the others.
+        for path in ["third-party.json", "LICENSE", "third_party/llama.cpp/VERSION", ".github/workflows/release.yml"]:
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
+                self.assertIn(path, self.app_paths())
+
+    def app_paths(self):
+        text = (ROOT / ".github/app-paths.yml").read_text()
+        return re.findall(r'^  - "([^"]+)"$', text.split("\napp:\n", 1)[1].split("\nlocal-model:\n", 1)[0], re.MULTILINE)
 
 
 if __name__ == "__main__":

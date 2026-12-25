@@ -150,6 +150,13 @@ import Testing
         #expect(catalog.notices(matching: "nothing here").isEmpty)
     }
 
+    /// The keyboard's suggestions end in a space.
+    @Test func searchIgnoresTheSpacesAroundTheWords() throws {
+        let catalog = try Self.catalog()
+        #expect(catalog.notices(matching: " boost ").map(\.name) == ["Boost"])
+        #expect(catalog.notices(matching: "  ").count == catalog.notices.count)
+    }
+
     // MARK: Source Code
 
     @Test func aReleaseBuildLinksItsTag() {
