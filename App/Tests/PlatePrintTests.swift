@@ -227,6 +227,16 @@ struct PlatePrintTests {
         }
     }
 
+    @Test("A second tap on Start Print, once the first has started the print, prints nothing more")
+    func startsOnce() async throws {
+        let plate = try await OpenPlate(size: Self.sizes[0])
+        defer { plate.close() }
+        let start = try await plate.readyToStart()
+        await start()
+        await start()
+        #expect(await plate.printer.started == [plate.model.gcodeFilename])
+    }
+
     @Test("A flow that closes during a start hangs up once the start has its answer", arguments: sizes)
     func closedFlowHangsUpAfterTheStart(size: CGSize) async throws {
         let plate = try await OpenPlate(size: size)
