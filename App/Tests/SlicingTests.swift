@@ -213,7 +213,8 @@ import SlicerKit
     }
 }
 
-/// A slicer that writes a few lines of G-code, so the parts after the engine can be tested.
+/// A slicer that writes a few lines of G-code, the number of objects among them, so the parts after
+/// the engine can be tested and two plates' files told apart.
 struct FakeSlicer: PlateSlicing {
     var profiles: SlicerProfiles
     var name: String { "FakeSlicer" }
@@ -232,7 +233,7 @@ struct FakeSlicer: PlateSlicing {
             do {
                 try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
                 let gcode = request.outputFolder.appendingPathComponent("model.gcode")
-                try Data("G28\nG1 Z0.2 F600\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: gcode)
+                try Data("G28\nG1 Z0.2 F600\n; objects = \(request.plate.objects.count)\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: gcode)
                 continuation.yield(.progress(0.5, "Slicing layers"))
                 continuation.yield(.finished(SliceResult(
                     duration: 600, filamentGrams: 3, filamentMeters: 1, layers: 100, slicer: name, slicerVersion: version,

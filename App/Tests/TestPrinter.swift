@@ -3,13 +3,17 @@ import Foundation
 import PrinterKit
 @testable import Forge
 
-/// A printer with a fixed state and no camera (a camera would load a picture over the network).
+/// A printer whose state changes only when a test says so, with no camera (a camera would load a
+/// picture over the network).
 actor TestPrinter: PrinterConnection, FileUploading, JobControlling, EmergencyStopping {
     let identity = PrinterIdentity(connector: ConnectorID("test"), printerModel: "Ender-3 Pro", firmware: "Klipper v0.12")
     let capabilities: Set<PrinterCapability> = [.fileUploading, .jobControlling, .emergencyStopping]
     private(set) var connectionState: ConnectionState = .disconnected
-    let currentSnapshot: PrinterSnapshot
+    private(set) var currentSnapshot: PrinterSnapshot
+    private var snapshotStreams: [AsyncStream<PrinterSnapshot>.Continuation] = []
     private(set) var uploaded: [String] = []
+    /// The bytes of each upload, in the order of `uploaded`.
+    private(set) var contents: [Data] = []
     private(set) var started: [String] = []
     private(set) var stops = 0
     private var startError: PrinterError?
@@ -22,13 +26,21 @@ actor TestPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
     func connect() async throws { connectionState = .connected }
     func disconnect() async { connectionState = .disconnected }
     func snapshots() async -> AsyncStream<PrinterSnapshot> {
-        let snapshot = currentSnapshot
-        return AsyncStream { $0.yield(snapshot) }
+        let (stream, continuation) = AsyncStream.makeStream(of: PrinterSnapshot.self)
+        continuation.yield(currentSnapshot)
+        snapshotStreams.append(continuation)
+        return stream
+    }
+    /// The printer's state changes, as when someone starts a print from its own screen.
+    func report(_ snapshot: PrinterSnapshot) {
+        currentSnapshot = snapshot
+        snapshotStreams.forEach { $0.yield(snapshot) }
     }
     func events() async -> AsyncStream<PrinterEvent> { AsyncStream { _ in } }
     func files() async throws -> [RemoteFile] { [] }
     func upload(_ data: Data, filename: String, options: UploadOptions) async throws -> UploadResult {
         uploaded.append(filename)
+        contents.append(data)
         return UploadResult(file: RemoteFile(path: filename))
     }
     func deleteFile(_ path: String) async throws {}
