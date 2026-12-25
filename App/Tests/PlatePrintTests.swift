@@ -119,6 +119,7 @@ struct PlatePrintTests {
         plate.model.addTestCube()
         await plate.handOff.upload()
         #expect(await plate.printer.uploaded.isEmpty)
+        #expect(plate.handOff.status == plate.model.printBlocker, "it says why")
         plate.handOff.showBeforePrinting()
         #expect(plate.beforePrinting == nil)
     }

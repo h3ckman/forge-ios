@@ -357,6 +357,9 @@ final class WorkspaceModel {
         return nil
     }
 
+    /// The slice's G-code, while it can be printed or exported.
+    var printableGCode: URL? { printBlocker == nil ? result?.gcode : nil }
+
     /// The file name the printer or Files gets: the plate and its profiles.
     var gcodeFilename: String {
         let base = result?.provenance.map { SliceRecord.folderName(created: .now, provenance: $0) }

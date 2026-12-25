@@ -63,6 +63,8 @@ struct PlateEditorView: View {
     private var arrangement: WorkspaceArrangement { WorkspaceArrangement(size: size) }
     /// The phone's inspector sheet is up, so prompts and pickers present from it.
     private var sheetIsUp: Bool { arrangement == .sheet && inspectorShown }
+    /// The inspector is on screen, in whichever form this window gives it.
+    private var inspectorIsShown: Bool { arrangement == .sidePanel ? sidePanelShown : inspectorShown }
 
     var body: some View {
         if let source = session.zoomSource, let plateZoom {
@@ -117,6 +119,10 @@ struct PlateEditorView: View {
         .focusedSceneValue(\.workspace, model)
         .task { await model.loadProfiles() }
         .task(id: model.selection) { await model.loadProcessValues() }
+        .task(id: handOff.need(inspectorIsShown: inspectorIsShown)) {
+            await handOff.follow(handOff.need(inspectorIsShown: inspectorIsShown))
+        }
+        .onDisappear { Task { await handOff.hangUp() } }
     }
 
     @ViewBuilder private var content: some View {

@@ -57,8 +57,6 @@ struct PlateHandOffView: View {
                          : Text("Print", tableName: "Plate", comment: "Plate: hand-off title"))
         .navigationBarTitleDisplayMode(.inline)
         .disabled(handOff.isWorking)
-        .task { await handOff.open() }
-        .onDisappear { Task { await handOff.hangUp() } }
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
             if case .success(let folder) = result { Task { await handOff.save(to: folder) } }
         }

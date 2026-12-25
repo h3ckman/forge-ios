@@ -4,15 +4,30 @@ import Observation
 import PrinterKit
 
 /// The plate's Print flow: the slice's G-code and the printer it goes to, shared by the Print
-/// page and Before Printing. One per open plate.
+/// page and Before Printing. One per open plate, which tells it what the flow needs (`follow(_:)`):
+/// the pages come and go over each other, so none of them can say when the flow ends.
 @MainActor
 @Observable
 final class PlateHandOff {
+    /// What the flow needs now; a change is what `follow(_:)` acts on.
+    struct Need: Hashable {
+        /// The inspector is on the Print page, or on Before Printing over it.
+        let isOpen: Bool
+        /// The slice's G-code, while it can be handed over.
+        let gcode: URL?
+    }
+
+    /// A slice's G-code, read from its file.
+    private struct ReadSlice {
+        let gcode: URL
+        let data: Data
+    }
+
     let model: WorkspaceModel
     /// The flow's own connection to the plate's printer, apart from the Printer tab's.
     let store: PrinterStore
-    /// The G-code, read when the Print page appears.
-    private(set) var data: Data?
+    private var read: ReadSlice?
+    private var isOpen = false
     /// What the last upload, save or print came to.
     private(set) var status: String?
     /// Uploading or saving.
@@ -23,26 +38,62 @@ final class PlateHandOff {
         self.store = store
     }
 
-    /// Reads the G-code and connects the plate's printer.
-    func open() async {
-        guard model.printBlocker == nil, let url = model.result?.gcode else { return }
-        data = try? await Task.detached { try Data(contentsOf: url) }.value
-        if let printer = model.printer { store.connect(to: printer) }
+    /// The G-code of the slice the page shows; nil until it's read, and while the slice can't be
+    /// handed over.
+    var data: Data? {
+        guard let read, read.gcode == model.printableGCode else { return nil }
+        return read.data
     }
 
-    func hangUp() async { await store.disconnect() }
+    func need(inspectorIsShown: Bool) -> Need {
+        Need(isOpen: inspectorIsShown && model.inspectorPath.contains(.handOff), gcode: model.printableGCode)
+    }
+
+    /// Connects the plate's printer and reads the slice once the flow is open and there's a slice
+    /// to hand over, reads the next slice when there's a new one, and hangs up when the flow ends.
+    func follow(_ need: Need) async {
+        guard need.isOpen else {
+            if isOpen { await hangUp() }
+            return
+        }
+        isOpen = true
+        guard let gcode = need.gcode else { return }
+        if let printer = model.printer { store.connect(to: printer) }
+        guard read?.gcode != gcode else { return }
+        do {
+            let data = try await Task.detached { try Data(contentsOf: gcode) }.value
+            guard !Task.isCancelled else { return }
+            read = ReadSlice(gcode: gcode, data: data)
+        } catch {
+            status = error.localizedDescription
+        }
+    }
+
+    /// Ends the flow: the inspector left the Print page or closed, or the plate closed.
+    func hangUp() async {
+        isOpen = false
+        read = nil
+        status = nil
+        await store.disconnect()
+    }
 
     // MARK: Print
 
     /// Pushes Before Printing for the slice.
     func showBeforePrinting() {
-        guard let data, let gcode = model.result?.gcode else { return }
+        guard let data, let gcode = model.printableGCode else { return }
         let route = PreflightRoute(filename: model.gcodeFilename, data: data, requirements: requirements)
         model.inspectorPath.append(.beforePrinting(route, gcode: gcode))
     }
 
-    /// Why the slice at `gcode`, open in Before Printing, can't start, or nil.
-    func startBlocker(for gcode: URL) -> String? { nil }
+    /// Why the slice at `gcode`, open in Before Printing, can't start, or nil: the plate changed
+    /// behind the page, or was sliced again, and the checks ticked there were for this slice.
+    func startBlocker(for gcode: URL) -> String? {
+        if let blocker = model.printBlocker { return blocker }
+        guard model.printableGCode != gcode else { return nil }
+        return String(localized: "The plate was sliced again. Go back to print the new slice.", table: "Plate",
+                      comment: "Before Printing, opened from the plate: the page is for an earlier slice")
+    }
 
     /// What the slice needs from the printer: the G-code's nozzle and bed, and the filament's material.
     private var requirements: PrintRequirements {
@@ -69,7 +120,7 @@ final class PlateHandOff {
 
     /// Puts the file on the printer without starting it.
     func upload() async {
-        guard let data else { return }
+        guard let data else { status = model.printBlocker; return }
         isWorking = true
         defer { isWorking = false }
         if let result = await store.send(data, filename: model.gcodeFilename) {
@@ -82,7 +133,7 @@ final class PlateHandOff {
 
     /// The Export connector, writing into the picked folder (Files, an SD card).
     func save(to folder: URL) async {
-        guard let data else { return }
+        guard let data else { status = model.printBlocker; return }
         isWorking = true
         defer { isWorking = false }
         let scoped = folder.startAccessingSecurityScopedResource()
