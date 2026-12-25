@@ -86,18 +86,36 @@ import ProjectFormat
     }
 }
 
-/// Settings › Licenses. References are `Snapshots/licenses-*.png`.
+/// Settings › Licenses, with made-up package notices so a pin bump doesn't redraw it. References
+/// are `Snapshots/licenses-*.png`.
 @Suite("Licences", .serialized) @MainActor struct LicencesSnapshotTests {
-    /// Settings › Licenses, at its top and scrolled to its end, and the Generator Fonts page it
-    /// opens (forge-ios#418).
-    @Test func licensesPage() async throws {
-        for (page, view) in [("licenses", AnyView(SettingsLicensesView())), ("licenses-generator-fonts", AnyView(SettingsGeneratorFontsView()))] {
-            for (name, scrolledToEnd) in [("top", false), ("end", true)] {
-                let image = try await AppSnapshot.render(NavigationStack { view }, size: CGSize(width: 393, height: 852),
-                                                         regular: false, scrolledToEnd: scrolledToEnd)
-                try AppSnapshot.assert(image, named: "\(page)-\(name)-compact")
-            }
-        }
+    nonisolated private static let layouts: [Snapshot.Layout] = [.compact, .compactDark, .compactAX, .expanded]
+
+    private func check(_ page: some View, _ name: String, in layout: Snapshot.Layout, scrolledToEnd: Bool = false) async throws {
+        let image = try await AppSnapshot.render(NavigationStack { page }, in: layout, scrolledToEnd: scrolledToEnd)
+        try AppSnapshot.assert(image, named: "licenses-\(name)-\(layout.name)")
+    }
+
+    @Test(arguments: layouts) func list(_ layout: Snapshot.Layout) async throws {
+        try await check(SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)), "top", in: layout)
+    }
+
+    @Test func listEnd() async throws {
+        try await check(SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)), "end", in: .compact, scrolledToEnd: true)
+    }
+
+    @Test(arguments: [Snapshot.Layout.compact, .compactAX, .expanded]) func group(_ layout: Snapshot.Layout) async throws {
+        try await check(SettingsLicenseGroupView(group: .rustLibraries, licenses: LicensesModel(catalog: .sampleData)), "group", in: layout)
+    }
+
+    @Test(arguments: layouts) func text(_ layout: Snapshot.Layout) async throws {
+        let notice = try #require(LicenseCatalog.sampleData.notices(in: .rustLibraries).first)
+        try await check(SettingsLicenseTextView(notice: notice), "text", in: layout)
+    }
+
+    /// One package's texts can't be read: its section says so, and the rest is there.
+    @Test func packageFailure() async throws {
+        try await check(SettingsLicensesView(licenses: LicensesModel(catalog: .sampleDataWithAFailure)), "failure", in: .compact, scrolledToEnd: true)
     }
 }
 
@@ -108,11 +126,5 @@ import ProjectFormat
         let text = ["   Apache License", "   Version 2.0", "", "      \"License\" shall mean the terms",
                     "      and conditions.", "", ""].joined(separator: newline)
         #expect(SettingsLicenseTextView.paragraphs(text) == ["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."])
-    }
-
-    @Test func everyShippedLicenceHasText() {
-        for notice in ThirdPartyNotice.localModel {
-            #expect(SettingsLicenseTextView.paragraphs(notice.text).count > 1, "\(notice.name)")
-        }
     }
 }

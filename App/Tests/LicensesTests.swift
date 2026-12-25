@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import ForgeLocalModel
 import Foundation
 import Testing
 @testable import Forge
 
-/// Settings › Licenses links OrcaSlicer's notice and SlicerKit's license at the SlicerKit release
-/// the app pins (forge-ios#418). The pin lives in `Package.resolved`; this fails when it moves
-/// and `SlicerKitRelease.version` doesn't.
+/// Settings › Licenses (forge-ios#436): the app's list (`third-party.json`), what the packages it
+/// pins carry, and the texts, all from the app's own bundle.
 @Suite("Licenses") struct LicensesTests {
     private struct Resolved: Decodable {
         struct Pin: Decodable {
@@ -18,13 +18,167 @@ import Testing
 
     static let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    @Test func linksTheSlicerKitReleaseThePinNames() throws {
-        let url = Self.root.appending(path: "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
-        let resolved = try JSONDecoder().decode(Resolved.self, from: Data(contentsOf: url))
-        let pin = try #require(resolved.pins.first { $0.identity == "slicerkit" }, "no SlicerKit pin in \(url.path)")
-        #expect(pin.state.version == SlicerKitRelease.version,
-                "SlicerKit is pinned at \(pin.state.version ?? "no version"): move SlicerKitRelease.version with it")
-        #expect(SlicerKitRelease.orcaNotice.absoluteString
-                == "https://github.com/h3ckman/SlicerKit/blob/\(SlicerKitRelease.version)/engines/orca/NOTICE.md")
+    private static func file(_ path: String) throws -> Data { try Data(contentsOf: root.appending(path: path)) }
+    private static func list() throws -> ThirdPartyList { try ThirdPartyList(data: file("third-party.json")) }
+
+    // MARK: The list
+
+    @Test func theAppCarriesTheReposList() throws {
+        let bundled = try #require(Bundle.main.url(forResource: "third-party", withExtension: "json"))
+        #expect(try Data(contentsOf: bundled) == Self.file("third-party.json"))
+    }
+
+    @Test func aListFromALaterFormatIsRefused() {
+        #expect(throws: LicenseError.unknownListVersion(2)) {
+            try ThirdPartyList(data: Data(#"{"version": 2, "somethingNew": []}"#.utf8))
+        }
+    }
+
+    /// Every package the app pins is an include, at the version it's pinned at, linking that release.
+    @Test func includesNameTheReleasesThePinsName() throws {
+        let includes = try Self.list().includes
+        #expect(!includes.isEmpty)
+        for include in includes {
+            let pins = try JSONDecoder().decode(Resolved.self, from: Self.file(include.pin)).pins
+            #expect(Set(pins.map(\.identity)) == Set(includes.map { $0.name.lowercased() }), "\(include.pin)")
+            let pin = try #require(pins.first { $0.identity == include.name.lowercased() }, "\(include.name) isn't in \(include.pin)")
+            #expect(pin.state.version == include.version, "\(include.name): move the include in third-party.json with the pin")
+            #expect(try #require(include.list ?? include.notice).pathComponents.contains(include.version), "\(include.name)'s link")
+        }
+    }
+
+    /// The on-device AI rows say what the code runs: the llama.cpp that's linked, the model that's downloaded.
+    @Test func theOnDeviceRowsMatchWhatRuns() throws {
+        let rows = try Self.list().components
+        let llama = try #require(rows.first { $0.id == "llama-cpp" })
+        let pinned = try #require(String(data: Self.file("third_party/llama.cpp/VERSION"), encoding: .utf8))
+        #expect(pinned.contains("LLAMA_TAG=\(llama.version)\n"))
+        let model = try #require(rows.first { $0.id == "qwen3-5-2b" })
+        #expect(model.use == .downloaded)
+        #expect(model.version == LocalModel.forge.id)
+        #expect(model.name == LocalModel.forge.name)
+        #expect(model.license == LocalModel.forge.licence)
+        #expect(model.source == LocalModel.forge.source)
+    }
+
+    // MARK: The texts
+
+    @Test(arguments: [(LicenseTexts.File.agpl, "LICENSE"), (.mpl, "Packages/ForgeLocalModel/LICENSE")])
+    func theBundledTextsAreTheReposOwn(_ text: LicenseTexts.File, _ path: String) throws {
+        #expect(try LicenseTexts.read(text) == String(data: Self.file(path), encoding: .utf8))
+    }
+
+    /// A row's text is the file its `licenseFile` names.
+    @Test func eachShippedRowHasItsText() throws {
+        for row in try Self.list().components where row.use == .shipped || row.use == .downloaded {
+            let file = try #require(row.licenseFile, "\(row.id) names no licenseFile")
+            #expect(try LocalModelNotices.text(for: row.id) == String(data: Self.file(file), encoding: .utf8), "\(row.id)")
+        }
+    }
+
+    // MARK: The catalog
+
+    private static func catalog(slicerKit: @escaping @Sendable () throws -> [PackageNotice] = { [orca, boost] },
+                                sampo3D: @escaping @Sendable () throws -> [PackageNotice] = { [wgpu, yellowtail] }) throws -> LicenseCatalog {
+        try LicenseCatalog(list: list(), packages: [LicensePackage(.slicerKit, notices: slicerKit), LicensePackage(.sampo3D, notices: sampo3D)],
+                           source: BuildSource(tag: "ios-v1.2.0"))
+    }
+
+    private static func notice(_ id: String, _ name: String, _ license: String, text: String = "The text.") -> PackageNotice {
+        PackageNotice(id: id, name: name, version: "1.0.0", license: license, source: URL(string: "https://example.com/\(name)")!, text: text)
+    }
+    private static let orca = notice("orcacore", "OrcaCore", "AGPL-3.0-only")
+    private static let boost = notice("boost", "Boost", "BSL-1.0")
+    private static let wgpu = notice("crate:wgpu@1.0.0", "wgpu", "MIT OR Apache-2.0")
+    private static let yellowtail = notice("yellowtail", "Yellowtail", "Apache-2.0")
+
+    @Test func everyRowHasATextAndEveryNoticeARow() throws {
+        let catalog = try Self.catalog()
+        #expect(catalog.failures.isEmpty)
+        #expect(catalog.notices.allSatisfy { !$0.text.isEmpty })
+        #expect(Set(catalog.notices.map(\.id)).count == catalog.notices.count)
+        let ids = Set(catalog.notices.map(\.id))
+        for row in try Self.list().components where row.use == .shipped || row.use == .downloaded {
+            #expect(ids.contains(.init(origin: .thingforge, component: row.id)), "\(row.id)")
+        }
+        for notice in [Self.orca, Self.boost] { #expect(ids.contains(.init(origin: .slicerKit, component: notice.id))) }
+        for notice in [Self.wgpu, Self.yellowtail] { #expect(ids.contains(.init(origin: .sampo3D, component: notice.id))) }
+    }
+
+    @Test func noticesAreGroupedByWhatTheyDo() throws {
+        let catalog = try Self.catalog()
+        #expect(catalog.notices(in: .slicing).map(\.name) == ["SlicerKit", "OrcaCore"])
+        #expect(catalog.notices(in: .engineLibraries).map(\.name) == ["Boost"])
+        #expect(catalog.notices(in: .library3D).map(\.name) == ["Sampo3D"])
+        #expect(catalog.notices(in: .rustLibraries).map(\.name) == ["wgpu"])
+        #expect(catalog.notices(in: .fonts).map(\.name) == ["Yellowtail"])
+        #expect(catalog.testData.map(\.id) == ["meter-fixtures"])
+    }
+
+    /// The app's own text comes from its tag, and each package's row from the release it's pinned at.
+    @Test func ourRowsLinkTheReleasesTheAppIsBuiltWith() throws {
+        let catalog = try Self.catalog()
+        let app = try #require(catalog.notices(in: .thingforge).first)
+        #expect(app.license == "AGPL-3.0-only")
+        #expect(app.source.absoluteString == "https://github.com/h3ckman/forge-ios/tree/ios-v1.2.0")
+        for (group, package) in [(LicenseGroup.slicing, "slicerkit"), (.library3D, "sampo-3d")] {
+            let include = try #require(try Self.list().includes.first { $0.name.lowercased() == package })
+            let row = try #require(catalog.notices(in: group).first)
+            #expect(row.version == include.version)
+            #expect(row.source.absoluteString.hasSuffix("/releases/tag/\(include.version)"))
+        }
+    }
+
+    /// A package whose notices can't be read is named; nothing else goes missing with it.
+    @Test func aPackageThatCannotBeReadIsNamed() throws {
+        let catalog = try Self.catalog(sampo3D: { throw LicenseError.missingText("notices.json") })
+        #expect(catalog.failures.map(\.origin) == [.sampo3D])
+        #expect(catalog.failures.first?.message.contains("notices.json") == true)
+        #expect(catalog.notices(in: .engineLibraries).count == 1)
+    }
+
+    @Test func anEmptyListOrTextIsAFailureNotAnEmptyScreen() throws {
+        #expect(try Self.catalog(slicerKit: { [] }).failures.map(\.origin) == [.slicerKit])
+        let blank = Self.notice("boost", "Boost", "BSL-1.0", text: " \n")
+        #expect(try Self.catalog(slicerKit: { [Self.orca, blank] }).failures.map(\.origin) == [.slicerKit])
+    }
+
+    @Test func searchFindsNamesAndLicenses() throws {
+        let catalog = try Self.catalog()
+        #expect(catalog.notices(matching: "BOOST").map(\.name) == ["Boost"])
+        #expect(catalog.notices(matching: "bsl").map(\.name) == ["Boost"])
+        #expect(catalog.notices(matching: "nothing here").isEmpty)
+    }
+
+    // MARK: Source Code
+
+    @Test func aReleaseBuildLinksItsTag() {
+        let source = BuildSource(tag: "ios-v0.1.0")
+        #expect(source.tag == "ios-v0.1.0")
+        #expect(source.url.absoluteString == "https://github.com/h3ckman/forge-ios/tree/ios-v0.1.0")
+    }
+
+    /// The setting is there and empty in every build but the TestFlight job's.
+    @Test(arguments: ["", nil] as [String?])
+    func aBuildWithoutATagLinksTheRepo(_ tag: String?) {
+        let source = BuildSource(tag: tag)
+        #expect(source.tag == nil)
+        #expect(source.url.absoluteString == "https://github.com/h3ckman/forge-ios")
+    }
+
+    @Test func thisBuildSaysItHasNoTag() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "ForgeSourceTag") as? String == "")
+        #expect(BuildSource.current.tag == nil)
+    }
+
+    /// Only the job that uploads to TestFlight names a tag: the one the release then makes.
+    @Test func onlyTheTestFlightJobSetsTheTag() throws {
+        let apple = try #require(String(data: Self.file(".github/workflows/apple.yml"), encoding: .utf8))
+        let parts = apple.components(separatedBy: "FORGE_SOURCE_TAG=")
+        #expect(parts.count == 2)
+        #expect(parts.last?.hasPrefix("\"$TAG\"") == true)
+        #expect(parts.first?.contains("\n  testflight:\n") == true)
+        let release = try #require(String(data: Self.file(".github/workflows/release.yml"), encoding: .utf8))
+        #expect(release.contains("      tag: ${{ needs.preflight.outputs.tag }}\n"))
     }
 }
