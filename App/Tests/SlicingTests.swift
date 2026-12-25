@@ -75,7 +75,7 @@ import SlicerKit
     @Test(arguments: [("Generic PETG @System", "PETG"), ("Creality Generic PLA", "PLA"), ("Generic PLA+ @System", "PLA"),
                       ("Bambu PA-CF", "PA"), ("Mystery", nil)] as [(String, String?)])
     func materialFromAFilamentName(name: String, material: String?) {
-        #expect(PlateHandOffView.material(in: name) == material)
+        #expect(PlateHandOff.material(in: name) == material)
     }
 
     // MARK: A slice with G-code

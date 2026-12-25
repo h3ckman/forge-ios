@@ -15,6 +15,8 @@ struct PreflightView: View {
     let filename: String
     let data: Data
     let requirements: PrintRequirements
+    /// Why the file itself can't be printed now, whatever the printer says; nil when it can.
+    var blocker: String?
     /// Presented as a sheet, it owns its stack and closes with an X; pushed, Back leaves it.
     var isSheet = false
     var onStarted: (UploadResult) -> Void = { _ in }
@@ -55,12 +57,24 @@ struct PreflightView: View {
         store.preflight(machine: record?.machine, hardware: record?.hardware, requirements: requirements)
     }
 
+    /// Permission to start: the preflight's own, and none while the file itself is blocked.
+    static func clearance(from preflight: Preflight, confirmed: Set<PreflightCheck.ID>, blocker: String?) -> Clearance? {
+        blocker == nil ? preflight.clearance(confirmed: confirmed) : nil
+    }
+
     private var camera: PrinterCamera? { store.preflightWebcam.flatMap(PrinterCamera.init) }
 
     private var page: some View {
         let preflight = preflight
-        let clearance = preflight.clearance(confirmed: ticked)
+        let clearance = Self.clearance(from: preflight, confirmed: ticked, blocker: blocker)
         return Form {
+            if let blocker {
+                Section {
+                    Label { Text(blocker) } icon: { Image(systemName: "exclamationmark.triangle") }
+                        .foregroundStyle(Tokens.Color.Status.warning)
+                }
+                .accessibilityIdentifier("preflight.blocked")
+            }
             Section {
                 LabeledContent {
                     Text(filename)
@@ -82,7 +96,9 @@ struct PreflightView: View {
             } header: {
                 Text("Checks")
             } footer: {
-                if preflight.isBlocked {
+                if blocker != nil {
+                    EmptyView()
+                } else if preflight.isBlocked {
                     Text("Fix what failed to start this print.")
                 } else if clearance == nil {
                     Text("Tick each check once you've looked.")

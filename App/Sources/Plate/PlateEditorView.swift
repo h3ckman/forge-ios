@@ -19,6 +19,7 @@ struct PlateEditorView: View {
     /// Previews and snapshot tests draw a placeholder instead of the 3D canvas.
     var drawsCanvas = true
     @Bindable private var model: WorkspaceModel
+    @State private var handOff: PlateHandOff
     @State private var size: CGSize = .zero
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var inspectorShown: Bool
@@ -43,14 +44,19 @@ struct PlateEditorView: View {
     /// The inspector sheet's smallest detent on a phone: the Print Settings header and its first rows.
     static let sheetHeight: CGFloat = 254
 
-    /// - Parameter inspectorShown: whether a phone's inspector sheet is up when the plate opens;
-    ///   the wider arrangements always start with their inspector column.
-    init(session: WorkspaceSession, keptPlates: KeptPlates, libraryFolder: URL?, drawsCanvas: Bool = true, inspectorShown: Bool = false) {
+    /// - Parameters:
+    ///   - inspectorShown: whether a phone's inspector sheet is up when the plate opens; the wider
+    ///     arrangements always start with their inspector column.
+    ///   - handOff: the plate's Print flow, its own by default; a test passes one whose store is
+    ///     already connected to the plate's printer, which `connect(to:)` then leaves in place.
+    init(session: WorkspaceSession, keptPlates: KeptPlates, libraryFolder: URL?, drawsCanvas: Bool = true, inspectorShown: Bool = false,
+         handOff: PlateHandOff? = nil) {
         self.session = session
         self.keptPlates = keptPlates
         self.libraryFolder = libraryFolder
         self.drawsCanvas = drawsCanvas
         model = session.model
+        _handOff = State(initialValue: handOff ?? PlateHandOff(model: session.model))
         _inspectorShown = State(initialValue: inspectorShown)
     }
 
@@ -177,7 +183,7 @@ struct PlateEditorView: View {
     }
 
     private func inspector(showsObjects: Bool, hidesRootBar: Bool) -> some View {
-        PlateInspectorView(model: model, showsObjects: showsObjects, hidesRootBar: hidesRootBar) { importModel(fromLibrary: false) }
+        PlateInspectorView(model: model, handOff: handOff, showsObjects: showsObjects, hidesRootBar: hidesRootBar) { importModel(fromLibrary: false) }
     }
 
     /// The canvas or Preview, with the plate's bars.
@@ -196,7 +202,7 @@ struct PlateEditorView: View {
         .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
         .toolbar {
             PlateToolbar(model: model, showsClose: arrangement != .split(navigatorShown: true) || columns == .detailOnly,
-                         close: close, toggleInspector: toggleInspector, handOff: handOff, help: { openHelp(.plate) })
+                         close: close, toggleInspector: toggleInspector, handOff: showHandOff, help: { openHelp(.plate) })
         }
     }
 
@@ -331,7 +337,7 @@ struct PlateEditorView: View {
     }
 
     /// Print… or Export…: the inspector, at the hand-off page.
-    private func handOff() {
+    private func showHandOff() {
         model.showHandOff()
         if arrangement == .sidePanel { sidePanelShown = true } else { inspectorShown = true }
         if arrangement == .sheet { detent = .large }

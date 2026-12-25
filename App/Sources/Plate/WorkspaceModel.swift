@@ -36,6 +36,8 @@ final class WorkspaceModel {
         case machine, process, filament
         /// Print or Export the finished slice.
         case handOff
+        /// The checks before a print, for the slice at `gcode`.
+        case beforePrinting(PreflightRoute, gcode: URL)
     }
 
     enum PreviewState {
