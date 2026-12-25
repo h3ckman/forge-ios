@@ -8,7 +8,7 @@ The examples, reasons and Apple sources behind the rules in [`testing.md`](../te
 **Swift Testing; XCTest only for UI tests** ([the rule](../testing.md#1-swift-testing-xctest-only-for-ui-tests))
 
 Unit, snapshot and package tests use Swift Testing (`@Suite`, `@Test`, `#expect`). XCTest is only for UI tests that drive the app with `XCUIApplication`.
-Examples: `Gallery/Tests/RegistryTests.swift:8`, `Packages/PrinterKit/Tests/PrinterKitTests/ConformanceTests.swift:18`; the XCTest files are `App/UITests/StoreScreenshots.swift`, `App/UITests/PlateKeyboardUITests.swift` (the plate's keys on an iPad simulator) and `App/UITests/AccessibilityAuditUITests.swift` (the accessibility audit, run by the `Audit` plan), all in the `ForgeUITests` target, which the `Screenshots` scheme runs.
+Examples: `Gallery/Tests/RegistryTests.swift:8`, `Packages/PrinterKit/Tests/PrinterKitTests/ConformanceTests.swift:18`; the XCTest files are `App/UITests/StoreScreenshots.swift`, `App/UITests/PlateKeyboardUITests.swift` (the plate's keys on an iPad simulator), `App/UITests/PlatePrintUITests.swift` (from the plate to Before Printing, run by hand) and `App/UITests/AccessibilityAuditUITests.swift` (the accessibility audit, run by the `Audit` plan), all in the `ForgeUITests` target, which the `Screenshots` scheme runs.
 
 ## TEST-2
 **Fake at the seam, not below it** ([the rule](../testing.md#2-fake-at-the-seam-not-below-it))
