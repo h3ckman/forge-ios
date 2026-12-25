@@ -33,7 +33,7 @@ struct AfterSliceTests {
     @Test("A slice in no project is named after the folder it was sliced in")
     func namedAfterItsFolder() {
         let url = URL(filePath: "/Prints/Hook/slices/\(Self.slice)/model.gcode")
-        #expect(SliceFileName.leaving(url, project: nil) == "Hook_orcaslicer-2.5.4_0.20-standard_generic-pla.gcode")
+        #expect(SliceFileName.leaving(url, title: nil, project: nil) == "Hook_orcaslicer-2.5.4_0.20-standard_generic-pla.gcode")
     }
 
     @Test("G-code someone brought keeps its own name", arguments: [
@@ -42,7 +42,7 @@ struct AfterSliceTests {
     ])
     func importedKeepsItsName(path: String) {
         let url = URL(filePath: "/Prints/\(path)")
-        #expect(SliceFileName.leaving(url, project: "Hook") == url.lastPathComponent)
+        #expect(SliceFileName.leaving(url, title: "Hook", project: "Hook") == url.lastPathComponent)
     }
 
     @Test("A model's name too long for a file name is shortened, and the slice's settings stay", arguments: ["模", "a", "👩‍👩‍👧"])

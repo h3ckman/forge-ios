@@ -48,6 +48,8 @@ final class ProjectsStore {
     private let list: LibraryFolderList
     private let defaults: UserDefaults
     private var metadataCache: [URL: GCodeDocument.Metadata] = [:]
+    /// The title in each slice's record, by the G-code's path, as the folders were last read.
+    private var sliceTitles: [String: String] = [:]
     private var reading: Task<Void, Never>?
     private var generation = 0
     private var partial: [LibraryFolder.ID: FolderAccess.ScanUpdate] = [:]
@@ -220,6 +222,7 @@ final class ProjectsStore {
 
     private func resetContents() {
         metadataCache = [:]
+        sliceTitles = [:]
         libraries = [:]
         state = .loading
         unreadFolders = []
@@ -298,14 +301,36 @@ final class ProjectsStore {
 
     private func read(_ folder: LibraryFolder, of all: [LibraryFolder], generation: Int, progressive: Bool) async {
         do {
+            var titled: Set<String> = []
             for try await update in FolderAccess.updates(folder.location) {
+                let titles = await Self.sliceTitles(in: update.library, at: folder.location, except: titled)
                 guard isCurrent(generation) else { return }
+                titled.formUnion(titles.keys)
+                sliceTitles.merge(titles) { $1 }
                 partial[folder.id] = update
                 if progressive { showPartial(all) }
             }
         } catch {
             guard isCurrent(generation) else { return }
             failures[folder.id] = error.localizedDescription
+        }
+    }
+
+    /// The titles in the slices' records, by the G-code's path, but for those in `known`. Like any
+    /// record, one that is only in iCloud isn't downloaded for this.
+    @concurrent private nonisolated static func sliceTitles(in library: ProjectGroup, at location: ProjectLocation,
+                                                            except known: Set<String>) async -> [String: String] {
+        struct Titled: Decodable { var title: String? }
+        let files = library.allLooseFiles + library.allProjects.flatMap(\.files)
+        return FolderAccess.withAccess(to: location) {
+            var titles: [String: String] = [:]
+            for file in files where SliceFileName.isSlice(file.url) {
+                let path = LibraryFolder.path(of: file.url)
+                let record = file.url.deletingLastPathComponent().appendingPathComponent(SliceRecord.fileName)
+                guard !known.contains(path), let data = LibraryDetails.smallFile(record) else { continue }
+                titles[path] = try? JSONDecoder().decode(Titled.self, from: data).title
+            }
+            return titles
         }
     }
 
@@ -429,7 +454,7 @@ final class ProjectsStore {
 
     /// The name a file has when it leaves the app: shared, saved, uploaded or printed.
     func leavingName(of file: URL) -> String {
-        SliceFileName.leaving(file, project: project(containing: file)?.name)
+        SliceFileName.leaving(file, title: sliceTitles[LibraryFolder.path(of: file)], project: project(containing: file)?.name)
     }
 
     private func project(containing file: URL) -> Project? {

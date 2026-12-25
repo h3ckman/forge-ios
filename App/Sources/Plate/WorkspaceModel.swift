@@ -302,7 +302,7 @@ final class WorkspaceModel {
     private func finish(_ result: SliceResult, in folder: URL) async {
         guard let gcode = result.gcode else { return }
         let created = Date.now
-        if let record = SliceRecord(result: result, printer: printer, created: created), let provenance = result.provenance {
+        if let record = SliceRecord(result: result, title: title, printer: printer, created: created), let provenance = result.provenance {
             do {
                 try SliceStaging.writeRecord(record, printer: printer, in: folder)
                 if let destination {

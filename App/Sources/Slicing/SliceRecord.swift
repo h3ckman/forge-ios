@@ -7,9 +7,13 @@ import ProjectStore
 /// (forge docs/data-layout.md, D-42; schema in `spec/slice.schema.json`).
 struct SliceRecord: Codable, Equatable {
     static let currentVersion = 1
+    static let fileName = "slice.json"
 
     var format = "forge.slice"
     var version = SliceRecord.currentVersion
+    /// The plate's title when it was sliced, which names the G-code as it leaves the app; `nil` in
+    /// an older record.
+    var title: String?
     var created: Date
     var engine: Engine
     var slicerKit: SlicerKitInfo
@@ -50,8 +54,9 @@ struct SliceRecord: Codable, Equatable {
         var hardware: HardwareSnapshot
     }
 
-    init?(result: SliceResult, printer: PrinterRecord?, created: Date = .now) {
+    init?(result: SliceResult, title: String, printer: PrinterRecord?, created: Date = .now) {
         guard let p = result.provenance, let gcode = result.gcode else { return nil }
+        self.title = title
         self.created = created
         engine = Engine(id: p.engineID, name: p.engineName, version: p.engineVersion, revision: p.engineRevision,
                         license: p.engineLicense)
@@ -174,7 +179,7 @@ enum SliceStaging {
 
     /// Writes `slice.json` and `hardware.md` beside the G-code.
     static func writeRecord(_ record: SliceRecord, printer: PrinterRecord?, in folder: URL) throws {
-        try record.encoded().write(to: folder.appendingPathComponent("slice.json"), options: .atomic)
+        try record.encoded().write(to: folder.appendingPathComponent(SliceRecord.fileName), options: .atomic)
         try Data(HardwareNote.markdown(for: printer).utf8).write(to: folder.appendingPathComponent("hardware.md"), options: .atomic)
     }
 }
