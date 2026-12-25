@@ -56,8 +56,8 @@ Rather than measuring in a `GeometryReader`; a layout proposes sizes to its subv
 Not a `GeometryReader` that takes over the layout; `containerRelativeFrame` sizes a view as a share of its container. [More](reference/swiftui-layout.md#swiftui-27)
 **Check:** Review: `git grep -n GeometryReader -- '*.swift'`.
 
-### 28. Bars pinned to an edge use `safeAreaBar`
-ForgeUI's `stickyBar`, which carries the scroll edge effect; `safeAreaInset` is for something transient, such as a banner. [More](reference/swiftui-layout.md#swiftui-28)
+### 28. Bars pinned to an edge use `stickyBar`
+ForgeUI's, which blurs the page under them; never `safeAreaBar` directly under a large title, and `safeAreaInset` only for something transient, such as a banner. [More](reference/swiftui-layout.md#swiftui-28)
 **Check:** Review.
 
 ### 29. A scroll view's inset is `contentMargins`

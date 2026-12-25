@@ -41,12 +41,19 @@ public extension View {
     }
 
     /// A bar that sticks to the top (or bottom) of a scrolling page, under the navigation bar,
-    /// with the scroll edge effect behind it. `spacing` separates it from the page's content when
-    /// the page is scrolled to its edge; a list's first section otherwise touches the bar. Nil
-    /// leaves the system's spacing.
-    func stickyBar<Content: View>(_ edge: VerticalEdge = .top, spacing: CGFloat? = Tokens.Spacing.s,
-                                  @ViewBuilder _ content: () -> Content) -> some View {
-        safeAreaBar(edge: edge, spacing: spacing, content: content)
+    /// with the page blurred behind it as it scrolls under. `spacing` separates it from the page's
+    /// content when the page is scrolled to its edge; a list's first section otherwise touches the
+    /// bar. Nil leaves the system's spacing.
+    ///
+    /// At the top it isn't `safeAreaBar`: under a large title that one counts the title's folding
+    /// twice (iOS 27.2), so the page runs ahead of the finger and the title flickers
+    /// (h3ckman/forge-ios#412, `PinnedBarUITests`).
+    @ViewBuilder func stickyBar<Content: View>(_ edge: VerticalEdge = .top, spacing: CGFloat? = Tokens.Spacing.s,
+                                               @ViewBuilder _ content: () -> Content) -> some View {
+        switch edge {
+        case .top: modifier(PinnedTopBar(spacing: spacing, bar: content()))
+        case .bottom: safeAreaBar(edge: .bottom, spacing: spacing, content: content)
+        }
     }
 
     /// A panel of controls titled `title`: a column on the trailing side in a regular-width
@@ -202,6 +209,29 @@ extension View {
         } else {
             interactiveDismissDisabled(asks)
         }
+    }
+}
+
+/// `stickyBar` at the top: an inset, with iOS's bar material behind it while the page is under it.
+private struct PinnedTopBar<Bar: View>: ViewModifier {
+    let spacing: CGFloat?
+    let bar: Bar
+    @State private var coversPage = false
+
+    func body(content: Content) -> some View {
+        let gap = spacing ?? 0
+        content
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > gap } action: { _, covers in
+                coversPage = covers
+            }
+            .safeAreaInset(edge: .top, spacing: spacing) {
+                bar.background {
+                    Rectangle().fill(.bar)
+                        .ignoresSafeArea(edges: .horizontal)
+                        .opacity(coversPage ? 1 : 0)
+                        .paced(value: coversPage)
+                }
+            }
     }
 }
 

@@ -43,9 +43,9 @@ The first child that fits. ([ViewThatFits](https://developer.apple.com/documenta
 Not a `GeometryReader` that takes over the layout; `containerRelativeFrame` sizes a view as a share of its container. ([onGeometryChange(for:of:action:)](https://developer.apple.com/documentation/swiftui/view/ongeometrychange(for:of:action:)), [containerRelativeFrame](https://developer.apple.com/documentation/swiftui/view/containerrelativeframe(_:alignment:)))
 
 ## SWIFTUI-28
-**Bars pinned to an edge use `safeAreaBar`** ([the rule](../swiftui-layout.md#28-bars-pinned-to-an-edge-use-safeareabar))
+**Bars pinned to an edge use `stickyBar`** ([the rule](../swiftui-layout.md#28-bars-pinned-to-an-edge-use-stickybar))
 
-ForgeUI's `stickyBar`, which carries the scroll edge effect so content fades under them; `safeAreaInset` is for something transient, such as a banner. ([safeAreaBar(edge:alignment:spacing:content:)](https://developer.apple.com/documentation/swiftui/view/safeareabar(edge:alignment:spacing:content:)), [safeAreaInset(edge:alignment:spacing:content:)](https://developer.apple.com/documentation/swiftui/view/safeareainset(edge:alignment:spacing:content:)))
+ForgeUI's `stickyBar`: at the bottom Apple's `safeAreaBar`, whose scroll edge effect fades the content under it; at the top a `safeAreaInset` with the bar material behind it once the page is under it. Under a large title `safeAreaBar` counts the title's folding twice (iOS 27.2): the page runs ahead of the finger and the title flickers ([h3ckman/forge-ios#412](https://github.com/h3ckman/forge-ios/issues/412); `PinnedBarUITests` checks it). A bare `safeAreaInset` is for something transient, such as a banner. ([safeAreaBar(edge:alignment:spacing:content:)](https://developer.apple.com/documentation/swiftui/view/safeareabar(edge:alignment:spacing:content:)), [safeAreaInset(edge:alignment:spacing:content:)](https://developer.apple.com/documentation/swiftui/view/safeareainset(edge:alignment:spacing:content:)))
 
 ## SWIFTUI-29
 **A scroll view's inset is `contentMargins`** ([the rule](../swiftui-layout.md#29-a-scroll-views-inset-is-contentmargins))

@@ -19,12 +19,16 @@ final class PinnedBarUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-demo.enabled", "YES",
                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        app.launch()
-        let library = app.tabBars.buttons["Library"]
-        XCTAssertTrue(library.waitForExistence(timeout: 30), "the tab bar didn't show")
-        library.tap()
         let card = app.descendants(matching: .any).matching(identifier: "library.card").firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 15), "Library shows no samples")
+        // The first launch after install can miss the samples (h3ckman/forge-ios#166), and a busy
+        // Mac's simulator the text size: launch again until they fill the screen in one column.
+        var launches = 0
+        repeat {
+            openLibrary(app)
+            launches += 1
+        } while !(card.waitForExistence(timeout: 10) && card.frame.width > app.frame.width / 2) && launches < 3
+        XCTAssertTrue(card.exists, "Library shows no samples")
+        XCTAssertGreaterThan(card.frame.width, app.frame.width / 2, "Library isn't at the large text size")
         // The samples keep arriving for a moment after the first.
         Thread.sleep(forTimeInterval: 2)
         keepPicture(of: app, named: "before")
@@ -40,6 +44,14 @@ final class PinnedBarUITests: XCTestCase {
 
         // Letting go may settle the title or the search field open or shut, half its height at most.
         XCTAssertEqual(moved, distance, accuracy: 40, "a \(Int(distance))-point drag moved the page \(Int(moved)) points")
+    }
+
+    private func openLibrary(_ app: XCUIApplication) {
+        app.terminate()
+        app.launch()
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 30), "the tab bar didn't show")
+        library.tap()
     }
 
     private func keepPicture(of app: XCUIApplication, named name: String) {
