@@ -6,7 +6,12 @@ extension LicenseCatalog {
     /// The app's own rows, with made-up versions and notices in place of the packages'.
     static let sampleData = sample { rustLibraries + fonts }
     /// The same, where Sampo3D's notices can't be read.
-    static let sampleDataWithAFailure = sample { throw LicenseError.missingText("notices.json") }
+    static let sampleDataWithAFailure = sample { throw UnreadableNotices() }
+
+    /// Like Sampo3D's own error: it has a description, and no words made for people.
+    private struct UnreadableNotices: Error, CustomStringConvertible {
+        let description = "notices.json has no text for sample-math (MIT)"
+    }
 
     private static func sample(sampo3D: @escaping @Sendable () throws -> [PackageNotice]) -> LicenseCatalog {
         do {

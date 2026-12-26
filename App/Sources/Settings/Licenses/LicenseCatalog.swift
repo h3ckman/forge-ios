@@ -24,7 +24,8 @@ struct LicenseCatalog: Sendable {
                                      text: try LicenseTexts.read(.agpl))]
         // Everything third-party in this repo itself is there for the on-device model.
         for row in list.components where row.use == .shipped || row.use == .downloaded {
-            notices.append(LicenseNotice(id: .init(origin: .thingforge, component: row.id), group: .onDeviceAI, name: row.name,
+            notices.append(LicenseNotice(id: .init(origin: .thingforge, component: row.id),
+                                         group: row.isInsideLlama ? .aiLibraries : .onDeviceAI, name: row.name,
                                          version: row.version, license: row.license, source: row.source,
                                          text: try LocalModelNotices.text(for: row.id)))
         }
@@ -41,12 +42,23 @@ struct LicenseCatalog: Sendable {
             do {
                 notices += try Self.read(package)
             } catch {
-                failures.append(Failure(origin: package.origin, package: package.name.rawValue, message: error.localizedDescription))
+                failures.append(Failure(origin: package.origin, package: package.name.rawValue, message: Self.message(for: error)))
             }
         }
         self.notices = notices
         self.failures = failures
         testData = list.components.filter { $0.use == .test }
+    }
+
+    /// The error's own words. A package's error may have only a `description`, which
+    /// `localizedDescription` replaces with a sentence that says nothing; the system's errors
+    /// describe themselves for a log, so those keep `localizedDescription`.
+    private static func message(for error: any Error) -> String {
+        let isTheSystems = error is any CustomNSError || type(of: error) is NSError.Type
+        guard !(error is any LocalizedError), !isTheSystems, let described = error as? any CustomStringConvertible else {
+            return error.localizedDescription
+        }
+        return described.description
     }
 
     private static func read(_ package: LicensePackage) throws -> [LicenseNotice] {

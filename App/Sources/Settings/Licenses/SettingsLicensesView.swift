@@ -35,10 +35,10 @@ struct SettingsLicensesView: View {
             }
         case .loaded(let catalog):
             List {
-                if query.isEmpty { groups(catalog) } else { results(catalog.notices(matching: query)) }
+                if query.isEmpty { groups(catalog) } else { results(catalog) }
             }
             .overlay {
-                if !query.isEmpty && catalog.notices(matching: query).isEmpty { ContentUnavailableView.search(text: query) }
+                if !query.isEmpty && catalog.failures.isEmpty && catalog.notices(matching: query).isEmpty { ContentUnavailableView.search(text: query) }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Name or License"))
         }
@@ -54,6 +54,7 @@ struct SettingsLicensesView: View {
         }
         Section {
             rows(catalog.notices(in: .onDeviceAI))
+            page(.aiLibraries, in: catalog)
         } header: {
             LicenseGroup.onDeviceAI.title
         } footer: {
@@ -108,8 +109,8 @@ struct SettingsLicensesView: View {
         }
     }
 
-    @ViewBuilder private func failure(_ origin: LicenseNotice.Origin, in catalog: LicenseCatalog) -> some View {
-        if let failure = catalog.failures.first(where: { $0.origin == origin }) {
+    private func failure(_ origin: LicenseNotice.Origin, in catalog: LicenseCatalog) -> some View {
+        ForEach(catalog.failures.filter { $0.origin == origin }, id: \.origin) { failure in
             Label {
                 Text("The licenses of what \(failure.package) includes can't be shown.")
                 Text(verbatim: failure.message)
@@ -121,12 +122,20 @@ struct SettingsLicensesView: View {
 
     // MARK: Search
 
-    private func results(_ notices: [LicenseNotice]) -> some View {
+    /// What the search finds, and below it each package it couldn't look through.
+    @ViewBuilder private func results(_ catalog: LicenseCatalog) -> some View {
+        let notices = catalog.notices(matching: query)
         ForEach(LicenseGroup.allCases, id: \.self) { group in
             let found = notices.filter { $0.group == group }
             if !found.isEmpty {
                 Section { rows(found) } header: { group.title }
             }
+        }
+        if !catalog.failures.isEmpty {
+            if notices.isEmpty {
+                Section { ContentUnavailableView.search(text: query) }.listRowBackground(Color.clear)
+            }
+            Section { ForEach(catalog.failures, id: \.origin) { failure($0.origin, in: catalog) } }
         }
     }
 }

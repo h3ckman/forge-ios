@@ -58,6 +58,16 @@ private struct PagePreview<Page: View>: View {
     }
 }
 
+private struct LicensePreview: View {
+    let layout: WorkspaceLayout
+
+    init(_ layout: WorkspaceLayout) { self.layout = layout }
+
+    var body: some View {
+        PagePreview(layout) { ForEach(LicenseCatalog.sampleData.notices(in: .fonts).prefix(1)) { SettingsLicenseTextView(notice: $0) } }
+    }
+}
+
 #Preview("Settings · compact") { AppSettingsPreview(.compact) }
 #Preview("Settings · expanded") { AppSettingsPreview(.expanded) }
 #Preview("Settings · compact · AX5") { AppSettingsPreview(.compact).dynamicTypeSize(.accessibility5) }
@@ -87,8 +97,14 @@ private struct PagePreview<Page: View>: View {
     PagePreview(.compact) { SettingsLicenseGroupView(group: .rustLibraries, licenses: LicensesModel(catalog: .sampleData)) }
         .dynamicTypeSize(.accessibility5)
 }
-#Preview("License · compact") {
-    PagePreview(.compact) { ForEach(LicenseCatalog.sampleData.notices(in: .fonts).prefix(1)) { SettingsLicenseTextView(notice: $0) } }
+#Preview("Licenses, a package missing, search · compact") {
+    PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleDataWithAFailure), query: "sample") }
 }
+#Preview("License · compact") { LicensePreview(.compact) }
+#Preview("License · compact height", traits: .landscapeLeft) { LicensePreview(.compact) }
+#Preview("License · medium") { LicensePreview(.medium) }
+#Preview("License · expanded") { LicensePreview(.expanded) }
+#Preview("License · large") { LicensePreview(.large) }
+#Preview("License · AX5") { LicensePreview(.compact).dynamicTypeSize(.accessibility5) }
 #Preview("Animation Speed · compact") { PagePreview(.compact) { SettingsAnimationSpeedView() } }
 #endif

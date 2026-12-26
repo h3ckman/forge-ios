@@ -19,6 +19,9 @@ struct ThirdPartyList: Decodable, Sendable {
         /// The repo path of its license text.
         let licenseFile: String?
         let source: URL
+
+        /// It's part of the llama.cpp the app links: its version is llama.cpp's repo at a commit.
+        var isInsideLlama: Bool { version.hasPrefix("ggml-org/llama.cpp@") }
     }
 
     /// One of our own packages, by its identity in `Package.resolved`, at the version it's pinned at.

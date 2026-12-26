@@ -14,7 +14,8 @@ struct SettingsSourceCodeRow: View {
                     .accessibilityHidden(true)
             } label: {
                 Text("Source Code")
-                Text(verbatim: "AGPL-3.0 · \(source.version)")
+                // A second line's own style fades the link's tint, and iOS's gray is under 4.5:1 in Light (UI-41).
+                Text(verbatim: "AGPL-3.0 · \(source.version)").foregroundStyle(Color.primary)
             }
         }
         .accessibilityIdentifier("settings.source-code")
