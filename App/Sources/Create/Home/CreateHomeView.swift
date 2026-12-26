@@ -59,8 +59,7 @@ struct CreateHomeView: View {
                 .navigationDestination(for: CreateRoute.self) { route in
                     switch route {
                     case .typing:
-                        // Another draft gets a page of its own: a field never keeps the last one's text.
-                        TypingFormView().id(ObjectIdentifier(flow.session))
+                        TypingFormView()
                     case .plates: CreatePlatesListView(keptPlates: keptPlates)
                     }
                 }

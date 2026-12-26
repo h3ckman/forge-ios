@@ -22,7 +22,7 @@ enum DraftProblem {
                    table: "Create", comment: "Create: saving a continued draft, whose project was deleted or moved")
         case Failure.photosArriving:
             String(localized: "Photos are still being added to the draft in Create. Try again once they’re in.",
-                   table: "Create", comment: "Library's Continue: Create's draft can't be saved yet")
+                   table: "Create", comment: "Create and Library's Continue: the draft can't be saved or made yet")
         case Failure.busy:
             String(localized: "The draft in Create is still being saved. Try again in a moment.",
                    table: "Create", comment: "Library's Continue: Create is saving or making its draft")

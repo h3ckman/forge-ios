@@ -42,6 +42,10 @@ struct TypingFormView: View {
                 }
             }
         }
+        // Another draft gets fields of its own, at once: a list that takes a row away while its
+        // field has the keyboard stops the app.
+        .id(ObjectIdentifier(session))
+        .disabled(flow.isBusy)
         .formStyle(.grouped)
         .contentMargins(.horizontal, readableMargin, for: .scrollContent)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -62,6 +66,7 @@ struct TypingFormView: View {
                     }
                 }
                 .labelStyle(.titleAndIcon)
+                .disabled(flow.isBusy)
                 .accessibilityHint(Text("Opens the camera, keeping what you typed", tableName: "Create", comment: "Typing page: Camera's hint"))
                 .accessibilityIdentifier("create.typing.camera")
             }
@@ -138,9 +143,8 @@ struct TypingFormView: View {
 
     private var dimensions: some View {
         let session = flow.session
-        let rows = session.record.dimensions.map { TypedDimensionRow.Row.dimension($0) } + session.promptsWithoutRows.map { .wanted($0) }
         return Section {
-            ForEach(rows, id: \.id) { row in
+            ForEach(session.sizeRows) { row in
                 DimensionEntryRowView(session: session, row: row, focus: $focus)
             }
         } header: {
@@ -194,6 +198,7 @@ struct TypingFormView: View {
         } label: {
             Label { Text("Add", tableName: "Create", comment: "Typing page: the ＋ menu") } icon: { Image(systemName: "plus") }
         }
+        .disabled(flow.isBusy)
         .accessibilityIdentifier("create.typing.add")
     }
 }

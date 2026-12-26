@@ -363,6 +363,8 @@ final class CameraController {
             try? await Task.sleep(for: .milliseconds(120))
             withAnimation(.easeIn(duration: 0.25)) { flash = false }
         }
+        // The camera can be on another draft by the time the photo comes.
+        let session = session
         session.photosBeingTaken += 1
         Task {
             defer { session.photosBeingTaken -= 1 }

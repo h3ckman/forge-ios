@@ -88,9 +88,9 @@ final class CaptureSession {
     }
 
     /// Something here would be lost if the draft went: anything in a new one, a change in a
-    /// continued one, a request to the Mac, or photos still arriving.
+    /// continued one, a number still in its field, a request to the Mac, or photos still arriving.
     var hasUnsavedChanges: Bool {
-        if photosBeingAdded > 0 || photosBeingTaken > 0 || requestFile != nil { return true }
+        if photosAreArriving || sizeBeingTyped != nil || requestFile != nil { return true }
         return saved == nil ? !isEmpty : recordToSave != opened
     }
 
@@ -147,6 +147,23 @@ final class CaptureSession {
 
     func addTyped(_ valueMM: Double, label: String, prompt: DimensionPrompt? = nil) {
         add(DimensionReading(valueMM: valueMM, source: .typed), label: label, prompt: prompt)
+    }
+
+    /// A number in a size's field that isn't in the record yet, since the field still has the
+    /// keyboard. Saving and making count it (`commitSizeBeingTyped`).
+    struct SizeBeingTyped: Equatable {
+        let label: String
+        let prompt: DimensionPrompt?
+        let valueMM: Double
+    }
+
+    var sizeBeingTyped: SizeBeingTyped?
+
+    /// The number still in its field joins its dimension as typed.
+    func commitSizeBeingTyped() {
+        guard let size = sizeBeingTyped else { return }
+        sizeBeingTyped = nil
+        addTyped(size.valueMM, label: size.label, prompt: size.prompt)
     }
 
     /// Names the pending LiDAR measurement and files it.
@@ -250,9 +267,11 @@ final class CaptureSession {
     private(set) var photosBeingAdded = 0
     /// Photos the shutter was pressed for and the camera hasn't handed over yet.
     var photosBeingTaken = 0
+    /// Photos picked or taken aren't all in yet: the draft can't be saved whole.
+    var photosAreArriving: Bool { photosBeingAdded > 0 || photosBeingTaken > 0 }
     /// Something was scanned, or is on its way: photos, or Object Capture's images.
     var hasScanned: Bool {
-        !record.photos.isEmpty || record.objectCaptureImages != nil || photosBeingAdded > 0 || photosBeingTaken > 0
+        !record.photos.isEmpty || record.objectCaptureImages != nil || photosAreArriving
     }
     /// Photos added from Photos or Files in this session (not taken here).
     private(set) var importedPhotos = 0
@@ -401,9 +420,10 @@ final class CaptureSession {
     /// Saves the draft with `iteration`, a staged `vN` made from it: a continued draft back into
     /// its project (`ProjectWriter.updateProject`), a new one as a project in `location`. Returns
     /// the project's folder. When it fails, the draft and its staged files stay, but for
-    /// `iteration`, which making it again makes again.
+    /// `iteration`, which making it again makes again. It fails while photos are still arriving.
     func save(to location: ProjectLocation, iteration: String? = nil) async throws -> URL {
         do {
+            guard !photosAreArriving else { throw DraftProblem.Failure.photosArriving }
             let project = if let saved { try await update(saved, iteration: iteration) } else { try await create(in: location) }
             discardStaging()
             return project

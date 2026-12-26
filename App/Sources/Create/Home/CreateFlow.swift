@@ -164,12 +164,14 @@ final class CreateFlow {
 
     // MARK: Save Draft, Make It
 
-    /// Whether Make It has something to build from: a part, or a scan with its photos.
-    var canBuild: Bool { session.goal == .part || session.scanSource != nil }
+    /// Whether Make It has something to build from: a part, or a scan with its photos. While
+    /// photos are arriving it says so.
+    var canBuild: Bool { session.goal == .part || session.scanSource != nil || session.photosAreArriving }
 
     /// Save Draft: the draft becomes a new project in Library, without a model, or goes back
     /// into the project it was continued from, and a fresh one starts.
     func save(to location: ProjectLocation) async {
+        session.commitSizeBeingTyped()
         guard !session.isEmpty, !isBusy else { return }
         isSaving = true
         defer { isSaving = false }
@@ -186,8 +188,13 @@ final class CreateFlow {
     /// saved and opened on the plate. A part that isn't ready yet shows the typing page, which
     /// says what it still needs.
     func makeIt(to location: ProjectLocation, openWorkspace: OpenWorkspaceAction) async {
+        session.commitSizeBeingTyped()
         guard session.goal == .part else {
-            makeModel()
+            if session.photosAreArriving {
+                errorMessage = DraftProblem.message(for: DraftProblem.Failure.photosArriving)
+            } else {
+                makeModel()
+            }
             return
         }
         let plan = session.partPlan
@@ -260,8 +267,8 @@ final class CreateFlow {
 
     /// Saves the draft here, so another can open in its place. Unlike Save Draft it says nothing.
     func putDraftAway(to location: ProjectLocation) async throws {
-        guard session.photosBeingAdded == 0, session.photosBeingTaken == 0 else { throw DraftProblem.Failure.photosArriving }
         guard !isBusy else { throw DraftProblem.Failure.busy }
+        session.commitSizeBeingTyped()
         isSaving = true
         defer { isSaving = false }
         _ = try await session.save(to: location)

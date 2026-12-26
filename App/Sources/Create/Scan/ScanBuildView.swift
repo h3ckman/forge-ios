@@ -23,7 +23,6 @@ struct ScanBuildView: View {
     @Environment(ProjectsStore.self) private var projects
     @State private var layout: WorkspaceLayout = .compact
     @State private var isCompactHeight = false
-    @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var showsError = false
 
@@ -155,6 +154,7 @@ struct ScanBuildView: View {
                 if case .reconstructing = session.phase { session.cancel() }
                 onClose()
             }
+            .disabled(session.isSaving)
             .accessibilityIdentifier("create.scan.close")
         }
         if isReviewing {
@@ -186,7 +186,7 @@ struct ScanBuildView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button(action: use) { Text("Use This Model", tableName: "Create", comment: "Build Model: saves and opens the plate") }
                     .prominentButton(.glass)
-                    .disabled(isSaving || session.result == nil)
+                    .disabled(session.isSaving || session.result == nil)
                     .accessibilityIdentifier("create.scan.use")
             }
         }
@@ -198,10 +198,8 @@ struct ScanBuildView: View {
     }
 
     private func use() {
-        isSaving = true
         let location = projects.saveLocation
         Task {
-            defer { isSaving = false }
             do {
                 onUse(try await session.save(to: location))
             } catch {

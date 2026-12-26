@@ -401,9 +401,14 @@ final class ScanModelSession: Identifiable {
         let location: ProjectLocation
     }
 
+    /// The scan is being saved: closing it now would lose the outcome.
+    private(set) var isSaving = false
+
     /// Writes STL, 3MF and the recipe into a new `vN/` folder beside the capture, then saves
     /// the whole capture in one write: as a new project, or into the one it was continued from.
     func save(to location: ProjectLocation, application: String = ScanModelSession.applicationName) async throws -> Saved {
+        isSaving = true
+        defer { isSaving = false }
         await settled()
         guard let scan, let mesh = result else { throw ScanReading.ReadError.noTriangles }
         let choices = self.choices
