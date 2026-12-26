@@ -10,5 +10,6 @@ extension View {
             .environment(LibraryDetails.shared)
             .environment(ProblemReports.shared)
             .environment(DemoMode.shared)
+            .environment(CreateFlow())
     }
 }

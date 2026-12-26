@@ -205,7 +205,7 @@ struct ScanBuildView: View {
             do {
                 onUse(try await session.save(to: location))
             } catch {
-                errorMessage = error.localizedDescription
+                errorMessage = DraftProblem.message(for: error)
             }
         }
     }

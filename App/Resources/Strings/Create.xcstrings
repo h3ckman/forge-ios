@@ -321,6 +321,9 @@
     "Keeps what you have in Library as a new project, without a model" : {
       "comment" : "Typing page: Save Draft's hint"
     },
+    "Keeps what you have in its project in Library, without a model" : {
+      "comment" : "Typing page: Save Draft's hint, for a draft continued from Library"
+    },
     "Leave Full Screen" : {
       "comment" : "Camera: shows the controls again"
     },
@@ -497,6 +500,9 @@
     "Photos" : {
       "comment" : "Camera panel: the photos' section\nCamera: adds photos to the scan\nCamera: the draft's photos\nTyping page: the draft's photos"
     },
+    "Photos are still being added to the draft in Create. Try again once they’re in." : {
+      "comment" : "Library's Continue: Create's draft can't be saved yet"
+    },
     "Place two points on the camera view" : {
       "comment" : "Camera: Measure's hint with LiDAR"
     },
@@ -596,11 +602,20 @@
     "Test Cube" : {
       "comment" : "Camera: a plate with the test cube\nCreate's home: a plate with the test cube\nTyping page's ＋: a plate with the test cube"
     },
+    "The draft in Create is still being saved. Try again in a moment." : {
+      "comment" : "Library's Continue: Create is saving or making its draft"
+    },
+    "The draft in Library has changed since you opened it, perhaps on another device, so nothing was saved over it. Your changes are still in Create." : {
+      "comment" : "Create: saving a continued draft, whose project changed since"
+    },
     "The file didn’t say its units, so Thingforge read it as meters. Match a measured dimension to be sure." : {
       "comment" : "Build Model: sizes without units"
     },
     "The generator made nothing to print." : {
       "comment" : "Generator editor: a build with no parts"
+    },
+    "The project this draft came from isn’t in Library any more. Your changes are still in Create." : {
+      "comment" : "Create: saving a continued draft, whose project was deleted or moved"
     },
     "Thin: %@" : {
       "comment" : "Build Model: the thin sides"

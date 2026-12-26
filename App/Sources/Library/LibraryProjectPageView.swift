@@ -4,7 +4,7 @@ import ProjectFormat
 import ProjectStore
 import SwiftUI
 
-/// A project's page: the cover with View in 3D, its name and Print…, then its G-code in words
+/// A project's page: the cover with View in 3D, its name, and Print… or a draft's Continue, then its G-code in words
 /// with Print… each, its scans, its files, and Show in Files. Get Info sits in the bar. Reads
 /// only; nothing here renames, moves or deletes (forge D-12).
 struct LibraryProjectPageView: View {
@@ -15,6 +15,8 @@ struct LibraryProjectPageView: View {
     /// Get Info's item, shown in the stack's inspector.
     @Binding var info: LibraryItem?
     @State private var opener = LibraryOpener()
+    /// Continue, for a saved draft. Pictures of the page start it with its dialog up.
+    @State var draftOpener = LibraryDraftOpener()
     @State private var printing: ProjectFile?
     @State private var viewing: ProjectFile?
     @State private var printAfterViewing: ProjectFile?
@@ -36,7 +38,7 @@ struct LibraryProjectPageView: View {
     var body: some View {
         List {
             Section {
-                LibraryProjectHeroView(item: item, store: store, details: projectDetails, opening: opener.opening, zoom: zoom) { perform($0) }
+                LibraryProjectHeroView(item: item, store: store, details: projectDetails, draftOpener: draftOpener, opening: opener.opening, zoom: zoom) { perform($0) }
             }
 
             if !gcode.isEmpty {
@@ -107,6 +109,13 @@ struct LibraryProjectPageView: View {
                 .zoomTransition(from: file.url, in: zoom)
         }
         .libraryOpening(opener)
+        .alert(LocalizedStringResource("Couldn’t Continue the Draft", table: "Library", comment: "Project page: Continue failed, title"),
+               item: $draftOpener.error) { _ in
+            Button {} label: { Text("OK", tableName: "Library", comment: "Library: closes the alert") }
+        } message: { error in
+            Text(verbatim: error)
+        }
+        .onDisappear { draftOpener.forget() }
         .accessibilityIdentifier("library.project")
     }
 

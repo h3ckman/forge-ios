@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The typing page's bar: Make It leads (it builds the part, saves it in Library and opens it on
 /// the plate), with what it still needs under it, then Save Draft, which keeps the draft in
-/// Library as a new project without a model.
+/// Library without a model: as a new project, or in the one it was continued from.
 struct TypingActionsView: View {
     let session: CaptureSession
     let isSaving: Bool
@@ -74,8 +74,9 @@ struct TypingActionsView: View {
         .buttonStyle(.borderless)
         .frame(minHeight: Tokens.Size.hitTarget)
         .disabled(session.isEmpty || isSaving || isMaking)
-        .accessibilityHint(Text("Keeps what you have in Library as a new project, without a model", tableName: "Create",
-                                comment: "Typing page: Save Draft's hint"))
+        .accessibilityHint(session.saved == nil
+            ? Text("Keeps what you have in Library as a new project, without a model", tableName: "Create", comment: "Typing page: Save Draft's hint")
+            : Text("Keeps what you have in its project in Library, without a model", tableName: "Create", comment: "Typing page: Save Draft's hint, for a draft continued from Library"))
         .accessibilityIdentifier("create.typing.save-draft")
     }
 

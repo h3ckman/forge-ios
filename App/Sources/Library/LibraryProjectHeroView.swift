@@ -6,13 +6,16 @@ import SwiftUI
 
 /// The top of a project's page, as three rows of its first section: the cover at 4:3 with View
 /// in 3D on glass over its bottom trailing corner (decision 3; glass only on that control,
-/// UI-33); the name, the file line and, with several locations, where it is; then Print…, the
-/// page's one filled button (UI-23): the plate for one model, a menu of them for several, the
-/// print sheet for the newest G-code when there's no model.
+/// UI-33); the name, the file line and, with several locations, where it is; then the page's
+/// one filled button (UI-23). Print… is the plate for one model, a menu of them for several, the
+/// print sheet for the newest G-code when there's no model; a saved draft has Continue, bordered
+/// when there's G-code to print.
 struct LibraryProjectHeroView: View {
     let item: LibraryItem
     let store: ProjectsStore
     let details: ProjectDetails?
+    /// Opens a saved draft in Create.
+    let draftOpener: LibraryDraftOpener
     /// The file opening (downloading or reading), for Print…'s spinner.
     let opening: URL?
     let zoom: Namespace.ID
@@ -22,6 +25,10 @@ struct LibraryProjectHeroView: View {
         picture
         words
         if let print { printButton(print) }
+        if let project = item.project, LibraryDraftOpener.offersContinue(project, details: details) {
+            LibraryContinueDraftButtonView(project: project.url, store: store, opener: draftOpener, isMain: print == nil)
+                .listRowInsets(Self.buttonInsets)
+        }
     }
 
     // MARK: Picture
@@ -108,9 +115,11 @@ struct LibraryProjectHeroView: View {
         }
         .actionButton(.primary, fillsWidth: true)
         .disabled(opening != nil)
-        .listRowInsets(EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.l, bottom: Tokens.Spacing.s, trailing: Tokens.Spacing.l))
+        .listRowInsets(Self.buttonInsets)
         .accessibilityIdentifier("library.project.print")
     }
+
+    private static let buttonInsets = EdgeInsets(top: Tokens.Spacing.s, leading: Tokens.Spacing.l, bottom: Tokens.Spacing.s, trailing: Tokens.Spacing.l)
 
     private func printLabel(_ files: [ProjectFile]) -> some View {
         Group {

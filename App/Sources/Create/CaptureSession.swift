@@ -8,7 +8,8 @@ import ProjectStore
 /// One Create session (forge D-45): the description, photos, an Object Capture image set,
 /// and the dimensions with every reading's source. Files are staged in a temporary folder laid
 /// out like the project they'll become, then copied into the projects folder in one write
-/// (D-12). Everything stays on the device (D-24).
+/// (D-12); a draft continued from Library is saved back into the project it came from.
+/// Everything stays on the device (D-24).
 @MainActor @Observable
 final class CaptureSession {
     private(set) var record: CaptureRecord
@@ -30,12 +31,17 @@ final class CaptureSession {
     var tier: AITier
     /// The person's choice for this capture; `nil` until they make one.
     private var assistanceChoice: AIAssistance?
+    /// The choice was made here, not read from a saved draft.
+    private var choseAssistanceHere = false
 
     /// How much AI this capture uses, whatever the goal: the person's choice, else Help,
     /// never more than the tier allows.
     var aiAssistance: AIAssistance {
         get { tier.clamp(assistanceChoice ?? Self.defaultAssistance) }
-        set { assistanceChoice = tier.clamp(newValue) }
+        set {
+            assistanceChoice = tier.clamp(newValue)
+            choseAssistanceHere = true
+        }
     }
 
     /// AI suggests and the person confirms, where the device has AI at all.
@@ -44,26 +50,49 @@ final class CaptureSession {
     /// AI's values from the last *Suggest values*, each waiting for keep or clear.
     private(set) var aiValuesToReview: Set<UUID> = []
 
-    init(record: CaptureRecord = CaptureRecord(), staging: URL? = nil, tier: AITier = .available) {
+    /// The saved draft this one continues, which it's saved back into; `nil` for a new one.
+    let saved: SavedCapture?
+    /// A continued draft's record as it would have been saved when it opened.
+    @ObservationIgnored private var opened: CaptureRecord?
+
+    init(record: CaptureRecord = CaptureRecord(), staging: URL = CaptureSession.newStaging(), tier: AITier = .available) {
         self.record = record
         self.tier = tier
-        if let goal = record.goal { self.goal = goal }
-        assistanceChoice = record.aiAssistance
-        self.staging = staging ?? FileManager.default.temporaryDirectory
-            .appendingPathComponent("Captures", isDirectory: true)
-            .appendingPathComponent(record.id.uuidString, isDirectory: true)
+        self.staging = staging
+        saved = nil
+        adoptChoices()
     }
-
-    /// The saved draft this one continues; `nil` for a new one.
-    let saved: SavedCapture? = nil
 
     /// A draft saved in Library, opened to go on with: its files are in `staging` already.
-    convenience init(continuing saved: SavedCapture, staging: URL, tier: AITier = .available) {
-        self.init(tier: tier)
+    init(continuing saved: SavedCapture, staging: URL, tier: AITier = .available) {
+        record = saved.record
+        self.tier = tier
+        self.staging = staging
+        self.saved = saved
+        adoptChoices()
+        opened = recordToSave
     }
 
-    /// Something here would be lost if the draft went.
-    var hasUnsavedChanges: Bool { false }
+    /// The goal, AI level and shape `record` was saved with.
+    private func adoptChoices() {
+        if let goal = record.goal { self.goal = goal }
+        assistanceChoice = record.aiAssistance
+        partShape = record.partShape.flatMap(PartShape.init(rawValue:))
+    }
+
+    /// A folder no draft has used yet, so nothing is left in it from an earlier one.
+    nonisolated static func newStaging() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("Captures", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    /// Something here would be lost if the draft went: anything in a new one, a change in a
+    /// continued one, or photos still arriving.
+    var hasUnsavedChanges: Bool {
+        if photosBeingAdded > 0 || photosBeingTaken > 0 { return true }
+        return saved == nil ? !isEmpty : recordToSave != opened
+    }
 
     var description: String {
         get { record.description }
@@ -97,7 +126,7 @@ final class CaptureSession {
     }
 
     /// The capture's folder inside the project, e.g. `captures/2026-12-10T1532`.
-    var captureFolder: String { ProjectLayout.captureFolder(for: record.created) }
+    var captureFolder: String { saved?.folder ?? ProjectLayout.captureFolder(for: record.created) }
     var stagedCaptureFolder: URL { staging.appendingPathComponent(captureFolder, isDirectory: true) }
 
     // MARK: Dimensions
@@ -182,7 +211,7 @@ final class CaptureSession {
     /// taken and imported photos are one capture.
     func addPhoto(_ data: Data, taken: Date = .now, fileExtension: String = "heic") throws {
         let ext = fileExtension.isEmpty ? "heic" : fileExtension.lowercased()
-        let file = ProjectLayout.photoFile(index: record.photos.count + 1, fileExtension: ext)
+        let file = ProjectLayout.photoFile(index: nextPhotoIndex, fileExtension: ext)
         let url = stagedCaptureFolder.appendingPathComponent(file)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url)
@@ -193,7 +222,7 @@ final class CaptureSession {
     /// file in `depth/` (out of `photos/`, which reconstruction reads whole); Scan's (the LiDAR camera) is inside the HEIC already, and is
     /// recorded only when the file really carries it (`spec/capture.schema.json` › `depth`).
     func addPhoto(_ photo: EnginePhoto, taken: Date = .now) throws {
-        let file = ProjectLayout.photoFile(index: record.photos.count + 1)
+        let file = ProjectLayout.photoFile(index: nextPhotoIndex)
         var depth: CapturePhotoDepth?
         if let kept = photo.depth {
             let files = try kept.write(forPhoto: file, in: stagedCaptureFolder)
@@ -203,6 +232,17 @@ final class CaptureSession {
         }
         try addPhoto(photo.data, taken: taken)
         if let depth { record.photos[record.photos.count - 1].depth = depth }
+    }
+
+    /// The first number after the photos here that names no photo or depth file yet, in the
+    /// draft or in the project it came from.
+    private var nextPhotoIndex: Int {
+        func stem(_ path: String) -> String { (path as NSString).deletingPathExtension }
+        let taken = Set((record.photos.map(\.file) + (saved?.paths ?? [])).map(stem))
+        var index = record.photos.count + 1
+        while case let photo = ProjectLayout.photoFile(index: index),
+              taken.contains(stem(photo)) || taken.contains(stem(PhotoDepth.files(forPhoto: photo).map)) { index += 1 }
+        return index
     }
 
     /// Photos picked but not stored yet. The count shown is the stored photos plus a note of
@@ -256,10 +296,20 @@ final class CaptureSession {
     /// URLs of the staged photos, for thumbnails.
     var photoURLs: [URL] { record.photos.map { stagedCaptureFolder.appendingPathComponent($0.file) } }
 
+    /// The folders of a walk-around made here: the first that a continued draft's project
+    /// doesn't have, so its own images stay apart and are never cleared.
+    private var walkAroundFolders: (images: String, checkpoint: String) {
+        var number = 1
+        while let saved, case let folders = ProjectLayout.walkAroundFolders(number),
+              saved.paths.contains(folders.images) || saved.paths.contains(folders.checkpoint) { number += 1 }
+        return ProjectLayout.walkAroundFolders(number)
+    }
+
     /// Where a guided Object Capture writes its images and checkpoint (created, empty).
     func prepareObjectCapture() throws -> (images: URL, checkpoint: URL) {
-        let images = stagedCaptureFolder.appendingPathComponent(ProjectLayout.objectCaptureImagesFolder, isDirectory: true)
-        let checkpoint = stagedCaptureFolder.appendingPathComponent(ProjectLayout.objectCaptureCheckpointFolder, isDirectory: true)
+        let names = walkAroundFolders
+        let images = stagedCaptureFolder.appendingPathComponent(names.images, isDirectory: true)
+        let checkpoint = stagedCaptureFolder.appendingPathComponent(names.checkpoint, isDirectory: true)
         let fm = FileManager.default
         for folder in [images, checkpoint] {
             try? fm.removeItem(at: folder)  // a cancelled earlier run in this session
@@ -269,7 +319,7 @@ final class CaptureSession {
     }
 
     func objectCaptureFinished(_ walkAround: ScanReview.WalkAround = ScanReview.WalkAround()) {
-        record.objectCaptureImages = ProjectLayout.objectCaptureImagesFolder
+        record.objectCaptureImages = walkAroundFolders.images
         self.walkAround = walkAround
     }
 
@@ -307,23 +357,83 @@ final class CaptureSession {
 
     // MARK: Saving
 
+    /// The record with the choices made here. A continued draft keeps the AI level it was saved
+    /// with, however little AI this device has, unless the person picks another.
+    private var recordToSave: CaptureRecord {
+        var record = record
+        record.goal = goal
+        if saved == nil || choseAssistanceHere { record.aiAssistance = aiAssistance }
+        record.partShape = partShape?.rawValue
+        return record
+    }
+
+    /// `name` (`request.json`), or the first like it that a continued draft's project doesn't
+    /// have in the capture's folder.
+    func freeFileName(_ name: String) -> String {
+        ProjectLayout.freeFileName(name) { saved?.paths.contains($0) ?? false }
+    }
+
+    /// Writes the request to the Mac beside the capture; it's saved with it.
+    func stage(_ request: ReconstructionRequest) throws {
+        try FileManager.default.createDirectory(at: stagedCaptureFolder, withIntermediateDirectories: true)
+        let file = freeFileName(ProjectLayout.reconstructionRequestFile)
+        try JSONEncoder.forge.encode(request).write(to: stagedCaptureFolder.appendingPathComponent(file))
+        requestFile = file
+    }
+
+    /// The request to the Mac, once made.
+    @ObservationIgnored private var requestFile: String?
+
+    /// The next `vN` that neither the staging folder nor a continued draft's project has.
+    func nextIteration() async -> String {
+        let staging = staging, saved = saved
+        return await Task.detached(priority: .userInitiated) {
+            ProjectLayout.nextIterationFolder {
+                FileManager.default.fileExists(atPath: staging.appendingPathComponent($0).path) || saved?.projectHolds($0) == true
+            }
+        }.value
+    }
+
+    /// Where the draft's project is, or will be: a continued draft's own location, whatever
+    /// `location` new projects save to.
+    func destination(orNew location: ProjectLocation) -> ProjectLocation { saved?.location ?? location }
+
+    /// Saves the draft with `iteration`, a staged `vN` made from it: a continued draft back into
+    /// its project (`ProjectWriter.updateProject`), a new one as a project in `location`. Returns
+    /// the project's folder. When it fails, the draft and its staged files stay, but for
+    /// `iteration`, which making it again makes again.
+    func save(to location: ProjectLocation, iteration: String? = nil) async throws -> URL {
+        do {
+            let project = if let saved { try await update(saved, iteration: iteration) } else { try await create(in: location) }
+            discardStaging()
+            return project
+        } catch {
+            if let iteration { try? FileManager.default.removeItem(at: staging.appendingPathComponent(iteration)) }
+            throw error
+        }
+    }
+
+    private func update(_ saved: SavedCapture, iteration: String?) async throws -> URL {
+        let request = requestFile.map { "\(captureFolder)/\($0)" }
+        try await ProjectWriter.updateProject(saved, with: recordToSave, from: staging, adding: [iteration, request].compactMap(\.self))
+        return saved.project
+    }
+
     /// Writes `capture.json` and `forge.json` into the staging folder, then copies it into
-    /// `location` as a new project named from the description. Returns the project's folder.
-    func save(to location: ProjectLocation) async throws -> URL {
+    /// `location` as a new project named from the description.
+    private func create(in location: ProjectLocation) async throws -> URL {
         let name = ProjectLayout.projectFolderName(from: record.description)
             ?? (goal == .scan ? String(localized: "Scan \(record.created.formatted(date: .abbreviated, time: .shortened))")
                               : String(localized: "Part \(record.created.formatted(date: .abbreviated, time: .shortened))"))
                 .replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
         let fm = FileManager.default
-        record.goal = goal
-        record.aiAssistance = aiAssistance
+        record = recordToSave
+        try? fm.removeItem(at: staging.appendingPathComponent(ScanModelSession.mergedInputFolder))
         try fm.createDirectory(at: stagedCaptureFolder, withIntermediateDirectories: true)
         try JSONEncoder.forge.encode(record).write(to: stagedCaptureFolder.appendingPathComponent(CaptureRecord.fileName))
         let forgeFile = ForgeProjectFile(name: name, created: record.created, captures: [captureFolder])
         try JSONEncoder.forge.encode(forgeFile).write(to: staging.appendingPathComponent(ProjectLayout.forgeFileName))
-        let project = try await ProjectWriter.createProject(named: name, from: staging, in: location)
-        try? fm.removeItem(at: staging)
-        return project
+        return try await ProjectWriter.createProject(named: name, from: staging, in: location)
     }
 
     /// Throws away the staged files (after saving, or when the person starts over).

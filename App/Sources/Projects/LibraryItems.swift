@@ -281,6 +281,23 @@ final class LibraryDetails {
 
     private(set) var details: [URL: ProjectDetails] = [:]
     private var read: [URL: Date] = [:]
+    /// Each project as it was last read, to read again after a save into it.
+    private var known: [URL: (project: Project, location: ProjectLocation)] = [:]
+    @ObservationIgnored private var updateObserver: (any NSObjectProtocol)?
+
+    init() {
+        // A save into a capture changes none of the project's own files, so not its date either.
+        updateObserver = NotificationCenter.default.addObserver(forName: ProjectWriter.didUpdateProject, object: nil, queue: .main) { [weak self] note in
+            let url = note.object as? URL
+            MainActor.assumeIsolated { self?.didUpdate(url) }
+        }
+    }
+
+    private func didUpdate(_ url: URL?) {
+        guard let url, let (project, location) = known[url] else { return }
+        read[url] = nil
+        Task { await load([project]) { _ in location } }
+    }
 
     /// Reads what's new; `location` gives the security scope that reaches each project.
     func load(_ projects: [Project], location: (URL) -> ProjectLocation) async {
@@ -288,10 +305,12 @@ final class LibraryDetails {
         guard !wanted.isEmpty else { return }
         for project in wanted { read[project.url] = project.modified ?? .distantPast }
         let jobs = wanted.map { (project: $0, location: location($0.url)) }
+        for job in jobs { known[job.project.url] = job }
         let found = await Task.detached(priority: .utility) {
-            jobs.map { job in (job.project.url, FolderAccess.withAccess(to: job.location) { Self.read(job.project) }) }
+            jobs.map { job in (job.project, FolderAccess.withAccess(to: job.location) { Self.read(job.project) }) }
         }.value
-        for (url, detail) in found { details[url] = detail }
+        // A later read of the same project wins, whichever ends first.
+        for (project, detail) in found where read[project.url] == (project.modified ?? .distantPast) { details[project.url] = detail }
     }
 
     nonisolated static func read(_ project: Project) -> ProjectDetails {
@@ -303,6 +322,7 @@ final class LibraryDetails {
             result.created = file.created
         }
 
+        result.holdsCapture = SavedCapture.exists(in: project.url)
         let captures = project.url.appendingPathComponent(ProjectLayout.capturesFolder, isDirectory: true)
         let folders = (try? fm.contentsOfDirectory(at: captures, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
         for folder in folders {

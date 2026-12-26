@@ -30,7 +30,7 @@ struct LibraryProjectPageTests {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: ProjectPageHost(project: project).environment(details)
-            .environment(AppRouter.shared).environment(\.drawsLibraryThumbnails, false))
+            .environment(AppRouter.shared).environment(CreateFlow()).environment(\.drawsLibraryThumbnails, false))
         window.isHidden = false
         defer { window.isHidden = true }
         try await Snapshot.frames(5)

@@ -167,10 +167,10 @@ final class CreateFlow {
     /// Whether Make It has something to build from: a part, or a scan with its photos.
     var canBuild: Bool { session.goal == .part || session.scanSource != nil }
 
-    /// Save Draft: the draft becomes a new project in Library, without a model, and a fresh
-    /// one starts.
+    /// Save Draft: the draft becomes a new project in Library, without a model, or goes back
+    /// into the project it was continued from, and a fresh one starts.
     func save(to location: ProjectLocation) async {
-        guard !session.isEmpty, !isSaving else { return }
+        guard !session.isEmpty, !isBusy else { return }
         isSaving = true
         defer { isSaving = false }
         do {
@@ -178,7 +178,7 @@ final class CreateFlow {
             savedProject = project.lastPathComponent
             startFresh()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DraftProblem.message(for: error)
         }
     }
 
@@ -195,7 +195,7 @@ final class CreateFlow {
             showTyping()
             return
         }
-        guard !isMaking else { return }
+        guard !isBusy else { return }
         isMaking = true
         defer { isMaking = false }
         do {
@@ -203,7 +203,7 @@ final class CreateFlow {
                                                      context: Self.generatorContext(for: PrinterLibrary.shared.selected))
             open(made.saved, objects: made.objects, with: openWorkspace)
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = DraftProblem.message(for: error)
         }
     }
 
@@ -244,13 +244,29 @@ final class CreateFlow {
     var isBusy: Bool { isSaving || isMaking }
 
     /// Opens `draft`, read from Library, on the typing page, in place of the one here.
-    func open(draft: CaptureSession) {}
+    func open(draft: CaptureSession) {
+        let old = session
+        session = draft
+        old.discardStaging()
+        returnToDraft()
+    }
 
     /// Goes back to the draft here, on the typing page.
-    func returnToDraft() {}
+    func returnToDraft() {
+        // Open Create on the Camera would cover it on the first visit.
+        cameraOpenedOnArrival = true
+        path = [.typing]
+    }
 
     /// Saves the draft here, so another can open in its place. Unlike Save Draft it says nothing.
-    func putDraftAway(to location: ProjectLocation) async throws {}
+    func putDraftAway(to location: ProjectLocation) async throws {
+        guard session.photosBeingAdded == 0, session.photosBeingTaken == 0 else { throw DraftProblem.Failure.photosArriving }
+        guard !isBusy else { throw DraftProblem.Failure.busy }
+        isSaving = true
+        defer { isSaving = false }
+        _ = try await session.save(to: location)
+        startFresh()
+    }
 
     /// The tier carries over: the next draft follows Settings › AI as this one did.
     private func startFresh() {
