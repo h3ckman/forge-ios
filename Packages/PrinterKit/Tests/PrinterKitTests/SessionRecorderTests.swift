@@ -1,0 +1,312 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+import PrinterKit
+import PrinterKitConformance
+
+/// The recorder, with recorded sessions standing in for the printer host: recording a
+/// replay must give a session that plays back the same.
+@Suite("Session recorder")
+struct SessionRecorderTests {
+    // MARK: - Recording a replay
+
+    /// Records `session` as `pk-probe --record` does, and returns what the host was sent too.
+    func record(
+        _ session: RecordedSession,
+        allowing access: SessionRecorder.Access = .reads,
+        endpoint: String? = nil,
+        apiKey: String = "test-key",
+        commands: (@Sendable (any PrinterConnection) async throws -> Void)? = nil
+    ) async throws -> (json: JSONValue, host: ReplayServer) {
+        let host = ReplayServer(session: session)
+        let address = try PrinterEndpoint(endpoint ?? (session.connector == .octoPrint ? "http://octopi.local" : "http://printer.local:7125"))
+        let recorder = try SessionRecorder(connector: session.connector, endpoint: address, allowing: access, transport: host, http: host)
+        let connection = try Self.connection(session.connector, endpoint: address, apiKey: apiKey, transport: recorder, http: recorder, reconnect: .never)
+        try await connection.connect()
+        let json = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test", commands: commands)
+        await connection.disconnect()
+        return (json, host)
+    }
+
+    static func connection(
+        _ connector: ConnectorID, endpoint: PrinterEndpoint, apiKey: String,
+        transport: any Transport, http: any HTTPClient, reconnect: ReconnectPolicy
+    ) throws -> any PrinterConnection {
+        switch connector {
+        case .octoPrint:
+            OctoPrintConnection(
+                configuration: .init(endpoint: endpoint, apiKey: apiKey, requestTimeout: .seconds(2), reconnect: reconnect),
+                transport: transport, http: http
+            )
+        case .moonraker:
+            MoonrakerConnection(
+                configuration: .init(endpoint: endpoint, apiKey: apiKey, requestTimeout: .seconds(2), reconnect: reconnect),
+                transport: transport, http: http
+            )
+        default: throw PrinterError.unsupported("No test connection for \(connector)")
+        }
+    }
+
+    static func replayed(_ connector: ConnectorID) -> PrinterConformance.Factory {
+        { replay, reconnect in
+            try connection(
+                connector, endpoint: try PrinterEndpoint("http://replay.invalid"), apiKey: "any",
+                transport: replay, http: replay, reconnect: reconnect
+            )
+        }
+    }
+
+    /// The commands the whole kit sends, for a host whose commands may be recorded.
+    static let kitCommands: @Sendable (any PrinterConnection) async throws -> Void = { connection in
+        let files = try #require(connection as? any FileUploading)
+        _ = try await files.upload(Data("G28\n".utf8), filename: "conformance.gcode")
+        let jobs = try #require(connection as? any JobControlling)
+        for step in [jobs.pausePrint, jobs.resumePrint, jobs.cancelPrint] {
+            do { try await step() } catch PrinterError.notAllowed { continue }
+        }
+    }
+
+    @Test("A recorded Moonraker session passes the whole kit", arguments: ["printing", "klippy-startup", "idle"])
+    func moonraker(_ name: String) async throws {
+        let original = try ConformanceTests.session("moonraker", name)
+        let json = try await record(original).json
+        let recorded = try RecordedSession(json: json, name: name)
+        let report = await PrinterConformance.run(recorded, make: Self.replayed(.moonraker))
+        #expect(report.isPassing, "\(report)")
+        expectSameReadings(recorded, original)
+    }
+
+    @Test("A recorded OctoPrint session connects and reports the same", arguments: ["printing", "serial-offline"])
+    func octoPrint(_ name: String) async throws {
+        let original = try ConformanceTests.session("octoprint", name)
+        let json = try await record(original).json
+        let recorded = try RecordedSession(json: json, name: name)
+        let report = await PrinterConformance.runReadOnly(recorded, make: Self.replayed(.octoPrint))
+        #expect(report.isPassing, "\(report)")
+        expectSameReadings(recorded, original)
+        #expect(recorded.expect["upload"] == nil, "a read-only recording has no upload")
+    }
+
+    @Test("With its commands recorded, an OctoPrint session passes the whole kit", arguments: ["printing", "serial-offline"])
+    func octoPrintWithCommands(_ name: String) async throws {
+        let json = try await record(try ConformanceTests.session("octoprint", name), allowing: .readsAndCommands, commands: Self.kitCommands).json
+        let recorded = try RecordedSession(json: json, name: name)
+        #expect(recorded.expect["upload"] == ["path": "conformance.gcode"])
+        let report = await PrinterConformance.run(recorded, make: Self.replayed(.octoPrint))
+        #expect(report.isPassing, "\(report)")
+        #expect(report.passed.contains("upload"))
+        #expect(report.passed.contains("job control"))
+    }
+
+    /// `expect` holds what the connector reported: the numbers and states of the
+    /// original, whatever became of the names.
+    func expectSameReadings(_ recorded: RecordedSession, _ original: RecordedSession) {
+        let new = recorded.expect, old = original.expect
+        #expect(Set(new["capabilities"]?.arrayValue ?? []) == Set(old["capabilities"]?.arrayValue ?? []))
+        #expect(new["snapshot"]?["firmware"] == old["snapshot"]?["firmware"])
+        #expect(new["snapshot"]?["progress"] == old["snapshot"]?["progress"])
+        #expect(new["snapshot"]?["job"]?["state"] == old["snapshot"]?["job"]?["state"])
+        for want in old["snapshot"]?["heaters"]?.arrayValue ?? [] {
+            let got = new["snapshot"]?["heaters"]?.arrayValue?.first { $0["role"] == want["role"] }
+            #expect(got?["actual"] == want["actual"])
+            #expect(got?["target"] == want["target"])
+        }
+        #expect(new["identity"]?["host"] == old["identity"]?["host"])
+        #expect(new["identity"]?["firmware"] == old["identity"]?["firmware"])
+    }
+
+    @Test("The host's address may have a path in front; the recording leaves it out")
+    func pathPrefix() async throws {
+        let host = PrefixedHost(prefix: "/alex/octoprint", replay: ReplayServer(session: try ConformanceTests.session("octoprint", "printing")))
+        let endpoint = try PrinterEndpoint("http://printers.example/alex/octoprint")
+        let recorder = try SessionRecorder(connector: .octoPrint, endpoint: endpoint, transport: host, http: host)
+        let connection = try Self.connection(.octoPrint, endpoint: endpoint, apiKey: "test-key", transport: recorder, http: recorder, reconnect: .never)
+        try await connection.connect()
+        let json = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test")
+        await connection.disconnect()
+        let paths = json["http"]?.arrayValue?.compactMap { $0["path"]?.stringValue } ?? []
+        #expect(paths.contains("/api/version"))
+        #expect(!paths.contains { $0.contains("alex") })
+    }
+
+    // MARK: - Read only
+
+    @Test("Recording OctoPrint only reads")
+    func octoPrintOnlyReads() async throws {
+        let host = try await record(try ConformanceTests.session("octoprint", "printing")).host
+        var requests: [String] = [], frames: [JSONValue] = []
+        for traffic in await host.traffic {
+            switch traffic {
+            case .http(let request):
+                requests.append("\(request.method) \(request.url.path)")
+                if request.method == "POST" { #expect(try JSONValue(parsing: request.body) == ["passive": true]) }
+            case .frame(let text): frames.append(try JSONValue(parsing: Data(text.utf8)))
+            case .open(let request): #expect(request.url.path == "/sockjs/websocket")
+            }
+        }
+        // `POST /api/login` with `passive` only asks who the key belongs to.
+        #expect(Set(requests) == ["GET /api/version", "GET /api/connection", "POST /api/login", "GET /api/files/local", "GET /api/settings"])
+        #expect(frames.map { Set($0.objectValue?.keys.map { $0 } ?? []) } == [["subscribe"], ["auth"]])
+    }
+
+    @Test("Recording Moonraker only reads", arguments: ["printing", "klippy-startup", "idle"])
+    func moonrakerOnlyReads(_ name: String) async throws {
+        let host = try await record(try ConformanceTests.session("moonraker", name)).host
+        let reads: Set<String> = [
+            "server.connection.identify", "server.info", "printer.info", "printer.objects.list", "printer.objects.subscribe",
+            "server.files.list", "server.webcams.list", "server.history.list",
+        ]
+        for traffic in await host.traffic {
+            switch traffic {
+            case .http(let request): Issue.record("sent \(request.method) \(request.url)")
+            case .frame(let text):
+                let method = try #require(try JSONValue(parsing: Data(text.utf8))["method"]?.stringValue)
+                #expect(reads.contains(method), "sent \(method)")
+            case .open: continue
+            }
+        }
+    }
+
+    @Test("A read-only recorder refuses every command before it reaches the host", arguments: ["octoprint", "moonraker"])
+    func refusesCommands(_ connector: String) async throws {
+        let session = try ConformanceTests.session(connector, "printing")
+        let host = ReplayServer(session: session)
+        let endpoint = try PrinterEndpoint("http://printer.local")
+        let recorder = try SessionRecorder(connector: session.connector, endpoint: endpoint, transport: host, http: host)
+        let connection = try Self.connection(session.connector, endpoint: endpoint, apiKey: "test-key", transport: recorder, http: recorder, reconnect: .never)
+        try await connection.connect()
+        let before = await host.traffic.count
+
+        let jobs = try #require(connection as? any JobControlling)
+        let files = try #require(connection as? any FileUploading)
+        let heat = try #require(connection as? any TemperatureControlling)
+        let motion = try #require(connection as? any MotionControlling)
+        let console = try #require(connection as? any GCodeConsole)
+        let bed = session.connector == .octoPrint ? "bed" : "heater_bed"
+        let commands: [(String, () async throws -> Void)] = [
+            ("start", { try await jobs.startPrint("cube.gcode") }), ("pause", jobs.pausePrint),
+            ("resume", jobs.resumePrint), ("cancel", jobs.cancelPrint),
+            ("upload", { _ = try await files.upload(Data("G28\n".utf8), filename: "a.gcode") }),
+            ("delete", { try await files.deleteFile("cube.gcode") }),
+            ("heat", { try await heat.setTargetTemperature(60, for: bed) }),
+            ("home", { try await motion.home([]) }), ("jog", { try await motion.jog(.x, by: 1, speed: nil) }),
+            ("motors off", { try await motion.disableMotors() }), ("console", { try await console.sendGCode("G28") }),
+        ]
+        for (name, command) in commands {
+            await #expect(throws: PrinterError.self, "\(name) went through") { try await command() }
+        }
+        if let stopper = connection as? any EmergencyStopping {
+            await #expect(throws: PrinterError.self) { try await stopper.emergencyStop() }
+        }
+        #expect(await host.traffic.count == before, "a command reached the host")
+        await connection.disconnect()
+    }
+
+    // MARK: - Nothing personal
+
+    /// Everything that must not survive a recording. Each is somewhere in the sessions below.
+    static let secrets = [
+        "SECRETKEY", "SECRETSESSION", "SECRETTOKEN", "SECRETHASH", "alexander", "alex-pi", "alex's", "Alex", "192.168.7.42", "fd00:7::42", "tail1234.ts.net",
+        "/home/", "/Users/", "/dev/tty", "usb-Klipper", "wedding", "ring-holder", "cam-secret", "garage", "Wi-Fi", "unknown_field",
+    ]
+
+    func expectNothingPersonal(_ json: JSONValue) throws {
+        let text = String(decoding: try SessionRecorder.fileData(json), as: UTF8.self)
+        for secret in Self.secrets {
+            #expect(!text.localizedCaseInsensitiveContains(secret), "the recording holds \(secret)")
+        }
+    }
+
+    @Test("An OctoPrint recording holds no secrets and nothing personal")
+    func octoPrintSecrets() async throws {
+        let original = try RecordedSession(json: Self.personalOctoPrint, name: "personal")
+        let json = try await record(original, allowing: .readsAndCommands, endpoint: "http://alex-pi.tail1234.ts.net", apiKey: "SECRETKEY") { connection in
+            let files = try #require(connection as? any FileUploading)
+            _ = try await files.upload(Data("G28\n".utf8), filename: "wedding.gcode", options: UploadOptions(folder: "alex's rings"))
+            let jobs = try #require(connection as? any JobControlling)
+            try await jobs.startPrint("alex's rings/ring-holder.gcode")
+            await #expect(throws: PrinterError.self) { try await jobs.pausePrint() }
+        }.json
+        try expectNothingPersonal(json)
+
+        // The socket's `auth` is the login's user and session, joined: replaced alike.
+        let login = json["http"]?.arrayValue?.first { $0["path"] == "/api/login" }?["body"]
+        let user = try #require(login?["name"]?.stringValue), session = try #require(login?["session"]?.stringValue)
+        #expect(json["socket"]?["on"]?[0]?["when"] == ["auth": .string("\(user):\(session)")])
+
+        // The same name everywhere: in the listing, the job, the event and the path that started it.
+        let file = try #require(json["expect"]?["snapshot"]?["job"]?["file"]?.stringValue)
+        #expect(json["http"]?.arrayValue?.contains { $0["path"]?.stringValue == "/api/files/local/" + file } == true)
+
+        let recorded = try RecordedSession(json: json, name: "personal")
+        let report = await PrinterConformance.runReadOnly(recorded, make: Self.replayed(.octoPrint))
+        #expect(report.isPassing, "\(report)")
+    }
+
+    @Test("A Moonraker recording holds no secrets and nothing personal")
+    func moonrakerSecrets() async throws {
+        let original = try RecordedSession(json: Self.personalMoonraker, name: "personal")
+        let json = try await record(original, endpoint: "http://192.168.7.42:7125", apiKey: "SECRETKEY").json
+        try expectNothingPersonal(json)
+        let recorded = try RecordedSession(json: json, name: "personal")
+        let report = await PrinterConformance.run(recorded, make: Self.replayed(.moonraker))
+        #expect(report.isPassing, "\(report)")
+        let heaters = json["expect"]?["snapshot"]?["heaters"]?.arrayValue ?? []
+        #expect(heaters.contains { $0["role"] == "chamber" }, "a chamber stays a chamber, whatever its name was")
+    }
+
+    @Test("Empty and missing values stay as they were")
+    func emptyValues() async throws {
+        let json = try await record(try ConformanceTests.session("octoprint", "serial-offline")).json
+        let history = json["socket"]?["on"]?[0]?["push"]?.arrayValue?.compactMap { $0["history"] }.first
+        #expect(history?["job"]?["file"]?["name"] == .null)
+        #expect(history?["progress"]?["completion"] == .null)
+    }
+
+    // MARK: - Fails rather than guesses
+
+    @Test("A connector without recording rules is refused")
+    func unknownConnector() throws {
+        let host = ReplayServer(session: try ConformanceTests.session("octoprint", "printing"))
+        #expect(throws: PrinterError.self) {
+            _ = try SessionRecorder(connector: .export, endpoint: try PrinterEndpoint("http://a.invalid"), transport: host, http: host)
+        }
+    }
+
+    @Test("A connection that dropped can't be recorded")
+    func dropped() async throws {
+        let session = try ConformanceTests.session("octoprint", "printing")
+        let host = ReplayServer(session: session)
+        let endpoint = try PrinterEndpoint("http://octopi.local")
+        let recorder = try SessionRecorder(connector: .octoPrint, endpoint: endpoint, transport: host, http: host)
+        let connection = try Self.connection(.octoPrint, endpoint: endpoint, apiKey: "test-key", transport: recorder, http: recorder, reconnect: .never)
+        try await connection.connect()
+        await host.dropSockets()
+        #expect(await eventually { await connection.connectionState != .connected })
+        await #expect(throws: PrinterError.self) { _ = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test") }
+    }
+
+    @Test("A recording names the commands the host refused")
+    func recordsRefusals() async throws {
+        let original = try ConformanceTests.refusingSession(jobStatus: 409, refuses: [])
+        let json = try await record(original, allowing: .readsAndCommands, commands: Self.kitCommands).json
+        #expect(json["expect"]?["refuses"] == ["pause", "resume", "cancel"])
+        let report = await PrinterConformance.run(try RecordedSession(json: json, name: "refused"), make: Self.replayed(.octoPrint))
+        #expect(report.isPassing, "\(report)")
+    }
+}
+
+/// A host behind a reverse proxy that serves it under a path.
+struct PrefixedHost: Transport, HTTPClient {
+    let prefix: String
+    let replay: ReplayServer
+
+    func connect(_ request: TransportRequest) async throws -> any TransportConnection { try await replay.connect(request) }
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        guard request.url.path.hasPrefix(prefix) else { return HTTPResponse(status: 404) }
+        var stripped = request
+        stripped.url = URL(string: request.url.absoluteString.replacingOccurrences(of: prefix, with: ""))!
+        return try await replay.send(stripped)
+    }
+}
