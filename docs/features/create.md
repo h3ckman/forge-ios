@@ -1,6 +1,6 @@
 # Create: parts to fit, copies of objects, and generators
 
-**Status:** Current · **Updated:** 2026-12-23 · [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
+**Status:** Current · **Updated:** 2026-12-25 · [h3ckman/forge-ios#473](https://github.com/h3ckman/forge-ios/issues/473), [h3ckman/forge-ios#415](https://github.com/h3ckman/forge-ios/issues/415), [h3ckman/forge-ios#428](https://github.com/h3ckman/forge-ios/issues/428)
 
 Create makes a part to fit, or a copy of an object's shape. A part can start from a generator's settings, words, a few numbers, photos, a LiDAR measurement, an Object Capture walk-around, or AI's suggestions, in any combination, and every size shows where its number came from. Nothing in Create needs a printer, a projects folder or the camera (forge D-36), and nothing leaves the device unless the person picks a cloud AI (D-24).
 
@@ -178,6 +178,14 @@ Built on Sampo3D's geometry core in [forge-ios#404](https://github.com/h3ckman/f
 ```
 Files are staged in a temporary folder while capturing and copied in one coordinated write (`ProjectStore.ProjectWriter`), so iCloud sees the project arrive whole. Nothing else in the folder is touched, and nothing leaves the device (D-24).
 
+### Continuing a saved draft
+The page of a project that holds a capture and no model has **Continue** ([h3ckman/forge-ios#473](https://github.com/h3ckman/forge-ios/issues/473)). It opens the newest capture on Create's typing page with everything it was saved with: the description, goal, shape (`partShape` in `capture.json`), sizes with all their readings and AI marks, photos with their depth files, and walk-around images. A project with a model, a scan's own `model.usdz` included, has no Continue.
+- **Opening only reads.** `SavedCapture` (ProjectStore) copies the draft's files into a new staging folder; the project changes only on a save.
+- **When Create holds a draft that isn't saved,** a dialog asks first: *Discard Draft*, *Save Draft*, or cancel. Continue on the draft that's already open goes back to it as it is.
+- **What it won't open,** each with its own message: a `capture.json` that can't be read; one that holds anything this version would lose by saving it (a newer Thingforge's); files that are still only in iCloud, or missing.
+- **Saving goes back into the same project,** from *Save Draft*, *Make It* and a scan's *Build Model* alike, wherever new projects save; the project keeps its name. `ProjectWriter.updateProject` adds the new files first, each under a name that isn't taken, and replaces `capture.json` last, in one coordinated write. Nothing else there is changed or deleted, `forge.json` included. A model goes into the project's next free `vN/`; a second walk-around gets `images-2/` and `checkpoint-2/`.
+- **When a save fails,** what it had added is taken out again, the draft stays in Create, and an alert says why. If `capture.json` changed since the draft was opened (another device, through iCloud), nothing is saved over it.
+
 ## Object Capture
 *Walk Around* in Scan starts it. Apple's `ObjectCaptureView` does the guidance; Thingforge adds Continue → Start capture → (pass complete) the review (below), *Finish early*, and the X. Over-capture is on; images and checkpoint go into the capture's folder (Object Capture keeps the LiDAR depth and gravity in each image's metadata, which is where the model's real-world scale comes from). The live camera stops while it runs; until Object Capture's own camera is tracking, the flow says "Starting the camera…" instead of a black view with Continue. Build Model opens only after the walk-around has finished dismissing. Devices without Object Capture take photos by hand with the coverage hints (20 or more, two heights).
 
@@ -212,7 +220,7 @@ _Built for [forge-ios#40](https://github.com/h3ckman/forge-ios/issues/40), 2026-
    - **Decimate** (`decimated`) over 200,000 triangles, keeping a watertight surface watertight.
    - **Flat base:** a horizontal cut (`cut(by:)`) at the core's suggested base (`suggestedBase`, the patch of tabletop or ragged rim at a scan's foot), adjustable with a slider against a side view; the cut is capped flat, rings and holes included, and a repair after it closes what the cap couldn't.
    - **Size:** uniform scale so the width, depth or height matches a capture dimension's best reading (D-45 fused dimensions) or a typed value.
-4. **Use This Model:** writes `vN/<name>.stl` and `vN/<name>.3mf` (millimeters, provenance in its metadata) with Sampo3DFormats' writers, and `vN/<name>.recipe.json`, saves the capture as a new project in one write (D-12), and opens the model on a new plate once the covers have closed, slicing into `vN/`.
+4. **Use This Model:** writes `vN/<name>.stl` and `vN/<name>.3mf` (millimeters, provenance in its metadata) with Sampo3DFormats' writers, and `vN/<name>.recipe.json`, saves the capture in one write (D-12), as a new project or [back into the one it was continued from](#continuing-a-saved-draft), and opens the model on a new plate once the covers have closed, slicing into `vN/`.
 
 **When it can't build** ([forge-ios#59](https://github.com/h3ckman/forge-ios/issues/59)): `PhotogrammetrySession` fails with its public `RealityFoundation.PhotogrammetrySession.Error` or, during processing, the framework's internal `CoreOC.PhotogrammetrySession.Error`, seen only as a bridged domain and case index. Read from the iOS 27 CoreOC binary, its cases are `reconstructionError`, `snapshotURLError`, `imageURLError`, `initError`, `requestError`, `sampleError`, `processError` (6) and `storageFull`. `ReconstructionFailure` classifies both; Build Model says what happened and what to do in plain words (for error 6 on photos: they couldn't be matched to each other), offers **Walk Around Instead** (a guided capture built from its images alone) or **Try Again**, and **Ask My Mac Instead**, and logs the raw error and each unusable image's reason (`app.forge.CaptureKit`, *Reconstruction*). Apple's documentation says iOS reconstructs from ordinary photos as well as Object Capture's, so imported photos aren't refused up front; the review says they must all be of one object, taken all round it, and how many this device uses.
 
@@ -226,6 +234,6 @@ _Built for [forge-ios#40](https://github.com/h3ckman/forge-ios/issues/40), 2026-
 - Hooks, brackets, cable clips and knobs: AI's templates name them ([`ai.md`](ai.md)), but no generator builds them yet.
 - AI picking and filling a generator from Describe It (today it fills Make a Part's sizes), an AI conversation behind *Guide Me*, and AI corrections of LiDAR readings.
 - The Mac helper itself (D-19), scale transfer (ICP), and `scan` readings taken off the reconstructed model; reopening a saved scan's model to change its cut or size.
-- Saving into an existing project (as a new capture there), and restoring an unsaved draft after the app is closed (staging is in the temporary folder).
+- Adding a new capture to an existing project, continuing a draft whose project already has a model, saving a continued draft as a new project when its own is gone, and restoring an unsaved draft after the app is closed (staging is in the temporary folder).
 - Turntable mode, scale-reference detection, snapping measuring points to edges, and opening Create from Camera Control or the Lock Screen.
 - Checks on a real device: LiDAR measuring accuracy, photo orientation in every interface orientation, the depth overlay (D2, D4, D5 above), Camera Control (D3), Object Capture end to end.
