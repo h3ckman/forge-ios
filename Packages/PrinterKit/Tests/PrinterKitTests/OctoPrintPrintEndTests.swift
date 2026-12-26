@@ -142,6 +142,41 @@ struct OctoPrintPrintEndTests {
         #expect(events.last == .finished(file: Self.cube, printingTime: nil))
     }
 
+    /// The port closes within the half second before the next push, which then has no file.
+    /// By hand from what the servers push: a script that cuts the power after a print.
+    @Test("A print that ended before its port closed ended that way", arguments: [closed, offline])
+    func endedThenClosed(_ off: JSONValue) async throws {
+        let words = "Filament sensor broken"
+        let ends: [(frames: [JSONValue], event: PrintEvent)] = [
+            ([Self.event("PrintDone")], .finished(file: Self.cube, printingTime: nil)),
+            (Self.cancelled, .cancelled(file: Self.cube, message: nil)),
+            ([Self.event("PrintCancelling")], .cancelled(file: Self.cube, message: nil)),
+            ([Self.event("PrintCancelling", ["path": .string(Self.cube), "firmwareError": .string(words)])], .failed(file: Self.cube, message: words)),
+        ]
+        for before in [Self.printing, Self.paused] {
+            for end in ends {
+                let (events, _) = try await events([before] + end.frames + [off, off], history: before)
+                #expect(events == [end.event])
+            }
+        }
+    }
+
+    @Test("How one print ended says nothing about the next one's closed port")
+    func nextPrintThenClosed() async throws {
+        let next = [Self.event("PrintStarted"), Self.printing, Self.closed, Self.closed]
+        let (events, _) = try await events([Self.printing, Self.event("PrintDone"), Self.done] + next)
+        #expect(events == [
+            .started(file: Self.cube), .finished(file: Self.cube, printingTime: nil),
+            .started(file: Self.cube), .failed(file: Self.cube, message: "Offline"),
+        ])
+    }
+
+    @Test("Choosing a finished file again shows it ready to print")
+    func chosenAgain() async throws {
+        let last = try await events([Self.printing, Self.event("PrintDone"), Self.done, Self.ready]).last
+        #expect(last.job?.state == .idle)
+    }
+
     // MARK: - Over two sockets
 
     /// How a second socket comes about.

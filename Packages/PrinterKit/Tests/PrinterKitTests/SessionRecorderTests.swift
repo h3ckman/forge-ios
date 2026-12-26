@@ -371,6 +371,27 @@ struct SessionRecorderTests {
         #expect(report.isPassing, "\(report)")
     }
 
+    @Test("A print that's done as its port closes is finished in the recording")
+    func finishedPrint() async throws {
+        let session: JSONValue = [
+            "connector": "octoprint",
+            "socket": ["on": [["when": ["auth": "*"], "push": [
+                ["history": ["state": ["text": "Printing", "flags": ["operational": true, "printing": true]], "job": ["file": ["path": "wedding.gcode"]]]],
+                ["event": ["type": "PrintDone", "payload": ["path": "wedding.gcode", "user": "alexander"]]],
+                ["current": ["state": ["text": "Offline", "flags": ["closedOrError": true]], "job": ["file": ["path": .null]]]],
+            ]]]],
+            "http": [
+                ["method": "GET", "path": "/api/version", "body": ["server": "2.0.3"]],
+                ["method": "POST", "path": "/api/login", "body": ["name": "someone", "session": "secret"]],
+            ],
+        ]
+        let recorded = try await record(try RecordedSession(json: session, name: "finished")).json
+        try expectNothingPersonal(recorded)
+        #expect(recorded["expect"]?["snapshot"]?["job"]?["state"] == "complete")
+        let report = await PrinterConformance.runReadOnly(try RecordedSession(json: recorded, name: "finished"), make: Self.replayed(.octoPrint))
+        #expect(report.isPassing, "\(report)")
+    }
+
     @Test("A message the recorder keeps nothing of leaves no trace")
     func droppedMessages() async throws {
         let session: JSONValue = [
