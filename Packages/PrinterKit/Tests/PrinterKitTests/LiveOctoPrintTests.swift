@@ -295,13 +295,15 @@ struct LiveOctoPrint {
     static let isNamed = ProcessInfo.processInfo.environment["PRINTERKIT_LIVE_OCTOPRINT"] != nil
     /// The virtual printer's port. No other port is ever opened.
     static let port = "VIRTUAL"
+    static let notVirtual = "The server is connected to a printer that isn't the virtual one, so the live tests leave it alone"
 
     let endpoint: PrinterEndpoint
     private let apiKey: String
-    private let http = URLSessionHTTPClient()
+    private let http: any HTTPClient
 
     /// Throws for a host that isn't this machine: these tests move a printer.
-    init(environment: [String: String]) throws {
+    init(environment: [String: String], http: any HTTPClient = URLSessionHTTPClient()) throws {
+        self.http = http
         guard let address = environment["PRINTERKIT_LIVE_OCTOPRINT"], let keyFile = environment["PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE"] else {
             throw PrinterError.unauthorized("The live tests need PRINTERKIT_LIVE_OCTOPRINT and PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE")
         }
@@ -416,5 +418,21 @@ struct LiveOctoPrintGuardTests {
         } else {
             #expect(throws: PrinterError.self) { try LiveOctoPrint(environment: environment) }
         }
+    }
+
+    @Test("A printer that isn't the virtual one keeps its port")
+    func realPrinterKeepsItsPort() async throws {
+        let keyFile = FileManager.default.temporaryDirectory.appendingPathComponent("pk-live-\(UUID().uuidString)")
+        try Data("key\n".utf8).write(to: keyFile)
+        defer { try? FileManager.default.removeItem(at: keyFile) }
+        let http = ScriptedHTTPClient([
+            "GET /api/connection": [HTTPResponse(status: 200, body: Data(#"{"current": {"port": "/dev/ttyUSB0", "state": "Printing"}}"#.utf8))],
+        ])
+        let server = try LiveOctoPrint(
+            environment: ["PRINTERKIT_LIVE_OCTOPRINT": "http://127.0.0.1:5210", "PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE": keyFile.path], http: http
+        )
+        await #expect(throws: PrinterError.notAllowed(LiveOctoPrint.notVirtual)) { try await server.closePort() }
+        await #expect(throws: PrinterError.notAllowed(LiveOctoPrint.notVirtual)) { try await server.openVirtualPort() }
+        #expect(await http.requests.allSatisfy { $0.method == "GET" }, "the server was told to change its port")
     }
 }

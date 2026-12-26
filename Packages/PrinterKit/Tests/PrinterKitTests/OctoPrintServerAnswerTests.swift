@@ -96,6 +96,16 @@ struct OctoPrintServerAnswerTests {
             == .disconnected(message: "Offline after error: Heating failed, system stopped! Heater_ID: 0"))
     }
 
+    @Test("A state that already names its error says it once")
+    func errorAlreadyInTheState() async throws {
+        let connection = client(of: try server(connection: Self.portClosed))
+        await connection.apply(current: ["state": [
+            "text": "Error: Heating failed", "error": "Heating failed",
+            "flags": ["operational": false, "error": true, "closedOrError": true],
+        ]])
+        #expect(await connection.currentSnapshot.firmware == .halted(message: "Error: Heating failed"))
+    }
+
     @Test("No error is no message, not an empty one")
     func noError() async throws {
         let connection = client(of: try server(connection: Self.portClosed))
