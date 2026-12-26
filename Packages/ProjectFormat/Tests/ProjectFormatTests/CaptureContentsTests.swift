@@ -55,4 +55,9 @@ struct CaptureContentsTests {
         #expect(ProjectLayout.checkpointFolder(forImages: "images-3") == "checkpoint-3")
         #expect(ProjectLayout.checkpointFolder(forImages: "shots") == nil)
     }
+
+    @Test func aFileNamePicksTheFirstFreeOne() {
+        #expect(ProjectLayout.freeFileName("request.json") { _ in false } == "request.json")
+        #expect(ProjectLayout.freeFileName("request.json") { ["request.json", "request-2.json"].contains($0) } == "request-3.json")
+    }
 }

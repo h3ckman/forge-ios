@@ -15,6 +15,10 @@ import Foundation
 /// - **Hidden:** folders with neither, and code checkouts (a `.git` folder, `platformio.ini`, …).
 ///   The root's own files are "Unsorted".
 public enum ProjectScanner {
+    /// The file an iCloud placeholder's name stands for, `report.stl` for `.report.stl.icloud`;
+    /// `nil` for any other name.
+    public static func fileName(ofPlaceholder name: String) -> String? { Node.placeholderName(name) }
+
     /// How far the scanner goes. Folders deeper than `maxDepth` below the root are not read
     /// (projects sit a few levels down; anything deeper is usually an archive or a checkout).
     public struct Limits: Sendable {
