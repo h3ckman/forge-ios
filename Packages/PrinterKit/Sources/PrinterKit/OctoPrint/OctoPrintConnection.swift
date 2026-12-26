@@ -106,7 +106,9 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
         var newIdentity = identity
         if let server = version?["server"]?.stringValue { newIdentity.host = "OctoPrint \(server)" }
         if let connection = try? await request("GET", "/api/connection") {
+            // 2.x has no current profile while the serial port is closed.
             let profileID = connection["current"]?["printerProfile"]?.stringValue
+                ?? connection["options"]?["printerProfilePreference"]?.stringValue
             let profiles = connection["options"]?["printerProfiles"]?.arrayValue ?? []
             newIdentity.printerModel = profiles.first { $0["id"]?.stringValue == profileID }?["name"]?.stringValue
             if let state = connection["current"]?["state"]?.stringValue {
@@ -203,8 +205,10 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
                     newIdentity.host = "OctoPrint \(version)"
                     setIdentity(newIdentity)
                 }
-            case "current", "history":
+            case "current":
                 apply(current: payload)
+            case "history":
+                apply(current: payload, isHistory: true)
             case "event":
                 handle(event: payload["type"]?.stringValue ?? "", payload: payload["payload"])
             case "reauthRequired":
@@ -230,13 +234,17 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
         }
     }
 
-    /// Applies a `current` or `history` payload.
-    func apply(current payload: JSONValue) {
+    /// Applies a `current` or `history` payload. A new socket starts with a `history`,
+    /// whose console lines (up to 300) are old: they aren't events, and would push newer
+    /// ones, such as `.connection(.connected)`, out of the stream's buffer.
+    func apply(current payload: JSONValue, isHistory: Bool = false) {
         var snapshot = currentSnapshot
         let flags = payload["state"]?["flags"]
-        let text = payload["state"]?["text"]?.stringValue
+        let text = payload["state"]?["text"]?.stringValue ?? ""
+        // Empty when all is well.
+        let error = payload["state"]?["error"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
         if payload["state"] != nil {
-            snapshot.firmware = Self.firmwareState(text: text ?? "", flags: flags)
+            snapshot.firmware = Self.firmwareState(text: error.map { "\(text): \($0)" } ?? text, flags: flags)
         }
 
         let completion = payload["progress"]?["completion"]?.doubleValue
@@ -251,16 +259,18 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
                 elapsed: payload["progress"]?["printTime"]?.doubleValue,
                 printingTime: payload["progress"]?["printTime"]?.doubleValue,
                 timeLeft: payload["progress"]?["printTimeLeft"]?.doubleValue,
-                message: payload["state"]?["error"]?.stringValue
+                message: error
             )
         }
 
         // Temperatures come as a list of readings; the newest one wins. Pushes
-        // without readings keep the last ones.
+        // without readings keep the last ones. A chamber the printer doesn't have is
+        // listed too, without a temperature or a target.
         if let reading = payload["temps"]?.arrayValue?.last?.objectValue {
             snapshot.heaters = reading.compactMap { key, value -> Heater? in
-                guard let role = Self.heaterRole(key), value.objectValue != nil else { return nil }
-                return Heater(id: key, role: role, name: key, actual: value["actual"]?.doubleValue, target: value["target"]?.doubleValue)
+                let actual = value["actual"]?.doubleValue, target = value["target"]?.doubleValue
+                guard let role = Self.heaterRole(key), actual != nil || target != nil else { return nil }
+                return Heater(id: key, role: role, name: key, actual: actual, target: target)
             }
             .sorted { HeaterRole.ordered($0.role, $1.role) }
         }
@@ -268,8 +278,8 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
         for (key, value) in payload.objectValue ?? [:] where key != "logs" && key != "messages" {
             snapshot.vendorRaw[key] = value
         }
-        for line in payload["logs"]?.arrayValue?.compactMap(\.stringValue) ?? [] {
-            publish(.console(line))
+        if !isHistory {
+            for line in payload["logs"]?.arrayValue?.compactMap(\.stringValue) ?? [] { publish(.console(line)) }
         }
         replace(snapshot)
     }
@@ -537,7 +547,8 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
     // MARK: Webcams
 
     /// The cameras from `/api/settings`: the `webcam.webcams` list where the host has
-    /// one (1.9 and later), otherwise the single classic webcam.
+    /// one (1.9 and later), otherwise the single classic webcam. With no camera set up the
+    /// list still has an entry, without addresses: that's no camera.
     public func webcams() async throws -> [Webcam] {
         guard let webcam = try await request("GET", "/api/settings")?["webcam"] else { return [] }
         let base = configuration.endpoint.baseURL
@@ -545,10 +556,13 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
             return list.compactMap { entry in
                 guard let name = entry["name"]?.stringValue else { return nil }
                 let compat = entry["compat"]
+                let stream = Webcam.resolve((compat?["stream"] ?? entry["extras"]?["stream"])?.stringValue, against: base)
+                let snapshot = Webcam.resolve((compat?["snapshot"] ?? entry["extras"]?["snapshot"])?.stringValue, against: base)
+                guard stream != nil || snapshot != nil else { return nil }
                 return Webcam(
                     name: entry["displayName"]?.stringValue ?? name,
-                    streamURL: Webcam.resolve((compat?["stream"] ?? entry["extras"]?["stream"])?.stringValue, against: base),
-                    snapshotURL: Webcam.resolve((compat?["snapshot"] ?? entry["extras"]?["snapshot"])?.stringValue, against: base),
+                    streamURL: stream,
+                    snapshotURL: snapshot,
                     flipHorizontal: entry["flipH"]?.boolValue ?? false,
                     flipVertical: entry["flipV"]?.boolValue ?? false,
                     rotation: entry["rotate90"]?.boolValue == true ? 270 : 0,

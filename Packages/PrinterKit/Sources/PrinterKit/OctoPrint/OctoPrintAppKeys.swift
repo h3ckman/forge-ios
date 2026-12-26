@@ -43,11 +43,15 @@ public struct OctoPrintAppKeys: Sendable {
     }
 
     /// `POST /plugin/appkeys/request`: starts a request and returns its app token.
-    /// `user` limits the approval to that OctoPrint user.
+    /// `user` limits the approval to that OctoPrint user. The host takes only a few
+    /// requests in a short time, then answers 429: `.notAllowed`, with its own words.
     public func request(app: String, user: String? = nil) async throws -> String {
         var body: [String: JSONValue] = ["app": .string(app)]
         if let user { body["user"] = .string(user) }
         let response = try await send("POST", "/plugin/appkeys/request", json: .object(body))
+        if response.status == 429 {
+            throw PrinterError.notAllowed(OctoPrintConnection.errorMessage(from: response.body))
+        }
         guard let json = try OctoPrintConnection.decode(response), let token = json["app_token"]?.stringValue else {
             throw PrinterError.decoding("AppKeys reply has no app_token")
         }
