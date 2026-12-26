@@ -24,6 +24,7 @@ private struct PagePreview<Page: View>: View {
             .environment(AppRouter.shared)
             .environment(ProjectsStore.shared)
             .environment(LibraryDetails.shared)
+            .environment(CreateFlow())
             .environment(\.workspaceLayout, layout)
             .environment(\.horizontalSizeClass, layout == .compact ? .compact : .regular)
             .environment(\.drawsLibraryThumbnails, false)

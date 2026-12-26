@@ -9,6 +9,13 @@ enum TypingField: Hashable {
     case value(String)
 }
 
+extension CaptureSession {
+    /// The sizes' rows: the dimensions, then the prompts still wanted.
+    var sizeRows: [TypedDimensionRow.Row] {
+        record.dimensions.map { .dimension($0) } + promptsWithoutRows.map { .wanted($0) }
+    }
+}
+
 /// A dimension that matters, typed in place: its name, its value in millimeters, and where
 /// the value came from. An AI value waiting for review has keep (✓) and clear (✕).
 struct TypedDimensionRow: View {
@@ -16,10 +23,13 @@ struct TypedDimensionRow: View {
         case dimension(PartDimension)
         case wanted(DimensionPrompt)
 
+        var isWanted: Bool { if case .wanted = self { true } else { false } }
+
+        /// A wanted size keeps its row, and the keyboard, once it has a reading.
         var id: String {
             switch self {
-            case .dimension(let dimension): dimension.id.uuidString
-            case .wanted(let prompt): "wanted-\(prompt.id)"
+            case .dimension(let dimension): dimension.prompt.map { "prompt-\($0)" } ?? dimension.id.uuidString
+            case .wanted(let prompt): "prompt-\(prompt.id)"
             }
         }
     }

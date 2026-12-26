@@ -33,6 +33,8 @@ struct CapturePanelView: View {
                     photos.id(Self.photosID)
                     AIAssistanceSection(assistance: $session.aiAssistance, tier: session.tier)
                 }
+                // Another draft gets fields of its own, as on the typing page.
+                .id(ObjectIdentifier(session))
                 .formStyle(.grouped)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: controller.panelShowsPhotos, initial: true) { _, shows in
@@ -169,6 +171,7 @@ struct CapturePanelView: View {
                 Image(systemName: "plus.rectangle.on.rectangle")
             }
         }
+        .disabled(session.isBeingSaved)
         if let onBuildModel {
             Button(action: onBuildModel) {
                 Label { Text("Build Model", tableName: "Create", comment: "Camera panel: builds a model from the scan") } icon: {
@@ -183,18 +186,17 @@ struct CapturePanelView: View {
 
     private var dimensions: some View {
         Section {
-            if session.record.dimensions.isEmpty && session.promptsWithoutRows.isEmpty {
+            if session.sizeRows.isEmpty {
                 Text("No measurements yet. Measure with the camera, or type what your calipers say.", tableName: "Create",
                      comment: "Camera panel: no sizes yet")
                     .foregroundStyle(.secondary)
             }
-            ForEach(session.record.dimensions) { dimension in
-                DimensionEntryRowView(session: session, row: .dimension(dimension), focus: $focus)
+            ForEach(session.sizeRows) { row in
+                DimensionEntryRowView(session: session, row: row, focus: $focus)
+                    .deleteDisabled(row.isWanted)
             }
+            // The dimensions come first, so a row's place is its dimension's.
             .onDelete { session.removeDimensions(at: $0) }
-            ForEach(session.promptsWithoutRows) { prompt in
-                DimensionEntryRowView(session: session, row: .wanted(prompt), focus: $focus)
-            }
             Button { controller.entry = .typed(nil) } label: {
                 Label { Text("Enter a Size", tableName: "Create", comment: "Camera panel: types another measurement") } icon: {
                     Image(systemName: "plus")

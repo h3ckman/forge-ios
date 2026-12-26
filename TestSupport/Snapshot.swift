@@ -25,6 +25,8 @@ import UIKit
         var dark = false
         var increasedContrast = false
         var testDescription: String { name }
+        /// The text size, for SwiftUI's environment and for the window's traits.
+        var textSize: DynamicTypeSize { accessibilityText ? .accessibility3 : .large }
 
         static let compact = Layout(name: "compact", size: CGSize(width: 393, height: 852), regular: false, layout: .compact)
         static let compactHeight = Layout(name: "compact-height", size: CGSize(width: 852, height: 393), regular: false, layout: .compact)
@@ -48,9 +50,9 @@ import UIKit
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         let view = view
             .environment(\.workspaceLayout, layout.layout)
-            .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
+            .environment(\.dynamicTypeSize, layout.textSize)
         return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
-                                increasedContrast: layout.increasedContrast,
+                                increasedContrast: layout.increasedContrast, textSize: layout.textSize,
                                 scrolledToEnd: scrolledToEnd, until: { _ in ready() }, then: step)
     }
 
@@ -66,8 +68,10 @@ import UIKit
     /// - `tint`: the window's tint, for what UIKit draws (an alert's preferred action, its fill):
     ///   the accent a `.tint(_:)` gives the view, as `.appAppearance(_:)` sets a real window's. Nil
     ///   leaves the app's AccentColor.
+    /// - `textSize`: the size for what UIKit draws (a bar button's icon), as a real window gets it
+    ///   from the system. The view's own comes from its environment.
     static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                       increasedContrast: Bool = false, tint: UIColor? = nil, scale: CGFloat = 2, scrolledToEnd: Bool = false,
+                       increasedContrast: Bool = false, textSize: DynamicTypeSize? = nil, tint: UIColor? = nil, scale: CGFloat = 2, scrolledToEnd: Bool = false,
                        timeout: Duration = .seconds(5),
                        until ready: @MainActor (UIWindow) -> Bool = { _ in true },
                        then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
@@ -87,6 +91,7 @@ import UIKit
         host.traitOverrides.verticalSizeClass = size.height < 480 ? .compact : .regular
         host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
         if increasedContrast { host.traitOverrides.accessibilityContrast = .high }
+        if let textSize { host.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(textSize) }
         // A presentation an earlier picture left behind (a popover still arriving when its case
         // ended) goes first, so nothing of it is mid-dismissal while this one draws.
         for leftover in scene.windows where leftover !== window {

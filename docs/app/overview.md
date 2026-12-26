@@ -36,7 +36,7 @@ Parts are built on the device by Sampo3D's geometry core.
 ### The camera and the typing page
 - **The camera** has two goals, Part and Scan. A part takes Measure (LiDAR, with its ±), Enter a Size, Guide Me ("A few questions"), Photos, Walk Around (Object Capture) and Import, then *Make It* or *Save Draft*. *More* holds Details, Guide Me and the AI choice (Off, Help, Lead).
 - **The typing page:** a description, *Make It As* (Spacer, Round Holder, Box with Lid, Block), *Dimensions That Matter* with a badge for each value's source, *Suggest Values* (AI), Photos; then *Make It* or *Save Draft*.
-- **Every dimension shows its source:** typed, LiDAR, scan, or AI-inferred (naming the provider). *Save Draft* writes a new project in Library without a model; a capture's facts go in `captures/<timestamp>/capture.json`.
+- **Every dimension shows its source:** typed, LiDAR, scan, or AI-inferred (naming the provider). *Save Draft* writes a new project in Library without a model, and *Continue* on its page opens it here again; a capture's facts go in `captures/<timestamp>/capture.json`.
 
 ### Scan (guided Object Capture)
 *Scan an Object*, or *Walk Around* in the camera, runs a guided Object Capture (`ObjectCaptureFlow`, CaptureKit). The device reconstructs at `.reduced`, the only level iPhone and iPad offer (`Reconstruction`); scans save into a project and show under Library's *Scans*. Quality and the paths for more detail: `../forge/docs/scanning.md`.
@@ -69,7 +69,7 @@ Not built yet: a second slicer (PrusaSlicer, after G2), all of a slicer's settin
 - **Search:** *Search This Folder* (or *Search Library* at the root) looks in the folder and below; results end with *Search All of Library* and *Search Everywhere*, which hands the query to Search.
 - **A tap:** a folder opens its page; a project opens its page, or its one viewable file; a model opens its model page; G-code opens the G-code viewer; anything else opens Get Info.
 - **A long press:** View in 3D, Print…, Share, then Get Info, Show in Files (and Show Project). *Select* offers Share and Show in Files.
-- **Project page:** the cover with View in 3D, the name, one *Print…* (a menu when there are several models); G-code rows, each with *Print…*; Scans; Files; Show in Files; Get Info. Print records show the printer, the date sliced, the time and the grams.
+- **Project page:** the cover with View in 3D, the name, one *Print…* (a menu when there are several models), or *Continue* for a saved draft, which opens it in Create; G-code rows, each with *Print…*; Scans; Files; Show in Files; Get Info. Print records show the printer, the date sliced, the time and the grams.
 - **Cards:** thumbnails from `QLThumbnailGenerator` (the app's thumbnail extension draws STL, 3MF, OBJ and G-code), cached in *Caches/LibraryThumbnails*; iCloud placeholders are never downloaded for a thumbnail.
 - **iPad sidebar:** Library with Models, G-code and Scans (the code's `LibraryFilter` still says `.prints` and `.captures`), and *Locations* with every folder.
 - **Empty Library:** "Everything You Make, in One Place", *Find a Model*, *Import a Model*, *Use a Folder You Already Have*, and where new projects save.

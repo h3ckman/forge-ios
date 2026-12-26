@@ -50,7 +50,7 @@ struct CameraToolTrayView: View {
                     .accessibilityHidden(true)
             }
         }
-        .disabled(!controller.isLive)
+        .disabled(!controller.isLive || session.isBeingSaved)
         .accessibilityIdentifier("create.camera.shutter")
     }
 
@@ -122,6 +122,7 @@ struct CameraToolTrayView: View {
                     Label { Text("From Files", tableName: "Create", comment: "Camera: photos from Files") } icon: { Image(systemName: "folder") }
                 }
             }
+            .disabled(session.isBeingSaved)
             .accessibilityLabel(Text("Add Photos", tableName: "Create", comment: "Camera: Photos, spoken"))
             .accessibilityHint(Text("From Photos. Hold for Files.", tableName: "Create", comment: "Camera: Photos' hint"))
             .accessibilityIdentifier("create.camera.photos")
@@ -131,7 +132,7 @@ struct CameraToolTrayView: View {
                         Image(systemName: "rotate.3d")
                     }
                 }
-                .disabled(session.record.objectCaptureImages != nil)
+                .disabled(session.record.objectCaptureImages != nil || session.isBeingSaved)
                 .accessibilityLabel(Text("Walk Around It with Object Capture", tableName: "Create", comment: "Camera: Walk Around, spoken"))
                 .accessibilityIdentifier("create.camera.walk-around")
             }

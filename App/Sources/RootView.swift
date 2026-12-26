@@ -75,6 +75,8 @@ struct RootView: View {
     @State private var showsModelLinkError = false
     /// The page Settings opens at, from a `forge://settings` link.
     @State private var settingsStart: SettingsRoute?
+    /// Create's draft and pages, which Library's Continue opens a saved draft in.
+    @State private var createFlow = CreateFlow()
     /// Create's draft in demo mode: a sample for Continue.
     @State private var demoDraft: CreateFlow?
     @State private var sharedMessages: [String] = []
@@ -123,7 +125,7 @@ struct RootView: View {
                 if let demoDraft {
                     CreateHomeView(keptPlates: stores.keptPlates, showingSettings: $showingSettings, flow: demoDraft)
                 } else {
-                    CreateHomeView(keptPlates: stores.keptPlates, showingSettings: $showingSettings)
+                    CreateHomeView(keptPlates: stores.keptPlates, showingSettings: $showingSettings, flow: createFlow)
                 }
             }
             .customizationID("create")
@@ -307,6 +309,7 @@ struct RootView: View {
         .fullScreenCover(item: $router.gcodeFile) { file in
             GCodeViewerView(file: file, printers: library)
         }
+        .environment(demoDraft ?? createFlow)
         .environment(\.openWorkspace, OpenWorkspaceAction { workspace = $0 })
         .environment(\.plateZoom, plateZoom)
         // The selected printer stays connected whichever tab shows, so notifications and the

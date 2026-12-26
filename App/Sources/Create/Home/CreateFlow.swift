@@ -28,14 +28,16 @@ final class CreateFlow {
     var scanToBuild: ScanModelSession?
     /// A generator's editor cover, while it's up.
     var generator: GeneratorEditorModel?
-    private(set) var isSaving = false
-    private(set) var isMaking = false
+    private(set) var isSaving = false { didSet { session.isBeingSaved = isBusy } }
+    private(set) var isMaking = false { didSet { session.isBeingSaved = isBusy } }
     /// What went wrong, for the alert.
-    var errorMessage: String?
+    var problem: SaveProblem?
     /// The project a draft was just saved as, for the alert.
     var savedProject: String?
     /// The offer to download Thingforge's model, at the first AI use.
     var localModelPrompt: LocalModelOffer?
+    /// Describe It's sheet.
+    var showsDescribeIt = false
     /// Suggest Values' sheet.
     var showsSuggestion = false
     let assistant = TemplateAssistant()
@@ -43,6 +45,9 @@ final class CreateFlow {
     /// cover can't present while another is on screen.
     private(set) var pendingPlate: WorkspaceSession?
     @ObservationIgnored private var cameraOpenedOnArrival = false
+    /// What failed last, which Save as New Project does again.
+    @ObservationIgnored private var failed = Failed.save
+    private enum Failed { case save, makeIt }
 
     init(session: CaptureSession = CaptureSession()) {
         self.session = session
@@ -54,6 +59,27 @@ final class CreateFlow {
     func openCamera(_ goal: CaptureGoal, zoomSource: String?) {
         session.goal = goal
         camera = CreateCameraRequest(goal: goal, zoomSource: zoomSource)
+    }
+
+    /// Measure a Part or Scan an Object, on the home.
+    func startWithCamera(_ goal: CaptureGoal, zoomSource: String?) {
+        makeWayForNewDraft()
+        openCamera(goal, zoomSource: zoomSource)
+    }
+
+    /// Describe It, on the home.
+    func startDescribing() {
+        makeWayForNewDraft()
+        showsDescribeIt = true
+    }
+
+    /// A start on the home is a new draft's when the one here is saved in Library as it is; any
+    /// other goes on.
+    private func makeWayForNewDraft() {
+        guard session.saved != nil, !session.hasUnsavedChanges, !isBusy else { return }
+        let old = session
+        startFresh()
+        old.discardStaging()
     }
 
     /// Open Create on the Camera: the camera opens by itself, once per launch.
@@ -72,6 +98,7 @@ final class CreateFlow {
 
     /// Make a Part, on the home: the typing page on the draft, whatever the camera last did.
     func makeAPart() {
+        makeWayForNewDraft()
         session.goal = .part
         showTyping()
     }
@@ -109,8 +136,8 @@ final class CreateFlow {
     /// defaults.
     func openGenerator(_ id: String, session: CaptureSession?) {
         guard let manifest = Generators.manifest(id) else {
-            errorMessage = String(localized: "This version of Thingforge has no generator “\(id)”.", table: "Create",
-                                  comment: "Create: a generator asked for by an id the app doesn't have")
+            problem = SaveProblem(message: String(localized: "This version of Thingforge has no generator “\(id)”.", table: "Create",
+                                                  comment: "Create: a generator asked for by an id the app doesn't have"))
             return
         }
         camera = nil
@@ -164,13 +191,15 @@ final class CreateFlow {
 
     // MARK: Save Draft, Make It
 
-    /// Whether Make It has something to build from: a part, or a scan with its photos.
-    var canBuild: Bool { session.goal == .part || session.scanSource != nil }
+    /// Whether Make It has something to build from: a part, or a scan with its photos. While
+    /// photos are arriving it says so.
+    var canBuild: Bool { session.goal == .part || session.scanSource != nil || session.photosAreArriving }
 
-    /// Save Draft: the draft becomes a new project in Library, without a model, and a fresh
-    /// one starts.
+    /// Save Draft: the draft becomes a new project in Library, without a model, or goes back
+    /// into the project it was continued from, and a fresh one starts.
     func save(to location: ProjectLocation) async {
-        guard !session.isEmpty, !isSaving else { return }
+        session.commitSizeBeingTyped()
+        guard !session.isEmpty, !isBusy else { return }
         isSaving = true
         defer { isSaving = false }
         do {
@@ -178,7 +207,17 @@ final class CreateFlow {
             savedProject = project.lastPathComponent
             startFresh()
         } catch {
-            errorMessage = error.localizedDescription
+            failed = .save
+            problem = SaveProblem(error)
+        }
+    }
+
+    /// Save as New Project, in the alert after Save Draft or Make It.
+    func saveAsNewProject(to location: ProjectLocation, openWorkspace: OpenWorkspaceAction) async {
+        session.startNewProject()
+        switch failed {
+        case .save: await save(to: location)
+        case .makeIt: await makeIt(to: location, openWorkspace: openWorkspace)
         }
     }
 
@@ -186,8 +225,13 @@ final class CreateFlow {
     /// saved and opened on the plate. A part that isn't ready yet shows the typing page, which
     /// says what it still needs.
     func makeIt(to location: ProjectLocation, openWorkspace: OpenWorkspaceAction) async {
+        session.commitSizeBeingTyped()
         guard session.goal == .part else {
-            makeModel()
+            if session.photosAreArriving {
+                problem = SaveProblem(DraftProblem.Failure.photosArriving)
+            } else {
+                makeModel()
+            }
             return
         }
         let plan = session.partPlan
@@ -195,7 +239,7 @@ final class CreateFlow {
             showTyping()
             return
         }
-        guard !isMaking else { return }
+        guard !isBusy else { return }
         isMaking = true
         defer { isMaking = false }
         do {
@@ -203,7 +247,8 @@ final class CreateFlow {
                                                      context: Self.generatorContext(for: PrinterLibrary.shared.selected))
             open(made.saved, objects: made.objects, with: openWorkspace)
         } catch {
-            errorMessage = error.localizedDescription
+            failed = .makeIt
+            problem = SaveProblem(error)
         }
     }
 
@@ -234,8 +279,37 @@ final class CreateFlow {
             afterCovers.with(objects, title: saved.project.lastPathComponent,
                              destination: SliceDestination(location: saved.location, modelFile: saved.model))
         } catch {
-            errorMessage = error.localizedDescription
+            problem = SaveProblem(message: error.localizedDescription)
         }
+    }
+
+    // MARK: A draft from Library
+
+    /// The draft is being saved or made: it can't be put away yet.
+    var isBusy: Bool { isSaving || isMaking }
+
+    /// Opens `draft`, read from Library, on the typing page, in place of the one here.
+    func open(draft: CaptureSession) {
+        let old = session
+        session = draft
+        old.discardStaging()
+        returnToDraft()
+    }
+
+    /// Goes back to the draft here, on the typing page.
+    func returnToDraft() {
+        // Open Create on the Camera would cover it on the first visit.
+        cameraOpenedOnArrival = true
+        path = [.typing]
+    }
+
+    /// Saves the draft here, so another can open in its place. Unlike Save Draft it says nothing.
+    func putDraftAway(to location: ProjectLocation) async throws {
+        guard !isBusy else { throw DraftProblem.Failure.busy }
+        isSaving = true
+        defer { isSaving = false }
+        _ = try await session.save(to: location)
+        startFresh()
     }
 
     /// The tier carries over: the next draft follows Settings › AI as this one did.

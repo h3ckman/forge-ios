@@ -23,9 +23,6 @@ struct ScanBuildView: View {
     @Environment(ProjectsStore.self) private var projects
     @State private var layout: WorkspaceLayout = .compact
     @State private var isCompactHeight = false
-    @State private var isSaving = false
-    @State private var errorMessage: String?
-    @State private var showsError = false
 
     var body: some View {
         NavigationStack {
@@ -41,14 +38,9 @@ struct ScanBuildView: View {
             layout = WorkspaceLayout(width: size.width)
             isCompactHeight = WorkspaceLayout.isCompactHeight(size.height)
         }
-        .alert(Text("Couldn’t Save the Model", tableName: "Create", comment: "Build Model: saving failed"),
-               isPresented: $showsError, presenting: errorMessage) { _ in
-            Button {} label: { Text("OK", tableName: "Create", comment: "Build Model: closes the alert") }
-        } message: { message in
-            Text(verbatim: message)
+        .saveProblemAlert(LocalizedStringResource("Couldn’t Save the Model", table: "Create", comment: "Build Model: saving failed"), problem: $session.problem) {
+            use { await session.useAsNewProject(to: $0) }
         }
-        .onChange(of: errorMessage) { _, message in showsError = message != nil }
-        .onChange(of: showsError) { _, shown in if !shown { errorMessage = nil } }
         .environment(\.colorScheme, .dark)
         .accessibilityIdentifier("create.scan.build")
     }
@@ -155,6 +147,7 @@ struct ScanBuildView: View {
                 if case .reconstructing = session.phase { session.cancel() }
                 onClose()
             }
+            .disabled(session.isSaving)
             .accessibilityIdentifier("create.scan.close")
         }
         if isReviewing {
@@ -184,9 +177,9 @@ struct ScanBuildView: View {
         }
         if session.phase == .ready {
             ToolbarItem(placement: .confirmationAction) {
-                Button(action: use) { Text("Use This Model", tableName: "Create", comment: "Build Model: saves and opens the plate") }
+                Button { use { await session.use(to: $0) } } label: { Text("Use This Model", tableName: "Create", comment: "Build Model: saves and opens the plate") }
                     .prominentButton(.glass)
-                    .disabled(isSaving || session.result == nil)
+                    .disabled(session.isSaving || session.result == nil)
                     .accessibilityIdentifier("create.scan.use")
             }
         }
@@ -197,20 +190,14 @@ struct ScanBuildView: View {
         return false
     }
 
-    private func use() {
-        isSaving = true
+    private func use(_ save: @escaping (ProjectLocation) async -> ScanModelSession.Saved?) {
         let location = projects.saveLocation
         Task {
-            defer { isSaving = false }
-            do {
-                onUse(try await session.save(to: location))
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+            if let saved = await save(location) { onUse(saved) }
         }
     }
 
     private func askMac() {
-        do { try session.askMacForDetail() } catch { errorMessage = error.localizedDescription }
+        do { try session.askMacForDetail() } catch { session.problem = SaveProblem(message: error.localizedDescription) }
     }
 }

@@ -178,6 +178,10 @@
       ],
       "description": "Captures saved before the goals: the Create mode. Read as its goal (scan is scan; measure, describe, hybrid and custom are part) and never written."
     },
+    "partShape": {
+      "type": "string",
+      "description": "The part the person picked under Make It As: spacer, holder, box or block. Absent: the description's words pick it. A shape an app doesn't know is one from a newer version."
+    },
     "aiAssistance": {
       "enum": [
         "off",

@@ -31,8 +31,9 @@ enum GeneratorMaker {
         return Made(saved: saved, objects: result.plateObjects(named: name, manifest: manifest))
     }
 
-    /// Writes `result` into a project named `name` in `location`: `session`'s, or else a new
-    /// draft of its own, so the person's draft in Create stays as it is. Returns where the model is.
+    /// Writes `result` into `session`'s project (the one it was continued from, or a new one in
+    /// `location`), or else into a new draft's of its own named `name`, so the person's draft in
+    /// Create stays as it is. Returns where the model is.
     @MainActor static func save(_ result: GeneratorResult, manifest: GeneratorManifest, name: String,
                                 from session: CaptureSession? = nil, to location: ProjectLocation) async throws -> ScanModelSession.Saved {
         guard !result.parts.isEmpty else { throw MakeError.nothingMade }
@@ -43,7 +44,7 @@ enum GeneratorMaker {
         }()
         let fileName = ProjectLayout.projectFolderName(from: name) ?? manifest.title
         let fm = FileManager.default
-        let iteration = ProjectLayout.nextIterationFolder { fm.fileExists(atPath: session.staging.appendingPathComponent($0).path) }
+        let iteration = await session.nextIteration()
         let folder = session.staging.appendingPathComponent(iteration, isDirectory: true)
         let fonts = Generators.fonts
         try await Task.detached(priority: .userInitiated) {
@@ -53,9 +54,9 @@ enum GeneratorMaker {
             let record = run(of: result, manifest: manifest, file: "\(fileName).stl", stl: stl, fonts: fonts, created: .now)
             try JSONEncoder.forge.encode(record).write(to: folder.appendingPathComponent(runFileName))
         }.value
-        let project = try await session.save(to: location)
+        let project = try await session.save(to: location, iteration: iteration)
         return ScanModelSession.Saved(project: project, model: project.appendingPathComponent("\(iteration)/\(fileName).stl"),
-                                      location: location)
+                                      location: session.destination(orNew: location))
     }
 
     /// The run for one STL holding every part: one output per part, each naming that file.

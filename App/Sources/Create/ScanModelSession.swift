@@ -93,14 +93,16 @@ final class ScanModelSession: Identifiable {
 
     var captureFolder: URL { capture.stagedCaptureFolder }
     var imagesFolderName: String {
-        source == .photos ? ProjectLayout.photosFolder : ProjectLayout.objectCaptureImagesFolder
+        source == .photos ? ProjectLayout.photosFolder : walkAroundImages
     }
-    private var modelURL: URL { captureFolder.appendingPathComponent(ProjectLayout.reconstructedModelFile) }
+    /// The last walk-around's images, whose folder a continued draft's second one doesn't share.
+    private var walkAroundImages: String { capture.record.objectCaptureImages ?? ProjectLayout.objectCaptureImagesFolder }
+    private var modelURL: URL { captureFolder.appendingPathComponent(capture.freeFileName(ProjectLayout.reconstructedModelFile)) }
     /// Object Capture's checkpoint, only when its images are the whole input (photos added
     /// later would make it stale).
     private var checkpointURL: URL? {
-        guard source == .objectCapture else { return nil }
-        let url = captureFolder.appendingPathComponent(ProjectLayout.objectCaptureCheckpointFolder, isDirectory: true)
+        guard source == .objectCapture, let checkpoint = ProjectLayout.checkpointFolder(forImages: walkAroundImages) else { return nil }
+        let url = captureFolder.appendingPathComponent(checkpoint, isDirectory: true)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
@@ -110,10 +112,10 @@ final class ScanModelSession: Identifiable {
     func inputFolder() throws -> URL {
         let fm = FileManager.default
         guard source == .mixed else { return captureFolder.appendingPathComponent(imagesFolderName, isDirectory: true) }
-        let merged = capture.staging.appendingPathComponent(".scan-input", isDirectory: true)
+        let merged = capture.staging.appendingPathComponent(Self.mergedInputFolder, isDirectory: true)
         try? fm.removeItem(at: merged)
         try fm.createDirectory(at: merged, withIntermediateDirectories: true)
-        for folder in [ProjectLayout.objectCaptureImagesFolder, ProjectLayout.photosFolder] {
+        for folder in [walkAroundImages, ProjectLayout.photosFolder] {
             let dir = captureFolder.appendingPathComponent(folder, isDirectory: true)
             for file in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where !file.hasPrefix(".") {
                 try fm.linkItem(at: dir.appendingPathComponent(file), to: merged.appendingPathComponent("\(folder)-\(file)"))
@@ -122,9 +124,12 @@ final class ScanModelSession: Identifiable {
         return merged
     }
 
+    /// Where `inputFolder()` links a mixed capture's images, in the staging folder; never saved.
+    static let mergedInputFolder = ".scan-input"
+
     /// Images this build reads: Object Capture's, the photos, or both.
     var imageCount: Int {
-        let images = captureFolder.appendingPathComponent(ProjectLayout.objectCaptureImagesFolder)
+        let images = captureFolder.appendingPathComponent(walkAroundImages)
         let objectCapture = ((try? FileManager.default.contentsOfDirectory(atPath: images.path)) ?? []).filter { !$0.hasPrefix(".") }.count
         switch source {
         case .objectCapture: return objectCapture
@@ -383,9 +388,8 @@ final class ScanModelSession: Identifiable {
         let request = ReconstructionRequest(
             detail: detail, images: imagesFolderName,
             moreImages: source == .mixed ? [ProjectLayout.photosFolder] : nil,
-            checkpoint: checkpointURL == nil ? nil : ProjectLayout.objectCaptureCheckpointFolder)
-        try FileManager.default.createDirectory(at: captureFolder, withIntermediateDirectories: true)
-        try JSONEncoder.forge.encode(request).write(to: captureFolder.appendingPathComponent(ProjectLayout.reconstructionRequestFile))
+            checkpoint: checkpointURL?.lastPathComponent, output: capture.freeFileName(ProjectLayout.macModelFile))
+        try capture.stage(request)
         macRequested = true
     }
 
@@ -397,15 +401,38 @@ final class ScanModelSession: Identifiable {
         let location: ProjectLocation
     }
 
+    /// The scan is being saved: closing it now would lose the outcome.
+    private(set) var isSaving = false
+    /// What went wrong, for Build Model's alert.
+    var problem: SaveProblem?
+
+    /// Use This Model: saves it, or says why it couldn't be (`problem`) and returns nil.
+    func use(to location: ProjectLocation) async -> Saved? {
+        do {
+            return try await save(to: location)
+        } catch {
+            problem = SaveProblem(error)
+            return nil
+        }
+    }
+
+    /// Save as New Project, in the alert after Use This Model.
+    func useAsNewProject(to location: ProjectLocation) async -> Saved? {
+        capture.startNewProject()
+        return await use(to: location)
+    }
+
     /// Writes STL, 3MF and the recipe into a new `vN/` folder beside the capture, then saves
-    /// the whole capture as a new project in one write.
+    /// the whole capture in one write: as a new project, or into the one it was continued from.
     func save(to location: ProjectLocation, application: String = ScanModelSession.applicationName) async throws -> Saved {
+        isSaving = true
+        defer { isSaving = false }
         await settled()
         guard let scan, let mesh = result else { throw ScanReading.ReadError.noTriangles }
         let choices = self.choices
         let title = capture.record.description.isEmpty ? String(localized: "Scan") : (ProjectLayout.projectFolderName(from: capture.record.description) ?? String(localized: "Scan"))
         let fm = FileManager.default
-        let iteration = ProjectLayout.nextIterationFolder { fm.fileExists(atPath: capture.staging.appendingPathComponent($0).path) }
+        let iteration = await capture.nextIteration()
         let folder = capture.staging.appendingPathComponent(iteration, isDirectory: true)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -427,9 +454,8 @@ final class ScanModelSession: Identifiable {
                 .write(to: folder.appendingPathComponent("\(title).3mf"))
             try recipe.json().write(to: folder.appendingPathComponent("\(title).\(MeshRecipe.fileExtension)"))
         }.value
-        try? fm.removeItem(at: capture.staging.appendingPathComponent(".scan-input"))
-        let project = try await capture.save(to: location)
-        return Saved(project: project, model: project.appendingPathComponent(stl), location: location)
+        let project = try await capture.save(to: location, iteration: iteration)
+        return Saved(project: project, model: project.appendingPathComponent(stl), location: capture.destination(orNew: location))
     }
 
     static var applicationName: String {
