@@ -98,13 +98,14 @@ struct CreateHomeStartsTests {
 
     @Test("The typing page of a continued draft says From Library under its title, and a new draft's says nothing")
     func subtitle() async throws {
-        let draft = try SavedDraftProject(), flow = CreateFlow(session: CreateFlowTests.readyBlock())
+        let draft = try SavedDraftProject(), flow = CreateFlow()
         defer { draft.remove() }
         flow.path = [.typing]
         let window = try await TestWindow(CreateHomeView(keptPlates: .preview(), flow: flow))
         defer { window.close() }
         #expect((window.subtitle ?? "").isEmpty)
         await draft.open(in: flow)
+        try #require(flow.session.saved != nil)
         try await Snapshot.frames(10)
         #expect(window.subtitle == "From Library")
     }

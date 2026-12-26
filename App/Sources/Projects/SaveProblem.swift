@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
+import ProjectStore
 
 /// What went wrong with a draft, for Create's alerts.
 struct SaveProblem: Equatable {
@@ -14,6 +15,10 @@ struct SaveProblem: Equatable {
     }
 
     init(_ error: any Error) {
-        self.init(message: DraftProblem.message(for: error))
+        message = DraftProblem.message(for: error)
+        offersNewProject = switch error {
+        case ProjectWriter.WriteError.changedElsewhere, ProjectWriter.WriteError.projectMissing: true
+        default: false
+        }
     }
 }

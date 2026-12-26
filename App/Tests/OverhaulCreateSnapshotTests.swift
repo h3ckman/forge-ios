@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import GCodeKit
 import PrinterKit
+import ProjectFormat
+import ProjectStore
 import SwiftUI
 import Testing
 import UIKit
@@ -8,7 +10,8 @@ import UIKit
 
 /// The rebuilt Create, camera, scan and plate, one picture per core view for the overhaul's
 /// Phase 2 review (`docs/ui/screens.md`, C1, C2 and C3; forge#212): Create's home with Continue
-/// (and at accessibility text), Describe It, the typing page, the camera cover with no camera
+/// (and at accessibility text), Describe It, the typing page (also with a draft from
+/// Library, and the alert that offers Save as New Project), the camera cover with no camera
 /// and its panel, the scan's review and Build Model, the plate with its inspector (iPad), the
 /// plate's Preview, its hand-off and the G-code viewer; the Generators shelf with Sampo3D's generators, and a
 /// generator's editor. The sample data is the previews'; the plate's canvas
@@ -100,6 +103,38 @@ struct OverhaulCreateSnapshotTests {
             .environment(CreateFlow(session: session))
             .environment(\.aiServices, AIServices())
         try await snapshot(view, .compact, "typing")
+    }
+
+    /// Create on the typing page, with a draft continued from Library.
+    private func continued(_ draft: SavedDraftProject) async -> (some View, CreateFlow) {
+        let flow = CreateFlow()
+        await draft.open(in: flow)
+        let view = CreateHomeView(keptPlates: KeptPlates.preview(), flow: flow)
+            .environment(\.aiServices, AIServices())
+            .environment(\.displayUnits, DisplayUnits(length: .millimeters))
+        return (view, flow)
+    }
+
+    private static let block: CaptureRecord = {
+        var record = SavedDraftProject.record
+        record.photos = []
+        return record
+    }()
+
+    @Test("The typing page of a draft continued from Library", arguments: [Snapshot.Layout.compact, .compactAX, .expanded])
+    func typingContinued(_ layout: Snapshot.Layout) async throws {
+        let draft = try SavedDraftProject(Self.block)
+        defer { draft.remove() }
+        try await snapshot(continued(draft).0, layout, "typing-continued", frames: 10)
+    }
+
+    @Test("Save as New Project, when the draft in Library changed", arguments: [Snapshot.Layout.compact, .compactDark, .expanded])
+    func saveAsNewProject(_ layout: Snapshot.Layout) async throws {
+        let draft = try SavedDraftProject(Self.block)
+        defer { draft.remove() }
+        let (view, flow) = await continued(draft)
+        flow.problem = SaveProblem(ProjectWriter.WriteError.changedElsewhere)
+        try await snapshot(view, layout, "save-as-new-project", frames: 10)
     }
 
     // MARK: C2: the camera and scan

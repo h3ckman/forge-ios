@@ -417,7 +417,10 @@ final class ScanModelSession: Identifiable {
     }
 
     /// Save as New Project, in the alert after Use This Model.
-    func useAsNewProject(to location: ProjectLocation) async -> Saved? { nil }
+    func useAsNewProject(to location: ProjectLocation) async -> Saved? {
+        capture.startNewProject()
+        return await use(to: location)
+    }
 
     /// Writes STL, 3MF and the recipe into a new `vN/` folder beside the capture, then saves
     /// the whole capture in one write: as a new project, or into the one it was continued from.

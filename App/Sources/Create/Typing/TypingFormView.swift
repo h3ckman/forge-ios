@@ -57,6 +57,7 @@ struct TypingFormView: View {
                 .frame(maxWidth: Self.readableWidth)
         }
         .navigationTitle(title)
+        .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -130,6 +131,13 @@ struct TypingFormView: View {
         guard !words.isEmpty else { return Text("New Part", tableName: "Create", comment: "Typing page: the title before a description") }
         let first = words.prefix(4).joined(separator: " ")
         return Text(verbatim: words.count > 4 ? first + "…" : first)
+    }
+
+    /// Whose draft this is, when it's one saved in Library.
+    private var subtitle: Text {
+        flow.session.saved == nil
+            ? Text(verbatim: "")
+            : Text("From Library", tableName: "Create", comment: "Typing page: under the title of a draft continued from Library")
     }
 
     /// The dimensions appear once there's something to fit them to.

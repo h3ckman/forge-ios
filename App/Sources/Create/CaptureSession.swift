@@ -51,7 +51,10 @@ final class CaptureSession {
     private(set) var aiValuesToReview: Set<UUID> = []
 
     /// The saved draft this one continues, which it's saved back into; `nil` for a new one.
-    let saved: SavedCapture?
+    private(set) var saved: SavedCapture?
+    /// The saved draft this one was opened from, whose folder and file names it keeps even as a
+    /// new project.
+    private let origin: SavedCapture?
     /// A continued draft's record as it would have been saved when it opened.
     @ObservationIgnored private var opened: CaptureRecord?
 
@@ -60,6 +63,7 @@ final class CaptureSession {
         self.tier = tier
         self.staging = staging
         saved = nil
+        origin = nil
         adoptChoices()
     }
 
@@ -69,6 +73,7 @@ final class CaptureSession {
         self.tier = tier
         self.staging = staging
         self.saved = saved
+        origin = saved
         adoptChoices()
         opened = recordToSave
     }
@@ -126,7 +131,7 @@ final class CaptureSession {
     }
 
     /// The capture's folder inside the project, e.g. `captures/2026-12-10T1532`.
-    var captureFolder: String { saved?.folder ?? ProjectLayout.captureFolder(for: record.created) }
+    var captureFolder: String { origin?.folder ?? ProjectLayout.captureFolder(for: record.created) }
     var stagedCaptureFolder: URL { staging.appendingPathComponent(captureFolder, isDirectory: true) }
 
     // MARK: Dimensions
@@ -255,7 +260,7 @@ final class CaptureSession {
     /// draft or in the project it came from.
     private var nextPhotoIndex: Int {
         func stem(_ path: String) -> String { (path as NSString).deletingPathExtension }
-        let taken = Set((record.photos.map(\.file) + (saved?.paths ?? [])).map(stem))
+        let taken = Set((record.photos.map(\.file) + (origin?.paths ?? [])).map(stem))
         var index = record.photos.count + 1
         while case let photo = ProjectLayout.photoFile(index: index),
               taken.contains(stem(photo)) || taken.contains(stem(PhotoDepth.files(forPhoto: photo).map)) { index += 1 }
@@ -319,8 +324,8 @@ final class CaptureSession {
     /// doesn't have, so its own images stay apart and are never cleared.
     private var walkAroundFolders: (images: String, checkpoint: String) {
         var number = 1
-        while let saved, case let folders = ProjectLayout.walkAroundFolders(number),
-              saved.paths.contains(folders.images) || saved.paths.contains(folders.checkpoint) { number += 1 }
+        while let origin, case let folders = ProjectLayout.walkAroundFolders(number),
+              origin.paths.contains(folders.images) || origin.paths.contains(folders.checkpoint) { number += 1 }
         return ProjectLayout.walkAroundFolders(number)
     }
 
@@ -381,7 +386,7 @@ final class CaptureSession {
     private var recordToSave: CaptureRecord {
         var record = record
         record.goal = goal
-        if saved == nil || choseAssistanceHere { record.aiAssistance = aiAssistance }
+        if origin == nil || choseAssistanceHere { record.aiAssistance = aiAssistance }
         record.partShape = partShape?.rawValue
         return record
     }
@@ -389,7 +394,7 @@ final class CaptureSession {
     /// `name` (`request.json`), or the first like it that a continued draft's project doesn't
     /// have in the capture's folder.
     func freeFileName(_ name: String) -> String {
-        ProjectLayout.freeFileName(name) { saved?.paths.contains($0) ?? false }
+        ProjectLayout.freeFileName(name) { origin?.paths.contains($0) ?? false }
     }
 
     /// Writes the request to the Mac beside the capture; it's saved with it.
@@ -417,8 +422,9 @@ final class CaptureSession {
     /// `location` new projects save to.
     func destination(orNew location: ProjectLocation) -> ProjectLocation { saved?.location ?? location }
 
-    /// From here on the draft belongs to no saved project: it's saved as a new one.
-    func startNewProject() {}
+    /// From here on the draft belongs to no saved project: it's saved as a new one, with
+    /// everything it has. The project it came from stays as it is.
+    func startNewProject() { saved = nil }
 
     /// Saves the draft with `iteration`, a staged `vN` made from it: a continued draft back into
     /// its project (`ProjectWriter.updateProject`), a new one as a project in `location`. Returns

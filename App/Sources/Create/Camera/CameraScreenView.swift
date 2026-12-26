@@ -87,7 +87,9 @@ struct CameraScreenView: View {
             pickedPhotos = []
             controller.importPhotos(items)
         }
-        .saveProblemAlert(LocalizedStringResource("Couldn’t Save", table: "Create", comment: "Camera: something failed"), problem: $controller.problem)
+        .saveProblemAlert(LocalizedStringResource("Couldn’t Save", table: "Create", comment: "Camera: something failed"), problem: $controller.problem) {
+            Task { await flow.saveAsNewProject(to: projects.saveLocation, openWorkspace: openWorkspace) }
+        }
         .alert(Text("Saved to Library", tableName: "Create", comment: "Camera: the draft was saved"), isPresented: $showsSaved,
                presenting: flow.savedProject) { _ in
             Button {} label: { Text("OK", tableName: "Create", comment: "Camera: closes the alert") }

@@ -45,6 +45,9 @@ final class CreateFlow {
     /// cover can't present while another is on screen.
     private(set) var pendingPlate: WorkspaceSession?
     @ObservationIgnored private var cameraOpenedOnArrival = false
+    /// What failed last, which Save as New Project does again.
+    @ObservationIgnored private var failed = Failed.save
+    private enum Failed { case save, makeIt }
 
     init(session: CaptureSession = CaptureSession()) {
         self.session = session
@@ -60,12 +63,23 @@ final class CreateFlow {
 
     /// Measure a Part or Scan an Object, on the home.
     func startWithCamera(_ goal: CaptureGoal, zoomSource: String?) {
+        makeWayForNewDraft()
         openCamera(goal, zoomSource: zoomSource)
     }
 
     /// Describe It, on the home.
     func startDescribing() {
+        makeWayForNewDraft()
         showsDescribeIt = true
+    }
+
+    /// A start on the home is a new draft's when the one here is saved in Library as it is; any
+    /// other goes on.
+    private func makeWayForNewDraft() {
+        guard session.saved != nil, !session.hasUnsavedChanges, !isBusy else { return }
+        let old = session
+        startFresh()
+        old.discardStaging()
     }
 
     /// Open Create on the Camera: the camera opens by itself, once per launch.
@@ -84,6 +98,7 @@ final class CreateFlow {
 
     /// Make a Part, on the home: the typing page on the draft, whatever the camera last did.
     func makeAPart() {
+        makeWayForNewDraft()
         session.goal = .part
         showTyping()
     }
@@ -192,12 +207,19 @@ final class CreateFlow {
             savedProject = project.lastPathComponent
             startFresh()
         } catch {
+            failed = .save
             problem = SaveProblem(error)
         }
     }
 
     /// Save as New Project, in the alert after Save Draft or Make It.
-    func saveAsNewProject(to location: ProjectLocation, openWorkspace: OpenWorkspaceAction) async {}
+    func saveAsNewProject(to location: ProjectLocation, openWorkspace: OpenWorkspaceAction) async {
+        session.startNewProject()
+        switch failed {
+        case .save: await save(to: location)
+        case .makeIt: await makeIt(to: location, openWorkspace: openWorkspace)
+        }
+    }
 
     /// Make It: Scan's model from its photos, or the part built from its shape and sizes,
     /// saved and opened on the plate. A part that isn't ready yet shows the typing page, which
@@ -225,6 +247,7 @@ final class CreateFlow {
                                                      context: Self.generatorContext(for: PrinterLibrary.shared.selected))
             open(made.saved, objects: made.objects, with: openWorkspace)
         } catch {
+            failed = .makeIt
             problem = SaveProblem(error)
         }
     }

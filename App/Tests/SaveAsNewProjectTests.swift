@@ -83,7 +83,7 @@ struct SaveAsNewProjectTests {
         }
         let record = try JSONDecoder.forge.decode(CaptureRecord.self, from: Data(contentsOf: capture.appendingPathComponent("capture.json")))
         #expect(record.description == "A block for the shelf")
-        #expect(record.dimensions == dimensions)
+        #expect(try JSONEncoder.forge.encode(record.dimensions) == JSONEncoder.forge.encode(dimensions))
         #expect(record.photos.count == 3)
         #expect(record.photos.first?.depth == SavedDraftProject.record.photos.first?.depth)
         #expect(record.objectCaptureImages == "images")
@@ -102,6 +102,7 @@ struct SaveAsNewProjectTests {
         try apply(.changedElsewhere, to: draft)
         flow.session.description = "Mine"
         await flow.save(to: draft.saveLocation)
+        flow.problem = nil
         await flow.saveAsNewProject(to: draft.saveLocation, openWorkspace: OpenWorkspaceAction { _ in })
         let project = draft.elsewhere.appendingPathComponent("Mine")
         let before = try draft.contents()

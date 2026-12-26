@@ -85,7 +85,9 @@ struct CreateHomeView: View {
         } message: { project in
             Text("Saved as “\(project)”. The next draft starts fresh.", tableName: "Create", comment: "Create: where the draft was saved")
         }
-        .saveProblemAlert(LocalizedStringResource("Couldn’t save", table: "Create", comment: "Create: saving or making failed"), problem: $flow.problem)
+        .saveProblemAlert(LocalizedStringResource("Couldn’t save", table: "Create", comment: "Create: saving or making failed"), problem: $flow.problem) {
+            Task { await flow.saveAsNewProject(to: projects.saveLocation, openWorkspace: openWorkspace) }
+        }
         .onChange(of: ai?.tier, initial: true) { _, tier in
             if let tier { flow.session.tier = tier }
         }

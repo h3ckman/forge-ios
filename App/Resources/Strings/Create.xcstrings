@@ -144,6 +144,9 @@
     "Camera Access Is Off" : {
       "comment" : "Camera: access is turned off"
     },
+    "Cancel" : {
+      "comment" : "Create: closes the alert, keeping the draft"
+    },
     "Checking…" : {
       "comment" : "Generator editor: the settings are being checked and built"
     },
@@ -269,6 +272,9 @@
     },
     "From Files" : {
       "comment" : "Build Model: photos from Files\nCamera panel: photos from Files\nCamera: photos from Files"
+    },
+    "From Library" : {
+      "comment" : "Typing page: under the title of a draft continued from Library"
     },
     "From Photos" : {
       "comment" : "Build Model: photos from the library\nCamera panel: photos from the library\nCamera: photos from the library"
@@ -462,7 +468,7 @@
       "comment" : "Camera: measuring, the second point"
     },
     "OK" : {
-      "comment" : "Build Model: closes the alert\nCamera: closes the alert\nCreate's home: closes the alert\nCreate's plates: closes the alert\nCreate: closes the alert\nScan: closes the alert"
+      "comment" : "Camera: closes the alert\nCreate's home: closes the alert\nCreate's plates: closes the alert\nCreate: closes the alert\nScan: closes the alert"
     },
     "Object Capture images saved" : {
       "comment" : "Camera panel: a walk-around was saved\nCamera: a walk-around was saved"
@@ -535,6 +541,9 @@
     },
     "STL, 3MF or OBJ from Files. Hold for a new plate or the test cube." : {
       "comment" : "Camera: Import's hint"
+    },
+    "Save as New Project" : {
+      "comment" : "Create: a continued draft's own project changed or is gone, so it's saved as another"
     },
     "Save Draft" : {
       "comment" : "Camera: saves the scan to Library\nTyping page: keeps the draft in Library"
