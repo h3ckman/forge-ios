@@ -323,7 +323,9 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
 
     static func jobState(flags: JSONValue?, completion: Double?, hasFile: Bool) -> JobState {
         if flags?["cancelling"]?.boolValue == true { return .other("cancelling") }
-        if flags?["paused"]?.boolValue == true || flags?["pausing"]?.boolValue == true { return .paused }
+        // While it's pausing, `printing` stays on and OctoPrint ignores a resume, so that
+        // isn't paused yet.
+        if flags?["paused"]?.boolValue == true { return .paused }
         if flags?["printing"]?.boolValue == true { return .printing }
         if flags?["error"]?.boolValue == true, hasFile { return .error }
         if hasFile, let completion, completion >= 100 { return .complete }
