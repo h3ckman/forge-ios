@@ -35,7 +35,7 @@ What the servers do that the docs don't say, and the connector handles:
 | Lists a `chamber` with empty values on a printer that has none | Not a heater |
 | After a firmware error, says "Offline after error" with the reason in `state.error` | The state's message has both |
 | After a cancel, its state only says "Operational", with the file still chosen; `PrintCancelling` always comes first, with `firmwareError` when the printer's error caused it | That event makes the job `.cancelled`, or `.error` with the printer's words, until the next print starts |
-| After a firmware error, drops the file and closes the port; it sends no `PrintFailed` if the print was paused | A print whose port closes is `.error`, with the file it had and `state.error` as its message |
+| After a firmware error, drops the file and closes the port; it sends no `PrintFailed` if the print was paused | A print whose port closes is `.error`, with the file it had and `state.error` as its message, but only when the connector saw it running on the same socket. After `PrintDone` it's `.complete` and after `PrintCancelling` `.cancelled`, also when the port closes before the next push (tested by hand-written pushes; no server has shown it) |
 | With the serial port closed, 2.0.3 names no current printer profile | The preferred profile gives `printerModel` |
 | With no camera set up, still lists one without addresses | Not a webcam |
 | Turns down a third key request within a short time with 429 | `.notAllowed` with the server's words |
@@ -43,4 +43,4 @@ What the servers do that the docs don't say, and the connector handles:
 
 A cancelled print is only marked as not successful, so the history can't tell it from a failed one.
 
-A print cancelled while the connection is down is only seen as over: OctoPrint doesn't say afterwards how it ended.
+If the connection is down when a print ends, or when its cancel begins, the print is never called cancelled or failed: OctoPrint doesn't say afterwards how it ended. It's `.complete` when the file is still there at 100 %, and otherwise only over.

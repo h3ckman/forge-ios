@@ -144,6 +144,7 @@ struct RecordingRules: Sendable {
             "FirmwareData": .object(["payload": .object(["name": .softwareName])]),
             "UpdatedFiles": .object(["payload": .object([:])]),
             "PrintStarted": .object(["payload": .object(["path": .file])]),
+            "PrintDone": .object(["payload": .object(["path": .file])]),
             "PrintCancelling": .object(["payload": .object(["path": .file, "firmwareError": .message])]),
             "FileAdded": file, "FileRemoved": file, "FolderAdded": folder, "FolderRemoved": folder,
         ])
