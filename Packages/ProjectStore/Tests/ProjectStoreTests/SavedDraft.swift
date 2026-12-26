@@ -17,10 +17,10 @@ struct SavedDraft {
     var capture: URL { project.appendingPathComponent(Self.folder, isDirectory: true) }
     var captureFile: URL { capture.appendingPathComponent(CaptureRecord.fileName) }
 
-    init() throws {
+    init(name: String = "A hook") throws {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("saved-draft-\(UUID().uuidString)", isDirectory: true)
         root = base.appendingPathComponent("Library", isDirectory: true)
-        project = root.appendingPathComponent("A hook", isDirectory: true)
+        project = root.appendingPathComponent(name, isDirectory: true)
         staging = base.appendingPathComponent("Staging", isDirectory: true)
         try write(Self.record, to: Self.folder)
         for file in ["photos/photo-001.heic", "photos/photo-002.jpg", "depth/photo-001.png", "depth/photo-001.json",
