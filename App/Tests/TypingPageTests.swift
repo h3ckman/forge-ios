@@ -43,7 +43,7 @@ struct TypingPageTests {
             #expect(opener.error == nil)
             #expect(flow.session.saved?.project == other.project)
         }
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         let width = try #require(try draft.savedRecord().dimensions.first { $0.label == "Width" })
         #expect(width.best?.valueMM == 42)
         #expect(width.best?.source == .typed)
@@ -70,7 +70,7 @@ struct TypingPageTests {
         try await window.type("12", in: try #require(window.sizeFields.last))
         #expect(session.hasUnsavedChanges)
         await flow.save(to: draft.saveLocation)
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         #expect(try draft.savedRecord().dimensions.first { $0.prompt == DimensionPrompt.height.id }?.best?.valueMM == 12)
         try await Snapshot.frames(10)
         #expect(flow.session.isEmpty)
@@ -105,7 +105,7 @@ struct TypingPageTests {
         try await window.type("12", in: try #require(window.sizeFields.last))
         await flow.save(to: draft.saveLocation)
         try await Snapshot.frames(10)
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         #expect(try draft.savedRecord().dimensions.first { $0.prompt == DimensionPrompt.height.id }?.best?.valueMM == 12)
     }
 
@@ -132,7 +132,7 @@ struct TypingPageTests {
         for title in ["Camera", "Add"] { #expect(try !window.barButton(title).isEnabled) }
         held.release()
         await saving.value
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
     }
 
     @Test("While Use This Model saves, Build Model's X is off")

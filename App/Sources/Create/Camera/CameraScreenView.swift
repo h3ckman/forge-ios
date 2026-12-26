@@ -87,12 +87,7 @@ struct CameraScreenView: View {
             pickedPhotos = []
             controller.importPhotos(items)
         }
-        .alert(Text("Couldn’t Save", tableName: "Create", comment: "Camera: something failed"),
-               isPresented: $controller.showsError, presenting: controller.errorMessage) { _ in
-            Button {} label: { Text("OK", tableName: "Create", comment: "Camera: closes the alert") }
-        } message: { message in
-            Text(verbatim: message)
-        }
+        .saveProblemAlert(LocalizedStringResource("Couldn’t Save", table: "Create", comment: "Camera: something failed"), problem: $controller.problem)
         .alert(Text("Saved to Library", tableName: "Create", comment: "Camera: the draft was saved"), isPresented: $showsSaved,
                presenting: flow.savedProject) { _ in
             Button {} label: { Text("OK", tableName: "Create", comment: "Camera: closes the alert") }
@@ -138,10 +133,10 @@ struct CameraScreenView: View {
         .onChange(of: describing) { _, typing in controller.describing = typing }
         .onChange(of: controller.describing) { _, typing in if !typing { describing = false } }
         // Errors and saves from the flow show here while the cover is up, not on the home under it.
-        .onChange(of: flow.errorMessage) { _, message in
-            guard let message else { return }
-            controller.errorMessage = message
-            flow.errorMessage = nil
+        .onChange(of: flow.problem) { _, problem in
+            guard let problem else { return }
+            controller.problem = problem
+            flow.problem = nil
         }
         .onChange(of: flow.savedProject) { _, project in
             if project != nil, flow.camera != nil { showsSaved = true }

@@ -130,7 +130,7 @@ struct LibraryDraftOpenerTests {
         #expect(opener.error == DraftProblem.message(for: DraftProblem.Failure.busy))
         #expect(router.tab == .discover)
         await saving.value
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         #expect(FileManager.default.fileExists(atPath: draft.elsewhere.appendingPathComponent("A spacer/forge.json").path))
     }
 

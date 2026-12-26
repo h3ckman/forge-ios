@@ -403,6 +403,21 @@ final class ScanModelSession: Identifiable {
 
     /// The scan is being saved: closing it now would lose the outcome.
     private(set) var isSaving = false
+    /// What went wrong, for Build Model's alert.
+    var problem: SaveProblem?
+
+    /// Use This Model: saves it, or says why it couldn't be (`problem`) and returns nil.
+    func use(to location: ProjectLocation) async -> Saved? {
+        do {
+            return try await save(to: location)
+        } catch {
+            problem = SaveProblem(error)
+            return nil
+        }
+    }
+
+    /// Save as New Project, in the alert after Use This Model.
+    func useAsNewProject(to location: ProjectLocation) async -> Saved? { nil }
 
     /// Writes STL, 3MF and the recipe into a new `vN/` folder beside the capture, then saves
     /// the whole capture in one write: as a new project, or into the one it was continued from.

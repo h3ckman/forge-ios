@@ -63,7 +63,7 @@ struct ContinueDraftTests {
         let staging = flow.session.staging
         await flow.save(to: draft.saveLocation)
 
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         #expect(flow.savedProject == "First Name")
         #expect(flow.session.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: staging.path))
@@ -87,7 +87,7 @@ struct ContinueDraftTests {
         let before = try draft.contents()
         var opened: [WorkspaceSession] = []
         await flow.makeIt(to: draft.saveLocation, openWorkspace: OpenWorkspaceAction { opened.append($0) })
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         #expect(opened.count == 1)
         #expect(flow.session.isEmpty)
         let changes = try draft.changes(since: before)
@@ -148,7 +148,7 @@ struct ContinueDraftTests {
         #expect(input.lastPathComponent == "images-2")
 
         await flow.save(to: draft.saveLocation)
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         let changes = try draft.changes(since: before)
         #expect(changes.changed == ["\(SavedDraftProject.folder)/capture.json"])
         #expect(changes.added == Set(["images-2", "images-2/IMG_0001.HEIC", "checkpoint-2"].map { "\(SavedDraftProject.folder)/\($0)" }))
@@ -168,7 +168,7 @@ struct ContinueDraftTests {
         #expect(flow.session.record.photos.last?.file == "photos/photo-005.heic")
         try ScanModelSession(capture: flow.session, source: .mixed).askMacForDetail()
         await flow.save(to: draft.saveLocation)
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         let changes = try draft.changes(since: before)
         #expect(changes.changed == ["\(SavedDraftProject.folder)/capture.json"])
         #expect(changes.added == Set(["photos/photo-005.heic", "request-2.json"].map { "\(SavedDraftProject.folder)/\($0)" }))
@@ -187,17 +187,17 @@ struct ContinueDraftTests {
         let before = try draft.contents()
         let session = flow.session
         await flow.save(to: draft.saveLocation)
-        #expect(flow.errorMessage == DraftProblem.message(for: ProjectWriter.WriteError.changedElsewhere))
+        #expect(flow.problem == SaveProblem(ProjectWriter.WriteError.changedElsewhere))
         #expect(flow.session === session)
         #expect(session.description == "Mine")
         #expect(FileManager.default.fileExists(atPath: session.photoURLs[0].path))
         #expect(!flow.isSaving)
 
         // Make It the same way, leaving nothing half made to be saved later.
-        flow.errorMessage = nil
+        flow.problem = nil
         var opened = 0
         await flow.makeIt(to: draft.saveLocation, openWorkspace: OpenWorkspaceAction { _ in opened += 1 })
-        #expect(flow.errorMessage == DraftProblem.message(for: ProjectWriter.WriteError.changedElsewhere))
+        #expect(flow.problem == SaveProblem(ProjectWriter.WriteError.changedElsewhere))
         #expect(opened == 0)
         #expect(flow.session === session)
         #expect(!FileManager.default.fileExists(atPath: session.staging.appendingPathComponent("v1").path))

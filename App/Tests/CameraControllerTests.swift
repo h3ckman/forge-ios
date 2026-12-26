@@ -133,7 +133,7 @@ struct CameraControllerTests {
             case .describing: controller.describing = true
             case .scanCover: controller.isUnderScanCover = true
             case .photoPicker: controller.showsPhotoPicker = true
-            case .error: controller.errorMessage = "Something"
+            case .error: controller.problem = SaveProblem(message: "Something")
             case .alert: break
             }
         }

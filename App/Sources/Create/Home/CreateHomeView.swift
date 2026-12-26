@@ -16,11 +16,9 @@ struct CreateHomeView: View {
     /// The Settings button; nil in previews.
     var showingSettings: Binding<Bool>?
     @State private var flow: CreateFlow
-    @State private var showsDescribeIt = false
     /// Describe It closed by its Make It: Suggest Values runs once it has gone.
     @State private var suggestsAfterDescribe = false
     @State private var showsSaved = false
-    @State private var showsError = false
     @Namespace private var zoom
     @State private var scanFlow = ScanFlowState()
     /// Build Model's Add Photos from the home: the camera opens on Scan, at Photos or Files.
@@ -71,7 +69,7 @@ struct CreateHomeView: View {
                 try await flow.makeGenerated(result, by: editor, to: projects.saveLocation, openWorkspace: openWorkspace)
             }
         }
-        .sheet(isPresented: $showsDescribeIt, onDismiss: describeItDismissed) {
+        .sheet(isPresented: $flow.showsDescribeIt, onDismiss: describeItDismissed) {
             DescribeItSheetView(session: flow.session, providerName: ai?.provider?.label.name, onConfirm: describeItConfirmed)
         }
         .sheet(isPresented: $flow.showsSuggestion, onDismiss: { flow.assistant.cancel() }) {
@@ -87,14 +85,7 @@ struct CreateHomeView: View {
         } message: { project in
             Text("Saved as “\(project)”. The next draft starts fresh.", tableName: "Create", comment: "Create: where the draft was saved")
         }
-        .onChange(of: flow.errorMessage) { _, message in showsError = message != nil }
-        .onChange(of: showsError) { _, shown in if !shown { flow.errorMessage = nil } }
-        .alert(Text("Couldn’t save", tableName: "Create", comment: "Create: saving or making failed"),
-               isPresented: $showsError, presenting: flow.errorMessage) { _ in
-            Button {} label: { Text("OK", tableName: "Create", comment: "Create: closes the alert") }
-        } message: { message in
-            Text(verbatim: message)
-        }
+        .saveProblemAlert(LocalizedStringResource("Couldn’t save", table: "Create", comment: "Create: saving or making failed"), problem: $flow.problem)
         .onChange(of: ai?.tier, initial: true) { _, tier in
             if let tier { flow.session.tier = tier }
         }
@@ -136,12 +127,12 @@ struct CreateHomeView: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxl) {
                 top {
                     CameraHeroCardView(zoom: zoom,
-                                       measure: { flow.openCamera(.part, zoomSource: CreateCameraRequest.partSource) },
-                                       scan: { flow.openCamera(.scan, zoomSource: CreateCameraRequest.scanSource) })
+                                       measure: { flow.startWithCamera(.part, zoomSource: CreateCameraRequest.partSource) },
+                                       scan: { flow.startWithCamera(.scan, zoomSource: CreateCameraRequest.scanSource) })
                         .padding(.horizontal, margin)
                         .frame(maxWidth: .infinity)
                     GeneratorShelfView(aiIsOn: aiIsOn, columns: twoColumns ? 3 : 2, margin: margin, session: flow.session,
-                                       describeIt: { showsDescribeIt = true }, makeAPart: { flow.makeAPart() })
+                                       describeIt: { flow.startDescribing() }, makeAPart: { flow.makeAPart() })
                         .frame(maxWidth: .infinity)
                 }
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
@@ -166,7 +157,7 @@ struct CreateHomeView: View {
 
     private func describeItConfirmed(_ text: String) {
         suggestsAfterDescribe = true
-        showsDescribeIt = false
+        flow.showsDescribeIt = false
         flow.describe(text)
     }
 

@@ -23,8 +23,6 @@ struct ScanBuildView: View {
     @Environment(ProjectsStore.self) private var projects
     @State private var layout: WorkspaceLayout = .compact
     @State private var isCompactHeight = false
-    @State private var errorMessage: String?
-    @State private var showsError = false
 
     var body: some View {
         NavigationStack {
@@ -40,14 +38,7 @@ struct ScanBuildView: View {
             layout = WorkspaceLayout(width: size.width)
             isCompactHeight = WorkspaceLayout.isCompactHeight(size.height)
         }
-        .alert(Text("Couldn’t Save the Model", tableName: "Create", comment: "Build Model: saving failed"),
-               isPresented: $showsError, presenting: errorMessage) { _ in
-            Button {} label: { Text("OK", tableName: "Create", comment: "Build Model: closes the alert") }
-        } message: { message in
-            Text(verbatim: message)
-        }
-        .onChange(of: errorMessage) { _, message in showsError = message != nil }
-        .onChange(of: showsError) { _, shown in if !shown { errorMessage = nil } }
+        .saveProblemAlert(LocalizedStringResource("Couldn’t Save the Model", table: "Create", comment: "Build Model: saving failed"), problem: $session.problem)
         .environment(\.colorScheme, .dark)
         .accessibilityIdentifier("create.scan.build")
     }
@@ -200,15 +191,11 @@ struct ScanBuildView: View {
     private func use() {
         let location = projects.saveLocation
         Task {
-            do {
-                onUse(try await session.save(to: location))
-            } catch {
-                errorMessage = DraftProblem.message(for: error)
-            }
+            if let saved = await session.use(to: location) { onUse(saved) }
         }
     }
 
     private func askMac() {
-        do { try session.askMacForDetail() } catch { errorMessage = error.localizedDescription }
+        do { try session.askMacForDetail() } catch { session.problem = SaveProblem(message: error.localizedDescription) }
     }
 }

@@ -417,6 +417,9 @@ final class CaptureSession {
     /// `location` new projects save to.
     func destination(orNew location: ProjectLocation) -> ProjectLocation { saved?.location ?? location }
 
+    /// From here on the draft belongs to no saved project: it's saved as a new one.
+    func startNewProject() {}
+
     /// Saves the draft with `iteration`, a staged `vN` made from it: a continued draft back into
     /// its project (`ProjectWriter.updateProject`), a new one as a project in `location`. Returns
     /// the project's folder. When it fails, the draft and its staged files stay, but for

@@ -31,11 +31,13 @@ final class CreateFlow {
     private(set) var isSaving = false
     private(set) var isMaking = false
     /// What went wrong, for the alert.
-    var errorMessage: String?
+    var problem: SaveProblem?
     /// The project a draft was just saved as, for the alert.
     var savedProject: String?
     /// The offer to download Thingforge's model, at the first AI use.
     var localModelPrompt: LocalModelOffer?
+    /// Describe It's sheet.
+    var showsDescribeIt = false
     /// Suggest Values' sheet.
     var showsSuggestion = false
     let assistant = TemplateAssistant()
@@ -54,6 +56,16 @@ final class CreateFlow {
     func openCamera(_ goal: CaptureGoal, zoomSource: String?) {
         session.goal = goal
         camera = CreateCameraRequest(goal: goal, zoomSource: zoomSource)
+    }
+
+    /// Measure a Part or Scan an Object, on the home.
+    func startWithCamera(_ goal: CaptureGoal, zoomSource: String?) {
+        openCamera(goal, zoomSource: zoomSource)
+    }
+
+    /// Describe It, on the home.
+    func startDescribing() {
+        showsDescribeIt = true
     }
 
     /// Open Create on the Camera: the camera opens by itself, once per launch.
@@ -109,8 +121,8 @@ final class CreateFlow {
     /// defaults.
     func openGenerator(_ id: String, session: CaptureSession?) {
         guard let manifest = Generators.manifest(id) else {
-            errorMessage = String(localized: "This version of Thingforge has no generator “\(id)”.", table: "Create",
-                                  comment: "Create: a generator asked for by an id the app doesn't have")
+            problem = SaveProblem(message: String(localized: "This version of Thingforge has no generator “\(id)”.", table: "Create",
+                                                  comment: "Create: a generator asked for by an id the app doesn't have"))
             return
         }
         camera = nil
@@ -180,9 +192,12 @@ final class CreateFlow {
             savedProject = project.lastPathComponent
             startFresh()
         } catch {
-            errorMessage = DraftProblem.message(for: error)
+            problem = SaveProblem(error)
         }
     }
+
+    /// Save as New Project, in the alert after Save Draft or Make It.
+    func saveAsNewProject(to location: ProjectLocation, openWorkspace: OpenWorkspaceAction) async {}
 
     /// Make It: Scan's model from its photos, or the part built from its shape and sizes,
     /// saved and opened on the plate. A part that isn't ready yet shows the typing page, which
@@ -191,7 +206,7 @@ final class CreateFlow {
         session.commitSizeBeingTyped()
         guard session.goal == .part else {
             if session.photosAreArriving {
-                errorMessage = DraftProblem.message(for: DraftProblem.Failure.photosArriving)
+                problem = SaveProblem(DraftProblem.Failure.photosArriving)
             } else {
                 makeModel()
             }
@@ -210,7 +225,7 @@ final class CreateFlow {
                                                      context: Self.generatorContext(for: PrinterLibrary.shared.selected))
             open(made.saved, objects: made.objects, with: openWorkspace)
         } catch {
-            errorMessage = DraftProblem.message(for: error)
+            problem = SaveProblem(error)
         }
     }
 
@@ -241,7 +256,7 @@ final class CreateFlow {
             afterCovers.with(objects, title: saved.project.lastPathComponent,
                              destination: SliceDestination(location: saved.location, modelFile: saved.model))
         } catch {
-            errorMessage = error.localizedDescription
+            problem = SaveProblem(message: error.localizedDescription)
         }
     }
 

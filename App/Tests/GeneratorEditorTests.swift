@@ -169,7 +169,7 @@ struct GeneratorEditorTests {
         let flow = CreateFlow()
         flow.openGenerator("no-such-generator", session: nil)
         #expect(flow.generator == nil)
-        #expect(flow.errorMessage != nil)
+        #expect(flow.problem != nil)
         flow.openGenerator("name-plate", session: flow.session)
         #expect(flow.generator?.manifest.id == "name-plate")
     }

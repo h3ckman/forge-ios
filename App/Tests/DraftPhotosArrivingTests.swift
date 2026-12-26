@@ -29,8 +29,8 @@ struct DraftPhotosArrivingTests {
         #expect(flow.canBuild, "Make It has to be there to say why it can't yet")
         for save in [{ await flow.save(to: location) }, { await flow.makeIt(to: location, openWorkspace: OpenWorkspaceAction { _ in opened += 1 }) }] {
             await save()
-            #expect(flow.errorMessage == Self.problem)
-            flow.errorMessage = nil
+            #expect(flow.problem?.message == Self.problem)
+            flow.problem = nil
         }
         #expect(flow.session === session)
         #expect(flow.savedProject == nil)
@@ -42,7 +42,7 @@ struct DraftPhotosArrivingTests {
         for index in 5..<30 { await gate.open(index) }
         #expect(await importing.value.isEmpty)
         await flow.save(to: location)
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         let project = root.appendingPathComponent(try #require(flow.savedProject))
         #expect(try FileManager.default.contentsOfDirectory(atPath: project.appendingPathComponent("\(session.captureFolder)/photos").path).count == 30)
         #expect(session.photosBeingAdded == 0)
@@ -62,11 +62,11 @@ struct DraftPhotosArrivingTests {
         while !engine.isTaking { await Task.yield() }
 
         await flow.save(to: location)
-        #expect(flow.errorMessage == Self.problem)
-        flow.errorMessage = nil
+        #expect(flow.problem?.message == Self.problem)
+        flow.problem = nil
         await flow.makeIt(to: location, openWorkspace: OpenWorkspaceAction { _ in })
-        #expect(flow.errorMessage == Self.problem)
-        flow.errorMessage = nil
+        #expect(flow.problem?.message == Self.problem)
+        flow.problem = nil
         #expect(flow.session === session)
         #expect(flow.scanToBuild == nil)
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)

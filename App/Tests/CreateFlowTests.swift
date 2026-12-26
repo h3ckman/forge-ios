@@ -130,7 +130,7 @@ struct CreateFlowTests {
         draft.description = "A holder for pens"
         draft.addTyped(40, label: "", prompt: .holdsWidth)
         await flow.save(to: location)
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         let saved = try #require(flow.savedProject)
         #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent(saved).path))
         #expect(flow.session !== draft)
@@ -156,7 +156,7 @@ struct CreateFlowTests {
         let flow = CreateFlow(session: Self.readyBlock())
         var opened: [WorkspaceSession] = []
         await flow.makeIt(to: location, openWorkspace: OpenWorkspaceAction { opened.append($0) })
-        #expect(flow.errorMessage == nil)
+        #expect(flow.problem == nil)
         #expect(opened.count == 1)
         #expect(opened.first?.model.editor.plate.objects.count == 1)
         #expect(flow.session.isEmpty)

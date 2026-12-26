@@ -48,6 +48,12 @@ struct TestWindow {
         return try #require(items.first { $0.title == title }, "in \(items.map { $0.title ?? "-" })")
     }
 
+    /// The buttons of the alert that's up, in order; none without one.
+    var alertButtons: [String] {
+        guard let root = window.rootViewController else { return [] }
+        return Self.controllers(under: root).compactMap { $0 as? UIAlertController }.first?.actions.compactMap(\.title) ?? []
+    }
+
     /// The subtitle of the page on top.
     var subtitle: String? {
         guard let root = window.rootViewController else { return nil }
