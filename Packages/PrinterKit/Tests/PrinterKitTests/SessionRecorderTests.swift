@@ -308,6 +308,25 @@ struct SessionRecorderTests {
         #expect(!String(decoding: try SessionRecorder.fileData(json), as: UTF8.self).lowercased().contains("shed"))
     }
 
+    @Test("A message the recorder keeps nothing of leaves no trace")
+    func droppedMessages() async throws {
+        let session: JSONValue = [
+            "connector": "octoprint",
+            "socket": ["on": [["when": ["auth": "*"], "push": [
+                ["history": ["state": ["text": "Operational", "flags": ["operational": true]]]],
+                ["event": ["type": "SomethingNew", "payload": ["secret": "text"]]],
+            ]]]],
+            "http": [
+                ["method": "GET", "path": "/api/version", "body": ["server": "2.0.3"]],
+                ["method": "POST", "path": "/api/login", "body": ["name": "someone", "session": "secret"]],
+            ],
+        ]
+        let recorded = try await record(try RecordedSession(json: session, name: "unknown")).json
+        let pushes = recorded["socket"]?["on"]?.arrayValue?.flatMap { $0["push"]?.arrayValue ?? [] } ?? []
+        #expect(!pushes.isEmpty)
+        #expect(pushes.allSatisfy { $0.objectValue?.isEmpty == false })
+    }
+
     @Test("A recording names the commands the host refused")
     func recordsRefusals() async throws {
         let original = try ConformanceTests.refusingSession(jobStatus: 409, refuses: [])
