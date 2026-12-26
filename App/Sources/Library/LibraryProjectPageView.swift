@@ -88,7 +88,10 @@ struct LibraryProjectPageView: View {
         .listStyle(.insetGrouped)
         .contentMargins(.horizontal, readableMargin, for: .scrollContent)
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-        .refreshable { await store.refresh(force: true) }
+        .refreshable {
+            await store.refresh(force: true)
+            await readDetails()
+        }
         .navigationTitle(project.name)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -100,7 +103,7 @@ struct LibraryProjectPageView: View {
                 .accessibilityIdentifier("library.project.info")
             }
         }
-        .task(id: project) { await details.load([project], location: store.location(of:)) }
+        .task(id: project) { await readDetails() }
         .sheet(item: $printing) { file in
             LibraryPrintSheetView(file: file, name: store.leavingName(of: file.url), location: store.location(of: file.url), printers: printers)
         }
@@ -117,6 +120,12 @@ struct LibraryProjectPageView: View {
         }
         .onDisappear { draftOpener.forget() }
         .accessibilityIdentifier("library.project")
+    }
+
+    /// Read afresh each time: a draft's capture can arrive from iCloud without the project's
+    /// date changing, and Continue waits on it.
+    private func readDetails() async {
+        await details.load([project], afresh: true, location: store.location(of:))
     }
 
     /// Keeps the page to a readable width on a wide iPad window; nil keeps the inset list's own

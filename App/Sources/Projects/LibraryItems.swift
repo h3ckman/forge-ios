@@ -320,7 +320,7 @@ final class LibraryDetails {
         let found = await Task.detached(priority: .utility) { [reader] in
             jobs.map { job in (job.project, FolderAccess.withAccess(to: job.location) { reader(job.project) }) }
         }.value
-        for (project, detail) in found where read[project.url] == (project.modified ?? .distantPast) { details[project.url] = detail }
+        for (project, detail) in found where latest[project.url] == number { details[project.url] = detail }
     }
 
     nonisolated static func read(_ project: Project) -> ProjectDetails {

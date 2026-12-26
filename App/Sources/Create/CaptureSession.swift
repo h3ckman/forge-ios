@@ -88,9 +88,9 @@ final class CaptureSession {
     }
 
     /// Something here would be lost if the draft went: anything in a new one, a change in a
-    /// continued one, or photos still arriving.
+    /// continued one, a request to the Mac, or photos still arriving.
     var hasUnsavedChanges: Bool {
-        if photosBeingAdded > 0 || photosBeingTaken > 0 { return true }
+        if photosBeingAdded > 0 || photosBeingTaken > 0 || requestFile != nil { return true }
         return saved == nil ? !isEmpty : recordToSave != opened
     }
 

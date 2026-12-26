@@ -32,11 +32,16 @@ final class LibraryDraftOpener {
         do {
             guard !flow.isBusy else { throw DraftProblem.Failure.busy }
             let draft = try await Self.read(project, at: location, tier: flow.session.tier)
+            // A save can have started in Create during the read.
+            guard !flow.isBusy else {
+                draft.discardStaging()
+                throw DraftProblem.Failure.busy
+            }
             if let here = flow.session.saved, let read = draft.saved, here.isSame(as: read) {
                 draft.discardStaging()
                 flow.returnToDraft()
                 router.tab = .create
-            } else if flow.isBusy || flow.session.hasUnsavedChanges {
+            } else if flow.session.hasUnsavedChanges {
                 waiting = draft
                 asksAboutDraft = true
             } else {
@@ -65,8 +70,14 @@ final class LibraryDraftOpener {
         }
     }
 
-    /// Discard Draft, in the dialog: Create's draft goes, and the other opens.
+    /// Discard Draft, in the dialog: Create's draft goes, and the other opens. One being saved
+    /// stays: its files are still being copied.
     func discardFirst(in flow: CreateFlow, router: AppRouter) {
+        guard !flow.isBusy else {
+            forget()
+            error = DraftProblem.message(for: DraftProblem.Failure.busy)
+            return
+        }
         guard let draft = waiting else { return }
         waiting = nil
         flow.open(draft: draft)
