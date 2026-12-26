@@ -41,12 +41,26 @@ public extension View {
     }
 
     /// A bar that sticks to the top (or bottom) of a scrolling page, under the navigation bar,
-    /// with the scroll edge effect behind it. `spacing` separates it from the page's content when
-    /// the page is scrolled to its edge; a list's first section otherwise touches the bar. Nil
-    /// leaves the system's spacing.
-    func stickyBar<Content: View>(_ edge: VerticalEdge = .top, spacing: CGFloat? = Tokens.Spacing.s,
-                                  @ViewBuilder _ content: () -> Content) -> some View {
-        safeAreaBar(edge: edge, spacing: spacing, content: content)
+    /// with the page blurred behind it as it scrolls under. `spacing` separates it from the page's
+    /// content when the page is scrolled to its edge; a list's first section otherwise touches the
+    /// bar. Nil leaves the system's spacing.
+    ///
+    /// At the top it isn't `safeAreaBar`: under a large title that one counts the title's folding
+    /// twice (iOS 27.2), so the page runs ahead of the finger and the title flickers
+    /// (h3ckman/forge-ios#412, `PinnedBarUITests`).
+    @ViewBuilder func stickyBar<Content: View>(_ edge: VerticalEdge = .top, spacing: CGFloat? = Tokens.Spacing.s,
+                                               @ViewBuilder _ content: () -> Content) -> some View {
+        switch edge {
+        case .top: modifier(PinnedTopBar(spacing: spacing, bar: content()))
+        case .bottom: safeAreaBar(edge: .bottom, spacing: spacing, content: content)
+        }
+    }
+
+    /// One of several scroll views side by side under one `stickyBar`, such as Library's columns.
+    /// The bar follows a page's first scroll view only, so each column says when it's under the bar.
+    /// With columns the bar stays put when one is pulled past its top, as the title does.
+    func stickyBarColumn() -> some View {
+        modifier(StickyBarColumn())
     }
 
     /// A panel of controls titled `title`: a column on the trailing side in a regular-width
@@ -203,6 +217,80 @@ extension View {
             interactiveDismissDisabled(asks)
         }
     }
+}
+
+/// `stickyBar` at the top: an inset, with iOS's bar material behind it while the page is under
+/// it. It goes down with a page pulled past its top, as the large title does.
+private struct PinnedTopBar<Bar: View>: ViewModifier {
+    let spacing: CGFloat?
+    let bar: Bar
+    @State private var coversPage = false
+    @State private var pull: CGFloat = 0
+    /// Whether any column is under the bar; nil for a page that is one scroll view.
+    @State private var coversColumns: Bool?
+    /// False while the bar holds nothing, as Library's does in select mode.
+    @State private var isPinned = false
+
+    func body(content: Content) -> some View {
+        let gap = spacing ?? 0
+        let covers = coversColumns ?? coversPage
+        content
+            .environment(\.stickyBarGap, gap)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > gap } action: { _, covers in
+                coversPage = covers
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { max(0, -($0.contentOffset.y + $0.contentInsets.top)) } action: { _, pulled in
+                pull = pulled
+            }
+            .onPreferenceChange(StickyBarColumnsKey.self) { coversColumns = $0 }
+            .safeAreaInset(edge: .top, spacing: spacing) {
+                Group(subviews: bar) { subviews in
+                    if !subviews.isEmpty {
+                        bar
+                            .background {
+                                Rectangle().fill(.bar)
+                                    .ignoresSafeArea(edges: [.top, .horizontal])
+                                    .opacity(covers ? 1 : 0)
+                                    .paced(value: covers)
+                            }
+                            .offset(y: coversColumns == nil ? pull : 0)
+                            .onAppear { isPinned = true }
+                            .onDisappear { isPinned = false }
+                    }
+                }
+            }
+            // The material does its work, and with no title bar above, iOS's effect blurs the bar.
+            // With nothing pinned there's no material, so the page fades under the title as usual.
+            .scrollEdgeEffectHidden(isPinned, for: .top)
+    }
+}
+
+private struct StickyBarColumn: ViewModifier {
+    @Environment(\.stickyBarGap) private var gap
+    @State private var isCovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { [gap] in $0.contentOffset.y + $0.contentInsets.top > gap } action: { _, covered in
+                isCovered = covered
+            }
+            .preference(key: StickyBarColumnsKey.self, value: isCovered)
+    }
+}
+
+/// Whether any column of a page is under its `stickyBar`; nil without columns.
+private struct StickyBarColumnsKey: PreferenceKey {
+    static var defaultValue: Bool? { nil }
+
+    static func reduce(value: inout Bool?, nextValue: () -> Bool?) {
+        guard let next = nextValue() else { return }
+        value = next || value == true
+    }
+}
+
+private extension EnvironmentValues {
+    /// The space a `stickyBar` leaves above the page's content: scrolling through it covers nothing.
+    @Entry var stickyBarGap: CGFloat = 0
 }
 
 public extension EnvironmentValues {

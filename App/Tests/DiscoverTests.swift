@@ -107,6 +107,16 @@ struct DiscoverHomeTests {
         await model.refreshPersonal()
         #expect(model.recentProjects.count == DiscoverHomeContent.shelfLength)
     }
+
+    /// Continue drew a folder for every project (h3ckman/forge-ios#412).
+    @Test func continueShowsAProjectsModel() async throws {
+        let folder = URL(fileURLWithPath: "/tmp/bracket")
+        let file = ProjectFile(url: folder.appending(path: "models/bracket.stl"), kind: .model, folder: "models", size: nil, modified: nil)
+        let model = DiscoverModel(savedFile: nil, projects: { [Project(url: folder, name: "Bracket", files: [file], isForgeProject: true)] })
+        await model.refreshPersonal()
+        let item = try #require(model.recentProjects.first)
+        #expect(model.cover(of: item) == file)
+    }
 }
 
 /// A signed-in site with a home like MyMiniFactory's or Thingiverse's: its picks and one more row.

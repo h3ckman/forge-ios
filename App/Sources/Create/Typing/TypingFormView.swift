@@ -167,7 +167,6 @@ struct TypingFormView: View {
                             AIMark()
                         }
                     }
-                    .actionButton(.secondary)
                     .accessibilityHint(Text("AI proposes values; you keep or clear each one", tableName: "Create", comment: "Typing page: Suggest Values' hint"))
                     .accessibilityIdentifier("create.typing.suggest")
                 }

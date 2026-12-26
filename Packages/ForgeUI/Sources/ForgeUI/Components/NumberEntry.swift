@@ -86,11 +86,16 @@ public struct NumberEntry: View {
 
 /// The title above the controls, for accessibility text sizes, where a row has no room for both.
 private struct StackedLabeledContentStyle: LabeledContentStyle {
+    @Environment(\.cardRowInset) private var inset
+    @Environment(\.cardRowPadding) private var padding
+
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             configuration.label
             configuration.content
         }
+        .padding(.horizontal, inset ?? 0)
+        .padding(.vertical, padding)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

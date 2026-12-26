@@ -114,11 +114,12 @@ struct TemplateSuggestionSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { assistant.cancel(); dismiss() }
+                        Button(role: .close) { assistant.cancel(); dismiss() }
                     }
                     if case .done(let suggestion) = assistant.state, let filled = suggestion.filled, filled.problems.isEmpty {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Use values") { onApply(filled, suggestion.provider); dismiss() }
+                            Button(role: .confirm) { onApply(filled, suggestion.provider); dismiss() }
+                                .accessibilityLabel(Text("Use values"))
                         }
                     }
                 }
@@ -206,7 +207,7 @@ private struct SuggestionList: View {
             }
             Section {
             } footer: {
-                Text("Use values adds the lengths AI chose to this draft, marked AI. Measurements stay as they are. Building the part from a template comes with on-device design.")
+                Text("Using these values adds the lengths AI chose to this draft, marked AI. Measurements stay as they are. Building the part from a template comes with on-device design.")
             }
         }
     }
@@ -215,6 +216,7 @@ private struct SuggestionList: View {
 private struct ValueRow: View {
     let value: FilledTemplate.Value
     let provider: AIProviderLabel
+    @Environment(\.displayUnits) private var units
 
     var body: some View {
         HStack {
@@ -224,19 +226,11 @@ private struct ValueRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(display).monospacedDigit()
+                Text(value.text(in: units)).monospacedDigit()
                 origin
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var display: String {
-        switch value.value {
-        case .number(let n): value.parameter.unit == "mm" ? ReadingText.value(n) : n.formatted()
-        case .option(let o): o
-        case .flag(let b): b ? String(localized: "Yes") : String(localized: "No")
-        }
     }
 
     @ViewBuilder private var origin: some View {
@@ -249,6 +243,17 @@ private struct ValueRow: View {
             Text(value.origin == .described ? "AI, from your words" : value.origin == .photo ? "AI, from photos" : "AI-inferred")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.purple)
+        }
+    }
+}
+
+extension FilledTemplate.Value {
+    /// The value as the suggestion shows it, a length in the person's unit.
+    func text(in units: DisplayUnits) -> String {
+        switch value {
+        case .number(let n): parameter.unit == "mm" ? units.length(n) : n.formatted()
+        case .option(let o): o
+        case .flag(let b): b ? String(localized: "Yes") : String(localized: "No")
         }
     }
 }

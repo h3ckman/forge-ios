@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CatalogKit
+import CatalogKitApple
 import Foundation
 import PrinterKit
 import ProjectFormat
@@ -175,6 +177,29 @@ struct AfterSliceTests {
         #expect(details.details[folder]?.prints.values.map(\.duration) == [.seconds(duration)])
     }
 
+    /// Search's landing counts a scan that's only sizes from the project's details, which it read
+    /// once per project and never again.
+    @Test("Search reads a project again once it has more files")
+    func searchReadsAProjectAgain() async throws {
+        let library = try TestLibrary()
+        try library.file("Hook/hook.stl")
+        await library.store.refresh(force: true)
+        let folder = try #require(library.project("Hook")?.url)
+        let details = LibraryDetails()
+        let window = try Self.window(showing: SearchPage(projects: library.store).environment(details).appStores())
+        defer { window.isHidden = true; window.rootViewController = nil }
+        for _ in 0..<150 where details.details[folder] == nil { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(details.details[folder]?.captures.isEmpty == true)
+
+        let scan = try JSONEncoder.forge.encode(CaptureSession(tier: .onDevice).record)
+        try library.file("Hook/captures/2026-12-25T1200/\(CaptureRecord.fileName)", scan)
+        try library.file("Hook/hook v2.stl")
+        await library.store.refresh(force: true)
+
+        for _ in 0..<150 where details.details[folder]?.captures.isEmpty != false { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(details.details[folder]?.captures.count == 1)
+    }
+
     // MARK: Thumbnails
 
     /// Asked of Quick Look as Files asks, so the thumbnail extension itself draws it. The file's own
@@ -274,6 +299,24 @@ private struct ProjectPage: View {
                                    path: $path, info: $info, zoom: zoom)
         }
         .environment(\.drawsLibraryThumbnails, false)
+    }
+}
+
+/// Search before anything is typed, on a library's own projects.
+private struct SearchPage: View {
+    let projects: ProjectsStore
+    @State private var text = ""
+    @State private var router = AppRouter()
+    @State private var model = DiscoverModel(savedFile: nil, projects: { [] })
+    @State private var sites = DiscoverSites(config: CatalogSiteConfig(), tokens: MemorySiteTokenStore(),
+                                             defaults: UserDefaults(suiteName: "after-a-slice-search") ?? .standard)
+    @State private var request = DiscoverSourcesRequest()
+
+    var body: some View {
+        NavigationStack {
+            SearchPageView(text: $text, model: model, router: router, sites: sites, sourcesRequest: request, projects: projects,
+                           printers: PrinterLibrary(records: []))
+        }
     }
 }
 

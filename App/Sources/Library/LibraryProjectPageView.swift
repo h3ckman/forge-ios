@@ -57,15 +57,17 @@ struct LibraryProjectPageView: View {
                 }
             }
 
-            Section {
-                ForEach(project.files) { file in
-                    let fileItem = LibraryItem.file(file, in: project)
-                    LibraryFileRowView(item: fileItem, store: store, detail: fileLine(file), isOpening: opener.opening == file.url) {
-                        perform($0, on: fileItem)
+            if !project.files.isEmpty {
+                Section {
+                    ForEach(project.files) { file in
+                        let fileItem = LibraryItem.file(file, in: project)
+                        LibraryFileRowView(item: fileItem, store: store, detail: fileLine(file), isOpening: opener.opening == file.url) {
+                            perform($0, on: fileItem)
+                        }
                     }
+                } header: {
+                    Text("Files", tableName: "Library", comment: "Project page: the section of every file in the project")
                 }
-            } header: {
-                Text("Files", tableName: "Library", comment: "Project page: the section of every file in the project")
             }
 
             if let url = FilesApp.url(showing: project.url) {

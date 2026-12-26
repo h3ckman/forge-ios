@@ -10,7 +10,7 @@ struct PrinterTestSectionView: View {
     @Binding var draft: PrinterDraft
     /// The record's id, so a saved Moonraker printer is tested with its own key.
     let id: UUID
-    @State private var test = PrinterConnectionTest.untested
+    @State var test = PrinterConnectionTest.untested
     @State private var running: Task<Void, Never>?
 
     var body: some View {
@@ -21,11 +21,9 @@ struct PrinterTestSectionView: View {
                     case .untested: EmptyView()
                     case .testing: ProgressView()
                     case .reached:
-                        Label("Reached", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(Tokens.Color.Status.success)
+                        result("Reached", systemImage: "checkmark.circle.fill", color: Tokens.Color.Status.success)
                     case .failed:
-                        Label("Not Reached", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(Tokens.Color.Status.warning)
+                        result("Not Reached", systemImage: "exclamationmark.triangle.fill", color: Tokens.Color.Status.warning)
                     }
                 } label: {
                     Text(test == .testing ? "Testing…" : "Test Connection")
@@ -50,6 +48,16 @@ struct PrinterTestSectionView: View {
         .sensoryFeedback(.success, trigger: test) { _, now in
             if case .reached = now { true } else { false }
         }
+    }
+
+    /// A symbol and words side by side. A `Label` here is laid out as a row's own label, with the
+    /// words under the symbol, which made the row three times as tall.
+    private func result(_ title: LocalizedStringKey, systemImage: String, color: some ShapeStyle) -> some View {
+        HStack(spacing: Tokens.Spacing.xs) {
+            Image(systemName: systemImage).accessibilityHidden(true)
+            Text(title)
+        }
+        .foregroundStyle(color)
     }
 
     /// What the printer said it is: "Ender-3 Pro · Klipper v0.12.0 · Moonraker v0.9.3".

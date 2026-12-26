@@ -10,7 +10,7 @@ extension KitEntries {
         variants: [Variant("settings", "Appearance Settings")],
         states: [.full],
         rules: [53, 30, 32],
-        builtFrom: [".appAppearance(_:)", "AppAppearance", ".tint(_:)", ".preferredColorScheme(_:)", "@Environment(\\.tintColor)",
+        builtFrom: [".appAppearance(_:)", "AppAppearance", ".tint(_:)", "@Environment(\\.tintColor)",
                     "UIWindow.tintColor", "UIWindowScene.traitOverrides", "Binding.animation(_:)", "Picker"],
         usedIn: ["Gallery: Tune's Theme and Appearance", "Gallery: Settings › Appearance", "Thingforge: Settings › Appearance (Phase 1)"],
         whenToUse: "Any look a person chooses: the accent from a short named list, and Light, Dark or System. Apply it once at the scene's root with `.appAppearance(_:)`; views draw with `.tint` and the system's colors, and read `\\.tintColor` when an API needs the accent as a `Color`.",

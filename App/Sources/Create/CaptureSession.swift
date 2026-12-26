@@ -197,6 +197,12 @@ final class CaptureSession {
     /// Photos picked but not stored yet. The count shown is the stored photos plus a note of
     /// these, and nothing builds a model while any are still arriving.
     private(set) var photosBeingAdded = 0
+    /// Photos the shutter was pressed for and the camera hasn't handed over yet.
+    var photosBeingTaken = 0
+    /// Something was scanned, or is on its way: photos, or Object Capture's images.
+    var hasScanned: Bool {
+        !record.photos.isEmpty || record.objectCaptureImages != nil || photosBeingAdded > 0 || photosBeingTaken > 0
+    }
     /// Photos added from Photos or Files in this session (not taken here).
     private(set) var importedPhotos = 0
 

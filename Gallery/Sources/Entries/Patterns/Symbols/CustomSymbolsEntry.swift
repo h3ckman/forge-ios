@@ -156,7 +156,6 @@ private struct CustomSymbolsStage: View {
         } label: {
             Label { Text(title) } icon: { IconTile(image: Image(symbol), color: color) }
         }
-        .padding(.vertical, Tokens.Spacing.xs)
     }
 
     // MARK: In buttons: actions, flat (rule 36)

@@ -103,7 +103,7 @@ struct GeneratorShelfView: View {
     }
 
     /// A tile on the shelf: art on top, the name, and a line of what it makes.
-    private struct Tile<Art: View>: View {
+    struct Tile<Art: View>: View {
         let title: Text
         let line: Text?
         var marksAI = false
@@ -121,7 +121,7 @@ struct GeneratorShelfView: View {
                     .layoutPriority(1)
                     .accessibilityHidden(!marksAI)
                 title.font(.headline).lineLimit(2)
-                line?.font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                line?.font(.subheadline).foregroundStyle(.secondary).lineLimit(3, reservesSpace: true)
             }
             .multilineTextAlignment(.leading)
             .foregroundStyle(.primary)

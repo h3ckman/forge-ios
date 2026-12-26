@@ -86,6 +86,13 @@ struct OverhaulLibrarySnapshotTests {
         try await snapshot(root(), .compactAX, "root-list")
     }
 
+    /// `LibraryColumnsTests`' made-up projects: their names must not show through the chips' row.
+    @Test("Columns, with a later one scrolled under the chips")
+    func columnsScrolled() async throws {
+        let image = try await ColumnsPage.render { lists in _ = try await ColumnsPage.scrollUnderTheChips(lists[1]) }
+        try AppSnapshot.assert(image, named: "overhaul-library-columns-scrolled-expanded")
+    }
+
     /// The iPad's sidebar needs an iPad test host: an iPhone's regular-width bar is still a bottom
     /// bar (`TabBarSnapshotTests`). Recorded on the iPad Pro 13-inch simulator.
     @Test("The root on iPad, with the sidebar",

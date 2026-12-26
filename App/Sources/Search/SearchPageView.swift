@@ -2,6 +2,7 @@
 import CatalogKit
 import ForgeUI
 import PrinterKit
+import ProjectFormat
 import SwiftUI
 
 /// The Search tab (forge D-33; `docs/features/discover.md` › Search): the landing before anything
@@ -22,6 +23,7 @@ struct SearchPageView: View {
     /// Results already in hand for a query (previews and tests).
     var found: (query: String, groups: [FederatedSearch.Group])?
     @Environment(PrinterStore.self) private var printerStore: PrinterStore?
+    @Environment(LibraryDetails.self) private var details: LibraryDetails?
     @AppStorage(SearchRecents.key) private var recents = SearchRecents()
     @State private var scope: SearchScope = .all
     @Namespace private var zoom
@@ -32,7 +34,13 @@ struct SearchPageView: View {
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var state: SearchBrowseState {
-        browseState ?? .live(sites: sites, projects: projects, printers: printers, store: printerStore)
+        browseState ?? .live(sites: sites, projects: projects, details: details?.details ?? [:], printers: printers, store: printerStore)
+    }
+
+    /// The projects whose scans the landing counts.
+    private var counted: [Project] {
+        guard browseState == nil, case .loaded(let library) = projects.state else { return [] }
+        return library.allProjects
     }
 
     var body: some View {
@@ -57,6 +65,7 @@ struct SearchPageView: View {
             .modifier(SearchDestinations(text: $text, sites: sites, projects: projects, printers: printers, printer: browseState?.printer))
             .rebuiltDiscoverSourcesSheet(active: router.tab == .search || browseState != nil, request: sourcesRequest, sites: sites)
             .task { if case .loading = model.home { await model.load() } }
+            .task(id: counted) { await details?.load(counted, location: projects.location(of:)) }
     }
 
     @ViewBuilder private var content: some View {
