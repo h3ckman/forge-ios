@@ -244,7 +244,9 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
         // Empty when all is well.
         let error = payload["state"]?["error"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
         if payload["state"] != nil {
-            snapshot.firmware = Self.firmwareState(text: error.map { "\(text): \($0)" } ?? text, flags: flags)
+            // Some states already name the error ("Error: …").
+            let missing = error.flatMap { text.contains($0) ? nil : $0 }
+            snapshot.firmware = Self.firmwareState(text: missing.map { "\(text): \($0)" } ?? text, flags: flags)
         }
 
         let completion = payload["progress"]?["completion"]?.doubleValue
