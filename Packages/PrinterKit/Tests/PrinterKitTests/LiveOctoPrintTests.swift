@@ -419,14 +419,10 @@ struct LiveOctoPrintGuardTests {
         ("http://127.0.0.1.example.com", false), ("http://localhost.example.com", false),
     ])
     func onlyThisMachine(address: String, allowed: Bool) throws {
-        let keyFile = FileManager.default.temporaryDirectory.appendingPathComponent("pk-live-\(UUID().uuidString)")
-        try Data("key\n".utf8).write(to: keyFile)
-        defer { try? FileManager.default.removeItem(at: keyFile) }
-        let environment = ["PRINTERKIT_LIVE_OCTOPRINT": address, "PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE": keyFile.path]
         if allowed {
-            #expect(throws: Never.self) { try LiveOctoPrint(environment: environment) }
+            #expect(throws: Never.self) { try Self.liveServer(address: address) }
         } else {
-            #expect(throws: PrinterError.self) { try LiveOctoPrint(environment: environment) }
+            #expect(throws: PrinterError.self) { try Self.liveServer(address: address) }
         }
     }
 
@@ -454,17 +450,58 @@ struct LiveOctoPrintGuardTests {
         #expect(await http.requests.map(\.method) == ["GET"])
     }
 
+    @Test("Only the tests' own key request is answered")
+    func ownKeyRequest() async throws {
+        let http = ScriptedHTTPClient([
+            "GET /api/plugin/appkeys": [HTTPResponse(status: 200, body: Data("""
+            {"keys": [], "pending": {
+              "a": {"app_id": "Someone's app"}, "b": {"app_id": "PrinterKit tests"},
+              "c": {"app_id": "Another app"}, "d": {"app_id": "PrinterKit tests 2"}
+            }}
+            """.utf8))],
+            "POST /plugin/appkeys/decision/b": [HTTPResponse(status: 204)],
+        ])
+        try await Self.liveServer(http).decideKeyRequest(allow: true)
+        #expect(await http.requests.map(\.url.path) == ["/api/plugin/appkeys", "/plugin/appkeys/decision/b"])
+    }
+
+    #if canImport(Network)
+    @Test("A redirect isn't followed: a command and the key stay with the server")
+    func redirect() async throws {
+        let other = FixedAnswerHost(), redirecting = FixedAnswerHost()
+        let elsewhere = try await other.start(answering: "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+        let address = try await redirecting.start(
+            answering: "HTTP/1.1 307 Temporary Redirect\r\nLocation: \(elsewhere)/api/job\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        )
+        let server = try Self.liveServer(address: address)
+        await #expect(throws: PrinterError.self) { try await server.version() }
+        await #expect(throws: PrinterError.self) { try await server.connection().pausePrint() }
+        #expect(await redirecting.requests.count == 2)
+        #expect(await other.requests.isEmpty, "the redirect was followed")
+        await other.stop()
+        await redirecting.stop()
+    }
+    #endif
+
     /// Answers `/api/connection` with `current`.
     static func server(connection current: String) -> ScriptedHTTPClient {
         ScriptedHTTPClient(["GET /api/connection": [HTTPResponse(status: 200, body: Data(#"{"current": \#(current)}"#.utf8))]])
     }
 
     static func liveServer(_ http: ScriptedHTTPClient) throws -> LiveOctoPrint {
+        try withEnvironment(address: "http://127.0.0.1:5210") { try LiveOctoPrint(environment: $0, http: http) }
+    }
+
+    /// With the HTTP client the live tests use.
+    static func liveServer(address: String) throws -> LiveOctoPrint {
+        try withEnvironment(address: address) { try LiveOctoPrint(environment: $0) }
+    }
+
+    /// The environment that names the server, with a key file that's gone afterwards.
+    static func withEnvironment<Result>(address: String, _ body: ([String: String]) throws -> Result) throws -> Result {
         let keyFile = FileManager.default.temporaryDirectory.appendingPathComponent("pk-live-\(UUID().uuidString)")
         try Data("key\n".utf8).write(to: keyFile)
         defer { try? FileManager.default.removeItem(at: keyFile) }
-        return try LiveOctoPrint(
-            environment: ["PRINTERKIT_LIVE_OCTOPRINT": "http://127.0.0.1:5210", "PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE": keyFile.path], http: http
-        )
+        return try body(["PRINTERKIT_LIVE_OCTOPRINT": address, "PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE": keyFile.path])
     }
 }

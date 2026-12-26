@@ -41,44 +41,21 @@ struct WebSocketTransportTests {
 /// echoes what it's sent.
 private final class GreetingHost: Sendable {
     let url: URL
-    private let listener: NWListener
+    private let listener: LocalListener
 
     init(greetings: [String]) async throws {
         let webSocket = NWProtocolWebSocket.Options()
         webSocket.autoReplyPing = true
         let parameters = NWParameters.tcp
         parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-        let listener = try NWListener(using: parameters)
-        // Network's API takes a queue.
-        let queue = DispatchQueue(label: "GreetingHost")
-        listener.newConnectionHandler = { connection in
-            connection.stateUpdateHandler = { state in
-                guard case .ready = state else { return }
-                for greeting in greetings { Self.send(greeting, on: connection) }
-                Self.echo(on: connection)
-            }
-            connection.start(queue: queue)
+        listener = try await LocalListener(parameters: parameters) { connection in
+            for greeting in greetings { Self.send(greeting, on: connection) }
+            Self.echo(on: connection)
         }
-        let port: UInt16 = try await withCheckedThrowingContinuation { continuation in
-            listener.stateUpdateHandler = { state in
-                switch state {
-                case .ready:
-                    listener.stateUpdateHandler = nil
-                    continuation.resume(returning: listener.port?.rawValue ?? 0)
-                case .failed(let error):
-                    listener.stateUpdateHandler = nil
-                    continuation.resume(throwing: error)
-                default: break
-                }
-            }
-            listener.start(queue: queue)
-        }
-        self.listener = listener
-        url = URL(string: "ws://127.0.0.1:\(port)/")!
+        url = URL(string: "ws://127.0.0.1:\(listener.port)/")!
     }
 
-    func stop() { listener.cancel() }
+    func stop() { listener.stop() }
 
     private static func send(_ text: String, on connection: NWConnection) {
         let context = NWConnection.ContentContext(identifier: "text", metadata: [NWProtocolWebSocket.Metadata(opcode: .text)])

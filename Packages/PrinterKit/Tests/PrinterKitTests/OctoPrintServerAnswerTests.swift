@@ -172,4 +172,12 @@ struct OctoPrintServerAnswerTests {
             try await OctoPrintAppKeys(endpoint: endpoint, http: http).authorize(app: "Forge")
         }
     }
+
+    @Test("Too many key requests without the server's words still says what to do", arguments: ["", "<html>Too Many Requests</html>"])
+    func tooManyKeyRequestsWithoutWords(body: String) async throws {
+        let http = ScriptedHTTPClient(["POST /plugin/appkeys/request": [HTTPResponse(status: 429, body: Data(body.utf8))]])
+        await #expect(throws: PrinterError.notAllowed("OctoPrint got too many key requests. Try again in a few minutes.")) {
+            try await OctoPrintAppKeys(endpoint: endpoint, http: http).authorize(app: "Forge")
+        }
+    }
 }
