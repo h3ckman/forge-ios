@@ -36,11 +36,35 @@ public struct URLSessionWebSocketTransport: Transport {
 
 /// Wraps a task; `URLSessionWebSocketTask` is thread-safe but not declared
 /// `Sendable` everywhere, hence the unchecked conformance.
+///
+/// It reads from the start and keeps messages until `receive()` asks for them:
+/// `URLSession` holds back a ping's answer while a message is unread, and OctoPrint
+/// sends one as soon as the socket opens.
 final class WebSocketConnection: TransportConnection, @unchecked Sendable {
     private let task: URLSessionWebSocketTask
+    private let messages: AsyncThrowingStream<String, any Error>
 
     init(task: URLSessionWebSocketTask) {
         self.task = task
+        let (messages, continuation) = AsyncThrowingStream.makeStream(of: String.self)
+        self.messages = messages
+        Self.read(from: task, into: continuation)
+    }
+
+    private static func read(from task: URLSessionWebSocketTask, into messages: AsyncThrowingStream<String, any Error>.Continuation) {
+        task.receive { result in
+            switch result {
+            case .success(let message):
+                switch message {
+                case .string(let text): messages.yield(text)
+                case .data(let data): messages.yield(String(decoding: data, as: UTF8.self))
+                @unknown default: messages.yield("")
+                }
+                read(from: task, into: messages)
+            case .failure(let error):
+                messages.finish(throwing: PrinterError.transport(error.localizedDescription))
+            }
+        }
     }
 
     func ping() async throws {
@@ -68,20 +92,8 @@ final class WebSocketConnection: TransportConnection, @unchecked Sendable {
     }
 
     func receive() async throws -> String {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
-            task.receive { result in
-                switch result {
-                case .success(.string(let text)):
-                    continuation.resume(returning: text)
-                case .success(.data(let data)):
-                    continuation.resume(returning: String(decoding: data, as: UTF8.self))
-                case .success:
-                    continuation.resume(returning: "")
-                case .failure(let error):
-                    continuation.resume(throwing: PrinterError.transport(error.localizedDescription))
-                }
-            }
-        }
+        for try await message in messages { return message }
+        throw PrinterError.connectionClosed
     }
 
     func close() async {

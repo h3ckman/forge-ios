@@ -10,7 +10,8 @@ let package = Package(
     products: [
         .library(name: "PrinterKit", targets: ["PrinterKit"]),
         // The printer conformance kit: recorded-session replay and the shared checks
-        // every connector passes (forge D-39). For tests only.
+        // every connector passes, and the recorder that writes those sessions (forge D-39).
+        // For tests and pk-probe; the app never links it.
         .library(name: "PrinterKitConformance", targets: ["PrinterKitConformance"]),
         // The printer doctor's checks (forge D-50): job history and host logs in, findings
         // with evidence out. Read only.
@@ -24,7 +25,7 @@ let package = Package(
         ),
         .target(name: "PrinterKitConformance", dependencies: ["PrinterKit"]),
         .target(name: "PrinterDoctor", dependencies: ["PrinterKit"]),
-        .executableTarget(name: "pk-probe", dependencies: ["PrinterKit", "PrinterDoctor"]),
+        .executableTarget(name: "pk-probe", dependencies: ["PrinterKit", "PrinterDoctor", "PrinterKitConformance"]),
         .testTarget(
             name: "PrinterKitTests",
             dependencies: ["PrinterKit", "PrinterKitConformance"],

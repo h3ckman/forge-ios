@@ -21,8 +21,9 @@ import PrinterKit
 /// claims has its protocol adopted (and only immediate stops claim
 /// `emergencyStopping`); the snapshot matches the session's `expect.snapshot`; an
 /// upload without `startPrint` lands and starts nothing; job control reaches the
-/// host; an emergency stop goes through while another command is still pending and
-/// never as `M112`; a dropped socket reconnects; disconnecting stays disconnected.
+/// host, and a command the session says it refuses throws `PrinterError.notAllowed`; an
+/// emergency stop goes through while another command is still pending and never as
+/// `M112`; a dropped socket reconnects; disconnecting stays disconnected.
 public enum PrinterConformance {
     /// Builds the connection under test, wired to the replay for both its socket and
     /// HTTP, with the given (fast) reconnect policy.
@@ -30,7 +31,27 @@ public enum PrinterConformance {
 
     public static let fastReconnect = ReconnectPolicy(initialDelay: .milliseconds(10), maximumDelay: .milliseconds(50))
 
+    /// Every check. It sends the job commands and an upload, so the session needs the
+    /// host's replies to them.
     public static func run(_ session: RecordedSession, timeout: Duration = .seconds(2), make: Factory) async -> ConformanceReport {
+        await run(session, timeout: timeout, make: make) { connection, replay, report in
+            await checkUpload(connection, session, &report)
+            await checkJobControl(connection, session, replay, &report)
+            await checkEmergencyStop(connection, replay, &report)
+        }
+    }
+
+    /// The checks that only read, for a session recorded without sending the host a
+    /// command (`pk-probe --record`): everything but uploads, job control and the
+    /// emergency stop.
+    public static func runReadOnly(_ session: RecordedSession, timeout: Duration = .seconds(2), make: Factory) async -> ConformanceReport {
+        await run(session, timeout: timeout, make: make) { _, _, _ in }
+    }
+
+    private static func run(
+        _ session: RecordedSession, timeout: Duration, make: Factory,
+        commands: (any PrinterConnection, ReplayServer, inout ConformanceReport) async -> Void
+    ) async -> ConformanceReport {
         var report = ConformanceReport(session: session.name, connector: session.connector)
         let replay = ReplayServer(session: session)
         let connection: any PrinterConnection
@@ -54,9 +75,7 @@ public enum PrinterConformance {
         await checkIdentity(connection, session, timeout: timeout, &report)
         await checkCapabilities(connection, session, &report)
         await checkSnapshot(connection, session, timeout: timeout, &report)
-        await checkUpload(connection, session, &report)
-        await checkJobControl(connection, replay, &report)
-        await checkEmergencyStop(connection, replay, &report)
+        await commands(connection, replay, &report)
         if session.hasSocket { await checkReconnect(connection, replay, timeout: timeout, &report) }
 
         // Disconnect
@@ -188,22 +207,28 @@ public enum PrinterConformance {
         }
     }
 
-    static func checkJobControl(_ connection: any PrinterConnection, _ replay: ReplayServer, _ report: inout ConformanceReport) async {
+    static func checkJobControl(_ connection: any PrinterConnection, _ session: RecordedSession, _ replay: ReplayServer, _ report: inout ConformanceReport) async {
         guard let jobs = connection as? any JobControlling, await connection.capabilities.contains(.jobControlling) else { return }
         let steps: [(String, () async throws -> Void)] = [
             ("pause", { try await jobs.pausePrint() }),
             ("resume", { try await jobs.resumePrint() }),
             ("cancel", { try await jobs.cancelPrint() }),
         ]
+        let refused = session.expect["refuses"]?.arrayValue?.compactMap(\.stringValue) ?? []
+        for name in refused where !steps.contains(where: { $0.0 == name }) {
+            report.fail("job control", "unknown command \(name) in the session's refuses")
+        }
         for (name, step) in steps {
             let before = await replay.traffic.count
             do {
                 try await step()
-                let after = await replay.traffic.count
-                report.check("job control", after > before, "\(name) sent nothing to the host")
+                report.check("job control", !refused.contains(name), "\(name) succeeded, but the session says the host refuses it")
+            } catch PrinterError.notAllowed where refused.contains(name) {
+                report.check("job control", true, "")
             } catch {
                 report.fail("job control", "\(name) threw \(error)")
             }
+            if await replay.traffic.count == before { report.fail("job control", "\(name) sent nothing to the host") }
         }
     }
 

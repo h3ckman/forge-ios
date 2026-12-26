@@ -3,9 +3,9 @@ import Foundation
 
 /// Klipper's object names, and how they turn into the neutral snapshot. Nothing
 /// outside the Moonraker connector sees these names (forge D-39).
-enum KlipperObjects {
+package enum KlipperObjects {
     /// The objects every Moonraker connection subscribes to; `nil` means every field.
-    static let base: [String: [String]?] = [
+    package static let base: [String: [String]?] = [
         "webhooks": nil,
         "print_stats": nil,
         "virtual_sdcard": nil,
@@ -23,7 +23,7 @@ enum KlipperObjects {
     static let optionalPrefixes = [
         "extruder", "heater_generic ", "fan_generic ", "heater_fan ", "controller_fan ", "temperature_fan ",
     ]
-    static let excludeObject = "exclude_object"
+    package static let excludeObject = "exclude_object"
 
     /// The subscription for a printer with these objects.
     static func subscription(base: [String: [String]?], available: [String]) -> [String: [String]?] {
@@ -45,7 +45,7 @@ enum KlipperObjects {
     }
 
     /// The role of a heater object, or `nil` if the object isn't a heater.
-    static func heaterRole(_ name: String) -> HeaterRole? {
+    package static func heaterRole(_ name: String) -> HeaterRole? {
         if name == "heater_bed" { return .bed }
         if name.hasPrefix("extruder") {
             let suffix = name.dropFirst("extruder".count)
@@ -65,7 +65,7 @@ enum KlipperObjects {
         name.hasPrefix("heater_generic ") ? String(name.dropFirst("heater_generic ".count)) : name
     }
 
-    static func fanRole(_ name: String) -> Fan.Role? {
+    package static func fanRole(_ name: String) -> Fan.Role? {
         if name == "fan" { return .partCooling }
         for prefix in ["fan_generic ", "heater_fan ", "controller_fan ", "temperature_fan "] where name.hasPrefix(prefix) {
             return .other
@@ -74,7 +74,7 @@ enum KlipperObjects {
     }
 
     /// The display name of an object: `"heater_generic chamber"` → `"chamber"`.
-    static func shortName(_ name: String) -> String {
+    package static func shortName(_ name: String) -> String {
         guard let space = name.firstIndex(of: " ") else { return name }
         return String(name[name.index(after: space)...])
     }

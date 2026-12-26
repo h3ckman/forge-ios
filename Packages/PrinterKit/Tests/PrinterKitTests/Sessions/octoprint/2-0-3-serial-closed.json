@@ -1,0 +1,503 @@
+{
+  "connector" : "octoprint",
+  "description" : "OctoPrint is up, but the printer's serial port isn't connected.",
+  "expect" : {
+    "capabilities" : [
+      "fileUploading",
+      "gcodeConsole",
+      "jobControlling",
+      "jobHistory",
+      "motionControlling",
+      "temperatureControlling",
+      "webcams"
+    ],
+    "identity" : {
+      "connector" : "octoprint",
+      "host" : "OctoPrint 2.0.3",
+      "printerModel" : "printer1"
+    },
+    "notAdopted" : [
+      "emergencyStopping",
+      "excludingObjects",
+      "logReading",
+      "macroRunning",
+      "materialSystem"
+    ],
+    "refuses" : [
+      "pause",
+      "resume",
+      "cancel"
+    ],
+    "snapshot" : {
+      "firmware" : "disconnected",
+      "heaterOrder" : [
+
+      ],
+      "heaters" : [
+
+      ],
+      "job" : {
+        "state" : "idle"
+      }
+    },
+    "upload" : {
+      "path" : "conformance.gcode"
+    }
+  },
+  "http" : [
+    {
+      "body" : {
+        "api" : "0.1",
+        "server" : "2.0.3",
+        "text" : "OctoPrint 2.0.3"
+      },
+      "method" : "GET",
+      "path" : "/api/version",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "current" : {
+          "printerProfile" : null,
+          "state" : "Offline"
+        },
+        "options" : {
+          "printerProfilePreference" : "_default",
+          "printerProfiles" : [
+            {
+              "id" : "_default",
+              "name" : "printer1"
+            }
+          ]
+        }
+      },
+      "method" : "GET",
+      "path" : "/api/connection",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "_is_external_client" : false,
+        "active" : true,
+        "name" : "user1",
+        "session" : "session1"
+      },
+      "method" : "POST",
+      "path" : "/api/login",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "files" : [
+          {
+            "date" : 1798309037,
+            "name" : "file1.gcode",
+            "origin" : "local",
+            "path" : "file1.gcode",
+            "prints" : {
+              "failure" : 1,
+              "last" : {
+                "date" : 1798309043,
+                "printTime" : null,
+                "success" : false
+              },
+              "success" : 0
+            },
+            "size" : 9424,
+            "type" : "machinecode"
+          },
+          {
+            "date" : 1798309043,
+            "name" : "conformance.gcode",
+            "origin" : "local",
+            "path" : "conformance.gcode",
+            "prints" : null,
+            "size" : 4,
+            "type" : "machinecode"
+          },
+          {
+            "date" : 1798307459,
+            "name" : "file2.gcode",
+            "origin" : "local",
+            "path" : "file2.gcode",
+            "prints" : {
+              "failure" : 2,
+              "last" : {
+                "date" : 1798307526,
+                "printTime" : null,
+                "success" : false
+              },
+              "success" : 0
+            },
+            "size" : 9424,
+            "type" : "machinecode"
+          },
+          {
+            "children" : [
+
+            ],
+            "name" : "folder1",
+            "origin" : "local",
+            "path" : "folder1",
+            "type" : "folder"
+          },
+          {
+            "date" : 1798307475,
+            "name" : "file3.gcode",
+            "origin" : "local",
+            "path" : "file3.gcode",
+            "prints" : null,
+            "size" : 4,
+            "type" : "machinecode"
+          },
+          {
+            "children" : [
+
+            ],
+            "name" : "folder2",
+            "origin" : "local",
+            "path" : "folder2",
+            "type" : "folder"
+          },
+          {
+            "date" : 1798307479,
+            "name" : "file4.gcode",
+            "origin" : "local",
+            "path" : "file4.gcode",
+            "prints" : {
+              "failure" : 0,
+              "last" : {
+                "date" : 1798307480,
+                "printTime" : 0.5249290419997124,
+                "success" : true
+              },
+              "success" : 1
+            },
+            "size" : 22,
+            "type" : "machinecode"
+          },
+          {
+            "children" : [
+
+            ],
+            "name" : "folder3",
+            "origin" : "local",
+            "path" : "folder3",
+            "type" : "folder"
+          }
+        ]
+      },
+      "method" : "GET",
+      "path" : "/api/files/local?recursive=true",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "webcam" : {
+          "flipH" : false,
+          "flipV" : false,
+          "rotate90" : false,
+          "snapshotUrl" : "",
+          "streamRatio" : "16:9",
+          "streamUrl" : "",
+          "webcamEnabled" : true,
+          "webcams" : [
+            {
+              "compat" : {
+                "snapshot" : "",
+                "stream" : "",
+                "streamRatio" : "16:9"
+              },
+              "displayName" : "Classic Webcam",
+              "extras" : {
+                "stream" : ""
+              },
+              "flipH" : false,
+              "flipV" : false,
+              "name" : "classic",
+              "provider" : "classicwebcam",
+              "rotate90" : false
+            }
+          ]
+        }
+      },
+      "method" : "GET",
+      "path" : "/api/settings",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "done" : true,
+        "effectivePrint" : false,
+        "effectiveSelect" : false,
+        "files" : {
+          "local" : {
+            "name" : "conformance.gcode",
+            "origin" : "local",
+            "path" : "conformance.gcode"
+          }
+        }
+      },
+      "method" : "POST",
+      "path" : "/api/files/local",
+      "status" : 201
+    },
+    {
+      "body" : {
+        "error" : "Text removed by the recorder"
+      },
+      "method" : "POST",
+      "path" : "/api/job",
+      "status" : 409
+    }
+  ],
+  "socket" : {
+    "on" : [
+      {
+        "push" : [
+          {
+            "connected" : {
+              "display_version" : "2.0.3",
+              "version" : "2.0.3"
+            }
+          },
+          {
+            "history" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : null,
+                  "name" : null,
+                  "origin" : null,
+                  "path" : null,
+                  "size" : null
+                }
+              },
+              "logs" : [
+                "Text removed by the recorder",
+                ">>> M114",
+                "<<< Text removed by the recorder",
+                "Text removed by the recorder",
+                "Text removed by the recorder"
+              ],
+              "progress" : {
+                "completion" : null,
+                "filepos" : null,
+                "printTime" : null,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : null
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : true,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : false,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : false,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : false
+                },
+                "text" : "Offline"
+              },
+              "temps" : [
+                {
+                  "time" : 1798309044
+                }
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : null,
+                  "name" : null,
+                  "origin" : null,
+                  "path" : null,
+                  "size" : null
+                }
+              },
+              "logs" : [
+
+              ],
+              "progress" : {
+                "completion" : null,
+                "filepos" : null,
+                "printTime" : null,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : null
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : true,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : false,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : false,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : false
+                },
+                "text" : "Offline"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : null,
+                  "name" : null,
+                  "origin" : null,
+                  "path" : null,
+                  "size" : null
+                }
+              },
+              "logs" : [
+
+              ],
+              "progress" : {
+                "completion" : null,
+                "filepos" : null,
+                "printTime" : null,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : null
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : true,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : false,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : false,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : false
+                },
+                "text" : "Offline"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : null,
+                  "name" : null,
+                  "origin" : null,
+                  "path" : null,
+                  "size" : null
+                }
+              },
+              "logs" : [
+
+              ],
+              "progress" : {
+                "completion" : null,
+                "filepos" : null,
+                "printTime" : null,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : null
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : true,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : false,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : false,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : false
+                },
+                "text" : "Offline"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : null,
+                  "name" : null,
+                  "origin" : null,
+                  "path" : null,
+                  "size" : null
+                }
+              },
+              "logs" : [
+
+              ],
+              "progress" : {
+                "completion" : null,
+                "filepos" : null,
+                "printTime" : null,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : null
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : true,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : false,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : false,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : false
+                },
+                "text" : "Offline"
+              },
+              "temps" : [
+
+              ]
+            }
+          }
+        ],
+        "when" : {
+          "auth" : "user1:session1"
+        }
+      }
+    ]
+  },
+  "source" : "OctoPrint 2.0.3 with its virtual printer, recorded by LiveOctoPrintTests on 2026-12-26."
+}

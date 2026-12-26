@@ -1,0 +1,151 @@
+{
+  "connector": "octoprint",
+  "description": "A camera that's set up, a file in a folder, a printer that names its firmware, and a yes to every command.",
+  "source": "Written by hand from OctoPrint's REST and push API docs (docs.octoprint.org, read 2026-12-10): the test servers with the virtual printer had no camera, no file in a folder and no firmware report, and their recordings hold only the commands the conformance kit sends.",
+  "socket": {
+    "on": [
+      {
+        "when": {
+          "auth": "user1:session1"
+        },
+        "push": [
+          {
+            "event": {
+              "type": "FirmwareData",
+              "payload": {
+                "name": "Marlin 2.1.2.4"
+              }
+            }
+          },
+          {
+            "current": {
+              "state": {
+                "text": "Operational",
+                "flags": {
+                  "operational": true,
+                  "ready": true
+                }
+              },
+              "logs": []
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "http": [
+    {
+      "method": "GET",
+      "path": "/api/version",
+      "status": 200,
+      "body": {
+        "api": "0.1",
+        "server": "1.11.2",
+        "text": "OctoPrint 1.11.2"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/login",
+      "status": 200,
+      "body": {
+        "name": "user1",
+        "session": "session1"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/local?recursive=true",
+      "status": 200,
+      "body": {
+        "files": [
+          {
+            "name": "file1.gcode",
+            "path": "file1.gcode",
+            "type": "machinecode",
+            "origin": "local",
+            "size": 100000,
+            "date": 1733700000,
+            "prints": {
+              "success": 1,
+              "failure": 0,
+              "last": {
+                "date": 1733790000,
+                "printTime": 3550.2,
+                "success": true
+              }
+            }
+          },
+          {
+            "name": "folder1",
+            "path": "folder1",
+            "type": "folder",
+            "origin": "local",
+            "children": [
+              {
+                "name": "file2.gcode",
+                "path": "folder1/file2.gcode",
+                "type": "machinecode",
+                "origin": "local",
+                "size": 2500000,
+                "date": 1733600000
+              },
+              {
+                "name": "model1.stl",
+                "path": "folder1/model1.stl",
+                "type": "model",
+                "origin": "local",
+                "size": 5000,
+                "date": 1733600000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings",
+      "status": 200,
+      "body": {
+        "webcam": {
+          "webcams": [
+            {
+              "name": "classic",
+              "displayName": "Classic Webcam",
+              "provider": "classicwebcam",
+              "flipH": false,
+              "flipV": true,
+              "rotate90": false,
+              "compat": {
+                "stream": "/webcam/?action=stream",
+                "snapshot": "http://127.0.0.1:8080/?action=snapshot",
+                "streamRatio": "16:9"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/local/*",
+      "status": 204
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/files/local/*",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "path": "/api/job",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "path": "/api/printer/*",
+      "status": 204
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 //
 // pk-probe: a read-only check of a printer host from the terminal.
 //
-//   swift run pk-probe <url> [--connector moonraker|octoprint] [--api-key KEY] [--seconds N] [--doctor]
+//   swift run pk-probe <url> [--connector moonraker|octoprint] [--api-key KEY] [--seconds N] [--doctor | --record FILE]
 //   swift run pk-probe doctor <folder>
 //
 // It connects, prints the identity and capabilities the connector reports, then the
@@ -12,6 +12,12 @@
 // GET /api/version and /api/connection, a passive login, and the push socket.
 // The API key can also come from MOONRAKER_API_KEY or OCTOPRINT_API_KEY.
 //
+// --record FILE writes what the host answered and pushed as a recorded session for
+// PrinterKit's tests (`RecordedSession`). It reads the files, cameras and history too, and
+// still only reads: the recorder turns down anything else before it's sent. The file
+// holds no keys, names, addresses or paths. It's played back before it's written, and a
+// session that doesn't play back the same isn't written.
+//
 // --doctor also reads the job history and the host's logs (read only) and prints the
 // printer doctor's findings (forge D-50). `doctor <folder>` runs the same checks on
 // files saved from a host: `history.json` (the `server/history/list` reply) and any
@@ -19,13 +25,14 @@
 import Foundation
 import PrinterDoctor
 import PrinterKit
+import PrinterKitConformance
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data("pk-probe: \(message)\n".utf8))
     exit(1)
 }
 
-let usage = "usage: pk-probe <url> [--connector moonraker|octoprint] [--api-key KEY] [--seconds N] [--doctor]\n       pk-probe doctor <folder>"
+let usage = "usage: pk-probe <url> [--connector moonraker|octoprint] [--api-key KEY] [--seconds N] [--doctor | --record FILE]\n       pk-probe doctor <folder>"
 var arguments = Array(CommandLine.arguments.dropFirst())
 var doctor = false
 
@@ -49,6 +56,7 @@ var urlString: String?
 var connector = ConnectorID.moonraker
 var apiKey: String?
 var seconds = 5.0
+var recordingFile: URL?
 
 while !arguments.isEmpty {
     let argument = arguments.removeFirst()
@@ -64,6 +72,9 @@ while !arguments.isEmpty {
         seconds = value
     case "--doctor":
         doctor = true
+    case "--record":
+        guard !arguments.isEmpty else { fail(usage) }
+        recordingFile = URL(fileURLWithPath: arguments.removeFirst())
     case "-h", "--help":
         print(usage)
         exit(0)
@@ -72,7 +83,10 @@ while !arguments.isEmpty {
         urlString = argument
     }
 }
-guard let urlString else { fail(usage) }
+guard let urlString, !(doctor && recordingFile != nil) else { fail(usage) }
+if let recordingFile, FileManager.default.fileExists(atPath: recordingFile.path) {
+    fail("\(recordingFile.path) already exists; name a new file")
+}
 
 let endpoint: PrinterEndpoint
 do {
@@ -82,20 +96,44 @@ do {
 }
 
 let environment = ProcessInfo.processInfo.environment
-let connection: any PrinterConnection
+let key: String?
 switch connector {
-case .moonraker:
-    connection = MoonrakerConnection(configuration: .init(
-        endpoint: endpoint,
-        apiKey: apiKey ?? environment["MOONRAKER_API_KEY"],
-        client: ClientInfo(name: "pk-probe", version: PrinterKitInfo.version, kind: .other, url: PrinterKitInfo.url),
-        reconnect: .never
-    ))
+case .moonraker: key = apiKey ?? environment["MOONRAKER_API_KEY"]
 case .octoPrint:
-    guard let key = apiKey ?? environment["OCTOPRINT_API_KEY"] else { fail("OctoPrint needs --api-key or OCTOPRINT_API_KEY") }
-    connection = OctoPrintConnection(configuration: .init(endpoint: endpoint, apiKey: key, reconnect: .never))
-default:
-    fail("unknown connector \(connector); use moonraker or octoprint")
+    key = apiKey ?? environment["OCTOPRINT_API_KEY"]
+    if key == nil { fail("OctoPrint needs --api-key or OCTOPRINT_API_KEY") }
+default: fail("unknown connector \(connector); use moonraker or octoprint")
+}
+
+@Sendable func makeConnection(
+    _ connector: ConnectorID, endpoint: PrinterEndpoint, key: String?, transport: any Transport, http: any HTTPClient, reconnect: ReconnectPolicy
+) throws -> any PrinterConnection {
+    switch connector {
+    case .moonraker:
+        MoonrakerConnection(configuration: .init(
+            endpoint: endpoint,
+            apiKey: key,
+            client: ClientInfo(name: "pk-probe", version: PrinterKitInfo.version, kind: .other, url: PrinterKitInfo.url),
+            reconnect: reconnect
+        ), transport: transport, http: http)
+    case .octoPrint:
+        OctoPrintConnection(configuration: .init(endpoint: endpoint, apiKey: key ?? "", reconnect: reconnect), transport: transport, http: http)
+    default:
+        throw PrinterError.unsupported("connector \(connector)")
+    }
+}
+
+let recorder: SessionRecorder?
+let connection: any PrinterConnection
+do {
+    recorder = try recordingFile == nil ? nil : SessionRecorder(connector: connector, endpoint: endpoint)
+    connection = try makeConnection(
+        connector, endpoint: endpoint, key: key,
+        transport: recorder.map { $0 as any Transport } ?? URLSessionWebSocketTransport(),
+        http: recorder.map { $0 as any HTTPClient } ?? URLSessionHTTPClient(), reconnect: .never
+    )
+} catch {
+    fail(error.localizedDescription)
 }
 
 func show(_ value: Any?) -> String {
@@ -138,7 +176,20 @@ let watcher = Task {
         )
     }
 }
-try? await Task.sleep(for: .seconds(seconds))
+var recording: JSONValue?
+if let recorder {
+    let day = Date().ISO8601Format(.iso8601.year().month().day())
+    do {
+        recording = try await recorder.session(
+            from: connection, watching: .seconds(seconds),
+            source: "Recorded by pk-probe --record on \(day).", description: "A read-only recording of a real host."
+        )
+    } catch {
+        fail("couldn't record: \(error.localizedDescription)")
+    }
+} else {
+    try? await Task.sleep(for: .seconds(seconds))
+}
 watcher.cancel()
 if doctor {
     print("\nPrinter doctor (history and logs, read only)…")
@@ -151,7 +202,25 @@ if doctor {
     }
 }
 await connection.disconnect()
+if let recording, let recordingFile { await write(recording, to: recordingFile) }
 print("Done.")
+
+/// Writes the recording once it has played back to the same identity, capabilities and
+/// snapshot.
+func write(_ recording: JSONValue, to file: URL) async {
+    do {
+        let session = try RecordedSession(json: recording, name: file.deletingPathExtension().lastPathComponent)
+        let connector = session.connector
+        let report = await PrinterConformance.runReadOnly(session) { replay, reconnect in
+            try makeConnection(connector, endpoint: PrinterEndpoint("http://replay.invalid"), key: "replay", transport: replay, http: replay, reconnect: reconnect)
+        }
+        guard report.isPassing else { fail("the recording doesn't play back the same, so it wasn't written:\n\(report)") }
+        try SessionRecorder.fileData(recording).write(to: file, options: .withoutOverwriting)
+        print("\nRecorded to \(file.path)")
+    } catch {
+        fail("couldn't write the recording: \(error.localizedDescription)")
+    }
+}
 
 /// The findings as plain text, for the terminal.
 func report(_ diagnosis: Diagnosis) {
