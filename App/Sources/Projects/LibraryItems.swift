@@ -320,7 +320,10 @@ final class LibraryDetails {
         let found = await Task.detached(priority: .utility) { [reader] in
             jobs.map { job in (job.project, FolderAccess.withAccess(to: job.location) { reader(job.project) }) }
         }.value
-        for (project, detail) in found where latest[project.url] == number { details[project.url] = detail }
+        // The same details again would redraw every view that shows them.
+        for (project, detail) in found where latest[project.url] == number && details[project.url] != detail {
+            details[project.url] = detail
+        }
     }
 
     nonisolated static func read(_ project: Project) -> ProjectDetails {
