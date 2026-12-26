@@ -429,19 +429,41 @@ struct LiveOctoPrintGuardTests {
         }
     }
 
-    @Test("A printer that isn't the virtual one keeps its port")
-    func realPrinterKeepsItsPort() async throws {
-        let keyFile = FileManager.default.temporaryDirectory.appendingPathComponent("pk-live-\(UUID().uuidString)")
-        try Data("key\n".utf8).write(to: keyFile)
-        defer { try? FileManager.default.removeItem(at: keyFile) }
-        let http = ScriptedHTTPClient([
-            "GET /api/connection": [HTTPResponse(status: 200, body: Data(#"{"current": {"port": "/dev/ttyUSB0", "state": "Printing"}}"#.utf8))],
-        ])
-        let server = try LiveOctoPrint(
-            environment: ["PRINTERKIT_LIVE_OCTOPRINT": "http://127.0.0.1:5210", "PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE": keyFile.path], http: http
-        )
+    @Test("A printer that isn't the virtual one keeps its port", arguments: [
+        #"{"port": "/dev/ttyUSB0", "state": "Printing"}"#,
+        #"{"port": "/dev/ttyUSB0", "state": "Closed"}"#,
+        #"{"port": null, "state": "Printing"}"#,
+        #"{"port": null, "state": "Operational"}"#,
+        #"{"port": null}"#,
+        "{}",
+    ])
+    func realPrinterKeepsItsPort(current: String) async throws {
+        let http = Self.server(connection: current)
+        let server = try Self.liveServer(http)
         await #expect(throws: PrinterError.notAllowed(LiveOctoPrint.notVirtual)) { try await server.closePort() }
         await #expect(throws: PrinterError.notAllowed(LiveOctoPrint.notVirtual)) { try await server.openVirtualPort() }
         #expect(await http.requests.allSatisfy { $0.method == "GET" }, "the server was told to change its port")
+    }
+
+    /// 2.0.3 calls a closed port "Offline" and 1.11.8 "Closed".
+    @Test("A closed port is free", arguments: ["Closed", "Offline", "Offline after error"])
+    func closedPortIsFree(state: String) async throws {
+        let http = Self.server(connection: #"{"port": null, "state": "\#(state)"}"#)
+        try await Self.liveServer(http).closePort()
+        #expect(await http.requests.map(\.method) == ["GET"])
+    }
+
+    /// Answers `/api/connection` with `current`.
+    static func server(connection current: String) -> ScriptedHTTPClient {
+        ScriptedHTTPClient(["GET /api/connection": [HTTPResponse(status: 200, body: Data(#"{"current": \#(current)}"#.utf8))]])
+    }
+
+    static func liveServer(_ http: ScriptedHTTPClient) throws -> LiveOctoPrint {
+        let keyFile = FileManager.default.temporaryDirectory.appendingPathComponent("pk-live-\(UUID().uuidString)")
+        try Data("key\n".utf8).write(to: keyFile)
+        defer { try? FileManager.default.removeItem(at: keyFile) }
+        return try LiveOctoPrint(
+            environment: ["PRINTERKIT_LIVE_OCTOPRINT": "http://127.0.0.1:5210", "PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE": keyFile.path], http: http
+        )
     }
 }
