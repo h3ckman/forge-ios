@@ -3,9 +3,7 @@ import Foundation
 import ProjectFormat
 import ProjectStore
 import Sampo3DGeometry
-import SwiftUI
 import Testing
-import UIKit
 @testable import Forge
 
 @Suite("Continue: a draft saved to Library opens in Create (forge-ios#473)", .serialized) @MainActor
@@ -267,30 +265,18 @@ struct ContinueDraftTests {
         flow.session.description = "A block"
         flow.session.partShape = .block
         flow.path = [.typing]
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: CreateHomeView(keptPlates: .preview(), flow: flow).appStores())
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        try await Snapshot.frames(20)
-        let field = try #require(Self.fields(in: window).first { $0.keyboardType == .decimalPad })
-        #expect(field.becomeFirstResponder())
-        try await Snapshot.frames(5)
-        field.insertText("77")
-        try await Snapshot.frames(5)
+        let window = try await TestWindow(CreateHomeView(keptPlates: .preview(), flow: flow))
+        defer { window.close() }
+        try await window.type("77", in: try #require(window.sizeFields.first))
 
         let opener = LibraryDraftOpener(), router = AppRouter()
         await opener.open(draft.project, at: draft.location, in: flow, router: router)
         opener.discardFirst(in: flow, router: router)
         try #require(flow.session.saved != nil)
         try await Snapshot.frames(10)
-        window.endEditing(true)
+        window.endEditing()
         try await Snapshot.frames(10)
         #expect(flow.session.record.dimensions == record.dimensions)
-        #expect(!Self.fields(in: window).contains { $0.text == "77" })
-    }
-
-    private static func fields(in view: UIView) -> [UITextField] {
-        ((view as? UITextField).map { [$0] } ?? []) + view.subviews.flatMap { fields(in: $0) }
+        #expect(!window.fields.contains { $0.text == "77" })
     }
 }

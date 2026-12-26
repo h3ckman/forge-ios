@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+import ProjectFormat
+import ProjectStore
+import SwiftUI
+import Testing
+import UIKit
+@testable import Forge
+
+/// The typing page and Build Model in a window, with a draft continued from Library.
+@Suite("Create's pages while a continued draft is typed in and saved (forge-ios#473)", .serialized) @MainActor
+struct TypingPageTests {
+    private func home(_ flow: CreateFlow) async throws -> TestWindow {
+        try await TestWindow(CreateHomeView(keptPlates: .preview(), flow: flow))
+    }
+
+    // MARK: A size still in its field
+
+    enum Way: CaseIterable { case saveDraft, makeIt, libraryDialog }
+
+    @Test("A size still in its field, with no Done, is what's saved and made", arguments: Way.allCases)
+    func sizeInItsField(_ way: Way) async throws {
+        let draft = try SavedDraftProject(), other = try SavedDraftProject()
+        defer { draft.remove(); other.remove() }
+        let flow = CreateFlow()
+        await draft.open(in: flow)
+        let window = try await home(flow)
+        defer { window.close() }
+        try await window.type("42", in: try #require(window.sizeFields.first { $0.text == "20" }))
+        switch way {
+        case .saveDraft:
+            await flow.save(to: draft.saveLocation)
+        case .makeIt:
+            await flow.makeIt(to: draft.saveLocation, openWorkspace: OpenWorkspaceAction { _ in })
+            let run = try JSONDecoder.forge.decode(GeneratorMaker.Run.self, from: Data(contentsOf: draft.project.appendingPathComponent("v1/generator.json")))
+            let box = try #require(run.outputs.first).bounds
+            #expect(abs(box.max[0] - box.min[0] - 42) < 0.01)
+        case .libraryDialog:
+            let opener = LibraryDraftOpener(), router = AppRouter()
+            await opener.open(other.project, at: other.location, in: flow, router: router)
+            #expect(opener.asksAboutDraft)
+            await opener.saveFirst(to: draft.saveLocation, in: flow, router: router)
+            #expect(opener.error == nil)
+            #expect(flow.session.saved?.project == other.project)
+        }
+        #expect(flow.errorMessage == nil)
+        let width = try #require(try draft.savedRecord().dimensions.first { $0.label == "Width" })
+        #expect(width.best?.valueMM == 42)
+        #expect(width.best?.source == .typed)
+        #expect(width.readings.count == 3)
+        // Nothing typed there reaches the next draft, once the field lets go of it.
+        window.endEditing()
+        try await Snapshot.frames(10)
+        #expect(flow.session.record.dimensions == (way == .libraryDialog ? SavedDraftProject.record.dimensions : []))
+    }
+
+    // MARK: While a save runs
+
+    @Test("While a save runs, nothing on the typing page can be changed")
+    func typingPageHolds() async throws {
+        let draft = try SavedDraftProject()
+        defer { draft.remove() }
+        let flow = CreateFlow()
+        await draft.open(in: flow)
+        flow.session.description = "A block for the shelf"
+        let window = try await home(flow)
+        defer { window.close() }
+        #expect(window.sizeFields.map(\.isEnabled) == [true, true, true])
+        for title in ["Camera", "Add"] { #expect(try window.barButton(title).isEnabled) }
+
+        let held = await HeldProject(draft.project)
+        let saving = Task { await flow.save(to: draft.saveLocation) }
+        while !flow.isBusy { await Task.yield() }
+        try await Snapshot.frames(5)
+        #expect(flow.isBusy)
+        #expect(window.sizeFields.map(\.isEnabled) == [false, false, false])
+        for title in ["Camera", "Add"] { #expect(try !window.barButton(title).isEnabled) }
+        held.release()
+        await saving.value
+        #expect(flow.errorMessage == nil)
+    }
+
+    @Test("While Use This Model saves, Build Model's X is off")
+    func buildModelHolds() async throws {
+        var record = SavedDraftProject.record
+        record.goal = .scan
+        let draft = try SavedDraftProject(record)
+        defer { draft.remove() }
+        let flow = CreateFlow()
+        await draft.open(in: flow)
+        let scan = ScanModelSession(capture: flow.session, scan: ScanModelSession.sampleScan(), units: .objectCapture)
+        await scan.settled()
+        let window = try await TestWindow(ScanBuildView(session: scan, onUse: { _ in }, onClose: {}))
+        defer { window.close() }
+        #expect(try window.barButton(nil).isEnabled)
+        let held = await HeldProject(draft.project)
+        let saving = Task { try await scan.save(to: draft.saveLocation, application: "Forge test") }
+        try await Snapshot.frames(10)
+        #expect(try !window.barButton(nil).isEnabled)
+        held.release()
+        #expect(try await saving.value.project == draft.project)
+    }
+}
