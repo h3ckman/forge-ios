@@ -206,32 +206,35 @@ struct LibraryDraftOpenerTests {
         #expect(details.details[draft.project]?.captures.first?.description == "A block for the shelf")
     }
 
-    /// One read of Library waits on a slow project (a pipe nobody has written to yet) while a
-    /// draft in it is saved and read again.
+    /// One read of Library waits on a slow project while a draft it has already read is saved
+    /// and read again.
     @Test("A read that began before a save doesn't undo what the save showed")
     func staleReadLoses() async throws {
-        let draft = try SavedDraftProject(), slow = try SavedDraftProject()
-        defer { draft.remove(); slow.remove() }
-        let pipe = slow.capture.appendingPathComponent("capture.json")
-        try FileManager.default.removeItem(at: pipe)
-        try #require(mkfifo(pipe.path, 0o600) == 0)
-        let details = LibraryDetails()
-        let project = Project(url: draft.project, name: "First Name", files: [], isForgeProject: true)
-        let slowProject = Project(url: slow.project, name: "Slow", files: [], isForgeProject: true)
-        let first = Task { await details.load([project, slowProject]) { _ in draft.location } }
-        try await Task.sleep(for: .milliseconds(300))  // the first project has been read by now
+        let draft = try SavedDraftProject()
+        defer { draft.remove() }
+        let slow = draft.base.appendingPathComponent("Slow")
+        let (reachedSlow, reached) = AsyncStream.makeStream(of: Void.self)
+        let hold = DispatchSemaphore(value: 0)
+        let details = LibraryDetails { project in
+            if project.url == slow {
+                reached.yield()
+                hold.wait()
+            }
+            return LibraryDetails.read(project)
+        }
+        let projects = [draft.project, slow].map { Project(url: $0, name: $0.lastPathComponent, files: [], isForgeProject: true) }
+        let first = Task { await details.load(projects) { _ in draft.location } }
+        for await _ in reachedSlow { break }
 
         var record = SavedDraftProject.record
         record.description = "A block for the shelf"
         try draft.write(record)
         NotificationCenter.default.post(name: ProjectWriter.didUpdateProject, object: draft.project)
-        for _ in 0..<100 where details.details[draft.project] == nil { try await Task.sleep(for: .milliseconds(20)) }
-        #expect(details.details[draft.project]?.captures.first?.description == "A block for the shelf")
-
-        let writer = open(pipe.path, O_WRONLY | O_NONBLOCK)
-        #expect(writer >= 0, "the slow project is still being read")
-        close(writer)
+        for _ in 0..<200 where details.details[draft.project] == nil { try await Task.sleep(for: .milliseconds(20)) }
+        let shown = details.details[draft.project]?.captures.first?.description
+        hold.signal()
         await first.value
+        #expect(shown == "A block for the shelf")
         #expect(details.details[draft.project]?.captures.first?.description == "A block for the shelf")
     }
 

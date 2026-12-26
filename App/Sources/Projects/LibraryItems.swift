@@ -281,11 +281,17 @@ final class LibraryDetails {
 
     private(set) var details: [URL: ProjectDetails] = [:]
     private var read: [URL: Date] = [:]
+    /// Each project's latest read, by number: one that ends after a later one began is dropped.
+    @ObservationIgnored private var latest: [URL: Int] = [:]
+    @ObservationIgnored private var reads = 0
     /// Each project as it was last read, to read again after a save into it.
     private var known: [URL: (project: Project, location: ProjectLocation)] = [:]
     @ObservationIgnored private var updateObserver: (any NSObjectProtocol)?
+    /// Reads one project's files, off the main actor.
+    private let reader: @Sendable (Project) -> ProjectDetails
 
-    init() {
+    init(reader: @escaping @Sendable (Project) -> ProjectDetails = LibraryDetails.read) {
+        self.reader = reader
         // A save into a capture changes none of the project's own files, so not its date either.
         updateObserver = NotificationCenter.default.addObserver(forName: ProjectWriter.didUpdateProject, object: nil, queue: .main) { [weak self] note in
             let url = note.object as? URL
@@ -295,22 +301,25 @@ final class LibraryDetails {
 
     private func didUpdate(_ url: URL?) {
         guard let url, let (project, location) = known[url] else { return }
-        read[url] = nil
-        Task { await load([project]) { _ in location } }
+        Task { await load([project], afresh: true) { _ in location } }
     }
 
     /// Reads what's new, or all of `projects` when `afresh`; `location` gives the security scope
     /// that reaches each project.
     func load(_ projects: [Project], afresh: Bool = false, location: (URL) -> ProjectLocation) async {
-        let wanted = projects.filter { read[$0.url] != ($0.modified ?? .distantPast) }
+        let wanted = afresh ? projects : projects.filter { read[$0.url] != ($0.modified ?? .distantPast) }
         guard !wanted.isEmpty else { return }
-        for project in wanted { read[project.url] = project.modified ?? .distantPast }
+        reads += 1
+        let number = reads
+        for project in wanted {
+            read[project.url] = project.modified ?? .distantPast
+            latest[project.url] = number
+        }
         let jobs = wanted.map { (project: $0, location: location($0.url)) }
         for job in jobs { known[job.project.url] = job }
-        let found = await Task.detached(priority: .utility) {
-            jobs.map { job in (job.project, FolderAccess.withAccess(to: job.location) { Self.read(job.project) }) }
+        let found = await Task.detached(priority: .utility) { [reader] in
+            jobs.map { job in (job.project, FolderAccess.withAccess(to: job.location) { reader(job.project) }) }
         }.value
-        // A later read of the same project wins, whichever ends first.
         for (project, detail) in found where read[project.url] == (project.modified ?? .distantPast) { details[project.url] = detail }
     }
 
