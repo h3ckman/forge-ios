@@ -139,6 +139,21 @@ struct OctoPrintTests {
         await connection.disconnect()
     }
 
+    @Test("OctoPrint before 1.9 has a single camera, without a list")
+    func singleCamera() async throws {
+        let http = ScriptedHTTPClient(["GET /api/settings": [HTTPResponse(status: 200, body: Data("""
+        {"webcam": {"webcamEnabled": true, "streamUrl": "/webcam/?action=stream", "snapshotUrl": "http://127.0.0.1:8080/?action=snapshot",
+          "flipH": false, "flipV": true, "rotate90": true, "streamRatio": "16:9"}}
+        """.utf8))]])
+        let connection = OctoPrintConnection(configuration: .init(endpoint: endpoint, apiKey: "test-key"), http: http)
+        #expect(try await connection.webcams() == [Webcam(
+            name: "webcam",
+            streamURL: URL(string: "http://octopi.local/webcam/?action=stream"),
+            snapshotURL: URL(string: "http://127.0.0.1:8080/?action=snapshot"),
+            flipVertical: true, rotation: 270, aspectRatio: "16:9"
+        )])
+    }
+
     @Test("Pushes map to the neutral snapshot, events and console lines")
     func pushes() async throws {
         let (connection, _) = try await connected()
