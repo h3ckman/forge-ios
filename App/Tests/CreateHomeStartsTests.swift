@@ -4,7 +4,7 @@ import ProjectFormat
 import Testing
 @testable import Forge
 
-@Suite("Whose draft is open: Create's home and the typing page's subtitle (forge-ios#473)", .serialized) @MainActor
+@Suite("Whose draft is open: Create's home and the typing page's subtitle (forge-ios#473)", .serialized, .timeLimit(.minutes(1))) @MainActor
 struct CreateHomeStartsTests {
     /// The home's four ways to start.
     enum Start: CaseIterable {

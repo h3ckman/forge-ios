@@ -8,7 +8,7 @@ import UIKit
 @testable import Forge
 
 /// The typing page and Build Model in a window, with a draft continued from Library.
-@Suite("Create's pages while a continued draft is typed in and saved (forge-ios#473)", .serialized) @MainActor
+@Suite("Create's pages while a continued draft is typed in and saved (forge-ios#473)", .serialized, .timeLimit(.minutes(1))) @MainActor
 struct TypingPageTests {
     private func home(_ flow: CreateFlow) async throws -> TestWindow {
         try await TestWindow(CreateHomeView(keptPlates: .preview(), flow: flow))

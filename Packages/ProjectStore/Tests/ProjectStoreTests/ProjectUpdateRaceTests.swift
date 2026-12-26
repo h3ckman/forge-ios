@@ -6,7 +6,7 @@ import Testing
 
 /// Someone else writing in the project while a continued draft is saved into it: another device,
 /// through iCloud, or the Files app. Each test steps in at one copy of the save.
-@Suite("A project that changes while a draft is saved into it (forge-ios#473)", .serialized, .enabled(if: SystemServices.available))
+@Suite("A project that changes while a draft is saved into it (forge-ios#473)", .serialized, .timeLimit(.minutes(1)), .enabled(if: SystemServices.available))
 struct ProjectUpdateRaceTests {
     /// What another writer saw and did, on its own thread.
     private final class Notes: @unchecked Sendable {
@@ -49,7 +49,7 @@ struct ProjectUpdateRaceTests {
     }
 
     /// A project named as a document package, such as "Case.rtfd", is coordinated as one file.
-    @Test("A coordinated writer of capture.json waits until the save is done", .timeLimit(.minutes(1)), arguments: ["A hook", "A hook.rtfd"])
+    @Test("A coordinated writer of capture.json waits until the save is done", arguments: ["A hook", "A hook.rtfd"])
     func coordinatedWriterWaits(_ name: String) async throws {
         let draft = try SavedDraft(name: name)
         defer { draft.remove() }

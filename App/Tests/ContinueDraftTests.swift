@@ -6,7 +6,7 @@ import Sampo3DGeometry
 import Testing
 @testable import Forge
 
-@Suite("Continue: a draft saved to Library opens in Create (forge-ios#473)", .serialized) @MainActor
+@Suite("Continue: a draft saved to Library opens in Create (forge-ios#473)", .serialized, .timeLimit(.minutes(1))) @MainActor
 struct ContinueDraftTests {
     @Test("It opens on the typing page with everything it was saved with, and the project is only read")
     func opensWhole() async throws {

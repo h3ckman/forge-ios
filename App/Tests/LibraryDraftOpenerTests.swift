@@ -5,7 +5,7 @@ import ProjectStore
 import Testing
 @testable import Forge
 
-@Suite("Continue on a project's page: who gets it, and what it asks first (forge-ios#473)", .serialized) @MainActor
+@Suite("Continue on a project's page: who gets it, and what it asks first (forge-ios#473)", .serialized, .timeLimit(.minutes(1))) @MainActor
 struct LibraryDraftOpenerTests {
     /// Create with a draft that isn't saved.
     private func busyFlow() throws -> CreateFlow {

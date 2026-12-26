@@ -5,7 +5,7 @@ import ProjectStore
 import Testing
 @testable import Forge
 
-@Suite("Save as New Project: a continued draft whose own project can't take it (forge-ios#473)", .serialized) @MainActor
+@Suite("Save as New Project: a continued draft whose own project can't take it (forge-ios#473)", .serialized, .timeLimit(.minutes(1))) @MainActor
 struct SaveAsNewProjectTests {
     enum Reason: CaseIterable { case changedElsewhere, projectMissing }
     enum Way: CaseIterable { case saveDraft, makeIt }
