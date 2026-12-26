@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeLocalModel
 import Foundation
+import MachO
 import Testing
 @testable import Forge
 
@@ -75,24 +76,35 @@ import Testing
         #expect(row.source.absoluteString == "https://github.com/ggml-org/llama.cpp/tree/\(tag)")
     }
 
+    /// The linked engine has none of llama.cpp's picture and sound part, whose borrowed code has no rows.
+    @Test func theEngineLeavesOutPicturesAndSound() throws {
+        let path = try #require((0..<_dyld_image_count()).lazy.compactMap { _dyld_get_image_name($0) }.map { String(cString: $0) }
+            .first { $0.hasSuffix("/llama.framework/llama") }, "llama.framework isn't loaded")
+        // RTLD_FIRST: without it, dlsym also searches the libraries llama links.
+        let engine = try #require(dlopen(path, RTLD_NOLOAD | RTLD_FIRST))
+        defer { dlclose(engine) }
+        #expect(dlsym(engine, "llama_model_load_from_file") != nil)
+        #expect(dlsym(engine, "mtmd_init_from_file") == nil)
+        #expect(dlsym(engine, "XXH3_64bits") == nil)
+    }
+
     /// What llama.cpp carries inside it, by id, with words only that thing's own text has.
     private static let insideLlama = [
-        "xxhash": "Copyright (c) 2012-2021 Yann Collet",
-        "rotate-bits": "Copyright (c) 2021 William Casarin",
-        "stb-image": "Copyright (c) 2017 Sean Barrett",
-        "miniaudio": "Copyright 2026 David Reid",
         "llamafile": "Copyright 2024 Mozilla Foundation",
         "yarn": "Copyright (c) 2023 Jeffrey Quesnelle and Bowen Peng",
         "ggllm-cpp": "Copyright (c) 2023 https://github.com/cmp-nct",
         "arm-optimized-routines": "Copyright (c) 1999-2022, Arm Limited.",
         "fp16": "Copyright (c) 2017 Georgia Institute of Technology",
-        "zonos3-mini": "Copyright (c) 2026 Zyphra, Inc.",
-        "deepseek-vision": "Copyright (c) 2023 DeepSeek",
-        "internvl": "Copyright (c) 2023 OpenGVLab",
-        // Its license file names no holder; the row's notes do.
-        "llava": "Version 2.0, January 2004",
+        "deepseek": "Copyright (c) 2023 DeepSeek",
         "transformers": "Copyright 2018- The Hugging Face team.",
         "unicode-data": "Copyright © 1991-2026 Unicode, Inc.",
+        "plamo-2": "Copyright 2025 Preferred Elements, Inc.",
+        "darts-clone": "Copyright (c) 2008-2011, Susumu Yata",
+        "guided-diffusion": "Copyright (c) 2021 OpenAI",
+        // The plain Apache license, which names no holder: this can't tell the three apart.
+        "carbon": "Version 2.0, January 2004",
+        "sentencepiece": "Version 2.0, January 2004",
+        "huggingface-tokenizers": "Version 2.0, January 2004",
     ]
 
     @Test func whatLlamaCarriesHasItsRowsAndTexts() throws {
