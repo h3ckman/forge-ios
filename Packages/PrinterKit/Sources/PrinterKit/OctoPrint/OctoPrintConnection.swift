@@ -279,7 +279,7 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
                 timeLeft: payload["progress"]?["printTimeLeft"]?.doubleValue,
                 message: error
             )
-            snapshot.job = ended(job, after: snapshot.job, flags: flags)
+            snapshot.job = ended(job, after: snapshot.job, flags: flags, isHistory: isHistory)
         }
 
         // Temperatures come as a list of readings; the newest one wins. Pushes
@@ -304,8 +304,9 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
     }
 
     /// `job` as pushed, with how it ended: OctoPrint's flags say that a print stopped, not
-    /// that it was cancelled or failed. `before` is the job of the last push.
-    private func ended(_ job: PrintJob, after before: PrintJob?, flags: JSONValue?) -> PrintJob {
+    /// that it was cancelled or failed. `before` is the job of the last push. With a
+    /// `history` that push came on an earlier socket, so its print may have ended any way.
+    private func ended(_ job: PrintJob, after before: PrintJob?, flags: JSONValue?, isHistory: Bool) -> PrintJob {
         let wasActive = before?.state == .printing || before?.state == .paused
         var job = job
         if flags?["cancelling"]?.boolValue == true {
@@ -316,7 +317,8 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
         } else if let cancelledPrint, job.file != nil, job.file == cancelledPrint.file {
             job.state = cancelledPrint.firmwareError == nil ? .cancelled : .error
             job.message = cancelledPrint.firmwareError ?? job.message
-        } else if flags?["closedOrError"]?.boolValue == true || flags?["error"]?.boolValue == true, wasActive || before?.state == .error {
+        } else if flags?["closedOrError"]?.boolValue == true || flags?["error"]?.boolValue == true,
+                  wasActive && !isHistory || before?.state == .error {
             // No print outlives its port. OctoPrint has dropped the file by now.
             job.state = .error
             job.file = before?.file
