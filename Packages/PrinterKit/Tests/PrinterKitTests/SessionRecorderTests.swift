@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import PrinterKit
-import PrinterKitConformance
+@testable import PrinterKitConformance
 
 /// The recorder, with recorded sessions standing in for the printer host: recording a
 /// replay must give a session that plays back the same.
@@ -28,9 +28,15 @@ struct SessionRecorderTests {
         )
         let connection = try Self.connection(session.connector, endpoint: address, apiKey: apiKey, transport: recorder, http: recorder, reconnect: .never)
         try await connection.connect()
-        let json = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test", commands: commands)
+        try await Self.waitUntilRead(host)
+        let json = try await recorder.session(from: connection, watching: .zero, source: "A replay", description: "A test", commands: commands)
         await connection.disconnect()
         return (json, host)
+    }
+
+    /// Returns once the connection has read everything the replay sent.
+    static func waitUntilRead(_ host: ReplayServer) async throws {
+        try #require(await eventually(timeout: .seconds(30)) { await host.isReadToTheEnd() }, "the replay was never read to its end")
     }
 
     static func connection(
@@ -135,7 +141,8 @@ struct SessionRecorderTests {
         let recorder = try SessionRecorder(connector: .octoPrint, endpoint: endpoint, transport: host, http: host)
         let connection = try Self.connection(.octoPrint, endpoint: endpoint, apiKey: "test-key", transport: recorder, http: recorder, reconnect: .never)
         try await connection.connect()
-        let json = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test")
+        try await Self.waitUntilRead(host.replay)
+        let json = try await recorder.session(from: connection, watching: .zero, source: "A replay", description: "A test")
         await connection.disconnect()
         let paths = json["http"]?.arrayValue?.compactMap { $0["path"]?.stringValue } ?? []
         #expect(paths.contains("/api/version"))
@@ -296,7 +303,7 @@ struct SessionRecorderTests {
         try await connection.connect()
         await host.dropSockets()
         #expect(await eventually { await connection.connectionState != .connected })
-        await #expect(throws: PrinterError.self) { _ = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test") }
+        await #expect(throws: PrinterError.self) { _ = try await recorder.session(from: connection, watching: .zero, source: "A replay", description: "A test") }
     }
 
     @Test("With OctoPrint's serial port closed, the recording keeps the preferred profile")

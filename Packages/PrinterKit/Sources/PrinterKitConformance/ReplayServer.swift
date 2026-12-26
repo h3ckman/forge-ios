@@ -57,6 +57,12 @@ public actor ReplayServer: Transport, HTTPClient {
 
     public func failOpens(_ count: Int) { failNextOpens = count }
 
+    /// Whether every open socket's client has taken all it was sent and waits for more.
+    func isReadToTheEnd() async -> Bool {
+        for connection in connections where await !connection.isReadToTheEnd { return false }
+        return true
+    }
+
     // MARK: Transport
 
     public func connect(_ request: TransportRequest) async throws -> any TransportConnection {
@@ -138,6 +144,10 @@ actor ReplayConnection: TransportConnection {
     private var inbox: [String] = []
     private var waiter: CheckedContinuation<String, any Error>?
     private var isClosed = false
+    /// Client frames whose answers aren't delivered yet.
+    private var unanswered = 0
+
+    var isReadToTheEnd: Bool { isClosed || (unanswered == 0 && inbox.isEmpty && waiter != nil) }
 
     init(server: ReplayServer) {
         self.server = server
@@ -145,6 +155,8 @@ actor ReplayConnection: TransportConnection {
 
     func send(_ text: String) async throws {
         guard !isClosed else { throw PrinterError.transport("closed") }
+        unanswered += 1
+        defer { unanswered -= 1 }
         for reply in await server.receive(text) { deliver(reply) }
     }
 
