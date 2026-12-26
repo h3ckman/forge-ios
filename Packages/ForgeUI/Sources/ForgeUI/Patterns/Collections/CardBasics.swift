@@ -114,6 +114,12 @@ extension EnvironmentValues {
     /// row's pressed fill reaches the edges while its words line up with the other rows; nil
     /// outside one.
     @Entry var cardRowInset: Double? = nil
+    /// The space above and below each row's words inside a `RowsCard`, the same in every row; none
+    /// outside one, where rows are only as tall as a hit target.
+    @Entry var cardRowPadding: Double = 0
+    /// The least height of a `.cardRow`: a hit target, or none inside a `.linkRow`, whose own
+    /// height is one.
+    @Entry var cardRowMinHeight: Double = Tokens.Size.hitTarget
 }
 
 /// The corner radius of the card a view is drawn as, read by marks drawn over it from outside.

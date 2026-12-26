@@ -101,6 +101,7 @@ public struct LinkRowButtonStyle: ButtonStyle {
 
     private let destination: Destination
     @Environment(\.cardRowInset) private var inset
+    @Environment(\.cardRowPadding) private var padding
     @Environment(\.isEnabled) private var isEnabled
 
     public init(_ destination: Destination = .page) {
@@ -111,6 +112,8 @@ public struct LinkRowButtonStyle: ButtonStyle {
         HStack(spacing: Tokens.Spacing.s) {
             configuration.label
                 .environment(\.cardRowInset, 0)
+                .environment(\.cardRowPadding, 0)
+                .environment(\.cardRowMinHeight, 0)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: destination == .web ? "arrow.up.right" : "chevron.forward")
                 .font(.footnote.weight(.semibold))
@@ -119,6 +122,7 @@ public struct LinkRowButtonStyle: ButtonStyle {
         }
         .opacity(isEnabled ? 1 : 0.45)
         .padding(.horizontal, inset ?? Tokens.Spacing.l)
+        .padding(.vertical, padding)
         .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
         .contentShape(.rect)
         .background(configuration.isPressed ? AnyShapeStyle(.fill) : AnyShapeStyle(.clear))

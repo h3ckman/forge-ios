@@ -75,7 +75,7 @@ struct ModelFilesCardView: View {
         .foregroundStyle(.primary)
         .frame(maxWidth: .infinity, minHeight: Tokens.Size.hitTarget, alignment: .leading)
         .padding(.horizontal, Tokens.Spacing.l)
-        .padding(.vertical, Tokens.Spacing.xs)
+        .padding(.vertical, Tokens.Spacing.m)
         .contentShape(.rect)
     }
 

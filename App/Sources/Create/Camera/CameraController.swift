@@ -363,7 +363,9 @@ final class CameraController {
             try? await Task.sleep(for: .milliseconds(120))
             withAnimation(.easeIn(duration: 0.25)) { flash = false }
         }
+        session.photosBeingTaken += 1
         Task {
+            defer { session.photosBeingTaken -= 1 }
             do {
                 try session.addPhoto(try await camera.takePhotoWithDepth())
                 session.photoTakenForPrompt()

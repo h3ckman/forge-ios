@@ -402,9 +402,6 @@ private struct IdentityInUseStage: View {
                         IdentityBadge(touch(printer))
                     }
                 }
-                // Two lines beside a 40 pt badge: taller than a card row, so it keeps an inset
-                // from the dividers.
-                .padding(.vertical, Tokens.Spacing.xs)
             }
         }
     }

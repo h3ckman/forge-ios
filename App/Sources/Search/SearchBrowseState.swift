@@ -39,10 +39,11 @@ struct SearchBrowseState {
     var needsSignIn: Bool { !sites.isEmpty && !sites.contains(where: \.signedIn) }
 
     @MainActor static func live(sites: DiscoverSites = .shared, projects: ProjectsStore = .shared,
-                                printers: PrinterLibrary = .shared, store: PrinterStore?) -> SearchBrowseState {
+                                details: [URL: ProjectDetails] = [:], printers: PrinterLibrary = .shared,
+                                store: PrinterStore?) -> SearchBrowseState {
         var state = SearchBrowseState()
         state.sites = sites.sites.map { Site(id: $0.id, name: $0.name, signedIn: sites.isOn($0)) }
-        if case .loaded(let library) = projects.state { state.library = LibraryCounts(library) }
+        if case .loaded(let library) = projects.state { state.library = LibraryCounts(library, details: details) }
         if let record = printers.selected {
             var printer = Printer(name: record.name)
             if let store, store.printerID == record.id, store.link == .connected, let connection = store.connection {
@@ -74,16 +75,19 @@ struct LibraryCounts: Hashable {
         self.folders = folders
     }
 
-    init(_ library: ProjectGroup, folders: Int = 1) {
+    /// `details` adds the scans with sizes and no photos, which have no file of their own to list.
+    init(_ library: ProjectGroup, details: [URL: ProjectDetails] = [:], folders: Int = 1) {
         let files = library.allProjects.flatMap(\.files) + library.allLooseFiles
         models = files.count { $0.kind == .model }
         prints = files.count { $0.kind == .gcode }
         captures = Set(library.allProjects.flatMap { project in
-            project.files.compactMap { file -> String? in
+            let withFiles = project.files.compactMap { file -> String? in
                 let parts = file.folder.split(separator: "/")
                 guard parts.count >= 2, parts[0] == ProjectLayout.capturesFolder else { return nil }
-                return project.url.path + "/" + parts[1]
+                return String(parts[1])
             }
+            let recorded = details[project.url]?.captures.map(\.id.lastPathComponent) ?? []
+            return (withFiles + recorded).map { project.url.path + "/" + $0 }
         }).count
         self.folders = folders
     }

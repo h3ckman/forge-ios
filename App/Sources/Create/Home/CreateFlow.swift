@@ -19,8 +19,11 @@ final class CreateFlow {
     private(set) var session: CaptureSession
     /// Create's stack above the home.
     var path: [CreateRoute] = []
-    /// The camera cover, while it's up.
-    var camera: CreateCameraRequest?
+    /// The camera cover, while it's up. However it closes (its X, Type, a cover over it), a scan
+    /// with nothing scanned yet is a part again, since sizes alone never make a scan.
+    var camera: CreateCameraRequest? {
+        didSet { if camera == nil, session.goal == .scan, !session.hasScanned { session.goal = .part } }
+    }
     /// The scan's Build Model cover, while it's up.
     var scanToBuild: ScanModelSession?
     /// A generator's editor cover, while it's up.
@@ -60,11 +63,24 @@ final class CreateFlow {
         camera = CreateCameraRequest(goal: .part, zoomSource: nil)
     }
 
-    /// The typing page, from the camera's Type, Describe It or Make It: the camera closes and
-    /// the page is pushed, once.
+    /// The typing page, from the camera's Type, Continue or Make It: the camera closes and the
+    /// page is pushed, once.
     func showTyping() {
         camera = nil
         if path.last != .typing { path = [.typing] }
+    }
+
+    /// Make a Part, on the home: the typing page on the draft, whatever the camera last did.
+    func makeAPart() {
+        session.goal = .part
+        showTyping()
+    }
+
+    /// Describe It's words become the draft's, a part, and the typing page shows them.
+    func describe(_ text: String) {
+        session.goal = .part
+        session.description = text
+        showTyping()
     }
 
     /// Opens a plate now, or once the cover that's up has gone.

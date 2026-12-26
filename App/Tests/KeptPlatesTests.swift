@@ -237,6 +237,17 @@ import simd
         #expect(KeptPlates(folder: store.folder).plates.map(\.title) == ["Newest", "Middle", "Oldest"])
     }
 
+    /// The pictures of the sample plates read "yesterday", whenever they're drawn (h3ckman/forge-ios#470).
+    @Test("The older sample plate is from yesterday at any hour", arguments: [0.5, 12, 23.5])
+    func sampleIsFromYesterday(hour: Double) throws {
+        let now = Calendar.current.startOfDay(for: .now).addingTimeInterval(hour * 3600)
+        let store = KeptPlates.preview(now: now)
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let oldest = try #require(store.plates.last)
+        let yesterday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: now))
+        #expect(Calendar.current.isDate(oldest.kept, inSameDayAs: yesterday))
+    }
+
     @Test("Discard removes the plate and its files")
     func discard() async throws {
         let store = Self.store()

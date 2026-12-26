@@ -57,6 +57,7 @@ struct DimensionEntryRowView: View {
                 if let best { SourceBadge(reading: best) }
             }
         }
+        .labeledContentStyle(SizeRowStyle())
         .onAppear(perform: showBest)
         .onChange(of: best?.valueMM) { _, _ in
             if focus.wrappedValue != .value(row.id) { showBest() }
@@ -129,6 +130,22 @@ struct DimensionEntryRowView: View {
             session.addTyped(mm, label: dimension.label, prompt: dimension.prompt.flatMap(DimensionPrompt.with(id:)))
         case .wanted(let prompt):
             session.addTyped(mm, label: prompt.label, prompt: prompt)
+        }
+    }
+}
+
+/// The value keeps its place at the row's end and the name wraps beside it; the system's style
+/// drops the value under a name too long for one line. Stacked at the accessibility text sizes.
+private struct SizeRowStyle: LabeledContentStyle {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.s))
+            : AnyLayout(HStackLayout(spacing: Tokens.Spacing.m))
+        layout {
+            configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+            configuration.content.layoutPriority(1)
         }
     }
 }

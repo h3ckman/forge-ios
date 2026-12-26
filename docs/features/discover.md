@@ -8,7 +8,7 @@ Discover finds models to print: Thingforge's own picks and Originals, which need
 App Store–like but calmer, laid out by window width (D-25). `DiscoverHomeContent` builds it from the catalog's joined home, so it's tested without a screen. In order:
 1. **Tips:** the sign-in card while this build can reach other sites and none is signed in (`DiscoverSignInTip`, shared with Search's landing, so closing one closes both; *Sign In* opens Settings › Discover › Sources in a sheet), and the tour's tip.
 2. **Stories**, full-width cards paging one at a time, mixing sources: Thingforge's own stories (NASA's for now), a signed-in site's picks with a picture ("From MyMiniFactory"), and one of Thingforge's Originals.
-3. **Shelves** with *See All*: **Featured** (Thingforge's picks and each signed-in site's picks in turn), **Thingforge Originals**, **Continue** (the latest projects, each opening in Library; hidden when there are none), one shelf per signed-in site (*New on MyMiniFactory*, *Popular on Thingiverse*), Thingforge's other lists (*Space, from NASA*, kits), and **Saved** once something is saved.
+3. **Shelves** with *See All*: **Featured** (Thingforge's picks and each signed-in site's picks in turn), **Thingforge Originals**, **Continue** (the latest projects, each with the picture Library draws of its model and opening in Library; hidden when there are none), one shelf per signed-in site (*New on MyMiniFactory*, *Popular on Thingiverse*), Thingforge's other lists (*Space, from NASA*, kits), and **Saved** once something is saved.
 4. **Browse by Category:** tiles that open a category in Discover's own stack, with a shelf per source.
 5. **From Other Sites:** a card on sharing a page from Safari into Library (the share extension's *Save to Thingforge*), then the date the Featured list was updated.
 
@@ -29,7 +29,7 @@ Search is the tab in its own circle at the end of the tab bar. Its field, "Model
 
 **The landing, before typing:** every part works alone (D-36).
 1. The sign-in card, as on Discover.
-2. **Suggested:** four models from Featured.
+2. **Suggested:** a shelf of models from Featured, so the categories under it show on the first screen.
 3. **Recent Searches:** the latest three, with *Clear* and *See All* (up to 20, kept on this device).
 4. **Browse by Category:** a tile for each shared category (forge `catalog/categories.json`).
 5. **Sources:** Featured, Thingforge Originals ("Sized on your device"), then each site this build can reach, signed in or with *Sign In*.

@@ -45,8 +45,12 @@ struct SourceBadge: View {
 
     private var badge: some View {
         HStack(spacing: 6) {
-            Label(ReadingText.source(reading), systemImage: ReadingText.symbol(for: reading.source))
-                .foregroundStyle(color)
+            // Not a `Label`, which a form's row draws as its own label, with a wide gap.
+            HStack(spacing: Tokens.Spacing.xs) {
+                Image(systemName: ReadingText.symbol(for: reading.source)).accessibilityHidden(true)
+                Text(ReadingText.source(reading))
+            }
+            .foregroundStyle(color)
             if reading.ai {
                 Text("AI")
                     .padding(.horizontal, 5)

@@ -53,11 +53,26 @@ struct HelpArticleView: View {
             Text(HelpView.inline(text)).font(.body)
         case .item(let marker, let text):
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
-                Text(verbatim: marker).foregroundStyle(.secondary).accessibilityHidden(true)
+                HelpListMarkerView(marker: marker)
                 Text(HelpView.inline(text))
             }
             .font(.body)
         }
+    }
+}
+
+/// A list item's bullet or number, as wide as the widest a page has, so the items' text starts
+/// at one line.
+struct HelpListMarkerView: View {
+    let marker: String
+
+    var body: some View {
+        Text(verbatim: "00.")
+            .hidden()
+            .overlay(alignment: .trailing) { Text(verbatim: marker).fixedSize() }
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
     }
 }
 

@@ -261,7 +261,7 @@ extension FoundationsView {
                 control()
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : Tokens.Size.hitTarget * 4.5)
             }
-            .padding(.vertical, Tokens.Spacing.s)
+            .padding(.vertical, Tokens.Spacing.m)
             .padding(.horizontal, Tokens.Spacing.l)
         }
 

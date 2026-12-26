@@ -112,7 +112,6 @@ struct AIAssistanceMenu: View {
             }
         } label: {
             Label("AI \(assistance.title)", systemImage: "sparkles")
-                .font(.footnote.weight(.medium))
         }
         .accessibilityLabel("AI")
         .accessibilityValue(assistance.title)

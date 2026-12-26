@@ -62,4 +62,15 @@ struct SearchTests {
         let counts = LibraryCounts(library)
         #expect(counts == LibraryCounts(models: 4, prints: 2, captures: 2, folders: 1))
     }
+
+    /// A draft saved with sizes and no photos has no files to list, only its `capture.json`.
+    @Test func aScanWithoutFilesIsCounted() {
+        let url = URL(fileURLWithPath: "/lib/Hook")
+        let project = Project(url: url, name: "Hook", files: [], isForgeProject: true)
+        let library = ProjectGroup(url: URL(fileURLWithPath: "/lib"), name: "lib", groups: [], projects: [project], files: [])
+        let scan = ProjectDetails.Capture(id: url.appendingPathComponent("captures/2026-12-22T1724"), description: "Hook",
+                                          photos: 0, dimensions: 11, created: .distantPast)
+        let counts = LibraryCounts(library, details: [url: ProjectDetails(captures: [scan])])
+        #expect(counts.captures == 1)
+    }
 }

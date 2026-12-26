@@ -140,7 +140,7 @@ struct CreateHomeView: View {
                         .padding(.horizontal, margin)
                         .frame(maxWidth: .infinity)
                     GeneratorShelfView(aiIsOn: aiIsOn, columns: twoColumns ? 3 : 2, margin: margin, session: flow.session,
-                                       describeIt: { showsDescribeIt = true }, makeAPart: { flow.showTyping() })
+                                       describeIt: { showsDescribeIt = true }, makeAPart: { flow.makeAPart() })
                         .frame(maxWidth: .infinity)
                 }
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
@@ -164,10 +164,9 @@ struct CreateHomeView: View {
     // MARK: Describe It
 
     private func describeItConfirmed(_ text: String) {
-        flow.session.description = text
         suggestsAfterDescribe = true
         showsDescribeIt = false
-        flow.showTyping()
+        flow.describe(text)
     }
 
     /// Suggest Values, with the local model's offer, once the sheet has gone.

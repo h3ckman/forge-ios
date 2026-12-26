@@ -26,9 +26,6 @@ struct SearchLandingView: View {
     /// a closed card leaves no gap.
     @State private var showsSignIn = false
 
-    /// How many Featured models Suggested lists.
-    static let suggested = 4
-
     private var columns: DiscoverColumns { DiscoverColumns(layout: layout, typeSize: typeSize) }
     private var groupsAcross: Int { layout == .compact || typeSize.isAccessibilitySize ? 1 : 2 }
     private var tileMinimum: CGFloat { typeSize.isAccessibilitySize ? 300 : 150 }
@@ -66,29 +63,17 @@ struct SearchLandingView: View {
 
     // MARK: Suggested and recent searches
 
+    /// A shelf rather than rows, so the categories under it show on the first screen.
     @ViewBuilder private var suggested: some View {
         if let featured = model.shelves.featured, !featured.items.isEmpty {
-            group(Text("Suggested", tableName: "Search", comment: "Search's landing: models picked from Featured")) {
-                ForEach(featured.items.prefix(Self.suggested)) { item in
-                    NavigationLink(value: CatalogRoute.item(item)) {
-                        MediaRow(Text(verbatim: item.title), subtitle: item.creator.map { Text(verbatim: $0.name) },
-                                 chips: [licenseChip(item)]) {
-                            CatalogArtwork(item: item, model: model, aspect: 1)
-                        }
-                        .padding(.vertical, Tokens.Spacing.s)
-                    }
-                    .buttonStyle(.linkRow)
+            CatalogShelfSectionView(title: Text("Suggested", tableName: "Search", comment: "Search's landing: models picked from Featured"),
+                                    data: featured.items, columns: columns.models, margin: columns.margin) { item in
+                NavigationLink(value: CatalogRoute.item(item)) { CatalogModelCardView(item: item, model: model) }
+                    .buttonStyle(.card)
                     .accessibilityIdentifier("search.suggested.\(item.id.key)")
-                }
             }
+            .padding(.horizontal, -columns.margin)
         }
-    }
-
-    private func licenseChip(_ item: CatalogItem) -> RowChip {
-        item.license.isPublicDomain
-            ? RowChip(id: "license", title: Text("Public Domain", tableName: "Search", comment: "A row's chip: the license"),
-                      systemImage: "checkmark.seal")
-            : RowChip(id: "license", title: Text(verbatim: item.license.name), systemImage: "c.circle")
     }
 
     @ViewBuilder private var recentSearches: some View {

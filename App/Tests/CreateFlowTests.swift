@@ -44,6 +44,83 @@ struct CreateFlowTests {
         #expect(draft.description == "A spacer")
     }
 
+    /// A draft the camera left on Scan asked for 20 photos, whatever sizes were typed.
+    @Test("Make a Part after looking at Scan makes a part, not a scan")
+    func makeAPartAfterScan() {
+        let flow = CreateFlow(session: Self.readyBlock())
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.camera = nil
+        flow.makeAPart()
+        #expect(flow.path == [.typing])
+        #expect(flow.session.goal == .part)
+        #expect(flow.canBuild)
+        #expect(flow.session.partPlan.isReady)
+    }
+
+    @Test("Describe It after looking at Scan describes a part")
+    func describeItAfterScan() {
+        let flow = CreateFlow()
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.camera = nil
+        flow.describe("A round holder")
+        #expect(flow.path == [.typing])
+        #expect(flow.session.description == "A round holder")
+        #expect(flow.session.goal == .part)
+    }
+
+    @Test("Continuing a draft that has sizes and no scan photos makes a part")
+    func continueAfterScan() {
+        let flow = CreateFlow(session: Self.readyBlock())
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.showTyping()
+        #expect(flow.session.goal == .part)
+        #expect(flow.canBuild)
+    }
+
+    /// The camera's X only closes it, and the page under it came back as a scan with nothing scanned.
+    @Test("Closing the camera over the typing page, after a look at Scan, leaves a part")
+    func closeAfterScan() {
+        let flow = CreateFlow(session: Self.readyBlock())
+        flow.path = [.typing]
+        flow.openCamera(.part, zoomSource: nil)
+        flow.session.goal = .scan
+        flow.camera = nil
+        #expect(flow.session.goal == .part)
+        #expect(flow.canBuild)
+    }
+
+    @Test("Closing the camera right after a scan's first photo leaves a scan")
+    func closeWhileAPhotoIsTaken() async throws {
+        let flow = CreateFlow()
+        flow.openCamera(.scan, zoomSource: nil)
+        let controller = CameraController(session: flow.session, camera: CameraControllerTests.photoCamera())
+        await controller.start()
+        controller.takePhoto()
+        flow.camera = nil
+        #expect(flow.session.goal == .scan)
+    }
+
+    @Test("A scan that has its photos stays a scan on the typing page")
+    func scanWithPhotosStays() {
+        let flow = CreateFlow(session: CaptureSession(record: CaptureRecord(photos: [CapturePhoto(file: "photos/1.heic", taken: .distantPast)])))
+        flow.openCamera(.scan, zoomSource: nil)
+        flow.showTyping()
+        #expect(flow.session.goal == .scan)
+    }
+
+    @Test("A scan whose photos are still arriving stays a scan on the typing page")
+    func scanWithPhotosArrivingStays() async {
+        let flow = CreateFlow()
+        flow.openCamera(.scan, zoomSource: nil)
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        let importing = Task { await flow.session.importPhotos(count: 1) { _ in for await _ in gate {}; return nil } }
+        while flow.session.photosBeingAdded == 0 { await Task.yield() }
+        flow.showTyping()
+        #expect(flow.session.goal == .scan)
+        open.finish()
+        _ = await importing.value
+    }
+
     @Test("Save Draft writes a project and starts a fresh draft")
     func saveDraft() async throws {
         let (location, root) = try Self.location()

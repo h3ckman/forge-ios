@@ -32,11 +32,13 @@ struct LibraryColumnsView: View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(first..<columns.count, id: \.self) { index in
                 column(columns[index], at: index)
+                    .stickyBarColumn()
                     .frame(width: columnWidth)
                 Divider()
             }
             if let preview {
                 LibraryInfoPageView(item: preview, store: context.store, printers: printers, name: context.labels.names[preview.id])
+                    .stickyBarColumn()
                     .frame(width: previewWidth)
             }
             Spacer(minLength: 0)
