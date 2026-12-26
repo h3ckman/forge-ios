@@ -68,10 +68,11 @@ jobs:
           CHECKS: docs,kit,secrets,json,shell,workflows,python
         run: |
           if [ -n "$BASE" ]; then scripts/check.sh --only "$CHECKS" --base "origin/$BASE"; else scripts/check.sh --only "$CHECKS" --all; fi
-      - name: apple.yml's helpers
+      - name: apple.yml's helpers and the store listing's
         run: |
           .github/scripts/first-failure-test.sh
           python3 -m unittest discover -s .github/scripts
+          python3 -m unittest discover -s tools/store
 
   # Which portable checks this change needs. On a pull request paths-filter lists the files through
   # the API; on a push it compares with the commit before; a dispatch runs them all.
