@@ -268,7 +268,7 @@ struct LiveOctoPrintTests {
 
     // MARK: - Helpers
 
-    static let longPrint = "pk-live-long.gcode"
+    static let longPrint = "pk live/long.gcode"
 
     /// Runs `body` with the connector connected to a server whose printer is the virtual
     /// one, and ends whatever it left printing.
@@ -292,7 +292,7 @@ struct LiveOctoPrintTests {
     /// Starts a print of a few minutes of short waits; whoever starts it cancels it.
     func startLongPrint(_ connection: OctoPrintConnection) async throws {
         let moves = (0..<400).map { "G1 X\($0 % 50) Y\($0 % 40) F600\nG4 P400\n" }.joined()
-        let result = try await connection.upload(Data(("G28\n" + moves).utf8), filename: Self.longPrint)
+        let result = try await connection.upload(Data(("G28\n" + moves).utf8), filename: "long.gcode", options: UploadOptions(folder: "pk live"))
         try await connection.startPrint(result.file.path)
         #expect(await eventually(timeout: .seconds(10)) { await connection.currentSnapshot.job?.state == .printing })
     }

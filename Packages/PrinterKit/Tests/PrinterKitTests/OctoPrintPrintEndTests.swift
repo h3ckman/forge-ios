@@ -149,10 +149,21 @@ struct OctoPrintPrintEndTests {
         #expect(last.firmware == .ready)
     }
 
-    @Test("With nothing printing, a closed port isn't a failed print")
+    @Test("With nothing printing, an error or a closed port isn't a failed print")
     func nothingPrinting() async throws {
-        let (events, last) = try await events([Self.offline])
-        #expect(events.isEmpty)
+        let failing = Self.current("Error", ["error", "closedOrError"], error: Self.heating)
+        for frames in [[Self.offline], [failing, Self.offline]] {
+            let (events, last) = try await events(frames)
+            #expect(events.isEmpty)
+            #expect(last.job?.state == .idle)
+        }
+    }
+
+    @Test("A cancelled print is forgotten once the port closes")
+    func cancelledThenClosed() async throws {
+        let closed = Self.current("Offline", ["closedOrError"], file: nil)
+        let (events, last) = try await events([Self.printing] + Self.cancelled + [Self.ready, closed, Self.current("Operational", ["operational", "ready"], file: nil)])
+        #expect(events == [.started(file: Self.cube), .cancelled(file: Self.cube, message: nil)])
         #expect(last.job?.state == .idle)
     }
 }
