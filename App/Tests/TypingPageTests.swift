@@ -109,6 +109,51 @@ struct TypingPageTests {
         #expect(try draft.savedRecord().dimensions.first { $0.prompt == DimensionPrompt.height.id }?.best?.valueMM == 12)
     }
 
+    @Test("A size removed while its number is still in the field stays removed")
+    func removedSizeStaysRemoved() async throws {
+        let draft = try SavedDraftProject(), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let session = flow.session
+        let width = try #require(session.record.dimensions.first)
+        session.sizeBeingTyped = .init(label: width.label, prompt: width.prompt.flatMap(DimensionPrompt.with(id:)), valueMM: 42)
+        session.removeDimensions(at: [0])
+        #expect(session.sizeBeingTyped == nil)
+        await flow.save(to: draft.saveLocation)
+        #expect(flow.problem == nil)
+        #expect(try !draft.savedRecord().dimensions.contains { $0.label == width.label })
+    }
+
+    @Test("Use This Model counts a size still in its field")
+    func sizeInUseThisModel() async throws {
+        var record = SavedDraftProject.record
+        record.goal = .scan
+        let draft = try SavedDraftProject(record), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let width = try #require(flow.session.record.dimensions.first)
+        let scan = ScanModelSession(capture: flow.session, scan: ScanModelSession.sampleScan(), units: .objectCapture)
+        await scan.settled()
+        flow.session.sizeBeingTyped = .init(label: width.label, prompt: width.prompt.flatMap(DimensionPrompt.with(id:)), valueMM: 42)
+        _ = try await scan.save(to: draft.saveLocation, application: "Forge test")
+        #expect(try draft.savedRecord().dimensions.first { $0.label == width.label }?.best?.valueMM == 42)
+    }
+
+    @Test("A size's number joins the draft when its field goes off screen")
+    func sizeInAFieldThatGoes() async throws {
+        let draft = try SavedDraftProject(), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let session = flow.session
+        let window = try await TestWindow(CapturePanelView(controller: CameraController(session: session), session: session, onBuildModel: nil))
+        try await window.type("42", in: try #require(window.sizeFields.first))
+        #expect(session.sizeBeingTyped?.valueMM == 42)
+        window.close()
+        try await Snapshot.frames(10)
+        #expect(session.sizeBeingTyped == nil)
+        #expect(session.record.dimensions.first?.best?.valueMM == 42)
+    }
+
     // MARK: While a save runs
 
     @Test("While a save runs, nothing on the typing page can be changed")
