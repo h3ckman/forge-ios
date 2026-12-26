@@ -238,7 +238,7 @@ public actor SessionRecorder: Transport, HTTPClient {
         for exchange in exchanges {
             switch exchange {
             case .sent(let message): sent = sent ?? message["auth"]?.stringValue
-            case .received(let message): if let kept = rules.push(message)?.apply(to: message, &names) { pushes.append(kept) }
+            case .received(let message): if let kept = keptPush(message, &names) { pushes.append(kept) }
             case .http: continue
             }
         }
@@ -250,6 +250,12 @@ public actor SessionRecorder: Transport, HTTPClient {
             return ["on": [["when": ["auth": .string(auth)], "push": .array(pushes)]]]
         }
         throw PrinterError.decoding("The socket wasn't authenticated with the recorded login")
+    }
+
+    /// What a recording keeps of a push; nil when that's nothing.
+    private func keptPush(_ message: JSONValue, _ names: inout NeutralNames) -> JSONValue? {
+        guard let kept = rules.push(message)?.apply(to: message, &names), kept.objectValue?.isEmpty == false else { return nil }
+        return kept
     }
 
     /// Moonraker's socket: answers by method, and pushes after the last call that had been
@@ -280,7 +286,7 @@ public actor SessionRecorder: Transport, HTTPClient {
                 }
                 answers[method] = answer
             case .received(let message):
-                guard let kept = rules.push(message)?.apply(to: message, &names) else { continue }
+                guard let kept = keptPush(message, &names) else { continue }
                 let method = lastAnswered ?? "server.connection.identify"
                 if pushes.last?.method == method { pushes[pushes.count - 1].messages.append(kept) } else { pushes.append((method, [kept])) }
             }
