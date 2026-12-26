@@ -57,6 +57,12 @@ public enum ProjectWriter {
     /// names has been taken since. Whatever fails, what this save added is removed again and
     /// the project is as it was; `staged` is left alone.
     public static func updateProject(_ saved: SavedCapture, with record: CaptureRecord, from staged: URL, adding additions: [String] = []) async throws {
+        try await updateProject(saved, with: record, from: staged, adding: additions) { try FileManager.default.copyItem(at: $0, to: $1) }
+    }
+
+    /// `updateProject(_:with:from:adding:)`, copying with `copy`, where a test steps in.
+    static func updateProject(_ saved: SavedCapture, with record: CaptureRecord, from staged: URL, adding additions: [String] = [],
+                              copy: @escaping @Sendable (URL, URL) throws -> Void) async throws {
         let contents = try JSONEncoder.forge.encode(record)
         let before = Set(saved.record.filePaths + saved.record.folderPaths)
         let new = Set(record.filePaths + record.folderPaths).subtracting(before)
@@ -72,7 +78,7 @@ public enum ProjectWriter {
                 NSFileCoordinator().coordinate(readingItemAt: captureFile, options: [], error: &coordinationError) { _ in }
                 if let coordinationError { throw coordinationError }
                 NSFileCoordinator().coordinate(writingItemAt: saved.project, options: .forMerging, error: &coordinationError) { project in
-                    do { try update(project, saved, contents: contents, adding: paths, from: staged) } catch { writeError = error }
+                    do { try update(project, saved, contents: contents, adding: paths, from: staged, copy: copy) } catch { writeError = error }
                 }
                 if let coordinationError { throw coordinationError }
                 if let writeError { throw writeError }
@@ -81,7 +87,8 @@ public enum ProjectWriter {
         NotificationCenter.default.post(name: didUpdateProject, object: saved.project, userInfo: [locationKey: saved.location.url])
     }
 
-    private static func update(_ project: URL, _ saved: SavedCapture, contents: Data, adding paths: [String], from staged: URL) throws {
+    private static func update(_ project: URL, _ saved: SavedCapture, contents: Data, adding paths: [String], from staged: URL,
+                               copy: (URL, URL) throws -> Void) throws {
         let fm = FileManager.default
         let captureFile = project.appendingPathComponent(saved.folder, isDirectory: true).appendingPathComponent(CaptureRecord.fileName)
         guard captureFile.isTaken else { throw WriteError.projectMissing }
@@ -95,7 +102,7 @@ public enum ProjectWriter {
                 let destination = project.appendingPathComponent(path)
                 try addFolder(destination.deletingLastPathComponent(), noting: &addedFolders)
                 do {
-                    try fm.copyItem(at: staged.appendingPathComponent(path), to: destination)
+                    try copy(staged.appendingPathComponent(path), destination)
                     added.append(destination)
                 } catch {
                     // Half a copy is this save's to remove; a file already there never is.
