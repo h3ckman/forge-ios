@@ -308,10 +308,10 @@ struct SessionRecorderTests {
         #expect(!String(decoding: try SessionRecorder.fileData(json), as: UTF8.self).lowercased().contains("shed"))
     }
 
-    /// `>>>` and `<<<` are how OctoPrint 1.11.8 and 2.0.3 mark what's sent and received.
+    /// OctoPrint 2.0.3 marks what's sent and received with `>>>` and `<<<`, 1.11.8 with `Send:` and `Recv:`.
     @Test("Console lines of moves, temperatures and acknowledgments stay; words don't")
     func consoleLines() async throws {
-        let machine: [JSONValue] = [">>> N12 G1 X10.5 Y2 F600*33", "<<< ok", "<<< T:21.30/ 0.00 B:21.30/ 0.00 @:64"]
+        let machine: [JSONValue] = [">>> N12 G1 X10.5 Y2 F600*33", "<<< ok", "Recv: T:21.30/ 0.00 B:21.30/ 0.00 @:64"]
         let words: [JSONValue] = [">>> M117 Hi Alex", "<<< echo:SD card ok wedding.gco"]
         let session: JSONValue = [
             "connector": "octoprint",

@@ -46,6 +46,15 @@ struct OctoPrintServerAnswerTests {
         "options": ["printerProfiles": [["id": "_default", "name": "Default"]], "printerProfilePreference": "_default"],
     ]
 
+    /// Both versions answer a resume sent while they're pausing with 204, and then ignore it.
+    @Test("A print is paused once it has paused, not while it's pausing")
+    func pausing() {
+        let pausing: JSONValue = ["operational": true, "printing": true, "pausing": true, "sdReady": true]
+        let paused: JSONValue = ["operational": true, "paused": true, "sdReady": true]
+        #expect(OctoPrintConnection.jobState(flags: pausing, completion: 5, hasFile: true) == .printing)
+        #expect(OctoPrintConnection.jobState(flags: paused, completion: 5, hasFile: true) == .paused)
+    }
+
     @Test("A chamber the printer doesn't have isn't a heater")
     func noChamber() async throws {
         let connection = client(of: try server(connection: Self.portClosed))
