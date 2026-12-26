@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "repo": "h3ckman/forge-ios",
+  "products": {
+    "app": { "description": "Thingforge for iPhone and iPad, with its extensions" }
+  },
+  "components": [
+    {
+      "id": "llama-cpp",
+      "name": "llama.cpp",
+      "version": "b13146",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "path": "third_party/llama.cpp",
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/llama-cpp.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/tree/b13146",
+      "notes": "Built from the tag by third_party/llama.cpp/build-xcframework.sh; the XCFramework is llama-b13146-forge-text.xcframework.zip on this repo's llama-b13146 release. It leaves out llama.cpp's picture and sound part (tools/mtmd), which the app never calls. What it carries inside has rows of its own, at this commit. Its text also carries Pillow's notice (MIT-CMU, https://github.com/python-pillow/Pillow/blob/8cf457896dd7e1a8e0b1e6579129729feb18f089/LICENSE), whose sums ggml's image resizing uses (ggml/src/ggml-cpu/ops.cpp and ggml/src/ggml-metal/kernels/upscale.metal): the kit's license table doesn't know MIT-CMU, so Pillow can't have a row. Two pieces are in the public domain and have no row: the Z-algorithm (src/llama-sampler.cpp) and the error function (ggml/src/ggml-metal/kernels/common.h). third_party/llama.cpp/README.md says what else was looked at and has no row, and why"
+    },
+    {
+      "id": "llamafile",
+      "name": "llamafile",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/llamafile.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/ggml/src/ggml-cpu/llamafile/sgemm.cpp",
+      "notes": "Matrix multiplication on the CPU. License read from the top of that file on 2026-12-25"
+    },
+    {
+      "id": "yarn",
+      "name": "YaRN",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/yarn.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/ggml/src/ggml-cpu/ops.cpp",
+      "notes": "Position scaling for long contexts, adapted there and in ggml/src/ggml-metal/kernels/rope.metal. License read from https://github.com/jquesnelle/yarn/blob/995db5b575e75230b3384d658f8b944c9662f775/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "ggllm-cpp",
+      "name": "ggllm.cpp",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/ggllm-cpp.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/llama-vocab.cpp",
+      "notes": "The BPE tokenizer, adapted there. License read from https://github.com/cmp-nct/ggllm.cpp/blob/0dc65eb735f90f82143ead9dedb66e73fa25d114/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "arm-optimized-routines",
+      "name": "Arm Optimized Routines",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT OR Apache-2.0 WITH LLVM-exception",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/arm-optimized-routines.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/ggml/src/ggml-cpu/vec.h",
+      "notes": "The exponential function on the CPU, adapted there. License read from https://github.com/ARM-software/optimized-routines/blob/6af9c3ffa027a5095cea10cc920a969bffd93ba2/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "fp16",
+      "name": "FP16",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/fp16.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/ggml/src/ggml-impl.h",
+      "notes": "Converts between 16-bit and 32-bit numbers; that file names it as its reference. License read from https://github.com/Maratyszcza/FP16/blob/782eea126dc5c755827be751a099eb01826175cf/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek-V4.1-Flash",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/deepseek.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/models/deepseek41.cpp",
+      "notes": "Looks up runs of tokens for the model by a hash (engram_hash), from its https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/1bae0e1088993b9b82de08f59de5be5a34e42170/inference/engram.py#L129-L184. src/models/hy-v4-flash.cpp has llama.cpp's own version of that function, for Tencent's model. License read from https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/1bae0e1088993b9b82de08f59de5be5a34e42170/LICENSE on 2026-12-26"
+    },
+    {
+      "id": "transformers",
+      "name": "Hugging Face Transformers",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Apache-2.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/transformers.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/llama-sampler.cpp",
+      "notes": "Typical sampling there, from https://github.com/huggingface/transformers/blob/v5.1.0/src/transformers/generation/logits_process.py#L835-L855; GPT-2's table of bytes in src/unicode.cpp, from https://github.com/huggingface/transformers/blob/v4.57.0/src/transformers/models/gpt2/tokenization_gpt2.py#L37-L58; and Qwen4's hash of runs of tokens in src/models/qwen4exp.cpp, from https://github.com/huggingface/transformers/blob/6368664fd8ed7853c222ca878bb3210842a905a2/src/transformers/models/qwen4_exp/modeling_qwen4_exp.py#L1393-L1414. License read from https://github.com/huggingface/transformers/blob/v5.1.0/LICENSE on 2026-12-26"
+    },
+    {
+      "id": "unicode-data",
+      "name": "Unicode Character Database",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Unicode-3.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/unicode-data.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/unicode-data.cpp",
+      "notes": "The tables of letters, digits and case the tokenizers use, which scripts/gen-unicode-data.py makes from Unicode's files. License read from https://www.unicode.org/license.txt on 2026-12-25"
+    },
+    {
+      "id": "plamo-2",
+      "name": "PLaMo 2",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Apache-2.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/plamo-2.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/llama-vocab.cpp",
+      "notes": "The tokenizer for PLaMo models, from https://huggingface.co/pfnet/plamo-2-1b/blob/92c75fd6eea9018bcb9c33ee8921589febe071fa/tokenization_plamo.py#L19-L233. License read from https://huggingface.co/pfnet/plamo-2-1b/blob/92c75fd6eea9018bcb9c33ee8921589febe071fa/LICENSE on 2026-12-26; other PLaMo models have other licenses"
+    },
+    {
+      "id": "carbon",
+      "name": "Carbon",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Apache-2.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/carbon.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/llama-vocab.cpp",
+      "notes": "The tokenizer for DNA in Carbon models, from https://huggingface.co/HuggingFaceBio/Carbon-X/blob/17de89165e25c49e7de4f845d0e5d464469de359/tokenizer.py#L204-L388. License read from https://github.com/huggingface/carbon/blob/4ca3ce3e5c55e5821d6068bac5c6e3806027a26f/LICENSE on 2026-12-26; it names no holder. The project is Hugging Face's"
+    },
+    {
+      "id": "sentencepiece",
+      "name": "SentencePiece",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Apache-2.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/sentencepiece.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/llama-vocab.cpp",
+      "notes": "The SPM and Unigram tokenizers there and the length of a UTF-8 character in src/unicode.cpp, from https://github.com/google/sentencepiece/blob/58f256cf6f01bb86e6fa634a5cc560de5bd1667d/src/bpe_model.cc#L38-L203, https://github.com/google/sentencepiece/blob/17d7580d6407802f85855d2cc9190634e2c95624/src/unigram_model.cc#L889-L1020, https://github.com/google/sentencepiece/blob/17d7580d6407802f85855d2cc9190634e2c95624/src/normalizer.cc#L71-L309 and https://github.com/google/sentencepiece/blob/17d7580d6407802f85855d2cc9190634e2c95624/src/util.h#L151-L153. License read from https://github.com/google/sentencepiece/blob/17d7580d6407802f85855d2cc9190634e2c95624/LICENSE on 2026-12-26; it names no holder. The project is Google's, whose files say \"Copyright 2016 Google Inc.\""
+    },
+    {
+      "id": "darts-clone",
+      "name": "Darts-clone",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "BSD-3-Clause",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/darts-clone.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/llama-vocab.cpp",
+      "notes": "Reads the table of replacements the Unigram tokenizer uses, from the copy in SentencePiece: https://github.com/google/sentencepiece/blob/17d7580d6407802f85855d2cc9190634e2c95624/third_party/darts_clone/darts.h#L50-L78 and #L469-L513. License read from https://github.com/google/sentencepiece/blob/17d7580d6407802f85855d2cc9190634e2c95624/third_party/darts_clone/LICENSE on 2026-12-26; its own repo, https://github.com/s-yata/darts-clone, now says BSD-2-Clause"
+    },
+    {
+      "id": "huggingface-tokenizers",
+      "name": "Hugging Face Tokenizers",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Apache-2.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/huggingface-tokenizers.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/llama-vocab.cpp",
+      "notes": "Which characters count as Chinese and which are dropped, in the WordPiece tokenizer, from https://github.com/huggingface/tokenizers/blob/fdd26ba9a3f0c133427aab0423888cbde91362d7/tokenizers/src/normalizers/bert.rs#L36-L48 and #L92-L96. License read from https://github.com/huggingface/tokenizers/blob/fdd26ba9a3f0c133427aab0423888cbde91362d7/LICENSE on 2026-12-26; it names no holder. The project is Hugging Face's"
+    },
+    {
+      "id": "guided-diffusion",
+      "name": "OpenAI Guided Diffusion",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/guided-diffusion.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/ggml/src/ggml-cpu/ops.cpp",
+      "notes": "Turns a time step into numbers for a model (timestep_embedding), there and in ggml/src/ggml-metal/kernels/misc.metal, from https://github.com/openai/guided-diffusion/blob/0ba878e517b276c45d1195eb29f6f5f72659a05b/guided_diffusion/nn.py#L103-L121 by way of Stable Diffusion's copy. License read from https://github.com/openai/guided-diffusion/blob/0ba878e517b276c45d1195eb29f6f5f72659a05b/LICENSE on 2026-12-26"
+    },
+    {
+      "id": "qwen3-5-2b",
+      "name": "Qwen3.5 2B",
+      "version": "forge-model-1",
+      "license": "Apache-2.0",
+      "kind": "model",
+      "use": "downloaded",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/qwen3-5-2b.txt",
+      "source": "https://huggingface.co/Qwen/Qwen3.5-2B",
+      "notes": "Q4_K_M GGUF, downloaded from this repo's forge-model-1 release when the person asks; never in git"
+    },
+    {
+      "id": "meter-fixtures",
+      "name": "Meter (ChimeHQ)",
+      "version": "2d5c5c261047f4fa5277e67d115a0864cd6d3052",
+      "license": "BSD-3-Clause",
+      "kind": "data",
+      "use": "test",
+      "path": "Packages/Diagnostics/Tests/DiagnosticsTests/Fixtures/third_party/meter",
+      "licenseFile": "Packages/Diagnostics/Tests/DiagnosticsTests/Fixtures/third_party/meter/LICENSE",
+      "source": "https://github.com/ChimeHQ/Meter/tree/2d5c5c261047f4fa5277e67d115a0864cd6d3052",
+      "notes": "Sample MetricKit payloads; none of Meter's code is used"
+    }
+  ],
+  "includes": [
+    {
+      "name": "slicerkit",
+      "version": "0.6.0",
+      "pin": "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+      "list": "https://github.com/h3ckman/SlicerKit/blob/0.6.0/third-party.json"
+    },
+    {
+      "name": "sampo-3d",
+      "version": "0.11.0",
+      "pin": "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+      "list": "https://github.com/h3ckman/sampo-3d/blob/0.11.0/third-party.json"
+    }
+  ]
+}

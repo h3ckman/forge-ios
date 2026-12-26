@@ -58,6 +58,16 @@ private struct PagePreview<Page: View>: View {
     }
 }
 
+private struct LicensePreview: View {
+    let layout: WorkspaceLayout
+
+    init(_ layout: WorkspaceLayout) { self.layout = layout }
+
+    var body: some View {
+        PagePreview(layout) { ForEach(LicenseCatalog.sampleData.notices(in: .fonts).prefix(1)) { SettingsLicenseTextView(notice: $0) } }
+    }
+}
+
 #Preview("Settings · compact") { AppSettingsPreview(.compact) }
 #Preview("Settings · expanded") { AppSettingsPreview(.expanded) }
 #Preview("Settings · compact · AX5") { AppSettingsPreview(.compact).dynamicTypeSize(.accessibility5) }
@@ -72,9 +82,29 @@ private struct PagePreview<Page: View>: View {
     PagePreview(.compact) { SettingsDiscoverSourcesView(sites: DiscoverSites.shared) }.dynamicTypeSize(.accessibility5)
 }
 #Preview("Hidden · compact") { PagePreview(.compact) { SettingsHiddenView(sites: DiscoverSites.shared) } }
-#Preview("Licenses · compact") { PagePreview(.compact) { SettingsLicensesView() } }
-#Preview("Licenses · AX5") { PagePreview(.compact) { SettingsLicensesView() }.dynamicTypeSize(.accessibility5) }
-#Preview("Generator Fonts · compact") { PagePreview(.compact) { SettingsGeneratorFontsView() } }
-#Preview("Generator Fonts · AX5") { PagePreview(.compact) { SettingsGeneratorFontsView() }.dynamicTypeSize(.accessibility5) }
+#Preview("Licenses · compact") { PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)) } }
+#Preview("Licenses · expanded") { PagePreview(.expanded) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)) } }
+#Preview("Licenses · AX5") {
+    PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleData)) }.dynamicTypeSize(.accessibility5)
+}
+#Preview("Licenses, a package missing · compact") {
+    PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleDataWithAFailure)) }
+}
+#Preview("Rust Libraries · compact") {
+    PagePreview(.compact) { SettingsLicenseGroupView(group: .rustLibraries, licenses: LicensesModel(catalog: .sampleData)) }
+}
+#Preview("Rust Libraries · AX5") {
+    PagePreview(.compact) { SettingsLicenseGroupView(group: .rustLibraries, licenses: LicensesModel(catalog: .sampleData)) }
+        .dynamicTypeSize(.accessibility5)
+}
+#Preview("Licenses, a package missing, search · compact") {
+    PagePreview(.compact) { SettingsLicensesView(licenses: LicensesModel(catalog: .sampleDataWithAFailure), query: "sample") }
+}
+#Preview("License · compact") { LicensePreview(.compact) }
+#Preview("License · compact height", traits: .landscapeLeft) { LicensePreview(.compact) }
+#Preview("License · medium") { LicensePreview(.medium) }
+#Preview("License · expanded") { LicensePreview(.expanded) }
+#Preview("License · large") { LicensePreview(.large) }
+#Preview("License · AX5") { LicensePreview(.compact).dynamicTypeSize(.accessibility5) }
 #Preview("Animation Speed · compact") { PagePreview(.compact) { SettingsAnimationSpeedView() } }
 #endif

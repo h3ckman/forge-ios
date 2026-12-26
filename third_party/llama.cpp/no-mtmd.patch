@@ -1,0 +1,31 @@
+diff --git a/build-xcframework.sh b/build-xcframework.sh
+index e2a2684c..6e8ff947 100644
+--- a/build-xcframework.sh
++++ b/build-xcframework.sh
+@@ -16,7 +16,7 @@ LLAMA_BUILD_EXAMPLES=OFF
+ LLAMA_BUILD_TOOLS=OFF
+ LLAMA_BUILD_TESTS=OFF
+ LLAMA_BUILD_SERVER=OFF
+-LLAMA_BUILD_MTMD=ON
++LLAMA_BUILD_MTMD=OFF
+ GGML_METAL=ON
+ GGML_METAL_EMBED_LIBRARY=${GGML_METAL_EMBED_LIBRARY:-ON}
+ GGML_BLAS_DEFAULT=ON
+@@ -166,8 +166,6 @@ setup_framework_structure() {
+     cp ggml/include/ggml-cpu.h     ${header_path}
+     cp ggml/include/ggml-blas.h    ${header_path}
+     cp ggml/include/gguf.h         ${header_path}
+-    cp tools/mtmd/mtmd.h           ${header_path}
+-    cp tools/mtmd/mtmd-helper.h    ${header_path}
+ 
+     if [[ "$GGML_METAL_EMBED_LIBRARY" == "OFF" ]]; then
+         if [[ "$platform" == "macos" ]]; then
+@@ -297,8 +295,6 @@ combine_static_libraries() {
+         "${base_dir}/${build_dir}/ggml/src/${release_dir}/libggml-cpu.a"
+         "${base_dir}/${build_dir}/ggml/src/ggml-metal/${release_dir}/libggml-metal.a"
+         "${base_dir}/${build_dir}/ggml/src/ggml-blas/${release_dir}/libggml-blas.a"
+-        "${base_dir}/${build_dir}/tools/mtmd/${release_dir}/libmtmd.a"
+-        "${base_dir}/${build_dir}/vendor/hash/${release_dir}/libvendor-hash.a"
+     )
+ 
+     # Create temporary directory for processing

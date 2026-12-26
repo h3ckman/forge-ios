@@ -16,6 +16,9 @@ FORGE_ICLOUD_CONTAINER = iCloud.$(FORGE_BUNDLE_PREFIX)
 // CURRENT_PROJECT_VERSION, so every CI build has a higher one; local builds stay at 1.
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
+// The tag a build is made from, which Settings › Source Code opens. Only apple.yml's testflight job
+// sets it; empty means a build with no tag, whose link opens the repo.
+FORGE_SOURCE_TAG =
 FORGE_BUNDLE_PREFIX = app.thingforge
 // A free (personal) team can't sign time-sensitive notifications; Signing.local.xcconfig
 // switches to App/Forge-PersonalTeam.entitlements, and those alerts arrive as normal ones.

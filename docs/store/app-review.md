@@ -32,7 +32,7 @@ PERMISSIONS: the camera (Create: photos, LiDAR measuring and Object Capture), th
 
 OPTIONAL AI: on-device by default (Apple Intelligence, or Thingforge's own small model, downloaded only if the user chooses). Settings › AI also lets a user enter their own Anthropic API key to use Claude; requests then go straight from the device to Anthropic, billed to the user's own account. Thingforge has no servers and never receives the key or the requests. No key is needed to review the app.
 
-OPEN SOURCE: Thingforge is AGPL-3.0. Settings › Licenses shows the licences and links the exact source for this build: https://github.com/h3ckman/forge-ios
+OPEN SOURCE: Thingforge is AGPL-3.0. Settings › Licenses shows every license's text, and Settings › Source Code opens the exact source for this build: https://github.com/h3ckman/forge-ios
 
 Questions: support@thingforge.app
 ```

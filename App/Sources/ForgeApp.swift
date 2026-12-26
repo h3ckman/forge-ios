@@ -16,6 +16,8 @@ struct ForgeApp: App {
     init() {
         // First, so a crash later in launch is still reported; it only registers with MetricKit.
         ProblemReports.shared.start()
+        // Before anything draws in 3D: the renderer takes its memory limit only until its first use.
+        RendererMemoryLimit.applyAtLaunch()
         let setup = Signposts.begin("launch.setup", .launch)
         defer { setup.end() }
         // In the test host, tips start from nothing and stay off, so a snapshot shows a tip only

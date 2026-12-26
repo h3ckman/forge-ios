@@ -17,7 +17,7 @@ let package = Package(
     products: [.library(name: "CaptureKit", targets: ["CaptureKit"])],
     dependencies: [
         // The same Sampo3D release the app and ModelViewer link (forge D-52).
-        .package(url: "https://github.com/h3ckman/sampo-3d", exact: "0.7.0"),
+        .package(url: "https://github.com/h3ckman/sampo-3d", exact: "0.11.0"),
     ],
     targets: [
         .target(name: "CaptureKit", dependencies: [.product(name: "Sampo3DFormats", package: "sampo-3d"),

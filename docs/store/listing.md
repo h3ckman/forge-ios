@@ -30,6 +30,15 @@ Keep the MyMiniFactory and Thingiverse sentence only if the build sent to the st
 Thingforge contains, shows and accesses third-party content, and has the rights to all of it. Discover's Featured models are public-domain NASA models: their pictures and files come straight from NASA's own GitHub repository, with NASA's media guidelines on each model page. MyMiniFactory and Thingiverse appear only after a person signs in to each site on that site's own page; Thingforge then uses the site's official API through its registered app, shows each model's creator and license, and downloads files with the person's own account. Thingforge Originals and the demo samples are Thingforge's own (CC BY-NC-SA 4.0). The printer, process and filament profiles come from OrcaSlicer (AGPL-3.0), which Thingforge's slicer is built on. The generators' fonts are from Google Fonts, under the SIL Open Font License 1.1 or Apache-2.0. The optional on-device AI model, Qwen3.5 2B (Apache-2.0), is downloaded from Thingforge's own release only when the person asks.
 ```
 
+What backs each claim, checked by `tools/store/check_listing.py`: a row of a `third-party.json` as `<repo>:<row id>`, or `<repo>:<kind>/*` for every row of a kind. SlicerKit's and Sampo3D's lists are read from the releases the app pins.
+
+| Claim | Backed by |
+|---|---|
+| Thingforge Originals and the demo samples are Thingforge's own (CC BY-NC-SA 4.0) | our own |
+| The printer, process and filament profiles come from OrcaSlicer (AGPL-3.0) | `slicerkit:orcacore` |
+| The generators' fonts are from Google Fonts, under the SIL Open Font License 1.1 or Apache-2.0 | `sampo-3d:font/*` |
+| Qwen3.5 2B (Apache-2.0) | `forge-ios:qwen3-5-2b` |
+
 ## Version information
 
 ### Promotional text (170, can change without a new build)

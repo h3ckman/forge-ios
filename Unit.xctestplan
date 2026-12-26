@@ -6,7 +6,19 @@
       "options" : {}
     }
   ],
-  "defaultOptions" : {},
+  "defaultOptions" : {
+    "environmentVariableEntries" : [
+      {
+        "key" : "SOURCE_PACKAGES_CHECKOUTS",
+        "value" : "$(BUILD_DIR)/../../SourcePackages/checkouts"
+      }
+    ],
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Forge.xcodeproj",
+      "identifier" : "E67681C8A3FB60D1A136A1E4",
+      "name" : "ForgeTests"
+    }
+  },
   "testTargets" : [
     {
       "parallelizable" : false,

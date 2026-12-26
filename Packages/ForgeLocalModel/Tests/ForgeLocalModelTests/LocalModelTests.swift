@@ -207,12 +207,17 @@ struct LocalModelStoreTests {
         #expect(LocalModelStore(model: testModel(), directory: folder(), defaults: defaults).allowsCellular)
     }
 
-    @Test func theShippedModelHasItsNotices() {
+    @Test func theShippedModelHasItsNotices() throws {
         #expect(LocalModel.forge.sha256.count == 64)
         #expect(LocalModel.forge.download.host() == "github.com")
-        let notices = ThirdPartyNotice.localModel
-        #expect(notices.map(\.licence) == ["MIT", LocalModel.forge.licence])
-        #expect(notices.allSatisfy { $0.text.count > 500 })
+        #expect(try LocalModelNotices.text(for: "llama-cpp").contains("Permission is hereby granted"))
+        #expect(try LocalModelNotices.text(for: "llama-cpp").contains("Pillow is the friendly PIL fork."))
+        for id in ["llamafile", "yarn", "ggllm-cpp", "arm-optimized-routines", "fp16", "deepseek", "transformers", "unicode-data",
+                   "plamo-2", "carbon", "sentencepiece", "darts-clone", "huggingface-tokenizers", "guided-diffusion"] {
+            #expect(try !LocalModelNotices.text(for: id).isEmpty)
+        }
+        #expect(try LocalModelNotices.text(for: "qwen3-5-2b").contains("Apache License"))
+        #expect(throws: LocalModelNotices.MissingText(id: "something-else")) { try LocalModelNotices.text(for: "something-else") }
     }
 }
 

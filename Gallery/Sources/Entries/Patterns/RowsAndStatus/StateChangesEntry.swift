@@ -296,7 +296,6 @@ private struct HapticsList: View {
                         PrinterStateSymbol(state).font(.title3)
                     }
                 }
-                .padding(.vertical, Tokens.Spacing.s)
             }
         }
     }

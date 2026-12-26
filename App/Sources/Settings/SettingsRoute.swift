@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import ForgeLocalModel
 import Foundation
 
 /// The pages Settings pushes, each a value its stack resolves (SWIFTUI-41, 42).
@@ -17,8 +16,8 @@ enum SettingsRoute: Hashable {
     case problemReport(String)
     case performance
     case licenses
-    case license(ThirdPartyNotice)
-    case generatorFonts
+    case licenseGroup(LicenseGroup)
+    case license(LicenseNotice.ID)
     #if DEBUG
     case recordFrames
     case animationSpeed

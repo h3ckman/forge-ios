@@ -4,7 +4,7 @@
 # Read by apple.yml's `changes` job: whether to test, which plan, and the changed files that pick
 # the snapshot suites run first.
 #
-# app: anything that can change the app's build or tests.
+# app: anything that can change the app's build or tests, with the files LicensesTests reads.
 # local-model: ForgeLocalModel, whose tests run on the Mac only when it changed.
 # ui: what the snapshot suites draw: views, their strings and sample data, ForgeUI, the tokens,
 #   the Gallery and its bundled rules, the references and the test plans. Read with
@@ -26,6 +26,10 @@ app:
   - ".github/workflows/apple.yml"
   - ".github/scripts/first-failure.sh"
   - ".github/scripts/snapshot_suites.py"
+  - "third-party.json"
+  - "LICENSE"
+  - "third_party/llama.cpp/VERSION"
+  - ".github/workflows/release.yml"
 local-model:
   - "Packages/ForgeLocalModel/**"
 ui:

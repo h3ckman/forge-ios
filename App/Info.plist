@@ -97,6 +97,8 @@
 	<string>$(CATALOG_BROKER_URL)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ForgeSourceTag</key>
+	<string>$(FORGE_SOURCE_TAG)</string>
 	<key>ForgeAppGroup</key>
 	<string>$(FORGE_APP_GROUP)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

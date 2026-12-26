@@ -13,4 +13,11 @@ enum SlicerEngines {
 
     /// The check G-code passes before it's sent: SlicerKit's `GCodeGuard`.
     static let checker: (any GCodeChecking)? = GuardChecker()
+
+    /// OrcaSlicer's own notice and its libraries', for Settings › Licenses.
+    static func notices() throws -> [PackageNotice] {
+        try SlicerKitOrcaLicenses.notices().map {
+            PackageNotice(id: $0.id, name: $0.name, version: $0.version, license: $0.license, source: $0.source, text: $0.text)
+        }
+    }
 }

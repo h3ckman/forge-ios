@@ -127,6 +127,7 @@ jobs:
       testflight: true
       version: ${{ needs.preflight.outputs.version }}
       build-number: ${{ github.run_number }}
+      tag: ${{ needs.preflight.outputs.tag }}
     secrets:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
