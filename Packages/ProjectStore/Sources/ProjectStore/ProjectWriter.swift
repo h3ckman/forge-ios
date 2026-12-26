@@ -54,8 +54,8 @@ public enum ProjectWriter {
     /// in one step. Nothing else in the project is touched, its `forge.json` included.
     ///
     /// Throws `changedElsewhere` when `capture.json` isn't as it was read, or one of the new
-    /// names has been taken since. Whatever fails, what this save added is removed again and
-    /// the project is as it was; `staged` is left alone.
+    /// names has been taken since; `projectMissing` when it's gone. Whatever fails, what this save
+    /// added is removed again, and nothing else; `staged` is left alone.
     public static func updateProject(_ saved: SavedCapture, with record: CaptureRecord, from staged: URL, adding additions: [String] = []) async throws {
         try await updateProject(saved, with: record, from: staged, adding: additions) { try FileManager.default.copyItem(at: $0, to: $1) }
     }
@@ -77,8 +77,12 @@ public enum ProjectWriter {
                 let captureFile = saved.project.appendingPathComponent(saved.folder, isDirectory: true).appendingPathComponent(CaptureRecord.fileName)
                 NSFileCoordinator().coordinate(readingItemAt: captureFile, options: [], error: &coordinationError) { _ in }
                 if let coordinationError { throw coordinationError }
-                NSFileCoordinator().coordinate(writingItemAt: saved.project, options: .forMerging, error: &coordinationError) { project in
-                    do { try update(project, saved, contents: contents, adding: paths, from: staged, copy: copy) } catch { writeError = error }
+                // One call for both: a writer of `capture.json` alone doesn't wait for the project's folder.
+                NSFileCoordinator().coordinate(writingItemAt: saved.project, options: .forMerging,
+                                               writingItemAt: captureFile, options: .forReplacing, error: &coordinationError) { project, captureFile in
+                    do {
+                        try update(project, captureFile, saved, contents: contents, adding: paths, from: staged, copy: copy)
+                    } catch { writeError = error }
                 }
                 if let coordinationError { throw coordinationError }
                 if let writeError { throw writeError }
@@ -87,43 +91,74 @@ public enum ProjectWriter {
         NotificationCenter.default.post(name: didUpdateProject, object: saved.project, userInfo: [locationKey: saved.location.url])
     }
 
-    private static func update(_ project: URL, _ saved: SavedCapture, contents: Data, adding paths: [String], from staged: URL,
-                               copy: (URL, URL) throws -> Void) throws {
-        let fm = FileManager.default
-        let captureFile = project.appendingPathComponent(saved.folder, isDirectory: true).appendingPathComponent(CaptureRecord.fileName)
-        guard captureFile.isTaken else { throw WriteError.projectMissing }
-        guard try Data(contentsOf: captureFile) == saved.contents else { throw WriteError.changedElsewhere }
+    private static func update(_ project: URL, _ captureFile: URL, _ saved: SavedCapture, contents: Data, adding paths: [String], from staged: URL,
+                               copy: @escaping (URL, URL) throws -> Void) throws {
+        try requireUnchanged(captureFile, since: saved)
         guard !paths.contains(where: { project.appendingPathComponent($0).isTaken }) else { throw WriteError.changedElsewhere }
-
-        var added: [URL] = []
-        var addedFolders: [URL] = []
+        var addition = Addition(copy: copy)
         do {
-            for path in paths {
-                let destination = project.appendingPathComponent(path)
-                try addFolder(destination.deletingLastPathComponent(), noting: &addedFolders)
-                do {
-                    try copy(staged.appendingPathComponent(path), destination)
-                    added.append(destination)
-                } catch {
-                    // Half a copy is this save's to remove; a file already there never is.
-                    if (error as? CocoaError)?.code != .fileWriteFileExists { added.append(destination) }
-                    throw error
-                }
-            }
+            for path in paths { try addition.add(staged.appendingPathComponent(path), at: project.appendingPathComponent(path)) }
+            // Again, for a writer that doesn't coordinate.
+            try requireUnchanged(captureFile, since: saved)
             try contents.write(to: captureFile, options: .atomic)
         } catch {
-            for item in added.reversed() { try? fm.removeItem(at: item) }
-            // `rmdir` removes only a folder nothing else has been put in.
-            for folder in addedFolders.reversed() { rmdir(folder.path) }
+            addition.takeBack()
             throw error
         }
     }
 
-    /// Makes `folder` and the folders above it that aren't there, noting each one made.
-    private static func addFolder(_ folder: URL, noting made: inout [URL]) throws {
-        guard !FileManager.default.fileExists(atPath: folder.path) else { return }
-        try addFolder(folder.deletingLastPathComponent(), noting: &made)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-        made.append(folder)
+    private static func requireUnchanged(_ captureFile: URL, since saved: SavedCapture) throws {
+        guard captureFile.isTaken else { throw WriteError.projectMissing }
+        guard try Data(contentsOf: captureFile) == saved.contents else { throw WriteError.changedElsewhere }
+    }
+
+    /// The files and folders one save has put in a project, to take out again if it fails.
+    private struct Addition {
+        let copy: (URL, URL) throws -> Void
+        private var files: [URL] = []
+        private var folders: [URL] = []
+
+        init(copy: @escaping (URL, URL) throws -> Void) { self.copy = copy }
+
+        /// Copies `item`, a folder file by file, so each is known to be this save's.
+        mutating func add(_ item: URL, at destination: URL) throws {
+            guard try item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else {
+                try makeFolder(destination.deletingLastPathComponent())
+                return try addFile(item, at: destination)
+            }
+            try makeFolder(destination)
+            for name in try FileManager.default.contentsOfDirectory(atPath: item.path).sorted() {
+                try add(item.appendingPathComponent(name), at: destination.appendingPathComponent(name))
+            }
+        }
+
+        private mutating func addFile(_ file: URL, at destination: URL) throws {
+            guard !destination.isTaken else { throw WriteError.changedElsewhere }
+            do {
+                try copy(file, destination)
+                files.append(destination)
+            } catch CocoaError.fileWriteFileExists {
+                throw WriteError.changedElsewhere
+            } catch {
+                // The name was free, so half a copy there is this save's.
+                files.append(destination)
+                throw error
+            }
+        }
+
+        /// Makes `folder` and the folders above it that aren't there.
+        private mutating func makeFolder(_ folder: URL) throws {
+            guard !FileManager.default.fileExists(atPath: folder.path) else { return }
+            try makeFolder(folder.deletingLastPathComponent())
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            folders.append(folder)
+        }
+
+        /// Removes the files one by one, and each folder nothing else has been put in: `rmdir`
+        /// takes only an empty one.
+        func takeBack() {
+            for file in files.reversed() { try? FileManager.default.removeItem(at: file) }
+            for folder in folders.reversed() { rmdir(folder.path) }
+        }
     }
 }
