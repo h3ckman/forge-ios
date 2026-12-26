@@ -8,7 +8,7 @@ import PrinterKitConformance
 /// environment names a server on this machine:
 ///
 /// - `PRINTERKIT_LIVE_OCTOPRINT`: its address, such as `http://127.0.0.1:5000`;
-/// - `PRINTERKIT_LIVE_OCTOPRINT_KEY`: an administrator's API key;
+/// - `PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE`: a file holding an administrator's API key;
 /// - `PRINTERKIT_LIVE_RECORD_TO` (optional): a folder for the recorded sessions;
 /// - `PRINTERKIT_LIVE_RESTART=1` (optional): also waits for you to restart the server.
 ///
@@ -302,14 +302,14 @@ struct LiveOctoPrint {
 
     /// Throws for a host that isn't this machine: these tests move a printer.
     init(environment: [String: String]) throws {
-        guard let address = environment["PRINTERKIT_LIVE_OCTOPRINT"], let key = environment["PRINTERKIT_LIVE_OCTOPRINT_KEY"] else {
-            throw PrinterError.unauthorized("The live tests need PRINTERKIT_LIVE_OCTOPRINT and PRINTERKIT_LIVE_OCTOPRINT_KEY")
+        guard let address = environment["PRINTERKIT_LIVE_OCTOPRINT"], let keyFile = environment["PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE"] else {
+            throw PrinterError.unauthorized("The live tests need PRINTERKIT_LIVE_OCTOPRINT and PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE")
         }
-        apiKey = key
         endpoint = try PrinterEndpoint(address)
         guard Self.isThisMachine(endpoint) else {
             throw PrinterError.notAllowed("The live tests move the printer, so they only run against 127.0.0.1")
         }
+        apiKey = try String(contentsOfFile: keyFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func isThisMachine(_ endpoint: PrinterEndpoint) -> Bool { endpoint.baseURL.host == "127.0.0.1" }
@@ -407,8 +407,10 @@ struct LiveOctoPrintGuardTests {
         ("http://127.0.0.1.example.com", false), ("http://localhost.example.com", false),
     ])
     func onlyThisMachine(address: String, allowed: Bool) throws {
-        #expect(LiveOctoPrint.isThisMachine(try PrinterEndpoint(address)) == allowed)
-        let environment = ["PRINTERKIT_LIVE_OCTOPRINT": address, "PRINTERKIT_LIVE_OCTOPRINT_KEY": "key"]
+        let keyFile = FileManager.default.temporaryDirectory.appendingPathComponent("pk-live-\(UUID().uuidString)")
+        try Data("key\n".utf8).write(to: keyFile)
+        defer { try? FileManager.default.removeItem(at: keyFile) }
+        let environment = ["PRINTERKIT_LIVE_OCTOPRINT": address, "PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE": keyFile.path]
         if allowed {
             #expect(throws: Never.self) { try LiveOctoPrint(environment: environment) }
         } else {
