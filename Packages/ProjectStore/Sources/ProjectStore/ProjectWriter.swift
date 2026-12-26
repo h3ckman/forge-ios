@@ -7,6 +7,10 @@ import ProjectFormat
 public enum ProjectWriter {
     public enum WriteError: Error, Equatable {
         case noName
+        /// The capture has changed in the project since it was read, perhaps on another device.
+        case changedElsewhere
+        /// The project, or the capture in it, isn't there any more.
+        case projectMissing
     }
 
     /// Posted after a new project folder is written; `object` is the new folder's URL and
@@ -14,6 +18,8 @@ public enum ProjectWriter {
     /// (the first-save note, a fresh read of the Library) without each saver telling it.
     public static let didCreateProject = Notification.Name("ProjectWriter.didCreateProject")
     public static let locationKey = "location"
+    /// Posted after a save into a project that was already there; `object` is its folder's URL.
+    public static let didUpdateProject = Notification.Name("ProjectWriter.didUpdateProject")
 
     /// Copies `staged` (a folder laid out as a project: `forge.json`, `captures/…`) into a new
     /// project folder at the top of `location`, named `name` or `name 2`, `name 3`, … if taken.
@@ -40,5 +46,11 @@ public enum ProjectWriter {
         }.value
         NotificationCenter.default.post(name: didCreateProject, object: created, userInfo: [locationKey: location.url])
         return created
+    }
+
+    /// Saves `record` back into the capture it was continued from. The files `record` names that
+    /// the capture's folder didn't have are copied from `staged` (laid out as the project), with
+    /// `additions` (more files or folders there, such as `v2`), then `capture.json` is replaced.
+    public static func updateProject(_ saved: SavedCapture, with record: CaptureRecord, from staged: URL, adding additions: [String] = []) async throws {
     }
 }

@@ -269,6 +269,9 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
     public var goal: CaptureGoal?
     /// How much AI the person allowed in this capture.
     public var aiAssistance: AIAssistance?
+    /// The part the person picked under Make It As, by its raw name (`"spacer"`); `nil` while
+    /// the description's words pick it.
+    public var partShape: String?
     /// The model reconstructed from the images, once there is one.
     public var model: CaptureModel?
 
@@ -281,6 +284,7 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         dimensions: [PartDimension] = [],
         goal: CaptureGoal? = nil,
         aiAssistance: AIAssistance? = nil,
+        partShape: String? = nil,
         model: CaptureModel? = nil
     ) {
         self.format = Self.currentFormat
@@ -292,6 +296,7 @@ public struct CaptureRecord: Codable, Sendable, Hashable {
         self.dimensions = dimensions
         self.goal = goal
         self.aiAssistance = aiAssistance
+        self.partShape = partShape
         self.model = model
     }
 
