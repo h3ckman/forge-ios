@@ -110,6 +110,39 @@ struct DraftPhotosArrivingTests {
     }
 }
 
+extension DraftPhotosArrivingTests {
+    enum Save: CaseIterable { case saveDraft, makeIt }
+
+    /// A shot taken once the photos are counted would be in the camera's draft, not in the project.
+    @Test("While a draft is saved or made, the camera takes no photo", arguments: Save.allCases)
+    func noShotDuringASave(_ save: Save) async throws {
+        let draft = try SavedDraftProject(), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let session = flow.session, engine = SlowCameraEngine()
+        let controller = CameraController(session: session, camera: LiveCamera(engine: engine))
+        await controller.start()
+        #expect(!controller.isCovered(byAlert: false))
+        let held = await HeldProject(draft.project)
+        let saving = Task {
+            switch save {
+            case .saveDraft: await flow.save(to: draft.saveLocation)
+            case .makeIt: await flow.makeIt(to: draft.saveLocation, openWorkspace: OpenWorkspaceAction { _ in })
+            }
+        }
+        while !flow.isBusy { await Task.yield() }
+        #expect(controller.isCovered(byAlert: false), "Camera Control and the volume buttons")
+        controller.takePhoto()
+        #expect(session.photosBeingTaken == 0)
+        for _ in 0..<20 where engine.isTaking { engine.handOver(Data("the shot".utf8)); await Task.yield() }
+        held.release()
+        await saving.value
+        #expect(flow.problem == nil)
+        #expect(!controller.isCovered(byAlert: false))
+        #expect(try draft.savedRecord().photos.count == SavedDraftProject.record.photos.count)
+    }
+}
+
 /// A camera whose photo comes only when the test hands it over.
 @MainActor
 private final class SlowCameraEngine: CameraEngine {

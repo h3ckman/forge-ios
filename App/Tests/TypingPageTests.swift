@@ -154,6 +154,130 @@ struct TypingPageTests {
         #expect(session.record.dimensions.first?.best?.valueMM == 42)
     }
 
+    // MARK: Back, and what the page shows afterwards
+
+    /// Back, and the draft opened again from Create's Continue.
+    private func leaveAndReturn(_ flow: CreateFlow) async throws {
+        flow.path = []
+        try await Snapshot.frames(60)
+        flow.showTyping()
+        try await Snapshot.frames(60)
+    }
+
+    @Test("After Back without Done, a continued draft's field shows the size that's made and saved")
+    func backInAContinuedDraft() async throws {
+        let draft = try SavedDraftProject(), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let window = try await home(flow)
+        defer { window.close() }
+        try await window.type("42", in: try #require(window.sizeFields.first { $0.text == "20" }))
+        try await leaveAndReturn(flow)
+        #expect(window.sizeFields.map(\.text) == ["42", "30", "10"])
+        await flow.makeIt(to: draft.saveLocation, openWorkspace: OpenWorkspaceAction { _ in })
+        #expect(flow.problem == nil)
+        let run = try JSONDecoder.forge.decode(GeneratorMaker.Run.self, from: Data(contentsOf: draft.project.appendingPathComponent("v1/generator.json")))
+        let box = try #require(run.outputs.first).bounds
+        #expect(abs(box.max[0] - box.min[0] - 42) < 0.01)
+        let width = try #require(try draft.savedRecord().dimensions.first { $0.label == "Width" })
+        #expect(width.readings.map(\.valueMM) == [21, 20, 42])
+    }
+
+    @Test("After Back without Done, a new draft's field shows the size, and typing another keeps it")
+    func backInANewDraft() async throws {
+        let flow = CreateFlow()
+        flow.session.description = "A block"
+        flow.showTyping()
+        let window = try await home(flow)
+        defer { window.close() }
+        try await window.type("42", in: try #require(window.sizeFields.first))
+        try await leaveAndReturn(flow)
+        #expect(window.sizeFields.map(\.text) == ["42", "", ""])
+        try await window.type("12", in: try #require(window.sizeFields.last))
+        window.endEditing()
+        try await Snapshot.frames(10)
+        let sizes = flow.session.record.dimensions.compactMap { $0.best?.valueMM }
+        #expect(sizes.sorted() == [12, 42])
+    }
+
+    /// A draft with so many sizes that the first and last are never on screen together.
+    private static let manySizes: CaptureRecord = {
+        var record = SavedDraftProject.record
+        record.dimensions += (1...24).map { index in
+            PartDimension(label: "Slot \(index)", readings: [DimensionReading(valueMM: Double(100 + index), source: .typed, taken: SavedDraftProject.created)])
+        }
+        return record
+    }()
+
+    @Test("Other sizes scrolling out of view add nothing while one is typed")
+    func otherRowsScrollAway() async throws {
+        let draft = try SavedDraftProject(Self.manySizes), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let window = try await home(flow)
+        defer { window.close() }
+        try await window.scroll(to: 500)
+        let shown = window.sizeFields, before = shown.compactMap(\.text)
+        let typedIn = try #require(shown.dropFirst(shown.count / 2).first)
+        let value = try #require(Double(typedIn.text ?? ""))
+        let label = try #require(flow.session.record.dimensions.first { $0.best?.valueMM == value }).label
+        try await window.type("4", in: typedIn)
+        for offset in [250, 750] as [CGFloat] { try await window.scroll(to: offset) }
+        let gone = Set(before).subtracting(window.sizeFields.compactMap(\.text))
+        #expect(gone.count > 1, "Other rows have to go for this to test anything")
+        #expect(flow.session.record.dimensions == Self.manySizes.dimensions)
+        try await window.type("42", in: typedIn)
+        await flow.save(to: draft.saveLocation)
+        #expect(flow.problem == nil)
+        let saved = try draft.savedRecord().dimensions
+        let typed = try #require(saved.first { $0.label == label })
+        #expect(typed.readings.map(\.valueMM) == [value, 42])
+        #expect(saved.filter { $0.label != label } == Self.manySizes.dimensions.filter { $0.label != label })
+    }
+
+    @Test("Clear on an AI size that's been typed over leaves the typed one, on the page and saved", arguments: ["Depth", "Wall"])
+    func clearATypedOverSize(_ label: String) async throws {
+        var record = SavedDraftProject.record
+        record.dimensions.append(PartDimension(label: "Wall", readings: [
+            DimensionReading(valueMM: 3, source: .aiInferred, taken: SavedDraftProject.created, aiProvider: "Apple on device")]))
+        let draft = try SavedDraftProject(record), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let session = flow.session
+        let window = try await home(flow)
+        defer { window.close() }
+        let dimension = try #require(session.record.dimensions.first { $0.label == label }), reading = try #require(dimension.best)
+        session.markForReview([reading.id])
+        let (its, other) = label == "Depth" ? ("30", "3") : ("3", "30")
+        let field = try #require(window.sizeFields.first { $0.text == its })
+        try await window.type("42", in: field)
+        session.clearAIValue(reading.id, from: dimension.id)
+        try await Snapshot.frames(20)
+        #expect(session.record.dimensions.first { $0.label == label }?.readings.map(\.valueMM) == [42])
+        window.endEditing()
+        try await Snapshot.frames(10)
+        let shown = window.sizeFields.compactMap(\.text).sorted()
+        #expect(shown == ["10", "20", other, "42"])
+        await flow.save(to: draft.saveLocation)
+        #expect(flow.problem == nil)
+        let saved = try #require(try draft.savedRecord().dimensions.first { $0.label == label })
+        #expect(saved.readings.map(\.valueMM) == [42])
+    }
+
+    /// On iPad the panel stays beside the camera, with its field still in use, as Build Model opens.
+    @Test("The camera's Build Model matches the scan to a size still in its field")
+    func sizeInBuildModel() async throws {
+        var record = SavedDraftProject.record
+        record.goal = .scan
+        let draft = try SavedDraftProject(record), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        let session = flow.session, width = try #require(session.record.dimensions.first)
+        session.sizeBeingTyped = .init(label: width.label, prompt: width.prompt.flatMap(DimensionPrompt.with(id:)), valueMM: 42)
+        let scan = try #require(ScanFlowState().model(for: session))
+        #expect(scan.dimensions.first?.best?.valueMM == 42)
+    }
+
     // MARK: While a save runs
 
     @Test("While a save runs, nothing on the typing page can be changed")

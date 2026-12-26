@@ -25,9 +25,12 @@ struct TestWindow {
     /// Puts the keyboard away, as Done does.
     func endEditing() { window.endEditing(true) }
 
-    var fields: [UITextField] { Self.fields(in: window) }
-    /// The sizes' fields, which take only numbers.
-    var sizeFields: [UITextField] { fields.filter { $0.keyboardType == .decimalPad } }
+    var fields: [UITextField] { Self.views(in: window).compactMap { $0 as? UITextField } }
+    /// The sizes' fields on screen, from the top; they take only numbers.
+    var sizeFields: [UITextField] {
+        func top(_ field: UITextField) -> CGFloat { field.convert(field.bounds, to: window).minY }
+        return fields.filter { $0.keyboardType == .decimalPad && window.bounds.contains(CGPoint(x: 0, y: top($0))) }.sorted { top($0) < top($1) }
+    }
 
     /// Replaces what's in `field` by typing `text`, which stays in it: no Done, no other field.
     func type(_ text: String, in field: UITextField) async throws {
@@ -36,6 +39,14 @@ struct TestWindow {
         field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
         field.insertText(text)
         try await Snapshot.frames(5)
+    }
+
+    /// Scrolls the page's list to `offset` points from its top, at most to its end.
+    func scroll(to offset: CGFloat) async throws {
+        let list = try #require(Self.views(in: window).compactMap { $0 as? UICollectionView }.last)
+        let end = max(0, list.contentSize.height + list.adjustedContentInset.bottom - list.bounds.height)
+        list.setContentOffset(CGPoint(x: 0, y: min(offset, end) - list.adjustedContentInset.top), animated: false)
+        try await Snapshot.frames(10)
     }
 
     /// The button with this title in the bar of a page on top; `nil` is the X, which has none.
@@ -61,9 +72,7 @@ struct TestWindow {
         return stacks.last?.topViewController?.navigationItem.subtitle
     }
 
-    private static func fields(in view: UIView) -> [UITextField] {
-        ((view as? UITextField).map { [$0] } ?? []) + view.subviews.flatMap { fields(in: $0) }
-    }
+    private static func views(in view: UIView) -> [UIView] { [view] + view.subviews.flatMap { views(in: $0) } }
 
     private static func controllers(under controller: UIViewController) -> [UIViewController] {
         [controller] + (controller.children + [controller.presentedViewController].compactMap(\.self)).flatMap { controllers(under: $0) }
