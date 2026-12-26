@@ -45,6 +45,9 @@ struct TypingFormView: View {
         // Another draft gets fields of its own, at once: a list that takes a row away while its
         // field has the keyboard stops the app.
         .id(ObjectIdentifier(session))
+        // Back takes the page away before the field lets go of its number. The page does this, not
+        // a row, since rows also go when they scroll out of view.
+        .onDisappear { session.commitSizeBeingTyped() }
         .disabled(flow.isBusy)
         .formStyle(.grouped)
         .contentMargins(.horizontal, readableMargin, for: .scrollContent)

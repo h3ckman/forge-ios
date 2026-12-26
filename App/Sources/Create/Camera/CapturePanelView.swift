@@ -171,6 +171,7 @@ struct CapturePanelView: View {
                 Image(systemName: "plus.rectangle.on.rectangle")
             }
         }
+        .disabled(session.isBeingSaved)
         if let onBuildModel {
             Button(action: onBuildModel) {
                 Label { Text("Build Model", tableName: "Create", comment: "Camera panel: builds a model from the scan") } icon: {

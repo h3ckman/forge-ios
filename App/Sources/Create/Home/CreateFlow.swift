@@ -28,8 +28,8 @@ final class CreateFlow {
     var scanToBuild: ScanModelSession?
     /// A generator's editor cover, while it's up.
     var generator: GeneratorEditorModel?
-    private(set) var isSaving = false
-    private(set) var isMaking = false
+    private(set) var isSaving = false { didSet { session.isBeingSaved = isBusy } }
+    private(set) var isMaking = false { didSet { session.isBeingSaved = isBusy } }
     /// What went wrong, for the alert.
     var problem: SaveProblem?
     /// The project a draft was just saved as, for the alert.

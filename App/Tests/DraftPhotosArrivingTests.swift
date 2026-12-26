@@ -6,7 +6,7 @@ import Testing
 import UIKit
 @testable import Forge
 
-@Suite("Photos still arriving when a draft is saved or made (forge-ios#473)", .serialized) @MainActor
+@Suite("Photos still arriving when a draft is saved or made (forge-ios#473)", .serialized, .timeLimit(.minutes(1))) @MainActor
 struct DraftPhotosArrivingTests {
     private static var problem: String { DraftProblem.message(for: DraftProblem.Failure.photosArriving) }
 
@@ -138,8 +138,21 @@ extension DraftPhotosArrivingTests {
         held.release()
         await saving.value
         #expect(flow.problem == nil)
+        // The camera goes on to the next draft, as its page does.
+        controller.session = flow.session
         #expect(!controller.isCovered(byAlert: false))
         #expect(try draft.savedRecord().photos.count == SavedDraftProject.record.photos.count)
+    }
+
+    @Test("After a save that fails, the camera takes photos for the draft again")
+    func shotAfterAFailedSave() async throws {
+        let draft = try SavedDraftProject(), flow = CreateFlow()
+        defer { draft.remove() }
+        await draft.open(in: flow)
+        try FileManager.default.removeItem(at: draft.project)
+        await flow.save(to: draft.saveLocation)
+        #expect(flow.problem != nil)
+        #expect(!flow.session.isBeingSaved)
     }
 }
 

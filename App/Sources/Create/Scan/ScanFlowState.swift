@@ -50,8 +50,9 @@ final class ScanFlowState {
     }
 
     /// Build Model on what the draft has: Object Capture's images or enough photos; nil when
-    /// there's nothing to build from yet.
+    /// there's nothing to build from yet. A size still in its field counts, as in Save and Make It.
     func model(for session: CaptureSession, build: Bool = false) -> ScanModelSession? {
+        session.commitSizeBeingTyped()
         let onlyObjectCapture = objectCaptureOnly && session.record.objectCaptureImages != nil
         objectCaptureOnly = false
         guard let source = onlyObjectCapture ? .objectCapture : session.scanSource else { return nil }

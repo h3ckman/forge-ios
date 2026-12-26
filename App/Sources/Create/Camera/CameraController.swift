@@ -185,10 +185,10 @@ final class CameraController {
         set { showsPhotoFiles = newValue }
     }
 
-    /// Something over the camera that a click mustn't reach through.
+    /// Something over the camera that a click mustn't reach through, or a save that holds the draft.
     func isCovered(byAlert alert: Bool) -> Bool {
         entry != nil || showsGuideMe || isUnderScanCover || describing || panelSheet || showsPhotoPicker || showsPhotoFiles
-            || problem != nil || alert
+            || problem != nil || alert || session.isBeingSaved
     }
 
     // MARK: Full screen
@@ -353,7 +353,7 @@ final class CameraController {
     }
 
     func takePhoto() {
-        guard let camera else { return }
+        guard let camera, !session.isBeingSaved else { return }
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
         Task {
             try? await Task.sleep(for: .milliseconds(120))

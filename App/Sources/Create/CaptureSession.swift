@@ -222,8 +222,11 @@ final class CaptureSession {
         aiValuesToReview.remove(readingID)
     }
 
-    /// Clears AI's value from its dimension.
+    /// Clears AI's value from its dimension. A number typed over it is the person's own, and stays.
     func clearAIValue(_ readingID: UUID, from dimensionID: UUID) {
+        if let size = sizeBeingTyped, record.dimensions.contains(where: { $0.id == dimensionID && $0.label == size.label }) {
+            commitSizeBeingTyped()
+        }
         aiValuesToReview.remove(readingID)
         removeReading(readingID, from: dimensionID)
     }
@@ -382,6 +385,10 @@ final class CaptureSession {
     }
 
     // MARK: Saving
+
+    /// Create is saving or making the draft: the camera adds no photo to it, since one that came
+    /// after they're counted wouldn't be saved. A saved draft stays so; the next one takes its place.
+    var isBeingSaved = false
 
     /// The record with the choices made here. A continued draft keeps the AI level it was saved
     /// with, however little AI this device has, unless the person picks another.
