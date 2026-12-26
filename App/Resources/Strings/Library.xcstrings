@@ -61,7 +61,13 @@
       "comment" : "Get Info: a folder's item count"
     },
     "Continue" : {
-      "comment" : "Library: the heading over the newest plate in progress"
+      "comment" : "Library: the heading over the newest plate in progress\nProject page: opens a saved draft in Create"
+    },
+    "Couldn’t Continue the Draft" : {
+      "comment" : "Project page: Continue failed, title"
+    },
+    "Create has a draft that isn’t saved, and this one takes its place." : {
+      "comment" : "Project page: Continue, when Create holds another draft"
     },
     "Created" : {
       "comment" : "Get Info: when the project was made"
@@ -74,6 +80,9 @@
     },
     "Discard %lld Plates?" : {
       "comment" : "Plates in Progress: asks before discarding several plates"
+    },
+    "Discard Draft" : {
+      "comment" : "Project page: lets the draft in Create go"
     },
     "Downloading from iCloud…" : {
       "comment" : "Print sheet: while an iCloud file downloads\nProject page: Print… while the file downloads"
@@ -159,7 +168,10 @@
       "comment" : "Get Info: whether the file is downloaded"
     },
     "Opening…" : {
-      "comment" : "Get Info: Print… while the model is read\nProject page: Print… while the file is read"
+      "comment" : "Get Info: Print… while the model is read\nProject page: Continue while the draft is read\nProject page: Print… while the file is read"
+    },
+    "Opens the draft in Create to finish it" : {
+      "comment" : "Project page: Continue's hint"
     },
     "Opens the plate as you left it." : {
       "comment" : "Library: the Continue card's hint"
@@ -193,8 +205,14 @@
     "Reading…" : {
       "comment" : "Print sheet: while the file is read"
     },
+    "Save Draft" : {
+      "comment" : "Project page: saves the draft in Create, then opens this one"
+    },
     "Save To" : {
       "comment" : "Save To: the row's label"
+    },
+    "Save the draft in Create first?" : {
+      "comment" : "Project page: Continue, when Create holds another draft, title"
     },
     "Save to Files or SD Card…" : {
       "comment" : "Print sheet: saves a copy into a chosen folder"
@@ -240,8 +258,23 @@
     "Sliced %@" : {
       "comment" : "Project page: when the G-code was sliced"
     },
+    "Some of this draft’s files are still only in iCloud. Download the project in the Files app, then try again." : {
+      "comment" : "Project page: Continue on a draft that isn't all on this device"
+    },
+    "The draft’s file, capture.json, can’t be read. Nothing in the project was changed." : {
+      "comment" : "Project page: Continue couldn't read the draft"
+    },
+    "There’s no draft in this project any more." : {
+      "comment" : "Project page: Continue found no draft"
+    },
     "This Plate Couldn't Be Opened" : {
       "comment" : "Library: a plate in progress failed to open\nPlates in Progress: a plate failed to open"
+    },
+    "This draft was made with a newer version of Thingforge. Update Thingforge to continue it here." : {
+      "comment" : "Project page: Continue on a draft this version can't keep whole"
+    },
+    "This draft’s file “%@” is missing from the project, so the draft can’t be opened whole." : {
+      "comment" : "Project page: Continue on a draft with a file missing"
     },
     "Try Again" : {
       "comment" : "Print sheet: connects to the printer again\nPrint sheet: reads the file again"

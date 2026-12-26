@@ -42,6 +42,13 @@ struct TypingFormView: View {
                 }
             }
         }
+        // Another draft gets fields of its own, at once: a list that takes a row away while its
+        // field has the keyboard stops the app.
+        .id(ObjectIdentifier(session))
+        // Back takes the page away before the field lets go of its number. The page does this, not
+        // a row, since rows also go when they scroll out of view.
+        .onDisappear { session.commitSizeBeingTyped() }
+        .disabled(flow.isBusy)
         .formStyle(.grouped)
         .contentMargins(.horizontal, readableMargin, for: .scrollContent)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -53,6 +60,7 @@ struct TypingFormView: View {
                 .frame(maxWidth: Self.readableWidth)
         }
         .navigationTitle(title)
+        .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -62,6 +70,7 @@ struct TypingFormView: View {
                     }
                 }
                 .labelStyle(.titleAndIcon)
+                .disabled(flow.isBusy)
                 .accessibilityHint(Text("Opens the camera, keeping what you typed", tableName: "Create", comment: "Typing page: Camera's hint"))
                 .accessibilityIdentifier("create.typing.camera")
             }
@@ -127,6 +136,13 @@ struct TypingFormView: View {
         return Text(verbatim: words.count > 4 ? first + "…" : first)
     }
 
+    /// Whose draft this is, when it's one saved in Library.
+    private var subtitle: Text {
+        flow.session.saved == nil
+            ? Text(verbatim: "")
+            : Text("From Library", tableName: "Create", comment: "Typing page: under the title of a draft continued from Library")
+    }
+
     /// The dimensions appear once there's something to fit them to.
     private var showsDimensions: Bool {
         let session = flow.session
@@ -138,9 +154,8 @@ struct TypingFormView: View {
 
     private var dimensions: some View {
         let session = flow.session
-        let rows = session.record.dimensions.map { TypedDimensionRow.Row.dimension($0) } + session.promptsWithoutRows.map { .wanted($0) }
         return Section {
-            ForEach(rows, id: \.id) { row in
+            ForEach(session.sizeRows) { row in
                 DimensionEntryRowView(session: session, row: row, focus: $focus)
             }
         } header: {
@@ -194,6 +209,7 @@ struct TypingFormView: View {
         } label: {
             Label { Text("Add", tableName: "Create", comment: "Typing page: the ＋ menu") } icon: { Image(systemName: "plus") }
         }
+        .disabled(flow.isBusy)
         .accessibilityIdentifier("create.typing.add")
     }
 }

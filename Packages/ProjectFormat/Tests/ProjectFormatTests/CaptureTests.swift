@@ -59,6 +59,7 @@ struct CaptureTests {
         #expect(record.dimensions.last?.best == nil)
         #expect(record.goal == .part)
         #expect(record.aiAssistance == .help)
+        #expect(record.partShape == "holder")
         #expect(record.photos.first?.depth == CapturePhotoDepth(file: "depth/photo-001.png", intrinsics: "depth/photo-001.json"))
         #expect(record.photos.last?.depth == nil)
     }

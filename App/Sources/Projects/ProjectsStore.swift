@@ -55,6 +55,7 @@ final class ProjectsStore {
     private var partial: [LibraryFolder.ID: FolderAccess.ScanUpdate] = [:]
     private var failures: [LibraryFolder.ID: String] = [:]
     @ObservationIgnored private var saveObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var updateObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var sliceObserver: (any NSObjectProtocol)?
 
     init(list: LibraryFolderList = .app, defaults: UserDefaults = .standard, samples: Bool = DemoMode.shared.isOn) {
@@ -67,6 +68,10 @@ final class ProjectsStore {
         saveObserver = NotificationCenter.default.addObserver(forName: ProjectWriter.didCreateProject, object: nil, queue: .main) { [weak self] note in
             let root = note.userInfo?[ProjectWriter.locationKey] as? URL
             MainActor.assumeIsolated { self?.didSave(into: root) }
+        }
+        // A draft saved back into its project, with the model made from it, shows on it at once.
+        updateObserver = NotificationCenter.default.addObserver(forName: ProjectWriter.didUpdateProject, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { _ = Task { await self?.refresh(force: true) } }
         }
         // A slice saved into a project shows on it at once.
         sliceObserver = NotificationCenter.default.addObserver(forName: SliceDestination.didSave, object: nil, queue: .main) { [weak self] _ in

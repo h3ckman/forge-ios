@@ -11,8 +11,11 @@ struct DimensionEntryRowView: View {
     @Bindable var session: CaptureSession
     let row: TypedDimensionRow.Row
     var focus: FocusState<TypingField?>.Binding
-    /// The value as shown, in the person's unit; nil when empty.
-    @State private var value: Double?
+    /// What's in the field, in the person's unit; empty when there's no value. Text, since
+    /// `TextField(value:format:)` hands its number over only once the field lets go of it, and
+    /// the draft can be saved before that.
+    @State private var text = ""
+    @Environment(\.locale) private var locale
     @Environment(\.displayUnits) private var units
 
     private var label: String {
@@ -37,15 +40,14 @@ struct DimensionEntryRowView: View {
     var body: some View {
         LabeledContent {
             HStack(spacing: Tokens.Spacing.s) {
-                TextField(value: $value, format: .number.precision(.fractionLength(0...(unit == .inches ? 3 : 1))),
-                          prompt: Text(verbatim: "—")) {
+                TextField(text: $text, prompt: Text(verbatim: "—")) {
                     Text(verbatim: label)
                 }
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .focused(focus, equals: .value(row.id))
-                .onSubmit { commit(value) }
+                .onSubmit(commit)
                 .frame(minWidth: 56, maxWidth: 96)
                 .accessibilityLabel(Text("\(label), \(unitName)", tableName: "Create", comment: "Typing page: a size's field, with its unit"))
                 Text(verbatim: unit.symbol).foregroundStyle(.secondary).accessibilityHidden(true)
@@ -63,12 +65,11 @@ struct DimensionEntryRowView: View {
             if focus.wrappedValue != .value(row.id) { showBest() }
         }
         .onChange(of: unit) { _, _ in showBest() }
-        // The field may hand over its value just after its focus goes: either commits it.
-        .onChange(of: value) { _, new in
-            if focus.wrappedValue != .value(row.id) { commit(new) }
+        .onChange(of: text) { _, _ in
+            if focus.wrappedValue == .value(row.id) { session.sizeBeingTyped = typed }
         }
         .onChange(of: focus.wrappedValue) { old, new in
-            if old == .value(row.id), new != .value(row.id) { commit(value) }
+            if old == .value(row.id), new != .value(row.id) { commit() }
         }
     }
 
@@ -105,32 +106,31 @@ struct DimensionEntryRowView: View {
         Measurement(value: shown, unit: unit).converted(to: .millimeters).value
     }
 
-    private func showBest() {
-        value = best.map { shown($0.valueMM) }
+    private var format: FloatingPointFormatStyle<Double> {
+        .number.precision(.fractionLength(0...(unit == .inches ? 3 : 1))).locale(locale)
     }
 
-    /// A changed, positive number joins the dimension as typed; anything else puts back what
-    /// was there.
-    private func commit(_ new: Double?) {
-        let current = best.map { shown($0.valueMM) }
-        guard let new else {
-            if current != nil { showBest() }
-            return
-        }
-        guard new != current else { return }
-        guard new > 0, new.isFinite else {
-            showBest()
-            return
-        }
-        let mm = millimeters(new)
-        // Within the shown precision of what's there: the field only rounded it.
-        if let best, abs(best.valueMM - mm) < (unit == .inches ? 0.0254 : 0.05) { return }
+    private func showBest() {
+        text = best.map { shown($0.valueMM).formatted(format) } ?? ""
+    }
+
+    /// The number in the field when it's a new size: positive, and not what's there already,
+    /// which the field only rounded.
+    private var typed: CaptureSession.SizeBeingTyped? {
+        guard let number = try? Double(text, format: format), number > 0, number.isFinite else { return nil }
+        let mm = millimeters(number)
+        if let best, abs(best.valueMM - mm) < (unit == .inches ? 0.0254 : 0.05) { return nil }
         switch row {
         case .dimension(let dimension):
-            session.addTyped(mm, label: dimension.label, prompt: dimension.prompt.flatMap(DimensionPrompt.with(id:)))
+            return .init(label: dimension.label, prompt: dimension.prompt.flatMap(DimensionPrompt.with(id:)), valueMM: mm)
         case .wanted(let prompt):
-            session.addTyped(mm, label: prompt.label, prompt: prompt)
+            return .init(label: prompt.label, prompt: prompt, valueMM: mm)
         }
+    }
+
+    /// A new number joins the dimension as typed; anything else puts back what was there.
+    private func commit() {
+        if session.sizeBeingTyped == nil { showBest() } else { session.commitSizeBeingTyped() }
     }
 }
 

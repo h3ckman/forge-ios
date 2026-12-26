@@ -268,6 +268,8 @@ struct ProjectDetails: Equatable, Sendable {
 
     var created: Date?
     var captures: [Capture] = []
+    /// The project holds a capture, even one that can't be read or is only in iCloud.
+    var holdsCapture = false
     /// Keyed by the G-code file.
     var prints: [URL: Print] = [:]
 }
@@ -279,17 +281,49 @@ final class LibraryDetails {
 
     private(set) var details: [URL: ProjectDetails] = [:]
     private var read: [URL: Date] = [:]
+    /// Each project's latest read, by number: one that ends after a later one began is dropped.
+    @ObservationIgnored private var latest: [URL: Int] = [:]
+    @ObservationIgnored private var reads = 0
+    /// Each project as it was last read, to read again after a save into it.
+    private var known: [URL: (project: Project, location: ProjectLocation)] = [:]
+    @ObservationIgnored private var updateObserver: (any NSObjectProtocol)?
+    /// Reads one project's files, off the main actor.
+    private let reader: @Sendable (Project) -> ProjectDetails
 
-    /// Reads what's new; `location` gives the security scope that reaches each project.
-    func load(_ projects: [Project], location: (URL) -> ProjectLocation) async {
-        let wanted = projects.filter { read[$0.url] != ($0.modified ?? .distantPast) }
+    init(reader: @escaping @Sendable (Project) -> ProjectDetails = LibraryDetails.read) {
+        self.reader = reader
+        // A save into a capture changes none of the project's own files, so not its date either.
+        updateObserver = NotificationCenter.default.addObserver(forName: ProjectWriter.didUpdateProject, object: nil, queue: .main) { [weak self] note in
+            let url = note.object as? URL
+            MainActor.assumeIsolated { self?.didUpdate(url) }
+        }
+    }
+
+    private func didUpdate(_ url: URL?) {
+        guard let url, let (project, location) = known[url] else { return }
+        Task { await load([project], afresh: true) { _ in location } }
+    }
+
+    /// Reads what's new, or all of `projects` when `afresh`; `location` gives the security scope
+    /// that reaches each project.
+    func load(_ projects: [Project], afresh: Bool = false, location: (URL) -> ProjectLocation) async {
+        let wanted = afresh ? projects : projects.filter { read[$0.url] != ($0.modified ?? .distantPast) }
         guard !wanted.isEmpty else { return }
-        for project in wanted { read[project.url] = project.modified ?? .distantPast }
+        reads += 1
+        let number = reads
+        for project in wanted {
+            read[project.url] = project.modified ?? .distantPast
+            latest[project.url] = number
+        }
         let jobs = wanted.map { (project: $0, location: location($0.url)) }
-        let found = await Task.detached(priority: .utility) {
-            jobs.map { job in (job.project.url, FolderAccess.withAccess(to: job.location) { Self.read(job.project) }) }
+        for job in jobs { known[job.project.url] = job }
+        let found = await Task.detached(priority: .utility) { [reader] in
+            jobs.map { job in (job.project, FolderAccess.withAccess(to: job.location) { reader(job.project) }) }
         }.value
-        for (url, detail) in found { details[url] = detail }
+        // The same details again would redraw every view that shows them.
+        for (project, detail) in found where latest[project.url] == number && details[project.url] != detail {
+            details[project.url] = detail
+        }
     }
 
     nonisolated static func read(_ project: Project) -> ProjectDetails {
@@ -301,6 +335,7 @@ final class LibraryDetails {
             result.created = file.created
         }
 
+        result.holdsCapture = SavedCapture.exists(in: project.url)
         let captures = project.url.appendingPathComponent(ProjectLayout.capturesFolder, isDirectory: true)
         let folders = (try? fm.contentsOfDirectory(at: captures, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
         for folder in folders {

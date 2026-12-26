@@ -22,22 +22,22 @@ enum AppSnapshot {
                                   then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         let view = view
             .environment(\.workspaceLayout, layout.layout)
-            .environment(\.dynamicTypeSize, layout.accessibilityText ? .accessibility3 : .large)
+            .environment(\.dynamicTypeSize, layout.textSize)
         return try await render(view, size: layout.size, regular: layout.regular, dark: layout.dark,
-                                increasedContrast: layout.increasedContrast, scrolledToEnd: scrolledToEnd,
-                                until: { _ in ready() }, then: step)
+                                increasedContrast: layout.increasedContrast, textSize: layout.textSize,
+                                scrolledToEnd: scrolledToEnd, until: { _ in ready() }, then: step)
     }
 
     /// `Snapshot.render(_:size:regular:)`, in the accent's window.
     @MainActor static func render(_ view: some View, size: CGSize, regular: Bool, dark: Bool = false,
-                                  increasedContrast: Bool = false, scrolledToEnd: Bool = false,
+                                  increasedContrast: Bool = false, textSize: DynamicTypeSize? = nil, scrolledToEnd: Bool = false,
                                   timeout: Duration = .seconds(5),
                                   until ready: @MainActor (UIWindow) -> Bool = { _ in true },
                                   then step: (@MainActor (UIWindow) async throws -> Void)? = nil) async throws -> UIImage {
         // The kit's own motion stopped, as the Gallery's snapshots stop it: a breathing symbol or a
         // printing placeholder would otherwise be drawn wherever its loop happens to be.
         try await Snapshot.render(view.motionPolicy(speed: 0, reduced: false), size: size, regular: regular, dark: dark,
-                                  increasedContrast: increasedContrast, tint: accent, scrolledToEnd: scrolledToEnd,
+                                  increasedContrast: increasedContrast, textSize: textSize, tint: accent, scrolledToEnd: scrolledToEnd,
                                   timeout: timeout, until: ready, then: step)
     }
 }

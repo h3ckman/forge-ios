@@ -30,7 +30,7 @@ struct LibraryProjectPageTests {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: ProjectPageHost(project: project).environment(details)
-            .environment(AppRouter.shared).environment(\.drawsLibraryThumbnails, false))
+            .environment(AppRouter.shared).environment(CreateFlow()).environment(\.drawsLibraryThumbnails, false))
         window.isHidden = false
         defer { window.isHidden = true }
         try await Snapshot.frames(5)
@@ -38,6 +38,29 @@ struct LibraryProjectPageTests {
         let list = try #require(Self.list(in: window))
         let rows = (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) }
         #expect(rows.count > 1 && !rows.contains(0), "rows in each section: \(rows)")
+    }
+
+    /// iCloud can bring a draft's capture after Library listed its project.
+    @Test("The page finds a capture that arrived after the project was listed")
+    func readsAfresh() async throws {
+        let draft = try SavedDraftProject()
+        defer { draft.remove() }
+        let captures = draft.project.appendingPathComponent("captures"), later = draft.base.appendingPathComponent("captures")
+        try FileManager.default.moveItem(at: captures, to: later)
+        let details = LibraryDetails()
+        let project = Project(url: draft.project, name: "First Name", files: [], isForgeProject: true)
+        await details.load([project]) { _ in draft.location }
+        try #require(details.details[draft.project]?.holdsCapture == false)
+        try FileManager.default.moveItem(at: later, to: captures)
+
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ProjectPageHost(project: project).environment(details)
+            .environment(AppRouter.shared).environment(CreateFlow()).environment(\.drawsLibraryThumbnails, false))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        for _ in 0..<50 where details.details[draft.project]?.holdsCapture == false { try await Snapshot.frames(2) }
+        #expect(details.details[draft.project]?.holdsCapture == true)
     }
 
     private static func list(in view: UIView) -> UICollectionView? {

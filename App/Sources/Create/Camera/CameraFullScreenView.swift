@@ -27,7 +27,7 @@ struct CameraFullScreenView: View {
                            : Text("Take Photo", tableName: "Create", comment: "Camera: the shutter")) {
                 controller.shutter()
             }
-            .disabled(!controller.isLive)
+            .disabled(!controller.isLive || controller.session.isBeingSaved)
             .accessibilityIdentifier("create.camera.shutter")
         }
         .padding()

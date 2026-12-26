@@ -55,12 +55,8 @@ final class CameraController {
     var showsGuideMe = false
     var showsPhotoPicker = false
     var showsPhotoFiles = false
-    var errorMessage: String?
-    /// The alert for `errorMessage`.
-    var showsError: Bool {
-        get { errorMessage != nil }
-        set { if !newValue { errorMessage = nil } }
-    }
+    /// What went wrong, for the alert.
+    var problem: SaveProblem?
     /// A scan cover (Object Capture, Build Model) is up: the camera stops under it.
     var isUnderScanCover = false
 
@@ -189,10 +185,10 @@ final class CameraController {
         set { showsPhotoFiles = newValue }
     }
 
-    /// Something over the camera that a click mustn't reach through.
+    /// Something over the camera that a click mustn't reach through, or a save that holds the draft.
     func isCovered(byAlert alert: Bool) -> Bool {
         entry != nil || showsGuideMe || isUnderScanCover || describing || panelSheet || showsPhotoPicker || showsPhotoFiles
-            || errorMessage != nil || alert
+            || problem != nil || alert || session.isBeingSaved
     }
 
     // MARK: Full screen
@@ -357,12 +353,14 @@ final class CameraController {
     }
 
     func takePhoto() {
-        guard let camera else { return }
+        guard let camera, !session.isBeingSaved else { return }
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
         Task {
             try? await Task.sleep(for: .milliseconds(120))
             withAnimation(.easeIn(duration: 0.25)) { flash = false }
         }
+        // The camera can be on another draft by the time the photo comes.
+        let session = session
         session.photosBeingTaken += 1
         Task {
             defer { session.photosBeingTaken -= 1 }
@@ -371,7 +369,7 @@ final class CameraController {
                 session.photoTakenForPrompt()
                 show(.photoKept(count: session.record.photos.count, goal: session.goal))
             } catch {
-                errorMessage = error.localizedDescription
+                problem = SaveProblem(message: error.localizedDescription)
             }
         }
     }
@@ -419,11 +417,11 @@ final class CameraController {
 
     private func reportImport(_ failures: [CaptureSession.PhotoImportFailure]) {
         guard !failures.isEmpty else { return }
-        errorMessage = failures.contains(.couldNotStore)
+        problem = SaveProblem(message: failures.contains(.couldNotStore)
             ? String(localized: "^[\(failures.count) photo](inflect: true) couldn’t be added. Check there’s free space on this device.",
                      table: "Create", comment: "Camera: photos couldn't be stored")
             : String(localized: "^[\(failures.count) photo](inflect: true) couldn’t be read as an image and wasn’t added.",
-                     table: "Create", comment: "Camera: photos couldn't be read")
+                     table: "Create", comment: "Camera: photos couldn't be read"))
     }
 
     /// Photos for Scan, from the camera, Photos or Files: what Build Model's Add Photos asks.

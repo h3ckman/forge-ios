@@ -15,6 +15,6 @@ On a device without LiDAR, Measure asks you to enter the size instead. To copy a
 Every measurement shows its source beside it: measured by hand, LiDAR, a scan, or AI with the model's name, each with its ± where it has one. Your own measurements take priority over the camera's and AI's.
 
 ## Making it
-When the sizes are in, **Make It** builds the part, saves it in Library and opens it on the plate. **Save Draft** keeps what you have so far in Library as a new project, without a model yet. The part you're working on also waits under **Continue** on Create's home.
+When the sizes are in, **Make It** builds the part, saves it in Library and opens it on the plate. **Save Draft** keeps what you have so far in Library as a new project, without a model yet; to go on with it, open it in Library and tap **Continue**. The part you're working on also waits under **Continue** on Create's home.
 
 See also [generators](forge-help://generators) and [AI in Thingforge](forge-help://ai).

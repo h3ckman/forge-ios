@@ -122,6 +122,29 @@ struct OverhaulLibrarySnapshotTests {
         try await snapshot(ProjectPage(project: vase), .compact, "project")
     }
 
+    /// A draft saved from Create: two photos and three sizes, no model (forge-ios#473).
+    @Test("A saved draft's page, with Continue", arguments: [Snapshot.Layout.compact, .compactDark, .compactAX, .expanded, .expandedDark])
+    func draft(_ layout: Snapshot.Layout) async throws {
+        try await snapshotDraft(layout, "draft")
+    }
+
+    @Test("Continue, asking about the draft in Create", arguments: [Snapshot.Layout.compact, .compactDark, .compactAX, .expanded, .expandedDark])
+    func draftDialog(_ layout: Snapshot.Layout) async throws {
+        let opener = LibraryDraftOpener()
+        opener.asksAboutDraft = true
+        try await snapshotDraft(layout, "draft-dialog", opener: opener)
+    }
+
+    private func snapshotDraft(_ layout: Snapshot.Layout, _ name: String, opener: LibraryDraftOpener = LibraryDraftOpener()) async throws {
+        var record = SavedDraftProject.record
+        record.description = "A hook for the rail in the hall"
+        let draft = try SavedDraftProject(record)
+        defer { draft.remove() }
+        let project = Project(url: draft.project, name: "A hook for the rail in the hall", files: [], isForgeProject: true)
+        await LibraryDetails.shared.load([project]) { _ in draft.location }
+        try await snapshot(ProjectPage(project: project, draftOpener: opener), layout, name)
+    }
+
     @Test("Get Info")
     func getInfo() async throws {
         let vase = try await vase()
@@ -178,12 +201,14 @@ private struct FolderPage: View {
 
 private struct ProjectPage: View {
     let project: Project
+    var draftOpener = LibraryDraftOpener()
     @State private var path = NavigationPath()
     @State private var info: Forge.LibraryItem?
 
     var body: some View {
         NavigationStack(path: $path) {
-            LibraryProjectPageView(project: project, store: .shared, printers: PrinterLibrary(records: []), path: $path, info: $info)
+            LibraryProjectPageView(project: project, store: .shared, printers: PrinterLibrary(records: []), path: $path, info: $info,
+                                   draftOpener: draftOpener)
                 .navigationBarTitleDisplayMode(.inline)
         }
     }
