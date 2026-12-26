@@ -76,7 +76,7 @@ struct SessionRecorderTests {
         expectSameReadings(recorded, original)
     }
 
-    @Test("A recorded OctoPrint session connects and reports the same", arguments: ["printing", "serial-offline"])
+    @Test("A recorded OctoPrint session connects and reports the same", arguments: ConformanceTests.octoPrintRecordings)
     func octoPrint(_ name: String) async throws {
         let original = try ConformanceTests.session("octoprint", name)
         let json = try await record(original).json
@@ -87,7 +87,7 @@ struct SessionRecorderTests {
         #expect(recorded.expect["upload"] == nil, "a read-only recording has no upload")
     }
 
-    @Test("With its commands recorded, an OctoPrint session passes the whole kit", arguments: ["printing", "serial-offline"])
+    @Test("With its commands recorded, an OctoPrint session passes the whole kit", arguments: ConformanceTests.octoPrintRecordings)
     func octoPrintWithCommands(_ name: String) async throws {
         let json = try await record(try ConformanceTests.session("octoprint", name), allowing: .readsAndCommands, commands: Self.kitCommands).json
         let recorded = try RecordedSession(json: json, name: name)
@@ -118,7 +118,7 @@ struct SessionRecorderTests {
 
     @Test("The host's address may have a path in front; the recording leaves it out")
     func pathPrefix() async throws {
-        let host = PrefixedHost(prefix: "/alex/octoprint", replay: ReplayServer(session: try ConformanceTests.session("octoprint", "printing")))
+        let host = PrefixedHost(prefix: "/alex/octoprint", replay: ReplayServer(session: try ConformanceTests.session("octoprint", "2-0-3-printing")))
         let endpoint = try PrinterEndpoint("http://printers.example/alex/octoprint")
         let recorder = try SessionRecorder(connector: .octoPrint, endpoint: endpoint, transport: host, http: host)
         let connection = try Self.connection(.octoPrint, endpoint: endpoint, apiKey: "test-key", transport: recorder, http: recorder, reconnect: .never)
@@ -134,7 +134,7 @@ struct SessionRecorderTests {
 
     @Test("Recording OctoPrint only reads")
     func octoPrintOnlyReads() async throws {
-        let host = try await record(try ConformanceTests.session("octoprint", "printing")).host
+        let host = try await record(try ConformanceTests.session("octoprint", "2-0-3-printing")).host
         var requests: [String] = [], frames: [JSONValue] = []
         for traffic in await host.traffic {
             switch traffic {
@@ -170,7 +170,7 @@ struct SessionRecorderTests {
 
     @Test("A read-only recorder refuses every command before it reaches the host", arguments: ["octoprint", "moonraker"])
     func refusesCommands(_ connector: String) async throws {
-        let session = try ConformanceTests.session(connector, "printing")
+        let session = try ConformanceTests.session(connector, connector == "octoprint" ? "2-0-3-printing" : "printing")
         let host = ReplayServer(session: session)
         let endpoint = try PrinterEndpoint("http://printer.local")
         let recorder = try SessionRecorder(connector: session.connector, endpoint: endpoint, transport: host, http: host)
@@ -258,7 +258,7 @@ struct SessionRecorderTests {
 
     @Test("Empty and missing values stay as they were")
     func emptyValues() async throws {
-        let json = try await record(try ConformanceTests.session("octoprint", "serial-offline")).json
+        let json = try await record(try ConformanceTests.session("octoprint", "2-0-3-idle")).json
         let history = json["socket"]?["on"]?[0]?["push"]?.arrayValue?.compactMap { $0["history"] }.first
         #expect(history?["job"]?["file"]?["name"] == .null)
         #expect(history?["progress"]?["completion"] == .null)
@@ -268,7 +268,7 @@ struct SessionRecorderTests {
 
     @Test("A connector without recording rules is refused")
     func unknownConnector() throws {
-        let host = ReplayServer(session: try ConformanceTests.session("octoprint", "printing"))
+        let host = ReplayServer(session: try ConformanceTests.session("octoprint", "2-0-3-printing"))
         #expect(throws: PrinterError.self) {
             _ = try SessionRecorder(connector: .export, endpoint: try PrinterEndpoint("http://a.invalid"), transport: host, http: host)
         }
@@ -276,7 +276,7 @@ struct SessionRecorderTests {
 
     @Test("A connection that dropped can't be recorded")
     func dropped() async throws {
-        let session = try ConformanceTests.session("octoprint", "printing")
+        let session = try ConformanceTests.session("octoprint", "2-0-3-printing")
         let host = ReplayServer(session: session)
         let endpoint = try PrinterEndpoint("http://octopi.local")
         let recorder = try SessionRecorder(connector: .octoPrint, endpoint: endpoint, transport: host, http: host)

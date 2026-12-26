@@ -27,7 +27,7 @@ actor ScriptedHTTPClient: HTTPClient {
 struct OctoPrintTests {
     let endpoint = try! PrinterEndpoint("http://octopi.local")
 
-    func connected(_ name: String = "printing") async throws -> (OctoPrintConnection, ReplayServer) {
+    func connected(_ name: String = "2-0-3-printing") async throws -> (OctoPrintConnection, ReplayServer) {
         let session = try ConformanceTests.session("octoprint", name)
         let replay = ReplayServer(session: session)
         let connection = OctoPrintConnection(
@@ -55,10 +55,9 @@ struct OctoPrintTests {
         #expect(open.url.absoluteString == "ws://octopi.local/sockjs/websocket")
         let frames = traffic.compactMap { if case .frame(let text) = $0 { try? JSONValue(parsing: Data(text.utf8)) } else { nil } }
         #expect(frames.first?["subscribe"]?["state"]?["logs"] == true)
-        #expect(frames.dropFirst().first == ["auth": "forge:6a1f0c2e9d"])
+        #expect(frames.dropFirst().first == ["auth": "user1:session1"])
 
-        // Pushed logs arrive as console lines.
-        #expect(await eventually { await connection.currentSnapshot.progress == 0.25 })
+        #expect(await eventually { await connection.currentSnapshot.progress == 0.03395585738539898 })
         await connection.disconnect()
     }
 
@@ -72,7 +71,7 @@ struct OctoPrintTests {
 
     @Test("Commands use OctoPrint's REST shapes (replay only)")
     func commands() async throws {
-        let (connection, replay) = try await connected()
+        let (connection, replay) = try await connected("by-hand")
         let before = await httpRequests(replay).count
 
         try await connection.setTargetTemperature(215.4, for: "tool0")
@@ -123,19 +122,20 @@ struct OctoPrintTests {
 
     @Test("Files flatten folders; history comes from each file's last print; webcams from settings")
     func reads() async throws {
-        let (connection, _) = try await connected()
+        let (connection, _) = try await connected("by-hand")
         let files = try await connection.files()
-        #expect(files.map(\.path) == ["cube.gcode", "parts/bracket.gcode"])
+        #expect(files.map(\.path) == ["file1.gcode", "folder1/file2.gcode"])
         #expect(files[1].size == 2_500_000)
 
         let history = try await connection.history(limit: 5)
-        #expect(history == [JobRecord(id: "cube.gcode", file: "cube.gcode", state: .complete, ended: Date(timeIntervalSince1970: 1733790000), printingTime: 3550.2)])
+        #expect(history == [JobRecord(id: "file1.gcode", file: "file1.gcode", state: .complete, ended: Date(timeIntervalSince1970: 1733790000), printingTime: 3550.2)])
 
         let cams = try await connection.webcams()
         #expect(cams.count == 1)
         #expect(cams.first?.streamURL?.absoluteString == "http://octopi.local/webcam/?action=stream")
         #expect(cams.first?.snapshotURL?.absoluteString == "http://127.0.0.1:8080/?action=snapshot")
         #expect(cams.first?.flipVertical == true)
+        #expect(await eventually { await connection.identity.firmware == "Marlin 2.1.2.4" })
         await connection.disconnect()
     }
 
@@ -143,10 +143,17 @@ struct OctoPrintTests {
     func pushes() async throws {
         let (connection, _) = try await connected()
         let events = await connection.events()
-        #expect(await eventually { await connection.currentSnapshot.job?.timeLeft == 480 })
-        let snapshot = await connection.currentSnapshot
-        #expect(snapshot.vendorRaw["currentZ"] == 0.8)
-        #expect(await connection.identity.firmware == "Marlin 2.1.2.4")
+        // The recording's last push has arrived.
+        #expect(await eventually { await connection.currentSnapshot.progress == 0.03395585738539898 })
+        #expect(await connection.currentSnapshot.job?.file == "file1.gcode")
+
+        await connection.apply(current: [
+            "state": ["text": "Printing", "flags": ["operational": true, "printing": true]],
+            "job": ["file": ["name": "file1.gcode", "path": "file1.gcode"]],
+            "progress": ["completion": 25, "printTimeLeft": 480], "currentZ": 0.8,
+        ])
+        #expect(await connection.currentSnapshot.job?.timeLeft == 480)
+        #expect(await connection.currentSnapshot.vendorRaw["currentZ"] == 0.8)
 
         // A pause, then an error from the firmware.
         await connection.apply(current: ["state": ["text": "Paused", "flags": ["operational": true, "paused": true]], "logs": ["Recv: // action:paused"]])
@@ -154,7 +161,7 @@ struct OctoPrintTests {
         await connection.apply(current: ["state": ["text": "Error: Heating failed", "flags": ["operational": false, "error": true, "closedOrError": true]]])
         #expect(await connection.currentSnapshot.firmware == .halted(message: "Error: Heating failed"))
         // Pushes without temperatures keep the last readings.
-        #expect(await connection.currentSnapshot.heater("tool0")?.actual == 210.4)
+        #expect(await connection.currentSnapshot.heater("tool0")?.actual == 21.64)
 
         var seen: [PrinterEvent] = []
         for await event in events {

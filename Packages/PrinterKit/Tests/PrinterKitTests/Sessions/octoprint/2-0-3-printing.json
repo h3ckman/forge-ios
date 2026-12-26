@@ -1,0 +1,849 @@
+{
+  "connector" : "octoprint",
+  "description" : "A print is running.",
+  "expect" : {
+    "capabilities" : [
+      "fileUploading",
+      "gcodeConsole",
+      "jobControlling",
+      "jobHistory",
+      "motionControlling",
+      "temperatureControlling",
+      "webcams"
+    ],
+    "identity" : {
+      "connector" : "octoprint",
+      "host" : "OctoPrint 2.0.3",
+      "printerModel" : "printer1"
+    },
+    "notAdopted" : [
+      "emergencyStopping",
+      "excludingObjects",
+      "logReading",
+      "macroRunning",
+      "materialSystem"
+    ],
+    "snapshot" : {
+      "firmware" : "ready",
+      "heaterOrder" : [
+        "tool0",
+        "bed"
+      ],
+      "heaters" : [
+        {
+          "actual" : 21.64,
+          "id" : "tool0",
+          "role" : "nozzle0",
+          "target" : 0
+        },
+        {
+          "actual" : 21.62,
+          "id" : "bed",
+          "role" : "bed",
+          "target" : 0
+        }
+      ],
+      "job" : {
+        "file" : "file1.gcode",
+        "state" : "printing"
+      },
+      "progress" : 0.03395585738539898
+    },
+    "upload" : {
+      "path" : "conformance.gcode"
+    }
+  },
+  "http" : [
+    {
+      "body" : {
+        "api" : "0.1",
+        "server" : "2.0.3",
+        "text" : "OctoPrint 2.0.3"
+      },
+      "method" : "GET",
+      "path" : "/api/version",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "current" : {
+          "printerProfile" : "_default",
+          "state" : "Printing"
+        },
+        "options" : {
+          "printerProfilePreference" : "_default",
+          "printerProfiles" : [
+            {
+              "id" : "_default",
+              "name" : "printer1"
+            }
+          ]
+        }
+      },
+      "method" : "GET",
+      "path" : "/api/connection",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "_is_external_client" : false,
+        "active" : true,
+        "name" : "user1",
+        "session" : "session1"
+      },
+      "method" : "POST",
+      "path" : "/api/login",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "files" : [
+          {
+            "date" : 1798309037,
+            "name" : "file1.gcode",
+            "origin" : "local",
+            "path" : "file1.gcode",
+            "prints" : null,
+            "size" : 9424,
+            "type" : "machinecode"
+          },
+          {
+            "date" : 1798309037,
+            "name" : "conformance.gcode",
+            "origin" : "local",
+            "path" : "conformance.gcode",
+            "prints" : null,
+            "size" : 4,
+            "type" : "machinecode"
+          },
+          {
+            "date" : 1798307459,
+            "name" : "file2.gcode",
+            "origin" : "local",
+            "path" : "file2.gcode",
+            "prints" : {
+              "failure" : 2,
+              "last" : {
+                "date" : 1798307526,
+                "printTime" : null,
+                "success" : false
+              },
+              "success" : 0
+            },
+            "size" : 9424,
+            "type" : "machinecode"
+          },
+          {
+            "children" : [
+
+            ],
+            "name" : "folder1",
+            "origin" : "local",
+            "path" : "folder1",
+            "type" : "folder"
+          },
+          {
+            "date" : 1798307475,
+            "name" : "file3.gcode",
+            "origin" : "local",
+            "path" : "file3.gcode",
+            "prints" : null,
+            "size" : 4,
+            "type" : "machinecode"
+          },
+          {
+            "children" : [
+
+            ],
+            "name" : "folder2",
+            "origin" : "local",
+            "path" : "folder2",
+            "type" : "folder"
+          },
+          {
+            "date" : 1798307479,
+            "name" : "file4.gcode",
+            "origin" : "local",
+            "path" : "file4.gcode",
+            "prints" : {
+              "failure" : 0,
+              "last" : {
+                "date" : 1798307480,
+                "printTime" : 0.5249290419997124,
+                "success" : true
+              },
+              "success" : 1
+            },
+            "size" : 22,
+            "type" : "machinecode"
+          },
+          {
+            "children" : [
+
+            ],
+            "name" : "folder3",
+            "origin" : "local",
+            "path" : "folder3",
+            "type" : "folder"
+          }
+        ]
+      },
+      "method" : "GET",
+      "path" : "/api/files/local?recursive=true",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "webcam" : {
+          "flipH" : false,
+          "flipV" : false,
+          "rotate90" : false,
+          "snapshotUrl" : "",
+          "streamRatio" : "16:9",
+          "streamUrl" : "",
+          "webcamEnabled" : true,
+          "webcams" : [
+            {
+              "compat" : {
+                "snapshot" : "",
+                "stream" : "",
+                "streamRatio" : "16:9"
+              },
+              "displayName" : "Classic Webcam",
+              "extras" : {
+                "stream" : ""
+              },
+              "flipH" : false,
+              "flipV" : false,
+              "name" : "classic",
+              "provider" : "classicwebcam",
+              "rotate90" : false
+            }
+          ]
+        }
+      },
+      "method" : "GET",
+      "path" : "/api/settings",
+      "status" : 200
+    },
+    {
+      "body" : {
+        "done" : true,
+        "effectivePrint" : false,
+        "effectiveSelect" : false,
+        "files" : {
+          "local" : {
+            "name" : "conformance.gcode",
+            "origin" : "local",
+            "path" : "conformance.gcode"
+          }
+        }
+      },
+      "method" : "POST",
+      "path" : "/api/files/local",
+      "status" : 201
+    },
+    {
+      "method" : "POST",
+      "path" : "/api/job",
+      "status" : 204
+    }
+  ],
+  "socket" : {
+    "on" : [
+      {
+        "push" : [
+          {
+            "connected" : {
+              "display_version" : "2.0.3",
+              "version" : "2.0.3"
+            }
+          },
+          {
+            "history" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                ">>> N1 G28*18",
+                "<<< ok",
+                ">>> N2 G1 X0 Y0 F600*123",
+                "<<< ok",
+                ">>> N3 G4 P400*106"
+              ],
+              "progress" : {
+                "completion" : 0.2758913412563667,
+                "filepos" : 26,
+                "printTime" : 0,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+                {
+                  "bed" : {
+                    "actual" : 21.62,
+                    "target" : 0
+                  },
+                  "chamber" : {
+                    "actual" : null,
+                    "target" : null
+                  },
+                  "time" : 1798309037,
+                  "tool0" : {
+                    "actual" : 21.64,
+                    "target" : 0
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                "<<< ok",
+                ">>> N4 G1 X1 Y1 F600*125",
+                "<<< ok",
+                ">>> N5 G4 P400*108",
+                "<<< Text removed by the recorder"
+              ],
+              "progress" : {
+                "completion" : 0.5093378607809848,
+                "filepos" : 48,
+                "printTime" : 0,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                ">>> N7 G4 P400*110",
+                "<<< ok",
+                ">>> N8 G1 X3 Y3 F600*113",
+                "<<< ok",
+                ">>> N9 G4 P400*96"
+              ],
+              "progress" : {
+                "completion" : 0.9762308998302207,
+                "filepos" : 92,
+                "printTime" : 1,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                ">>> N10 G1 X4 Y4 F600*72",
+                "<<< ok",
+                ">>> N11 G4 P400*89",
+                "<<< T:21.64/ 0.00 B:21.62/ 0.00 @:64",
+                "<<< Text removed by the recorder"
+              ],
+              "progress" : {
+                "completion" : 1.2096774193548387,
+                "filepos" : 114,
+                "printTime" : 1,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+                {
+                  "bed" : {
+                    "actual" : 21.62,
+                    "target" : 0
+                  },
+                  "chamber" : {
+                    "actual" : null,
+                    "target" : null
+                  },
+                  "time" : 1798309039,
+                  "tool0" : {
+                    "actual" : 21.64,
+                    "target" : 0
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                "<<< ok",
+                ">>> N12 G1 X5 Y5 F600*74",
+                "<<< ok",
+                ">>> N13 G4 P400*91"
+              ],
+              "progress" : {
+                "completion" : 1.4431239388794566,
+                "filepos" : 136,
+                "printTime" : 2,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                "<<< ok",
+                ">>> N14 G1 X6 Y6 F600*76",
+                "<<< ok",
+                ">>> N15 G4 P400*93",
+                "<<< Text removed by the recorder"
+              ],
+              "progress" : {
+                "completion" : 1.6765704584040746,
+                "filepos" : 158,
+                "printTime" : 2,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                ">>> N17 G4 P400*95",
+                "<<< ok",
+                ">>> N18 G1 X8 Y8 F600*64",
+                "<<< ok",
+                ">>> N19 G4 P400*81"
+              ],
+              "progress" : {
+                "completion" : 2.1434634974533107,
+                "filepos" : 202,
+                "printTime" : 3,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                ">>> N20 G1 X9 Y9 F600*75",
+                "<<< ok",
+                ">>> N21 G4 P400*90",
+                "<<< T:21.64/ 0.00 B:21.62/ 0.00 @:64",
+                "<<< Text removed by the recorder"
+              ],
+              "progress" : {
+                "completion" : 2.3769100169779285,
+                "filepos" : 224,
+                "printTime" : 3,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+                {
+                  "bed" : {
+                    "actual" : 21.62,
+                    "target" : 0
+                  },
+                  "chamber" : {
+                    "actual" : null,
+                    "target" : null
+                  },
+                  "time" : 1798309041,
+                  "tool0" : {
+                    "actual" : 21.64,
+                    "target" : 0
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                "<<< ok",
+                ">>> N22 G1 X10 Y10 F600*73",
+                "<<< ok",
+                ">>> N23 G4 P400*88"
+              ],
+              "progress" : {
+                "completion" : 2.631578947368421,
+                "filepos" : 248,
+                "printTime" : 4,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                "<<< ok",
+                ">>> N24 G1 X11 Y11 F600*79",
+                "<<< ok",
+                ">>> N25 G4 P400*94",
+                "<<< Text removed by the recorder"
+              ],
+              "progress" : {
+                "completion" : 2.886247877758913,
+                "filepos" : 272,
+                "printTime" : 4,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          },
+          {
+            "current" : {
+              "currentZ" : 0,
+              "job" : {
+                "estimatedPrintTime" : null,
+                "file" : {
+                  "date" : 1798309037,
+                  "name" : "file1.gcode",
+                  "origin" : "local",
+                  "path" : "file1.gcode",
+                  "size" : 9424
+                }
+              },
+              "logs" : [
+                ">>> N27 G4 P400*92",
+                "<<< ok",
+                ">>> N28 G1 X13 Y13 F600*67",
+                "<<< ok",
+                ">>> N29 G4 P400*82"
+              ],
+              "progress" : {
+                "completion" : 3.395585738539898,
+                "filepos" : 320,
+                "printTime" : 5,
+                "printTimeLeft" : null,
+                "printTimeLeftOrigin" : "linear"
+              },
+              "state" : {
+                "error" : "",
+                "flags" : {
+                  "cancelling" : false,
+                  "closedOrError" : false,
+                  "error" : false,
+                  "finishing" : false,
+                  "operational" : true,
+                  "paused" : false,
+                  "pausing" : false,
+                  "printing" : true,
+                  "ready" : false,
+                  "resuming" : false,
+                  "sdReady" : true
+                },
+                "text" : "Printing"
+              },
+              "temps" : [
+
+              ]
+            }
+          }
+        ],
+        "when" : {
+          "auth" : "user1:session1"
+        }
+      }
+    ]
+  },
+  "source" : "OctoPrint 2.0.3 with its virtual printer, recorded by LiveOctoPrintTests on 2026-12-26."
+}

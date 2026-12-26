@@ -26,7 +26,10 @@ struct ConformanceTests {
         #expect(report.passed.contains("reconnect"))
     }
 
-    @Test("OctoPrint passes the kit", arguments: ["printing", "serial-offline"])
+    /// Recorded from OctoPrint with its virtual printer by `LiveOctoPrintTests`.
+    static let octoPrintRecordings = ["2-0-3-idle", "2-0-3-printing", "2-0-3-serial-closed", "1-11-8-idle", "1-11-8-printing", "1-11-8-serial-closed"]
+
+    @Test("OctoPrint passes the kit", arguments: octoPrintRecordings)
     func octoPrint(_ name: String) async throws {
         let report = await PrinterConformance.run(try Self.session("octoprint", name), make: Self.octoPrint)
         #expect(report.isPassing, "\(report)")
@@ -81,7 +84,7 @@ struct ConformanceTests {
     /// An OctoPrint that answers every job command with `jobStatus`.
     static func refusingSession(jobStatus: Double, refuses: JSONValue) throws -> RecordedSession {
         var json = try JSONValue(parsing: Data(contentsOf: #require(
-            Bundle.module.resourceURL?.appendingPathComponent("Sessions/octoprint/serial-offline.json")
+            Bundle.module.resourceURL?.appendingPathComponent("Sessions/octoprint/2-0-3-idle.json")
         )))
         var object = try #require(json.objectValue)
         object["http"] = .array((json["http"]?.arrayValue ?? []).map { route in
