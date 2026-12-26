@@ -336,8 +336,16 @@ struct LiveOctoPrint {
         try await send("GET", "/api/connection")?["current"]?["port"]?.stringValue
     }
 
+    /// False when the virtual printer has it. Throws when another printer does: opening or
+    /// closing the port would cut that one off.
+    private func portIsFree() async throws -> Bool {
+        guard let port = try await currentPort() else { return true }
+        guard port == Self.port else { throw PrinterError.notAllowed(Self.notVirtual) }
+        return false
+    }
+
     func openVirtualPort() async throws {
-        if try await currentPort() == Self.port { return }
+        guard try await portIsFree() else { return }
         try await send("POST", "/api/connection", [
             "command": "connect", "port": .string(Self.port), "baudrate": 115_200, "autoconnect": false, "save": false,
         ])
@@ -353,6 +361,7 @@ struct LiveOctoPrint {
     }
 
     func closePort() async throws {
+        if try await portIsFree() { return }
         try await send("POST", "/api/connection", ["command": "disconnect"])
         try #require(await eventually(timeout: .seconds(10)) {
             do { return try await currentPort() == nil } catch { return false }
