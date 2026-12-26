@@ -204,7 +204,7 @@ private enum LineContrast {
         #expect(SettingsLicenseTextView.blocks(text) == Self.paragraphs(["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."]))
     }
 
-    /// Lines that only draw a rule, as in stb_image's and Arm's texts, separate paragraphs and
+    /// Lines that only draw a rule, as in Arm's text, separate paragraphs and
     /// aren't read as words.
     @Test func rulesSeparateParagraphs() {
         let text = """

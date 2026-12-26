@@ -8,8 +8,9 @@ import PackageDescription
 // in ForgeAI, portable, so Android runs the same model file the same way.
 //
 // llama.cpp comes as an XCFramework (llama.cpp's Apple guidance), built from a pinned tag
-// with llama.cpp's own build-xcframework.sh for iOS, the iOS Simulator and macOS, and
-// served from Forge's GitHub release: upstream's release zip has no simulator slice.
+// with llama.cpp's own build-xcframework.sh for iOS, the iOS Simulator and macOS, without its
+// picture and sound part, and served from Forge's GitHub release: upstream's release zip has
+// no simulator slice.
 // Version, licence and how to rebuild: /third_party/llama.cpp.
 let llamaRelease = "b13146"
 
@@ -24,8 +25,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "llama",
-            url: "https://github.com/h3ckman/forge-ios/releases/download/llama-\(llamaRelease)/llama-\(llamaRelease)-forge.xcframework.zip",
-            checksum: "f93d2491fa3c93b728b15ab94edbf9c3feae231113b3c97dcd0e424f39e5d97c"
+            url: "https://github.com/h3ckman/forge-ios/releases/download/llama-\(llamaRelease)/llama-\(llamaRelease)-forge-text.xcframework.zip",
+            checksum: "c18ae836d4a1a50a9dc4bf133623eb8011f9327d25439396c4e1375839c3633d"
         ),
         .target(name: "ForgeLocalModel", dependencies: [.product(name: "ForgeAI", package: "ForgeAI"), "llama"], resources: [.copy("Notices")]),
         .executableTarget(name: "forge-local-eval", dependencies: ["ForgeLocalModel", .product(name: "ForgeAI", package: "ForgeAI")]),
