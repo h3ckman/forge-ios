@@ -287,6 +287,27 @@ struct SessionRecorderTests {
         await #expect(throws: PrinterError.self) { _ = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test") }
     }
 
+    @Test("With OctoPrint's serial port closed, the recording keeps the preferred profile")
+    func preferredProfile() async throws {
+        var json: JSONValue = [
+            "connector": "octoprint",
+            "socket": ["on": [["when": ["auth": "*"], "push": [["history": ["state": ["text": "Offline", "flags": ["closedOrError": true]]]]]]]],
+            "http": [
+                ["method": "GET", "path": "/api/version", "body": ["server": "2.0.3"]],
+                ["method": "GET", "path": "/api/connection", "body": [
+                    "current": ["state": "Offline", "printerProfile": .null],
+                    "options": ["printerProfiles": [["id": "shed", "name": "Shed Printer"]], "printerProfilePreference": "shed"],
+                ]],
+                ["method": "POST", "path": "/api/login", "body": ["name": "someone", "session": "secret"]],
+            ],
+        ]
+        json = try await record(try RecordedSession(json: json, name: "closed")).json
+        #expect(json["expect"]?["identity"]?["printerModel"]?.stringValue != nil)
+        let report = await PrinterConformance.runReadOnly(try RecordedSession(json: json, name: "closed"), make: Self.replayed(.octoPrint))
+        #expect(report.isPassing, "\(report)")
+        #expect(!String(decoding: try SessionRecorder.fileData(json), as: UTF8.self).lowercased().contains("shed"))
+    }
+
     @Test("A recording names the commands the host refused")
     func recordsRefusals() async throws {
         let original = try ConformanceTests.refusingSession(jobStatus: 409, refuses: [])
