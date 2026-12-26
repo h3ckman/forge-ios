@@ -6,7 +6,13 @@ import SwiftUI
 /// their own; search looks through all of them.
 struct SettingsLicensesView: View {
     let licenses: LicensesModel
-    @State private var query = ""
+    @State private var query: String
+
+    /// - Parameter query: What the search field starts with.
+    init(licenses: LicensesModel, query: String = "") {
+        self.licenses = licenses
+        _query = State(initialValue: query)
+    }
 
     var body: some View {
         content

@@ -61,6 +61,53 @@ import Testing
         #expect(model.source == LocalModel.forge.source)
     }
 
+    /// What llama.cpp carries inside it, by id, with words only that thing's own text has.
+    private static let insideLlama = [
+        "xxhash": "Copyright (c) 2012-2021 Yann Collet",
+        "rotate-bits": "Copyright (c) 2021 William Casarin",
+        "stb-image": "Copyright (c) 2017 Sean Barrett",
+        "miniaudio": "Copyright 2026 David Reid",
+        "llamafile": "Copyright 2024 Mozilla Foundation",
+        "yarn": "Copyright (c) 2023 Jeffrey Quesnelle and Bowen Peng",
+        "ggllm-cpp": "Copyright (c) 2023 https://github.com/cmp-nct",
+        "arm-optimized-routines": "Copyright (c) 1999-2022, Arm Limited.",
+        "fp16": "Copyright (c) 2017 Georgia Institute of Technology",
+    ]
+
+    @Test func whatLlamaCarriesHasItsRowsAndTexts() throws {
+        let inside = try Self.catalog().notices(in: .aiLibraries)
+        #expect(Set(inside.map(\.id.component)) == Set(Self.insideLlama.keys))
+        for notice in inside {
+            #expect(notice.text.contains(try #require(Self.insideLlama[notice.id.component])), "\(notice.name)")
+        }
+        #expect(try Self.catalog().notices(in: .onDeviceAI).map(\.name) == ["llama.cpp", "Qwen3.5 2B"])
+    }
+
+    /// Pillow's license isn't one the list can name, so its notice is at the end of llama.cpp's own text.
+    @Test func llamasTextEndsWithPillowsNotice() throws {
+        let text = try #require(try Self.catalog().notices(in: .onDeviceAI).first { $0.name == "llama.cpp" }).text
+        #expect(text.hasPrefix("MIT License"))
+        let pillow = try #require(text.range(of: "Pillow is the friendly PIL fork."))
+        #expect(text[pillow.upperBound...].contains("Copyright © 2010 by Jeffrey 'Alex' Clark and contributors"))
+        #expect(text.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("PERFORMANCE OF THIS SOFTWARE."))
+    }
+
+    /// Moving llama.cpp fails this until someone has looked at what it carries again
+    /// (`third_party/llama.cpp/README.md`, "Updating").
+    @Test func whatIsInsideLlamaNamesTheCommitThatIsBuilt() throws {
+        let pinned = try #require(String(data: Self.file("third_party/llama.cpp/VERSION"), encoding: .utf8))
+        let commit = String(try #require(pinned.firstMatch(of: /LLAMA_COMMIT=([0-9a-f]{40})\n/)).1)
+        let inside = try Self.list().components.filter {
+            $0.id != "llama-cpp" && ($0.version.contains("llama.cpp") || $0.source.path().contains("llama.cpp"))
+        }
+        #expect(inside.count == Self.insideLlama.count)
+        for row in inside {
+            #expect(row.version == "ggml-org/llama.cpp@\(commit)", "\(row.id)")
+            #expect(row.source.absoluteString.contains(#/^https://github\.com/ggml-org/llama\.cpp/(blob|tree)/[0-9a-f]{40}/./#), "\(row.id)")
+            #expect(row.source.pathComponents.contains(commit), "\(row.id)")
+        }
+    }
+
     // MARK: The texts
 
     @Test(arguments: [(LicenseTexts.File.agpl, "LICENSE"), (.mpl, "Packages/ForgeLocalModel/LICENSE")])
@@ -131,10 +178,24 @@ import Testing
 
     /// A package whose notices can't be read is named; nothing else goes missing with it.
     @Test func aPackageThatCannotBeReadIsNamed() throws {
-        let catalog = try Self.catalog(sampo3D: { throw LicenseError.missingText("notices.json") })
+        let catalog = try Self.catalog(sampo3D: { throw DescribedError(description: "notices.json has no text for wgpu (MIT)") })
         #expect(catalog.failures.map(\.origin) == [.sampo3D])
-        #expect(catalog.failures.first?.message.contains("notices.json") == true)
+        #expect(catalog.failures.map(\.package) == ["Sampo3D"])
+        #expect(catalog.failures.map(\.message) == ["notices.json has no text for wgpu (MIT)"])
         #expect(catalog.notices(in: .engineLibraries).count == 1)
+    }
+
+    /// Sampo3D's errors only have a `description`, without a `LocalizedError`'s words.
+    private struct DescribedError: Error, CustomStringConvertible { let description: String }
+
+    /// The errors that do have words for people keep them: ours, and the system's.
+    @Test func anErrorsWordsForPeopleAreKept() throws {
+        let ours = LicenseError.missingText("notices.json")
+        #expect(try Self.catalog(sampo3D: { throw ours }).failures.map(\.message) == [ours.errorDescription])
+        let system = CocoaError(.fileReadNoSuchFile)
+        #expect(try Self.catalog(sampo3D: { throw system }).failures.map(\.message) == [system.localizedDescription])
+        let bridged = NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoSuchFileError)
+        #expect(try Self.catalog(sampo3D: { throw bridged }).failures.map(\.message) == [bridged.localizedDescription])
     }
 
     @Test func anEmptyListOrTextIsAFailureNotAnEmptyScreen() throws {
@@ -201,6 +262,9 @@ import Testing
         #expect(catalog.notices.allSatisfy { $0.text.contains { !$0.isWhitespace } })
         #expect(Set(catalog.notices.map(\.id)).count == catalog.notices.count)
         for group in LicenseGroup.allCases { #expect(!catalog.notices(in: group).isEmpty, "\(group)") }
+        let fonts = catalog.notices(in: .fonts).map(\.name)
+        #expect(Set(fonts).count == fonts.count, "two fonts read the same")
+        #expect(Set(fonts).isSuperset(of: ["Inter Bold", "Inter Black"]))
     }
 
     // MARK: Source Code

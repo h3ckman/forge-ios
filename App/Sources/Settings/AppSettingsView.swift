@@ -201,18 +201,7 @@ struct AppSettingsView: View {
     private var about: some View {
         Section {
             LabeledContent("Version", value: version)
-            Link(destination: BuildSource.current.url) {
-                LabeledContent {
-                    Image(systemName: "arrow.up.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                } label: {
-                    Text("Source Code")
-                    Text(verbatim: "AGPL-3.0 · \(BuildSource.current.version)")
-                }
-            }
-            .accessibilityIdentifier("settings.source-code")
+            SettingsSourceCodeRow(source: .current)
             NavigationLink(value: SettingsRoute.licenses) {
                 Text("Licenses")
             }
