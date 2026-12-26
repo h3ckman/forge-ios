@@ -3,7 +3,9 @@ import Foundation
 import ProjectFormat
 import ProjectStore
 import Sampo3DGeometry
+import SwiftUI
 import Testing
+import UIKit
 @testable import Forge
 
 @Suite("Continue: a draft saved to Library opens in Create (forge-ios#473)", .serialized) @MainActor
@@ -241,5 +243,54 @@ struct ContinueDraftTests {
     func stagingIsItsOwn() {
         let record = CaptureRecord(description: "A box")
         #expect(CaptureSession(record: record).staging != CaptureSession(record: record).staging)
+    }
+
+    @Test("A request to the Mac is a change that would be lost")
+    func requestIsAChange() async throws {
+        let draft = try SavedDraftProject()
+        defer { draft.remove() }
+        let flow = CreateFlow()
+        await draft.open(in: flow)
+        #expect(!flow.session.hasUnsavedChanges)
+        try ScanModelSession(capture: flow.session, source: .mixed).askMacForDetail()
+        #expect(flow.session.hasUnsavedChanges)
+    }
+
+    /// The page can be open on another draft, with a size half typed that neither has yet.
+    @Test("What's in a field of the draft before never reaches the one that opens")
+    func fieldsStartOver() async throws {
+        var record = SavedDraftProject.record
+        record.dimensions.removeFirst()
+        let draft = try SavedDraftProject(record)
+        defer { draft.remove() }
+        let flow = CreateFlow()
+        flow.session.description = "A block"
+        flow.session.partShape = .block
+        flow.path = [.typing]
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: CreateHomeView(keptPlates: .preview(), flow: flow).appStores())
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await Snapshot.frames(20)
+        let field = try #require(Self.fields(in: window).first { $0.keyboardType == .decimalPad })
+        #expect(field.becomeFirstResponder())
+        try await Snapshot.frames(5)
+        field.insertText("77")
+        try await Snapshot.frames(5)
+
+        let opener = LibraryDraftOpener(), router = AppRouter()
+        await opener.open(draft.project, at: draft.location, in: flow, router: router)
+        opener.discardFirst(in: flow, router: router)
+        try #require(flow.session.saved != nil)
+        try await Snapshot.frames(10)
+        window.endEditing(true)
+        try await Snapshot.frames(10)
+        #expect(flow.session.record.dimensions == record.dimensions)
+        #expect(!Self.fields(in: window).contains { $0.text == "77" })
+    }
+
+    private static func fields(in view: UIView) -> [UITextField] {
+        ((view as? UITextField).map { [$0] } ?? []) + view.subviews.flatMap { fields(in: $0) }
     }
 }

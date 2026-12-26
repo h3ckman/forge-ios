@@ -299,8 +299,9 @@ final class LibraryDetails {
         Task { await load([project]) { _ in location } }
     }
 
-    /// Reads what's new; `location` gives the security scope that reaches each project.
-    func load(_ projects: [Project], location: (URL) -> ProjectLocation) async {
+    /// Reads what's new, or all of `projects` when `afresh`; `location` gives the security scope
+    /// that reaches each project.
+    func load(_ projects: [Project], afresh: Bool = false, location: (URL) -> ProjectLocation) async {
         let wanted = projects.filter { read[$0.url] != ($0.modified ?? .distantPast) }
         guard !wanted.isEmpty else { return }
         for project in wanted { read[project.url] = project.modified ?? .distantPast }

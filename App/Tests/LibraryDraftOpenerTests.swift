@@ -115,6 +115,25 @@ struct LibraryDraftOpenerTests {
         _ = await importing.value
     }
 
+    /// Its files are being copied into Library: they can't be thrown away now.
+    @Test("A draft being saved can't be discarded")
+    func discardWhileSaving() async throws {
+        let draft = try SavedDraftProject()
+        defer { draft.remove() }
+        let flow = try busyFlow(), router = AppRouter(), opener = LibraryDraftOpener()
+        let session = flow.session
+        await opener.open(draft.project, at: draft.location, in: flow, router: router)
+        let saving = Task { await flow.save(to: draft.saveLocation) }
+        while !flow.isBusy { await Task.yield() }
+        opener.discardFirst(in: flow, router: router)
+        #expect(flow.session === session)
+        #expect(opener.error == DraftProblem.message(for: DraftProblem.Failure.busy))
+        #expect(router.tab == .discover)
+        await saving.value
+        #expect(flow.errorMessage == nil)
+        #expect(FileManager.default.fileExists(atPath: draft.elsewhere.appendingPathComponent("A spacer/forge.json").path))
+    }
+
     @Test("The draft already in Create is gone back to, with its changes")
     func sameDraft() async throws {
         let draft = try SavedDraftProject()
@@ -185,5 +204,51 @@ struct LibraryDraftOpenerTests {
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(details.details[draft.project]?.captures.first?.description == "A block for the shelf")
+    }
+
+    /// One read of Library waits on a slow project (a pipe nobody has written to yet) while a
+    /// draft in it is saved and read again.
+    @Test("A read that began before a save doesn't undo what the save showed")
+    func staleReadLoses() async throws {
+        let draft = try SavedDraftProject(), slow = try SavedDraftProject()
+        defer { draft.remove(); slow.remove() }
+        let pipe = slow.capture.appendingPathComponent("capture.json")
+        try FileManager.default.removeItem(at: pipe)
+        try #require(mkfifo(pipe.path, 0o600) == 0)
+        let details = LibraryDetails()
+        let project = Project(url: draft.project, name: "First Name", files: [], isForgeProject: true)
+        let slowProject = Project(url: slow.project, name: "Slow", files: [], isForgeProject: true)
+        let first = Task { await details.load([project, slowProject]) { _ in draft.location } }
+        try await Task.sleep(for: .milliseconds(300))  // the first project has been read by now
+
+        var record = SavedDraftProject.record
+        record.description = "A block for the shelf"
+        try draft.write(record)
+        NotificationCenter.default.post(name: ProjectWriter.didUpdateProject, object: draft.project)
+        for _ in 0..<100 where details.details[draft.project] == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(details.details[draft.project]?.captures.first?.description == "A block for the shelf")
+
+        let writer = open(pipe.path, O_WRONLY | O_NONBLOCK)
+        #expect(writer >= 0, "the slow project is still being read")
+        close(writer)
+        await first.value
+        #expect(details.details[draft.project]?.captures.first?.description == "A block for the shelf")
+    }
+
+    /// iCloud can bring a draft's `forge.json` before its capture, and neither changes the
+    /// date Library goes by.
+    @Test("A capture that arrives later is found when the project's page reads afresh")
+    func captureArrivesLater() async throws {
+        let draft = try SavedDraftProject()
+        defer { draft.remove() }
+        let captures = draft.project.appendingPathComponent("captures"), later = draft.base.appendingPathComponent("captures")
+        try FileManager.default.moveItem(at: captures, to: later)
+        let details = LibraryDetails()
+        let project = Project(url: draft.project, name: "First Name", files: [], isForgeProject: true)
+        await details.load([project]) { _ in draft.location }
+        #expect(details.details[draft.project]?.holdsCapture == false)
+        try FileManager.default.moveItem(at: later, to: captures)
+        await details.load([project], afresh: true) { _ in draft.location }
+        #expect(details.details[draft.project]?.holdsCapture == true)
     }
 }
