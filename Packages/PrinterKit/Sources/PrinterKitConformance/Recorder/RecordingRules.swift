@@ -44,7 +44,7 @@ struct RecordingRules: Sendable {
             Route(method: "GET", path: "/api/version", isRead: true, reply: .object(["api": .version, "server": .version, "text": .softwareName])),
             Route(method: "GET", path: "/api/connection", isRead: true, reply: .object([
                 "current": .object(["state": octoPrintState, "printerProfile": profile]),
-                "options": .object(["printerProfiles": .list(.object(["id": profile, "name": .name(.printer)]))]),
+                "options": .object(["printerProfiles": .list(.object(["id": profile, "name": .name(.printer)])), "printerProfilePreference": profile]),
             ])),
             // A passive login only tells whose key this is.
             Route(method: "POST", path: "/api/login", isRead: true, reply: .object([
