@@ -32,3 +32,15 @@ Printers through **connectors with capabilities** (forge D-39). Foundation and S
 - **It only reads.** `SessionRecorder` sits between the connector and the network and turns down everything else before it's sent. A recording made this way passes `PrinterConformance.runReadOnly`; the whole kit also needs the host's answers to an upload and the job commands, which only tests against a virtual printer may record (`allowing: .readsAndCommands`).
 - **It holds nothing personal.** Only the fields the connector reads are kept, by name (`RecordingRules`), and keys, names, addresses and paths become neutral ones, the same one each time (`NeutralNames`). A field a new version adds is left out until it's allowed.
 - **It plays back.** `pk-probe` replays the session before writing it, and writes nothing if the connector reports something else than it did live. Check `expect` against the host's own screen all the same: it's what the connector reported, which may be wrong.
+
+## Live tests
+`LiveOctoPrintTests` runs the OctoPrint connector against a running OctoPrint with its virtual printer, and records the sessions in the repo. `swift test` skips it unless the environment names a server:
+
+| Variable | What it holds |
+|---|---|
+| `PRINTERKIT_LIVE_OCTOPRINT` | The server's address, on `127.0.0.1` only |
+| `PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE` | A file holding an administrator's API key |
+| `PRINTERKIT_LIVE_RECORD_TO` | Optional: a folder for the recorded sessions |
+| `PRINTERKIT_LIVE_RESTART=1` | Optional: also waits for you to restart the server |
+
+These tests upload, heat, move and print, so they refuse any other host, and open only the virtual printer's port (`VIRTUAL`). Last run: 2026-12-26, on OctoPrint 2.0.3 and 1.11.8 ([what they showed](Sources/PrinterKit/OctoPrint/README.md#checked-against-real-servers)).
