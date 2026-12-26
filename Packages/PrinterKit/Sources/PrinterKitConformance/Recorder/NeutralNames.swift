@@ -119,7 +119,7 @@ struct NeutralNames {
     /// A console line made only of moves, temperatures and acknowledgments stays;
     /// anything that could hold words doesn't.
     static func consoleLine(_ raw: String) -> String {
-        let prefix = ["Send: ", "Recv: "].first(where: raw.hasPrefix) ?? ""
+        let prefix = [">>> ", "<<< ", "Send: ", "Recv: "].first(where: raw.hasPrefix) ?? ""
         let words = raw.dropFirst(prefix.count).split(separator: " ")
         return words.allSatisfy(isMachineWord) ? raw : prefix + removedText
     }
@@ -132,6 +132,6 @@ struct NeutralNames {
     private static func isMachineWord(_ word: Substring) -> Bool {
         let withoutChecksum = word.replacing(/\*\d{1,3}$/, with: "")
         if ["ok", "wait", "start"].contains(word) || harmlessCommands.contains(Substring(withoutChecksum)) { return true }
-        return withoutChecksum.wholeMatch(of: /N\d{1,8}|[XYZEFSPIJR]-?\d{0,5}(\.\d{0,5})?|[TBCXYZE]\d?:-?\d{1,5}(\.\d{1,3})?|\/-?\d{1,3}(\.\d{1,2})?|B?@\d?:\d{1,3}/) != nil
+        return withoutChecksum.wholeMatch(of: /N\d{1,8}|[XYZEFSPIJR]-?\d{0,5}(\.\d{0,5})?|[TBCXYZE]\d?:-?\d{1,5}(\.\d{1,3})?\/?|\/?-?\d{1,3}(\.\d{1,2})?|B?@\d?:\d{1,3}/) != nil
     }
 }
