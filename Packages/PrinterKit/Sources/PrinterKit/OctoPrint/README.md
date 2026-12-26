@@ -21,7 +21,7 @@
 **Not in the docs, taken from SockJS's conventions and confirmed on real servers:** the raw WebSocket path `/sockjs/websocket` and its unframed JSON messages (framed `a[…]` messages are accepted too).
 
 ## Checked against real servers
-**2026-12-26, OctoPrint 2.0.3 and 1.11.8**, each with its built-in virtual printer ([h3ckman/forge-ios#22](https://github.com/h3ckman/forge-ios/issues/22)). `LiveOctoPrintTests` tries every capability above on both: a key through AppKeys (approved and denied), a wrong key, upload with and without starting, list, delete, start, pause, resume, cancel, temperatures, home, jog, a console line, history, and a reconnect after the server restarts. The sessions in `Tests/PrinterKitTests/Sessions/octoprint/` named after a version were recorded there; `by-hand.json` holds what those servers couldn't show and says why.
+**2026-12-26, OctoPrint 2.0.3 and 1.11.8**, each with its built-in virtual printer ([h3ckman/forge-ios#22](https://github.com/h3ckman/forge-ios/issues/22)). `LiveOctoPrintTests` tries every capability above on both: a key through AppKeys (approved and denied), a wrong key, upload with and without starting, list, delete, start, pause, resume, cancel, temperatures, home, jog, a console line, history, how a print ends (finished, cancelled, a firmware error while printing or paused), and a reconnect after the server restarts. The sessions in `Tests/PrinterKitTests/Sessions/octoprint/` named after a version were recorded there; `by-hand.json` holds what those servers couldn't show and says why.
 
 **Not checked on a real server:** a camera that's set up (the servers had none), extruding, a chamber heater, and a printer that reports its firmware's name.
 
@@ -34,9 +34,13 @@ What the servers do that the docs don't say, and the connector handles:
 | Answers a resume sent while it's still pausing with 204, then ignores it | A print is `.paused` only once `paused` is on; until then it's `.printing` |
 | Lists a `chamber` with empty values on a printer that has none | Not a heater |
 | After a firmware error, says "Offline after error" with the reason in `state.error` | The state's message has both |
+| After a cancel, its state only says "Operational", with the file still chosen; `PrintCancelling` always comes first, with `firmwareError` when the printer's error caused it | That event makes the job `.cancelled`, or `.error` with the printer's words, until the next print starts |
+| After a firmware error, drops the file and closes the port; it sends no `PrintFailed` if the print was paused | A print whose port closes is `.error`, with the file it had and `state.error` as its message |
 | With the serial port closed, 2.0.3 names no current printer profile | The preferred profile gives `printerModel` |
 | With no camera set up, still lists one without addresses | Not a webcam |
 | Turns down a third key request within a short time with 429 | `.notAllowed` with the server's words |
 | Marks console lines `>>>` and `<<<` in 2.0.3, `Send:` and `Recv:` in 1.11.8 | Passed on as they come |
 
 A cancelled print is only marked as not successful, so the history can't tell it from a failed one.
+
+A print cancelled while the connection is down is only seen as over: OctoPrint doesn't say afterwards how it ended.
