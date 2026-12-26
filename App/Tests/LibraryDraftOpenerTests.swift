@@ -238,6 +238,19 @@ struct LibraryDraftOpenerTests {
         #expect(details.details[draft.project]?.captures.first?.description == "A block for the shelf")
     }
 
+    @Test("Reading a project afresh changes nothing when its files are the same")
+    func sameReadChangesNothing() async throws {
+        let draft = try SavedDraftProject()
+        defer { draft.remove() }
+        let details = LibraryDetails()
+        let project = Project(url: draft.project, name: "First Name", files: [], isForgeProject: true)
+        await details.load([project]) { _ in draft.location }
+        await confirmation("redrawn", expectedCount: 0) { redrawn in
+            withObservationTracking { _ = details.details } onChange: { redrawn() }
+            await details.load([project], afresh: true) { _ in draft.location }
+        }
+    }
+
     /// iCloud can bring a draft's `forge.json` before its capture, and neither changes the
     /// date Library goes by.
     @Test("A capture that arrives later is found when the project's page reads afresh")
