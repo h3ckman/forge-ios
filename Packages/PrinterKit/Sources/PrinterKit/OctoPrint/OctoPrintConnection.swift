@@ -321,7 +321,7 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
     }
 
     /// `tool0` → nozzle 0, `bed`, `chamber`; `time` and anything else aren't heaters.
-    static func heaterRole(_ key: String) -> HeaterRole? {
+    package static func heaterRole(_ key: String) -> HeaterRole? {
         if key == "bed" { return .bed }
         if key == "chamber" { return .chamber }
         if key.hasPrefix("tool"), let n = Int(key.dropFirst(4)) { return .nozzle(n) }
@@ -331,7 +331,7 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
     /// The JSON messages in a frame. The raw WebSocket sends one plain JSON object
     /// per frame; SockJS framing (`o`, `h`, `a[…]`) is accepted too, in case a proxy
     /// serves the framed transport.
-    static func messages(in text: String) -> [JSONValue] {
+    package static func messages(in text: String) -> [JSONValue] {
         if text.first == "{", let value = try? JSONValue(parsing: Data(text.utf8)) { return [value] }
         if text.first == "a", let array = try? JSONValue(parsing: Data(text.dropFirst().utf8)).arrayValue {
             return array.compactMap { $0.stringValue.flatMap { try? JSONValue(parsing: Data($0.utf8)) } ?? $0.objectValue.map(JSONValue.object) }

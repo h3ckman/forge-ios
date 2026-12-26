@@ -104,7 +104,8 @@ struct SessionRecorderTests {
         let new = recorded.expect, old = original.expect
         #expect(Set(new["capabilities"]?.arrayValue ?? []) == Set(old["capabilities"]?.arrayValue ?? []))
         #expect(new["snapshot"]?["firmware"] == old["snapshot"]?["firmware"])
-        #expect(new["snapshot"]?["progress"] == old["snapshot"]?["progress"])
+        // A session written by hand names only some of what the connector reports.
+        if let progress = old["snapshot"]?["progress"] { #expect(new["snapshot"]?["progress"] == progress) }
         #expect(new["snapshot"]?["job"]?["state"] == old["snapshot"]?["job"]?["state"])
         for want in old["snapshot"]?["heaters"]?.arrayValue ?? [] {
             let got = new["snapshot"]?["heaters"]?.arrayValue?.first { $0["role"] == want["role"] }

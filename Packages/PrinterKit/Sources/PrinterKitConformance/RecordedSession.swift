@@ -20,7 +20,8 @@ import PrinterKit
 ///     "capabilities": ["fileUploading", …],
 ///     "snapshot": { "firmware": "ready", "job": { "state": "printing", "file": "cube.gcode" }, "progress": 0.25,
 ///                   "heaters": [ { "id": "extruder", "role": "nozzle0", "actual": 210.4, "target": 210 } ] },
-///     "upload": { "path": "conformance.gcode" }
+///     "upload": { "path": "conformance.gcode" },
+///     "refuses": ["pause", "resume", "cancel"]
 ///   }
 /// }
 /// ```
@@ -31,6 +32,10 @@ import PrinterKit
 ///   match: every key given must match; `"*"` matches any value).
 /// - `http`: routes by method and path (a trailing `*` matches a prefix; a `?query`
 ///   in the route must match too). Anything else gets a 404.
+/// - `expect.refuses` (optional): the job commands (`pause`, `resume`, `cancel`) the host
+///   turns down in this state; the connector must throw `PrinterError.notAllowed`.
+///
+/// `SessionRecorder` writes these from a real host.
 public struct RecordedSession: Sendable {
     public var name: String
     public var connector: ConnectorID
