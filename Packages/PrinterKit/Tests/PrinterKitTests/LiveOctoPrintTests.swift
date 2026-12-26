@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import Testing
 import PrinterKit
 import PrinterKitConformance
@@ -50,17 +53,17 @@ struct LiveOctoPrintTests {
 
     @Test("AppKeys: approved gives a working key, denied throws")
     func appKeys() async throws {
-        let appKeys = OctoPrintAppKeys(endpoint: server.endpoint)
+        let appKeys = OctoPrintAppKeys(endpoint: server.endpoint, http: LiveOctoPrint.httpClient)
         #expect(try await appKeys.isAvailable())
 
-        async let granted = appKeys.authorize(app: "PrinterKit tests", timeout: .seconds(20))
+        async let granted = appKeys.authorize(app: LiveOctoPrint.appName, timeout: .seconds(20))
         try await server.decideKeyRequest(allow: true)
         let connection = server.connection(apiKey: try await granted)
         try await connection.connect()
         #expect(await connection.connectionState == .connected)
         await connection.disconnect()
 
-        async let denied = appKeys.authorize(app: "PrinterKit tests", timeout: .seconds(20))
+        async let denied = appKeys.authorize(app: LiveOctoPrint.appName, timeout: .seconds(20))
         try await server.decideKeyRequest(allow: false)
         do {
             _ = try await denied
@@ -191,7 +194,10 @@ struct LiveOctoPrintTests {
             try await withVirtualPrinter(endingJob: false) { try await startLongPrint($0) }
         }
 
-        let recorder = try SessionRecorder(connector: .octoPrint, endpoint: server.endpoint, allowing: .readsAndCommands)
+        let recorder = try SessionRecorder(
+            connector: .octoPrint, endpoint: server.endpoint, allowing: .readsAndCommands,
+            transport: LiveOctoPrint.transport, http: LiveOctoPrint.httpClient
+        )
         let connection = server.connection(transport: recorder, http: recorder)
         // The kit uploads a file, so the virtual printer has to be the connected one;
         // only then is its port closed for the last state.
@@ -297,12 +303,29 @@ struct LiveOctoPrint {
     static let port = "VIRTUAL"
     static let notVirtual = "The server is connected to a printer that isn't the virtual one, so the live tests leave it alone"
 
+    /// The app the tests ask for a key as.
+    static let appName = "PrinterKit tests"
+
+    /// Follows no redirect: one could take a command and the key to another host.
+    private static let session = URLSession(configuration: .ephemeral, delegate: RedirectRefusal(), delegateQueue: nil)
+    static let httpClient = URLSessionHTTPClient(session: session)
+    static let transport = URLSessionWebSocketTransport(session: session)
+
+    private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
+        func urlSession(
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
+            completionHandler(nil)
+        }
+    }
+
     let endpoint: PrinterEndpoint
     private let apiKey: String
     private let http: any HTTPClient
 
     /// Throws for a host that isn't this machine: these tests move a printer.
-    init(environment: [String: String], http: any HTTPClient = URLSessionHTTPClient()) throws {
+    init(environment: [String: String], http: any HTTPClient = LiveOctoPrint.httpClient) throws {
         self.http = http
         guard let address = environment["PRINTERKIT_LIVE_OCTOPRINT"], let keyFile = environment["PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE"] else {
             throw PrinterError.unauthorized("The live tests need PRINTERKIT_LIVE_OCTOPRINT and PRINTERKIT_LIVE_OCTOPRINT_KEY_FILE")
@@ -317,8 +340,8 @@ struct LiveOctoPrint {
     static func isThisMachine(_ endpoint: PrinterEndpoint) -> Bool { endpoint.baseURL.host == "127.0.0.1" }
 
     func connection(
-        apiKey: String? = nil, transport: any Transport = URLSessionWebSocketTransport(),
-        http: any HTTPClient = URLSessionHTTPClient(), reconnect: ReconnectPolicy = .never
+        apiKey: String? = nil, transport: any Transport = LiveOctoPrint.transport,
+        http: any HTTPClient = LiveOctoPrint.httpClient, reconnect: ReconnectPolicy = .never
     ) -> OctoPrintConnection {
         OctoPrintConnection(
             configuration: .init(endpoint: endpoint, apiKey: apiKey ?? self.apiKey, reconnect: reconnect),
@@ -383,11 +406,13 @@ struct LiveOctoPrint {
 
     // MARK: AppKeys
 
-    /// Answers the waiting key request, as a person does in OctoPrint's web interface.
+    /// Answers the tests' own key request, as a person does in OctoPrint's web interface.
+    /// Someone else's stays waiting.
     func decideKeyRequest(allow: Bool) async throws {
         var token: String?
         for _ in 0..<50 {
-            token = try await send("GET", "/api/plugin/appkeys")?["pending"]?.objectValue?.keys.first
+            token = try await send("GET", "/api/plugin/appkeys")?["pending"]?.objectValue?
+                .first { $0.value["app_id"]?.stringValue == Self.appName }?.key
             if token != nil { break }
             try await Task.sleep(for: .milliseconds(100))
         }

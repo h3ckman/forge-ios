@@ -50,7 +50,8 @@ public struct OctoPrintAppKeys: Sendable {
         if let user { body["user"] = .string(user) }
         let response = try await send("POST", "/plugin/appkeys/request", json: .object(body))
         if response.status == 429 {
-            throw PrinterError.notAllowed(OctoPrintConnection.errorMessage(from: response.body))
+            let message = OctoPrintConnection.errorMessage(from: response.body)
+            throw PrinterError.notAllowed(message.isEmpty ? "OctoPrint got too many key requests. Try again in a few minutes." : message)
         }
         guard let json = try OctoPrintConnection.decode(response), let token = json["app_token"]?.stringValue else {
             throw PrinterError.decoding("AppKeys reply has no app_token")
