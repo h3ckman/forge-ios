@@ -332,16 +332,17 @@ struct LiveOctoPrint {
 
     // MARK: The serial port
 
-    private func currentPort() async throws -> String? {
-        try await send("GET", "/api/connection")?["current"]?["port"]?.stringValue
-    }
-
-    /// False when the virtual printer has it. Throws when another printer does: opening or
-    /// closing the port would cut that one off.
+    /// True only when the server says its port is closed, false when the virtual printer has
+    /// it. Throws for anything else: opening or closing the port could cut off a real print.
     private func portIsFree() async throws -> Bool {
-        guard let port = try await currentPort() else { return true }
-        guard port == Self.port else { throw PrinterError.notAllowed(Self.notVirtual) }
-        return false
+        let current = try await send("GET", "/api/connection")?["current"]
+        if let port = current?["port"]?.stringValue {
+            guard port == Self.port else { throw PrinterError.notAllowed(Self.notVirtual) }
+            return false
+        }
+        let state = current?["state"]?.stringValue ?? ""
+        guard state == "Closed" || state.hasPrefix("Offline") else { throw PrinterError.notAllowed(Self.notVirtual) }
+        return true
     }
 
     func openVirtualPort() async throws {
@@ -356,15 +357,15 @@ struct LiveOctoPrint {
 
     /// Call before anything that uploads, heats, moves or prints.
     func requireVirtualPort() async throws {
-        let port = try await currentPort()
-        try #require(port == Self.port, "the connected printer isn't the virtual one")
+        let isFree = try await portIsFree()
+        try #require(!isFree, "the virtual printer isn't connected")
     }
 
     func closePort() async throws {
         if try await portIsFree() { return }
         try await send("POST", "/api/connection", ["command": "disconnect"])
         try #require(await eventually(timeout: .seconds(10)) {
-            do { return try await currentPort() == nil } catch { return false }
+            (try? await portIsFree()) == true
         }, "the port didn't close")
     }
 
