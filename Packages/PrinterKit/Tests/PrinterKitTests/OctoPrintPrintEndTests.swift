@@ -142,6 +142,111 @@ struct OctoPrintPrintEndTests {
         #expect(events.last == .finished(file: Self.cube, printingTime: nil))
     }
 
+    // MARK: - Over two sockets
+
+    /// How a second socket comes about.
+    enum Reconnect: CaseIterable { case byItself, disconnectAndConnect }
+
+    /// The print events of a printer that pushes `first` on one socket and `second` on the
+    /// next, through the connector's own connecting.
+    func events(first: [JSONValue], second: [JSONValue], _ way: Reconnect) async throws -> (events: [PrintEvent], last: PrinterSnapshot) {
+        func marked(_ frames: [JSONValue], socket: Double) throws -> JSONValue {
+            // A field the connector passes on shows when the last push is through.
+            var payload = try #require(frames.last?["current"]?.objectValue)
+            payload["lastPushOf"] = .number(socket)
+            return .array(frames.dropLast() + [["current": .object(payload)]])
+        }
+        let replay = ReplayServer(session: try RecordedSession(json: [
+            "connector": "octoprint",
+            "socket": ["on": [["when": ["auth": "user:1"], "push": try marked(first, socket: 1)], ["when": ["auth": "user:2"], "push": try marked(second, socket: 2)]]],
+        ], name: "two sockets"))
+        func reply(_ json: JSONValue) throws -> HTTPResponse { HTTPResponse(status: 200, body: try json.encoded()) }
+        let http = ScriptedHTTPClient([
+            "GET /api/version": [try reply(["server": "2.0.3"])],
+            "POST /api/login": [try reply(["name": "user", "session": "1"]), try reply(["name": "user", "session": "2"])],
+        ])
+        let connection = OctoPrintConnection(
+            configuration: .init(endpoint: try PrinterEndpoint("http://octopi.local"), apiKey: "test-key", reconnect: PrinterConformance.fastReconnect),
+            transport: replay, http: http
+        )
+        var detector = PrintEventDetector()
+        var events: [PrintEvent] = []
+        var pushes = await connection.snapshots().makeAsyncIterator()
+        func follow(socket: Double) async throws -> PrinterSnapshot {
+            while let snapshot = await pushes.next() {
+                events += detector.receive(snapshot)
+                if snapshot.vendorRaw["lastPushOf"]?.doubleValue == socket { return snapshot }
+            }
+            throw PrinterError.connectionClosed
+        }
+
+        try await connection.connect()
+        _ = try await follow(socket: 1)
+        switch way {
+        case .byItself: await replay.dropSockets()
+        case .disconnectAndConnect:
+            await connection.disconnect()
+            try await connection.connect()
+        }
+        let last = try await follow(socket: 2)
+        await connection.disconnect()
+        return (events, last)
+    }
+
+    static func history(_ current: JSONValue) -> JSONValue { ["history": current["current"] ?? .null] }
+    static let closed = current("Offline", ["closedOrError"], file: nil)
+    static let done = current("Operational", ["operational", "ready"], completion: 100)
+
+    /// It may have ended well: the port says nothing about a print from before the drop.
+    @Test("A print whose end wasn't seen isn't called failed when the port is closed by then",
+          .timeLimit(.minutes(1)), arguments: Reconnect.allCases, [printing, paused])
+    func endUnseen(_ way: Reconnect, before: JSONValue) async throws {
+        for off in [Self.closed, Self.offline] {
+            let (events, last) = try await events(first: [Self.history(before), before], second: [Self.history(off), off, off], way)
+            #expect(events.isEmpty)
+            #expect(last.job?.state == .idle)
+        }
+    }
+
+    /// The same with what both servers pushed: a socket opened while printing, then one
+    /// opened with the port closed.
+    @Test("A print whose end wasn't seen isn't called failed, with the recorded pushes",
+          .timeLimit(.minutes(1)), arguments: Reconnect.allCases, ["2-0-3", "1-11-8"])
+    func recordedEndUnseen(_ way: Reconnect, version: String) async throws {
+        func pushes(_ name: String) throws -> [JSONValue] {
+            try ConformanceTests.session("octoprint", "\(version)-\(name)").pushRules.flatMap(\.push).filter { $0["history"] != nil || $0["current"] != nil }
+        }
+        #expect(try await events(first: try pushes("printing"), second: try pushes("serial-closed"), way).events.isEmpty)
+    }
+
+    @Test("A print still running after a reconnect goes on, and its end is reported once",
+          .timeLimit(.minutes(1)), arguments: Reconnect.allCases)
+    func stillPrinting(_ way: Reconnect) async throws {
+        let first = [Self.history(Self.printing), Self.printing]
+        let ends: [(frames: [JSONValue], event: PrintEvent)] = [
+            ([Self.event("PrintDone"), Self.done, Self.done], .finished(file: Self.cube, printingTime: nil)),
+            (Self.cancelled + [Self.ready, Self.ready], .cancelled(file: Self.cube, message: nil)),
+            ([Self.offline, Self.offline], .failed(file: Self.cube, message: Self.heating)),
+        ]
+        for end in ends {
+            #expect(try await events(first: first, second: first + end.frames, way).events == [end.event])
+        }
+    }
+
+    @Test("A failure seen before a reconnect isn't reported again",
+          .timeLimit(.minutes(1)), arguments: Reconnect.allCases)
+    func failedBeforeReconnect(_ way: Reconnect) async throws {
+        let (events, _) = try await events(
+            first: [Self.history(Self.printing), Self.printing, Self.offline], second: [Self.history(Self.offline), Self.offline], way
+        )
+        #expect(events == [.failed(file: Self.cube, message: Self.heating)])
+    }
+
+    @Test("A socket that opens while a print is being cancelled shows it still running")
+    func openedWhileCancelling() async throws {
+        #expect(try await events([], history: Self.cancelling).last.hasActiveJob)
+    }
+
     @Test("Once the port is open again, the failed print is gone")
     func reopened() async throws {
         let last = try await events([Self.printing, Self.offline, Self.current("Operational", ["operational", "ready"], file: nil)]).last
