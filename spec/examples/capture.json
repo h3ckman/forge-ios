@@ -34,6 +34,7 @@
   "id" : "5E0B1A9F-2C3D-4E4F-9A50-61728394A5B6",
   "goal" : "part",
   "objectCaptureImages" : "images",
+  "partShape" : "holder",
   "photos" : [
     {
       "depth" : {
