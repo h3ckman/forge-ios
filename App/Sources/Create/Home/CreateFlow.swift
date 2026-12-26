@@ -306,7 +306,6 @@ final class CreateFlow {
     /// Saves the draft here, so another can open in its place. Unlike Save Draft it says nothing.
     func putDraftAway(to location: ProjectLocation) async throws {
         guard !isBusy else { throw DraftProblem.Failure.busy }
-        session.commitSizeBeingTyped()
         isSaving = true
         defer { isSaving = false }
         _ = try await session.save(to: location)

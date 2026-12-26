@@ -196,7 +196,9 @@ final class CaptureSession {
         lastMeasurement = nil
     }
 
+    /// Removes sizes, with a number still in the field of one of them.
     func removeDimensions(at offsets: IndexSet) {
+        if let size = sizeBeingTyped, offsets.contains(where: { record.dimensions[$0].label == size.label }) { sizeBeingTyped = nil }
         record.dimensions.remove(atOffsets: offsets)
     }
 
@@ -431,6 +433,7 @@ final class CaptureSession {
     /// the project's folder. When it fails, the draft and its staged files stay, but for
     /// `iteration`, which making it again makes again. It fails while photos are still arriving.
     func save(to location: ProjectLocation, iteration: String? = nil) async throws -> URL {
+        commitSizeBeingTyped()
         do {
             guard !photosAreArriving else { throw DraftProblem.Failure.photosArriving }
             let project = if let saved { try await update(saved, iteration: iteration) } else { try await create(in: location) }
