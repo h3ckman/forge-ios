@@ -86,9 +86,11 @@ private final class GreetingHost: Sendable {
     }
 
     private static func echo(on connection: NWConnection) {
-        connection.receiveMessage { data, _, _, error in
-            guard error == nil, let data, !data.isEmpty else { return }
-            send("echo " + String(decoding: data, as: UTF8.self), on: connection)
+        connection.receiveMessage { data, context, _, error in
+            guard error == nil else { return }
+            // Pings come through here too.
+            let metadata = context?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata
+            if metadata?.opcode == .text, let data { send("echo " + String(decoding: data, as: UTF8.self), on: connection) }
             echo(on: connection)
         }
     }
