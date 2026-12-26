@@ -16,7 +16,7 @@
       "path": "third_party/llama.cpp",
       "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/llama-cpp.txt",
       "source": "https://github.com/ggml-org/llama.cpp/tree/b13146",
-      "notes": "Built from the tag by third_party/llama.cpp/build-xcframework.sh; the XCFramework is on this repo's llama-b13146 release. What it carries inside has rows of its own, at this commit. Its text also carries Pillow's notice (MIT-CMU, https://github.com/python-pillow/Pillow/blob/8cf457896dd7e1a8e0b1e6579129729feb18f089/LICENSE), whose image resizing tools/mtmd/mtmd-image.cpp adapts: the kit's license table doesn't know MIT-CMU, so Pillow can't have a row. Three pieces are in the public domain and have no row: SHA-1 (Steve Reid), SHA-256 (Igor Pavlov) and the Z-algorithm"
+      "notes": "Built from the tag by third_party/llama.cpp/build-xcframework.sh; the XCFramework is on this repo's llama-b13146 release. What it carries inside has rows of its own, at this commit. Its text also carries Pillow's notice (MIT-CMU, https://github.com/python-pillow/Pillow/blob/8cf457896dd7e1a8e0b1e6579129729feb18f089/LICENSE), whose image resizing tools/mtmd/mtmd-image.cpp adapts: the kit's license table doesn't know MIT-CMU, so Pillow can't have a row. Three pieces are in the public domain and have no row: SHA-1 (Steve Reid), SHA-256 (Igor Pavlov) and the Z-algorithm. third_party/llama.cpp/README.md says what else was looked at and has no row, and why"
     },
     {
       "id": "xxhash",
@@ -125,6 +125,78 @@
       "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/fp16.txt",
       "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/ggml/src/ggml-impl.h",
       "notes": "Converts between 16-bit and 32-bit numbers; that file names it as its reference. License read from https://github.com/Maratyszcza/FP16/blob/782eea126dc5c755827be751a099eb01826175cf/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "zonos3-mini",
+      "name": "ZONOS3-Mini",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/zonos3-mini.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/tools/mtmd/models/zonos3-spkenc.cpp",
+      "notes": "Speech for ZONOS3 models, ported from its ggml runtime: the speaker encoder there, the sound output in tools/mtmd/mtmd-audio.h and the sampler in tools/mtmd/mtmd-helper-gen.cpp. License read from https://github.com/Zyphra/ZONOS3-Mini/blob/84c0cdf2e9c1a71577a99e6622a342626d482608/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "deepseek-vision",
+      "name": "DeepSeek-V4-Flash-Vision",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/deepseek-vision.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/tools/mtmd/mtmd-image.cpp",
+      "notes": "Sizes the pictures given to DeepSeek's models, ported from its inference/image_processor.py, and from DeepSeek-V4.1-Flash's, which has the same copyright holder and license text. License read from https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-Vision-Exp/blob/6821d6ad3681a4b137b066b76094fa82ebd0a380/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "internvl",
+      "name": "InternVL",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "MIT",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/internvl.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/tools/mtmd/mtmd-image.cpp",
+      "notes": "Chooses the tiles a picture is cut into (find_closest_aspect_ratio and the ratios it picks from), the same as its internvl_chat/internvl/train/dataset.py. License read from https://github.com/OpenGVLab/InternVL/blob/2410d1dbf208f0e799459aff9376e5747dbf41a2/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "llava",
+      "name": "LLaVA",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Apache-2.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/llava.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/tools/mtmd/mtmd-image.cpp",
+      "notes": "Chooses the size a picture is fitted to (select_best_resolution), the same as its llava/mm_utils.py. Its license file names no holder; llava/model/llava_arch.py there says \"Copyright 2023 Haotian Liu\". License read from https://github.com/haotian-liu/LLaVA/blob/c121f0432da27facab705978f83c4ada465e46fd/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "transformers",
+      "name": "Hugging Face Transformers",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Apache-2.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/transformers.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/tools/mtmd/mtmd-image.cpp",
+      "notes": "Resizes pictures as its smart_resize and Idefics3 code do, there, and tiles them as its LFM2-VL code does, in tools/mtmd/mtmd-image.h too. License read from https://github.com/huggingface/transformers/blob/v5.1.0/LICENSE on 2026-12-25"
+    },
+    {
+      "id": "unicode-data",
+      "name": "Unicode Character Database",
+      "version": "ggml-org/llama.cpp@ade310008647ae40fd48287d0eab6563c061fc31",
+      "license": "Unicode-3.0",
+      "kind": "binary",
+      "use": "shipped",
+      "in": ["app"],
+      "licenseFile": "Packages/ForgeLocalModel/Sources/ForgeLocalModel/Notices/unicode-data.txt",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/ade310008647ae40fd48287d0eab6563c061fc31/src/unicode-data.cpp",
+      "notes": "The tables of letters, digits and case the tokenizers use, which scripts/gen-unicode-data.py makes from Unicode's files. License read from https://www.unicode.org/license.txt on 2026-12-25"
     },
     {
       "id": "qwen3-5-2b",

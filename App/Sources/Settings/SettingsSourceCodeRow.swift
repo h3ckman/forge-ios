@@ -21,3 +21,8 @@ struct SettingsSourceCodeRow: View {
         .accessibilityIdentifier("settings.source-code")
     }
 }
+
+#Preview("Source Code") { List { SettingsSourceCodeRow(source: BuildSource(tag: "ios-v1.0.0")) } }
+#Preview("Source Code, development build · AX5") {
+    List { SettingsSourceCodeRow(source: BuildSource(tag: nil)) }.dynamicTypeSize(.accessibility5)
+}

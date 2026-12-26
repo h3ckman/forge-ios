@@ -48,24 +48,32 @@ struct SettingsLicenseTextView: View {
     /// paragraphs with blank lines (some with Windows line endings), so lines are joined
     /// within a paragraph and their indentation dropped. A list item or a copyright line starts
     /// a paragraph of its own, and a line that only draws a rule ("-----") ends one and isn't shown.
+    /// Dashes with an empty line on both sides, as between two licenses, are a divider.
     nonisolated static func blocks(_ text: String) -> [Block] {
         var blocks: [Block] = []
-        var lines: [String] = []
+        var words: [String] = []
         // Built once: long texts run to thousands of lines.
         let ownLine = /[-*•] |Copyright ?(\(|©|\d)/
-        let rule = /-{3,}|={3,}/
+        // Some rules are in a box of asterisks, as in the MPL's text.
+        let rule = /(\* *)?(-{3,}|={3,})( *\*)?/
         func flush() {
-            if !lines.isEmpty { blocks.append(.paragraph(lines.joined(separator: " "))) }
-            lines = []
+            if !words.isEmpty { blocks.append(.paragraph(words.joined(separator: " "))) }
+            words = []
         }
-        let text = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-        for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
+        let lines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+            .split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        for (index, line) in lines.enumerated() {
             let isRule = line.wholeMatch(of: rule) != nil
             if line.isEmpty || isRule || line.starts(with: ownLine) { flush() }
-            if !line.isEmpty && !isRule { lines.append(line) }
+            if isRule {
+                let standsAlone = index > 0 && lines[index - 1].isEmpty && index + 1 < lines.count && lines[index + 1].isEmpty
+                if standsAlone, line.hasPrefix("-"), let last = blocks.last, last != .divider { blocks.append(.divider) }
+            } else if !line.isEmpty {
+                words.append(line)
+            }
         }
         flush()
+        if blocks.last == .divider { blocks.removeLast() }
         return blocks
     }
 }
