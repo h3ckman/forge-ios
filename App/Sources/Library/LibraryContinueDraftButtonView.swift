@@ -23,7 +23,7 @@ struct LibraryContinueDraftButtonView: View {
         } label: {
             Group {
                 if opener.isOpening {
-                    Label { Text("Opening…", tableName: "Library", comment: "Project page: Print… while the file is read") } icon: { ProgressView() }
+                    Label { Text("Opening…", tableName: "Library", comment: "Project page: Continue while the draft is read") } icon: { ProgressView() }
                 } else {
                     Label { Text("Continue", tableName: "Library", comment: "Project page: opens a saved draft in Create") } icon: { Image(systemName: "square.and.pencil") }
                 }

@@ -168,7 +168,7 @@
       "comment" : "Get Info: whether the file is downloaded"
     },
     "Opening…" : {
-      "comment" : "Get Info: Print… while the model is read\nProject page: Print… while the file is read"
+      "comment" : "Get Info: Print… while the model is read\nProject page: Continue while the draft is read\nProject page: Print… while the file is read"
     },
     "Opens the draft in Create to finish it" : {
       "comment" : "Project page: Continue's hint"
