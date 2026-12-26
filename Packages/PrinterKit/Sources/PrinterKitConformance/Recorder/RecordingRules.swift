@@ -143,6 +143,8 @@ struct RecordingRules: Sendable {
         return .variant(key: "type", [
             "FirmwareData": .object(["payload": .object(["name": .softwareName])]),
             "UpdatedFiles": .object(["payload": .object([:])]),
+            "PrintStarted": .object(["payload": .object(["path": .file])]),
+            "PrintCancelling": .object(["payload": .object(["path": .file, "firmwareError": .message])]),
             "FileAdded": file, "FileRemoved": file, "FolderAdded": folder, "FolderRemoved": folder,
         ])
     }()

@@ -49,6 +49,15 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
     private var wantsConnection = false
     /// Bumped for every socket, so a stale monitor can tell it's stale.
     private var generation = 0
+    /// The print OctoPrint said it's cancelling, until the next one starts or the socket is
+    /// a new one: the state itself only says that nothing prints any more.
+    private var cancelledPrint: CancelledPrint?
+
+    private struct CancelledPrint {
+        var file: String?
+        /// Why, in the printer's words, when it wasn't a person who cancelled it.
+        var firmwareError: String?
+    }
 
     public private(set) var connectionState: ConnectionState = .disconnected
     public private(set) var identity = PrinterIdentity(connector: .octoPrint)
@@ -227,6 +236,12 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
             var newIdentity = identity
             newIdentity.firmware = payload?["name"]?.stringValue
             setIdentity(newIdentity)
+        case "PrintStarted":
+            cancelledPrint = nil
+            publish(.vendor(name: type, payload: payload))
+        case "PrintCancelling":
+            cancelledPrint = CancelledPrint(file: payload?["path"]?.stringValue, firmwareError: payload?["firmwareError"]?.stringValue)
+            publish(.vendor(name: type, payload: payload))
         case "UpdatedFiles", "FileAdded", "FileRemoved", "FolderAdded", "FolderRemoved":
             publish(.filesChanged(action: type, file: payload?["path"]?.stringValue.map { RemoteFile(path: $0, location: payload?["storage"]?.stringValue) }))
         default:
@@ -238,6 +253,7 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
     /// whose console lines (up to 300) are old: they aren't events, and would push newer
     /// ones, such as `.connection(.connected)`, out of the stream's buffer.
     func apply(current payload: JSONValue, isHistory: Bool = false) {
+        if isHistory { cancelledPrint = nil }
         var snapshot = currentSnapshot
         let flags = payload["state"]?["flags"]
         let text = payload["state"]?["text"]?.stringValue ?? ""
@@ -255,7 +271,7 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
         let file = payload["job"]?["file"]
         let fileName = (file?["path"] ?? file?["name"])?.stringValue
         if payload["job"] != nil || flags != nil {
-            snapshot.job = PrintJob(
+            let job = PrintJob(
                 state: Self.jobState(flags: flags, completion: completion, hasFile: fileName != nil),
                 file: fileName,
                 elapsed: payload["progress"]?["printTime"]?.doubleValue,
@@ -263,6 +279,7 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
                 timeLeft: payload["progress"]?["printTimeLeft"]?.doubleValue,
                 message: error
             )
+            snapshot.job = ended(job, after: snapshot.job, flags: flags)
         }
 
         // Temperatures come as a list of readings; the newest one wins. Pushes
@@ -284,6 +301,27 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
             for line in payload["logs"]?.arrayValue?.compactMap(\.stringValue) ?? [] { publish(.console(line)) }
         }
         replace(snapshot)
+    }
+
+    /// `job` as pushed, with how it ended: OctoPrint's flags say that a print stopped, not
+    /// that it was cancelled or failed. `before` is the job of the last push.
+    private func ended(_ job: PrintJob, after before: PrintJob?, flags: JSONValue?) -> PrintJob {
+        let wasActive = before?.state == .printing || before?.state == .paused
+        var job = job
+        if flags?["cancelling"]?.boolValue == true {
+            // Not over yet, so still what it was.
+            if let before, wasActive { job.state = before.state }
+        } else if job.state == .printing || job.state == .paused {
+            return job
+        } else if let cancelledPrint, job.file != nil, job.file == cancelledPrint.file {
+            job.state = cancelledPrint.firmwareError == nil ? .cancelled : .error
+            job.message = cancelledPrint.firmwareError ?? job.message
+        } else if flags?["closedOrError"]?.boolValue == true || flags?["error"]?.boolValue == true, wasActive || before?.state == .error {
+            // No print outlives its port. OctoPrint has dropped the file by now.
+            job.state = .error
+            job.file = before?.file
+        }
+        return job
     }
 
     private func updateFirmware(_ state: FirmwareState) {
@@ -324,12 +362,11 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
     }
 
     static func jobState(flags: JSONValue?, completion: Double?, hasFile: Bool) -> JobState {
-        if flags?["cancelling"]?.boolValue == true { return .other("cancelling") }
+        if flags?["cancelling"]?.boolValue == true { return .printing }
         // While it's pausing, `printing` stays on and OctoPrint ignores a resume, so that
         // isn't paused yet.
         if flags?["paused"]?.boolValue == true { return .paused }
         if flags?["printing"]?.boolValue == true { return .printing }
-        if flags?["error"]?.boolValue == true, hasFile { return .error }
         if hasFile, let completion, completion >= 100 { return .complete }
         return .idle
     }

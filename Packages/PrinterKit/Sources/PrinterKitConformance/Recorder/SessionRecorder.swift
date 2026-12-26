@@ -311,7 +311,7 @@ public actor SessionRecorder: Transport, HTTPClient {
         state["progress"] = snapshot.progress.map(JSONValue.number)
         if let job = snapshot.job {
             let word = PrinterConformance.name(of: job.state)
-            guard ["idle", "printing", "paused", "complete", "cancelled", "error", "cancelling"].contains(word) else {
+            guard ["idle", "printing", "paused", "complete", "cancelled", "error"].contains(word) else {
                 throw PrinterError.decoding("The connector reported a job state the recorder doesn't know")
             }
             var kept: [String: JSONValue] = ["state": .string(word)]
