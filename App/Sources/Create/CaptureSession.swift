@@ -54,6 +54,17 @@ final class CaptureSession {
             .appendingPathComponent(record.id.uuidString, isDirectory: true)
     }
 
+    /// The saved draft this one continues; `nil` for a new one.
+    let saved: SavedCapture? = nil
+
+    /// A draft saved in Library, opened to go on with: its files are in `staging` already.
+    convenience init(continuing saved: SavedCapture, staging: URL, tier: AITier = .available) {
+        self.init(tier: tier)
+    }
+
+    /// Something here would be lost if the draft went.
+    var hasUnsavedChanges: Bool { false }
+
     var description: String {
         get { record.description }
         set { record.description = newValue }

@@ -238,6 +238,20 @@ final class CreateFlow {
         }
     }
 
+    // MARK: A draft from Library
+
+    /// The draft is being saved or made: it can't be put away yet.
+    var isBusy: Bool { isSaving || isMaking }
+
+    /// Opens `draft`, read from Library, on the typing page, in place of the one here.
+    func open(draft: CaptureSession) {}
+
+    /// Goes back to the draft here, on the typing page.
+    func returnToDraft() {}
+
+    /// Saves the draft here, so another can open in its place. Unlike Save Draft it says nothing.
+    func putDraftAway(to location: ProjectLocation) async throws {}
+
     /// The tier carries over: the next draft follows Settings › AI as this one did.
     private func startFresh() {
         session = CaptureSession(tier: session.tier)

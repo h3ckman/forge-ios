@@ -268,6 +268,8 @@ struct ProjectDetails: Equatable, Sendable {
 
     var created: Date?
     var captures: [Capture] = []
+    /// The project holds a capture, even one that can't be read or is only in iCloud.
+    var holdsCapture = false
     /// Keyed by the G-code file.
     var prints: [URL: Print] = [:]
 }
