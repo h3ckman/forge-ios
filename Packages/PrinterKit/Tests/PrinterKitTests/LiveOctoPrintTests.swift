@@ -149,6 +149,7 @@ struct LiveOctoPrintTests {
     @Test("Start, pause, resume, cancel")
     func jobControl() async throws {
         try await withVirtualPrinter { connection in
+            let log = await PrintLog(following: connection)
             try await startLongPrint(connection)
             #expect(await connection.currentSnapshot.job?.file == Self.longPrint)
             #expect(await eventually(timeout: .seconds(10)) { (await connection.currentSnapshot.progress ?? 0) > 0 })
@@ -159,13 +160,41 @@ struct LiveOctoPrintTests {
             try await connection.resumePrint()
             #expect(await eventually(timeout: .seconds(10)) { await connection.currentSnapshot.job?.state == .printing })
             try await connection.cancelPrint()
-            #expect(await eventually(timeout: .seconds(10)) { await connection.currentSnapshot.job?.state == .idle })
+            #expect(await eventually(timeout: .seconds(10)) { await connection.currentSnapshot.job?.state == .cancelled })
+            await expectEvents(in: log, [
+                .started(file: Self.longPrint), .paused(file: Self.longPrint, message: nil),
+                .resumed(file: Self.longPrint), .cancelled(file: Self.longPrint, message: nil),
+            ])
+        }
+    }
+
+    /// The virtual printer says what it's told to after `!!DEBUG:send`.
+    @Test("A firmware error ends the print as failed, in the printer's words", arguments: [false, true])
+    func firmwareError(whilePaused: Bool) async throws {
+        // The error closes the port, which ends the job too.
+        try await withVirtualPrinter(endingJob: false) { connection in
+            let log = await PrintLog(following: connection)
+            try await startLongPrint(connection)
+            if whilePaused {
+                try await connection.pausePrint()
+                #expect(await eventually(timeout: .seconds(10)) { await connection.currentSnapshot.job?.state == .paused })
+            }
+            let words = "Heating failed, system stopped! Heater_ID: 0"
+            try await connection.sendGCode("!!DEBUG:send Error:" + words)
+            #expect(await eventually(timeout: .seconds(20)) { await connection.currentSnapshot.job?.state == .error })
+
+            // OctoPrint adds the printer's next line to the error.
+            let message = await connection.currentSnapshot.job?.message
+            #expect(message?.hasPrefix(words) == true, "\(message ?? "no message")")
+            let paused: [PrintEvent] = whilePaused ? [.paused(file: Self.longPrint, message: nil)] : []
+            await expectEvents(in: log, [.started(file: Self.longPrint)] + paused + [.failed(file: Self.longPrint, message: message)])
         }
     }
 
     @Test("Upload and start: it prints, finishes and is in the history")
     func uploadAndStart() async throws {
         try await withVirtualPrinter { connection in
+            let log = await PrintLog(following: connection)
             let name = "pk-live-short.gcode"
             let result = try await connection.upload(Data("G28\nG4 P1500\n".utf8), filename: name, options: UploadOptions(startPrint: true))
             #expect(result.printStarted)
@@ -173,6 +202,8 @@ struct LiveOctoPrintTests {
                 let job = await connection.currentSnapshot.job
                 return job?.file == name && job?.state == .complete
             })
+            let time = await connection.currentSnapshot.job?.printingTime
+            await expectEvents(in: log, [.started(file: name), .finished(file: name, printingTime: time)])
             #expect(await eventually(timeout: .seconds(5)) {
                 (try? await connection.history(limit: 20))?.contains { $0.file == name && $0.state == .complete } == true
             })
@@ -264,6 +295,28 @@ struct LiveOctoPrintTests {
         let result = try await connection.upload(Data(("G28\n" + moves).utf8), filename: Self.longPrint)
         try await connection.startPrint(result.file.path)
         #expect(await eventually(timeout: .seconds(10)) { await connection.currentSnapshot.job?.state == .printing })
+    }
+
+    /// The print events of a connection, as the app gets them: from every snapshot in order.
+    actor PrintLog {
+        private(set) var events: [PrintEvent] = []
+        private var detector = PrintEventDetector()
+
+        init(following connection: OctoPrintConnection) async {
+            let snapshots = await connection.snapshots()
+            Task { [weak self] in
+                for await snapshot in snapshots { await self?.receive(snapshot) }
+            }
+        }
+
+        private func receive(_ snapshot: PrinterSnapshot) { events += detector.receive(snapshot) }
+    }
+
+    /// `expected` and nothing more, also after a few more pushes.
+    func expectEvents(in log: PrintLog, _ expected: [PrintEvent], sourceLocation: SourceLocation = #_sourceLocation) async {
+        _ = await eventually(timeout: .seconds(5)) { await log.events.count >= expected.count }
+        try? await Task.sleep(for: .seconds(2))
+        #expect(await log.events == expected, sourceLocation: sourceLocation)
     }
 
     func expectNotAllowed(_ command: () async throws -> Void, sourceLocation: SourceLocation = #_sourceLocation) async {

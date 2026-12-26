@@ -347,6 +347,30 @@ struct SessionRecorderTests {
         #expect(logs == machine + [">>> Text removed by the recorder", "<<< Text removed by the recorder"])
     }
 
+    @Test("A print cancelled while recording is cancelled in the recording", arguments: [nil, "Sensor broken in Alex's shed"])
+    func cancelledPrint(firmwareError: String?) async throws {
+        let job: JSONValue = ["file": ["path": "wedding.gcode"]]
+        var cancelling: [String: JSONValue] = ["path": "wedding.gcode", "user": "alexander"]
+        cancelling["firmwareError"] = firmwareError.map(JSONValue.string)
+        let session: JSONValue = [
+            "connector": "octoprint",
+            "socket": ["on": [["when": ["auth": "*"], "push": [
+                ["history": ["state": ["text": "Printing", "flags": ["operational": true, "printing": true]], "job": job]],
+                ["event": ["type": "PrintCancelling", "payload": .object(cancelling)]],
+                ["current": ["state": ["text": "Operational", "flags": ["operational": true, "ready": true]], "job": job]],
+            ]]]],
+            "http": [
+                ["method": "GET", "path": "/api/version", "body": ["server": "2.0.3"]],
+                ["method": "POST", "path": "/api/login", "body": ["name": "someone", "session": "secret"]],
+            ],
+        ]
+        let recorded = try await record(try RecordedSession(json: session, name: "cancelled")).json
+        try expectNothingPersonal(recorded)
+        #expect(recorded["expect"]?["snapshot"]?["job"]?["state"] == .string(firmwareError == nil ? "cancelled" : "error"))
+        let report = await PrinterConformance.runReadOnly(try RecordedSession(json: recorded, name: "cancelled"), make: Self.replayed(.octoPrint))
+        #expect(report.isPassing, "\(report)")
+    }
+
     @Test("A message the recorder keeps nothing of leaves no trace")
     func droppedMessages() async throws {
         let session: JSONValue = [

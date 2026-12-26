@@ -195,7 +195,7 @@ public actor OctoPrintConnection: PrinterConnection, FileUploading, JobControlli
 
     // MARK: - Push messages
 
-    private func handle(frame text: String) async {
+    func handle(frame text: String) async {
         for message in Self.messages(in: text) {
             guard let (type, payload) = message.objectValue?.first else { continue }
             switch type {
