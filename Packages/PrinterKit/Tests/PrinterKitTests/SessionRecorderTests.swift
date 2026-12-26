@@ -11,16 +11,21 @@ struct SessionRecorderTests {
     // MARK: - Recording a replay
 
     /// Records `session` as `pk-probe --record` does, and returns what the host was sent too.
+    /// `delay` holds up each message from the host.
     func record(
         _ session: RecordedSession,
         allowing access: SessionRecorder.Access = .reads,
         endpoint: String? = nil,
         apiKey: String = "test-key",
+        delay: Duration = .zero,
         commands: (@Sendable (any PrinterConnection) async throws -> Void)? = nil
     ) async throws -> (json: JSONValue, host: ReplayServer) {
         let host = ReplayServer(session: session)
         let address = try PrinterEndpoint(endpoint ?? (session.connector == .octoPrint ? "http://octopi.local" : "http://printer.local:7125"))
-        let recorder = try SessionRecorder(connector: session.connector, endpoint: address, allowing: access, transport: host, http: host)
+        let recorder = try SessionRecorder(
+            connector: session.connector, endpoint: address, allowing: access,
+            transport: SlowTransport(delay: delay, transport: host), http: host
+        )
         let connection = try Self.connection(session.connector, endpoint: address, apiKey: apiKey, transport: recorder, http: recorder, reconnect: .never)
         try await connection.connect()
         let json = try await recorder.session(from: connection, watching: .milliseconds(200), source: "A replay", description: "A test", commands: commands)
@@ -96,6 +101,13 @@ struct SessionRecorderTests {
         #expect(report.isPassing, "\(report)")
         #expect(report.passed.contains("upload"))
         #expect(report.passed.contains("job control"))
+    }
+
+    @Test("A slow host's session is recorded whole", arguments: [("octoprint", "2-0-3-printing"), ("moonraker", "printing")])
+    func slowHost(_ connector: String, _ name: String) async throws {
+        let session = try ConformanceTests.session(connector, name)
+        let slow = try await record(session, delay: .milliseconds(150)).json
+        #expect(try await record(session).json == slow)
     }
 
     /// `expect` holds what the connector reported: the numbers and states of the
@@ -354,6 +366,30 @@ struct SessionRecorderTests {
         #expect(json["expect"]?["refuses"] == ["pause", "resume", "cancel"])
         let report = await PrinterConformance.run(try RecordedSession(json: json, name: "refused"), make: Self.replayed(.octoPrint))
         #expect(report.isPassing, "\(report)")
+    }
+}
+
+/// Holds up each message from the host.
+struct SlowTransport: Transport {
+    let delay: Duration
+    let transport: any Transport
+
+    func connect(_ request: TransportRequest) async throws -> any TransportConnection {
+        Connection(delay: delay, link: try await transport.connect(request))
+    }
+
+    private struct Connection: TransportConnection {
+        let delay: Duration
+        let link: any TransportConnection
+
+        func send(_ text: String) async throws { try await link.send(text) }
+
+        func receive() async throws -> String {
+            if delay > .zero { try await Task.sleep(for: delay) }
+            return try await link.receive()
+        }
+
+        func close() async { await link.close() }
     }
 }
 
