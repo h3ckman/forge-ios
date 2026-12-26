@@ -308,6 +308,26 @@ struct SessionRecorderTests {
         #expect(!String(decoding: try SessionRecorder.fileData(json), as: UTF8.self).lowercased().contains("shed"))
     }
 
+    /// `>>>` and `<<<` are how OctoPrint 1.11.8 and 2.0.3 mark what's sent and received.
+    @Test("Console lines of moves, temperatures and acknowledgments stay; words don't")
+    func consoleLines() async throws {
+        let machine: [JSONValue] = [">>> N12 G1 X10.5 Y2 F600*33", "<<< ok", "<<< T:21.30/ 0.00 B:21.30/ 0.00 @:64"]
+        let words: [JSONValue] = [">>> M117 Hi Alex", "<<< echo:SD card ok wedding.gco"]
+        let session: JSONValue = [
+            "connector": "octoprint",
+            "socket": ["on": [["when": ["auth": "*"], "push": [
+                ["current": ["state": ["text": "Operational", "flags": ["operational": true]], "logs": .array(machine + words)]],
+            ]]]],
+            "http": [
+                ["method": "GET", "path": "/api/version", "body": ["server": "2.0.3"]],
+                ["method": "POST", "path": "/api/login", "body": ["name": "someone", "session": "secret"]],
+            ],
+        ]
+        let recorded = try await record(try RecordedSession(json: session, name: "console")).json
+        let logs = recorded["socket"]?["on"]?[0]?["push"]?[0]?["current"]?["logs"]?.arrayValue
+        #expect(logs == machine + [">>> Text removed by the recorder", "<<< Text removed by the recorder"])
+    }
+
     @Test("A message the recorder keeps nothing of leaves no trace")
     func droppedMessages() async throws {
         let session: JSONValue = [
