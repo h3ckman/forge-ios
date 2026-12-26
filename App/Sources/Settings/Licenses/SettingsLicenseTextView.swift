@@ -21,8 +21,11 @@ struct SettingsLicenseTextView: View {
                     Label("Source", systemImage: "arrow.up.right.square")
                 }
                 .font(.subheadline)
-                ForEach(Array(Self.paragraphs(notice.text).enumerated()), id: \.offset) { _, paragraph in
-                    Text(verbatim: paragraph).font(.callout)
+                ForEach(Array(Self.blocks(notice.text).enumerated()), id: \.offset) { _, block in
+                    switch block {
+                    case .paragraph(let words): Text(verbatim: words).font(.callout)
+                    case .divider: Divider()
+                    }
                 }
             }
             .textSelection(.enabled)
@@ -34,18 +37,25 @@ struct SettingsLicenseTextView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// A piece of a license's text.
+    enum Block: Equatable {
+        case paragraph(String)
+        /// Where one license or section ends and the next begins.
+        case divider
+    }
+
     /// The license's paragraphs: license files wrap lines at about 80 columns and separate
     /// paragraphs with blank lines (some with Windows line endings), so lines are joined
     /// within a paragraph and their indentation dropped. A list item or a copyright line starts
     /// a paragraph of its own, and a line that only draws a rule ("-----") ends one and isn't shown.
-    nonisolated static func paragraphs(_ text: String) -> [String] {
-        var paragraphs: [String] = []
+    nonisolated static func blocks(_ text: String) -> [Block] {
+        var blocks: [Block] = []
         var lines: [String] = []
         // Built once: long texts run to thousands of lines.
         let ownLine = /[-*•] |Copyright ?(\(|©|\d)/
         let rule = /-{3,}|={3,}/
         func flush() {
-            if !lines.isEmpty { paragraphs.append(lines.joined(separator: " ")) }
+            if !lines.isEmpty { blocks.append(.paragraph(lines.joined(separator: " "))) }
             lines = []
         }
         let text = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
@@ -56,6 +66,6 @@ struct SettingsLicenseTextView: View {
             if !line.isEmpty && !isRule { lines.append(line) }
         }
         flush()
-        return paragraphs
+        return blocks
     }
 }

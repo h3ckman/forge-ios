@@ -212,7 +212,8 @@ struct LocalModelStoreTests {
         #expect(LocalModel.forge.download.host() == "github.com")
         #expect(try LocalModelNotices.text(for: "llama-cpp").contains("Permission is hereby granted"))
         #expect(try LocalModelNotices.text(for: "llama-cpp").contains("Pillow is the friendly PIL fork."))
-        for id in ["xxhash", "rotate-bits", "stb-image", "miniaudio", "llamafile", "yarn", "ggllm-cpp", "arm-optimized-routines", "fp16"] {
+        for id in ["xxhash", "rotate-bits", "stb-image", "miniaudio", "llamafile", "yarn", "ggllm-cpp", "arm-optimized-routines", "fp16",
+                   "zonos3-mini", "deepseek-vision", "internvl", "llava", "transformers", "unicode-data"] {
             #expect(try !LocalModelNotices.text(for: id).isEmpty)
         }
         #expect(try LocalModelNotices.text(for: "qwen3-5-2b").contains("Apache License"))

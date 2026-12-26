@@ -194,12 +194,14 @@ private enum LineContrast {
 }
 
 @Suite("Licence text") struct LicenceTextTests {
+    private static func paragraphs(_ words: [String]) -> [SettingsLicenseTextView.Block] { words.map { .paragraph($0) } }
+
     /// Hard-wrapped lines join into paragraphs, with Windows or Unix line endings.
     @Test(arguments: ["\n", "\r\n"])
     func reflowsHardWrappedLines(_ newline: String) {
         let text = ["   Apache License", "   Version 2.0", "", "      \"License\" shall mean the terms",
                     "      and conditions.", "", ""].joined(separator: newline)
-        #expect(SettingsLicenseTextView.paragraphs(text) == ["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."])
+        #expect(SettingsLicenseTextView.blocks(text) == Self.paragraphs(["Apache License Version 2.0", "\"License\" shall mean the terms and conditions."]))
     }
 
     /// Lines that only draw a rule, as in stb_image's and Arm's texts, separate paragraphs and
@@ -216,9 +218,64 @@ private enum LineContrast {
             ===========
             Permission is granted.
             """
-        #expect(SettingsLicenseTextView.paragraphs(text) == [
+        #expect(SettingsLicenseTextView.blocks(text) == Self.paragraphs([
             "This software is available under 2 licenses -- choose one.", "ALTERNATIVE A - MIT License", "MIT License", "Permission is granted.",
+        ]))
+    }
+
+    /// Dashes with an empty line on both sides, as SlicerKit puts between two licenses, are a
+    /// divider; under a title they aren't. None is at the text's start or end, or beside another.
+    @Test func dashesBetweenLicensesAreADivider() {
+        let text = """
+            ----------
+
+            First License
+            -------------
+
+            Its terms.
+
+            ----------
+
+            ----------
+
+            Second License
+
+            ----------
+
+            """
+        #expect(SettingsLicenseTextView.blocks(text) == [
+            .paragraph("First License"), .paragraph("Its terms."), .divider, .paragraph("Second License"),
         ])
+    }
+
+    /// CGAL's Boost license ends where its MIT one begins, which has no title of its own.
+    @Test func cgalsLicensesAreDivided() throws {
+        let package = try #require(LicensePackage.linked.first { $0.name == .slicerKit })
+        let cgal = try #require(try package.notices().first { $0.id == "cgal" })
+        let blocks = SettingsLicenseTextView.blocks(cgal.text)
+        let mit = try #require(blocks.indices.first { index in
+            guard case .paragraph(let words) = blocks[index], index >= 2, blocks[index - 1] == .divider,
+                  case .paragraph(let before) = blocks[index - 2] else { return false }
+            return words.hasPrefix("Permission is hereby granted, free of charge") && before.hasSuffix("DEALINGS IN THE SOFTWARE.")
+        }, "no divider between the Boost and MIT licenses")
+        #expect(blocks[..<mit].contains { $0 == .paragraph("Boost Software License - Version 1.0 - August 17th, 2003") })
+    }
+
+    /// Nothing in the app's own texts draws a line of dashes as words, and every divider has text on both sides.
+    @Test func noTextShowsItsRules() throws {
+        let catalog = try LicenseCatalog(list: .bundled(), packages: LicensePackage.linked, source: .current)
+        for notice in catalog.notices {
+            let blocks = SettingsLicenseTextView.blocks(notice.text)
+            // The lines with a rule and no words, such as the ones in the MPL's box of asterisks.
+            let rules = Set(notice.text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) })
+                .filter { $0.contains(/[-=]{3,}/) && !$0.contains(/\w/) }
+            let drawn = rules.filter { rule in
+                blocks.contains { if case .paragraph(let words) = $0 { " \(words) ".contains(" \(rule) ") } else { false } }
+            }
+            #expect(drawn.isEmpty, "\(notice.name)")
+            #expect(blocks.first != .divider && blocks.last != .divider, "\(notice.name)")
+            #expect(!zip(blocks, blocks.dropFirst()).contains { $0 == .divider && $1 == .divider }, "\(notice.name)")
+        }
     }
 
     /// List items and copyright lines keep lines of their own, as in OrcaSlicer's notice; a
@@ -234,9 +291,9 @@ private enum LineContrast {
             Redistributions must keep the above
             copyright notice.
             """
-        #expect(SettingsLicenseTextView.paragraphs(text) == [
+        #expect(SettingsLicenseTextView.blocks(text) == Self.paragraphs([
             "- CuraEngine, under the GNU Affero General Public License", "Copyright (c) 2016 Scott Lenser",
             "Copyright 2018 Ultimaker B.V.", "- Arc Welder", "Redistributions must keep the above copyright notice.",
-        ])
+        ]))
     }
 }

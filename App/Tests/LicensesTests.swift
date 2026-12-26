@@ -61,6 +61,20 @@ import Testing
         #expect(model.source == LocalModel.forge.source)
     }
 
+    /// The framework SwiftPM links is the release `VERSION` names, and llama.cpp's row links that tag.
+    @Test func theEngineThatIsLinkedIsTheOneTheListDescribes() throws {
+        let pinned = try #require(String(data: Self.file("third_party/llama.cpp/VERSION"), encoding: .utf8))
+        let tag = String(try #require(pinned.firstMatch(of: /LLAMA_TAG=(\S+)/)).1)
+        let address = String(try #require(pinned.firstMatch(of: /LLAMA_URL=(\S+)/)).1)
+        let package = try #require(String(data: Self.file("Packages/ForgeLocalModel/Package.swift"), encoding: .utf8))
+        let release = String(try #require(package.firstMatch(of: /let llamaRelease = "([^"]+)"/)).1)
+        let linked = String(try #require(package.firstMatch(of: /url: "([^"]+)"/)).1)
+        #expect(release == tag)
+        #expect(linked.replacing(#"\(llamaRelease)"#, with: release) == address)
+        let row = try #require(try Self.list().components.first { $0.id == "llama-cpp" })
+        #expect(row.source.absoluteString == "https://github.com/ggml-org/llama.cpp/tree/\(tag)")
+    }
+
     /// What llama.cpp carries inside it, by id, with words only that thing's own text has.
     private static let insideLlama = [
         "xxhash": "Copyright (c) 2012-2021 Yann Collet",
@@ -72,6 +86,13 @@ import Testing
         "ggllm-cpp": "Copyright (c) 2023 https://github.com/cmp-nct",
         "arm-optimized-routines": "Copyright (c) 1999-2022, Arm Limited.",
         "fp16": "Copyright (c) 2017 Georgia Institute of Technology",
+        "zonos3-mini": "Copyright (c) 2026 Zyphra, Inc.",
+        "deepseek-vision": "Copyright (c) 2023 DeepSeek",
+        "internvl": "Copyright (c) 2023 OpenGVLab",
+        // Its license file names no holder; the row's notes do.
+        "llava": "Version 2.0, January 2004",
+        "transformers": "Copyright 2018- The Hugging Face team.",
+        "unicode-data": "Copyright © 1991-2026 Unicode, Inc.",
     ]
 
     @Test func whatLlamaCarriesHasItsRowsAndTexts() throws {
