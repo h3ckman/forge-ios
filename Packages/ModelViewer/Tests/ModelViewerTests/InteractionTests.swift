@@ -215,7 +215,7 @@ private let viewport = CGSize(width: 800, height: 600)
     @Test func plainArrowsNudgeTheSelectionAndOrbitWithout() {
         let (editor, id, plate) = editorWithCube()
         plate.input.keyPressed(.init(.rightArrow), app: editor.keyPressed)
-        #expect(close(editor.plate[id]!.worldBounds.center.x, 118.5))
+        #expect(close(editor.plate[id]!.worldBounds.center.x, 111))
         editor.selection = nil
         let yaw = editor.displayedCamera.yaw
         plate.input.keyPressed(.init(.rightArrow), app: editor.keyPressed)

@@ -42,7 +42,8 @@ struct EngineSlicer: PlateSlicing {
         }
         return SlicerProfiles(
             printers: library.printers.map {
-                ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor, model: $0.model, nozzleDiameter: $0.nozzleDiameter)
+                ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor, model: $0.model, nozzleDiameter: $0.nozzleDiameter,
+                              machine: ModelViewer.MachineDefinition($0))
             },
             processesByPrinter: processes, filamentsByPrinter: filaments)
     }
@@ -168,7 +169,7 @@ struct EngineSlicer: PlateSlicing {
 
     /// The Workspace's objects as SlicerKit models: each mesh as imported (centered on its
     /// own bounds), moved by its transform made relative to the bed's center, which is
-    /// where SlicerKit places a model with no translation.
+    /// where SlicerKit places a model with no translation (`PrinterProfile.bedCenter`).
     static func plate(_ plate: ModelViewer.Plate) -> SlicerKit.Plate {
         let center = plate.machine.bedCenter
         let toBed = simd_double4x4(columns: ([1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [-center.x, -center.y, 0, 1]))

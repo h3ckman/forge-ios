@@ -15,8 +15,25 @@
     "%@ (process)" : {
       "comment" : "Plate: a setting's value taken from the process profile"
     },
+    "%@ are outside the build volume" : {
+      "comment" : "Plate: over the canvas; the names of the two or three objects that don't fit"
+    },
     "%@ can't start prints from Thingforge. Use Export G-code below." : {
       "comment" : "Plate: hand-off, the printer's connector can't upload and print"
+    },
+    "%@ is outside the build volume" : {
+      "comment" : "Plate: over the canvas; the name of the object that doesn't fit"
+    },
+    "%@ is smaller than this plate: %lld × %lld × %lld mm" : {
+      "comment" : "Plate: over the canvas, when the saved printer's own build volume is smaller than the plate's; its name, width × depth × height",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is smaller than this plate: %2$lld × %3$lld × %4$lld mm"
+          }
+        }
+      }
     },
     "%@ × %@ × %@ mm" : {
       "comment" : "Plate: an object's size, width × depth × height",

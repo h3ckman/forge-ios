@@ -66,6 +66,7 @@ final class WorkspaceModel {
             guard let selection, selection.printer != oldValue?.printer else { return }
             // A new machine: keep the process and filament if it offers them, else its defaults.
             self.selection = ProfileMatching.selection(in: profiles, record: printer, keeping: selection)
+            if let machine = printerProfile?.machine { editor.setMachine(machine) }
         }
     }
 
@@ -122,7 +123,8 @@ final class WorkspaceModel {
         self.activity = activity
     }
 
-    /// The build volume from the saved printer, else the Ender-3 Pro's.
+    /// The bed until the slicer's printers load, which have the one it slices for: the saved
+    /// printer's build volume, else the Ender-3 Pro's.
     static func machine(for printer: PrinterRecord?) -> ModelViewer.MachineDefinition {
         guard let printer, let v = printer.machine.buildVolume else { return .ender3Pro }
         return ModelViewer.MachineDefinition(name: printer.machine.model ?? printer.name, bedSize: [v.x, v.y], maxHeight: v.z)
@@ -161,7 +163,21 @@ final class WorkspaceModel {
     var processChoices: [ProfileChoice] { selection.map { profiles.processes(for: $0.printer) } ?? [] }
     var filamentChoices: [ProfileChoice] { selection.map { profiles.filaments(for: $0.printer) } ?? [] }
 
-    func smallerVolume(reported: BuildVolume? = nil) -> BuildVolume? { nil }
+    /// The printer's own build volume when it's smaller than the one the plate shows, which is its
+    /// profile's; nil when everything on the plate is within the printer's reach.
+    /// - Parameter reported: what a live connection to the printer says, beside the saved size.
+    func smallerVolume(reported: BuildVolume? = nil) -> BuildVolume? {
+        guard let printer else { return nil }
+        let plate = editor.plate.machine.volume.max
+        let own = [printer.machine.buildVolume, reported].compactMap(\.self)
+        // A side that isn't set is zero.
+        func side(_ axis: KeyPath<BuildVolume, Double>, _ size: Double) -> Double {
+            own.map { $0[keyPath: axis] }.filter { $0 > 0 }.reduce(size, min)
+        }
+        let volume = BuildVolume(x: side(\.x, plate.x), y: side(\.y, plate.y), z: side(\.z, plate.z))
+        let isSmaller = !volume.fits(width: plate.x, depth: plate.y) || volume.z < plate.z - 0.5
+        return isSmaller ? volume : nil
+    }
 
     // MARK: Unsaved changes
 

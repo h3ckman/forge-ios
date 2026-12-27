@@ -145,7 +145,7 @@ struct StandInSlicer: PlateSlicing {
 
     static let catalog: SlicerProfiles = {
         let printer = ProfileChoice(id: "stand-in/ender-3-pro", name: "Ender-3 Pro 0.4 nozzle", vendor: "Creality",
-                                    model: "Ender-3 Pro", nozzleDiameter: 0.4)
+                                    model: "Ender-3 Pro", nozzleDiameter: 0.4, machine: .ender3Pro)
         return SlicerProfiles(
             printers: [printer],
             processesByPrinter: [printer.id: ["0.12 mm Detail", "0.20 mm Standard", "0.28 mm Draft"].map {

@@ -29,6 +29,12 @@ public struct PlateHistory: Sendable {
         redoStack.removeAll()
     }
 
+    /// Moves every step to another printer's bed.
+    mutating func move(to machine: MachineDefinition) {
+        for i in undoStack.indices { undoStack[i].plate.move(to: machine) }
+        for i in redoStack.indices { redoStack[i].plate.move(to: machine) }
+    }
+
     /// Returns the state to go back to, given the current one.
     public mutating func undo(current: Plate, selection: UUID?) -> Step? {
         guard let step = undoStack.popLast() else { return nil }

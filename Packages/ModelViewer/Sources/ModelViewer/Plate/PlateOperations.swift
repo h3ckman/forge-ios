@@ -5,7 +5,13 @@ import simd
 /// The plate edits from the Prepare toolbar and inspector. Every edit leaves objects resting
 /// on the bed (like OrcaSlicer: no floating or sunk objects in v1).
 extension Plate {
-    public mutating func move(to machine: MachineDefinition) {}
+    /// Puts everything on another printer's bed. Each object keeps its place from the bed's middle,
+    /// which is where a slicer measures from, so some may no longer fit.
+    public mutating func move(to machine: MachineDefinition) {
+        let shift = machine.bedCenter - self.machine.bedCenter
+        self.machine = machine
+        for i in objects.indices { objects[i].transform.position += shift }
+    }
 
     /// Moves an object so its lowest point touches the bed.
     public mutating func dropToBed(_ id: UUID) {

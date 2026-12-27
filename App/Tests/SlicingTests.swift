@@ -298,9 +298,9 @@ import SlicerKit
     // MARK: SlicerKit
 
     @Test func objectsGoToTheEngineRelativeToTheBedsCenter() {
-        var plate = ModelViewer.Plate()  // Ender-3 Pro: 235 × 235
+        var plate = ModelViewer.Plate()  // Ender-3 Pro: 220 × 220
         plate.objects = [PlateObject(name: "Cube", mesh: .box(size: [20, 20, 20]),
-                                     transform: ObjectTransform(position: [127.5, 117.5, 10], scale: [2, 2, 2]))]
+                                     transform: ObjectTransform(position: [120, 110, 10], scale: [2, 2, 2]))]
         let models = EngineSlicer.plate(plate).models
         #expect(models.count == 1)
         #expect(models[0].name == "Cube")

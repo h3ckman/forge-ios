@@ -168,7 +168,17 @@ public final class PlateEditor {
         }
     }
 
-    public func setMachine(_ machine: MachineDefinition) {}
+    /// Moves the plate to another printer's bed (`Plate.move(to:)`), its undo steps too, so undoing
+    /// an edit never brings the old bed back. Not an edit: there's nothing to undo, and
+    /// `plateRevision` stays, since every object is where it was from the bed's middle.
+    public func setMachine(_ machine: MachineDefinition) {
+        guard machine != plate.machine else { return }
+        endDrag()
+        plate.move(to: machine)
+        history.move(to: machine)
+        if cameraIsHome { displayedCamera = homeCamera }
+        changed()
+    }
 
     public func undo() {
         guard let step = history.undo(current: plate, selection: selection) else { return }

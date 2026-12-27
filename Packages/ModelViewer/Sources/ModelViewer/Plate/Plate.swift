@@ -17,8 +17,9 @@ public struct MachineDefinition: Sendable, Hashable, Codable {
         self.maxHeight = maxHeight
     }
 
-    /// Creality Ender 3 Pro: 235 × 235 × 250 mm (Alex's printer; Orca's profile uses the same).
-    public static let ender3Pro = MachineDefinition(name: "Ender 3 Pro", bedSize: [235, 235], maxHeight: 250)
+    /// Creality Ender-3 Pro: 220 × 220 × 250 mm, the area OrcaSlicer's profile for it prints on.
+    /// Klipper can report a larger one, such as 235 × 235 mm: how far the axes travel.
+    public static let ender3Pro = MachineDefinition(name: "Ender-3 Pro", bedSize: [220, 220], maxHeight: 250)
 
     public var volume: Box3 { Box3(min: .zero, max: [bedSize.x, bedSize.y, maxHeight]) }
     public var bedCenter: SIMD3<Double> { [bedSize.x / 2, bedSize.y / 2, 0] }
