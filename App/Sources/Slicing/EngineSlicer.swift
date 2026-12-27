@@ -80,6 +80,8 @@ struct EngineSlicer: PlateSlicing {
                     let filament = try catalog.filament(named: request.profiles.filament, for: printer)
                     var configuration = SlicingSession.Configuration(printer: printer, process: process, filament: filament)
                     configuration.common = Self.common(request.settings)
+                    // What the printer's screen shows; a profile that doesn't say gets none.
+                    configuration.thumbnails = printer.thumbnails ?? []
 
                     continuation.yield(.progress(0, String(localized: "Preparing models")))
                     try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
