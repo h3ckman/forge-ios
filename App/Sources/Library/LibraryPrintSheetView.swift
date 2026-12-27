@@ -6,10 +6,10 @@ import ProjectStore
 import SwiftUI
 
 /// Print… for a G-code file in Library (`kit.task-sheet`, built by hand so Print… fills as soon
-/// as it can): the file, the saved printer, and Export, which names the
-/// printer the file was made for. Print… pushes Before
-/// Printing, whose Start Print is the only thing that starts a print (forge D-17, D-39). The
-/// file is read into a staging copy (an iCloud file downloads first); nothing in Library changes.
+/// as it can): the file, the saved printer, and Export, which names the printer the file was made
+/// for. Print… pushes Before Printing, whose Start Print is the only thing that starts a print
+/// (forge D-17, D-39). The file is read into a staging copy (an iCloud file downloads first);
+/// nothing in Library changes.
 struct LibraryPrintSheetView: View {
     let file: ProjectFile
     /// What the file is called as it leaves the app (`ProjectsStore.leavingName(of:)`).
@@ -201,11 +201,7 @@ struct LibraryPrintSheetView: View {
             try bytes.write(to: copy, options: .atomic)
             staged = copy
             data = bytes
-            // After the file: the record may still have to come from iCloud, and only a note needs it.
-            let gcode = file.url
-            madeFor = try? await FolderAccess.read(SliceRecord.url(besideGCodeAt: gcode), in: location) { _ in
-                SliceRecord.printer(ofGCodeAt: gcode)
-            }
+            madeFor = await SliceRecord.printer(ofGCodeAt: file.url, in: location)
         } catch {
             loadError = error.localizedDescription
         }

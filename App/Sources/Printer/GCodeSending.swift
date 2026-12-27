@@ -45,6 +45,7 @@ final class GCodeSending {
             staged = copy
             data = bytes
             requirements = PrintRequirements(gcodeAt: copy)
+            madeFor = SliceRecord.printer(ofGCodeAt: url)
             status = nil
         } catch {
             status = error.localizedDescription

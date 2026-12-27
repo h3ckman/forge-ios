@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 import ProjectFormat
+import ProjectStore
 
 extension [SliceProvenance.Profile] {
     /// The printer the slice was made for, as the slicer names it.
@@ -20,6 +21,12 @@ extension SliceRecord {
               let made = try? JSONDecoder.forge.decode(MadeFor.self, from: data),
               made.gcode == gcode.lastPathComponent else { return nil }
         return made.profiles?.printerName ?? made.printer?.name
+    }
+
+    /// The same for a file in Library: its record may still have to come from iCloud, so read it
+    /// after what matters more than who the file is for.
+    static func printer(ofGCodeAt gcode: URL, in location: ProjectLocation) async -> String? {
+        try? await FolderAccess.read(url(besideGCodeAt: gcode), in: location) { _ in printer(ofGCodeAt: gcode) }
     }
 
     static func url(besideGCodeAt gcode: URL) -> URL {

@@ -91,6 +91,13 @@ struct PreflightView: View {
                 } label: {
                     Label("File", systemImage: "doc")
                 }
+                LabeledContent {
+                    Text(MadeForText.printer(madeFor))
+                } label: {
+                    Label { Text("Made for", tableName: "Shared", comment: "Before Printing: the printer the G-code file was made for") }
+                        icon: { Image(systemName: "scope") }
+                }
+                .accessibilityIdentifier("preflight.made-for")
                 printer
             } footer: {
                 Text("Check this is the printer in front of you. Only Start Print starts it.")

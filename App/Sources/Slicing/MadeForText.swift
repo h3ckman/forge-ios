@@ -16,6 +16,6 @@ enum MadeForText {
 
     /// In Before Printing, beside "Made for".
     static func printer(_ printer: String?) -> String {
-        printer ?? ""
+        printer ?? String(localized: "Not known", table: "Shared", comment: "Before Printing, beside Made for: nothing says which printer the file is for")
     }
 }

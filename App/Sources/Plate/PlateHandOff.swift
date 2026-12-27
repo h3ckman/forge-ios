@@ -111,6 +111,7 @@ final class PlateHandOff {
     func showBeforePrinting() {
         guard !start.isStarting, let data, let gcode = model.printableGCode else { return }
         start = PreflightStart()
+        madeFor = model.result?.printerName
         let route = PreflightRoute(filename: model.gcodeFilename, data: data, requirements: requirements)
         model.inspectorPath.append(.beforePrinting(route, gcode: gcode))
     }

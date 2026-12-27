@@ -413,7 +413,8 @@ struct FakeSlicer: PlateSlicing {
                     provenance: SliceProvenance(
                         engineID: "fakeslicer", engineName: name, engineVersion: version, engineRevision: 1,
                         engineLicense: "MPL-2.0", kitVersion: "0.0.1",
-                        profiles: [.init(kind: "printer", id: request.profiles.printer, name: request.profiles.printer),
+                        profiles: [.init(kind: "printer", id: request.profiles.printer,
+                                         name: profiles.printer(request.profiles.printer)?.name ?? request.profiles.printer),
                                    .init(kind: "process", id: request.profiles.process, name: request.profiles.process),
                                    .init(kind: "filament", id: request.profiles.filament, name: request.profiles.filament)],
                         settingsHash: String(repeating: "a", count: 64)),
