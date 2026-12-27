@@ -288,6 +288,41 @@ import Testing
         }
     }
 
+    /// The notices that came with SlicerKit 0.7.0 (h3ckman/SlicerKit#143): words only that notice
+    /// has, and the row whose text has them.
+    @Test("The slicer's newer notices are shown", arguments: [
+        ("Copyright (c) 2020 MarlinFirmware", "orcacore"),
+        ("Copyright (c) 2009-2011 Simen Svale Skogsrud", "orcacore"),
+        ("- Klipper, under the GNU General Public License, version 3", "orcacore"),
+        ("- QIDI's slicer, under the GNU Affero General Public License, version 3", "orcacore"),
+        ("(C) by Sven Forstmann in 2014", "fast-quadric-mesh-simplification"),
+        ("Copyright (C) 2012, Tomas Davidovic", "smallvcm"),
+        ("Copyright (c) 2014, Jan Winkler", "rgb-hsv-conversion"),
+        ("by Tomas Moller, May 2000", "moller-ray-triangle"),
+        ("Copyright (C) 2002-2007 Nikolaus Gebhardt", "irrxml"),
+        ("Copyright (c) 2005-2016 Paul Hsieh", "pstdint"),
+        ("This code is Copyright 2004-2008 by Paul Hsieh.", "superfasthash"),
+        ("Copyright (C) 2016 The Qt Company Ltd.", "assimp"),
+        ("Copyright (C) 2004-2008 Rene Nyffenegger", "boost"),
+        ("Copyright (c) 2017, Juan Pedro Bolivar Puente", "cereal"),
+        ("Copyright (c) 2001  Yuri Boykov", "cgal"),
+        ("Copyright 2016 The Draco Authors.", "draco"),
+        ("Copyright (C) 2007 Julien Pommier", "eigen"),
+        ("the copyright holders and notices of its source files (lib/)", "expat"),
+        ("Copyright (C) 1999-2006, MIYASAKA Masaru.", "libjpeg-turbo"),
+        ("Copyright 2016 Martin Raiber", "miniz"),
+        ("Copyright (c) 2009 Florian Loitsch.", "nlohmann-json"),
+        ("Copyright (C) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura", "nlopt"),
+        ("Copyright (c) 2001-2004 Unicode, Inc.", "occt"),
+        ("Copyright (c) 2005-2021 Intel Corporation", "onetbb"),
+        ("Copyright (c) 2002, Industrial Light & Magic", "openvdb"),
+    ])
+    func theSlicersNewerNoticesAreShown(words: String, row: String) throws {
+        let catalog = try LicenseCatalog(list: .bundled(), packages: LicensePackage.linked, source: .current)
+        let notice = try #require(catalog.notice(.init(origin: .slicerKit, component: row)), "\(row) isn't listed")
+        #expect(notice.text.contains(words))
+    }
+
     /// The catalog as the app makes it: nothing fails to read, and each notice has a text and an id of its own.
     @Test func theAppsOwnCatalogIsWhole() throws {
         let catalog = try LicenseCatalog(list: .bundled(), packages: LicensePackage.linked, source: .current)

@@ -126,6 +126,8 @@ struct PlateHandOffView: View {
 
     // MARK: Export
 
+    static func exportNote(for result: SliceResult?) -> String { "" }
+
     private var exportSection: some View {
         Section {
             if let gcode = model.result?.gcode {

@@ -49,6 +49,24 @@ import simd
         #expect(simd_distance(printed - corner, SIMD2(place.x, place.y)) < 0.3)
     }
 
+    @Test("A saved printer whose bed starts at 5 mm may print near its far edge")
+    func farEdge() async throws {
+        let record = SlicingTests.record(model: "CR-6 SE", volume: .init(x: 225, y: 235, z: 250))
+        let model = WorkspaceModel.test(slicer: SlicerEngines.default, printer: record, checker: SlicerEngines.checker)
+        await model.loadProfiles()
+        let id = try #require(model.editor.add([ImportedObject(name: "Edge", mesh: .box(size: [20, 20, 5]))]).first)
+        model.editor.setTransform(id, ObjectTransform(position: [214, 100, 2.5]))
+        #expect(model.editor.plate.allFit)
+        model.startSlice()
+        await model.waitForSlice()
+        let check = try #require(model.check)
+        // The check takes every bed to start at 0,0, so it refuses this right slice
+        // (h3ckman/forge-ios#488); it errs on the strict side.
+        withKnownIssue("The G-code check doesn't know that this bed starts at 5 mm") {
+            #expect(check.isPassing)
+        }
+    }
+
     private static func middle(of points: [SIMD2<Double>]) -> SIMD2<Double>? {
         guard let first = points.first else { return nil }
         return (points.reduce(first, simd_min) + points.reduce(first, simd_max)) / 2

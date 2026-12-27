@@ -156,6 +156,8 @@ struct LibraryPrintSheetView: View {
         }
     }
 
+    static func exportNote(madeFor printer: String?) -> String { "" }
+
     private var exportSection: some View {
         Section {
             if let staged {
