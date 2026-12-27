@@ -7,6 +7,9 @@
     "A wall hook for a 30 mm rail" : {
       "comment" : "Demo mode: the sample draft's description"
     },
+    "Check that this file was made for your printer before you copy it to an SD card or USB stick." : {
+      "comment" : "With Export G-code, when nothing says which printer the file is for"
+    },
     "Couldn't Open the Model" : {
       "comment" : "A forge://model link: the model couldn't be fetched"
     },
@@ -46,8 +49,17 @@
     "Locations" : {
       "comment" : "The iPad sidebar: Library's folders, as Files calls them"
     },
+    "Made for" : {
+      "comment" : "Before Printing: the printer the G-code file was made for"
+    },
+    "Made for %@. Copy the file to its SD card or USB stick." : {
+      "comment" : "With Export G-code; the printer, as the slicer names it"
+    },
     "Model" : {
       "comment" : "What an item is: a model"
+    },
+    "Not known" : {
+      "comment" : "Before Printing, beside Made for: nothing says which printer the file is for"
     },
     "OK" : {
       "comment" : "Closes an alert"

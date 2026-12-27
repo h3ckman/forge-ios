@@ -6,9 +6,10 @@ import ProjectStore
 import SwiftUI
 
 /// Print… for a G-code file in Library (`kit.task-sheet`, built by hand so Print… fills as soon
-/// as it can): the file, the saved printer, and Export for any printer. Print… pushes Before
-/// Printing, whose Start Print is the only thing that starts a print (forge D-17, D-39). The
-/// file is read into a staging copy (an iCloud file downloads first); nothing in Library changes.
+/// as it can): the file, the saved printer, and Export, which names the printer the file was made
+/// for. Print… pushes Before Printing, whose Start Print is the only thing that starts a print
+/// (forge D-17, D-39). The file is read into a staging copy (an iCloud file downloads first);
+/// nothing in Library changes.
 struct LibraryPrintSheetView: View {
     let file: ProjectFile
     /// What the file is called as it leaves the app (`ProjectsStore.leavingName(of:)`).
@@ -18,6 +19,8 @@ struct LibraryPrintSheetView: View {
     @State private var store: PrinterStore
     @State private var staged: URL?
     @State private var data: Data?
+    /// The printer the file was made for, from its slice record.
+    @State private var madeFor: String?
     @State private var loadError: String?
     @State private var attempt = 0
     @State private var choosingFolder = false
@@ -66,7 +69,7 @@ struct LibraryPrintSheetView: View {
             .disabled(working)
             .navigationDestination(item: $preflight) { route in
                 PreflightView(store: store, record: printer, filename: route.filename, data: route.data,
-                              requirements: route.requirements) { result in
+                              requirements: route.requirements, madeFor: madeFor) { result in
                     status = String(localized: "Printing \(result.file.path) on \(printer?.name ?? store.printerName).", table: "Library",
                                     comment: "Print sheet: after Start Print; the file's path on the printer, then the printer")
                 }
@@ -170,9 +173,9 @@ struct LibraryPrintSheetView: View {
             }
             .accessibilityIdentifier("library.print.save")
         } header: {
-            Text("Export", tableName: "Library", comment: "Print sheet: the section for any printer")
+            Text("Export", tableName: "Library", comment: "Print sheet: the section that saves or shares the file")
         } footer: {
-            Text("Works with any printer: copy the file to its SD card or USB stick.", tableName: "Library", comment: "Print sheet: under Export")
+            Text(MadeForText.exportNote(madeFor))
         }
     }
 
@@ -198,6 +201,7 @@ struct LibraryPrintSheetView: View {
             try bytes.write(to: copy, options: .atomic)
             staged = copy
             data = bytes
+            madeFor = await SliceRecord.printer(ofGCodeAt: file.url, in: location)
         } catch {
             loadError = error.localizedDescription
         }

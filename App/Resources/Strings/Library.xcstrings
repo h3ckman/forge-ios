@@ -88,7 +88,7 @@
       "comment" : "Print sheet: while an iCloud file downloads\nProject page: Print… while the file downloads"
     },
     "Export" : {
-      "comment" : "Print sheet: the section for any printer\nPrint sheet: title when the file can only be exported"
+      "comment" : "Print sheet: the section that saves or shares the file\nPrint sheet: title when the file can only be exported"
     },
     "Filament" : {
       "comment" : "Get Info: filament weight"
@@ -290,9 +290,6 @@
     },
     "Where" : {
       "comment" : "Get Info: the folders it's in"
-    },
-    "Works with any printer: copy the file to its SD card or USB stick." : {
-      "comment" : "Print sheet: under Export"
     },
     "Yes" : {
       "comment" : "Get Info: the file is on this device"

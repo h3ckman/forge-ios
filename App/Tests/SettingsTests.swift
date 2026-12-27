@@ -110,23 +110,24 @@ private func heaters(nozzle: Double?, bed: Double?, nozzleTarget: Double? = 215,
 }
 
 @Suite("Default material") @MainActor struct DefaultMaterialTests {
-    @Test("Settings' material, then the loaded one, then PLA")
-    func order() {
-        #expect(ProfileMatching.filamentPreferences(defaultMaterial: "PETG", loaded: "ABS").last == "petg")
-        #expect(ProfileMatching.filamentPreferences(defaultMaterial: nil, loaded: "ABS").last == "abs")
-        #expect(ProfileMatching.filamentPreferences(defaultMaterial: "", loaded: "ASA").last == "asa")
-        #expect(ProfileMatching.filamentPreferences(defaultMaterial: nil, loaded: nil).last == "pla")
-        #expect(ProfileMatching.filamentPreferences(defaultMaterial: nil, loaded: "").last == "pla")
+    @Test("A new plate starts with Settings' material, then the loaded one, then PLA", arguments: [
+        ("TPU", "PETG", "Generic TPU @System"), (nil, "PETG", "Generic PETG @System"), ("", "TPU", "Generic TPU @System"),
+        (nil, nil, "Generic PLA @System"), (nil, "", "Generic PLA @System"),
+    ] as [(String?, String?, String)])
+    func order(setting: String?, loaded: String?, filament: String) async {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
+                                        printer: SlicingTests.record(model: "Ender-3 Pro", material: loaded), defaultMaterial: setting)
+        await model.loadProfiles()
+        #expect(model.selection?.filament == filament)
     }
 
-    @Test("A new plate starts with Settings' material over the loaded one")
-    func selection() throws {
-        let record = SlicingTests.record(model: "Ender-3 Pro", material: "PLA")
-        let chosen = try #require(ProfileMatching.selection(in: SlicingTests.orcaLike, record: record, defaultMaterial: "TPU"))
-        #expect(chosen.filament == "Generic TPU @System")
-        let loaded = try #require(ProfileMatching.selection(in: SlicingTests.orcaLike, record: record, defaultMaterial: nil))
-        #expect(loaded.filament == "Generic PLA @System")
-        let kept = try #require(ProfileMatching.selection(in: SlicingTests.orcaLike, record: record, keeping: loaded, defaultMaterial: "TPU"))
-        #expect(kept.filament == "Generic PLA @System", "a choice already made stays")
+    @Test("A choice already made stays")
+    func keepsTheChoice() async {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
+                                        printer: SlicingTests.record(model: "Ender-3 Pro", material: "PLA"), defaultMaterial: "TPU")
+        await model.loadProfiles()
+        model.picks.filament = "Generic PLA @System"
+        model.picks.printer = "Creality K1 (0.4 nozzle)"
+        #expect(model.selection?.filament == "Generic PLA @System")
     }
 }

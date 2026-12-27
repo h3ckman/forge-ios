@@ -7,7 +7,8 @@ import PrinterKit
 @testable import Forge
 
 @Suite("Plate editor") @MainActor struct PlateEditorTests {
-    private let printer = PrinterRecord(name: "Workshop", connection: .init(connector: .moonraker, address: "192.0.2.10"))
+    private let printer = PrinterRecord(name: "Workshop", connection: .init(connector: .moonraker, address: "192.0.2.10"),
+                                        machine: PrinterKit.MachineDefinition(model: "Ender-3 Pro"))
 
     // MARK: The slice button
 

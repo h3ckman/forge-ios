@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import GCodeKit
+import PrinterKit
 import SwiftUI
 
 /// Sample plates for the previews: the stand-in slicer, test cubes, and a few layers of G-code.
@@ -17,6 +18,16 @@ private enum PlateSample {
         }
         return model
     }
+
+    #if DEBUG
+    /// A plate for a saved printer that the slicer doesn't know.
+    static func unknownPrinter() -> WorkspaceModel {
+        let model = WorkspaceModel(title: "Brackets", slicer: StandInSlicer(stageDelay: .zero), printer: .previewUnknown,
+                                   printers: PrinterLibrary(records: [.previewUnknown]), checker: nil, activity: SliceActivity(isEnabled: false))
+        model.addTestCube()
+        return model
+    }
+    #endif
 
     static func editor(_ model: WorkspaceModel, inspectorShown: Bool = false) -> some View {
         PlateEditorView(session: WorkspaceSession(model: model), keptPlates: .shared, libraryFolder: nil, drawsCanvas: false,
@@ -51,6 +62,15 @@ private enum PlateSample {
 #Preview("Plate, iPad mini", traits: .fixedLayout(width: 744, height: 1133)) { PlateSample.editor(PlateSample.plate()) }
 
 #Preview("Empty plate") { PlateSample.editor(PlateSample.plate(objects: 0)) }
+
+#if DEBUG
+#Preview("Which printer?") { PlateSample.editor(PlateSample.unknownPrinter()) }
+
+#Preview("Which printer?, inspector, AX5") {
+    PlateSample.editor(PlateSample.unknownPrinter(), inspectorShown: true)
+        .environment(\.dynamicTypeSize, .accessibility5)
+}
+#endif
 
 #Preview("Slicing") { PlateSample.editor(PlateSample.plate(slicing: true)) }
 

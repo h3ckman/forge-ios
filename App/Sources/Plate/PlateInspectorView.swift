@@ -41,24 +41,26 @@ struct PlateInspectorView: View {
                 }
             }
         case .machine:
-            if let selection = Binding($model.selection) {
-                PlateProfilePickerView(title: Text("Printer Profile", tableName: "Plate", comment: "Plate: the slicer's machine profiles"),
-                                       choices: model.profiles.printers, selection: selection.printer)
-            }
+            PlateProfilePickerView(title: Text("Printer Profile", tableName: "Plate", comment: "Plate: the slicer's machine profiles"),
+                                   choices: model.profiles.printers, suggestions: model.printerSuggestions, note: printerNote,
+                                   selection: $model.picks.printer)
         case .process:
-            if let selection = Binding($model.selection) {
-                PlateProfilePickerView(title: Text("Process", tableName: "Plate", comment: "Plate: the slicer's process profiles"),
-                                       choices: model.processChoices, selection: selection.process)
-            }
+            PlateProfilePickerView(title: Text("Process", tableName: "Plate", comment: "Plate: the slicer's process profiles"),
+                                   choices: model.processChoices, selection: $model.picks.process)
         case .filament:
-            if let selection = Binding($model.selection) {
-                PlateProfilePickerView(title: Text("Filament", tableName: "Plate", comment: "Plate: the slicer's filament profiles"),
-                                       choices: model.filamentChoices, selection: selection.filament)
-            }
+            PlateProfilePickerView(title: Text("Filament", tableName: "Plate", comment: "Plate: the slicer's filament profiles"),
+                                   choices: model.filamentChoices, selection: $model.picks.filament)
         case .handOff:
             PlateHandOffView(handOff: handOff)
         case .beforePrinting(let route, let gcode):
             PlateBeforePrintingView(handOff: handOff, route: route, gcode: gcode)
         }
+    }
+
+    /// Over the list of printers while the plate asks which one the saved printer is.
+    private var printerNote: Text? {
+        guard model.openQuestion == .machine, let name = model.printer?.name else { return nil }
+        return Text("Thingforge can't tell which of these \(name) is. Choose it, or one with the same bed, height and nozzle. Your choice is kept with \(name).",
+                    tableName: "Plate", comment: "Plate: over the list of printers; the name the person gave the saved printer, twice")
     }
 }

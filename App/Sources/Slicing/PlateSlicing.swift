@@ -29,27 +29,21 @@ struct ProfileChoice: Sendable, Hashable, Identifiable {
     /// For printers: the model, for matching a saved printer ("Ender-3 Pro").
     var model: String?
     var nozzleDiameter: Double?
+    /// For printers: the bed and height it prints on; nil when the slicer doesn't say.
+    var machine: MachineDefinition?
+    /// For filaments: what it's made of ("PETG"); nil when the slicer doesn't say.
+    var material: String?
 
-    init(id: String, name: String, vendor: String? = nil, model: String? = nil, nozzleDiameter: Double? = nil) {
+    init(id: String, name: String, vendor: String? = nil, model: String? = nil, nozzleDiameter: Double? = nil,
+         machine: MachineDefinition? = nil, material: String? = nil) {
         self.id = id
         self.name = name
         self.vendor = vendor
         self.model = model
         self.nozzleDiameter = nozzleDiameter
+        self.machine = machine
+        self.material = material
     }
-}
-
-/// An engine's catalog: printers, and the processes and filaments meant for each.
-struct SlicerProfiles: Sendable, Equatable {
-    var printers: [ProfileChoice]
-    var processesByPrinter: [String: [ProfileChoice]]
-    var filamentsByPrinter: [String: [ProfileChoice]]
-
-    static let empty = SlicerProfiles(printers: [], processesByPrinter: [:], filamentsByPrinter: [:])
-
-    func processes(for printer: String) -> [ProfileChoice] { processesByPrinter[printer] ?? [] }
-    func filaments(for printer: String) -> [ProfileChoice] { filamentsByPrinter[printer] ?? [] }
-    func printer(_ id: String) -> ProfileChoice? { printers.first { $0.id == id } }
 }
 
 /// The three profiles a slice uses, by id.
@@ -57,6 +51,25 @@ struct ProfileSelection: Sendable, Hashable, Codable {
     var printer: String
     var process: String
     var filament: String
+}
+
+/// The three profiles while they're being chosen: one that's nil waits for the person.
+struct ProfilePicks: Sendable, Hashable, Codable {
+    var printer: String?
+    var process: String?
+    var filament: String?
+
+    init(printer: String? = nil, process: String? = nil, filament: String? = nil) {
+        self.printer = printer
+        self.process = process
+        self.filament = filament
+    }
+
+    /// What to slice with, once all three are chosen.
+    var selection: ProfileSelection? {
+        guard let printer, let process, let filament else { return nil }
+        return ProfileSelection(printer: printer, process: process, filament: filament)
+    }
 }
 
 /// The person's changes to the process, in SlicerKit's portable common settings; nil keeps
@@ -107,6 +120,8 @@ struct SliceResult: Sendable, Equatable {
     var provenance: SliceProvenance?
     /// The common settings the slice used on top of its profiles.
     var settings = CommonSettings()
+    /// What the filament is made of ("PETG"); nil when the slicer doesn't say.
+    var material: String?
 }
 
 /// Which engine, SlicerKit and profiles made a slice: what `slice.json` records.
@@ -138,19 +153,6 @@ struct StandInSlicer: PlateSlicing {
     var unavailableReason: String? { nil }
     /// Seconds per stage; tests set it to zero.
     var stageDelay: Duration = .milliseconds(350)
-
-    static let catalog: SlicerProfiles = {
-        let printer = ProfileChoice(id: "stand-in/ender-3-pro", name: "Ender-3 Pro 0.4 nozzle", vendor: "Creality",
-                                    model: "Ender-3 Pro", nozzleDiameter: 0.4)
-        return SlicerProfiles(
-            printers: [printer],
-            processesByPrinter: [printer.id: ["0.12 mm Detail", "0.20 mm Standard", "0.28 mm Draft"].map {
-                ProfileChoice(id: $0, name: $0)
-            }],
-            filamentsByPrinter: [printer.id: ["Generic PLA", "Generic PETG", "Generic TPU"].map {
-                ProfileChoice(id: $0, name: $0)
-            }])
-    }()
 
     func profiles() async throws -> SlicerProfiles { Self.catalog }
 

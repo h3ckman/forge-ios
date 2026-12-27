@@ -91,6 +91,18 @@ import ProjectFormat
         #expect(!projects.showsSamples)
     }
 
+    @Test("A simulated printer saved by an earlier version gets the model the slicer knows; one a person set stays",
+          arguments: [(nil, "Ender-3 Pro"), ("Simulated printer", "Ender-3 Pro"), ("CR-10", "CR-10")] as [(String?, String)])
+    func earlierDemoPrinter(saved: String?, model: String) {
+        var earlier = DemoMode.printerRecord
+        earlier.machine.model = saved
+        let library = PrinterLibrary(records: [earlier], selectedID: earlier.id)
+        let demo = DemoMode(defaults: UserDefaults(suiteName: "demo.test.\(UUID().uuidString)")!, arguments: [])
+        demo.isOn = true
+        demo.apply(library: library, projects: ProjectsStore())
+        #expect(library.records.map(\.machine.model) == [model])
+    }
+
     @Test func connectorMakesTheSimulatedPrinter() throws {
         let connection = try PrinterConnectors.makeConnection(for: DemoMode.printerRecord, appVersion: "test")
         #expect(connection is DemoPrinter)

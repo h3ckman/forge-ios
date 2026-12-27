@@ -28,6 +28,8 @@ struct GCodeViewerView: View {
     @State private var printError: String?
     /// What Share hands over: the file, or a copy of a Library file.
     @State private var shareable: URL?
+    /// The printer the file was made for, when that's known.
+    @State private var madeFor: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -60,7 +62,7 @@ struct GCodeViewerView: View {
             .toolbar { toolbar }
             .navigationDestination(item: $preflight) { route in
                 PreflightView(store: store, record: printer, filename: route.filename, data: route.data,
-                              requirements: route.requirements) { result in
+                              requirements: route.requirements, madeFor: madeFor) { result in
                     status = String(localized: "Printing \(result.file.path) on \(printer?.name ?? store.printerName).", table: "Plate",
                                     comment: "G-code viewer after Start Print; the file's path on the printer, then the printer")
                 }
@@ -163,7 +165,8 @@ struct GCodeViewerView: View {
                     keyButton
                 }
             }
-            ToolbarItemGroup(placement: .secondaryAction) {
+            // Not a `.secondaryAction` group: iOS drops a section's title from one.
+            ToolbarOverflowMenu {
                 if typeSize.isAccessibilitySize {
                     colorByMenu
                     keyButton
@@ -176,11 +179,8 @@ struct GCodeViewerView: View {
                     Label { Text("Show Layer Alone", tableName: "Plate", comment: "G-code viewer: hides the layers under the top one") }
                         icon: { Image(systemName: "square.3.layers.3d.top.filled") }
                 }
-                if let shareable {
-                    ShareLink(item: shareable) {
-                        Label { Text("Share…", tableName: "Plate", comment: "G-code viewer: shares the file") }
-                            icon: { Image(systemName: "square.and.arrow.up") }
-                    }
+                if shareable != nil {
+                    Section { shareLink } header: { Text(MadeForText.exportNote(madeFor)) }
                 }
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)
@@ -213,6 +213,15 @@ struct GCodeViewerView: View {
         .accessibilityIdentifier("gcode.key")
     }
 
+    @ViewBuilder private var shareLink: some View {
+        if let shareable {
+            ShareLink(item: shareable) {
+                Label { Text("Share…", tableName: "Plate", comment: "G-code viewer: shares the file") }
+                    icon: { Image(systemName: "square.and.arrow.up") }
+            }
+        }
+    }
+
     /// Print… pushes Before Printing when the printer can take the file; otherwise Export….
     @ViewBuilder private var handOff: some View {
         if canPrint {
@@ -223,18 +232,17 @@ struct GCodeViewerView: View {
             .accessibilityIdentifier("gcode.print")
         } else {
             Menu {
-                if let shareable {
-                    ShareLink(item: shareable) {
-                        Label { Text("Share…", tableName: "Plate", comment: "G-code viewer: shares the file") }
-                            icon: { Image(systemName: "square.and.arrow.up") }
+                Section {
+                    shareLink
+                    Button { choosingFolder = true } label: {
+                        Label { Text("Save to Files or SD Card…", tableName: "Plate", comment: "G-code viewer: saves a copy into a chosen folder") }
+                            icon: { Image(systemName: "sdcard") }
                     }
-                }
-                Button { choosingFolder = true } label: {
-                    Label { Text("Save to Files or SD Card…", tableName: "Plate", comment: "G-code viewer: saves a copy into a chosen folder") }
-                        icon: { Image(systemName: "sdcard") }
+                } header: {
+                    Text(MadeForText.exportNote(madeFor))
                 }
             } label: {
-                Text("Export…", tableName: "Plate", comment: "G-code viewer: share the file or save it for any printer")
+                Text("Export…", tableName: "Plate", comment: "G-code viewer: share the file or save it")
             }
             .menuStyle(.button)
             .prominentButton(.glass)
@@ -254,6 +262,7 @@ struct GCodeViewerView: View {
         guard let document else { return }
         layers = 0...max(document.layers.count - 1, 0)
         if shareable == nil { shareable = try? await GCodeLoadState.shareable(file) }
+        madeFor = await GCodeLoadState.madeFor(file)
     }
 
     private func print() async {

@@ -38,6 +38,8 @@ final class PlateHandOff {
     private(set) var isWorking = false
     /// Start Print for the slice in Before Printing.
     private(set) var start = PreflightStart()
+    /// The printer that slice was made for, as the slicer names it.
+    private(set) var madeFor: String?
 
     init(model: WorkspaceModel, store: PrinterStore = PrinterStore()) {
         self.model = model
@@ -109,6 +111,7 @@ final class PlateHandOff {
     func showBeforePrinting() {
         guard !start.isStarting, let data, let gcode = model.printableGCode else { return }
         start = PreflightStart()
+        madeFor = model.result?.printerName
         let route = PreflightRoute(filename: model.gcodeFilename, data: data, requirements: requirements)
         model.inspectorPath.append(.beforePrinting(route, gcode: gcode))
     }
@@ -128,18 +131,10 @@ final class PlateHandOff {
     }
 
     /// What the slice needs from the printer: the G-code's nozzle and bed, and the filament's material.
-    private var requirements: PrintRequirements {
+    var requirements: PrintRequirements {
         var needs = model.result?.gcode.map { PrintRequirements(gcodeAt: $0) } ?? PrintRequirements()
-        let filament = model.result?.provenance?.profiles.first { $0.kind == "filament" }?.name
-        needs.material = filament.flatMap(Self.material(in:))
+        needs.material = model.result?.material
         return needs
-    }
-
-    /// The material a filament profile is for, from its name ("Generic PETG @System" → "PETG").
-    static func material(in name: String) -> String? {
-        let materials = ["PETG", "PLA", "ABS", "ASA", "TPU", "PCTG", "PC", "PA", "PVA", "HIPS", "PET"]
-        let words = name.uppercased().split { !$0.isLetter && !$0.isNumber && $0 != "+" }.map { String($0.trimmingCharacters(in: ["+"])) }
-        return materials.first { words.contains($0) }
     }
 
     /// Start Print: uploads Before Printing's slice and starts it, then goes back to the Print page.

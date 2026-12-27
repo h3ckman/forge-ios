@@ -51,23 +51,34 @@ final class WorkspaceModel {
     let editor: PlateEditor
     var mode: Mode = .prepare
     let slicer: any PlateSlicing
-    /// The saved printer this plate is for, if any (PrinterKit, forge D-39). Proposes the
-    /// engine's machine profile and the build volume, and is where Print sends.
-    let printer: PrinterRecord?
+    /// The saved printer this plate is for, if any (PrinterKit, forge D-39). Says which of the
+    /// engine's printers to slice for, and is where Print sends.
+    private(set) var printer: PrinterRecord?
+    /// Where the printer chosen for it is kept.
+    private let printers: PrinterLibrary
     /// Where slices are saved: the iteration folder of the model this was opened from.
     let destination: SliceDestination?
     let checker: (any GCodeChecking)?
 
     private(set) var profiles: SlicerProfiles = .empty
     private(set) var profilesState: ProfilesState = .loading
-    /// The printer, process and filament profiles; nil until the engine's profiles load.
-    var selection: ProfileSelection? {
+    /// The printer, process and filament chosen so far. Choosing another printer keeps the process
+    /// and the filament if it offers them, else takes its standard process and its own filament of
+    /// the same material; what it can't tell stays nil, and the plate asks (`openQuestion`).
+    var picks = ProfilePicks() {
         didSet {
-            guard let selection, selection.printer != oldValue?.printer else { return }
-            // A new machine: keep the process and filament if it offers them, else its defaults.
-            self.selection = ProfileMatching.selection(in: profiles, record: printer, keeping: selection)
+            if let filament = picks.filament { material = profiles.material(of: filament) }
+            guard picks.printer != oldValue.printer else { return }
+            picks = profiles.completed(picks, material: material)
+            if let machine = printerProfile?.machine { editor.setMachine(machine) }
+            keepPrinterChoice()
         }
     }
+    /// The profiles to slice with; nil until the engine's profiles load and all three are chosen.
+    var selection: ProfileSelection? { picks.selection }
+    /// What the plate is printed in: Settings' default material, else the one loaded in the printer,
+    /// else PLA; then whatever filament is picked is made of.
+    private(set) var material: String?
 
     /// The person's changes to the process (layer height, infill, supports).
     var settings = CommonSettings()
@@ -102,7 +113,17 @@ final class WorkspaceModel {
     /// The kept plate this plate was reopened from (`KeptPlates`): keeping it again replaces it.
     var keptID: UUID?
     /// The profiles a reopened plate was kept with, chosen again once the engine's profiles load.
-    var restoredSelection: ProfileSelection?
+    var restoredPicks: ProfilePicks?
+    /// What a kept plate remembers: the choices so far, or the ones it was reopened with while the
+    /// engine's profiles haven't loaded.
+    var picksToKeep: ProfilePicks? { profilesState == .loaded ? picks : restoredPicks }
+    /// The slicer's printer that the saved one stood for when a reopened plate was kept.
+    var restoredPrinterProfile: String?
+    /// The slicer's printer that the saved one stands for, whatever the plate picks; as `picksToKeep`
+    /// while the engine's profiles haven't loaded.
+    var printerProfileToKeep: String? {
+        profilesState == .loaded ? printer.flatMap { profiles.printer(for: $0) } : restoredPrinterProfile
+    }
     /// The plate and settings as they were opened, kept or saved; anything else is unsaved.
     private var clean: (revision: Int, settings: CommonSettings) = (0, CommonSettings())
     private var sliceTask: Task<Void, Never>?
@@ -110,29 +131,42 @@ final class WorkspaceModel {
 
     static let importTypes: [UTType] = MeshImport.supportedExtensions.compactMap { UTType(filenameExtension: $0) }
 
+    /// Settings' default material; nil for the one loaded in the printer.
+    static var defaultMaterial: String? { UserDefaults.standard.string(forKey: Preferences.defaultMaterialKey) }
+
     init(title: String, plate: Plate? = nil, slicer: any PlateSlicing = SlicerEngines.default,
-         printer: PrinterRecord? = nil, destination: SliceDestination? = nil,
+         printer: PrinterRecord? = nil, printers: PrinterLibrary = .shared,
+         defaultMaterial: String? = WorkspaceModel.defaultMaterial, destination: SliceDestination? = nil,
          checker: (any GCodeChecking)? = SlicerEngines.checker, activity: SliceActivity = SliceActivity()) {
         self.title = title
         editor = PlateEditor(plate: plate ?? Plate(machine: Self.machine(for: printer)))
         self.slicer = slicer
         self.printer = printer
+        self.printers = printers
+        material = [defaultMaterial, printer?.hardware.loadedMaterial].compactMap(\.self).first { !$0.isEmpty } ?? "PLA"
         self.destination = destination
         self.checker = checker
         self.activity = activity
     }
 
-    /// The build volume from the saved printer, else the Ender-3 Pro's.
+    /// The bed until the slicer's printers load, which have the one it slices for: the saved
+    /// printer's build volume once every side is set, else the Ender-3 Pro's.
     static func machine(for printer: PrinterRecord?) -> ModelViewer.MachineDefinition {
-        guard let printer, let v = printer.machine.buildVolume else { return .ender3Pro }
-        return ModelViewer.MachineDefinition(name: printer.machine.model ?? printer.name, bedSize: [v.x, v.y], maxHeight: v.z)
+        var machine = ModelViewer.MachineDefinition.ender3Pro
+        guard let printer else { return machine }
+        machine.name = printer.machine.model ?? printer.name
+        if let volume = printer.machine.buildVolume, min(volume.x, volume.y, volume.z) > 0 {
+            machine.bedSize = [volume.x, volume.y]
+            machine.maxHeight = volume.z
+        }
+        return machine
     }
 
     // MARK: Profiles
 
-    /// Reads the engine's profiles and picks the machine for the saved printer.
+    /// Reads the engine's profiles and picks those for the saved printer.
     func loadProfiles() async {
-        guard profiles == .empty else { return }
+        guard profilesState != .loaded else { return }
         if let reason = slicer.unavailableReason {
             profilesState = .failed(reason)
             return
@@ -140,11 +174,66 @@ final class WorkspaceModel {
         profilesState = .loading
         do {
             let loaded = try await slicer.profiles()
+            guard !loaded.printers.isEmpty else {
+                profilesState = .failed(String(localized: "The slicer has no printer profiles."))
+                return
+            }
             profiles = loaded
-            selection = ProfileMatching.selection(in: loaded, record: printer, keeping: selection ?? restoredSelection)
-            profilesState = selection == nil ? .failed(String(localized: "The slicer has no printer profiles.")) : .loaded
+            picks = startingPicks()
+            profilesState = .loaded
         } catch {
             profilesState = .failed(error.localizedDescription)
+        }
+    }
+
+    /// A reopened plate's own profiles, else those for the saved printer. A reopened plate's printer
+    /// counts only while the saved one stands for the same printer of the slicer's as when the plate
+    /// was kept: its model or nozzle may have changed, and an earlier version may have guessed.
+    private func startingPicks() -> ProfilePicks {
+        var picks = restoredPicks ?? ProfilePicks()
+        let own = profiles.printer(for: printer)
+        let isSamePrinter = printer == nil || (own != nil && own == restoredPrinterProfile)
+        if !isSamePrinter || picks.printer.flatMap(profiles.printer) == nil { picks.printer = own }
+        return picks
+    }
+
+    /// Keeps the person's choice with a printer that the slicer doesn't recognize by itself. For
+    /// one it does, another choice is for this plate only.
+    private func keepPrinterChoice() {
+        guard profilesState == .loaded, let printer, let choice = printerProfile,
+              printer.machine.profile != nil || profiles.recognizedPrinter(for: printer) == nil else { return }
+        printers.setProfile(choice.name, for: printer.id)
+        self.printer?.machine.profile = choice.name
+    }
+
+    /// The list to choose from before the plate can be sliced, or nil when nothing is open.
+    var openQuestion: InspectorPage? {
+        guard profilesState == .loaded else { return nil }
+        if picks.printer == nil { return .machine }
+        if picks.process == nil { return .process }
+        return picks.filament == nil ? .filament : nil
+    }
+
+    /// What `openQuestion` asks.
+    var question: String? {
+        switch openQuestion {
+        case .machine:
+            if let printer {
+                String(localized: "Choose which printer \(printer.name) is.", table: "Plate",
+                       comment: "Plate: the slicer doesn't know the saved printer; the name the person gave it")
+            } else {
+                String(localized: "Choose a printer.", table: "Plate", comment: "Plate: no printer to slice for yet")
+            }
+        case .process:
+            String(localized: "Choose a process.", table: "Plate", comment: "Plate: the slicer names no process to start this printer with")
+        case .filament:
+            if let material {
+                String(localized: "Choose a filament: there's no \(material) for this printer.", table: "Plate",
+                       comment: "Plate: the slicer has no filament of the wanted material for the printer; the material, such as PETG")
+            } else {
+                String(localized: "Choose a filament.", table: "Plate", comment: "Plate: no filament to slice with yet")
+            }
+        default: nil
         }
     }
 
@@ -157,9 +246,27 @@ final class WorkspaceModel {
         processValues = values
     }
 
-    var printerProfile: ProfileChoice? { selection.flatMap { profiles.printer($0.printer) } }
-    var processChoices: [ProfileChoice] { selection.map { profiles.processes(for: $0.printer) } ?? [] }
-    var filamentChoices: [ProfileChoice] { selection.map { profiles.filaments(for: $0.printer) } ?? [] }
+    var printerProfile: ProfileChoice? { picks.printer.flatMap(profiles.printer) }
+    var processChoices: [ProfileChoice] { picks.printer.map(profiles.processes) ?? [] }
+    var filamentChoices: [ProfileChoice] { picks.printer.map(profiles.filaments) ?? [] }
+    /// The slicer's printers to offer first when it can't tell which one the saved printer is.
+    var printerSuggestions: [ProfileChoice] { printer.map(profiles.suggestedPrinters) ?? [] }
+
+    /// The printer's own build volume when it's smaller than the one the plate shows, which is its
+    /// profile's; nil when everything on the plate is within the printer's reach.
+    /// - Parameter reported: what a live connection to the printer says, beside the saved size.
+    func smallerVolume(reported: BuildVolume? = nil) -> BuildVolume? {
+        guard let printer else { return nil }
+        let plate = editor.plate.machine.volume.max
+        let own = [printer.machine.buildVolume, reported].compactMap(\.self)
+        // A side that isn't set is zero.
+        func side(_ axis: KeyPath<BuildVolume, Double>, _ size: Double) -> Double {
+            own.map { $0[keyPath: axis] }.filter { $0 > 0 }.reduce(size, min)
+        }
+        let volume = BuildVolume(x: side(\.x, plate.x), y: side(\.y, plate.y), z: side(\.z, plate.z))
+        let isSmaller = !volume.fits(width: plate.x, depth: plate.y) || volume.z < plate.z - 0.5
+        return isSmaller ? volume : nil
+    }
 
     // MARK: Unsaved changes
 
@@ -208,6 +315,7 @@ final class WorkspaceModel {
 
     /// Why Slice is unavailable, or nil when it can run.
     var sliceBlocker: String? {
+        if let question { return question }
         if editor.plate.objects.isEmpty { return String(localized: "Add a model to slice.") }
         if !editor.plate.allFit { return String(localized: "Move or scale the models so everything fits the build volume.") }
         if case .failed(let reason) = profilesState { return reason }
@@ -349,7 +457,8 @@ final class WorkspaceModel {
         preview = read
     }
 
-    func showHandOff() { inspectorPath = [.handOff] }
+    /// Opens the inspector's stack at `page`.
+    func show(_ page: InspectorPage) { inspectorPath = [page] }
 
     /// An open object page follows the selection on the plate, and closes when nothing is selected.
     func followSelection(_ selection: UUID?) {

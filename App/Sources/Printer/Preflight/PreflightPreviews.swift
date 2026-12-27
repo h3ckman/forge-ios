@@ -57,6 +57,7 @@ private struct PreflightPreview: View {
     enum Printer { case ready, busy }
     let printer: Printer
     let layout: WorkspaceLayout
+    var madeFor: String? = "Creality Ender-3 Pro 0.4 nozzle"
     var isSheet = false
     @State private var store = PrinterStore()
 
@@ -82,6 +83,7 @@ private struct PreflightPreview: View {
         PreflightView(store: store, record: .previewEnder, filename: "benchy_0.4n_PETG.gcode", data: Data(),
                       requirements: PrintRequirements(nozzleDiameter: printer == .ready ? 0.4 : 0.6, material: "PETG",
                                                       bedWidth: 235, bedDepth: 235),
+                      madeFor: madeFor,
                       isSheet: isSheet)
     }
 }
@@ -94,6 +96,7 @@ private struct PreflightPreview: View {
     PreflightPreview(printer: .ready, layout: .compact).environment(\.verticalSizeClass, .compact)
 }
 #Preview("Ready · compact · AX5") { PreflightPreview(printer: .ready, layout: .compact).dynamicTypeSize(.accessibility5) }
+#Preview("Unknown printer · compact") { PreflightPreview(printer: .ready, layout: .compact, madeFor: nil) }
 #Preview("Blocked · compact") { PreflightPreview(printer: .busy, layout: .compact) }
 #Preview("Blocked · expanded") { PreflightPreview(printer: .busy, layout: .expanded) }
 #Preview("Sheet · compact") { PreflightPreview(printer: .ready, layout: .compact, isSheet: true) }

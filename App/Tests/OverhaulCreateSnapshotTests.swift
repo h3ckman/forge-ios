@@ -188,6 +188,17 @@ struct OverhaulCreateSnapshotTests {
         try await snapshot(view, .expanded, "plate-inspector", frames: 30)
     }
 
+    /// A saved printer the slicer doesn't know: the bar's button asks for it in Slice's place, and
+    /// on the iPad the inspector marks the row that needs an answer.
+    @Test("The plate asks which printer", arguments: [Snapshot.Layout.compact, .compactAX, .expanded])
+    func whichPrinter(_ layout: Snapshot.Layout) async throws {
+        let model = await plate(printer: .previewUnknown)
+        try #require(model.question != nil)
+        let view = PlateEditorView(session: WorkspaceSession(model: model), keptPlates: KeptPlates.preview(), libraryFolder: nil,
+                                   drawsCanvas: false, inspectorShown: layout.name == Snapshot.Layout.expanded.name)
+        try await snapshot(view, layout, "plate-which-printer", frames: 30)
+    }
+
     /// With SlicerKit's preview drawing, which Metal does in a snapshot's window.
     @Test("The plate's Preview with the layer scrubber")
     func platePreview() async throws {
@@ -216,7 +227,7 @@ struct OverhaulCreateSnapshotTests {
         }
         try #require(store.link == .connected)
         let handOff = PlateHandOff(model: model, store: store)
-        model.showHandOff()
+        model.show(.handOff)
         await handOff.follow(handOff.need(inspectorIsShown: true))
         try #require(handOff.data != nil)
         let view = NavigationStack { PlateHandOffView(handOff: handOff) }
@@ -266,7 +277,16 @@ private struct TowerSlicer: PlateSlicing {
                 let estimate = StandInSlicer.estimate(request, slicer: name, version: version)
                 continuation.yield(.finished(SliceResult(
                     duration: estimate.duration, filamentGrams: estimate.filamentGrams, layers: 40, slicer: name,
-                    slicerVersion: version, warnings: [], gcode: url)))
+                    slicerVersion: version, warnings: [], gcode: url,
+                    provenance: SliceProvenance(
+                        engineID: "stand-in", engineName: name, engineVersion: version, engineRevision: 0, engineLicense: "none",
+                        kitVersion: "none",
+                        profiles: [
+                            .init(kind: "printer", id: request.profiles.printer, name: "Creality Ender-3 Pro 0.4 nozzle"),
+                            .init(kind: "process", id: request.profiles.process, name: "0.20mm Standard"),
+                            .init(kind: "filament", id: request.profiles.filament, name: "Generic PLA"),
+                        ]),
+                    material: "PLA")))
                 continuation.finish()
             } catch {
                 continuation.finish(throwing: error)

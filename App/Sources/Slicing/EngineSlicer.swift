@@ -33,18 +33,7 @@ struct EngineSlicer: PlateSlicing {
     func profiles() async throws -> SlicerProfiles {
         let interval = Signposts.begin("profiles.load", .profiles)
         defer { interval.end() }
-        let library = try await library.value()
-        var processes: [String: [ProfileChoice]] = [:]
-        var filaments: [String: [ProfileChoice]] = [:]
-        for printer in library.printers {
-            processes[printer.id] = library.processes(for: printer).map { ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor) }
-            filaments[printer.id] = library.filaments(for: printer).map { ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor) }
-        }
-        return SlicerProfiles(
-            printers: library.printers.map {
-                ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor, model: $0.model, nozzleDiameter: $0.nozzleDiameter)
-            },
-            processesByPrinter: processes, filamentsByPrinter: filaments)
+        return SlicerProfiles(try await library.value())
     }
 
     /// Asks the engine for the configuration it would slice with (a 10 mm cube stands in for
@@ -91,6 +80,8 @@ struct EngineSlicer: PlateSlicing {
                     let filament = try catalog.filament(named: request.profiles.filament, for: printer)
                     var configuration = SlicingSession.Configuration(printer: printer, process: process, filament: filament)
                     configuration.common = Self.common(request.settings)
+                    // What the printer's screen shows; a profile that doesn't say gets none.
+                    configuration.thumbnails = printer.thumbnails ?? []
 
                     continuation.yield(.progress(0, String(localized: "Preparing models")))
                     try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
@@ -151,7 +142,7 @@ struct EngineSlicer: PlateSlicing {
                                 .init(kind: "filament", id: filament.id, name: filament.name),
                             ],
                             settingsHash: file.settingsHash),
-                        settings: request.settings)))
+                        settings: request.settings, material: filament.material)))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
@@ -168,7 +159,7 @@ struct EngineSlicer: PlateSlicing {
 
     /// The Workspace's objects as SlicerKit models: each mesh as imported (centered on its
     /// own bounds), moved by its transform made relative to the bed's center, which is
-    /// where SlicerKit places a model with no translation.
+    /// where SlicerKit places a model with no translation (`PrinterProfile.bedCenter`).
     static func plate(_ plate: ModelViewer.Plate) -> SlicerKit.Plate {
         let center = plate.machine.bedCenter
         let toBed = simd_double4x4(columns: ([1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [-center.x, -center.y, 0, 1]))

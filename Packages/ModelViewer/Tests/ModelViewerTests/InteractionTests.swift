@@ -72,7 +72,7 @@ private let viewport = CGSize(width: 800, height: 600)
     @Test func tapSelectsAndDeselects() {
         let (editor, id, plate) = editorWithCube()
         editor.selection = nil
-        plate.input.tap(at: plate.screen([117.5, 117.5, 10]))
+        plate.input.tap(at: plate.screen([110, 110, 10]))
         #expect(editor.selection == id)
         plate.input.tap(at: CGPoint(x: 5, y: 5))
         #expect(editor.selection == nil)
@@ -81,7 +81,7 @@ private let viewport = CGSize(width: 800, height: 600)
     @Test func hitReportsTheFaceNormal() {
         let (editor, id, _) = editorWithCube()
         // Straight down onto the top face.
-        let hit = editor.plate.hit(ViewportRay(origin: [117.5, 117.5, 100], direction: [0, 0, -1]))
+        let hit = editor.plate.hit(ViewportRay(origin: [110, 110, 100], direction: [0, 0, -1]))
         #expect(hit?.objectID == id)
         #expect(close(hit!.normal, [0, 0, 1]))
         #expect(close(hit!.point.z, 20))
@@ -89,16 +89,16 @@ private let viewport = CGSize(width: 800, height: 600)
 
     @Test func dragOnSelectedObjectMovesItAcrossTheBed() {
         let (editor, id, plate) = editorWithCube()
-        let start = plate.screen([117.5, 117.5, 10])
+        let start = plate.screen([110, 110, 10])
         #expect(target(editor, at: start) == .object(id))
         plate.drag(from: start, through: [CGPoint(x: start.x + 60, y: start.y)])
         let b = editor.plate[id]!.worldBounds
         #expect(b.center.x > 125)
-        #expect(close(b.center.x - 117.5, (b.center.x - 117.5).rounded()))  // whole mm from the start
+        #expect(close(b.center.x - 110, (b.center.x - 110).rounded()))  // whole mm from the start
         #expect(close(b.min.z, 0))
         #expect(editor.canUndo)
         editor.undo()
-        #expect(close(editor.plate[id]!.worldBounds.center.x, 117.5))
+        #expect(close(editor.plate[id]!.worldBounds.center.x, 110))
     }
 
     @Test func handleBehindTheObjectDoesNotStealTheTouch() {
@@ -117,7 +117,7 @@ private let viewport = CGSize(width: 800, height: 600)
         plate.drag(from: onCube, through: [CGPoint(x: onCube.x - 60, y: onCube.y)])
         let c = editor.plate[id]!.worldBounds.center
         #expect(c.x < 110)
-        #expect(abs(c.y - 117.5) < 3)
+        #expect(abs(c.y - 110) < 3)
     }
 
     @Test func dragOnBackgroundOrbits() {
@@ -133,7 +133,7 @@ private let viewport = CGSize(width: 800, height: 600)
     @Test func unselectedObjectNeedsALongPress() {
         let (editor, id, plate) = editorWithCube()
         editor.selection = nil
-        let p = plate.screen([117.5, 117.5, 10])
+        let p = plate.screen([110, 110, 10])
         #expect(target(editor, at: p) == .camera)
         #expect(target(editor, at: p, picksUp: true) == .object(id))
         plate.drag(.longPress, from: p, through: [CGPoint(x: p.x + 40, y: p.y)])
@@ -152,7 +152,7 @@ private let viewport = CGSize(width: 800, height: 600)
         plate.input.dragChanged(.touch, to: plate.screen(end + [12.3, 0, 0]))
         #expect(editor.dragReadout == "X +12.0 mm")
         plate.input.dragEnded(.touch)
-        #expect(close(editor.plate[id]!.worldBounds.center, [129.5, 117.5, 10], 1e-6))
+        #expect(close(editor.plate[id]!.worldBounds.center, [122, 110, 10], 1e-6))
     }
 
     @Test func rotateRingSnapsTo15Degrees() {
@@ -192,7 +192,7 @@ private let viewport = CGSize(width: 800, height: 600)
     @Test func pencilDragsFinelyAndCyclesTheMode() {
         let (editor, id, plate) = editorWithCube()
         editor.selection = nil
-        let p = plate.screen([117.5, 117.5, 10])
+        let p = plate.screen([110, 110, 10])
         // The Pencil picks up any object.
         plate.drag(.pencil, from: p, through: [CGPoint(x: p.x + 1, y: p.y)])
         #expect(editor.selection == id)
@@ -215,7 +215,7 @@ private let viewport = CGSize(width: 800, height: 600)
     @Test func plainArrowsNudgeTheSelectionAndOrbitWithout() {
         let (editor, id, plate) = editorWithCube()
         plate.input.keyPressed(.init(.rightArrow), app: editor.keyPressed)
-        #expect(close(editor.plate[id]!.worldBounds.center.x, 118.5))
+        #expect(close(editor.plate[id]!.worldBounds.center.x, 111))
         editor.selection = nil
         let yaw = editor.displayedCamera.yaw
         plate.input.keyPressed(.init(.rightArrow), app: editor.keyPressed)
@@ -224,9 +224,9 @@ private let viewport = CGSize(width: 800, height: 600)
 
     @Test func doubleTapFitsTheObjectAndGoesHomeOverEmptySpace() {
         let (editor, _, plate) = editorWithCube()
-        plate.input.doubleTap(at: plate.screen([117.5, 117.5, 10]))
+        plate.input.doubleTap(at: plate.screen([110, 110, 10]))
         #expect(!editor.cameraIsHome)
-        #expect(close(SIMD3<Double>(editor.displayedCamera.target), [117.5, 117.5, 10], 1e-3))
+        #expect(close(SIMD3<Double>(editor.displayedCamera.target), [110, 110, 10], 1e-3))
         plate.input.doubleTap(at: CGPoint(x: 5, y: 5))
         #expect(editor.cameraIsHome)
     }
@@ -234,7 +234,7 @@ private let viewport = CGSize(width: 800, height: 600)
     @Test func layFlatNeedsTwoTaps() {
         let (editor, id, plate) = editorWithCube()
         editor.isPickingFace = true
-        let front = plate.screen([117.5, 107.5, 10])  // front face
+        let front = plate.screen([110, 100, 10])  // front face
         plate.input.tap(at: front)
         #expect(editor.layFlatPreview?.objectID == id)
         #expect(close(editor.layFlatPreview!.normal, [0, -1, 0]))

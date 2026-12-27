@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ForgeUI
 import ModelViewer
+import PrinterKit
 import SwiftUI
 import TipKit
 
@@ -39,6 +40,8 @@ struct PlateEditorView: View {
     @Environment(\.openHelp) private var openHelp
     @Environment(\.plateZoom) private var plateZoom
     @Environment(ProblemReports.self) private var problems
+    /// The Printer tab's connection; a preview has none.
+    @Environment(PrinterStore.self) private var livePrinter: PrinterStore?
     private let gesturesTip = WorkspaceGesturesTip()
 
     /// The inspector sheet's smallest detent on a phone: the Print Settings header and its first rows.
@@ -216,7 +219,7 @@ struct PlateEditorView: View {
         .toolbar {
             PlateToolbar(model: model, showsClose: arrangement != .split(navigatorShown: true) || columns == .detailOnly,
                          isStartingPrint: handOff.start.isStarting, close: close, toggleInspector: toggleInspector,
-                         handOff: showHandOff, help: { openHelp(.plate) })
+                         open: open, help: { openHelp(.plate) })
         }
     }
 
@@ -270,13 +273,19 @@ struct PlateEditorView: View {
     /// What the phone's inspector sheet covers of the canvas's bottom, so the floating controls stay above it.
     private var bottomCover: CGFloat { sheetIsUp ? min(sheetCover, size.height / 2) : 0 }
 
-    /// The fit warning and the gestures tip, at the canvas's top.
+    /// The open question or what doesn't fit, and the gestures tip, at the canvas's top.
     private var topNotes: some View {
         VStack(spacing: Tokens.Spacing.s) {
-            let outside = Self.objectsOutside(model)
-            if outside > 0 {
-                CaptureBadge(Self.outsideWords(outside), systemImage: "exclamationmark.triangle.fill", tone: .caution)
+            if let question = model.question {
+                CaptureBadge(Text(question), systemImage: "questionmark.circle.fill", tone: .caution)
+                    .accessibilityIdentifier("plate.question")
+            } else if let warning = Self.fitWarning(for: model) {
+                CaptureBadge(Text(warning), systemImage: "exclamationmark.triangle.fill", tone: .caution)
                     .accessibilityIdentifier("plate.fit-warning")
+            }
+            if model.question == nil, let printer = model.printer, let volume = model.smallerVolume(reported: reportedVolume) {
+                CaptureBadge(Text(Self.smallerWords(printer: printer.name, volume)), systemImage: "exclamationmark.triangle.fill", tone: .caution)
+                    .accessibilityIdentifier("plate.smaller-printer")
             }
             if !model.editor.plate.objects.isEmpty {
                 TipView(gesturesTip) { _ in
@@ -306,11 +315,25 @@ struct PlateEditorView: View {
         model.editor.plate.objects.count(where: { !model.editor.fit(of: $0.id).fits })
     }
 
+    /// Which objects are outside the build volume, by name up to three of them; nil when all fit.
+    @MainActor static func fitWarning(for model: WorkspaceModel) -> String? {
+        let outside = model.editor.plate.objects.filter { !model.editor.fit(of: $0.id).fits }.map(\.name)
+        switch outside.count {
+        case 0: return nil
+        case 1: return String(localized: "\(outside[0]) is outside the build volume", table: "Plate",
+                              comment: "Plate: over the canvas; the name of the object that doesn't fit")
+        case 2, 3: return String(localized: "\(outside.formatted(.list(type: .and))) are outside the build volume", table: "Plate",
+                                 comment: "Plate: over the canvas; the names of the two or three objects that don't fit")
+        default: return String(localized: outsideResource(outside.count))
+        }
+    }
+
     @MainActor static func subtitleWords(for model: WorkspaceModel) -> String {
         if case .slicing(let progress, _) = model.slice {
             return String(localized: "Slicing \(progress.formatted(.percent.precision(.fractionLength(0))))", table: "Plate",
                           comment: "Plate: subtitle while slicing, with its progress")
         }
+        if let question = model.question { return question }
         let outside = objectsOutside(model)
         if outside > 0 { return String(localized: outsideResource(outside)) }
         if case .failed = model.slice {
@@ -328,7 +351,18 @@ struct PlateEditorView: View {
             : String(localized: "\(count) objects · fits \(machine)", table: "Plate", comment: "Plate: subtitle, the objects and the printer they fit")
     }
 
-    private static func outsideWords(_ count: Int) -> Text { Text(outsideResource(count)) }
+    /// The build volume the plate's printer reports over a live connection: the Printer tab's, or
+    /// the Print page's own.
+    private var reportedVolume: BuildVolume? {
+        guard let id = model.printer?.id else { return nil }
+        return [livePrinter, handOff.store].compactMap(\.self).filter { $0.printerID == id }
+            .compactMap { $0.identity?.buildVolume }.first
+    }
+
+    static func smallerWords(printer: String, _ volume: BuildVolume) -> String {
+        String(localized: "\(printer) is smaller than this plate: \(Int(volume.x)) × \(Int(volume.y)) × \(Int(volume.z)) mm", table: "Plate",
+               comment: "Plate: over the canvas, when the saved printer's own build volume is smaller than the plate's; its name, width × depth × height")
+    }
 
     private static func outsideResource(_ count: Int) -> LocalizedStringResource {
         count == 1
@@ -351,9 +385,9 @@ struct PlateEditorView: View {
         }
     }
 
-    /// Print… or Export…: the inspector, at the hand-off page.
-    private func showHandOff() {
-        model.showHandOff()
+    /// The inspector at a page: Print… or Export…, or the list to choose from.
+    private func open(_ page: WorkspaceModel.InspectorPage) {
+        model.show(page)
         if arrangement == .sidePanel { sidePanelShown = true } else { inspectorShown = true }
         if arrangement == .sheet { detent = .large }
     }

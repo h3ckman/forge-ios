@@ -35,6 +35,13 @@ enum GCodeLoadState {
         }.value
     }
 
+    /// The printer the file was made for, from the slice's record beside it; nil when nothing says.
+    static func madeFor(_ file: OpenedGCode) async -> String? {
+        if let location = file.location { return await SliceRecord.printer(ofGCodeAt: file.url, in: location) }
+        let url = file.url
+        return await Task.detached(priority: .userInitiated) { SliceRecord.printer(ofGCodeAt: url) }.value
+    }
+
     /// A copy to share, for a Library file whose folder's scope closes after reading; a file
     /// another app handed over is shared as it is.
     static func shareable(_ file: OpenedGCode) async throws -> URL {

@@ -123,8 +123,10 @@ struct PrinterDraft: Equatable {
     }
 
     /// The record to save, under `id`. The hardware is stamped as updated when it changed, and
-    /// what the forms don't show (the slicer profile, when the credentials changed) is kept.
-    func record(id: UUID, now: Date = .now) -> PrinterRecord {
+    /// what the forms don't show (when the credentials changed) is kept. The printer chosen for
+    /// slicing goes when the model or the nozzle changed: it was chosen for those. Else it's
+    /// `profile`, since a plate in another window may have changed it while the form was open.
+    func record(id: UUID, profile: String? = nil, now: Date = .now) -> PrinterRecord {
         var record = original ?? PrinterRecord(id: id, name: "", connection: .init(connector: connector, address: ""))
         record.id = id
         record.name = savedName
@@ -132,6 +134,10 @@ struct PrinterDraft: Equatable {
         record.connection.address = trimmedAddress
         record.machine = machine
         record.hardware = hardware
+        record.machine.profile = profile ?? machine.profile
+        if let original, machine.model != original.machine.model || hardware.nozzleDiameter != original.hardware.nozzleDiameter {
+            record.machine.profile = nil
+        }
         if hardware != (original?.hardware ?? HardwareSnapshot()) { record.hardware.updated = now }
         record.look = look
         return record

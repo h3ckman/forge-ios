@@ -87,7 +87,7 @@ import simd
         let reread = KeptPlates(folder: store.folder)
         let plate = try #require(reread.plates.first)
         #expect(plate == kept)
-        let restored = try await reread.restore(plate, printers: [printer], slicer: StandInSlicer(stageDelay: .zero),
+        let restored = try await reread.restore(plate, printers: PrinterLibrary(records: [printer]), slicer: StandInSlicer(stageDelay: .zero),
                                                 activity: SliceActivity(isEnabled: false))
         #expect(restored.title == model.title)
         #expect(restored.printer?.id == printer.id)
@@ -164,7 +164,7 @@ import simd
         let model = WorkspaceModel.test()
         model.editor.add(objects)
         let kept = try await store.keep(model)
-        let restored = try await store.restore(kept, printers: [], slicer: StandInSlicer(stageDelay: .zero),
+        let restored = try await store.restore(kept, printers: PrinterLibrary(records: []), slicer: StandInSlicer(stageDelay: .zero),
                                                activity: SliceActivity(isEnabled: false))
         return (model.editor.plate.objects, restored.editor.plate.objects)
     }
@@ -212,7 +212,7 @@ import simd
         defer { try? FileManager.default.removeItem(at: store.folder) }
         let model = await Self.editedPlate()
         let first = try await store.keep(model, at: .now.addingTimeInterval(-60))
-        let restored = try await store.restore(first, printers: [], slicer: StandInSlicer(stageDelay: .zero),
+        let restored = try await store.restore(first, printers: PrinterLibrary(records: []), slicer: StandInSlicer(stageDelay: .zero),
                                                activity: SliceActivity(isEnabled: false))
         restored.editor.remove(restored.editor.plate.objects[0].id)
         #expect(restored.hasUnsavedChanges)
@@ -267,7 +267,7 @@ import simd
         let kept = try await store.keep(await Self.editedPlate())
         try FileManager.default.removeItem(at: store.directory(for: kept).appending(path: KeptPlates.modelFile))
         await #expect(throws: (any Error).self) {
-            _ = try await store.restore(kept, printers: [], slicer: StandInSlicer(stageDelay: .zero),
+            _ = try await store.restore(kept, printers: PrinterLibrary(records: []), slicer: StandInSlicer(stageDelay: .zero),
                                         activity: SliceActivity(isEnabled: false))
         }
     }

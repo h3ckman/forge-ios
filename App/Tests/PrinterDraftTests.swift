@@ -123,8 +123,34 @@ struct PrinterDraftTests {
         #expect(draft.differs(from: PrinterDraft(record: record, apiKey: "")))
         saved = draft.record(id: record.id, now: now)
         #expect(saved.hardware.updated == now)
-        #expect(saved.machine.profile == "engine-profile")
         #expect(saved.connection.credentialsChanged == changed)
+    }
+
+    /// A plate in another window can choose while the settings are open: saving them keeps that.
+    @Test func keepsAPrinterChosenForSlicingMeanwhile() {
+        let record = PrinterRecord(name: "Workshop", connection: .init(connector: .moonraker, address: "forge-pi.local"),
+                                   machine: MachineDefinition(model: "CORE One"))
+        var draft = PrinterDraft(record: record, apiKey: "")
+        draft.name = "Garage"
+        #expect(draft.record(id: record.id, profile: "Creality K1 (0.4 nozzle)").machine.profile == "Creality K1 (0.4 nozzle)")
+        draft.machine.model = "MK4S"
+        #expect(draft.record(id: record.id, profile: "Creality K1 (0.4 nozzle)").machine.profile == nil)
+    }
+
+    /// The printer chosen for slicing was chosen for this model and nozzle: with another, the plate
+    /// asks again.
+    @Test func anotherModelOrNozzleForgetsThePrinterChosenForSlicing() {
+        let record = PrinterRecord(name: "Workshop", connection: .init(connector: .moonraker, address: "forge-pi.local"),
+                                   machine: MachineDefinition(model: "CORE One", profile: "Creality K1 (0.4 nozzle)"),
+                                   hardware: HardwareSnapshot(nozzleDiameter: 0.4))
+        func profile(after change: (inout PrinterDraft) -> Void) -> String? {
+            var draft = PrinterDraft(record: record, apiKey: "")
+            change(&draft)
+            return draft.record(id: record.id).machine.profile
+        }
+        #expect(profile { $0.hardware.nozzleDiameter = 0.6 } == nil)
+        #expect(profile { $0.machine.model = "MK4S" } == nil)
+        #expect(profile { $0.name = "Garage"; $0.hardware.loadedMaterial = "PETG" } == "Creality K1 (0.4 nozzle)")
     }
 
     @Test func onlyOctoPrintSavesAKey() {
