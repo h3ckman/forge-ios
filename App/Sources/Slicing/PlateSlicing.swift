@@ -65,10 +65,6 @@ struct ProfilePicks: Sendable, Hashable, Codable {
         self.filament = filament
     }
 
-    init(_ selection: ProfileSelection) {
-        self.init(printer: selection.printer, process: selection.process, filament: selection.filament)
-    }
-
     /// What to slice with, once all three are chosen.
     var selection: ProfileSelection? {
         guard let printer, let process, let filament else { return nil }

@@ -19,8 +19,11 @@ actor DemoPrinter: PrinterConnection, FileUploading, JobControlling, EmergencySt
     /// Millimetres of filament the whole sample print takes.
     static let sampleFilament = 4_000.0
 
+    /// What the connection calls itself.
+    static let reportedModel = String(localized: "Simulated printer")
+
     let identity = PrinterIdentity(
-        connector: .demo, printerModel: String(localized: "Simulated printer"), firmware: "Klipper (simulated)",
+        connector: .demo, printerModel: reportedModel, firmware: "Klipper (simulated)",
         host: String(localized: "Thingforge demo"), buildVolume: BuildVolume(x: 220, y: 220, z: 250)
     )
     let capabilities: Set<PrinterCapability>

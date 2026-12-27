@@ -54,16 +54,25 @@ final class DemoMode {
     /// Brings the printers and the Projects tab in line with `isOn`: at launch, and when the
     /// switch changes. Safe to call again.
     func apply(library: PrinterLibrary = .shared, projects: ProjectsStore = .shared) {
-        let hasDemoPrinter = library.records.contains { $0.id == Self.printerID }
+        let demoPrinter = library.records.first { $0.id == Self.printerID }
         if isOn {
             try? DemoContent.write(fresh: fromLaunchArgument)
             try? DemoContent.writeScanSample()
             if library.selected?.id != Self.printerID {
                 defaults.set(library.selected?.id.uuidString, forKey: Self.previousPrinterKey)
             }
-            if !hasDemoPrinter { library.save(Self.printerRecord) }
+            if var printer = demoPrinter {
+                // One saved by an earlier version has no model, or what its connection calls itself:
+                // neither is a printer that the slicer knows.
+                if [nil, DemoPrinter.reportedModel].contains(printer.machine.model) {
+                    printer.machine.model = Self.printerRecord.machine.model
+                    library.save(printer)
+                }
+            } else {
+                library.save(Self.printerRecord)
+            }
             library.select(Self.printerID)
-        } else if hasDemoPrinter {
+        } else if demoPrinter != nil {
             let previous = defaults.string(forKey: Self.previousPrinterKey).flatMap(UUID.init(uuidString:))
             library.remove(Self.printerID)
             if let previous, library.records.contains(where: { $0.id == previous }) { library.select(previous) }

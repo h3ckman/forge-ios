@@ -134,6 +134,7 @@ struct PrinterDraft: Equatable {
         record.connection.address = trimmedAddress
         record.machine = machine
         record.hardware = hardware
+        record.machine.profile = profile ?? machine.profile
         if let original, machine.model != original.machine.model || hardware.nozzleDiameter != original.hardware.nozzleDiameter {
             record.machine.profile = nil
         }

@@ -209,12 +209,13 @@ struct LibraryPrintSheetView: View {
             let bytes = try await FolderAccess.read(file.url, in: location) { try Data(contentsOf: $0) }
             let copy = ExportStaging.folder.appendingPathComponent(name)
             try bytes.write(to: copy, options: .atomic)
+            staged = copy
+            data = bytes
+            // After the file: the record may still have to come from iCloud, and only a note needs it.
             let gcode = file.url
             madeFor = try? await FolderAccess.read(SliceRecord.url(besideGCodeAt: gcode), in: location) { _ in
                 SliceRecord.printer(ofGCodeAt: gcode)
             }
-            staged = copy
-            data = bytes
         } catch {
             loadError = error.localizedDescription
         }
