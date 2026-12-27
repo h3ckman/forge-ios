@@ -48,9 +48,6 @@
     "A plate you save when closing it waits here." : {
       "comment" : "Plates in Progress: what fills the list"
     },
-    "Check that this file was made for your printer before you copy it to an SD card or USB stick." : {
-      "comment" : "Print sheet: under Export when nothing says which printer the file is for"
-    },
     "Choose a Folder…" : {
       "comment" : "Save To: adds a folder and saves there"
     },
@@ -151,9 +148,6 @@
     },
     "Library" : {
       "comment" : "A folder page's title menu: back to Library's root"
-    },
-    "Made for %@. Copy the file to its SD card or USB stick." : {
-      "comment" : "Print sheet: under Export; the printer, as the slicer names it"
     },
     "Models" : {
       "comment" : "Get Info: a project's model count"

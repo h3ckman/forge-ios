@@ -113,9 +113,6 @@
     "Center on Plate" : {
       "comment" : "Plate: moves the object to the bed's middle"
     },
-    "Check that this file was made for your printer before you copy it to an SD card or USB stick." : {
-      "comment" : "Plate: hand-off, under Export G-code when the slicer doesn't say which printer the file is for"
-    },
     "Checking the G-code…" : {
       "comment" : "Plate: while the G-code check runs"
     },
@@ -281,9 +278,6 @@
     },
     "Low" : {
       "comment" : "G-code key: the scale's low end"
-    },
-    "Made for %@. Copy the file to its SD card or USB stick." : {
-      "comment" : "Plate: hand-off, under Export G-code; the printer, as the slicer names it"
     },
     "Mode" : {
       "comment" : "Plate: the mode switch's name"

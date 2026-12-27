@@ -28,6 +28,8 @@ struct GCodeViewerView: View {
     @State private var printError: String?
     /// What Share hands over: the file, or a copy of a Library file.
     @State private var shareable: URL?
+    /// The printer the file was made for, when that's known.
+    @State private var madeFor: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -60,7 +62,7 @@ struct GCodeViewerView: View {
             .toolbar { toolbar }
             .navigationDestination(item: $preflight) { route in
                 PreflightView(store: store, record: printer, filename: route.filename, data: route.data,
-                              requirements: route.requirements) { result in
+                              requirements: route.requirements, madeFor: madeFor) { result in
                     status = String(localized: "Printing \(result.file.path) on \(printer?.name ?? store.printerName).", table: "Plate",
                                     comment: "G-code viewer after Start Print; the file's path on the printer, then the printer")
                 }

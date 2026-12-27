@@ -69,7 +69,7 @@ struct LibraryPrintSheetView: View {
             .disabled(working)
             .navigationDestination(item: $preflight) { route in
                 PreflightView(store: store, record: printer, filename: route.filename, data: route.data,
-                              requirements: route.requirements) { result in
+                              requirements: route.requirements, madeFor: madeFor) { result in
                     status = String(localized: "Printing \(result.file.path) on \(printer?.name ?? store.printerName).", table: "Library",
                                     comment: "Print sheet: after Start Print; the file's path on the printer, then the printer")
                 }
@@ -159,16 +159,6 @@ struct LibraryPrintSheetView: View {
         }
     }
 
-    /// Under Export: the G-code is right only for the printer it was made for.
-    static func exportNote(madeFor printer: String?) -> String {
-        guard let printer else {
-            return String(localized: "Check that this file was made for your printer before you copy it to an SD card or USB stick.", table: "Library",
-                          comment: "Print sheet: under Export when nothing says which printer the file is for")
-        }
-        return String(localized: "Made for \(printer). Copy the file to its SD card or USB stick.", table: "Library",
-                      comment: "Print sheet: under Export; the printer, as the slicer names it")
-    }
-
     private var exportSection: some View {
         Section {
             if let staged {
@@ -185,7 +175,7 @@ struct LibraryPrintSheetView: View {
         } header: {
             Text("Export", tableName: "Library", comment: "Print sheet: the section that saves or shares the file")
         } footer: {
-            Text(Self.exportNote(madeFor: madeFor))
+            Text(MadeForText.exportNote(madeFor))
         }
     }
 

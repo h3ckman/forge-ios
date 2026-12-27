@@ -106,8 +106,8 @@ struct OverhaulPrinterSnapshotTests {
 
     // MARK: Printing and the doctor
 
-    @Test("The preflight, ready")
-    func preflightReady() async throws {
+    @Test("The preflight, ready", arguments: [Snapshot.Layout.compact, .compactAX])
+    func preflightReady(_ layout: Snapshot.Layout) async throws {
         let store = PrinterStore()
         store.attach(IdlePrinterWithCamera(still: IdlePrinterWithCamera.stillURL()), address: "forge-pi.local")
         for _ in 0..<100 where store.link != .connected || store.webcams.isEmpty {
@@ -116,9 +116,9 @@ struct OverhaulPrinterSnapshotTests {
         let requirements = PrintRequirements(nozzleDiameter: 0.4, material: "PETG", bedWidth: 235, bedDepth: 235)
         let view = NavigationStack {
             PreflightView(store: store, record: Self.garage, filename: "benchy_0.4n_PETG.gcode", data: Data(),
-                          requirements: requirements)
+                          requirements: requirements, madeFor: "Creality Ender-3 Pro 0.4 nozzle")
         }
-        try await snapshot(view, .compact, "preflight-ready")
+        try await snapshot(view, layout, "preflight-ready")
     }
 
     @Test("Printer Health with findings")

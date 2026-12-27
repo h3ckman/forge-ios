@@ -7,6 +7,11 @@ extension [SliceProvenance.Profile] {
     var printerName: String? { first { $0.kind == "printer" }?.name }
 }
 
+extension SliceResult {
+    /// The printer it was made for, as the slicer names it; nil when the slicer doesn't say.
+    var printerName: String? { provenance?.profiles.printerName }
+}
+
 extension SliceRecord {
     /// The printer that the G-code at `gcode` was made for, from the record beside it: the slicer's
     /// name for it, else the saved printer's. `nil` when there's no record of this file.

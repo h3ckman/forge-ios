@@ -126,16 +126,6 @@ struct PlateHandOffView: View {
 
     // MARK: Export
 
-    /// Under Export: the G-code is right only for the printer it was made for.
-    static func exportNote(for result: SliceResult?) -> String {
-        guard let printer = result?.provenance?.profiles.printerName else {
-            return String(localized: "Check that this file was made for your printer before you copy it to an SD card or USB stick.", table: "Plate",
-                          comment: "Plate: hand-off, under Export G-code when the slicer doesn't say which printer the file is for")
-        }
-        return String(localized: "Made for \(printer). Copy the file to its SD card or USB stick.", table: "Plate",
-                      comment: "Plate: hand-off, under Export G-code; the printer, as the slicer names it")
-    }
-
     private var exportSection: some View {
         Section {
             if let gcode = model.result?.gcode {
@@ -154,7 +144,7 @@ struct PlateHandOffView: View {
         } header: {
             Text("Export G-code", tableName: "Plate", comment: "Plate: hand-off section, saves or shares the file")
         } footer: {
-            Text(Self.exportNote(for: model.result))
+            Text(MadeForText.exportNote(model.result?.printerName))
         }
     }
 }

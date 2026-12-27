@@ -16,9 +16,17 @@ final class GCodeSending {
     private(set) var data: Data?
     /// What the file asks of the printer, for the preflight.
     private(set) var requirements = PrintRequirements()
+    /// The printer the file was made for, when a slice's record is beside the picked file.
+    private(set) var madeFor: String?
     /// The last thing that happened, or went wrong.
     private(set) var status: String?
     private(set) var working = false
+    /// Where the copy goes; whatever was there before is removed.
+    private let staging: URL
+
+    init(staging: URL = ExportStaging.folder) {
+        self.staging = staging
+    }
 
     /// Copies the picked file into the staging folder, so it can be shared and resent.
     func stage(_ url: URL) async {
@@ -28,7 +36,7 @@ final class GCodeSending {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let bytes = try Data(contentsOf: url)
-            let folder = ExportStaging.folder
+            let folder = staging
             for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
                 try? FileManager.default.removeItem(at: old)   // our own staging copies only
             }

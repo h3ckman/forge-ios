@@ -38,6 +38,8 @@ final class PlateHandOff {
     private(set) var isWorking = false
     /// Start Print for the slice in Before Printing.
     private(set) var start = PreflightStart()
+    /// The printer that slice was made for, as the slicer names it.
+    private(set) var madeFor: String?
 
     init(model: WorkspaceModel, store: PrinterStore = PrinterStore()) {
         self.model = model
