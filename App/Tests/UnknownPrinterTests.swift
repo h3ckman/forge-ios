@@ -121,19 +121,13 @@ import Testing
         var kept = try await store.keep(await Self.plate(for: library.selected, in: library))
         kept.profiles = ProfilePicks(printer: "cr10-0.4", process: "0.12mm Fine @Creality Ender3 Pro", filament: "Generic TPU @System")
 
-        func reopened() async throws -> WorkspaceModel {
-            let model = try await store.restore(kept, printers: library, slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
-                                                activity: SliceActivity(isEnabled: false))
-            await model.loadProfiles()
-            return model
-        }
-        let asking = try await reopened()
+        let asking = try await Self.reopen(kept, from: store, in: library)
         #expect(asking.openQuestion == .machine)
         asking.picks.printer = "Creality K1 (0.4 nozzle)"
         // What was picked for the parts themselves stays.
         #expect(asking.selection?.process == "0.12mm Fine @Creality Ender3 Pro")
         #expect(asking.selection?.filament == "Generic TPU @System")
-        let chosen = try await reopened()
+        let chosen = try await Self.reopen(kept, from: store, in: library)
         #expect(chosen.picks.printer == "Creality K1 (0.4 nozzle)")
     }
 
@@ -148,13 +142,77 @@ import Testing
         _ = try await store.keep(model)
 
         let kept = try #require(KeptPlates(folder: store.folder).plates.first)
-        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: []), slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
-                                               activity: SliceActivity(isEnabled: false))
-        await reopened.loadProfiles()
+        let reopened = try await Self.reopen(kept, from: store, in: PrinterLibrary(records: []))
         #expect(reopened.picks == model.picks)
         #expect(reopened.picks.printer == "Creality Ender-2 Pro 0.4 nozzle")
         #expect(reopened.picks.filament == nil)
         #expect(reopened.material == "PETG")
+    }
+
+    @Test("A plate opens for the printer it was kept for only while the saved one still is that printer", arguments: [
+        // Its nozzle or its model changed after keeping: the saved printer's own, or the question.
+        (SlicingTests.record(model: "Ender-3 Pro", nozzle: 0.6), nil, "Creality Ender-3 Pro 0.6 nozzle"),
+        (SlicingTests.record(model: "CR-10", nozzle: 0.4), nil, "cr10-0.4"),
+        (SlicingTests.record(model: "CORE One", nozzle: 0.4), nil, nil),
+        (SlicingTests.record(model: "Ender-3 Pro", nozzle: 0.6), "Creality K1 (0.4 nozzle)", "Creality Ender-3 Pro 0.6 nozzle"),
+        // Unchanged, or changed in something else: another choice for this plate stays.
+        (SlicingTests.record(model: "Ender-3 Pro", nozzle: 0.4), "Creality K1 (0.4 nozzle)", "Creality K1 (0.4 nozzle)"),
+        (SlicingTests.record(model: "Ender-3 Pro", nozzle: 0.4, material: "PETG"), "Creality K1 (0.4 nozzle)", "Creality K1 (0.4 nozzle)"),
+    ] as [(PrinterRecord, String?, String?)])
+    func keptPlateForAChangedPrinter(changed: PrinterRecord, choice: String?, expected: String?) async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let library = PrinterLibrary(records: [SlicingTests.record(model: "Ender-3 Pro", nozzle: 0.4)])
+        let model = await Self.plate(for: library.selected, in: library)
+        if let choice { model.picks.printer = choice }
+        _ = try await store.keep(model)
+
+        var saved = library.records[0]
+        saved.machine = changed.machine
+        saved.hardware = changed.hardware
+        library.save(saved)
+        let kept = try #require(KeptPlates(folder: store.folder).plates.first)
+        let reopened = try await Self.reopen(kept, from: store, in: library)
+        #expect(reopened.picks.printer == expected)
+        #expect(reopened.openQuestion == (expected == nil ? .machine : nil))
+        if let machine = reopened.printerProfile?.machine { #expect(reopened.editor.plate.machine == machine) }
+    }
+
+    @Test("A plate from an earlier version, kept with a guess for a printer the slicer knows, opens for that printer")
+    func keptPlateWithAWrongGuess() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let library = PrinterLibrary(records: [SlicingTests.record(model: "Ender-3 S1 Pro")])
+        var kept = try await store.keep(await Self.plate(for: library.selected, in: library))
+        kept.profiles?.printer = "cr10-0.4"
+        kept.printerProfile = nil
+        let reopened = try await Self.reopen(kept, from: store, in: library)
+        #expect(reopened.picks.printer == "Creality Ender-3 S1 Pro 0.4 nozzle")
+        #expect(reopened.editor.plate.machine.volume.max == [220, 220, 270])
+    }
+
+    @Test("Kept again before the slicer's printers load, a plate remembers what it was kept for")
+    func keptAgainBeforeLoading() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let library = PrinterLibrary(records: [SlicingTests.record(model: "Ender-3 Pro")])
+        let model = await Self.plate(for: library.selected, in: library)
+        model.picks.printer = "cr10-0.4"
+        let kept = try await store.keep(model)
+        #expect(kept.printerProfile == "Creality Ender-3 Pro 0.4 nozzle")
+        let unloaded = try await store.restore(kept, printers: library, slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
+                                               activity: SliceActivity(isEnabled: false))
+        let again = try await store.keep(unloaded)
+        #expect(again.printerProfile == kept.printerProfile)
+        #expect(try await Self.reopen(again, from: store, in: library).picks.printer == "cr10-0.4")
+    }
+
+    /// `kept`, opened again with the slicer's printers loaded.
+    private static func reopen(_ kept: KeptPlate, from store: KeptPlates, in library: PrinterLibrary) async throws -> WorkspaceModel {
+        let model = try await store.restore(kept, printers: library, slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
+                                            activity: SliceActivity(isEnabled: false))
+        await model.loadProfiles()
+        return model
     }
 
     // MARK: Filaments and processes

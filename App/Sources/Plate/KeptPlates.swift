@@ -31,6 +31,9 @@ struct KeptPlate: Codable, Identifiable, Hashable, Sendable {
     /// The saved printer the plate was for, if any (PrinterKit), and its name at the time.
     var printerID: UUID?
     var printerName: String?
+    /// The slicer's printer that the saved one stood for; nil in an older record, with no saved
+    /// printer, and when the slicer couldn't tell.
+    var printerProfile: String?
     var machine: ModelViewer.MachineDefinition
     /// The engine's printer, process and filament profiles, as far as they were chosen.
     var profiles: ProfilePicks?

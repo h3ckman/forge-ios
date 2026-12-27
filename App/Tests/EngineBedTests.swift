@@ -86,6 +86,19 @@ import simd
         #expect(pictures.allSatisfy { UIImage(data: $0.data) != nil })
     }
 
+    /// Without both, choosing the printer would leave the bed of the one before on the plate.
+    @Test("Every printer the app offers has a bed and a height")
+    func everyPrinterHasABed() async {
+        let model = WorkspaceModel.test(slicer: SlicerEngines.default)
+        await model.loadProfiles()
+        #expect(!model.profiles.printers.isEmpty)
+        let missing = model.profiles.printers.filter { printer in
+            guard let size = printer.machine?.volume.max else { return true }
+            return min(size.x, size.y, size.z) <= 0
+        }
+        #expect(missing.map(\.name) == [])
+    }
+
     private static func middle(of points: [SIMD2<Double>]) -> SIMD2<Double>? {
         guard let first = points.first else { return nil }
         return (points.reduce(first, simd_min) + points.reduce(first, simd_max)) / 2
