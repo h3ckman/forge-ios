@@ -61,7 +61,7 @@ import simd
         await model.waitForSlice()
         let check = try #require(model.check)
         // The check takes every bed to start at 0,0, so it refuses this right slice
-        // (h3ckman/forge-ios#488); it errs on the strict side.
+        // (h3ckman/forge-ios#489); it errs on the strict side.
         withKnownIssue("The G-code check doesn't know that this bed starts at 5 mm") {
             #expect(check.isPassing)
         }
