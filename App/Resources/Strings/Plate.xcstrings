@@ -113,6 +113,9 @@
     "Center on Plate" : {
       "comment" : "Plate: moves the object to the bed's middle"
     },
+    "Check that this file was made for your printer before you copy it to an SD card or USB stick." : {
+      "comment" : "Plate: hand-off, under Export G-code when the slicer doesn't say which printer the file is for"
+    },
     "Checking the G-code…" : {
       "comment" : "Plate: while the G-code check runs"
     },
@@ -171,10 +174,10 @@
       "comment" : "Plate: hand-off title with no printer"
     },
     "Export G-code" : {
-      "comment" : "Plate: hand-off section for any printer"
+      "comment" : "Plate: hand-off section, saves or shares the file"
     },
     "Export…" : {
-      "comment" : "G-code viewer: share the file or save it for any printer\nPlate: the slice's hand-off with no printer"
+      "comment" : "G-code viewer: share the file or save it\nPlate: the slice's hand-off with no printer"
     },
     "Filament" : {
       "comment" : "Plate: the slicer's filament profile\nPlate: the slicer's filament profiles"
@@ -278,6 +281,9 @@
     },
     "Low" : {
       "comment" : "G-code key: the scale's low end"
+    },
+    "Made for %@. Copy the file to its SD card or USB stick." : {
+      "comment" : "Plate: hand-off, under Export G-code; the printer, as the slicer names it"
     },
     "Mode" : {
       "comment" : "Plate: the mode switch's name"
@@ -541,9 +547,6 @@
     },
     "View in AR" : {
       "comment" : "Plate: the model, or the whole plate, life size through the camera"
-    },
-    "Works with any printer: copy the file to its SD card or USB stick." : {
-      "comment" : "Plate: hand-off, under Export G-code"
     },
     "You'll check the printer before anything starts." : {
       "comment" : "Plate: hand-off, under the printer"

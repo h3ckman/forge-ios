@@ -236,7 +236,7 @@ enum AuditAllowlist {
         .init(.printSheet, .light, .contrast, .named("Share…"), grayAndAccentText),
         .init(.printSheet, .light, .contrast, .named("Twisted Vase_orcaslicer-#.#.#_#.#-standard_generic-pla.gcode"), grayAndAccentText),
         .init(.printSheet, .light, .contrast, .named("Upload Only"), grayAndAccentText),
-        .init(.printSheet, .light, .contrast, .named("Works with any printer: copy the file to its SD card or USB stick."), grayAndAccentText),
+        .init(.printSheet, .light, .contrast, .named("Made for Creality Ender-# Pro #.# nozzle. Copy the file to its SD card or USB stick."), grayAndAccentText),
         .init(.printSheet, .light, .contrast, .named("Workshop"), grayAndAccentText),
         .init(.printSheet, .light, .contrast, .named("You\'ll check the printer before anything starts."), grayAndAccentText),
         .init(.printSheet, .dark, .contrast, .named("Print"), grayAndAccentText),

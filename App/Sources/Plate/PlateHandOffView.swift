@@ -5,8 +5,8 @@ import SwiftUI
 
 /// Where a finished slice goes, a page of the inspector: the file and its summary, the G-code
 /// check, the saved printer with Print (which pushes Before Printing, whose Start Print is the
-/// only thing that starts a print: forge D-17, D-39) and Upload Only, then Export G-code for any
-/// printer. A stale slice or a failed check blocks them all, with its reason.
+/// only thing that starts a print: forge D-17, D-39) and Upload Only, then Export G-code, which
+/// names the printer the file was made for. A stale slice or a failed check blocks them all, with its reason.
 struct PlateHandOffView: View {
     let handOff: PlateHandOff
     @State private var choosingFolder = false
@@ -126,7 +126,15 @@ struct PlateHandOffView: View {
 
     // MARK: Export
 
-    static func exportNote(for result: SliceResult?) -> String { "" }
+    /// Under Export: the G-code is right only for the printer it was made for.
+    static func exportNote(for result: SliceResult?) -> String {
+        guard let printer = result?.provenance?.profiles.printerName else {
+            return String(localized: "Check that this file was made for your printer before you copy it to an SD card or USB stick.", table: "Plate",
+                          comment: "Plate: hand-off, under Export G-code when the slicer doesn't say which printer the file is for")
+        }
+        return String(localized: "Made for \(printer). Copy the file to its SD card or USB stick.", table: "Plate",
+                      comment: "Plate: hand-off, under Export G-code; the printer, as the slicer names it")
+    }
 
     private var exportSection: some View {
         Section {
@@ -144,9 +152,9 @@ struct PlateHandOffView: View {
             .disabled(handOff.data == nil)
             .accessibilityIdentifier("plate.hand-off.save")
         } header: {
-            Text("Export G-code", tableName: "Plate", comment: "Plate: hand-off section for any printer")
+            Text("Export G-code", tableName: "Plate", comment: "Plate: hand-off section, saves or shares the file")
         } footer: {
-            Text("Works with any printer: copy the file to its SD card or USB stick.", tableName: "Plate", comment: "Plate: hand-off, under Export G-code")
+            Text(Self.exportNote(for: model.result))
         }
     }
 }

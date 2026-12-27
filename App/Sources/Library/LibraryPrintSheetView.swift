@@ -6,7 +6,8 @@ import ProjectStore
 import SwiftUI
 
 /// Print… for a G-code file in Library (`kit.task-sheet`, built by hand so Print… fills as soon
-/// as it can): the file, the saved printer, and Export for any printer. Print… pushes Before
+/// as it can): the file, the saved printer, and Export, which names the
+/// printer the file was made for. Print… pushes Before
 /// Printing, whose Start Print is the only thing that starts a print (forge D-17, D-39). The
 /// file is read into a staging copy (an iCloud file downloads first); nothing in Library changes.
 struct LibraryPrintSheetView: View {
@@ -18,6 +19,8 @@ struct LibraryPrintSheetView: View {
     @State private var store: PrinterStore
     @State private var staged: URL?
     @State private var data: Data?
+    /// The printer the file was made for, from its slice record.
+    @State private var madeFor: String?
     @State private var loadError: String?
     @State private var attempt = 0
     @State private var choosingFolder = false
@@ -156,7 +159,15 @@ struct LibraryPrintSheetView: View {
         }
     }
 
-    static func exportNote(madeFor printer: String?) -> String { "" }
+    /// Under Export: the G-code is right only for the printer it was made for.
+    static func exportNote(madeFor printer: String?) -> String {
+        guard let printer else {
+            return String(localized: "Check that this file was made for your printer before you copy it to an SD card or USB stick.", table: "Library",
+                          comment: "Print sheet: under Export when nothing says which printer the file is for")
+        }
+        return String(localized: "Made for \(printer). Copy the file to its SD card or USB stick.", table: "Library",
+                      comment: "Print sheet: under Export; the printer, as the slicer names it")
+    }
 
     private var exportSection: some View {
         Section {
@@ -172,9 +183,9 @@ struct LibraryPrintSheetView: View {
             }
             .accessibilityIdentifier("library.print.save")
         } header: {
-            Text("Export", tableName: "Library", comment: "Print sheet: the section for any printer")
+            Text("Export", tableName: "Library", comment: "Print sheet: the section that saves or shares the file")
         } footer: {
-            Text("Works with any printer: copy the file to its SD card or USB stick.", tableName: "Library", comment: "Print sheet: under Export")
+            Text(Self.exportNote(madeFor: madeFor))
         }
     }
 
@@ -198,6 +209,10 @@ struct LibraryPrintSheetView: View {
             let bytes = try await FolderAccess.read(file.url, in: location) { try Data(contentsOf: $0) }
             let copy = ExportStaging.folder.appendingPathComponent(name)
             try bytes.write(to: copy, options: .atomic)
+            let gcode = file.url
+            madeFor = try? await FolderAccess.read(SliceRecord.url(besideGCodeAt: gcode), in: location) { _ in
+                SliceRecord.printer(ofGCodeAt: gcode)
+            }
             staged = copy
             data = bytes
         } catch {

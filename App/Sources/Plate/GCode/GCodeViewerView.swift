@@ -234,7 +234,7 @@ struct GCodeViewerView: View {
                         icon: { Image(systemName: "sdcard") }
                 }
             } label: {
-                Text("Export…", tableName: "Plate", comment: "G-code viewer: share the file or save it for any printer")
+                Text("Export…", tableName: "Plate", comment: "G-code viewer: share the file or save it")
             }
             .menuStyle(.button)
             .prominentButton(.glass)

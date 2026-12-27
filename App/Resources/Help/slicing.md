@@ -3,7 +3,7 @@ Slicing turns the plate into G-code, the file your printer runs: every layer and
 
 ## Print settings
 The inspector's **Print Settings** are the slicer's three profiles, as on a computer:
-- **Printer Profile:** your printer's size, nozzle and limits. With a printer added in Settings, Thingforge picks its profile for you.
+- **Printer Profile:** your printer's bed, height, nozzle and limits. The plate shows that bed. With a printer added in Settings, Thingforge picks its profile for you, or asks you to choose when it can't tell which one it is, and keeps your choice.
 - **Process:** how it prints: layer height, walls, infill, speed. Thingforge starts with a standard 0.20 mm process.
 - **Filament:** the material and its temperatures, from Settings › Printing Defaults or what's loaded in your printer.
 
@@ -22,7 +22,7 @@ Moving an object or changing a setting makes the slice out of date, and **Slice*
 After slicing, **Print…** (or **Export…** with no printer) shows what you can do with the G-code:
 - **Print** checks the printer with you, then starts the print. Nothing starts until you tap **Start Print**. [Printers](forge-help://printers).
 - **Upload Only** puts the file on the printer without starting it.
-- **Export G-code** shares it, or saves it to Files or an SD card for any printer.
+- **Export G-code** shares it, or saves it to Files or an SD card. It names the printer the file was made for: don't print it on another kind.
 
 ## What a slice keeps
 When the plate came from a project, each slice is saved into that project's folder with a record of the slicer, its version and the three profiles, so you can tell slices apart later.
