@@ -3,6 +3,7 @@ import Foundation
 import GCodeKit
 import ModelViewer
 import Testing
+import UIKit
 import simd
 @testable import Forge
 
@@ -65,6 +66,24 @@ import simd
         withKnownIssue("The G-code check doesn't know that this bed starts at 5 mm") {
             #expect(check.isPassing)
         }
+    }
+
+    /// The K1's screen shows two sizes; the Ender-3 Pro's shows none.
+    @Test("The file has the pictures that the printer's screen shows", arguments: [
+        ("Creality K1 (0.4 nozzle)", [SIMD2(96, 96), SIMD2(300, 300)]),
+        ("Creality Ender-3 Pro 0.4 nozzle", []),
+    ])
+    func screenPictures(printer: String, sizes: [SIMD2<Int>]) async throws {
+        let model = WorkspaceModel.test(slicer: SlicerEngines.default)
+        await model.loadProfiles()
+        model.picks.printer = try #require(model.profiles.printers.first { $0.name == printer }).id
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+        let gcode = try #require(model.result?.gcode, "not sliced: \(model.slice)")
+        let pictures = try await GCodeDocument(contentsOf: gcode).metadata.thumbnails
+        #expect(pictures.map { SIMD2($0.width, $0.height) } == sizes)
+        #expect(pictures.allSatisfy { UIImage(data: $0.data) != nil })
     }
 
     private static func middle(of points: [SIMD2<Double>]) -> SIMD2<Double>? {
