@@ -19,15 +19,15 @@ private enum PlateSample {
         return model
     }
 
+    #if DEBUG
     /// A plate for a saved printer that the slicer doesn't know.
     static func unknownPrinter() -> WorkspaceModel {
-        let printer = PrinterRecord(name: "Workshop", connection: .init(connector: .demo, address: ""),
-                                    machine: MachineDefinition(model: "CORE One", buildVolume: BuildVolume(x: 250, y: 220, z: 270)))
-        let model = WorkspaceModel(title: "Brackets", slicer: StandInSlicer(stageDelay: .zero), printer: printer,
-                                   printers: PrinterLibrary(records: [printer]), checker: nil, activity: SliceActivity(isEnabled: false))
+        let model = WorkspaceModel(title: "Brackets", slicer: StandInSlicer(stageDelay: .zero), printer: .previewUnknown,
+                                   printers: PrinterLibrary(records: [.previewUnknown]), checker: nil, activity: SliceActivity(isEnabled: false))
         model.addTestCube()
         return model
     }
+    #endif
 
     static func editor(_ model: WorkspaceModel, inspectorShown: Bool = false) -> some View {
         PlateEditorView(session: WorkspaceSession(model: model), keptPlates: .shared, libraryFolder: nil, drawsCanvas: false,
@@ -63,12 +63,14 @@ private enum PlateSample {
 
 #Preview("Empty plate") { PlateSample.editor(PlateSample.plate(objects: 0)) }
 
+#if DEBUG
 #Preview("Which printer?") { PlateSample.editor(PlateSample.unknownPrinter()) }
 
 #Preview("Which printer?, inspector, AX5") {
     PlateSample.editor(PlateSample.unknownPrinter(), inspectorShown: true)
         .environment(\.dynamicTypeSize, .accessibility5)
 }
+#endif
 
 #Preview("Slicing") { PlateSample.editor(PlateSample.plate(slicing: true)) }
 
