@@ -126,6 +126,17 @@ struct PrinterDraftTests {
         #expect(saved.connection.credentialsChanged == changed)
     }
 
+    /// A plate in another window can choose while the settings are open: saving them keeps that.
+    @Test func keepsAPrinterChosenForSlicingMeanwhile() {
+        let record = PrinterRecord(name: "Workshop", connection: .init(connector: .moonraker, address: "forge-pi.local"),
+                                   machine: MachineDefinition(model: "CORE One"))
+        var draft = PrinterDraft(record: record, apiKey: "")
+        draft.name = "Garage"
+        #expect(draft.record(id: record.id, profile: "Creality K1 (0.4 nozzle)").machine.profile == "Creality K1 (0.4 nozzle)")
+        draft.machine.model = "MK4S"
+        #expect(draft.record(id: record.id, profile: "Creality K1 (0.4 nozzle)").machine.profile == nil)
+    }
+
     /// The printer chosen for slicing was chosen for this model and nozzle: with another, the plate
     /// asks again.
     @Test func anotherModelOrNozzleForgetsThePrinterChosenForSlicing() {

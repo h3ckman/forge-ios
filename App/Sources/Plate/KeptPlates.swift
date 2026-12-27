@@ -32,8 +32,8 @@ struct KeptPlate: Codable, Identifiable, Hashable, Sendable {
     var printerID: UUID?
     var printerName: String?
     var machine: ModelViewer.MachineDefinition
-    /// The engine's printer, process and filament profiles.
-    var profiles: ProfileSelection?
+    /// The engine's printer, process and filament profiles, as far as they were chosen.
+    var profiles: ProfilePicks?
     var settings: CommonSettings
     /// In the same order as the 3MF's build items.
     var objects: [Placement]
@@ -99,7 +99,7 @@ final class KeptPlates {
             // Whole seconds, as plate.json's ISO 8601 dates keep them.
             kept: Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)), objectCount: plate.objects.count,
             printerID: model.printer?.id, printerName: model.printer?.name, machine: plate.machine,
-            profiles: model.selection ?? model.restoredSelection, settings: model.settings,
+            profiles: model.selection.map(ProfilePicks.init) ?? model.restoredPicks, settings: model.settings,
             objects: plate.objects.map { object in
                 let t = object.transform
                 return KeptPlate.Placement(
@@ -171,7 +171,7 @@ final class KeptPlates {
         let record = printers.records.first { $0.id == plate.printerID }
         let model = WorkspaceModel(title: plate.title, plate: Plate(machine: plate.machine, objects: objects),
                                    slicer: slicer, printer: record, printers: printers, activity: activity)
-        model.restoredSelection = plate.profiles
+        model.restoredPicks = plate.profiles
         model.settings = plate.settings
         model.keptID = plate.id
         model.markClean()

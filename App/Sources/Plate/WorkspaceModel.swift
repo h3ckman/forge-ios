@@ -78,7 +78,7 @@ final class WorkspaceModel {
     var selection: ProfileSelection? { picks.selection }
     /// What the plate is printed in: Settings' default material, else the one loaded in the printer,
     /// else PLA; then whatever filament is picked is made of.
-    private var material: String?
+    private(set) var material: String?
 
     /// The person's changes to the process (layer height, infill, supports).
     var settings = CommonSettings()
@@ -113,7 +113,10 @@ final class WorkspaceModel {
     /// The kept plate this plate was reopened from (`KeptPlates`): keeping it again replaces it.
     var keptID: UUID?
     /// The profiles a reopened plate was kept with, chosen again once the engine's profiles load.
-    var restoredSelection: ProfileSelection?
+    var restoredPicks: ProfilePicks?
+    /// What a kept plate remembers: the choices so far, or the ones it was reopened with while the
+    /// engine's profiles haven't loaded.
+    var picksToKeep: ProfilePicks? { profilesState == .loaded ? picks : restoredPicks }
     /// The plate and settings as they were opened, kept or saved; anything else is unsaved.
     private var clean: (revision: Int, settings: CommonSettings) = (0, CommonSettings())
     private var sliceTask: Task<Void, Never>?
@@ -121,9 +124,12 @@ final class WorkspaceModel {
 
     static let importTypes: [UTType] = MeshImport.supportedExtensions.compactMap { UTType(filenameExtension: $0) }
 
+    /// Settings' default material; nil for the one loaded in the printer.
+    static var defaultMaterial: String? { UserDefaults.standard.string(forKey: Preferences.defaultMaterialKey) }
+
     init(title: String, plate: Plate? = nil, slicer: any PlateSlicing = SlicerEngines.default,
          printer: PrinterRecord? = nil, printers: PrinterLibrary = .shared,
-         defaultMaterial: String? = UserDefaults.standard.string(forKey: Preferences.defaultMaterialKey), destination: SliceDestination? = nil,
+         defaultMaterial: String? = WorkspaceModel.defaultMaterial, destination: SliceDestination? = nil,
          checker: (any GCodeChecking)? = SlicerEngines.checker, activity: SliceActivity = SliceActivity()) {
         self.title = title
         editor = PlateEditor(plate: plate ?? Plate(machine: Self.machine(for: printer)))
@@ -177,7 +183,7 @@ final class WorkspaceModel {
     /// slicer doesn't recognize, only what was chosen for it counts: a plate kept by an earlier
     /// version has a guess.
     private func startingPicks() -> ProfilePicks {
-        var picks = restoredSelection.map(ProfilePicks.init) ?? ProfilePicks()
+        var picks = restoredPicks ?? ProfilePicks()
         let isKnown = printer.map { profiles.recognizedPrinter(for: $0) != nil } ?? true
         if !isKnown || picks.printer.flatMap(profiles.printer) == nil { picks.printer = profiles.printer(for: printer) }
         return picks

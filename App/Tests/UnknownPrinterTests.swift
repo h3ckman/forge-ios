@@ -119,7 +119,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: store.folder) }
         let library = PrinterLibrary(records: [SlicingTests.record(model: "CORE One")])
         var kept = try await store.keep(await Self.plate(for: library.selected, in: library))
-        kept.profiles = ProfileSelection(printer: "cr10-0.4", process: "0.12mm Fine @Creality Ender3 Pro", filament: "Generic TPU @System")
+        kept.profiles = ProfilePicks(printer: "cr10-0.4", process: "0.12mm Fine @Creality Ender3 Pro", filament: "Generic TPU @System")
 
         func reopened() async throws -> WorkspaceModel {
             let model = try await store.restore(kept, printers: library, slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
@@ -135,6 +135,26 @@ import Testing
         #expect(asking.selection?.filament == "Generic TPU @System")
         let chosen = try await reopened()
         #expect(chosen.picks.printer == "Creality K1 (0.4 nozzle)")
+    }
+
+    @Test("A plate kept while it asks for a filament opens with the same printer, asking for the same material")
+    func keptPlateWithAnOpenQuestion() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let model = await Self.plate(for: nil)
+        model.picks.filament = "Generic PETG @System"
+        model.picks.printer = "Creality Ender-2 Pro 0.4 nozzle"
+        try #require(model.openQuestion != nil)
+        _ = try await store.keep(model)
+
+        let kept = try #require(KeptPlates(folder: store.folder).plates.first)
+        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: []), slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
+                                               activity: SliceActivity(isEnabled: false))
+        await reopened.loadProfiles()
+        #expect(reopened.picks == model.picks)
+        #expect(reopened.picks.printer == "Creality Ender-2 Pro 0.4 nozzle")
+        #expect(reopened.picks.filament == nil)
+        #expect(reopened.material == "PETG")
     }
 
     // MARK: Filaments and processes

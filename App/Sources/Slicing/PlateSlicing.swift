@@ -54,7 +54,7 @@ struct ProfileSelection: Sendable, Hashable, Codable {
 }
 
 /// The three profiles while they're being chosen: one that's nil waits for the person.
-struct ProfilePicks: Sendable, Hashable {
+struct ProfilePicks: Sendable, Hashable, Codable {
     var printer: String?
     var process: String?
     var filament: String?
