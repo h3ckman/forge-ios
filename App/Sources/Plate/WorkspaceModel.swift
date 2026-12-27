@@ -117,6 +117,13 @@ final class WorkspaceModel {
     /// What a kept plate remembers: the choices so far, or the ones it was reopened with while the
     /// engine's profiles haven't loaded.
     var picksToKeep: ProfilePicks? { profilesState == .loaded ? picks : restoredPicks }
+    /// The slicer's printer that the saved one stood for when a reopened plate was kept.
+    var restoredPrinterProfile: String?
+    /// The slicer's printer that the saved one stands for, whatever the plate picks; as `picksToKeep`
+    /// while the engine's profiles haven't loaded.
+    var printerProfileToKeep: String? {
+        profilesState == .loaded ? printer.flatMap { profiles.printer(for: $0) } : restoredPrinterProfile
+    }
     /// The plate and settings as they were opened, kept or saved; anything else is unsaved.
     private var clean: (revision: Int, settings: CommonSettings) = (0, CommonSettings())
     private var sliceTask: Task<Void, Never>?
@@ -179,13 +186,14 @@ final class WorkspaceModel {
         }
     }
 
-    /// A reopened plate's own profiles, else those for the saved printer. For a printer that the
-    /// slicer doesn't recognize, only what was chosen for it counts: a plate kept by an earlier
-    /// version has a guess.
+    /// A reopened plate's own profiles, else those for the saved printer. A reopened plate's printer
+    /// counts only while the saved one stands for the same printer of the slicer's as when the plate
+    /// was kept: its model or nozzle may have changed, and an earlier version may have guessed.
     private func startingPicks() -> ProfilePicks {
         var picks = restoredPicks ?? ProfilePicks()
-        let isKnown = printer.map { profiles.recognizedPrinter(for: $0) != nil } ?? true
-        if !isKnown || picks.printer.flatMap(profiles.printer) == nil { picks.printer = profiles.printer(for: printer) }
+        let own = profiles.printer(for: printer)
+        let isSamePrinter = printer == nil || (own != nil && own == restoredPrinterProfile)
+        if !isSamePrinter || picks.printer.flatMap(profiles.printer) == nil { picks.printer = own }
         return picks
     }
 

@@ -103,7 +103,8 @@ final class KeptPlates {
             id: model.keptID ?? UUID(), title: model.title,
             // Whole seconds, as plate.json's ISO 8601 dates keep them.
             kept: Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)), objectCount: plate.objects.count,
-            printerID: model.printer?.id, printerName: model.printer?.name, machine: plate.machine,
+            printerID: model.printer?.id, printerName: model.printer?.name,
+            printerProfile: model.printerProfileToKeep, machine: plate.machine,
             profiles: model.picksToKeep, material: model.material, settings: model.settings,
             objects: plate.objects.map { object in
                 let t = object.transform
@@ -178,6 +179,7 @@ final class KeptPlates {
                                    slicer: slicer, printer: record, printers: printers,
                                    defaultMaterial: plate.material ?? WorkspaceModel.defaultMaterial, activity: activity)
         model.restoredPicks = plate.profiles
+        model.restoredPrinterProfile = plate.printerProfile
         model.settings = plate.settings
         model.keptID = plate.id
         model.markClean()
