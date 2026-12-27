@@ -5,6 +5,8 @@ import simd
 /// The plate edits from the Prepare toolbar and inspector. Every edit leaves objects resting
 /// on the bed (like OrcaSlicer: no floating or sunk objects in v1).
 extension Plate {
+    public mutating func move(to machine: MachineDefinition) {}
+
     /// Moves an object so its lowest point touches the bed.
     public mutating func dropToBed(_ id: UUID) {
         guard var o = self[id] else { return }

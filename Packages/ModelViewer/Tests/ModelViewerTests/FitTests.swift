@@ -19,11 +19,11 @@ private func octahedron(_ r: Float) -> TriangleMesh {
     }
 
     @Test func turnedObjectThatFitsIsNotFlagged() {
-        // 240 mm corner to corner: too wide for a 235 mm bed square on, 170 mm turned 45°.
+        // 240 mm corner to corner: too wide for a 220 mm bed square on, 170 mm turned 45°.
         // Turning its bounding box instead would claim 339 mm and flag it.
         let plate = Plate()
         let mesh = octahedron(120)
-        let center = SIMD3<Double>(117.5, 117.5, 120)
+        let center = SIMD3<Double>(110, 110, 120)
         #expect(plate.fit(of: object(mesh, at: center)) == .outside([.left, .right, .front, .back]))
         let turned = object(mesh, degreesAboutZ: 45, at: center)
         #expect(abs(turned.worldBounds.size.x - 240 / 2.0.squareRoot()) < 0.01)
@@ -34,8 +34,8 @@ private func octahedron(_ r: Float) -> TriangleMesh {
         let plate = Plate()
         let mesh = TriangleMesh.box(size: [40, 40, 40])
         // Mostly over the bed, 5 mm past the right edge.
-        #expect(plate.fit(of: object(mesh, at: [220, 117.5, 20])) == .outside([.right]))
-        #expect(plate.fit(of: object(mesh, at: [215, 117.5, 20])) == .fits)
+        #expect(plate.fit(of: object(mesh, at: [205, 110, 20])) == .outside([.right]))
+        #expect(plate.fit(of: object(mesh, at: [200, 110, 20])) == .fits)
     }
 
     @Test func cachedBoundsFollowPositionAndRotation() {

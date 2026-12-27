@@ -306,6 +306,8 @@ struct PlateEditorView: View {
         model.editor.plate.objects.count(where: { !model.editor.fit(of: $0.id).fits })
     }
 
+    @MainActor static func fitWarning(for model: WorkspaceModel) -> String? { nil }
+
     @MainActor static func subtitleWords(for model: WorkspaceModel) -> String {
         if case .slicing(let progress, _) = model.slice {
             return String(localized: "Slicing \(progress.formatted(.percent.precision(.fractionLength(0))))", table: "Plate",

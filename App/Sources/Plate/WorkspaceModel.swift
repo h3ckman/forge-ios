@@ -161,6 +161,8 @@ final class WorkspaceModel {
     var processChoices: [ProfileChoice] { selection.map { profiles.processes(for: $0.printer) } ?? [] }
     var filamentChoices: [ProfileChoice] { selection.map { profiles.filaments(for: $0.printer) } ?? [] }
 
+    func smallerVolume(reported: BuildVolume? = nil) -> BuildVolume? { nil }
+
     // MARK: Unsaved changes
 
     /// The plate as it is now counts as saved: just opened, kept, or reopened.

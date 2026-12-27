@@ -11,16 +11,25 @@ import SlicerKit
 @Suite("Slicing") @MainActor struct SlicingTests {
     // MARK: Profiles
 
+    private static func bed(_ name: String, _ width: Double, _ depth: Double, _ height: Double) -> ModelViewer.MachineDefinition {
+        ModelViewer.MachineDefinition(name: name, bedSize: [width, depth], maxHeight: height)
+    }
+
+    /// Some of the printers OrcaSlicer carries, with the beds its profiles give them.
     static let orcaLike: SlicerProfiles = {
         let printers = [
             ProfileChoice(id: "Creality Ender-3 Pro 0.4 nozzle", name: "Creality Ender-3 Pro 0.4 nozzle", vendor: "Creality",
-                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.4),
+                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.4, machine: bed("Creality Ender-3 Pro", 220, 220, 250)),
             ProfileChoice(id: "Creality Ender-3 Pro 0.6 nozzle", name: "Creality Ender-3 Pro 0.6 nozzle", vendor: "Creality",
-                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.6),
+                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.6, machine: bed("Creality Ender-3 Pro", 220, 220, 250)),
             ProfileChoice(id: "Creality Ender-3 S1 Pro 0.4 nozzle", name: "Creality Ender-3 S1 Pro 0.4 nozzle", vendor: "Creality",
-                          model: "Creality Ender-3 S1 Pro", nozzleDiameter: 0.4),
+                          model: "Creality Ender-3 S1 Pro", nozzleDiameter: 0.4, machine: bed("Creality Ender-3 S1 Pro", 220, 220, 270)),
             ProfileChoice(id: "Creality K1 (0.4 nozzle)", name: "Creality K1 (0.4 nozzle)", vendor: "Creality",
-                          model: "Creality K1", nozzleDiameter: 0.4),
+                          model: "Creality K1", nozzleDiameter: 0.4, machine: bed("Creality K1", 220, 220, 250)),
+            ProfileChoice(id: "Creality Ender-2 Pro 0.4 nozzle", name: "Creality Ender-2 Pro 0.4 nozzle", vendor: "Creality",
+                          model: "Creality Ender-2 Pro", nozzleDiameter: 0.4, machine: bed("Creality Ender-2 Pro", 165, 165, 180)),
+            ProfileChoice(id: "Creality CR-10 0.4 nozzle", name: "Creality CR-10 0.4 nozzle", vendor: "Creality",
+                          model: "Creality CR-10", nozzleDiameter: 0.4, machine: bed("Creality CR-10", 300, 300, 400)),
         ]
         let processes = ["0.12mm Fine @Creality Ender3 Pro", "0.20mm Standard @Creality Ender3 Pro",
                          "0.24mm Draft @Creality Ender3 Pro"].map { ProfileChoice(id: $0, name: $0) }
@@ -32,9 +41,10 @@ import SlicerKit
             filamentsByPrinter: Dictionary(uniqueKeysWithValues: printers.map { ($0.id, filaments) }))
     }()
 
-    static func record(model: String? = nil, profile: String? = nil, nozzle: Double? = nil, material: String? = nil) -> PrinterRecord {
+    static func record(model: String? = nil, profile: String? = nil, volume: BuildVolume? = nil, nozzle: Double? = nil,
+                       material: String? = nil) -> PrinterRecord {
         PrinterRecord(name: "Ender", connection: .init(connector: ConnectorID("moonraker"), address: "printer.local"),
-                      machine: PrinterKit.MachineDefinition(model: model, profile: profile),
+                      machine: PrinterKit.MachineDefinition(model: model, profile: profile, buildVolume: volume),
                       hardware: HardwareSnapshot(nozzleDiameter: nozzle, loadedMaterial: material))
     }
 

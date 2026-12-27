@@ -24,7 +24,44 @@ private func wedge() -> TriangleMesh {
 @Suite("Plate") struct PlateTests {
     @Test func ender3ProVolume() {
         let v = MachineDefinition.ender3Pro.volume
-        #expect(v.max == [235, 235, 250])
+        #expect(v.max == [220, 220, 250])
+    }
+
+    @Test func aNewBedKeepsPartsWhereTheyWereFromItsMiddle() {
+        var plate = Plate()
+        let a = plate.add(cube(20, name: "A")), b = plate.add(cube(20, name: "B"))
+        plate[b]!.transform.position = [30, 40, 10]
+        let before = [a, b].map { plate[$0]!.transform.position - plate.machine.bedCenter }
+        plate.move(to: MachineDefinition(name: "Long", bedSize: [300, 200], maxHeight: 400))
+        #expect(plate.machine.name == "Long")
+        #expect([a, b].map { plate[$0]!.transform.position - plate.machine.bedCenter } == before)
+    }
+
+    @MainActor @Test func theEditorsBedChangesUnderEveryUndoStep() {
+        let editor = PlateEditor()
+        let id = editor.add([cube()])[0]
+        editor.nudge(dx: 10, dy: 0)
+        let revision = editor.plateRevision, drawn = editor.revision
+        let bed = MachineDefinition(name: "Big", bedSize: [300, 300], maxHeight: 400)
+        editor.setMachine(bed)
+        #expect(editor.plate.machine == bed)
+        #expect(editor.plateRevision == revision, "nothing a slice depends on moved")
+        #expect(editor.revision != drawn, "the canvas draws the new bed")
+        #expect(close(editor.plate[id]!.transform.position, [160, 150, 10]))
+        editor.undo()
+        #expect(editor.plate.machine == bed)
+        #expect(close(editor.plate[id]!.transform.position, [150, 150, 10]))
+        editor.redo()
+        #expect(editor.plate.machine == bed)
+        #expect(close(editor.plate[id]!.transform.position, [160, 150, 10]))
+    }
+
+    @MainActor @Test func theHomeViewFramesTheNewBed() {
+        let editor = PlateEditor()
+        let before = editor.displayedCamera.distance
+        editor.setMachine(MachineDefinition(name: "Big", bedSize: [400, 400], maxHeight: 400))
+        #expect(editor.displayedCamera.distance > before)
+        #expect(editor.cameraIsHome)
     }
 
     @Test func addPlacesOnBedCenterAndFits() {
@@ -32,7 +69,7 @@ private func wedge() -> TriangleMesh {
         let id = plate.add(cube())
         let b = plate[id]!.worldBounds
         #expect(close(b.min.z, 0))
-        #expect(close(b.center.x, 117.5) && close(b.center.y, 117.5))
+        #expect(close(b.center.x, 110) && close(b.center.y, 110))
         #expect(plate.fit(of: plate[id]!) == .fits)
     }
 
@@ -64,7 +101,7 @@ private func wedge() -> TriangleMesh {
         plate[id]!.transform.position = [10, 10, 50]
         plate.center(id)
         let b = plate[id]!.worldBounds
-        #expect(close(b.center, [117.5, 117.5, 10]))
+        #expect(close(b.center, [110, 110, 10]))
     }
 
     @Test func layFlatOnPickedFace() {
@@ -104,7 +141,7 @@ private func wedge() -> TriangleMesh {
     @Test func arrangeSeparatesEverything() {
         var plate = Plate()
         for n in 0..<6 { plate.add(cube(30, name: "c\(n)")) }
-        for i in plate.objects.indices { plate.objects[i].transform.position = [117.5, 117.5, 15] }
+        for i in plate.objects.indices { plate.objects[i].transform.position = [110, 110, 15] }
         let order = plate.objects.map(\.id)
         plate.arrange()
         #expect(plate.objects.map(\.id) == order)

@@ -168,6 +168,8 @@ public final class PlateEditor {
         }
     }
 
+    public func setMachine(_ machine: MachineDefinition) {}
+
     public func undo() {
         guard let step = history.undo(current: plate, selection: selection) else { return }
         plate = step.plate

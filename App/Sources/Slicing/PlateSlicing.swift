@@ -29,13 +29,17 @@ struct ProfileChoice: Sendable, Hashable, Identifiable {
     /// For printers: the model, for matching a saved printer ("Ender-3 Pro").
     var model: String?
     var nozzleDiameter: Double?
+    /// For printers: the bed and height it prints on; nil when the slicer doesn't say.
+    var machine: MachineDefinition?
 
-    init(id: String, name: String, vendor: String? = nil, model: String? = nil, nozzleDiameter: Double? = nil) {
+    init(id: String, name: String, vendor: String? = nil, model: String? = nil, nozzleDiameter: Double? = nil,
+         machine: MachineDefinition? = nil) {
         self.id = id
         self.name = name
         self.vendor = vendor
         self.model = model
         self.nozzleDiameter = nozzleDiameter
+        self.machine = machine
     }
 }
 

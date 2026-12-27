@@ -27,7 +27,7 @@ import simd
         let (editor, _) = editorWithCube()
         let camera = editor.displayedCamera
         let frame = WGPUCanvasScene.frame(camera, size: viewport, extent: editor.homeBounds)
-        for p in [SIMD3<Float>(0, 0, 0), [235, 235, 0], [117.5, 117.5, 250], [30, 200, 40]] {
+        for p in [SIMD3<Float>(0, 0, 0), [220, 220, 0], [110, 110, 250], [30, 200, 40]] {
             let clip = frame.projection * frame.view * SIMD4<Float>(p, 1)
             let ndc = SIMD2(clip.x, clip.y) / clip.w
             let screen = CGPoint(x: Double(ndc.x + 1) / 2 * viewport.width, y: Double(1 - ndc.y) / 2 * viewport.height)
@@ -113,7 +113,7 @@ import simd
             let i = (Int(p.y) * 800 + Int(p.x)) * 4
             return SIMD3(Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))
         }
-        let cube = pixel(editor.displayedCamera.project([117.5, 117.5, 10], in: viewport)!.point)
+        let cube = pixel(editor.displayedCamera.project([110, 110, 10], in: viewport)!.point)
         #expect(cube.x > cube.y + 60 && cube.x > cube.z + 60, "the selected cube is in the accent colour: \(cube)")
         let corner = pixel(CGPoint(x: 4, y: 4))
         #expect(corner.x < 50 && corner.x == corner.y, "the background is the canvas grey: \(corner)")
