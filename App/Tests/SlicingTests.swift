@@ -11,81 +11,107 @@ import SlicerKit
 @Suite("Slicing") @MainActor struct SlicingTests {
     // MARK: Profiles
 
-    private static func bed(_ name: String, _ width: Double, _ depth: Double, _ height: Double) -> ModelViewer.MachineDefinition {
-        ModelViewer.MachineDefinition(name: name, bedSize: [width, depth], maxHeight: height)
-    }
-
-    /// Some of the printers OrcaSlicer carries, with the beds its profiles give them.
+    /// Some of the printers OrcaSlicer carries, with the beds its profiles give them, and what
+    /// `UnknownPrinterTests` needs: a model with two profiles that fit equally, a PETG of the K1's
+    /// own, no PETG for the Ender-2 Pro, and no process to start it with.
     static let orcaLike: SlicerProfiles = {
+        let source = ProfileSource(engineID: "fakeslicer", folder: nil)
+        func printer(_ name: String, id: String? = nil, model: String, nozzle: Double = 0.4, bed: SIMD2<Double>, height: Double,
+                     process: String? = "0.20mm Standard @Creality Ender3 Pro") -> PrinterProfile {
+            PrinterProfile(id: id ?? name, name: name, vendor: "Creality", model: model, nozzleDiameter: nozzle, defaultProcessID: process,
+                           defaultFilamentID: "Generic PLA @System", bedOutline: [[0, 0], [bed.x, 0], bed, [0, bed.y]],
+                           printableHeight: height, source: source)
+        }
         let printers = [
-            ProfileChoice(id: "Creality Ender-3 Pro 0.4 nozzle", name: "Creality Ender-3 Pro 0.4 nozzle", vendor: "Creality",
-                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.4, machine: bed("Creality Ender-3 Pro", 220, 220, 250)),
-            ProfileChoice(id: "Creality Ender-3 Pro 0.6 nozzle", name: "Creality Ender-3 Pro 0.6 nozzle", vendor: "Creality",
-                          model: "Creality Ender-3 Pro", nozzleDiameter: 0.6, machine: bed("Creality Ender-3 Pro", 220, 220, 250)),
-            ProfileChoice(id: "Creality Ender-3 S1 Pro 0.4 nozzle", name: "Creality Ender-3 S1 Pro 0.4 nozzle", vendor: "Creality",
-                          model: "Creality Ender-3 S1 Pro", nozzleDiameter: 0.4, machine: bed("Creality Ender-3 S1 Pro", 220, 220, 270)),
-            ProfileChoice(id: "Creality K1 (0.4 nozzle)", name: "Creality K1 (0.4 nozzle)", vendor: "Creality",
-                          model: "Creality K1", nozzleDiameter: 0.4, machine: bed("Creality K1", 220, 220, 250)),
-            ProfileChoice(id: "Creality Ender-2 Pro 0.4 nozzle", name: "Creality Ender-2 Pro 0.4 nozzle", vendor: "Creality",
-                          model: "Creality Ender-2 Pro", nozzleDiameter: 0.4, machine: bed("Creality Ender-2 Pro", 165, 165, 180)),
-            ProfileChoice(id: "Creality CR-10 0.4 nozzle", name: "Creality CR-10 0.4 nozzle", vendor: "Creality",
-                          model: "Creality CR-10", nozzleDiameter: 0.4, machine: bed("Creality CR-10", 300, 300, 400)),
+            // First in the list, as in OrcaSlicer's: what a guess would fall back on.
+            printer("Creality CR-10 0.4 nozzle", id: "cr10-0.4", model: "Creality CR-10", bed: [300, 300], height: 400),
+            printer("Creality Ender-3 Pro 0.4 nozzle", model: "Creality Ender-3 Pro", bed: [220, 220], height: 250),
+            printer("Creality Ender-3 Pro 0.6 nozzle", model: "Creality Ender-3 Pro", nozzle: 0.6, bed: [220, 220], height: 250),
+            printer("Creality Ender-3 S1 Pro 0.4 nozzle", model: "Creality Ender-3 S1 Pro", bed: [220, 220], height: 270),
+            printer("Creality Ender-3 V2 0.4 nozzle", model: "Creality Ender-3 V2", bed: [220, 220], height: 250),
+            printer("Creality Ender-3 V2 0.4 nozzle (Klipper)", model: "Creality Ender-3 V2", bed: [220, 220], height: 250),
+            printer("Creality K1 (0.4 nozzle)", model: "Creality K1", bed: [220, 220], height: 250),
+            printer("Creality Ender-2 Pro 0.4 nozzle", model: "Creality Ender-2 Pro", bed: [165, 165], height: 180, process: nil),
         ]
-        let processes = ["0.12mm Fine @Creality Ender3 Pro", "0.20mm Standard @Creality Ender3 Pro",
-                         "0.24mm Draft @Creality Ender3 Pro"].map { ProfileChoice(id: $0, name: $0) }
-        let filaments = ["Creality Generic PLA", "Generic PETG @System", "Generic PLA @System", "Generic TPU @System"]
-            .map { ProfileChoice(id: $0, name: $0) }
-        return SlicerProfiles(
-            printers: printers,
-            processesByPrinter: Dictionary(uniqueKeysWithValues: printers.map { ($0.id, processes) }),
-            filamentsByPrinter: Dictionary(uniqueKeysWithValues: printers.map { ($0.id, filaments) }))
+        func filament(_ name: String, _ material: String, only: [String]? = nil) -> FilamentProfile {
+            FilamentProfile(id: name, name: name, vendor: nil, material: material, compatiblePrinterIDs: only, source: source)
+        }
+        let special = ["Creality K1 (0.4 nozzle)", "Creality Ender-2 Pro 0.4 nozzle"]
+        return SlicerProfiles(ProfileLibrary(
+            source: source, printers: printers,
+            processes: ["0.12mm Fine @Creality Ender3 Pro", "0.20mm Standard @Creality Ender3 Pro", "0.24mm Draft @Creality Ender3 Pro"]
+                .map { ProcessProfile(id: $0, name: $0, vendor: nil, compatiblePrinterIDs: nil, source: source) },
+            filaments: [
+                filament("Creality Generic PLA", "PLA"),
+                filament("Generic PETG @System", "PETG", only: printers.map(\.id).filter { !special.contains($0) }),
+                filament("Generic PETG @K1", "PETG", only: ["Creality K1 (0.4 nozzle)"]),
+                filament("Generic PLA @System", "PLA"),
+                filament("Generic TPU @System", "TPU"),
+                filament("Creality Silk Gold", "PLA"),
+            ]))
     }()
 
-    static func record(model: String? = nil, profile: String? = nil, volume: BuildVolume? = nil, nozzle: Double? = nil,
+    nonisolated static func record(model: String? = nil, profile: String? = nil, volume: BuildVolume? = nil, nozzle: Double? = nil,
                        material: String? = nil) -> PrinterRecord {
         PrinterRecord(name: "Ender", connection: .init(connector: ConnectorID("moonraker"), address: "printer.local"),
                       machine: PrinterKit.MachineDefinition(model: model, profile: profile, buildVolume: volume),
                       hardware: HardwareSnapshot(nozzleDiameter: nozzle, loadedMaterial: material))
     }
 
-    @Test func noPrinterStartsOnTheEnder3ProWithStandardPLA() throws {
-        let selection = try #require(ProfileMatching.selection(in: Self.orcaLike, record: nil))
+    /// What a new plate for `record` starts with.
+    private static func start(for record: PrinterRecord? = nil) async -> ProfileSelection? {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: orcaLike), printer: record)
+        await model.loadProfiles()
+        return model.selection
+    }
+
+    @Test func noPrinterStartsOnTheEnder3ProWithStandardPLA() async throws {
+        let start = await Self.start()
+        let selection = try #require(start)
         #expect(selection.printer == "Creality Ender-3 Pro 0.4 nozzle")
         #expect(selection.process == "0.20mm Standard @Creality Ender3 Pro")
         #expect(selection.filament == "Generic PLA @System")
     }
 
-    @Test func savedPrinterProposesItsMachineNozzleAndMaterial() throws {
-        let selection = try #require(ProfileMatching.selection(
-            in: Self.orcaLike, record: Self.record(model: "Ender-3 Pro", nozzle: 0.6, material: "PETG")))
+    @Test func savedPrinterProposesItsMachineNozzleAndMaterial() async throws {
+        let start = await Self.start(for: Self.record(model: "Ender-3 Pro", nozzle: 0.6, material: "PETG"))
+        let selection = try #require(start)
         #expect(selection.printer == "Creality Ender-3 Pro 0.6 nozzle")
         #expect(selection.filament == "Generic PETG @System")
     }
 
-    @Test func recordedEngineProfileWins() throws {
-        let selection = try #require(ProfileMatching.selection(
-            in: Self.orcaLike, record: Self.record(model: "Ender-3 Pro", profile: "Creality K1 (0.4 nozzle)")))
-        #expect(selection.printer == "Creality K1 (0.4 nozzle)")
+    /// By its name, or by the engine's id, which records saved until now may hold.
+    @Test(arguments: ["Creality CR-10 0.4 nozzle", "cr10-0.4"])
+    func recordedProfileWins(profile: String) async throws {
+        let start = await Self.start(for: Self.record(model: "Ender-3 Pro", profile: profile))
+        let selection = try #require(start)
+        #expect(selection.printer == "cr10-0.4")
     }
 
-    @Test func exactModelBeatsALongerOne() {
-        let printer = ProfileMatching.printer(in: Self.orcaLike, record: Self.record(model: "ender 3 pro"))
-        #expect(printer?.id == "Creality Ender-3 Pro 0.4 nozzle")
+    @Test func exactModelBeatsALongerOne() async {
+        let start = await Self.start(for: Self.record(model: "ender 3 pro"))
+        #expect(start?.printer == "Creality Ender-3 Pro 0.4 nozzle")
     }
 
     @Test func choicesStayWhenTheMachineChanges() async throws {
         let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike))
         await model.loadProfiles()
-        model.selection?.process = "0.12mm Fine @Creality Ender3 Pro"
-        model.selection?.printer = "Creality K1 (0.4 nozzle)"
+        model.picks.process = "0.12mm Fine @Creality Ender3 Pro"
+        model.picks.printer = "Creality K1 (0.4 nozzle)"
         #expect(model.selection?.process == "0.12mm Fine @Creality Ender3 Pro")
         #expect(model.selection?.printer == "Creality K1 (0.4 nozzle)")
     }
 
-    @Test(arguments: [("Generic PETG @System", "PETG"), ("Creality Generic PLA", "PLA"), ("Generic PLA+ @System", "PLA"),
-                      ("Bambu PA-CF", "PA"), ("Mystery", nil)] as [(String, String?)])
-    func materialFromAFilamentName(name: String, material: String?) {
-        #expect(PlateHandOff.material(in: name) == material)
+    /// The slicer says what a filament is made of; its name needn't.
+    @Test(arguments: ["Creality Silk Gold": "PLA", "Generic PETG @System": "PETG"])
+    func beforePrintingAsksForTheFilamentsMaterial(filament: String, material: String) async {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike))
+        await model.loadProfiles()
+        model.picks.filament = filament
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+        #expect(PlateHandOff(model: model).requirements.material == material)
     }
 
     // MARK: A slice with G-code
@@ -291,7 +317,7 @@ import SlicerKit
         #expect(model.resultIsStale)
         model.settings = CommonSettings()
         #expect(!model.resultIsStale)
-        model.selection?.process = "0.12mm Fine @Creality Ender3 Pro"
+        model.picks.process = "0.12mm Fine @Creality Ender3 Pro"
         #expect(model.resultIsStale)
     }
 
@@ -391,7 +417,8 @@ struct FakeSlicer: PlateSlicing {
                                    .init(kind: "process", id: request.profiles.process, name: request.profiles.process),
                                    .init(kind: "filament", id: request.profiles.filament, name: request.profiles.filament)],
                         settingsHash: String(repeating: "a", count: 64)),
-                    settings: request.settings)))
+                    settings: request.settings, material: profiles.filaments(for: request.profiles.printer)
+                        .first { $0.id == request.profiles.filament }?.material)))
                 continuation.finish()
             } catch {
                 continuation.finish(throwing: error)

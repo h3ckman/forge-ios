@@ -9,6 +9,7 @@ import TipKit
 struct PlateSliceButtonView: View {
     /// What the button does now, from the plate's model.
     enum Phase: Equatable {
+        case choose(WorkspaceModel.InspectorPage)
         /// Slice; `enabled` is false while `sliceBlocker` says why.
         case slice(enabled: Bool)
         case slicing(progress: Double)
@@ -35,6 +36,7 @@ struct PlateSliceButtonView: View {
 
     var body: some View {
         switch Self.phase(for: model) {
+        case .choose: EmptyView()
         case .slicing(let progress):
             Button {
                 model.cancelSlice()

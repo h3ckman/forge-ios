@@ -128,7 +128,7 @@ final class PlateHandOff {
     }
 
     /// What the slice needs from the printer: the G-code's nozzle and bed, and the filament's material.
-    private var requirements: PrintRequirements {
+    var requirements: PrintRequirements {
         var needs = model.result?.gcode.map { PrintRequirements(gcodeAt: $0) } ?? PrintRequirements()
         let filament = model.result?.provenance?.profiles.first { $0.kind == "filament" }?.name
         needs.material = filament.flatMap(Self.material(in:))

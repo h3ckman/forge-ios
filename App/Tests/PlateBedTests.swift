@@ -9,7 +9,7 @@ import Testing
 @Suite("The plate's bed") @MainActor struct PlateBedTests {
     static let ender3Pro = "Creality Ender-3 Pro 0.4 nozzle"
     static let ender2Pro = "Creality Ender-2 Pro 0.4 nozzle"
-    static let cr10 = "Creality CR-10 0.4 nozzle"
+    static let cr10 = "cr10-0.4"
 
     private static func plate(for printer: PrinterRecord? = nil) async -> WorkspaceModel {
         let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: SlicingTests.orcaLike), printer: printer)
@@ -52,9 +52,9 @@ import Testing
     @Test("Choosing another printer changes the bed and the height")
     func bedFollowsTheChoice() async {
         let model = await Self.plate()
-        model.selection?.printer = Self.cr10
+        model.picks.printer = Self.cr10
         #expect(model.editor.plate.machine.volume.max == [300, 300, 400])
-        model.selection?.printer = Self.ender2Pro
+        model.picks.printer = Self.ender2Pro
         #expect(model.editor.plate.machine.volume.max == [165, 165, 180])
     }
 
@@ -65,7 +65,7 @@ import Testing
         let model = await Self.plate()
         let middle = try Self.addCube("Middle", at: .zero, to: model)
         let aside = try Self.addCube("Aside", at: [-40, 25], to: model)
-        model.selection?.printer = Self.cr10
+        model.picks.printer = Self.cr10
         #expect(model.editor.plate.machine.bedCenter == [150, 150, 0])
         #expect(try Self.offset(of: middle, in: model) == .zero)
         #expect(try Self.offset(of: aside, in: model) == [-40, 25])
@@ -77,12 +77,12 @@ import Testing
         _ = try Self.addCube("Hook", at: .zero, to: model)
         _ = try Self.addCube("Bracket", at: [-95, 0], to: model)
         #expect(PlateEditorView.fitWarning(for: model) == nil)
-        model.selection?.printer = Self.ender2Pro
+        model.picks.printer = Self.ender2Pro
         #expect(PlateEditorView.fitWarning(for: model) == "Bracket is outside the build volume")
         #expect(!model.canSlice)
         _ = try Self.addCube("Lid", at: [95, 0], to: model)
         #expect(PlateEditorView.fitWarning(for: model) == "Bracket and Lid are outside the build volume")
-        model.selection?.printer = Self.cr10
+        model.picks.printer = Self.cr10
         #expect(PlateEditorView.fitWarning(for: model) == nil)
         #expect(model.canSlice)
     }
@@ -92,7 +92,7 @@ import Testing
         let model = await Self.plate()
         let cube = try Self.addCube("Cube", at: .zero, to: model)
         model.editor.nudge(dx: 30, dy: 0)
-        model.selection?.printer = Self.cr10
+        model.picks.printer = Self.cr10
         model.editor.undo()
         #expect(model.editor.plate.machine.volume.max == [300, 300, 400])
         #expect(try Self.offset(of: cube, in: model) == .zero)
@@ -108,10 +108,10 @@ import Testing
         model.startSlice()
         await model.waitForSlice()
         #expect(!model.resultIsStale)
-        model.selection?.printer = Self.cr10
+        model.picks.printer = Self.cr10
         #expect(model.editor.plate.machine.volume.max == [300, 300, 400])
         #expect(model.resultIsStale)
-        model.selection?.printer = Self.ender3Pro
+        model.picks.printer = Self.ender3Pro
         #expect(!model.resultIsStale)
     }
 
@@ -126,7 +126,7 @@ import Testing
         kept.machine = ModelViewer.MachineDefinition(name: "Ender 3 Pro", bedSize: [235, 235], maxHeight: 250)
         kept.objects[0].position = [117.5 - 40, 117.5 + 25, 10]
 
-        let restored = try await store.restore(kept, printers: [], slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
+        let restored = try await store.restore(kept, printers: PrinterLibrary(records: []), slicer: FakeSlicer(profiles: SlicingTests.orcaLike),
                                                activity: SliceActivity(isEnabled: false))
         await restored.loadProfiles()
         #expect(restored.editor.plate.machine.volume.max == [220, 220, 250])

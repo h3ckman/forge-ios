@@ -16,7 +16,7 @@ import simd
     func cornerPart(printer: String, bed: SIMD3<Double>, origin: SIMD2<Double>) async throws {
         let model = WorkspaceModel.test(slicer: SlicerEngines.default, checker: SlicerEngines.checker)
         await model.loadProfiles()
-        model.selection?.printer = try #require(model.profiles.printers.first { $0.name == printer }).id
+        model.picks.printer = try #require(model.profiles.printers.first { $0.name == printer }).id
         #expect(model.editor.plate.machine.volume.max == bed)
 
         let id = try #require(model.editor.add([ImportedObject(name: "Corner", mesh: .box(size: [20, 20, 5]))]).first)
@@ -68,5 +68,16 @@ import simd
         let targets = gcode.matches(of: /(?m)^M1[49]0 S(\d+)/).compactMap { Int($0.1) }.filter { $0 > 0 }
         #expect(!targets.isEmpty)
         #expect(Set(targets) == [55])
+    }
+
+    /// The slicer carries Creality's printers only (h3ckman/forge-ios#481).
+    @Test("A saved printer is found among the slicer's own by its model, and another maker's isn't", arguments: [
+        ("Ender-3 Pro", "Creality Ender-3 Pro 0.4 nozzle"), ("CR-6 SE", "Creality CR-6 SE 0.4 nozzle"), ("CORE One", nil),
+    ] as [(String, String?)])
+    func savedPrinter(model name: String, profile: String?) async {
+        let model = WorkspaceModel.test(slicer: SlicerEngines.default, printer: SlicingTests.record(model: name))
+        await model.loadProfiles()
+        #expect(model.printerProfile?.name == profile)
+        #expect((model.selection == nil) == (profile == nil))
     }
 }

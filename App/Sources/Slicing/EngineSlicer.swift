@@ -33,19 +33,7 @@ struct EngineSlicer: PlateSlicing {
     func profiles() async throws -> SlicerProfiles {
         let interval = Signposts.begin("profiles.load", .profiles)
         defer { interval.end() }
-        let library = try await library.value()
-        var processes: [String: [ProfileChoice]] = [:]
-        var filaments: [String: [ProfileChoice]] = [:]
-        for printer in library.printers {
-            processes[printer.id] = library.processes(for: printer).map { ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor) }
-            filaments[printer.id] = library.filaments(for: printer).map { ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor) }
-        }
-        return SlicerProfiles(
-            printers: library.printers.map {
-                ProfileChoice(id: $0.id, name: $0.name, vendor: $0.vendor, model: $0.model, nozzleDiameter: $0.nozzleDiameter,
-                              machine: ModelViewer.MachineDefinition($0))
-            },
-            processesByPrinter: processes, filamentsByPrinter: filaments)
+        return SlicerProfiles(try await library.value())
     }
 
     /// Asks the engine for the configuration it would slice with (a 10 mm cube stands in for

@@ -64,6 +64,8 @@ final class PrinterLibrary {
         persist()
     }
 
+    func setProfile(_ name: String, for id: UUID) {}
+
     func apiKey(for id: UUID) -> String { PrinterKeychain.apiKey(for: id) ?? "" }
 
     private func persist() {

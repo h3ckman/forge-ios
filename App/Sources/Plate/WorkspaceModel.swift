@@ -70,6 +70,13 @@ final class WorkspaceModel {
         }
     }
 
+    var picks: ProfilePicks {
+        get { selection.map(ProfilePicks.init) ?? ProfilePicks() }
+        set { if let new = newValue.selection { selection = new } }
+    }
+    var openQuestion: InspectorPage? { nil }
+    var printerSuggestions: [ProfileChoice] { [] }
+
     /// The person's changes to the process (layer height, infill, supports).
     var settings = CommonSettings()
     /// The selected process's own values for the same settings; nil until the engine says.
@@ -112,7 +119,7 @@ final class WorkspaceModel {
     static let importTypes: [UTType] = MeshImport.supportedExtensions.compactMap { UTType(filenameExtension: $0) }
 
     init(title: String, plate: Plate? = nil, slicer: any PlateSlicing = SlicerEngines.default,
-         printer: PrinterRecord? = nil, destination: SliceDestination? = nil,
+         printer: PrinterRecord? = nil, printers: PrinterLibrary = .shared, defaultMaterial: String? = nil, destination: SliceDestination? = nil,
          checker: (any GCodeChecking)? = SlicerEngines.checker, activity: SliceActivity = SliceActivity()) {
         self.title = title
         editor = PlateEditor(plate: plate ?? Plate(machine: Self.machine(for: printer)))
@@ -134,7 +141,7 @@ final class WorkspaceModel {
 
     /// Reads the engine's profiles and picks the machine for the saved printer.
     func loadProfiles() async {
-        guard profiles == .empty else { return }
+        guard profilesState != .loaded else { return }
         if let reason = slicer.unavailableReason {
             profilesState = .failed(reason)
             return

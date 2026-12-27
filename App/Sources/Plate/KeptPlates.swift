@@ -153,7 +153,7 @@ final class KeptPlates {
     // MARK: Restore and discard
 
     /// The plate as it was kept: its objects where they were, its printer, profiles and settings.
-    func restore(_ plate: KeptPlate, printers: [PrinterRecord]? = nil, slicer: any PlateSlicing = SlicerEngines.default,
+    func restore(_ plate: KeptPlate, printers: PrinterLibrary = .shared, slicer: any PlateSlicing = SlicerEngines.default,
                  activity: SliceActivity = SliceActivity()) async throws -> WorkspaceModel {
         let file = directory(for: plate).appending(path: Self.modelFile)
         let placed = try await Task.detached(priority: .userInitiated) {
@@ -168,9 +168,9 @@ final class KeptPlates {
                                             scale: [s[0], s[1], s[2]])
             objects.append(PlateObject(id: placement.id, name: placement.name, mesh: object.mesh, transform: transform))
         }
-        let record = (printers ?? PrinterLibrary.shared.records).first { $0.id == plate.printerID }
+        let record = printers.records.first { $0.id == plate.printerID }
         let model = WorkspaceModel(title: plate.title, plate: Plate(machine: plate.machine, objects: objects),
-                                   slicer: slicer, printer: record, activity: activity)
+                                   slicer: slicer, printer: record, printers: printers, activity: activity)
         model.restoredSelection = plate.profiles
         model.settings = plate.settings
         model.keptID = plate.id
