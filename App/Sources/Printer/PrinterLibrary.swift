@@ -64,7 +64,13 @@ final class PrinterLibrary {
         persist()
     }
 
-    func setProfile(_ name: String, for id: UUID) {}
+    /// Keeps which of the slicer's printers to slice for, by name.
+    func setProfile(_ name: String, for id: UUID) {
+        guard var record = records.first(where: { $0.id == id }), record.machine.profile != name else { return }
+        record.machine.profile = name
+        list.save(record)
+        persist()
+    }
 
     func apiKey(for id: UUID) -> String { PrinterKeychain.apiKey(for: id) ?? "" }
 

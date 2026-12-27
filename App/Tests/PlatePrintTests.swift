@@ -138,7 +138,7 @@ struct PlatePrintTests {
         defer { plate.close() }
         plate.model.addTestCube()
         try #require(plate.model.printBlocker != nil)
-        plate.model.showHandOff()
+        plate.model.show(.handOff)
         try await plate.frames(10)
         #expect(plate.store.link == .idle)
         await plate.slice()
@@ -353,7 +353,7 @@ private final class OpenPlate {
     func slicedFile() throws -> Data { try Data(contentsOf: #require(model.result?.gcode)) }
 
     func showPrintPage() async throws {
-        model.showHandOff()
+        model.show(.handOff)
         try await settle { self.title == "Print" && self.handOff.data != nil }
         try #require(title == "Print")
         try #require(handOff.data != nil)

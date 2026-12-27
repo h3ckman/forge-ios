@@ -89,7 +89,8 @@ public struct BuildVolume: Sendable, Hashable, Codable {
 public struct MachineDefinition: Sendable, Hashable, Codable {
     /// The model as people name it: "Ender-3 V2", "MK4".
     public var model: String?
-    /// The slicing engine's printer profile, by the engine's own id.
+    /// The slicing engine's printer profile, by its name; an older record may hold the engine's own
+    /// id for it. Nil until a person has to choose one, because the engine can't tell from `model`.
     public var profile: String?
     public var buildVolume: BuildVolume?
     /// As the firmware names it: "cartesian", "corexy", "delta".

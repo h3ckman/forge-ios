@@ -46,7 +46,7 @@ final class DemoMode {
             id: printerID,
             name: String(localized: "Workshop"),
             connection: .init(connector: .demo, address: ""),
-            machine: MachineDefinition(buildVolume: BuildVolume(x: 220, y: 220, z: 250), gcodeFlavor: "klipper"),
+            machine: MachineDefinition(model: "Ender-3 Pro", buildVolume: BuildVolume(x: 220, y: 220, z: 250), gcodeFlavor: "klipper"),
             hardware: HardwareSnapshot(nozzleDiameter: 0.4, nozzleMaterial: "brass", loadedMaterial: "PLA", buildPlate: "textured PEI")
         )
     }

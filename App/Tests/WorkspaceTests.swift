@@ -73,7 +73,7 @@ import PrinterKit
         model.inspectorPath = [.process]
         model.followSelection(a)
         #expect(model.inspectorPath == [.process])  // other pages stay put
-        model.showHandOff()
+        model.show(.handOff)
         #expect(model.inspectorPath == [.handOff])
     }
 

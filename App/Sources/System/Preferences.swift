@@ -9,7 +9,7 @@ enum Preferences {
     static let appearanceKey = "preferences.appearance"
     static let temperatureKey = "preferences.units.temperature"
     static let lengthKey = "preferences.units.length"
-    /// The material a new plate starts with, such as "PLA" (`ProfileMatching`); absent means
+    /// The material a new plate starts with, such as "PLA" (`WorkspaceModel`); absent means
     /// the printer's loaded material, then PLA.
     static let defaultMaterialKey = "preferences.defaultMaterial"
 }

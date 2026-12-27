@@ -54,20 +54,24 @@ import simd
         return (points.reduce(first, simd_min) + points.reduce(first, simd_max)) / 2
     }
 
-    /// The slicer's own bed temperature for PLA on this printer (h3ckman/SlicerKit#144); the app
-    /// names no build plate for it.
-    @Test("PLA on the Ender-3 Pro heats the bed to 55 °C")
-    func bedTemperatureForPLA() async throws {
+    /// The slicer's own bed temperatures for PLA on this printer (h3ckman/SlicerKit#144); the app
+    /// names no build plate for them. The plate starts with Creality's PLA, the printer's own default.
+    @Test("PLA on the Ender-3 Pro heats the bed as its filament says", arguments: [
+        ("Generic PLA @System", 55), ("Generic PLA @Creality", 60),
+    ])
+    func bedTemperatureForPLA(filament: String, celsius: Int) async throws {
         let model = WorkspaceModel.test(slicer: SlicerEngines.default)
         await model.loadProfiles()
         #expect(model.printerProfile?.name == "Creality Ender-3 Pro 0.4 nozzle")
+        #expect(model.filamentChoices.first { $0.id == model.picks.filament }?.name == "Generic PLA @Creality")
+        model.picks.filament = try #require(model.filamentChoices.first { $0.name == filament }).id
         model.addTestCube()
         model.startSlice()
         await model.waitForSlice()
         let gcode = try String(contentsOf: try #require(model.result?.gcode), encoding: .utf8)
         let targets = gcode.matches(of: /(?m)^M1[49]0 S(\d+)/).compactMap { Int($0.1) }.filter { $0 > 0 }
         #expect(!targets.isEmpty)
-        #expect(Set(targets) == [55])
+        #expect(Set(targets) == [celsius])
     }
 
     /// The slicer carries Creality's printers only (h3ckman/forge-ios#481).

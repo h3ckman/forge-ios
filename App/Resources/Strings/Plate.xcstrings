@@ -116,6 +116,33 @@
     "Checking the G-code…" : {
       "comment" : "Plate: while the G-code check runs"
     },
+    "Choose a filament." : {
+      "comment" : "Plate: no filament to slice with yet"
+    },
+    "Choose a filament: there's no %@ for this printer." : {
+      "comment" : "Plate: the slicer has no filament of the wanted material for the printer; the material, such as PETG"
+    },
+    "Choose a printer." : {
+      "comment" : "Plate: no printer to slice for yet"
+    },
+    "Choose a process." : {
+      "comment" : "Plate: the slicer names no process to start this printer with"
+    },
+    "Choose Filament…" : {
+      "comment" : "Plate: the bottom bar's button, opens the list of filaments"
+    },
+    "Choose Printer…" : {
+      "comment" : "Plate: the bottom bar's button, opens the list of printers"
+    },
+    "Choose Process…" : {
+      "comment" : "Plate: the bottom bar's button, opens the list of processes"
+    },
+    "Choose which printer %@ is." : {
+      "comment" : "Plate: the slicer doesn't know the saved printer; the name the person gave it"
+    },
+    "Choose…" : {
+      "comment" : "Plate: a print setting that has to be chosen first"
+    },
     "Close Without Saving" : {
       "comment" : "Plate: closes after saving failed"
     },
@@ -376,6 +403,9 @@
     "Rotation" : {
       "comment" : "Plate: an object's turn about each axis"
     },
+    "Same Model" : {
+      "comment" : "Plate: section of the slicer's printers of the saved printer's model"
+    },
     "Save Plate" : {
       "comment" : "Plate: keeps the plate to continue later"
     },
@@ -464,6 +494,17 @@
     },
     "The plate was sliced again. Go back to print the new slice." : {
       "comment" : "Before Printing, opened from the plate: the page is for an earlier slice"
+    },
+    "Thingforge can't tell which of these %@ is. Choose it, or one with the same bed, height and nozzle. Your choice is kept with %@." : {
+      "comment" : "Plate: over the list of printers; the name the person gave the saved printer, twice",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Thingforge can't tell which of these %1$@ is. Choose it, or one with the same bed, height and nozzle. Your choice is kept with %2$@."
+          }
+        }
+      }
     },
     "This model couldn't be shown in AR" : {
       "comment" : "Plate: View in AR failed, title"

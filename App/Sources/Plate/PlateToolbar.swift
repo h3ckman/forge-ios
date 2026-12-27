@@ -13,7 +13,8 @@ struct PlateToolbar: ToolbarContent {
     var isStartingPrint = false
     let close: () -> Void
     let toggleInspector: () -> Void
-    let handOff: () -> Void
+    /// Opens the inspector at a page.
+    let open: (WorkspaceModel.InspectorPage) -> Void
     let help: () -> Void
 
     var body: some ToolbarContent {
@@ -75,7 +76,7 @@ struct PlateToolbar: ToolbarContent {
             ToolbarSpacer(.flexible, placement: .bottomBar)
         }
         ToolbarItem(placement: .bottomBar) {
-            PlateSliceButtonView(model: model, isStartingPrint: isStartingPrint, handOff: handOff)
+            PlateSliceButtonView(model: model, isStartingPrint: isStartingPrint, open: open)
         }
     }
 

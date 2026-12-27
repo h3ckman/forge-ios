@@ -14,8 +14,9 @@ extension StandInSlicer {
             processes: ["0.12 mm Detail", "0.20 mm Standard", "0.28 mm Draft"].map {
                 ProcessProfile(id: $0, name: $0, vendor: nil, compatiblePrinterIDs: nil, source: source)
             },
-            filaments: ["PLA", "PETG", "TPU"].map {
-                FilamentProfile(id: "Generic \($0)", name: "Generic \($0)", vendor: nil, material: $0, compatiblePrinterIDs: nil, source: source)
+            filaments: ["PLA", "PETG", "TPU"].map { (material: String) in
+                FilamentProfile(id: "Generic \(material)", name: "Generic \(material)", vendor: nil, material: material,
+                                compatiblePrinterIDs: nil, source: source)
             }))
     }()
 }

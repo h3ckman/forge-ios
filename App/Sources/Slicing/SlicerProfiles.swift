@@ -29,7 +29,7 @@ struct SlicerProfiles: Sendable {
     func profile(_ id: String) -> PrinterProfile? { library.printers.first { $0.id == id } }
 }
 
-private extension ProfileChoice {
+extension ProfileChoice {
     init(_ printer: PrinterProfile) {
         self.init(id: printer.id, name: printer.name, vendor: printer.vendor, model: printer.model,
                   nozzleDiameter: printer.nozzleDiameter, machine: ModelViewer.MachineDefinition(printer))

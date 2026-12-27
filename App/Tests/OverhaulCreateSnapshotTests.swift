@@ -216,7 +216,7 @@ struct OverhaulCreateSnapshotTests {
         }
         try #require(store.link == .connected)
         let handOff = PlateHandOff(model: model, store: store)
-        model.showHandOff()
+        model.show(.handOff)
         await handOff.follow(handOff.need(inspectorIsShown: true))
         try #require(handOff.data != nil)
         let view = NavigationStack { PlateHandOffView(handOff: handOff) }

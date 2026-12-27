@@ -130,16 +130,8 @@ final class PlateHandOff {
     /// What the slice needs from the printer: the G-code's nozzle and bed, and the filament's material.
     var requirements: PrintRequirements {
         var needs = model.result?.gcode.map { PrintRequirements(gcodeAt: $0) } ?? PrintRequirements()
-        let filament = model.result?.provenance?.profiles.first { $0.kind == "filament" }?.name
-        needs.material = filament.flatMap(Self.material(in:))
+        needs.material = model.result?.material
         return needs
-    }
-
-    /// The material a filament profile is for, from its name ("Generic PETG @System" → "PETG").
-    static func material(in name: String) -> String? {
-        let materials = ["PETG", "PLA", "ABS", "ASA", "TPU", "PCTG", "PC", "PA", "PVA", "HIPS", "PET"]
-        let words = name.uppercased().split { !$0.isLetter && !$0.isNumber && $0 != "+" }.map { String($0.trimmingCharacters(in: ["+"])) }
-        return materials.first { words.contains($0) }
     }
 
     /// Start Print: uploads Before Printing's slice and starts it, then goes back to the Print page.

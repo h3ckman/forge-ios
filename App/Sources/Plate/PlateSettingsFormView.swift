@@ -175,15 +175,22 @@ struct PlateSettingsFormView: View {
                 Label { Text(reason) } icon: { Image(systemName: "exclamationmark.triangle") }
                     .foregroundStyle(Tokens.Color.Status.warning)
             case .loaded:
-                if let selection = model.selection {
-                    profileRow(Text("Printer Profile", tableName: "Plate", comment: "Plate: the slicer's machine profile"), page: .machine,
-                               name: model.printerProfile?.name ?? selection.printer)
-                    profileRow(Text("Process", tableName: "Plate", comment: "Plate: the slicer's process profile"), page: .process,
-                               name: model.processChoices.first { $0.id == selection.process }?.name ?? selection.process)
-                    profileRow(Text("Filament", tableName: "Plate", comment: "Plate: the slicer's filament profile"), page: .filament,
-                               name: model.filamentChoices.first { $0.id == selection.filament }?.name ?? selection.filament)
-                    commonSettings
+                if let question = model.question {
+                    Label { Text(question) } icon: {
+                        Image(systemName: "questionmark.circle.fill").foregroundStyle(Tokens.Color.Status.warning)
+                    }
+                    .accessibilityIdentifier("plate.inspector.question")
                 }
+                profileRow(Text("Printer Profile", tableName: "Plate", comment: "Plate: the slicer's machine profile"), page: .machine,
+                           name: model.printerProfile?.name)
+                // Both depend on the printer.
+                if model.printerProfile != nil {
+                    profileRow(Text("Process", tableName: "Plate", comment: "Plate: the slicer's process profile"), page: .process,
+                               name: model.processChoices.first { $0.id == model.picks.process }?.name)
+                    profileRow(Text("Filament", tableName: "Plate", comment: "Plate: the slicer's filament profile"), page: .filament,
+                               name: model.filamentChoices.first { $0.id == model.picks.filament }?.name)
+                }
+                if model.selection != nil { commonSettings }
             }
         } header: {
             Text("Print Settings", tableName: "Plate", comment: "Plate: inspector section with the profiles and settings")
@@ -196,10 +203,13 @@ struct PlateSettingsFormView: View {
         .disabled(model.isSlicing)
     }
 
-    private func profileRow(_ title: Text, page: WorkspaceModel.InspectorPage, name: String) -> some View {
+    /// `name` is nil while there's none chosen.
+    private func profileRow(_ title: Text, page: WorkspaceModel.InspectorPage, name: String?) -> some View {
         NavigationLink(value: page) {
             LabeledContent {
-                Text(name).lineLimit(2)
+                if let name { Text(name).lineLimit(2) } else {
+                    Text("Choose…", tableName: "Plate", comment: "Plate: a print setting that has to be chosen first")
+                }
             } label: {
                 title
             }

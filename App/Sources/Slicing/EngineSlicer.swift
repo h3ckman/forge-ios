@@ -140,7 +140,7 @@ struct EngineSlicer: PlateSlicing {
                                 .init(kind: "filament", id: filament.id, name: filament.name),
                             ],
                             settingsHash: file.settingsHash),
-                        settings: request.settings)))
+                        settings: request.settings, material: filament.material)))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)

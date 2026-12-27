@@ -219,7 +219,7 @@ struct PlateEditorView: View {
         .toolbar {
             PlateToolbar(model: model, showsClose: arrangement != .split(navigatorShown: true) || columns == .detailOnly,
                          isStartingPrint: handOff.start.isStarting, close: close, toggleInspector: toggleInspector,
-                         handOff: showHandOff, help: { openHelp(.plate) })
+                         open: open, help: { openHelp(.plate) })
         }
     }
 
@@ -273,14 +273,17 @@ struct PlateEditorView: View {
     /// What the phone's inspector sheet covers of the canvas's bottom, so the floating controls stay above it.
     private var bottomCover: CGFloat { sheetIsUp ? min(sheetCover, size.height / 2) : 0 }
 
-    /// The fit warning and the gestures tip, at the canvas's top.
+    /// The open question or what doesn't fit, and the gestures tip, at the canvas's top.
     private var topNotes: some View {
         VStack(spacing: Tokens.Spacing.s) {
-            if let warning = Self.fitWarning(for: model) {
+            if let question = model.question {
+                CaptureBadge(Text(question), systemImage: "questionmark.circle.fill", tone: .caution)
+                    .accessibilityIdentifier("plate.question")
+            } else if let warning = Self.fitWarning(for: model) {
                 CaptureBadge(Text(warning), systemImage: "exclamationmark.triangle.fill", tone: .caution)
                     .accessibilityIdentifier("plate.fit-warning")
             }
-            if let printer = model.printer, let volume = model.smallerVolume(reported: reportedVolume) {
+            if model.question == nil, let printer = model.printer, let volume = model.smallerVolume(reported: reportedVolume) {
                 CaptureBadge(Text(Self.smallerWords(printer: printer.name, volume)), systemImage: "exclamationmark.triangle.fill", tone: .caution)
                     .accessibilityIdentifier("plate.smaller-printer")
             }
@@ -330,6 +333,7 @@ struct PlateEditorView: View {
             return String(localized: "Slicing \(progress.formatted(.percent.precision(.fractionLength(0))))", table: "Plate",
                           comment: "Plate: subtitle while slicing, with its progress")
         }
+        if let question = model.question { return question }
         let outside = objectsOutside(model)
         if outside > 0 { return String(localized: outsideResource(outside)) }
         if case .failed = model.slice {
@@ -381,9 +385,9 @@ struct PlateEditorView: View {
         }
     }
 
-    /// Print… or Export…: the inspector, at the hand-off page.
-    private func showHandOff() {
-        model.showHandOff()
+    /// The inspector at a page: Print… or Export…, or the list to choose from.
+    private func open(_ page: WorkspaceModel.InspectorPage) {
+        model.show(page)
         if arrangement == .sidePanel { sidePanelShown = true } else { inspectorShown = true }
         if arrangement == .sheet { detent = .large }
     }
