@@ -35,7 +35,8 @@ struct KeptPlate: Codable, Identifiable, Hashable, Sendable {
     /// printer, and when the slicer couldn't tell.
     var printerProfile: String?
     var machine: ModelViewer.MachineDefinition
-    /// The id of the slicer the profiles are of; nil in an older record, whose slicer was the default one.
+    /// The id of the slicer the profiles are of; nil in an older record, whose slicer was the
+    /// default one, and with no `profiles`.
     var slicer: String?
     /// The engine's printer, process and filament profiles, as far as they were chosen.
     var profiles: ProfilePicks?
@@ -107,7 +108,7 @@ final class KeptPlates {
             kept: Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)), objectCount: plate.objects.count,
             printerID: model.printer?.id, printerName: model.printer?.name,
             printerProfile: model.printerProfileToKeep, machine: plate.machine,
-            slicer: model.slicer.id, profiles: model.picksToKeep, material: model.material, settings: model.settings,
+            slicer: model.slicerToKeep, profiles: model.picksToKeep, material: model.material, settings: model.settings,
             objects: plate.objects.map { object in
                 let t = object.transform
                 return KeptPlate.Placement(
@@ -180,7 +181,8 @@ final class KeptPlates {
         let model = WorkspaceModel(title: plate.title, plate: Plate(machine: plate.machine, objects: objects),
                                    slicers: slicers, printer: record, printers: printers,
                                    defaultMaterial: plate.material ?? WorkspaceModel.defaultMaterial, activity: activity)
-        model.reopen(withSlicer: plate.slicer)
+        // Kept before anything was chosen, it starts as a new plate does.
+        if plate.slicer != nil || plate.profiles != nil { model.reopen(withSlicer: plate.slicer) }
         model.restoredPicks = plate.profiles
         model.restoredPrinterProfile = plate.printerProfile
         model.settings = plate.settings

@@ -61,6 +61,9 @@ final class WorkspaceModel {
     /// Where they're from, to switch back to.
     private var carrySource: (slicer: String, picks: ProfilePicks)?
     private var isSwitching = false
+    /// Whether the plate slices for the saved printer, as of the last switch, so that a choice among
+    /// the new slicer's printers says which one the saved printer is.
+    private var isForSavedPrinter = true
     /// The slicer a reopened plate was kept with; it stays, whoever else knows the printer.
     private var reopenedSlicer: String?
     /// What the last switch to another slicer couldn't keep; nil once the person chose again.
@@ -135,6 +138,8 @@ final class WorkspaceModel {
     /// What a kept plate remembers: the choices so far, or the ones it was reopened with while the
     /// engine's profiles haven't loaded.
     var picksToKeep: ProfilePicks? { profilesState == .loaded ? picks : restoredPicks }
+    /// The slicer the kept choices are of; nil while neither is chosen yet.
+    var slicerToKeep: String? { profilesState == .loaded ? slicer.id : reopenedSlicer }
     /// The slicer's printer that the saved one stood for when a reopened plate was kept.
     var restoredPrinterProfile: String?
     /// The slicer's printer that the saved one stands for, whatever the plate picks; as `picksToKeep`
@@ -202,6 +207,8 @@ final class WorkspaceModel {
         isSwitching = true
         defer { isSwitching = false }
         let source = carrySource ?? (slicer.id, picks)
+        // While the plate asks, it has no printer to tell by.
+        if carrySource == nil { isForSavedPrinter = printer == nil || picks.printer == profiles.printer(for: printer) }
         let carry = carry ?? SlicerCarry(picks, settings: settings, profiles: profiles)
         slicer = chosen
         profiles = library
@@ -214,7 +221,7 @@ final class WorkspaceModel {
             picks = source.picks
             return
         }
-        let answer = printer.flatMap(library.chosenPrinter)
+        let answer = isForSavedPrinter ? printer.flatMap(library.chosenPrinter) : nil
         if let carried = carry.carried(to: library, for: answer, material: material) {
             take(carried)
         } else if source.picks.printer == nil {
@@ -313,7 +320,7 @@ final class WorkspaceModel {
     /// Keeps the person's choice with a printer that the slicer doesn't recognize by itself. For
     /// one it does, another choice is for this plate only.
     private func keepPrinterChoice() {
-        guard profilesState == .loaded, let printer, let choice = printerProfile,
+        guard profilesState == .loaded, isForSavedPrinter, let printer, let choice = printerProfile,
               profiles.chosenPrinter(for: printer) != nil || profiles.recognizedPrinter(for: printer) == nil else { return }
         let other = slicer.id == slicers[0].id ? nil : slicer.id
         printers.setProfile(choice.name, slicer: other, for: printer.id)
@@ -394,7 +401,7 @@ final class WorkspaceModel {
     // MARK: Unsaved changes
 
     /// The plate as it is now counts as saved: just opened, kept, or reopened.
-    func markClean() { clean = (editor.plateRevision, settings, profilesState == .loaded ? slicer.id : reopenedSlicer) }
+    func markClean() { clean = (editor.plateRevision, settings, slicerToKeep) }
 
     /// Closing should ask *Keep this plate?*: there's something on the plate, it changed since
     /// it was opened or kept, and no slice of it was saved into its project.
