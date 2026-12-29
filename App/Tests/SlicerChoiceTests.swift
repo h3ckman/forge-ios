@@ -64,13 +64,92 @@ import Testing
         #expect(model.slicerChange == nil)
     }
 
-    @Test("A slicer that can't be read leaves the other one working")
-    func brokenSecondSlicer() async {
-        var broken = Self.prusa
-        broken.profilesError = CocoaError(.fileReadCorruptFile)
-        let model = await Self.plate(slicers: [Self.orca, broken])
+    // MARK: One that can't be read
+
+    /// Both slicers, the one with this id unreadable.
+    static func slicers(unreadable id: String) -> [any PlateSlicing] {
+        [orca, prusa].map { slicer in
+            var slicer = slicer
+            if slicer.id == id { slicer.profilesError = CocoaError(.fileReadCorruptFile) }
+            return slicer
+        }
+    }
+
+    @Test("A slicer that can't be read is named, and the other one slices the plate", arguments: [
+        ("prusaslicer", "orcaslicer", "PrusaSlicer's settings couldn't be read."),
+        ("orcaslicer", "prusaslicer", "OrcaSlicer's settings couldn't be read."),
+    ])
+    func unreadable(id: String, other: String, message: String) async {
+        let model = await Self.plate(for: SlicingTests.record(model: "Ender-3 Pro"), slicers: Self.slicers(unreadable: id))
+        #expect(model.profilesState == .loaded)
+        #expect(model.slicer.id == other)
         #expect(model.canSlice)
-        #expect(model.slicerChoices.map(\.id) == ["orcaslicer"])
+        #expect(model.slicerChoices.map(\.id) == [other])
+        #expect(model.unreadableSlicers.map(\.message) == [message])
+        #expect(!model.isMissingItsSlicer)
+    }
+
+    @Test("Nothing is named when both can be read")
+    func bothReadable() async {
+        #expect(await Self.plate().unreadableSlicers.isEmpty)
+    }
+
+    @Test("A printer the other slicer doesn't know gets the same message, not a question about the printer", arguments: [
+        ("prusaslicer", "CORE One", "PrusaSlicer's settings couldn't be read."),
+        ("orcaslicer", "Creality K1", "OrcaSlicer's settings couldn't be read."),
+    ])
+    func unreadableAndUnknown(id: String, printer: String, message: String) async throws {
+        let record = SlicingTests.record(model: printer)
+        let library = PrinterLibrary(records: [record])
+        let model = await Self.plate(for: record, in: library, slicers: Self.slicers(unreadable: id))
+        #expect(model.openQuestion == .machine)
+        #expect(model.isMissingItsSlicer)
+        #expect(model.question == message)
+
+        // Another printer can stand in for this plate; it doesn't say what the saved one is.
+        model.picks.printer = try #require(model.profiles.printers.first).id
+        #expect(model.canSlice)
+        #expect(!model.isMissingItsSlicer)
+        #expect(library.records == [record])
+    }
+
+    @Test("Neither can be read: the plate says why, and both are named for a report")
+    func neitherReadable() async {
+        var (first, second) = (Self.orca, Self.prusa)
+        first.profilesError = CocoaError(.fileReadCorruptFile)
+        second.profilesError = CocoaError(.fileReadCorruptFile)
+        let model = await Self.plate(slicers: [first, second])
+        guard case .failed = model.profilesState else {
+            Issue.record("not failed: \(model.profilesState)")
+            return
+        }
+        #expect(!model.canSlice)
+        #expect(model.unreadableSlicers.map(\.id) == ["orcaslicer", "prusaslicer"])
+    }
+
+    @Test("A kept plate whose slicer can't be read slices with the other, and stays kept with its own until the person chooses")
+    func unreadableAndKept() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let model = await Self.plate()
+        model.chooseSlicer("prusaslicer")
+        let picks = model.picks
+        try await store.keep(model)
+
+        let kept = try #require(store.plates.first)
+        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: []), slicers: Self.slicers(unreadable: "prusaslicer"),
+                                                activity: SliceActivity(isEnabled: false))
+        await reopened.loadProfiles()
+        #expect(reopened.slicer.id == "orcaslicer")
+        #expect(reopened.canSlice)
+        #expect(reopened.unreadableSlicers.map(\.id) == ["prusaslicer"])
+        #expect(!reopened.hasUnsavedChanges)
+        #expect(reopened.slicerToKeep == "prusaslicer")
+        #expect(reopened.picksToKeep == picks)
+
+        reopened.picks.process = try #require(reopened.processChoices.last { $0.id != reopened.picks.process }).id
+        #expect(reopened.slicerToKeep == "orcaslicer")
+        #expect(reopened.picksToKeep == reopened.picks)
     }
 
     @Test("A beta says so in its name")

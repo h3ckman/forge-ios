@@ -115,6 +115,9 @@ final class ProblemReports {
         }
     }
 
+    /// The plate read the profiles of `slicers`, except those of `unreadable`.
+    func read(_ slicers: [any PlateSlicing], without unreadable: [UnreadableSlicer]) {}
+
     // MARK: Editing
 
     func markSeen(_ report: ProblemReport) async {

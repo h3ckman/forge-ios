@@ -245,6 +245,13 @@ struct OverhaulCreateSnapshotTests {
         }
     }
 
+    @Test("The plate when a slicer's settings can't be read", arguments: [Snapshot.Layout.compact, .compactDark])
+    func slicerUnreadable(_ layout: Snapshot.Layout) async throws {
+        let model = await SlicerChoiceTests.plate(slicers: SlicerChoiceTests.slicers(unreadable: "prusaslicer"))
+        let view = NavigationStack { PlateSettingsFormView(model: model, showsObjects: true, importModel: {}) }
+        try await snapshot(view, layout, "plate-slicer-unreadable", frames: 30)
+    }
+
     @Test("The plate's memory warning", arguments: [Snapshot.Layout.compact, .compactDark, .expanded, .expandedDark])
     func memoryWarning(_ layout: Snapshot.Layout) async throws {
         let model = await plateWithTwoSlicers()

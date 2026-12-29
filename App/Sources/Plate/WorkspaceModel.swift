@@ -60,6 +60,10 @@ final class WorkspaceModel {
     private var carry: SlicerCarry?
     /// Where they're from, to switch back to.
     private var carrySource: (slicer: String, picks: ProfilePicks)?
+    /// The slicers whose profiles couldn't be read.
+    private(set) var unreadableSlicers: [UnreadableSlicer] = []
+    /// The slicer that knows the saved printer may be one that couldn't be read.
+    var isMissingItsSlicer: Bool { false }
     private var isSwitching = false
     /// Whether the plate slices for the saved printer, as of the last switch, so that a choice among
     /// the new slicer's printers says which one the saved printer is.
@@ -266,7 +270,7 @@ final class WorkspaceModel {
         return library
     }
 
-    private enum ProfilesError: LocalizedError {
+    enum ProfilesError: LocalizedError {
         case none
         var errorDescription: String? { String(localized: "The slicer has no printer profiles.") }
     }
