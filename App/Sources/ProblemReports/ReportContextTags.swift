@@ -55,5 +55,24 @@ enum ReportContextTags {
         }
     }
 
+    /// A slicer whose profiles couldn't be read, by its id.
+    static func unreadableSlicer(_ id: String) -> ContextTag {
+        switch id {
+        case "orcaslicer": ContextTag("slicer.orcaslicer.unreadable")
+        case "prusaslicer": ContextTag("slicer.prusaslicer.unreadable")
+        default: ContextTag("slicer.other.unreadable")
+        }
+    }
+
+    /// Why one couldn't be, by kind, never the error's own words: they can hold a path.
+    static func unreadable(_ problem: UnreadableSlicer.Problem) -> ContextTag {
+        switch problem {
+        case .unavailable: ContextTag("unreadable.unavailable")
+        case .engine: ContextTag("unreadable.engine")
+        case .empty: ContextTag("unreadable.empty")
+        case .other: ContextTag("unreadable.other")
+        }
+    }
+
     static let tips = ContextTag("tips")
 }

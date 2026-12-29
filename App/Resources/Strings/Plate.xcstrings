@@ -12,6 +12,20 @@
         }
       }
     },
+    "%@ For this plate, you can choose a printer with the same bed, height and nozzle as %@." : {
+      "comment" : "Plate: over the list of printers when the slicer that knows the printer may be one that can't be read; that sentence, then the name the person gave the saved printer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ For this plate, you can choose a printer with the same bed, height and nozzle as %2$@."
+          }
+        }
+      }
+    },
+    "%@'s settings couldn't be read." : {
+      "comment" : "Plate: where the Slicer menu is, and as the question when no other slicer knows the printer; the slicer's name"
+    },
     "%@ (process)" : {
       "comment" : "Plate: a setting's value taken from the process profile"
     },

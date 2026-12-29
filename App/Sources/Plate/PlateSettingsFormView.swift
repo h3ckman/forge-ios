@@ -177,7 +177,8 @@ struct PlateSettingsFormView: View {
                 Label { Text(reason) } icon: { Image(systemName: "exclamationmark.triangle") }
                     .foregroundStyle(Tokens.Color.Status.warning)
             case .loaded:
-                if let question = model.question {
+                // The slicer's line says it already.
+                if let question = model.question, !model.isMissingItsSlicer {
                     Label { Text(question) } icon: {
                         Image(systemName: "questionmark.circle.fill").foregroundStyle(Tokens.Color.Status.warning)
                     }
@@ -205,7 +206,8 @@ struct PlateSettingsFormView: View {
         .disabled(model.isSlicing)
     }
 
-    /// The slicers that know the printer, when there's more than one, and what switching changed.
+    /// The slicers that know the printer, when there's more than one, the ones that couldn't be
+    /// read, and what switching changed.
     @ViewBuilder private var slicerChoice: some View {
         if model.profilesState == .loaded, model.slicerChoices.count > 1 {
             // A menu's one line cuts the name at the largest text sizes; a link's value wraps.
@@ -213,6 +215,14 @@ struct PlateSettingsFormView: View {
                 slicerPicker.pickerStyle(.navigationLink)
             } else {
                 slicerPicker
+            }
+        }
+        if model.profilesState == .loaded {
+            ForEach(model.unreadableSlicers) { slicer in
+                Label { Text(slicer.message) } icon: {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.warning)
+                }
+                .accessibilityIdentifier("plate.inspector.slicer-unreadable")
             }
         }
         if let change = model.slicerChange, !change.isEmpty { PlateSlicerChangeView(change: change) }

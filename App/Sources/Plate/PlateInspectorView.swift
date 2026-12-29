@@ -60,6 +60,10 @@ struct PlateInspectorView: View {
     /// Over the list of printers while the plate asks which one the saved printer is.
     private var printerNote: Text? {
         guard model.openQuestion == .machine, let name = model.printer?.name else { return nil }
+        if model.isMissingItsSlicer, let question = model.question {
+            return Text("\(question) For this plate, you can choose a printer with the same bed, height and nozzle as \(name).",
+                        tableName: "Plate", comment: "Plate: over the list of printers when the slicer that knows the printer may be one that can't be read; that sentence, then the name the person gave the saved printer")
+        }
         return Text("Thingforge can't tell which of these \(name) is. Choose it, or one with the same bed, height and nozzle. Your choice is kept with \(name).",
                     tableName: "Plate", comment: "Plate: over the list of printers; the name the person gave the saved printer, twice")
     }

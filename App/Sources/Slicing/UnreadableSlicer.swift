@@ -14,12 +14,22 @@ struct UnreadableSlicer: Sendable, Hashable, Identifiable {
         case empty
         case other
 
-        init(_ error: any Error) { self = .other }
+        init(_ error: any Error) {
+            self = switch error {
+            case SlicingSession.Error.engineUnavailable: .unavailable
+            case SlicingSession.Error.engine: .engine
+            case WorkspaceModel.ProfilesError.none: .empty
+            default: .other
+            }
+        }
     }
 
     let id: String
     let name: String
     let problem: Problem
 
-    var message: String { "" }
+    var message: String {
+        String(localized: "\(name)'s settings couldn't be read.", table: "Plate",
+               comment: "Plate: where the Slicer menu is, and as the question when no other slicer knows the printer; the slicer's name")
+    }
 }

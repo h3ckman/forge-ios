@@ -60,10 +60,16 @@ final class WorkspaceModel {
     private var carry: SlicerCarry?
     /// Where they're from, to switch back to.
     private var carrySource: (slicer: String, picks: ProfilePicks)?
-    /// The slicers whose profiles couldn't be read.
+    /// The slicers whose profiles couldn't be read; the plate names them.
     private(set) var unreadableSlicers: [UnreadableSlicer] = []
-    /// The slicer that knows the saved printer may be one that couldn't be read.
-    var isMissingItsSlicer: Bool { false }
+    /// The plate asks which printer it is, and the slicer that knows may be one that couldn't be read.
+    var isMissingItsSlicer: Bool {
+        openQuestion == .machine && !unreadableSlicers.isEmpty && printer != nil && !profiles.knows(printer)
+    }
+    /// The choices a kept plate got with another slicer because its own couldn't be read. Until the
+    /// person changes them, it stays kept with its own.
+    private var standInPicks: ProfilePicks?
+    private var keepsReopenedChoices: Bool { profilesState != .loaded || (standInPicks != nil && standInPicks == picks) }
     private var isSwitching = false
     /// Whether the plate slices for the saved printer, as of the last switch, so that a choice among
     /// the new slicer's printers says which one the saved printer is.
@@ -139,17 +145,16 @@ final class WorkspaceModel {
     var keptID: UUID?
     /// The profiles a reopened plate was kept with, chosen again once the engine's profiles load.
     var restoredPicks: ProfilePicks?
-    /// What a kept plate remembers: the choices so far, or the ones it was reopened with while the
-    /// engine's profiles haven't loaded.
-    var picksToKeep: ProfilePicks? { profilesState == .loaded ? picks : restoredPicks }
+    /// What a kept plate remembers: the choices so far, or the ones it was reopened with while its
+    /// slicer's profiles haven't loaded or couldn't be read.
+    var picksToKeep: ProfilePicks? { keepsReopenedChoices ? restoredPicks : picks }
     /// The slicer the kept choices are of; nil while neither is chosen yet.
-    var slicerToKeep: String? { profilesState == .loaded ? slicer.id : reopenedSlicer }
+    var slicerToKeep: String? { keepsReopenedChoices ? reopenedSlicer : slicer.id }
     /// The slicer's printer that the saved one stood for when a reopened plate was kept.
     var restoredPrinterProfile: String?
-    /// The slicer's printer that the saved one stands for, whatever the plate picks; as `picksToKeep`
-    /// while the engine's profiles haven't loaded.
+    /// The slicer's printer that the saved one stands for, whatever the plate picks; else as `picksToKeep`.
     var printerProfileToKeep: String? {
-        profilesState == .loaded ? printer.flatMap { profiles.printer(for: $0) } : restoredPrinterProfile
+        keepsReopenedChoices ? restoredPrinterProfile : printer.flatMap { profiles.printer(for: $0) }
     }
     /// The plate and settings as they were opened, kept or saved; anything else is unsaved.
     private var clean: (revision: Int, settings: CommonSettings, slicer: String?) = (0, CommonSettings(), nil)
@@ -261,13 +266,22 @@ final class WorkspaceModel {
         reopenedSlicer = id
     }
 
-    /// The slicer's profiles, read once.
+    /// The slicer's profiles, read once. When they can't be, the plate says so.
     private func library(of slicer: any PlateSlicing) async throws -> SlicerProfiles {
         if let library = libraries[slicer.id] { return library }
-        let library = try await slicer.profiles()
-        guard !library.printers.isEmpty else { throw ProfilesError.none }
-        libraries[slicer.id] = library
-        return library
+        do {
+            let library = try await slicer.profiles()
+            guard !library.printers.isEmpty else { throw ProfilesError.none }
+            libraries[slicer.id] = library
+            unreadableSlicers.removeAll { $0.id == slicer.id }
+            return library
+        } catch {
+            let unreadable = UnreadableSlicer(id: slicer.id, name: slicer.name, problem: .init(error))
+            unreadableSlicers = slicers.compactMap { other in
+                other.id == slicer.id ? unreadable : unreadableSlicers.first { $0.id == other.id }
+            }
+            throw error
+        }
     }
 
     enum ProfilesError: LocalizedError {
@@ -275,40 +289,44 @@ final class WorkspaceModel {
         var errorDescription: String? { String(localized: "The slicer has no printer profiles.") }
     }
 
-    /// Reads the other slicers' profiles, to offer the ones that know the printer. One that can't be
-    /// used here isn't offered; the plate has a slicer without it.
+    /// Reads the other slicers' profiles, to offer the ones that know the printer. The plate goes on
+    /// without one that can't be read, and `library(of:)` has it named.
     private func loadOtherSlicers() async {
-        for other in slicers where other.unavailableReason == nil { _ = try? await library(of: other) }
+        for other in slicers where other.id != slicer.id { _ = try? await library(of: other) }
     }
 
     // MARK: Profiles
 
     /// Reads the engine's profiles and picks those for the saved printer. A new plate starts with the
-    /// first slicer that knows the printer, a reopened one with its own.
+    /// first slicer that knows the printer, a reopened one with its own; when that one's profiles
+    /// can't be read, with another.
     func loadProfiles() async {
         guard profilesState != .loaded else { return await loadOtherSlicers() }
-        if let reason = slicer.unavailableReason {
-            profilesState = .failed(reason)
-            return
-        }
         profilesState = .loading
         do {
-            var loaded = try await library(of: slicer)
-            if reopenedSlicer == nil, !loaded.knows(printer) {
+            let own = try await library(of: slicer)
+            if reopenedSlicer == nil, !own.knows(printer) {
                 await loadOtherSlicers()
-                if let other = slicers.first(where: { libraries[$0.id]?.knows(printer) == true }), let library = libraries[other.id] {
-                    slicer = other
-                    loaded = library
-                }
+                if let other = slicers.first(where: { libraries[$0.id]?.knows(printer) == true }) { slicer = other }
             }
-            profiles = loaded
+            profiles = libraries[slicer.id] ?? own
             picks = startingPicks()
-            if clean.slicer == nil { clean.slicer = slicer.id }
-            profilesState = .loaded
-            await loadOtherSlicers()
         } catch {
-            profilesState = .failed(error.localizedDescription)
+            await loadOtherSlicers()
+            let readable = slicers.filter { libraries[$0.id] != nil }
+            guard let other = readable.first(where: { libraries[$0.id]?.knows(printer) == true }) ?? readable.first,
+                  let library = libraries[other.id] else {
+                profilesState = .failed(slicer.unavailableReason ?? error.localizedDescription)
+                return
+            }
+            slicer = other
+            profiles = library
+            picks = ProfilePicks(printer: library.printer(for: printer))
+            if reopenedSlicer != nil { standInPicks = picks }
         }
+        if clean.slicer == nil { clean.slicer = slicer.id }
+        profilesState = .loaded
+        await loadOtherSlicers()
     }
 
     /// A reopened plate's own profiles, else those for the saved printer. A reopened plate's printer
@@ -323,10 +341,12 @@ final class WorkspaceModel {
     }
 
     /// Keeps the person's choice with a printer that the slicer doesn't recognize by itself. For
-    /// one it does, another choice is for this plate only.
+    /// one it does, another choice is for this plate only; so is one made while the slicer that
+    /// knows the printer may be one that couldn't be read.
     private func keepPrinterChoice() {
         guard profilesState == .loaded, isForSavedPrinter, let printer, let choice = printerProfile,
-              profiles.chosenPrinter(for: printer) != nil || profiles.recognizedPrinter(for: printer) == nil else { return }
+              profiles.chosenPrinter(for: printer) != nil || profiles.recognizedPrinter(for: printer) == nil,
+              unreadableSlicers.isEmpty || profiles.knows(printer) else { return }
         let other = slicer.id == slicers[0].id ? nil : slicer.id
         printers.setProfile(choice.name, slicer: other, for: printer.id)
         self.printer?.machine.setProfile(choice.name, slicer: other)
@@ -342,7 +362,8 @@ final class WorkspaceModel {
 
     /// What `openQuestion` asks.
     var question: String? {
-        switch openQuestion {
+        if isMissingItsSlicer { return unreadableSlicers.map(\.message).joined(separator: " ") }
+        return switch openQuestion {
         case .machine:
             if let printer {
                 String(localized: "Choose which printer \(printer.name) is.", table: "Plate",
@@ -413,7 +434,7 @@ final class WorkspaceModel {
     var hasUnsavedChanges: Bool {
         guard !editor.plate.objects.isEmpty else { return false }
         if destination != nil, savedFolder != nil, !resultIsStale { return false }
-        if let kept = clean.slicer, kept != slicer.id { return true }
+        if let kept = clean.slicer, kept != slicerToKeep { return true }
         return editor.plateRevision != clean.revision || settings != clean.settings
     }
 

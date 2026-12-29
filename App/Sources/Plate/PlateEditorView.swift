@@ -111,6 +111,9 @@ struct PlateEditorView: View {
         .onChange(of: model.isSlicing) { _, slicing in
             if slicing { problems.slicing(with: model.slicer, of: model.slicers) }
         }
+        .onChange(of: model.profilesState == .loading ? nil : model.unreadableSlicers, initial: true) { _, unreadable in
+            if let unreadable { problems.read(model.slicers, without: unreadable) }
+        }
         .onChange(of: model.slicedRevision) { _, revision in
             if revision != nil { FirstSliceTip.sliced.sendDonation() }
         }

@@ -116,7 +116,16 @@ final class ProblemReports {
     }
 
     /// The plate read the profiles of `slicers`, except those of `unreadable`.
-    func read(_ slicers: [any PlateSlicing], without unreadable: [UnreadableSlicer]) {}
+    func read(_ slicers: [any PlateSlicing], without unreadable: [UnreadableSlicer]) {
+        update { context in
+            for slicer in slicers {
+                context.setSwitch(ReportContextTags.unreadableSlicer(slicer.id), unreadable.contains { $0.id == slicer.id })
+            }
+            for problem in UnreadableSlicer.Problem.allCases {
+                context.setSwitch(ReportContextTags.unreadable(problem), unreadable.contains { $0.problem == problem })
+            }
+        }
+    }
 
     // MARK: Editing
 
