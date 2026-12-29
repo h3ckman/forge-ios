@@ -245,7 +245,8 @@ final class WorkspaceModel {
 
     private func take(_ carried: SlicerCarry.Carried) {
         picks = carried.picks
-        slicerChange = SlicerChange(slicer: slicer.name, replacements: carried.replacements, droppedSettings: carried.droppedSettings)
+        slicerChange = SlicerChange(slicer: slicer.name, replacements: carried.replacements.compactMap(\.asShown),
+                                    droppedSettings: carried.droppedSettings)
     }
 
     /// Reopens the plate with the slicer it was kept with; nil is the default one.
@@ -472,10 +473,11 @@ final class WorkspaceModel {
 
     func startSlice() { startSlice(ignoringMemoryEstimate: false) }
 
-    /// Slices although the slicer's memory estimate is over what the app may use.
+    /// Slices although the slicer's memory estimate is over what the app may use, once the plate is
+    /// saved: iOS closes an app that runs out. One that can't be saved isn't sliced.
     func sliceAnyway(keepingIn store: KeptPlates) async throws {
-        startSlice(ignoringMemoryEstimate: true)
         try await store.keep(self)
+        startSlice(ignoringMemoryEstimate: true)
     }
 
     private func startSlice(ignoringMemoryEstimate: Bool) {

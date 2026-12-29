@@ -188,9 +188,9 @@ struct PlateSettingsFormView: View {
                 // Both depend on the printer.
                 if model.printerProfile != nil {
                     profileRow(Text("Process", tableName: "Plate", comment: "Plate: the slicer's process profile"), page: .process,
-                               name: model.processChoices.first { $0.id == model.picks.process }?.name)
+                               name: model.processChoices.first { $0.id == model.picks.process }?.shortName)
                     profileRow(Text("Filament", tableName: "Plate", comment: "Plate: the slicer's filament profile"), page: .filament,
-                               name: model.filamentChoices.first { $0.id == model.picks.filament }?.name)
+                               name: model.filamentChoices.first { $0.id == model.picks.filament }?.shortName)
                 }
                 if model.selection != nil { commonSettings }
             }

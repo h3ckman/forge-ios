@@ -59,7 +59,13 @@ struct ProfileChoice: Sendable, Hashable, Identifiable {
     }
 
     /// The name without what a slicer puts after "@", the printers that it's for.
-    var shortName: String { name }
+    var shortName: String { Self.shortName(name) }
+
+    static func shortName(_ name: String) -> String {
+        guard let at = name.firstIndex(of: "@") else { return name }
+        let short = name[..<at].trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? name : short
+    }
 }
 
 /// The three profiles a slice uses, by id.

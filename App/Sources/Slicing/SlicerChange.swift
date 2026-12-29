@@ -9,6 +9,12 @@ struct SlicerChange: Sendable, Equatable {
         var from: String
         /// Nil when the new slicer has nothing that fits, so the plate asks for one.
         var to: String?
+
+        /// With the names the plate shows; nil when they read the same.
+        var asShown: Replacement? {
+            let shown = Replacement(kind: kind, from: ProfileChoice.shortName(from), to: to.map(ProfileChoice.shortName))
+            return shown.from == shown.to ? nil : shown
+        }
     }
 
     /// The new slicer's name.

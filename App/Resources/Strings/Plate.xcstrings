@@ -513,13 +513,13 @@
     "Slicing %@" : {
       "comment" : "Plate: subtitle while slicing, with its progress"
     },
-    "Slicing it may take %@, and Thingforge can use %@. If that isn't enough, the slice stops or Thingforge closes. Slice Anyway saves the plate first, under Continue in Library." : {
+    "It may need %@, and Thingforge can use %@. The slice may stop, or Thingforge may close. Your plate is saved first." : {
       "comment" : "Plate: the slicer's memory estimate is over the limit; two amounts, such as 2.5 GB",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Slicing it may take %1$@, and Thingforge can use %2$@. If that isn't enough, the slice stops or Thingforge closes. Slice Anyway saves the plate first, under Continue in Library."
+            "value" : "It may need %1$@, and Thingforge can use %2$@. The slice may stop, or Thingforge may close. Your plate is saved first."
           }
         }
       }

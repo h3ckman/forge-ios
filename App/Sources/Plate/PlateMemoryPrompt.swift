@@ -24,7 +24,7 @@ struct PlateMemoryPrompt: ViewModifier {
     static func words(for warning: MemoryWarning) -> String {
         let needed = warning.needed.formatted(.byteCount(style: .memory))
         let available = warning.available.formatted(.byteCount(style: .memory))
-        return String(localized: "Slicing it may take \(needed), and Thingforge can use \(available). If that isn't enough, the slice stops or Thingforge closes. Slice Anyway saves the plate first, under Continue in Library.",
+        return String(localized: "It may need \(needed), and Thingforge can use \(available). The slice may stop, or Thingforge may close. Your plate is saved first.",
                       table: "Plate", comment: "Plate: the slicer's memory estimate is over the limit; two amounts, such as 2.5 GB")
     }
 }
