@@ -563,10 +563,17 @@ import Testing
         #expect(store.plates.count == 1)
     }
 
-    @Test("A warning that comes after Cancel is ignored, and leaves a newer slice alone")
-    func warningAfterCancel() async throws {
+    enum LateEnd: CaseIterable { case warning, failure, cancellation, result }
+
+    @Test("What a canceled slice still says is ignored, and leaves a newer slice alone", arguments: LateEnd.allCases)
+    func endsAfterCancel(_ end: LateEnd) async throws {
         var orca = Self.orca
-        orca.memoryWarning = MemoryWarning(needed: 2, available: 1)
+        switch end {
+        case .warning: orca.memoryWarning = MemoryWarning(needed: 2, available: 1)
+        case .failure: orca.failure = (1, CocoaError(.fileReadUnknown))
+        case .cancellation: orca.failure = (1, CancellationError())
+        case .result: break
+        }
         var prusa = Self.prusa
         prusa.endlessObjectCount = 1
         let model = await Self.plate(slicers: [orca, prusa])

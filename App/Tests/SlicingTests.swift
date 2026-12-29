@@ -431,7 +431,7 @@ struct FakeSlicer: PlateSlicing {
     /// A plate of this many objects is never finished: its slice runs until it's canceled.
     var endlessObjectCount: Int?
     /// The slice of a plate of this many objects stops halfway with this error.
-    var failure: (objectCount: Int, error: SlicingSession.Error)?
+    var failure: (objectCount: Int, error: any Error)?
     var version: String { "1.0" }
     var isStandIn: Bool { false }
     var unavailableReason: String? { nil }
