@@ -25,7 +25,7 @@ Built first for a Creality Ender 3 Pro running Klipper. The whole project in one
 |---|---|
 | [forge](https://github.com/h3ckman/forge) | The plan for every repo (`docs/`), the Raspberry Pi setup, the optional hub (later) |
 | **forge-ios** (this repo) | The iPhone and iPad app, its extensions, and all its Swift packages (portable ones included), file-format schemas, and design tokens |
-| [SlicerKit](https://github.com/h3ckman/SlicerKit) | On-device slicing: an engine-neutral Swift API with OrcaSlicer (and later PrusaSlicer) engines |
+| [SlicerKit](https://github.com/h3ckman/SlicerKit) | On-device slicing: an engine-neutral Swift API with OrcaSlicer and PrusaSlicer engines |
 
 This app depends on published releases of SlicerKit through Swift Package Manager (the slicing engine comes prebuilt in them); a workflow moves the pinned version with a tested PR when SlicerKit publishes. For work on both at once, clone them side by side and open `Forge-dev.xcworkspace`. Packages another app needs later (Android) move out then; `PrinterKit` becomes its own library once its API settles (decision D-35 in `forge/docs/decisions/`).
 

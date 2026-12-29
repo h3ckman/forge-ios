@@ -65,9 +65,12 @@ final class PrinterLibrary {
     }
 
     /// Keeps which of the slicer's printers to slice for, by name.
-    func setProfile(_ name: String, for id: UUID) {
-        guard var record = records.first(where: { $0.id == id }), record.machine.profile != name else { return }
-        record.machine.profile = name
+    /// - Parameter slicer: the id of a slicer other than the default one.
+    func setProfile(_ name: String, slicer: String? = nil, for id: UUID) {
+        guard var record = records.first(where: { $0.id == id }) else { return }
+        let before = record.machine
+        record.machine.setProfile(name, slicer: slicer)
+        guard record.machine != before else { return }
         list.save(record)
         persist()
     }

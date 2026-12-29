@@ -108,7 +108,12 @@ final class ProblemReports {
     func showing(_ screen: ContextTag?) { update { $0.screen = screen } }
 
     /// A slice with `slicer`, one of `slicers`, begins: a report says which one was used last.
-    func slicing(with slicer: any PlateSlicing, of slicers: [any PlateSlicing]) {}
+    func slicing(with slicer: any PlateSlicing, of slicers: [any PlateSlicing]) {
+        update { context in
+            for other in slicers { context.setSwitch(ReportContextTags.slicer(other.id), other.id == slicer.id) }
+            context.setComponent(ReportContextTags.slicer(slicer.id), version: slicer.version)
+        }
+    }
 
     // MARK: Editing
 

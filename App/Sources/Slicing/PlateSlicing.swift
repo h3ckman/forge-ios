@@ -22,6 +22,7 @@ protocol PlateSlicing: Sendable {
     func profiles() async throws -> SlicerProfiles
     /// What a process sets for the common settings, with these printer and filament.
     func processValues(for selection: ProfileSelection) async throws -> CommonSettings
+    /// Throws a `MemoryWarning` before it starts when the estimate is over what the app can use.
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error>
 }
 

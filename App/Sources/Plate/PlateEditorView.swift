@@ -108,6 +108,9 @@ struct PlateEditorView: View {
         .helpSheet()
         .onAppear { WorkspaceGesturesTip.opened.sendDonation() }
         .onChange(of: model.mode, initial: true) { _, mode in problems.showing(ReportContextTags.screen(mode)) }
+        .onChange(of: model.isSlicing) { _, slicing in
+            if slicing { problems.slicing(with: model.slicer, of: model.slicers) }
+        }
         .onChange(of: model.slicedRevision) { _, revision in
             if revision != nil { FirstSliceTip.sliced.sendDonation() }
         }
@@ -127,7 +130,7 @@ struct PlateEditorView: View {
         .onChange(of: model.hasGCode) { _, has in if !has { model.mode = .prepare } }
         .focusedSceneValue(\.workspace, model)
         .task { await model.loadProfiles() }
-        .task(id: model.selection) { await model.loadProcessValues() }
+        .task(id: model.processSource) { await model.loadProcessValues() }
         .task(id: handOff.need(inspectorIsShown: inspectorIsShown)) {
             await handOff.follow(handOff.need(inspectorIsShown: inspectorIsShown))
         }

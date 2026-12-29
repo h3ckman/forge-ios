@@ -56,6 +56,22 @@ struct RecordsTests {
         #expect(String(decoding: data, as: UTF8.self).contains("\"connector\":\"moonraker\""), "connector ids are stored as plain strings")
     }
 
+    @Test("Each slicer's profile round-trips, and records saved before there were several still read")
+    func slicerProfiles() throws {
+        var list = PrinterRecords()
+        var a = record("Core")
+        a.machine = MachineDefinition(model: "CORE One", profile: "One", otherProfiles: ["prusaslicer": "Another"])
+        list.save(a)
+        let data = try list.encoded()
+        #expect(try PrinterRecords.decoded(from: data) == list)
+
+        let older = String(decoding: data, as: UTF8.self).replacing(/"otherProfiles"\s*:\s*\{[^}]*\},?/, with: "")
+        #expect(!older.contains("prusaslicer"))
+        let back = try PrinterRecords.decoded(from: Data(older.utf8))
+        #expect(back.selected?.machine.profile == "One")
+        #expect(back.selected?.machine.otherProfiles == nil)
+    }
+
     @Test("A printer's look round-trips, and records saved before it had one still read")
     func look() throws {
         var list = PrinterRecords()

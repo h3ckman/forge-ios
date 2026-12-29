@@ -30,8 +30,8 @@ This repo holds the app, its extensions and every Swift package it uses ([`Packa
 **Check:** Review of `Package.resolved`.
 
 ### 3. Only the app target knows the engine
-Everything else sees `any SlicingEngine`; `App/Sources/Slicing/SlicerEngines.swift` is the one file that names one, and the app's seam is `PlateSlicing` ([`features/plate.md`](docs/features/plate.md)). No slicer setting names in app code: they come from the engine's schema or SlicerKit's common settings.
-**Check:** `git grep -l 'import SlicerKitOrca'`; Review.
+Everything else sees `any SlicingEngine`; `App/Sources/Slicing/SlicerEngines.swift` is the one file that links them, and the app's seam is `PlateSlicing` ([`features/plate.md`](docs/features/plate.md)). No slicer setting names in app code: they come from the engine's schema or SlicerKit's common settings.
+**Check:** `SlicerNeutralLintTests`, with each exception's reason; Review.
 
 ### 4. Portable packages stay portable
 A portable package uses Foundation and Swift concurrency only, so Android can reuse it (forge D-29). The list is the `portable` job's matrix in `ci.yml` ([`Packages/README.md`](Packages/README.md)).

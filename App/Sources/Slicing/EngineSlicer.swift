@@ -92,13 +92,15 @@ struct EngineSlicer: PlateSlicing {
                     try Task.checkCancellation()
                     let session = try SlicingSession(engine: engine, plate: plate, configuration: configuration)
                     holder.set(session)
-                    continuation.yield(.progress(0, String(localized: "Checking memory")))
-                    let estimate = try await session.estimate()
-                    guard estimate.fitsInMemory else {
-                        throw SlicingSession.Error.insufficientMemory(estimated: estimate.peakMemory,
-                                                                      available: estimate.availableMemory ?? 0)
+                    if !request.ignoresMemoryEstimate {
+                        continuation.yield(.progress(0, String(localized: "Checking memory")))
+                        // It can take long and can't be canceled: whoever leaves it gets no answer.
+                        let estimate = try await session.estimate()
+                        guard estimate.fitsInMemory else {
+                            throw MemoryWarning(needed: estimate.peakMemory, available: estimate.availableMemory ?? 0)
+                        }
+                        try Task.checkCancellation()
                     }
-                    try Task.checkCancellation()
                     let gcode = request.outputFolder.appendingPathComponent("model.gcode")
                     try session.process(requests: [.gcode(to: gcode)])
                     var stage = String(localized: "Slicing")

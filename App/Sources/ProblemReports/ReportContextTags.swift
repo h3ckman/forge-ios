@@ -47,7 +47,13 @@ enum ReportContextTags {
     }
 
     /// The slicer's kind, by its id.
-    static func slicer(_ id: String) -> ContextTag { ContextTag("slicer.other") }
+    static func slicer(_ id: String) -> ContextTag {
+        switch id {
+        case "orcaslicer": ContextTag("slicer.orcaslicer")
+        case "prusaslicer": ContextTag("slicer.prusaslicer")
+        default: ContextTag("slicer.other")
+        }
+    }
 
     static let tips = ContextTag("tips")
 }

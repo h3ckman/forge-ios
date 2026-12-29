@@ -49,7 +49,7 @@ Two ways in, for STL, 3MF, OBJ and G-code ([`files-and-ar.md`](files-and-ar.md))
 ### The plate: slice and print
 Every model opens on the plate, a full-screen cover (built, [`plate.md`](../features/plate.md)):
 1. **Place:** Sampo3D's wgpu view of the bed and build volume; a glass tool palette with Move, Rotate, Scale, Lay on Face and Snapping; Home, Fit All and the View menu; ＋ adds From Library…, Import a Model… or the Test Cube; Undo and Redo. The overflow menu holds Arrange All, View in AR and Help.
-2. **Print Settings** (the inspector): Printer, Printer Profile, Process, and Filament filtered to the printer profile; Layer Height, Infill, and Supports (Off, Normal, Tree). Orca is the one slicer.
+2. **Print Settings** (the inspector): Printer, Printer Profile, Process, and Filament filtered to the printer profile; Layer Height, Infill, and Supports (Off, Normal, Tree). The slicer is OrcaSlicer or PrusaSlicer (a beta), with a menu when both know the printer.
 3. **Slice:** *Prepare · Preview* switches views; *Slice* checks memory first for big plates (SlicerKit's `estimate()`), shows progress, and can be cancelled (*Cancel Slice*). Leaving the app keeps it going (`BGContinuedProcessingTask`).
 4. **Preview:** the layers in SlicerKit's G-code preview, with its own camera and gestures.
 5. **Hand-off:** *Print…* (→ Before Printing, D-17), *Upload Only*, or *Export G-code* (*Share…*, *Save to Files or SD Card…*). With no printer it is *Export…*.
@@ -57,7 +57,7 @@ Every model opens on the plate, a full-screen cover (built, [`plate.md`](../feat
 
 Closing an unsaved plate asks *Save this plate?* (Save Plate, Discard, Cancel); a saved one becomes a **plate in progress**, kept in Application Support (`KeptPlates`) and shown under Continue in Library and Create.
 
-Not built yet: a second slicer (PrusaSlicer, after G2), all of a slicer's settings, comparing slices, 3MF provenance metadata (D-42), scenes and the printed look on the plate, the Mac helper for detailed scans, the turntable, a scale check, the old design request's forms and templates, a Notes field, reading a caliper, Check Fit in AR, reopening a generator run, and presets.
+Not built yet: all of a slicer's settings, comparing slices, 3MF provenance metadata (D-42), scenes and the printed look on the plate, the Mac helper for detailed scans, the turntable, a scale check, the old design request's forms and templates, a Notes field, reading a caliper, Check Fit in AR, reopening a generator run, and presets.
 
 ## Library tab
 **Library** (built; `App/Sources/Library/`, reading folders through `ProjectsStore` in `App/Sources/Projects/`; forge D-33, D-12 rev 6): the person's folders as the Files app shows them, with thumbnails.

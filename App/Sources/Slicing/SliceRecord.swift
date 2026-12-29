@@ -109,6 +109,9 @@ enum HardwareNote {
         if let model = record.machine.model { lines.append("- Model: \(model)") }
         if let flavor = record.machine.gcodeFlavor { lines.append("- Firmware: \(flavor)") }
         if let profile = record.machine.profile { lines.append("- Slicer printer profile: \(profile)") }
+        for (slicer, profile) in (record.machine.otherProfiles ?? [:]).sorted(by: { $0.key < $1.key }) {
+            lines.append("- Printer profile for \(slicer): \(profile)")
+        }
         let h = record.hardware
         if let d = h.nozzleDiameter { lines.append("- Nozzle: \(d.formatted()) mm\(h.nozzleMaterial.map { " \($0)" } ?? "")") }
         if let material = h.loadedMaterial { lines.append("- Material: \(material)") }

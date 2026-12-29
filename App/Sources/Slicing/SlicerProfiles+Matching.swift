@@ -12,9 +12,26 @@ extension SlicerProfiles {
     /// model and nozzle.
     func printer(for record: PrinterRecord?) -> String? {
         guard let record else { return library.matchingPrinter(vendor: nil, model: Self.startingModel)?.id }
+        return chosenPrinter(for: record) ?? recognizedPrinter(for: record)
+    }
+
+    /// The slicer's printer that a person chose for the saved one.
+    func chosenPrinter(for record: PrinterRecord) -> String? {
         // Its name, or the engine's id for it.
-        let chosen = record.machine.profile.flatMap { try? library.printer(named: $0) }
-        return chosen?.id ?? recognizedPrinter(for: record)
+        let name = record.machine.otherProfiles?[library.source.engineID] ?? record.machine.profile
+        return name.flatMap { try? library.printer(named: $0) }?.id
+    }
+
+    /// Whether the slicer has the saved printer, though the person may have to say which of several.
+    func knows(_ record: PrinterRecord?) -> Bool {
+        printer(for: record) != nil || record.map { !suggestedPrinters(for: $0).isEmpty } == true
+    }
+
+    /// Whether the slicer has the printer that `choice` is in another slicer's `profiles`.
+    func knows(_ choice: String, of profiles: SlicerProfiles) -> Bool {
+        guard let printer = profiles.profile(choice) else { return false }
+        return library.matchingPrinter(for: printer) != nil
+            || printer.model.map { !library.printers(vendor: printer.vendor, model: $0).isEmpty } == true
     }
 
     /// The slicer's printer of a saved one's model and nozzle.
@@ -46,4 +63,15 @@ extension SlicerProfiles {
 
     /// What a filament is made of; nil when the slicer doesn't say.
     func material(of filament: String) -> String? { library.filaments.first { $0.id == filament }?.material }
+}
+
+extension PrinterKit.MachineDefinition {
+    /// Keeps the person's choice among a slicer's printers; `slicer` is nil for the default one.
+    mutating func setProfile(_ name: String, slicer: String?) {
+        guard let slicer else {
+            profile = name
+            return
+        }
+        otherProfiles = (otherProfiles ?? [:]).merging([slicer: name]) { $1 }
+    }
 }
