@@ -214,9 +214,9 @@
   "includes": [
     {
       "name": "slicerkit",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "pin": "Forge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
-      "list": "https://github.com/h3ckman/SlicerKit/blob/0.7.0/third-party.json"
+      "list": "https://github.com/h3ckman/SlicerKit/blob/0.8.0/third-party.json"
     },
     {
       "name": "sampo-3d",

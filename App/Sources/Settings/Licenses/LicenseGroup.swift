@@ -3,7 +3,7 @@ import SwiftUI
 
 /// What the things in Settings › Licenses are, in the order the page shows them.
 enum LicenseGroup: CaseIterable, Hashable {
-    case thingforge, onDeviceAI, aiLibraries, slicing, engineLibraries, library3D, fonts, rustLibraries
+    case thingforge, onDeviceAI, aiLibraries, slicing, orcaSlicerLibraries, prusaSlicerLibraries, library3D, fonts, rustLibraries
 
     var title: Text {
         switch self {
@@ -11,7 +11,8 @@ enum LicenseGroup: CaseIterable, Hashable {
         case .onDeviceAI: Text("On-Device AI")
         case .aiLibraries: Text("AI Libraries", comment: "Licenses: the libraries inside llama.cpp")
         case .slicing: Text("Slicing")
-        case .engineLibraries: Text("OrcaSlicer's Libraries", comment: "Licenses: the libraries inside the slicing engine")
+        case .orcaSlicerLibraries: Text("OrcaSlicer's Libraries", comment: "Licenses: the libraries inside the slicing engine")
+        case .prusaSlicerLibraries: Text("PrusaSlicer's Libraries", comment: "Licenses: the libraries inside the PrusaSlicer engine")
         case .library3D: Text("3D Library")
         case .fonts: Text("Generator Fonts")
         case .rustLibraries: Text("Rust Libraries", comment: "Licenses: the libraries inside Sampo3D")

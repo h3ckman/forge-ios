@@ -2,6 +2,7 @@
 import ForgeLocalModel
 import Foundation
 import MachO
+import SlicerKitPrusa
 import Testing
 @testable import Forge
 
@@ -188,7 +189,7 @@ import Testing
     @Test func noticesAreGroupedByWhatTheyDo() throws {
         let catalog = try Self.catalog()
         #expect(catalog.notices(in: .slicing).map(\.name) == ["SlicerKit", "OrcaCore"])
-        #expect(catalog.notices(in: .engineLibraries).map(\.name) == ["Boost"])
+        #expect(catalog.notices(in: .orcaSlicerLibraries).map(\.name) == ["Boost"])
         #expect(catalog.notices(in: .library3D).map(\.name) == ["Sampo3D"])
         #expect(catalog.notices(in: .rustLibraries).map(\.name) == ["wgpu"])
         #expect(catalog.notices(in: .fonts).map(\.name) == ["Yellowtail"])
@@ -215,7 +216,7 @@ import Testing
         #expect(catalog.failures.map(\.origin) == [.sampo3D])
         #expect(catalog.failures.map(\.package) == ["Sampo3D"])
         #expect(catalog.failures.map(\.message) == ["notices.json has no text for wgpu (MIT)"])
-        #expect(catalog.notices(in: .engineLibraries).count == 1)
+        #expect(catalog.notices(in: .orcaSlicerLibraries).count == 1)
     }
 
     /// Sampo3D's errors only have a `description`, without a `LocalizedError`'s words.
@@ -321,6 +322,21 @@ import Testing
         let catalog = try LicenseCatalog(list: .bundled(), packages: LicensePackage.linked, source: .current)
         let notice = try #require(catalog.notice(.init(origin: .slicerKit, component: row)), "\(row) isn't listed")
         #expect(notice.text.contains(words))
+    }
+
+    /// Every notice SlicerKit hands over for PrusaSlicer is on the page with its own text: also those
+    /// SlicerKit's `third-party.json` has no row for yet, and those of a library OrcaSlicer has too.
+    @Test func prusaSlicersNoticesAreShownBesideOrcaSlicers() throws {
+        let catalog = try LicenseCatalog(list: .bundled(), packages: LicensePackage.linked, source: .current)
+        let theirs = try SlicerKitPrusaLicenses.notices()
+        let shown = catalog.notices(in: .slicing).filter { $0.name.hasPrefix("Prusa") } + catalog.notices(in: .prusaSlicerLibraries)
+        #expect(shown.map(\.name) == theirs.map(\.name))
+        #expect(shown.map(\.text) == theirs.map(\.text))
+        for library in ["CGAL", "Eigen", "GMP", "libjpeg-turbo", "libpng", "MPFR", "Qhull"] {
+            #expect(shown.contains { $0.name == library }, "\(library)")
+        }
+        #expect(catalog.notices(in: .orcaSlicerLibraries).contains { $0.name == "Boost" })
+        #expect(shown.contains { $0.name == "Boost" })
     }
 
     /// The catalog as the app makes it: nothing fails to read, and each notice has a text and an id of its own.

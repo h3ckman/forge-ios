@@ -3,6 +3,7 @@ import GCodeKit
 import PrinterKit
 import ProjectFormat
 import ProjectStore
+import class SlicerKit.SlicingSession
 import SwiftUI
 import Testing
 import UIKit
@@ -164,8 +165,8 @@ struct OverhaulCreateSnapshotTests {
 
     // MARK: C3: the plate and G-code
 
-    private func plate(sliced: Bool = false, printer: PrinterRecord? = nil) async -> WorkspaceModel {
-        let slicer: any PlateSlicing = sliced ? TowerSlicer() : StandInSlicer(stageDelay: .zero)
+    private func plate(sliced: Bool = false, slicer: (any PlateSlicing)? = nil, printer: PrinterRecord? = nil) async -> WorkspaceModel {
+        let slicer = slicer ?? (sliced ? TowerSlicer() : StandInSlicer(stageDelay: .zero))
         let model = WorkspaceModel(title: "Brackets", slicer: slicer, printer: printer, checker: nil,
                                    activity: SliceActivity(isEnabled: false))
         await model.loadProfiles()
@@ -197,6 +198,21 @@ struct OverhaulCreateSnapshotTests {
         let view = PlateEditorView(session: WorkspaceSession(model: model), keptPlates: KeptPlates.preview(), libraryFolder: nil,
                                    drawsCanvas: false, inspectorShown: layout.name == Snapshot.Layout.expanded.name)
         try await snapshot(view, layout, "plate-which-printer", frames: 30)
+    }
+
+    /// The inspector's settings page, which the phone shows in a sheet that doesn't come up here.
+    @Test("The plate after a slice stopped for memory", arguments: [Snapshot.Layout.compact, .compactDark])
+    func sliceStoppedForMemory(_ layout: Snapshot.Layout) async throws {
+        let failure = SlicingSession.Error.insufficientMemory(estimated: 400_000_000, available: 900_000_000)
+        let model = await plate(slicer: FakeSlicer(profiles: StandInSlicer.catalog, failure: (objectCount: 2, error: failure)))
+        model.startSlice()
+        await model.waitForSlice()
+        guard case .failed = model.slice else {
+            Issue.record("not stopped: \(model.slice)")
+            return
+        }
+        let view = NavigationStack { PlateSettingsFormView(model: model, showsObjects: true, importModel: {}) }
+        try await snapshot(view, layout, "plate-low-memory", frames: 30)
     }
 
     /// With SlicerKit's preview drawing, which Metal does in a snapshot's window.

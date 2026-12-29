@@ -62,7 +62,8 @@ struct SettingsLicensesView: View {
         }
         Section {
             rows(catalog.notices(in: .slicing))
-            page(.engineLibraries, in: catalog)
+            page(.orcaSlicerLibraries, in: catalog)
+            page(.prusaSlicerLibraries, in: catalog)
             failure(.slicerKit, in: catalog)
         } header: {
             LicenseGroup.slicing.title
