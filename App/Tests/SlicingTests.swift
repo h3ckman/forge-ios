@@ -173,6 +173,37 @@ import SlicerKit
         #expect(model.printBlocker != nil)
     }
 
+    /// The slicer says how much is missing only when that explains it (`failureReason`).
+    @Test("A slice stopped for memory says what happened and what to try, and the plate can slice again", arguments: [
+        SlicingSession.Error.insufficientMemory(estimated: 1_800_000_000, available: 900_000_000),
+        .insufficientMemory(estimated: 400_000_000, available: 900_000_000),
+        .insufficientMemory(estimated: 0, available: 0),
+    ])
+    func sliceStoppedForMemory(_ error: SlicingSession.Error) async throws {
+        let model = WorkspaceModel.test(slicer: FakeSlicer(profiles: Self.orcaLike, failure: (objectCount: 2, error: error)))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+        guard case .failed(let message, let advice) = model.slice else {
+            Issue.record("not stopped: \(model.slice)")
+            return
+        }
+        #expect(message == "There isn’t enough memory to slice this plate.")
+        #expect(advice == "Try fewer objects, a simplified model, or supports off; close other apps and try again.")
+
+        // Everything is still on the plate, and following the advice works.
+        #expect(model.editor.plate.objects.count == 2)
+        #expect(!model.isSlicing)
+        #expect(!model.hasGCode)
+        #expect(model.canSlice)
+        model.editor.remove(try #require(model.editor.plate.objects.last?.id))
+        model.startSlice()
+        await model.waitForSlice()
+        #expect(model.hasGCode)
+    }
+
     // MARK: Two slices, one after the other
 
     @Test("An earlier slice's check, answering late, says nothing about the new slice")
@@ -388,6 +419,8 @@ struct FakeSlicer: PlateSlicing {
     var profiles: SlicerProfiles
     /// A plate of this many objects is never finished: its slice runs until it's canceled.
     var endlessObjectCount: Int?
+    /// The slice of a plate of this many objects stops halfway with this error.
+    var failure: (objectCount: Int, error: SlicingSession.Error)?
     var name: String { "FakeSlicer" }
     var version: String { "1.0" }
     var isStandIn: Bool { false }
@@ -407,6 +440,7 @@ struct FakeSlicer: PlateSlicing {
                 try Data("G28\nG1 Z0.2 F600\n; objects = \(request.plate.objects.count)\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: gcode)
                 continuation.yield(.progress(0.5, "Slicing layers"))
                 if request.plate.objects.count == endlessObjectCount { return }
+                if let failure, request.plate.objects.count == failure.objectCount { throw failure.error }
                 continuation.yield(.finished(SliceResult(
                     duration: 600, filamentGrams: 3, filamentMeters: 1, layers: 100, slicer: name, slicerVersion: version,
                     warnings: [], gcode: gcode,

@@ -63,4 +63,22 @@ import ModelViewer
         // Each object labeled: Klipper's EXCLUDE_OBJECT, Marlin's M486, or Orca's comments.
         #expect(["EXCLUDE_OBJECT", "M486", "printing object"].contains { gcode.contains($0) })
     }
+
+    /// A printer runs a line of G-code whatever wrote it, so a model's name may not make one.
+    @Test("A line break in a model's name adds no line to the G-code", arguments: ["\n", "\r", "\r\n"])
+    func lineBreakInANameAddsNoLine(_ lineBreak: String) async throws {
+        let model = WorkspaceModel.test(slicer: SlicerEngines.default)
+        await model.loadProfiles()
+        model.editor.add([ImportedObject(name: "Bracket\(lineBreak)M112 ; stop", mesh: .box(size: [20, 20, 5]))])
+        model.startSlice()
+        await model.waitForSlice()
+        guard case .done(let result) = model.slice else {
+            Issue.record("not sliced: \(model.slice)")
+            return
+        }
+        let gcode = try String(contentsOf: try #require(result.gcode), encoding: .utf8)
+        #expect(gcode.contains("Bracket"), "the name isn't in the G-code, so this checks nothing")
+        let added = gcode.split(whereSeparator: \.isNewline).filter { $0.drop { $0 == " " }.hasPrefix("M112") }
+        #expect(added.isEmpty, "\(added.count) lines, such as \(added.first ?? "")")
+    }
 }
