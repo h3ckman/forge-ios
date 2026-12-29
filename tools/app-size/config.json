@@ -57,6 +57,12 @@
       ]
     },
     {
+      "name": "SlicerKit: PrusaSlicer engine",
+      "files": [
+        "Frameworks/PrusaEngineCore.framework/**"
+      ]
+    },
+    {
       "name": "llama.cpp (ForgeLocalModel)",
       "files": [
         "Frameworks/llama.framework/**"
@@ -100,6 +106,7 @@
         "SlicerKit",
         "SlicerKitABI",
         "SlicerKitOrca",
+        "SlicerKitPrusa",
         "GCodeKit",
         "GCodeKitUI",
         "Viewport",

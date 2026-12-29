@@ -76,7 +76,12 @@ struct LicenseCatalog: Sendable {
 
     private static func group(of notice: PackageNotice, in package: LicensePackage.Name) -> LicenseGroup {
         switch package {
-        case .slicerKit: notice.id == "orcacore" ? .slicing : .orcaSlicerLibraries
+        case .slicerKit:
+            switch notice.id {
+            case "orcacore", "prusacore": .slicing
+            case let id where id.hasPrefix("prusa-"): .prusaSlicerLibraries
+            default: .orcaSlicerLibraries
+            }
         case .sampo3D: fontIDs.contains(notice.id) ? .fonts : .rustLibraries
         }
     }

@@ -68,7 +68,7 @@ struct SettingsLicensesView: View {
         } header: {
             LicenseGroup.slicing.title
         } footer: {
-            Text("Thingforge slices with OrcaSlicer's engine through SlicerKit, and its printer, process and filament profiles come from OrcaSlicer.")
+            Text("Thingforge slices with OrcaSlicer's and PrusaSlicer's engines through SlicerKit. Each brings its own printer, process and filament profiles.")
         }
         Section {
             rows(catalog.notices(in: .library3D))

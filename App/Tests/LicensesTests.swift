@@ -267,6 +267,14 @@ import Testing
         let components: [Row]
     }
 
+    /// What PrusaSlicer's notices say where the row in SlicerKit 0.8.0's list names fewer licenses.
+    private static let fullerLicenses = [
+        "prusa-agg": "BSD-3-Clause OR LicenseRef-AGG",
+        "prusa-boost": "BSL-1.0 AND MIT AND Zlib AND LicenseRef-boost-parts",
+        "prusa-nanosvg": "Zlib AND MIT AND LicenseRef-AGG",
+        "prusa-onetbb": "Apache-2.0 AND BSD-3-Clause AND MIT AND GPL-3.0-only WITH GCC-exception-3.1",
+    ]
+
     /// Every third-party thing a package ships has a notice in the app, as the package's own list
     /// says in the release the app is built with: the list is read from the checkout this build
     /// used, not from the notices. A product the app doesn't link is named here, so a new one counts.
@@ -284,8 +292,10 @@ import Testing
         #expect(missing.isEmpty, "\(missing.count) things \(name.rawValue) ships have no notice")
         for row in shipped {
             guard let notice = notices[row.id] else { continue }
-            #expect(notice.version == row.version, "\(row.id)")
-            #expect(notice.license == row.license, "\(row.id)")
+            // PrusaSlicer's notice says its own release first, then the core's, which the row has.
+            let version = row.id == "prusacore" ? "3.0.0-beta1 (PrusaCore \(row.version))" : row.version
+            #expect(notice.version == version, "\(row.id)")
+            #expect(notice.license == Self.fullerLicenses[row.id, default: row.license], "\(row.id)")
         }
     }
 
