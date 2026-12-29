@@ -58,22 +58,22 @@ final class WorkspaceModel {
     private var libraries: [String: SlicerProfiles] = [:]
     /// The choices with the slicer before, while the plate asks which of the new one's printers to use.
     private var carry: SlicerCarry?
-    /// Where they're from, to switch back to.
-    private var carrySource: (slicer: String, picks: ProfilePicks)?
+    /// The choices the plate had before another slicer took over, while the new ones aren't the
+    /// person's yet: a switch is asking for a printer, or the plate's own slicer couldn't be read.
+    /// It stays kept with them, and choosing their slicer brings them back.
+    private var before: Choices?
     /// The slicers whose profiles couldn't be read; the plate names them.
     private(set) var unreadableSlicers: [UnreadableSlicer] = []
     /// The plate asks which printer it is, and the slicer that knows may be one that couldn't be read.
     var isMissingItsSlicer: Bool {
-        openQuestion == .machine && !unreadableSlicers.isEmpty && printer != nil && !profiles.knows(printer)
+        guard openQuestion == .machine, !unreadableSlicers.isEmpty else { return false }
+        if before?.isReopened == true { return true }
+        return isForSavedPrinter && printer != nil && !profiles.knows(printer)
     }
-    /// The choices a kept plate got with another slicer because its own couldn't be read. Until the
-    /// person changes them, it stays kept with its own.
-    private var standInPicks: ProfilePicks?
-    private var keepsReopenedChoices: Bool { profilesState != .loaded || (standInPicks != nil && standInPicks == picks) }
     private var isSwitching = false
-    /// Whether the plate slices for the saved printer, as of the last switch, so that a choice among
-    /// the new slicer's printers says which one the saved printer is.
-    private var isForSavedPrinter = true
+    /// Whether the plate slices for the saved printer, as of the last time its slicer changed, so
+    /// that a choice among the slicer's printers says which one the saved printer is.
+    private(set) var isForSavedPrinter = true
     /// The slicer a reopened plate was kept with; it stays, whoever else knows the printer.
     private var reopenedSlicer: String?
     /// What the last switch to another slicer couldn't keep; nil once the person chose again.
@@ -97,7 +97,10 @@ final class WorkspaceModel {
     var picks = ProfilePicks() {
         didSet {
             if let filament = picks.filament { material = profiles.material(of: filament) }
-            if !isSwitching, picks != oldValue { slicerChange = nil }
+            if !isSwitching, picks != oldValue {
+                slicerChange = nil
+                before = nil
+            }
             guard picks.printer != oldValue.printer else { return }
             if !isSwitching, let carry, let chosen = picks.printer { finish(carry, for: chosen) }
             picks = profiles.completed(picks, material: material)
@@ -145,20 +148,41 @@ final class WorkspaceModel {
     var keptID: UUID?
     /// The profiles a reopened plate was kept with, chosen again once the engine's profiles load.
     var restoredPicks: ProfilePicks?
-    /// What a kept plate remembers: the choices so far, or the ones it was reopened with while its
-    /// slicer's profiles haven't loaded or couldn't be read.
-    var picksToKeep: ProfilePicks? { keepsReopenedChoices ? restoredPicks : picks }
-    /// The slicer the kept choices are of; nil while neither is chosen yet.
-    var slicerToKeep: String? { keepsReopenedChoices ? reopenedSlicer : slicer.id }
+    /// A slicer and the choices made with it, as a kept plate remembers them.
+    private struct Choices {
+        /// Nil while none is chosen yet.
+        var slicer: String?
+        var picks: ProfilePicks?
+        /// The slicer's printer that the saved one stands for, whatever the plate picks.
+        var printerProfile: String?
+        /// As the plate was reopened with, not checked against the slicer's profiles.
+        var isReopened = false
+    }
+    /// The choices so far; the ones it was reopened with until its slicer's profiles load; and the
+    /// ones before another slicer took over while those are still its own.
+    private var choicesToKeep: Choices {
+        if let before { return before }
+        guard profilesState == .loaded else {
+            return Choices(slicer: reopenedSlicer, picks: restoredPicks, printerProfile: restoredPrinterProfile, isReopened: true)
+        }
+        return Choices(slicer: slicer.id, picks: picks, printerProfile: printer.flatMap { profiles.printer(for: $0) })
+    }
+    var picksToKeep: ProfilePicks? { choicesToKeep.picks }
+    var slicerToKeep: String? { choicesToKeep.slicer }
+    var printerProfileToKeep: String? { choicesToKeep.printerProfile }
     /// The slicer's printer that the saved one stood for when a reopened plate was kept.
     var restoredPrinterProfile: String?
-    /// The slicer's printer that the saved one stands for, whatever the plate picks; else as `picksToKeep`.
-    var printerProfileToKeep: String? {
-        keepsReopenedChoices ? restoredPrinterProfile : printer.flatMap { profiles.printer(for: $0) }
+    /// What tells a plate from the one that was saved.
+    struct SavedState {
+        var revision = 0
+        var settings = CommonSettings()
+        var slicer: String?
     }
     /// The plate and settings as they were opened, kept or saved; anything else is unsaved.
-    private var clean: (revision: Int, settings: CommonSettings, slicer: String?) = (0, CommonSettings(), nil)
+    private var clean = SavedState()
     private var sliceTask: Task<Void, Never>?
+    /// The folder of the slice in progress, which tells it from an earlier one that was canceled.
+    private var slicingFolder: URL?
     private let activity: SliceActivity
 
     static let importTypes: [UTType] = MeshImport.supportedExtensions.compactMap { UTType(filenameExtension: $0) }
@@ -198,12 +222,15 @@ final class WorkspaceModel {
 
     // MARK: Slicers
 
-    /// The slicers to choose from, the plate's own among them; one means that there's no choice.
+    /// The slicers to choose from, the plate's own among them; one means that there's no choice. The
+    /// others know the plate's printer, which may not be the saved one.
     var slicerChoices: [any PlateSlicing] {
-        slicers.filter { other in
-            if other.id == slicer.id || other.id == carrySource?.slicer { return true }
+        let isForSavedPrinter = picks.printer.map { $0 == profiles.printer(for: printer) } ?? self.isForSavedPrinter
+        return slicers.filter { other in
+            if other.id == slicer.id { return true }
             guard let library = libraries[other.id] else { return false }
-            return library.knows(printer) || picks.printer.map { library.knows($0, of: profiles) } == true
+            if other.id == before?.slicer { return true }
+            return (isForSavedPrinter && library.knows(printer)) || picks.printer.map { library.knows($0, of: profiles) } == true
         }
     }
 
@@ -215,37 +242,36 @@ final class WorkspaceModel {
               let chosen = slicers.first(where: { $0.id == id }), let library = libraries[id] else { return }
         isSwitching = true
         defer { isSwitching = false }
-        let source = carrySource ?? (slicer.id, picks)
+        let source = choicesToKeep
         // While the plate asks, it has no printer to tell by.
-        if carrySource == nil { isForSavedPrinter = printer == nil || picks.printer == profiles.printer(for: printer) }
+        if before == nil { isForSavedPrinter = printer == nil || picks.printer == profiles.printer(for: printer) }
         let carry = carry ?? SlicerCarry(picks, settings: settings, profiles: profiles)
         slicer = chosen
         profiles = library
         processValues = nil
         slicerChange = nil
         self.carry = nil
-        carrySource = nil
+        before = nil
         if source.slicer == id {
-            // Back while the plate still asked: nothing was carried yet.
-            picks = source.picks
+            // Back while they were still the plate's own choices: nothing was carried yet.
+            picks = source.isReopened ? startingPicks() : source.picks ?? ProfilePicks()
             return
         }
         let answer = isForSavedPrinter ? printer.flatMap(library.chosenPrinter) : nil
         if let carried = carry.carried(to: library, for: answer, material: material) {
             take(carried)
-        } else if source.picks.printer == nil {
+        } else if source.picks?.printer == nil {
             picks = ProfilePicks(printer: library.printer(for: printer))
         } else {
             picks = ProfilePicks()
             self.carry = carry
-            carrySource = source
+            before = source
         }
     }
 
     /// The person said which printer it is: the rest of the choices follow.
     private func finish(_ carry: SlicerCarry, for chosen: String) {
         self.carry = nil
-        carrySource = nil
         guard let carried = carry.carried(to: profiles, for: chosen, material: material) else { return }
         isSwitching = true
         defer { isSwitching = false }
@@ -319,10 +345,13 @@ final class WorkspaceModel {
                 profilesState = .failed(slicer.unavailableReason ?? error.localizedDescription)
                 return
             }
+            let own = reopenedSlicer == nil ? nil : choicesToKeep
+            // Only the saved printer says which of this slicer's printers a kept plate is for.
+            if let kept = own?.picks?.printer { isForSavedPrinter = printer != nil && kept == own?.printerProfile }
             slicer = other
             profiles = library
-            picks = ProfilePicks(printer: library.printer(for: printer))
-            if reopenedSlicer != nil { standInPicks = picks }
+            picks = ProfilePicks(printer: isForSavedPrinter ? library.printer(for: printer) : nil)
+            before = own
         }
         if clean.slicer == nil { clean.slicer = slicer.id }
         profilesState = .loaded
@@ -365,11 +394,11 @@ final class WorkspaceModel {
         if isMissingItsSlicer { return unreadableSlicers.map(\.message).joined(separator: " ") }
         return switch openQuestion {
         case .machine:
-            if let printer {
+            if let printer, isForSavedPrinter {
                 String(localized: "Choose which printer \(printer.name) is.", table: "Plate",
                        comment: "Plate: the slicer doesn't know the saved printer; the name the person gave it")
             } else {
-                String(localized: "Choose a printer.", table: "Plate", comment: "Plate: no printer to slice for yet")
+                String(localized: "Choose a printer.", table: "Plate", comment: "Plate: no printer to slice for yet, or not the saved one")
             }
         case .process:
             String(localized: "Choose a process.", table: "Plate", comment: "Plate: the slicer names no process to start this printer with")
@@ -406,7 +435,7 @@ final class WorkspaceModel {
     var processChoices: [ProfileChoice] { picks.printer.map(profiles.processes) ?? [] }
     var filamentChoices: [ProfileChoice] { picks.printer.map(profiles.filaments) ?? [] }
     /// The slicer's printers to offer first when it can't tell which one the saved printer is.
-    var printerSuggestions: [ProfileChoice] { printer.map(profiles.suggestedPrinters) ?? [] }
+    var printerSuggestions: [ProfileChoice] { isForSavedPrinter ? printer.map(profiles.suggestedPrinters) ?? [] : [] }
 
     /// The printer's own build volume when it's smaller than the one the plate shows, which is its
     /// profile's; nil when everything on the plate is within the printer's reach.
@@ -426,8 +455,13 @@ final class WorkspaceModel {
 
     // MARK: Unsaved changes
 
-    /// The plate as it is now counts as saved: just opened, kept, or reopened.
-    func markClean() { clean = (editor.plateRevision, settings, slicerToKeep) }
+    var stateToSave: SavedState { SavedState(revision: editor.plateRevision, settings: settings, slicer: slicerToKeep) }
+
+    /// The plate as it is now counts as saved: just opened or reopened.
+    func markClean() { markSaved(stateToSave) }
+
+    /// The plate as it was in `state` is what was saved: a change since then is unsaved.
+    func markSaved(_ state: SavedState) { clean = state }
 
     /// Closing should ask *Keep this plate?*: there's something on the plate, it changed since
     /// it was opened or kept, and no slice of it was saved into its project.
@@ -496,24 +530,46 @@ final class WorkspaceModel {
     /// A result with G-code: Preview and Print are available.
     var hasGCode: Bool { result?.gcode != nil }
 
-    func startSlice() { startSlice(ignoringMemoryEstimate: false) }
-
-    /// Slices although the slicer's memory estimate is over what the app may use, once the plate is
-    /// saved: iOS closes an app that runs out. One that can't be saved isn't sliced.
-    func sliceAnyway(keepingIn store: KeptPlates) async throws {
-        try await store.keep(self)
-        startSlice(ignoringMemoryEstimate: true)
+    func startSlice() {
+        if let job = beginSlice(ignoringMemoryEstimate: false) { run(job) }
     }
 
-    private func startSlice(ignoringMemoryEstimate: Bool) {
-        guard canSlice, let selection else { return }
+    /// Slices although the slicer's memory estimate is over what the app may use, once the plate is
+    /// saved: iOS closes an app that runs out. It slices what was saved, whatever changes meanwhile.
+    /// One that can't be saved isn't sliced.
+    func sliceAnyway(keepingIn store: KeptPlates) async throws {
+        guard let job = beginSlice(ignoringMemoryEstimate: true) else { return }
+        do {
+            try await store.keep(self)
+        } catch {
+            if isCurrent(job) {
+                activity.end(success: false)
+                slice = .idle
+            }
+            throw error
+        }
+        if isCurrent(job) { run(job) }
+    }
+
+    /// A slice of the plate as it was when it began.
+    private struct SliceJob {
+        let slicer: any PlateSlicing
+        let request: SliceRequest
+        let revision: Int
+    }
+
+    /// Whether `job` is still the slice in progress: not canceled, nor followed by another.
+    private func isCurrent(_ job: SliceJob) -> Bool { isSlicing && slicingFolder == job.request.outputFolder }
+
+    /// Takes the plate as it is and shows that it's being sliced; `run` does it.
+    private func beginSlice(ignoringMemoryEstimate: Bool) -> SliceJob? {
+        guard canSlice, let selection else { return nil }
         memoryWarning = nil
-        let slicer = slicer
         let folder = SliceStaging.newFolder()
+        slicingFolder = folder
         let request = SliceRequest(plate: editor.plate, profiles: selection, settings: settings,
                                    ignoresMemoryEstimate: ignoringMemoryEstimate, outputFolder: folder)
-        let used = (slicer.id, selection, settings)
-        let revision = editor.plateRevision
+        let job = SliceJob(slicer: slicer, request: request, revision: editor.plateRevision)
         mode = .prepare
         preview = .none
         check = nil
@@ -524,12 +580,18 @@ final class WorkspaceModel {
         activity.begin(title: String(localized: "Slicing \(title)")) { [weak self] interruption in
             self?.interrupt(interruption)
         }
+        return job
+    }
+
+    private func run(_ job: SliceJob) {
+        let (slicer, request) = (job.slicer, job.request)
         // Forge's on-device model lets go of its memory while the engine runs (forge D-51).
         NotificationCenter.default.post(name: .forgeSlicingWillStart, object: nil)
         sliceTask = Task {
             defer { NotificationCenter.default.post(name: .forgeSlicingDidEnd, object: nil) }
             do {
                 for try await event in slicer.slice(request) {
+                    try Task.checkCancellation()
                     switch event {
                     case .progress(let p, let stage):
                         slice = .slicing(progress: p, stage: stage)
@@ -537,14 +599,16 @@ final class WorkspaceModel {
                     case .finished(let result):
                         activity.end(success: true)
                         slice = .done(result)
-                        slicedRevision = revision
-                        slicedWith = used
-                        await finish(result, in: folder)
+                        slicedRevision = job.revision
+                        slicedWith = (slicer.id, request.profiles, request.settings)
+                        await finish(result, in: request.outputFolder)
                     }
                 }
+            } catch _ where Task.isCancelled {
+                // Whoever canceled it said so on the plate, which may be on a newer slice by now.
             } catch is CancellationError {
                 activity.end(success: false)
-                if isSlicing { slice = .idle }
+                slice = .idle
             } catch let warning as MemoryWarning {
                 activity.end(success: false)
                 slice = .idle

@@ -98,10 +98,11 @@ final class KeptPlates {
     // MARK: Keep
 
     /// Writes the plate, its printer and its settings; a plate reopened from a kept one
-    /// replaces it. The plate then counts as saved.
+    /// replaces it. The plate as it was when this began then counts as saved.
     @discardableResult
     func keep(_ model: WorkspaceModel, at date: Date = .now) async throws -> KeptPlate {
         let plate = model.editor.plate
+        let state = model.stateToSave
         let record = KeptPlate(
             id: model.keptID ?? UUID(), title: model.title,
             // Whole seconds, as plate.json's ISO 8601 dates keep them.
@@ -123,7 +124,7 @@ final class KeptPlates {
             try Self.write(record, plate: plate, application: application, to: destination)
         }.value
         model.keptID = record.id
-        model.markClean()
+        model.markSaved(state)
         plates.removeAll { $0.id == record.id }
         plates.insert(record, at: plates.firstIndex { $0.kept <= record.kept } ?? plates.endIndex)
         return record

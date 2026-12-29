@@ -143,7 +143,7 @@
       "comment" : "Plate: the slicer has no filament of the wanted material for the printer; the material, such as PETG"
     },
     "Choose a printer." : {
-      "comment" : "Plate: no printer to slice for yet"
+      "comment" : "Plate: no printer to slice for yet, or not the saved one"
     },
     "Choose a process." : {
       "comment" : "Plate: the slicer names no process to start this printer with"

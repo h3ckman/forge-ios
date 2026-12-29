@@ -232,7 +232,7 @@ struct OverhaulCreateSnapshotTests {
         let model = await plateWithTwoSlicers()
         model.chooseSlicer("prusaslicer")
         model.slicerChange = SlicerChange(slicer: "PrusaSlicer", replacements: [
-            .init(kind: .process, from: "0.20 mm Standard", to: "0.20 mm Normal"),
+            .init(kind: .process, from: "0.20 mm Normal", to: "0.20 mm Standard"),
             .init(kind: .filament, from: "Silk PLA", to: "Generic PLA"),
         ])
         if layout.regular {
