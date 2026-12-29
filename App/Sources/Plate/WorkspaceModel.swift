@@ -473,7 +473,10 @@ final class WorkspaceModel {
     func startSlice() { startSlice(ignoringMemoryEstimate: false) }
 
     /// Slices although the slicer's memory estimate is over what the app may use.
-    func sliceAnyway() { startSlice(ignoringMemoryEstimate: true) }
+    func sliceAnyway(keepingIn store: KeptPlates) async throws {
+        startSlice(ignoringMemoryEstimate: true)
+        try await store.keep(self)
+    }
 
     private func startSlice(ignoringMemoryEstimate: Bool) {
         guard canSlice, let selection else { return }

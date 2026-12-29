@@ -424,6 +424,8 @@ struct FakeSlicer: PlateSlicing {
     var profilesError: CocoaError?
     /// Its memory estimate is over what the app may use; a slice that says to go on ignores it.
     var memoryWarning: MemoryWarning?
+    /// Runs as a slice starts.
+    var onSlice: (@Sendable (SliceRequest) -> Void)?
     /// A plate of this many objects is never finished: its slice runs until it's canceled.
     var endlessObjectCount: Int?
     /// The slice of a plate of this many objects stops halfway with this error.
@@ -442,7 +444,8 @@ struct FakeSlicer: PlateSlicing {
     }
 
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
-        AsyncThrowingStream { continuation in
+        onSlice?(request)
+        return AsyncThrowingStream { continuation in
             do {
                 if let memoryWarning, !request.ignoresMemoryEstimate { throw memoryWarning }
                 try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)

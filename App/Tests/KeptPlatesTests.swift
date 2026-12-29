@@ -14,6 +14,12 @@ import simd
         KeptPlates(folder: URL.temporaryDirectory.appending(path: "KeptPlatesTests-\(UUID().uuidString)", directoryHint: .isDirectory))
     }
 
+    /// How many plates `folder` has on disk, whatever its store has read.
+    nonisolated static func recordsOnDisk(in folder: URL) -> Int {
+        let plates = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+        return plates.filter { FileManager.default.fileExists(atPath: $0.appending(path: KeptPlates.recordFile).path) }.count
+    }
+
     /// Two objects, one turned, scaled and moved, with a printer and changed settings.
     static func editedPlate(printer: PrinterRecord? = nil) async -> WorkspaceModel {
         let model = WorkspaceModel.test(printer: printer)

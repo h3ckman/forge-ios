@@ -57,6 +57,9 @@ struct ProfileChoice: Sendable, Hashable, Identifiable {
         self.machine = machine
         self.material = material
     }
+
+    /// The name without what a slicer puts after "@", the printers that it's for.
+    var shortName: String { name }
 }
 
 /// The three profiles a slice uses, by id.

@@ -232,8 +232,8 @@ struct OverhaulCreateSnapshotTests {
         let model = await plateWithTwoSlicers()
         model.chooseSlicer("prusaslicer")
         model.slicerChange = SlicerChange(slicer: "PrusaSlicer", replacements: [
-            .init(kind: .process, from: "0.20mm Standard @Creality Ender3 Pro", to: "0.20mm NORMAL"),
-            .init(kind: .filament, from: "Generic PLA @System", to: "Generic PLA"),
+            .init(kind: .process, from: "0.20 mm Standard", to: "0.20 mm Normal"),
+            .init(kind: .filament, from: "Silk PLA", to: "Generic PLA"),
         ])
         if layout.regular {
             let view = PlateEditorView(session: WorkspaceSession(model: model), keptPlates: KeptPlates.preview(), libraryFolder: nil,

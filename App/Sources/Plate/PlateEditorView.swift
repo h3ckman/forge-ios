@@ -436,8 +436,7 @@ struct PlateEditorView: View {
         PlateMemoryPrompt(warning: isActive ? $model.memoryWarning : .constant(nil)) {
             Task {
                 do {
-                    try await keptPlates.keep(model)
-                    model.sliceAnyway()
+                    try await model.sliceAnyway(keepingIn: keptPlates)
                 } catch {
                     saveError = error.localizedDescription
                 }

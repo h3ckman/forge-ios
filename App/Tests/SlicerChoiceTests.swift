@@ -2,6 +2,7 @@
 import Foundation
 import PrinterKit
 import SlicerKit
+import Synchronization
 import Testing
 @testable import Forge
 
@@ -95,9 +96,8 @@ import Testing
         #expect(change.slicer == "PrusaSlicer")
         #expect(change.replacements == [
             .init(kind: .printer, from: "Creality Ender-3 Pro 0.4 nozzle", to: "Ender-3 Pro"),
-            .init(kind: .process, from: "0.20mm Standard @Creality Ender3 Pro", to: "0.20mm BALANCED"),
-            .init(kind: .filament, from: "Generic PETG @System", to: "Generic PETG"),
-        ])
+            .init(kind: .process, from: "0.20mm Standard", to: "0.20mm BALANCED"),
+        ], "names as the rows show them, and none for a filament that reads the same")
 
         model.chooseSlicer("orcaslicer")
         #expect(model.slicer.id == "orcaslicer")
@@ -202,7 +202,7 @@ import Testing
         model.chooseSlicer("prusaslicer")
         model.picks.printer = Self.standard
         #expect(model.selection == ProfileSelection(printer: Self.standard, process: "0.12mm DETAIL", filament: "Generic TPU"))
-        #expect(model.slicerChange?.replacements.contains(.init(kind: .process, from: "0.12mm Fine @Creality Ender3 Pro", to: "0.12mm DETAIL")) == true)
+        #expect(model.slicerChange?.replacements.contains(.init(kind: .process, from: "0.12mm Fine", to: "0.12mm DETAIL")) == true)
     }
 
     @Test("A printer that names no process to start with: the plate shows the list")
@@ -275,10 +275,52 @@ import Testing
         #expect(reopened.slicer.id == "prusaslicer")
     }
 
+    @Test("A profile's short name leaves out what it's for", arguments: [
+        ("0.20mm Standard @Creality Ender3 Pro", "0.20mm Standard"), ("Generic PLA @System", "Generic PLA"),
+        ("Generic PLA", "Generic PLA"), ("@Mine", "@Mine"), ("", ""),
+    ])
+    func shortName(name: String, short: String) {
+        #expect(ProfileChoice(id: "x", name: name).shortName == short)
+    }
+
     // MARK: Memory
 
+    @Test("Slicing anyway saves the plate before the slice starts")
+    func savedFirst() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let folder = store.folder
+        let savedAtStart = Mutex<Int?>(nil)
+        var slicer = Self.orca
+        slicer.memoryWarning = MemoryWarning(needed: 2, available: 1)
+        slicer.onSlice = { request in
+            guard request.ignoresMemoryEstimate else { return }
+            savedAtStart.withLock { $0 = KeptPlatesTests.recordsOnDisk(in: folder) }
+        }
+        let model = await Self.plate(slicers: [slicer])
+        model.startSlice()
+        await model.waitForSlice()
+        #expect(KeptPlatesTests.recordsOnDisk(in: folder) == 0, "nothing is saved until the person goes on")
+        try await model.sliceAnyway(keepingIn: store)
+        await model.waitForSlice()
+        #expect(savedAtStart.withLock(\.self) == 1)
+        #expect(model.result != nil)
+    }
+
+    @Test("A plate that can't be saved isn't sliced anyway")
+    func notSavedNotSliced() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try Data("a file, not a folder".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let model = await Self.plate(slicers: [Self.orca])
+        await #expect(throws: (any Error).self) { try await model.sliceAnyway(keepingIn: KeptPlates(folder: file)) }
+        #expect(model.slice == .idle)
+    }
+
     @Test("Over the memory estimate it warns, and slices when the person says so", arguments: ["orcaslicer", "prusaslicer"])
-    func memoryWarning(_ id: String) async {
+    func memoryWarning(_ id: String) async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
         var slicer = id == Self.prusa.id ? Self.prusa : Self.orca
         slicer.memoryWarning = MemoryWarning(needed: 3_000_000_000, available: 1_000_000_000)
         let model = await Self.plate(slicers: [slicer])
@@ -289,7 +331,7 @@ import Testing
         #expect(model.canSlice)
 
         model.memoryWarning = nil
-        model.sliceAnyway()
+        try await model.sliceAnyway(keepingIn: store)
         await model.waitForSlice()
         #expect(model.hasGCode)
         #expect(model.memoryWarning == nil)
@@ -301,12 +343,14 @@ import Testing
     }
 
     @Test("A slice that goes on after the warning and runs out says so")
-    func runsOutAnyway() async {
+    func runsOutAnyway() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
         var slicer = Self.orca
         slicer.memoryWarning = MemoryWarning(needed: 3_000_000_000, available: 1_000_000_000)
         slicer.failure = (1, SlicingSession.Error.insufficientMemory(estimated: 3_000_000_000, available: 1_000_000_000))
         let model = await Self.plate(slicers: [slicer])
-        model.sliceAnyway()
+        try await model.sliceAnyway(keepingIn: store)
         await model.waitForSlice()
         guard case .failed(let message, _) = model.slice else {
             Issue.record("not stopped: \(model.slice)")
