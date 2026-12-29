@@ -4,16 +4,17 @@ import Testing
 import ModelViewer
 @testable import Forge
 
-/// One slice with the real engine (OrcaSlicer, through SlicerKit) on the simulator: the
-/// 20 mm cube on the Ender-3 Pro with the standard process and PLA. Slicing correctness is
+/// Slices with the real engines (through SlicerKit) on the simulator: the 20 mm cube on the
+/// Ender-3 Pro with the standard process and PLA, and on a CORE One. Slicing correctness is
 /// SlicerKit's to test; this checks the app's adapter end to end.
 @Suite("Engine smoke test", .timeLimit(.minutes(5))) @MainActor struct EngineSmokeTests {
-    @Test func slicesTheTwentyMillimeterCube() async throws {
-        let model = WorkspaceModel.test(slicer: SlicerEngines.default, checker: SlicerEngines.checker)
+    @Test("The 20 mm cube, with each slicer", arguments: SlicerEngines.all.map(\.id))
+    func slicesTheTwentyMillimeterCube(_ slicer: String) async throws {
+        let engine = try #require(SlicerEngines.all.first { $0.id == slicer })
+        let model = WorkspaceModel.test(slicer: engine, checker: SlicerEngines.checker)
         await model.loadProfiles()
         #expect(model.profilesState == .loaded, "\(model.profilesState)")
-        let selection = try #require(model.selection)
-        #expect(selection.printer.contains("Ender-3 Pro"))
+        #expect(try #require(model.printerProfile).name.contains("Ender-3 Pro"))
         model.addTestCube()
         model.startSlice()
         await model.waitForSlice()
@@ -22,13 +23,17 @@ import ModelViewer
             Issue.record("not sliced: \(model.slice)")
             return
         }
-        #expect(result.layers >= 90 && result.layers <= 110)  // 20 mm at 0.2 mm
+        // Each slicer has its own standard process: 0.2 mm layers with one, 0.16 mm with the other.
+        await model.loadProcessValues()
+        let expected = 20 / (try #require(model.processValues?.layerHeight))
+        #expect(abs(Double(result.layers) - expected) <= expected / 10)
         #expect(result.duration > 60)
         #expect(result.filamentGrams > 0.5)
         let gcode = try #require(result.gcode)
         #expect(FileManager.default.fileExists(atPath: gcode.path))
         let provenance = try #require(result.provenance)
-        #expect(provenance.engineID == "orcaslicer")
+        #expect(provenance.engineID == slicer)
+        #expect(result.slicer == engine.name)
         #expect(provenance.settingsHash?.count == 64)
         #expect(FileManager.default.fileExists(atPath: gcode.deletingLastPathComponent().appendingPathComponent("slice.json").path))
 
@@ -41,7 +46,35 @@ import ModelViewer
             Issue.record("no preview: \(model.preview)")
             return
         }
-        #expect(document.layers.count >= 90)
+        #expect(Double(document.layers.count) >= expected * 0.9)
+    }
+
+    /// The app can't send to a CORE One yet, so its G-code has to be there to save or share.
+    @Test("A saved CORE One slices with PrusaSlicer, passes the G-code check, and gives a file to share")
+    func coreOne() async throws {
+        let record = SlicingTests.record(model: "CORE One", nozzle: 0.4, material: "PLA")
+        let model = WorkspaceModel(title: "Core", slicers: SlicerEngines.all, printer: record, printers: PrinterLibrary(records: [record]),
+                                   defaultMaterial: nil, checker: SlicerEngines.checker, activity: SliceActivity(isEnabled: false))
+        await model.loadProfiles()
+        #expect(model.slicerChoices.map(\.id).contains("prusaslicer"))
+        model.chooseSlicer("prusaslicer")
+        #expect(model.slicer.id == "prusaslicer")
+        // The standard and the high-flow 0.4 mm nozzle: only the person knows which.
+        #expect(model.openQuestion == .machine)
+        model.picks.printer = try #require(model.printerSuggestions.first { $0.name.contains("0.4") && !$0.name.contains("HF") }).id
+        if model.picks.process == nil { model.picks.process = model.processChoices.first?.id }
+        if model.picks.filament == nil { model.picks.filament = model.filamentChoices.first { $0.material == "PLA" }?.id }
+        model.addTestCube()
+        model.startSlice()
+        await model.waitForSlice()
+        guard case .done(let result) = model.slice else {
+            Issue.record("not sliced: \(model.slice)")
+            return
+        }
+        #expect(result.slicer == "PrusaSlicer")
+        let check = try #require(model.check)
+        #expect(check.isPassing, "\(check.findings.filter { $0.severity == .failure })")
+        #expect(FileManager.default.fileExists(atPath: try #require(model.result?.gcode).path))
     }
 
     @Test func commonSettingsChangeTheSlice() async throws {

@@ -167,7 +167,7 @@ struct OverhaulCreateSnapshotTests {
 
     private func plate(sliced: Bool = false, slicer: (any PlateSlicing)? = nil, printer: PrinterRecord? = nil) async -> WorkspaceModel {
         let slicer = slicer ?? (sliced ? TowerSlicer() : StandInSlicer(stageDelay: .zero))
-        let model = WorkspaceModel(title: "Brackets", slicer: slicer, printer: printer, checker: nil,
+        let model = WorkspaceModel(title: "Brackets", slicers: [slicer], printer: printer, checker: nil,
                                    activity: SliceActivity(isEnabled: false))
         await model.loadProfiles()
         model.addTestCube()
@@ -213,6 +213,45 @@ struct OverhaulCreateSnapshotTests {
         }
         let view = NavigationStack { PlateSettingsFormView(model: model, showsObjects: true, importModel: {}) }
         try await snapshot(view, layout, "plate-low-memory", frames: 30)
+    }
+
+    /// A plate whose printer both slicers know.
+    private func plateWithTwoSlicers() async -> WorkspaceModel {
+        let slicers = [StandInSlicer(id: "orcaslicer", name: "OrcaSlicer", stageDelay: .zero),
+                       StandInSlicer(id: "prusaslicer", name: "PrusaSlicer", isPrerelease: true, stageDelay: .zero)]
+        let model = WorkspaceModel(title: "Brackets", slicers: slicers, checker: nil, activity: SliceActivity(isEnabled: false))
+        await model.loadProfiles()
+        model.addTestCube()
+        model.addTestCube()
+        return model
+    }
+
+    /// After a switch to PrusaSlicer, with what it changed. On the iPad in the plate's own window.
+    @Test("The plate's slicer choice", arguments: [Snapshot.Layout.compact, .compactDark, .compactAX, .expanded, .expandedDark])
+    func slicerChoice(_ layout: Snapshot.Layout) async throws {
+        let model = await plateWithTwoSlicers()
+        model.chooseSlicer("prusaslicer")
+        model.slicerChange = SlicerChange(slicer: "PrusaSlicer", replacements: [
+            .init(kind: .process, from: "0.20mm Standard @Creality Ender3 Pro", to: "0.20mm NORMAL"),
+            .init(kind: .filament, from: "Generic PLA @System", to: "Generic PLA"),
+        ])
+        if layout.regular {
+            let view = PlateEditorView(session: WorkspaceSession(model: model), keptPlates: KeptPlates.preview(), libraryFolder: nil,
+                                       drawsCanvas: false, inspectorShown: true)
+            try await snapshot(view, layout, "plate-slicer-choice", frames: 30)
+        } else {
+            let view = NavigationStack { PlateSettingsFormView(model: model, showsObjects: true, importModel: {}) }
+            try await snapshot(view, layout, "plate-slicer-choice", frames: 30)
+        }
+    }
+
+    @Test("The plate's memory warning", arguments: [Snapshot.Layout.compact, .compactDark, .expanded, .expandedDark])
+    func memoryWarning(_ layout: Snapshot.Layout) async throws {
+        let model = await plateWithTwoSlicers()
+        model.memoryWarning = MemoryWarning(needed: 2_900_000_000, available: 1_800_000_000)
+        let view = PlateEditorView(session: WorkspaceSession(model: model), keptPlates: KeptPlates.preview(), libraryFolder: nil,
+                                   drawsCanvas: false, inspectorShown: layout.regular)
+        try await snapshot(view, layout, "plate-memory-warning", frames: 60)
     }
 
     /// With SlicerKit's preview drawing, which Metal does in a snapshot's window.
@@ -262,7 +301,9 @@ struct OverhaulCreateSnapshotTests {
 /// square and a tool change halfway, so Preview has layers to scrub.
 private struct TowerSlicer: PlateSlicing {
     private let standIn = StandInSlicer(stageDelay: .zero)
+    var id: String { standIn.id }
     var name: String { standIn.name }
+    var isPrerelease: Bool { false }
     var version: String { standIn.version }
     var isStandIn: Bool { false }
     var unavailableReason: String? { nil }

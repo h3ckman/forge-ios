@@ -149,9 +149,11 @@ struct PlateEditorView: View {
                     .onChange(of: model.inspectorPath) { _, path in growSheet(for: path.last) }
                     .plateSheets(model, isActive: sheetIsUp, libraryFolder: importingFromLibrary ? libraryFolder : nil)
                     .modifier(closePrompt(isActive: sheetIsUp))
+                    .modifier(memoryPrompt(isActive: sheetIsUp))
             }
             .plateSheets(model, isActive: !sheetIsUp, libraryFolder: importingFromLibrary ? libraryFolder : nil)
             .modifier(closePrompt(isActive: !sheetIsUp))
+            .modifier(memoryPrompt(isActive: !sheetIsUp))
         case .sidePanel:
             NavigationStack {
                 stage
@@ -172,6 +174,7 @@ struct PlateEditorView: View {
             }
             .plateSheets(model, isActive: true, libraryFolder: importingFromLibrary ? libraryFolder : nil)
             .modifier(closePrompt(isActive: true))
+            .modifier(memoryPrompt(isActive: true))
         case .split:
             NavigationSplitView(columnVisibility: $columns) {
                 PlateObjectListView(model: model) { importModel(fromLibrary: false) }
@@ -195,6 +198,7 @@ struct PlateEditorView: View {
             }
             .plateSheets(model, isActive: true, libraryFolder: importingFromLibrary ? libraryFolder : nil)
             .modifier(closePrompt(isActive: true))
+            .modifier(memoryPrompt(isActive: true))
         }
     }
 
@@ -421,6 +425,21 @@ struct PlateEditorView: View {
                              }
                          },
                          discard: { dismiss() })
+    }
+
+    /// The memory warning, live only where it can present, as the close prompt is. Slicing anyway
+    /// saves the plate first; one that can't be saved says why and isn't sliced.
+    private func memoryPrompt(isActive: Bool) -> PlateMemoryPrompt {
+        PlateMemoryPrompt(warning: isActive ? $model.memoryWarning : .constant(nil)) {
+            Task {
+                do {
+                    try await keptPlates.keep(model)
+                    model.sliceAnyway()
+                } catch {
+                    saveError = error.localizedDescription
+                }
+            }
+        }
     }
 }
 

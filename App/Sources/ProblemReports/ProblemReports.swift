@@ -107,6 +107,9 @@ final class ProblemReports {
 
     func showing(_ screen: ContextTag?) { update { $0.screen = screen } }
 
+    /// A slice with `slicer`, one of `slicers`, begins: a report says which one was used last.
+    func slicing(with slicer: any PlateSlicing, of slicers: [any PlateSlicing]) {}
+
     // MARK: Editing
 
     func markSeen(_ report: ProblemReport) async {

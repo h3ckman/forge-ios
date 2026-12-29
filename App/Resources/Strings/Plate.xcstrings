@@ -18,6 +18,9 @@
     "%@ are outside the build volume" : {
       "comment" : "Plate: over the canvas; the names of the two or three objects that don't fit"
     },
+    "%@ Beta" : {
+      "comment" : "Plate: a slicer that's still a beta; its name"
+    },
     "%@ can't start prints from Thingforge. Use Export G-code below." : {
       "comment" : "Plate: hand-off, the printer's connector can't upload and print"
     },
@@ -113,6 +116,9 @@
     "Center on Plate" : {
       "comment" : "Plate: moves the object to the bed's middle"
     },
+    "Changed for %@" : {
+      "comment" : "Plate: over what a switch to another slicer changed; the slicer's name"
+    },
     "Checking the G-code…" : {
       "comment" : "Plate: while the G-code check runs"
     },
@@ -178,6 +184,17 @@
     },
     "Filament" : {
       "comment" : "Plate: the slicer's filament profile\nPlate: the slicer's filament profiles"
+    },
+    "Filament: %@ instead of %@" : {
+      "comment" : "Plate: a switch to another slicer changed the filament; the new one, the old one",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Filament: %1$@ instead of %2$@"
+          }
+        }
+      }
     },
     "File" : {
       "comment" : "Plate: hand-off, the G-code file's name"
@@ -317,6 +334,12 @@
     "Normal" : {
       "comment" : "Plate: supports"
     },
+    "Not kept: %@" : {
+      "comment" : "Plate: a setting the new slicer doesn't have; its name"
+    },
+    "Nothing like %@: choose one" : {
+      "comment" : "Plate: the new slicer has no printer, process or filament like the old one; its name"
+    },
     "Nothing Selected" : {
       "comment" : "Plate: an object's page after the object went"
     },
@@ -362,6 +385,17 @@
     "Printer Profile" : {
       "comment" : "Plate: the slicer's machine profile\nPlate: the slicer's machine profiles"
     },
+    "Printer Profile: %@ instead of %@" : {
+      "comment" : "Plate: a switch to another slicer changed the printer profile; the new one, the old one",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Printer Profile: %1$@ instead of %2$@"
+          }
+        }
+      }
+    },
     "Printing %@ on %@." : {
       "comment" : "G-code viewer after Start Print; the file's path on the printer, then the printer\nPlate: hand-off after Start Print; the file's path on the printer, then the printer",
       "localizations" : {
@@ -381,6 +415,17 @@
     },
     "Process" : {
       "comment" : "Plate: a setting left to the process\nPlate: the slicer's process profile\nPlate: the slicer's process profiles"
+    },
+    "Process: %@ instead of %@" : {
+      "comment" : "Plate: a switch to another slicer changed the process; the new one, the old one",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Process: %1$@ instead of %2$@"
+          }
+        }
+      }
     },
     "Profiles" : {
       "comment" : "Plate: while the slicer's profiles load"
@@ -453,6 +498,9 @@
     "Slice (⌘R)" : {
       "comment" : "Plate: the Slice button's pointer help"
     },
+    "Slice Anyway" : {
+      "comment" : "Plate: slices although the memory may not be enough"
+    },
     "Sliced · %@" : {
       "comment" : "Plate: subtitle once sliced, with the print time"
     },
@@ -464,6 +512,17 @@
     },
     "Slicing %@" : {
       "comment" : "Plate: subtitle while slicing, with its progress"
+    },
+    "Slicing it may take %@, and Thingforge can use %@. If that isn't enough, the slice stops or Thingforge closes. Slice Anyway saves the plate first, under Continue in Library." : {
+      "comment" : "Plate: the slicer's memory estimate is over the limit; two amounts, such as 2.5 GB",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Slicing it may take %1$@, and Thingforge can use %2$@. If that isn't enough, the slice stops or Thingforge closes. Slice Anyway saves the plate first, under Continue in Library."
+          }
+        }
+      }
     },
     "Snapping" : {
       "comment" : "Plate: snaps moves to 1 mm, turns to 15° and sizes to 5%"
@@ -511,6 +570,9 @@
     },
     "This plate couldn't be saved" : {
       "comment" : "Plate: saving on close failed, title"
+    },
+    "This plate may need too much memory" : {
+      "comment" : "Plate: the slicer's memory estimate is over the limit, title"
     },
     "Tool %lld" : {
       "comment" : "G-code key: a tool, counted from 1"

@@ -229,7 +229,7 @@ import simd
         defer { try? FileManager.default.removeItem(at: store.folder) }
         let base = Date(timeIntervalSince1970: 1_800_000_000)
         for (title, offset) in [("Middle", 60.0), ("Oldest", 0), ("Newest", 120)] {
-            let model = WorkspaceModel(title: title, slicer: StandInSlicer(stageDelay: .zero), activity: SliceActivity(isEnabled: false))
+            let model = WorkspaceModel(title: title, slicers: [StandInSlicer(stageDelay: .zero)], activity: SliceActivity(isEnabled: false))
             model.addTestCube()
             try await store.keep(model, at: base.addingTimeInterval(offset))
         }

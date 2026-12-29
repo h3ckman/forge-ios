@@ -48,6 +48,19 @@ struct ProblemReportsTests {
         #expect(context.ownBinaries.contains { $0.uuid == context.appBinaryUUID })
     }
 
+    @Test("The context names the slicer that was used, and its version")
+    func slicerUsed() {
+        let model = freshModel()
+        let slicers = [SlicerChoiceTests.orca, SlicerChoiceTests.prusa]
+        model.slicing(with: slicers[1], of: slicers)
+        #expect(model.context.switches["slicer.prusaslicer"] == true)
+        #expect(model.context.switches["slicer.orcaslicer"] == false)
+        #expect(model.context.components["slicer.prusaslicer"] == "1.0")
+        model.slicing(with: slicers[0], of: slicers)
+        #expect(model.context.switches["slicer.prusaslicer"] == false)
+        #expect(model.context.switches["slicer.orcaslicer"] == true)
+    }
+
     /// The Library tab is tagged `library`, and reports from earlier versions that say
     /// `projects` read as Library too.
     @Test func libraryTabTag() {

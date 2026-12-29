@@ -416,17 +416,26 @@ import SlicerKit
 /// A slicer that writes a few lines of G-code, the number of objects among them, so the parts after
 /// the engine can be tested and two plates' files told apart.
 struct FakeSlicer: PlateSlicing {
+    var id = "fakeslicer"
+    var name = "FakeSlicer"
+    var isPrerelease = false
     var profiles: SlicerProfiles
+    /// Its profiles can't be read.
+    var profilesError: CocoaError?
+    /// Its memory estimate is over what the app may use; a slice that says to go on ignores it.
+    var memoryWarning: MemoryWarning?
     /// A plate of this many objects is never finished: its slice runs until it's canceled.
     var endlessObjectCount: Int?
     /// The slice of a plate of this many objects stops halfway with this error.
     var failure: (objectCount: Int, error: SlicingSession.Error)?
-    var name: String { "FakeSlicer" }
     var version: String { "1.0" }
     var isStandIn: Bool { false }
     var unavailableReason: String? { nil }
 
-    func profiles() async throws -> SlicerProfiles { profiles }
+    func profiles() async throws -> SlicerProfiles {
+        if let profilesError { throw profilesError }
+        return profiles
+    }
 
     func processValues(for selection: ProfileSelection) async throws -> CommonSettings {
         CommonSettings(layerHeight: 0.2, infillDensity: 15, supports: .normal)
@@ -435,6 +444,7 @@ struct FakeSlicer: PlateSlicing {
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error> {
         AsyncThrowingStream { continuation in
             do {
+                if let memoryWarning, !request.ignoresMemoryEstimate { throw memoryWarning }
                 try FileManager.default.createDirectory(at: request.outputFolder, withIntermediateDirectories: true)
                 let gcode = request.outputFolder.appendingPathComponent("model.gcode")
                 try Data("G28\nG1 Z0.2 F600\n; objects = \(request.plate.objects.count)\n; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n".utf8).write(to: gcode)
@@ -445,7 +455,7 @@ struct FakeSlicer: PlateSlicing {
                     duration: 600, filamentGrams: 3, filamentMeters: 1, layers: 100, slicer: name, slicerVersion: version,
                     warnings: [], gcode: gcode,
                     provenance: SliceProvenance(
-                        engineID: "fakeslicer", engineName: name, engineVersion: version, engineRevision: 1,
+                        engineID: id, engineName: name, engineVersion: version, engineRevision: 1,
                         engineLicense: "MPL-2.0", kitVersion: "0.0.1",
                         profiles: [.init(kind: "printer", id: request.profiles.printer,
                                          name: profiles.printer(request.profiles.printer)?.name ?? request.profiles.printer),

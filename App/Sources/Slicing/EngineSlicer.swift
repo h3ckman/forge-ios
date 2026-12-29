@@ -19,8 +19,10 @@ struct EngineSlicer: PlateSlicing {
         library = LibraryCache(engine: engine)
     }
 
+    var id: String { engine.descriptor.id }
     var name: String { engine.descriptor.name }
     var version: String { engine.descriptor.version }
+    var isPrerelease: Bool { engine.descriptor.isPrerelease }
     var isStandIn: Bool { false }
 
     var unavailableReason: String? {

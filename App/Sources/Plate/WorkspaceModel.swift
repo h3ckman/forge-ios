@@ -50,7 +50,14 @@ final class WorkspaceModel {
     let title: String
     let editor: PlateEditor
     var mode: Mode = .prepare
-    let slicer: any PlateSlicing
+    /// Every slicer the plate can use, the default one first.
+    let slicers: [any PlateSlicing]
+    /// The one that slices the plate.
+    private(set) var slicer: any PlateSlicing
+    /// What the last switch to another slicer couldn't keep; nil once the person chose again.
+    var slicerChange: SlicerChange?
+    /// The slicer's estimate is over what the app may use: the plate asks before it slices.
+    var memoryWarning: MemoryWarning?
     /// The saved printer this plate is for, if any (PrinterKit, forge D-39). Says which of the
     /// engine's printers to slice for, and is where Print sends.
     private(set) var printer: PrinterRecord?
@@ -134,13 +141,15 @@ final class WorkspaceModel {
     /// Settings' default material; nil for the one loaded in the printer.
     static var defaultMaterial: String? { UserDefaults.standard.string(forKey: Preferences.defaultMaterialKey) }
 
-    init(title: String, plate: Plate? = nil, slicer: any PlateSlicing = SlicerEngines.default,
+    init(title: String, plate: Plate? = nil, slicers: [any PlateSlicing] = SlicerEngines.all,
          printer: PrinterRecord? = nil, printers: PrinterLibrary = .shared,
          defaultMaterial: String? = WorkspaceModel.defaultMaterial, destination: SliceDestination? = nil,
          checker: (any GCodeChecking)? = SlicerEngines.checker, activity: SliceActivity = SliceActivity()) {
         self.title = title
         editor = PlateEditor(plate: plate ?? Plate(machine: Self.machine(for: printer)))
-        self.slicer = slicer
+        precondition(!slicers.isEmpty, "a plate needs a slicer")
+        self.slicers = slicers
+        slicer = slicers[0]
         self.printer = printer
         self.printers = printers
         material = [defaultMaterial, printer?.hardware.loadedMaterial].compactMap(\.self).first { !$0.isEmpty } ?? "PLA"
@@ -160,6 +169,17 @@ final class WorkspaceModel {
             machine.maxHeight = volume.z
         }
         return machine
+    }
+
+    // MARK: Slicers
+
+    /// The slicers to choose from, the plate's own among them; one means that there's no choice.
+    var slicerChoices: [any PlateSlicing] { slicers }
+
+    /// Slices the plate with another slicer from now on.
+    func chooseSlicer(_ id: String) {
+        guard !isSlicing, id != slicer.id, let chosen = slicers.first(where: { $0.id == id }) else { return }
+        slicer = chosen
     }
 
     // MARK: Profiles
@@ -383,6 +403,9 @@ final class WorkspaceModel {
             }
         }
     }
+
+    /// Slices although the slicer's memory estimate is over what the app may use.
+    func sliceAnyway() { startSlice() }
 
     func cancelSlice() {
         sliceTask?.cancel()

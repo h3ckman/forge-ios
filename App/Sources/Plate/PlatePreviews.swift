@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 private enum PlateSample {
     static func plate(objects: Int = 2, slicing: Bool = false, sliced: Bool = false) -> WorkspaceModel {
-        let model = WorkspaceModel(title: "Brackets", slicer: StandInSlicer(stageDelay: slicing ? .seconds(600) : .zero),
+        let model = WorkspaceModel(title: "Brackets", slicers: [StandInSlicer(stageDelay: slicing ? .seconds(600) : .zero)],
                                    checker: nil, activity: SliceActivity(isEnabled: false))
         for _ in 0..<objects { model.addTestCube() }
         if slicing || sliced {
@@ -22,7 +22,7 @@ private enum PlateSample {
     #if DEBUG
     /// A plate for a saved printer that the slicer doesn't know.
     static func unknownPrinter() -> WorkspaceModel {
-        let model = WorkspaceModel(title: "Brackets", slicer: StandInSlicer(stageDelay: .zero), printer: .previewUnknown,
+        let model = WorkspaceModel(title: "Brackets", slicers: [StandInSlicer(stageDelay: .zero)], printer: .previewUnknown,
                                    printers: PrinterLibrary(records: [.previewUnknown]), checker: nil, activity: SliceActivity(isEnabled: false))
         model.addTestCube()
         return model

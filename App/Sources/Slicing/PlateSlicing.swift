@@ -7,9 +7,13 @@ import ModelViewer
 /// Nothing here names a slicer setting: printers, processes and filaments are profiles the
 /// engine offers, chosen by their ids.
 protocol PlateSlicing: Sendable {
+    /// Tells the slicers apart, in a kept plate too.
+    var id: String { get }
     /// Shown wherever a result appears ("1 h 52 m · 18 g · OrcaSlicer 2.5.3").
     var name: String { get }
     var version: String { get }
+    /// Whether the slicer is a beta; its name then says so.
+    var isPrerelease: Bool { get }
     /// Whether this is a placeholder whose numbers mean nothing (the stand-in).
     var isStandIn: Bool { get }
     /// Why the slicer can't be used on this device, or nil when it can.
@@ -19,6 +23,14 @@ protocol PlateSlicing: Sendable {
     /// What a process sets for the common settings, with these printer and filament.
     func processValues(for selection: ProfileSelection) async throws -> CommonSettings
     func slice(_ request: SliceRequest) -> AsyncThrowingStream<SliceEvent, Error>
+}
+
+extension PlateSlicing {
+    /// The name people choose it by.
+    var title: String {
+        guard isPrerelease else { return name }
+        return String(localized: "\(name) Beta", table: "Plate", comment: "Plate: a slicer that's still a beta; its name")
+    }
 }
 
 /// One profile as the inspector lists it.
@@ -96,6 +108,8 @@ struct SliceRequest: Sendable {
     var plate: Plate
     var profiles: ProfileSelection
     var settings = CommonSettings()
+    /// Slice although the memory estimate may be over what the app can use: the person said so.
+    var ignoresMemoryEstimate = false
     /// An empty folder the slicer writes `model.gcode` into.
     var outputFolder: URL
 }
@@ -147,8 +161,10 @@ struct SliceProvenance: Sendable, Equatable, Codable {
 /// A stand-in that pretends to slice: it walks through the stages and gives rough numbers
 /// from the models' volume, for tests and previews. Its results say so, and have no G-code.
 struct StandInSlicer: PlateSlicing {
-    var name: String { String(localized: "Stand-in slicer") }
+    var id = "stand-in"
+    var name = String(localized: "Stand-in slicer")
     var version: String { "0" }
+    var isPrerelease = false
     var isStandIn: Bool { true }
     var unavailableReason: String? { nil }
     /// Seconds per stage; tests set it to zero.
