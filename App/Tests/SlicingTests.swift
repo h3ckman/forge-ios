@@ -422,6 +422,8 @@ struct FakeSlicer: PlateSlicing {
     var profiles: SlicerProfiles
     /// Its profiles can't be read.
     var profilesError: CocoaError?
+    /// Whether its profiles can't be read this time.
+    var isUnreadable: (@Sendable () -> Bool)?
     /// Its memory estimate is over what the app may use; a slice that says to go on ignores it.
     var memoryWarning: MemoryWarning?
     /// Runs as a slice starts.
@@ -436,6 +438,7 @@ struct FakeSlicer: PlateSlicing {
 
     func profiles() async throws -> SlicerProfiles {
         if let profilesError { throw profilesError }
+        if isUnreadable?() == true { throw CocoaError(.fileReadCorruptFile) }
         return profiles
     }
 

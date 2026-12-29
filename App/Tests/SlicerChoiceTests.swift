@@ -131,13 +131,14 @@ import Testing
     func unreadableAndKept() async throws {
         let store = KeptPlatesTests.store()
         defer { try? FileManager.default.removeItem(at: store.folder) }
-        let model = await Self.plate()
+        let record = SlicingTests.record(model: "Ender-3 Pro")
+        let model = await Self.plate(for: record)
         model.chooseSlicer("prusaslicer")
         let picks = model.picks
         try await store.keep(model)
 
         let kept = try #require(store.plates.first)
-        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: []), slicers: Self.slicers(unreadable: "prusaslicer"),
+        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: [record]), slicers: Self.slicers(unreadable: "prusaslicer"),
                                                 activity: SliceActivity(isEnabled: false))
         await reopened.loadProfiles()
         #expect(reopened.slicer.id == "orcaslicer")
@@ -150,6 +151,61 @@ import Testing
         reopened.picks.process = try #require(reopened.processChoices.last { $0.id != reopened.picks.process }).id
         #expect(reopened.slicerToKeep == "orcaslicer")
         #expect(reopened.picksToKeep == reopened.picks)
+    }
+
+    static let k1 = "Creality K1 (0.4 nozzle)"
+    static let otherNozzle = "Creality Ender-3 Pro 0.6 nozzle"
+
+    @Test("A kept plate whose slicer can't be read asks for a printer, unless it's for the saved one", arguments: [
+        nil, SlicingTests.record(model: "Ender-3 Pro"),
+    ] as [PrinterRecord?])
+    func unreadableAndKeptForAnotherPrinter(record: PrinterRecord?) async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let library = PrinterLibrary(records: [record].compactMap(\.self))
+        let model = await Self.plate(for: record, in: library)
+        model.picks.printer = Self.k1
+        let kept = try await store.keep(model)
+
+        let reopened = try await store.restore(kept, printers: library, slicers: Self.slicers(unreadable: "orcaslicer"),
+                                               activity: SliceActivity(isEnabled: false))
+        await reopened.loadProfiles()
+        #expect(reopened.slicer.id == "prusaslicer")
+        #expect(reopened.openQuestion == .machine)
+        #expect(!reopened.canSlice)
+        #expect(reopened.question == "OrcaSlicer's settings couldn't be read.")
+        #expect(!reopened.hasUnsavedChanges)
+        #expect(reopened.slicerToKeep == "orcaslicer")
+        #expect(reopened.picksToKeep == kept.profiles)
+
+        reopened.picks.printer = "Prusa MINI 0.4"
+        #expect(reopened.slicerToKeep == "prusaslicer")
+        #expect(library.records == [record].compactMap(\.self), "the choice is for this plate only")
+    }
+
+    @Test("Once the kept plate's own slicer can be read again, going back to it gives the plate as it was kept")
+    func readableAgain() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let model = await Self.plate()
+        model.picks.printer = Self.k1
+        model.picks.process = "0.12mm Fine @Creality Ender3 Pro"
+        let kept = try await store.keep(model)
+
+        let isUnreadable = Mutex(true)
+        var orca = Self.orca
+        orca.isUnreadable = { isUnreadable.withLock(\.self) }
+        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: []), slicers: [orca, Self.prusa],
+                                               activity: SliceActivity(isEnabled: false))
+        await reopened.loadProfiles()
+        #expect(reopened.openQuestion == .machine)
+        isUnreadable.withLock { $0 = false }
+        await reopened.loadProfiles()
+        #expect(reopened.unreadableSlicers.isEmpty)
+        #expect(reopened.slicerChoices.map(\.id) == ["orcaslicer", "prusaslicer"])
+        reopened.chooseSlicer("orcaslicer")
+        #expect(reopened.picks == model.picks)
+        #expect(!reopened.hasUnsavedChanges)
     }
 
     @Test("A beta says so in its name")
@@ -208,6 +264,35 @@ import Testing
         await model.waitForSlice()
         #expect(model.result?.slicer == "PrusaSlicer")
         #expect(model.result?.provenance?.engineID == "prusaslicer")
+    }
+
+    // MARK: The plate's own printer
+
+    @Test("The plate's own printer decides which slicers are offered, not the saved one", arguments: [
+        nil, SlicingTests.record(model: "Ender-3 Pro"),
+    ] as [PrinterRecord?])
+    func offeredForThePlatesPrinter(record: PrinterRecord?) async {
+        let model = await Self.plate(for: record)
+        #expect(model.slicerChoices.map(\.id) == ["orcaslicer", "prusaslicer"])
+        model.picks.printer = Self.k1
+        #expect(model.slicerChoices.map(\.id) == ["orcaslicer"], "PrusaSlicer has no K1")
+        model.picks.printer = Self.otherNozzle
+        #expect(model.slicerChoices.map(\.id) == ["orcaslicer", "prusaslicer"])
+    }
+
+    @Test("A plate that isn't for the saved printer asks without naming it")
+    func asksWithoutTheSavedPrinter() async {
+        let record = SlicingTests.record(model: "Ender-3 Pro")
+        let library = PrinterLibrary(records: [record])
+        let model = await Self.plate(for: record, in: library)
+        model.picks.printer = Self.otherNozzle
+        model.chooseSlicer("prusaslicer")
+        #expect(model.openQuestion == .machine)
+        #expect(model.question == "Choose a printer.")
+        #expect(model.printerSuggestions.isEmpty)
+        model.picks.printer = "Ender-3 Pro"
+        #expect(model.canSlice)
+        #expect(library.records == [record])
     }
 
     // MARK: Asking which printer
@@ -318,6 +403,57 @@ import Testing
         #expect(!reopened.hasUnsavedChanges)
     }
 
+    @Test("A plate kept while it asks reopens as it was before the switch", arguments: [
+        (nil, "Creality Ender-3 Pro 0.6 nozzle"),
+        (SlicingTests.record(model: "CORE One", profile: "Creality CR-10 0.4 nozzle"), "cr10-0.4"),
+    ] as [(PrinterRecord?, String)])
+    func keptWhileAsking(record: PrinterRecord?, printer: String) async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let model = await Self.plate(for: record)
+        model.picks.printer = printer
+        model.picks.process = "0.12mm Fine @Creality Ender3 Pro"
+        let before = model.picks
+        model.chooseSlicer("prusaslicer")
+        #expect(model.openQuestion == .machine)
+        let kept = try await store.keep(model)
+
+        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: [record].compactMap(\.self)),
+                                               slicers: [Self.orca, Self.prusa], activity: SliceActivity(isEnabled: false))
+        await reopened.loadProfiles()
+        #expect(reopened.slicer.id == "orcaslicer")
+        #expect(reopened.picks == before)
+        #expect(reopened.canSlice)
+    }
+
+    enum Edit: CaseIterable {
+        case move, settings, slicer
+
+        @MainActor func apply(to model: WorkspaceModel) {
+            switch self {
+            case .move:
+                let cube = model.editor.plate.objects[0]
+                var transform = cube.transform
+                transform.position += [30, 20, 0]
+                model.editor.setTransform(cube.id, transform)
+            case .settings: model.settings.infillDensity = 55
+            case .slicer: model.chooseSlicer("prusaslicer")
+            }
+        }
+    }
+
+    @Test("A change made while the plate is being saved is still unsaved", arguments: Edit.allCases)
+    func editedWhileKeeping(_ edit: Edit) async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let model = await Self.plate()
+        let keeping = Task { try await store.keep(model) }
+        await Task.yield()
+        edit.apply(to: model)
+        _ = try await keeping.value
+        #expect(model.hasUnsavedChanges)
+    }
+
     @Test("A plate kept before there was a choice opens with the first slicer")
     func olderKeptPlate() async throws {
         let store = KeptPlatesTests.store()
@@ -384,6 +520,64 @@ import Testing
         await model.waitForSlice()
         #expect(savedAtStart.withLock(\.self) == 1)
         #expect(model.result != nil)
+    }
+
+    @Test("Slicing anyway slices the plate, the settings and the slicer that were saved", arguments: Edit.allCases)
+    func editedWhileSaving(_ edit: Edit) async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let sliced = Mutex<SliceRequest?>(nil)
+        var slicers = [Self.orca, Self.prusa]
+        for index in slicers.indices { slicers[index].onSlice = { request in sliced.withLock { $0 = request } } }
+        let model = await Self.plate(slicers: slicers)
+        let (plate, settings) = (model.editor.plate, model.settings)
+        let saving = Task { try await model.sliceAnyway(keepingIn: store) }
+        await Task.yield()
+        edit.apply(to: model)
+        try await saving.value
+        await model.waitForSlice()
+
+        let last = sliced.withLock(\.self)
+        let request = try #require(last)
+        #expect(request.plate.objects.map(\.transform) == plate.objects.map(\.transform))
+        #expect(request.settings == settings)
+        #expect(model.result?.slicer == "OrcaSlicer")
+        #expect(store.plates.first?.slicer == "orcaslicer")
+        // Slicing holds the slicer, so only the other two change the plate.
+        #expect(model.hasUnsavedChanges == (edit != .slicer))
+        #expect(model.resultIsStale == (edit != .slicer))
+    }
+
+    @Test("Canceled while the plate is being saved, it isn't sliced")
+    func canceledWhileSaving() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let model = await Self.plate()
+        let saving = Task { try await model.sliceAnyway(keepingIn: store) }
+        await Task.yield()
+        #expect(model.isSlicing)
+        model.cancelSlice()
+        try await saving.value
+        await model.waitForSlice()
+        #expect(model.slice == .idle)
+        #expect(store.plates.count == 1)
+    }
+
+    @Test("A warning that comes after Cancel is ignored, and leaves a newer slice alone")
+    func warningAfterCancel() async throws {
+        var orca = Self.orca
+        orca.memoryWarning = MemoryWarning(needed: 2, available: 1)
+        var prusa = Self.prusa
+        prusa.endlessObjectCount = 1
+        let model = await Self.plate(slicers: [orca, prusa])
+        model.startSlice()
+        model.cancelSlice()
+        model.chooseSlicer("prusaslicer")
+        model.startSlice()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(model.memoryWarning == nil)
+        #expect(model.isSlicing)
+        model.cancelSlice()
     }
 
     @Test("A plate that can't be saved isn't sliced anyway")
