@@ -166,6 +166,19 @@ import Testing
         #expect(next.picks.printer == Self.standard)
     }
 
+    @Test("A printer picked for this plate only is the one that carries, not the saved printer's answer")
+    func carriesThePlatesOwnPrinter() async throws {
+        var record = SlicingTests.record(model: "Ender-3 Pro")
+        record.machine.setProfile(Self.standard, slicer: "prusaslicer")
+        let library = PrinterLibrary(records: [record])
+        let model = await Self.plate(for: record, in: library)
+        model.picks.printer = "cr10-0.4"
+        model.chooseSlicer("prusaslicer")
+        #expect(model.openQuestion == .machine, "it has no CR-10, and the plate isn't for the saved printer")
+        model.picks.printer = "Prusa MINI 0.4"
+        #expect(library.selected?.machine.otherProfiles == ["prusaslicer": Self.standard], "the choice is for this plate only")
+    }
+
     @Test("While it asks, switching back gives the plate as it was")
     func backWhileAsking() async {
         let library = PrinterLibrary(records: [SlicingTests.record(model: "CORE One", profile: UnknownPrinterTests.cr10)])
@@ -244,6 +257,22 @@ import Testing
                                                 slicers: [Self.orca, Self.prusa], activity: SliceActivity(isEnabled: false))
         await reopened.loadProfiles()
         #expect(reopened.slicer.id == "orcaslicer")
+    }
+
+    @Test("A plate kept before its slicer was chosen starts as a new one does")
+    func keptBeforeLoading() async throws {
+        let store = KeptPlatesTests.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let record = SlicingTests.record(model: "CORE One")
+        let model = WorkspaceModel(title: "Test", slicers: [Self.orca, Self.prusa], printer: record,
+                                   printers: PrinterLibrary(records: [record]), defaultMaterial: nil,
+                                   checker: nil, activity: SliceActivity(isEnabled: false))
+        model.addTestCube()
+        let kept = try await store.keep(model)
+        let reopened = try await store.restore(kept, printers: PrinterLibrary(records: [record]),
+                                               slicers: [Self.orca, Self.prusa], activity: SliceActivity(isEnabled: false))
+        await reopened.loadProfiles()
+        #expect(reopened.slicer.id == "prusaslicer")
     }
 
     // MARK: Memory
