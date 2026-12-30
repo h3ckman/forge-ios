@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 private enum PlateSample {
     static func plate(objects: Int = 2, slicing: Bool = false, sliced: Bool = false) -> WorkspaceModel {
-        let model = WorkspaceModel(title: "Brackets", slicer: StandInSlicer(stageDelay: slicing ? .seconds(600) : .zero),
+        let model = WorkspaceModel(title: "Brackets", slicers: [StandInSlicer(stageDelay: slicing ? .seconds(600) : .zero)],
                                    checker: nil, activity: SliceActivity(isEnabled: false))
         for _ in 0..<objects { model.addTestCube() }
         if slicing || sliced {
@@ -19,10 +19,19 @@ private enum PlateSample {
         return model
     }
 
+    /// A plate that either of two slicers can slice, the second one a beta.
+    static func twoSlicers() -> WorkspaceModel {
+        let other = StandInSlicer(id: "sample-beta", name: "Sample Slicer", isPrerelease: true, stageDelay: .zero)
+        let model = WorkspaceModel(title: "Brackets", slicers: [StandInSlicer(stageDelay: .zero), other],
+                                   checker: nil, activity: SliceActivity(isEnabled: false))
+        model.addTestCube()
+        return model
+    }
+
     #if DEBUG
     /// A plate for a saved printer that the slicer doesn't know.
     static func unknownPrinter() -> WorkspaceModel {
-        let model = WorkspaceModel(title: "Brackets", slicer: StandInSlicer(stageDelay: .zero), printer: .previewUnknown,
+        let model = WorkspaceModel(title: "Brackets", slicers: [StandInSlicer(stageDelay: .zero)], printer: .previewUnknown,
                                    printers: PrinterLibrary(records: [.previewUnknown]), checker: nil, activity: SliceActivity(isEnabled: false))
         model.addTestCube()
         return model
@@ -71,6 +80,31 @@ private enum PlateSample {
         .environment(\.dynamicTypeSize, .accessibility5)
 }
 #endif
+
+#Preview("Two slicers, inspector") { PlateSample.editor(PlateSample.twoSlicers(), inspectorShown: true) }
+
+#Preview("Two slicers, iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+    PlateSample.editor(PlateSample.twoSlicers(), inspectorShown: true)
+}
+
+#Preview("Two slicers, inspector, AX5") {
+    PlateSample.editor(PlateSample.twoSlicers(), inspectorShown: true)
+        .environment(\.dynamicTypeSize, .accessibility5)
+}
+
+#Preview("Too much memory?") {
+    @Previewable @State var warning: MemoryWarning? = MemoryWarning(needed: 5_800_000_000, available: 3_200_000_000)
+    Color.clear.modifier(PlateMemoryPrompt(warning: $warning) {})
+}
+
+#Preview("Changed with the slicer") {
+    Form {
+        PlateSlicerChangeView(change: SlicerChange(slicer: "Sample Slicer", replacements: [
+            .init(kind: .process, from: "0.20 mm Standard", to: "0.20 mm Normal"),
+            .init(kind: .filament, from: "Silk PLA", to: nil),
+        ], droppedSettings: ["Fuzzy Skin"]))
+    }
+}
 
 #Preview("Slicing") { PlateSample.editor(PlateSample.plate(slicing: true)) }
 

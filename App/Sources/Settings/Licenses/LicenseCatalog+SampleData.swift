@@ -29,6 +29,8 @@ extension LicenseCatalog {
         notice("orcacore", "Sample Slicer", "2.0.0", "AGPL-3.0-only"),
         notice("sample-mesh", "Sample Mesh", "1.4.2", "MPL-2.0"),
         notice("sample-solver", "Sample Solver", "0123456789012345678901234567890123456789", "LGPL-2.1-or-later AND MIT"),
+        notice("prusacore", "Second Sample Slicer", "3.0.0", "AGPL-3.0-only"),
+        notice("prusa-sample-mesh", "Sample Mesh", "1.5.0", "MPL-2.0"),
     ]
     private static let rustLibraries = [
         notice("crate:sample-bytes@1.2.0", "sample-bytes", "1.2.0", "MIT"),

@@ -14,6 +14,7 @@
 		4E1B0C000000000000000002 /* Help in Resources */ = {isa = PBXBuildFile; fileRef = 4E1B0C000000000000000001 /* Help */; };
 		5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */; };
 		5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */; };
+		5A1C0E0B1A2B3C4D5E6F70F2 /* SlicerKitPrusa in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F71F2 /* SlicerKitPrusa */; };
 		5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */; };
 		5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000002 /* Sampo3DGeometry */; };
 		5A3D0C0E0000000000000006 /* Sampo3DLicenses in Frameworks */ = {isa = PBXBuildFile; productRef = 5A3D0C0E0000000000000007 /* Sampo3DLicenses */; };
@@ -244,6 +245,7 @@
 				60326C0C3C213AC40E9655B9 /* GCodeKit in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7001 /* SlicerKit in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7002 /* SlicerKitOrca in Frameworks */,
+				5A1C0E0B1A2B3C4D5E6F70F2 /* SlicerKitPrusa in Frameworks */,
 				5A1C0E0B1A2B3C4D5E6F7003 /* GCodeKitUI in Frameworks */,
 				5A3D0C0E0000000000000001 /* Sampo3DGeometry in Frameworks */,
 				5A3D0C0E0000000000000004 /* Sampo3DFormats in Frameworks */,
@@ -568,6 +570,7 @@
 				568E26BFAAC16BE64AB0D494 /* GCodeKit */,
 				5A1C0E0B1A2B3C4D5E6F7101 /* SlicerKit */,
 				5A1C0E0B1A2B3C4D5E6F7102 /* SlicerKitOrca */,
+				5A1C0E0B1A2B3C4D5E6F71F2 /* SlicerKitPrusa */,
 				5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */,
 				5A3D0C0E0000000000000002 /* Sampo3DGeometry */,
 				5A3D0C0E0000000000000005 /* Sampo3DFormats */,
@@ -1508,7 +1511,7 @@
 			repositoryURL = "https://github.com/h3ckman/SlicerKit";
 			requirement = {
 				kind = exactVersion;
-				version = 0.7.0;
+				version = 0.8.0;
 			};
 		};
 		5A3D0C0E0000000000000003 /* XCRemoteSwiftPackageReference "sampo-3d" */ = {
@@ -1548,6 +1551,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */;
 			productName = SlicerKitOrca;
+		};
+		5A1C0E0B1A2B3C4D5E6F71F2 /* SlicerKitPrusa */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FBB6846371B23D8019DEDAC0 /* XCRemoteSwiftPackageReference "SlicerKit" */;
+			productName = SlicerKitPrusa;
 		};
 		5A1C0E0B1A2B3C4D5E6F7103 /* GCodeKitUI */ = {
 			isa = XCSwiftPackageProductDependency;

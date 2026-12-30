@@ -108,8 +108,8 @@ struct PrinterSettingsSheetView: View {
     }
 
     private func save() {
-        let profile = library.records.first { $0.id == record.id }?.machine.profile
-        let saved = draft.record(id: record.id, profile: profile)
+        let machine = library.records.first { $0.id == record.id }?.machine
+        let saved = draft.record(id: record.id, profile: machine?.profile, otherProfiles: machine?.otherProfiles)
         if saved.look?.hero == "photo", let photo {
             // The editor hands over a SwiftUI image; drawing it gives the bitmap PrinterPhotos keeps.
             if photoChanged, let image = ImageRenderer(content: photo).uiImage {

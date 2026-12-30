@@ -2,6 +2,7 @@
 import Diagnostics
 import Foundation
 import PrinterKit
+import SlicerKit
 import SwiftUI
 import Testing
 import UIKit
@@ -46,6 +47,44 @@ struct ProblemReportsTests {
         #expect(context.osVersion?.contains("OS") == true)
         #expect(context.appBinaryUUID != nil)
         #expect(context.ownBinaries.contains { $0.uuid == context.appBinaryUUID })
+    }
+
+    @Test("The context names the slicer that was used, and its version")
+    func slicerUsed() {
+        let model = freshModel()
+        let slicers = [SlicerChoiceTests.orca, SlicerChoiceTests.prusa]
+        model.slicing(with: slicers[1], of: slicers)
+        #expect(model.context.switches["slicer.prusaslicer"] == true)
+        #expect(model.context.switches["slicer.orcaslicer"] == false)
+        #expect(model.context.components["slicer.prusaslicer"] == "1.0")
+        model.slicing(with: slicers[0], of: slicers)
+        #expect(model.context.switches["slicer.prusaslicer"] == false)
+        #expect(model.context.switches["slicer.orcaslicer"] == true)
+    }
+
+    @Test("The context says which slicer couldn't be read, and what went wrong")
+    func slicerUnreadable() async {
+        let model = freshModel()
+        let slicers = SlicerChoiceTests.slicers(unreadable: "prusaslicer")
+        let plate = await SlicerChoiceTests.plate(slicers: slicers)
+        model.read(slicers, without: plate.unreadableSlicers)
+        #expect(model.context.switches["slicer.prusaslicer.unreadable"] == true)
+        #expect(model.context.switches["slicer.orcaslicer.unreadable"] == false)
+        #expect(model.context.switches["unreadable.other"] == true)
+        #expect(model.context.switches["unreadable.engine"] == false)
+
+        model.read(slicers, without: [])
+        #expect(model.context.switches.filter { $0.key.contains("unreadable") }.values.allSatisfy { !$0 })
+    }
+
+    @Test("What went wrong with a slicer's profiles, by kind", arguments: [
+        (SlicingSession.Error.engineUnavailable(.missingResources), UnreadableSlicer.Problem.unavailable),
+        (SlicingSession.Error.engine(message: "no profile folder"), .engine),
+        (WorkspaceModel.ProfilesError.none, .empty),
+        (CocoaError(.fileReadCorruptFile), .other),
+    ] as [(any Error, UnreadableSlicer.Problem)])
+    func unreadableProblem(error: any Error, problem: UnreadableSlicer.Problem) {
+        #expect(UnreadableSlicer.Problem(error) == problem)
     }
 
     /// The Library tab is tagged `library`, and reports from earlier versions that say

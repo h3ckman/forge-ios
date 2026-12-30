@@ -92,15 +92,20 @@ public struct MachineDefinition: Sendable, Hashable, Codable {
     /// The slicing engine's printer profile, by its name; an older record may hold the engine's own
     /// id for it. Nil until a person has to choose one, because the engine can't tell from `model`.
     public var profile: String?
+    /// The same for the other slicing engines, by engine id: each names its profiles its own way.
+    /// Nil in an older record.
+    public var otherProfiles: [String: String]?
     public var buildVolume: BuildVolume?
     /// As the firmware names it: "cartesian", "corexy", "delta".
     public var kinematics: String?
     /// The G-code dialect the printer expects: "klipper", "marlin", "reprap".
     public var gcodeFlavor: String?
 
-    public init(model: String? = nil, profile: String? = nil, buildVolume: BuildVolume? = nil, kinematics: String? = nil, gcodeFlavor: String? = nil) {
+    public init(model: String? = nil, profile: String? = nil, otherProfiles: [String: String]? = nil, buildVolume: BuildVolume? = nil,
+                kinematics: String? = nil, gcodeFlavor: String? = nil) {
         self.model = model
         self.profile = profile
+        self.otherProfiles = otherProfiles
         self.buildVolume = buildVolume
         self.kinematics = kinematics
         self.gcodeFlavor = gcodeFlavor
@@ -122,6 +127,7 @@ public struct MachineDefinition: Sendable, Hashable, Codable {
         MachineDefinition(
             model: model ?? other.model,
             profile: profile ?? other.profile,
+            otherProfiles: otherProfiles ?? other.otherProfiles,
             buildVolume: buildVolume ?? other.buildVolume,
             kinematics: kinematics ?? other.kinematics,
             gcodeFlavor: gcodeFlavor ?? other.gcodeFlavor

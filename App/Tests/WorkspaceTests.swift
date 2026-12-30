@@ -114,8 +114,15 @@ extension WorkspaceModel {
     static func test(title: String = "Test", slicer: any PlateSlicing = StandInSlicer(stageDelay: .zero), printer: PrinterRecord? = nil,
                      printers: PrinterLibrary = PrinterLibrary(records: []), defaultMaterial: String? = nil,
                      destination: SliceDestination? = nil, checker: (any GCodeChecking)? = nil) -> WorkspaceModel {
-        WorkspaceModel(title: title, slicer: slicer, printer: printer, printers: printers, defaultMaterial: defaultMaterial,
+        WorkspaceModel(title: title, slicers: [slicer], printer: printer, printers: printers, defaultMaterial: defaultMaterial,
                        destination: destination, checker: checker,
                        activity: SliceActivity(isEnabled: false))
+    }
+}
+
+extension KeptPlates {
+    /// `restore(_:printers:slicers:activity:)` with one slicer.
+    func restore(_ plate: KeptPlate, printers: PrinterLibrary, slicer: any PlateSlicing, activity: SliceActivity) async throws -> WorkspaceModel {
+        try await restore(plate, printers: printers, slicers: [slicer], activity: activity)
     }
 }

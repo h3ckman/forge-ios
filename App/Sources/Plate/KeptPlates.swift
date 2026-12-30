@@ -35,6 +35,9 @@ struct KeptPlate: Codable, Identifiable, Hashable, Sendable {
     /// printer, and when the slicer couldn't tell.
     var printerProfile: String?
     var machine: ModelViewer.MachineDefinition
+    /// The id of the slicer the profiles are of; nil in an older record, whose slicer was the
+    /// default one, and with no `profiles`.
+    var slicer: String?
     /// The engine's printer, process and filament profiles, as far as they were chosen.
     var profiles: ProfilePicks?
     /// What the plate was to be printed in ("PETG"); nil in an older record.
@@ -95,17 +98,18 @@ final class KeptPlates {
     // MARK: Keep
 
     /// Writes the plate, its printer and its settings; a plate reopened from a kept one
-    /// replaces it. The plate then counts as saved.
+    /// replaces it. The plate as it was when this began then counts as saved.
     @discardableResult
     func keep(_ model: WorkspaceModel, at date: Date = .now) async throws -> KeptPlate {
         let plate = model.editor.plate
+        let state = model.stateToSave
         let record = KeptPlate(
             id: model.keptID ?? UUID(), title: model.title,
             // Whole seconds, as plate.json's ISO 8601 dates keep them.
             kept: Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)), objectCount: plate.objects.count,
             printerID: model.printer?.id, printerName: model.printer?.name,
             printerProfile: model.printerProfileToKeep, machine: plate.machine,
-            profiles: model.picksToKeep, material: model.material, settings: model.settings,
+            slicer: model.slicerToKeep, profiles: model.picksToKeep, material: model.material, settings: model.settings,
             objects: plate.objects.map { object in
                 let t = object.transform
                 return KeptPlate.Placement(
@@ -120,7 +124,7 @@ final class KeptPlates {
             try Self.write(record, plate: plate, application: application, to: destination)
         }.value
         model.keptID = record.id
-        model.markClean()
+        model.markSaved(state)
         plates.removeAll { $0.id == record.id }
         plates.insert(record, at: plates.firstIndex { $0.kept <= record.kept } ?? plates.endIndex)
         return record
@@ -159,7 +163,7 @@ final class KeptPlates {
     // MARK: Restore and discard
 
     /// The plate as it was kept: its objects where they were, its printer, profiles and settings.
-    func restore(_ plate: KeptPlate, printers: PrinterLibrary = .shared, slicer: any PlateSlicing = SlicerEngines.default,
+    func restore(_ plate: KeptPlate, printers: PrinterLibrary = .shared, slicers: [any PlateSlicing] = SlicerEngines.all,
                  activity: SliceActivity = SliceActivity()) async throws -> WorkspaceModel {
         let file = directory(for: plate).appending(path: Self.modelFile)
         let placed = try await Task.detached(priority: .userInitiated) {
@@ -176,8 +180,10 @@ final class KeptPlates {
         }
         let record = printers.records.first { $0.id == plate.printerID }
         let model = WorkspaceModel(title: plate.title, plate: Plate(machine: plate.machine, objects: objects),
-                                   slicer: slicer, printer: record, printers: printers,
+                                   slicers: slicers, printer: record, printers: printers,
                                    defaultMaterial: plate.material ?? WorkspaceModel.defaultMaterial, activity: activity)
+        // Kept before anything was chosen, it starts as a new plate does.
+        if plate.slicer != nil || plate.profiles != nil { model.reopen(withSlicer: plate.slicer) }
         model.restoredPicks = plate.profiles
         model.restoredPrinterProfile = plate.printerProfile
         model.settings = plate.settings

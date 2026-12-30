@@ -12,11 +12,28 @@
         }
       }
     },
+    "%@ For this plate, you can choose a printer with the same bed, height and nozzle as %@." : {
+      "comment" : "Plate: over the list of printers when the slicer that knows the printer may be one that can't be read; that sentence, then the name the person gave the saved printer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ For this plate, you can choose a printer with the same bed, height and nozzle as %2$@."
+          }
+        }
+      }
+    },
+    "%@'s settings couldn't be read." : {
+      "comment" : "Plate: where the Slicer menu is, and as the question when no other slicer knows the printer; the slicer's name"
+    },
     "%@ (process)" : {
       "comment" : "Plate: a setting's value taken from the process profile"
     },
     "%@ are outside the build volume" : {
       "comment" : "Plate: over the canvas; the names of the two or three objects that don't fit"
+    },
+    "%@ Beta" : {
+      "comment" : "Plate: a slicer that's still a beta; its name"
     },
     "%@ can't start prints from Thingforge. Use Export G-code below." : {
       "comment" : "Plate: hand-off, the printer's connector can't upload and print"
@@ -113,6 +130,9 @@
     "Center on Plate" : {
       "comment" : "Plate: moves the object to the bed's middle"
     },
+    "Changed for %@" : {
+      "comment" : "Plate: over what a switch to another slicer changed; the slicer's name"
+    },
     "Checking the G-code…" : {
       "comment" : "Plate: while the G-code check runs"
     },
@@ -123,7 +143,7 @@
       "comment" : "Plate: the slicer has no filament of the wanted material for the printer; the material, such as PETG"
     },
     "Choose a printer." : {
-      "comment" : "Plate: no printer to slice for yet"
+      "comment" : "Plate: no printer to slice for yet, or not the saved one"
     },
     "Choose a process." : {
       "comment" : "Plate: the slicer names no process to start this printer with"
@@ -178,6 +198,17 @@
     },
     "Filament" : {
       "comment" : "Plate: the slicer's filament profile\nPlate: the slicer's filament profiles"
+    },
+    "Filament: %@ instead of %@" : {
+      "comment" : "Plate: a switch to another slicer changed the filament; the new one, the old one",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Filament: %1$@ instead of %2$@"
+          }
+        }
+      }
     },
     "File" : {
       "comment" : "Plate: hand-off, the G-code file's name"
@@ -317,6 +348,12 @@
     "Normal" : {
       "comment" : "Plate: supports"
     },
+    "Not kept: %@" : {
+      "comment" : "Plate: a setting the new slicer doesn't have; its name"
+    },
+    "Nothing like %@: choose one" : {
+      "comment" : "Plate: the new slicer has no printer, process or filament like the old one; its name"
+    },
     "Nothing Selected" : {
       "comment" : "Plate: an object's page after the object went"
     },
@@ -362,6 +399,17 @@
     "Printer Profile" : {
       "comment" : "Plate: the slicer's machine profile\nPlate: the slicer's machine profiles"
     },
+    "Printer Profile: %@ instead of %@" : {
+      "comment" : "Plate: a switch to another slicer changed the printer profile; the new one, the old one",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Printer Profile: %1$@ instead of %2$@"
+          }
+        }
+      }
+    },
     "Printing %@ on %@." : {
       "comment" : "G-code viewer after Start Print; the file's path on the printer, then the printer\nPlate: hand-off after Start Print; the file's path on the printer, then the printer",
       "localizations" : {
@@ -381,6 +429,17 @@
     },
     "Process" : {
       "comment" : "Plate: a setting left to the process\nPlate: the slicer's process profile\nPlate: the slicer's process profiles"
+    },
+    "Process: %@ instead of %@" : {
+      "comment" : "Plate: a switch to another slicer changed the process; the new one, the old one",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Process: %1$@ instead of %2$@"
+          }
+        }
+      }
     },
     "Profiles" : {
       "comment" : "Plate: while the slicer's profiles load"
@@ -453,6 +512,9 @@
     "Slice (⌘R)" : {
       "comment" : "Plate: the Slice button's pointer help"
     },
+    "Slice Anyway" : {
+      "comment" : "Plate: slices although the memory may not be enough"
+    },
     "Sliced · %@" : {
       "comment" : "Plate: subtitle once sliced, with the print time"
     },
@@ -464,6 +526,17 @@
     },
     "Slicing %@" : {
       "comment" : "Plate: subtitle while slicing, with its progress"
+    },
+    "It may need %@, and Thingforge can use %@. The slice may stop, or Thingforge may close. Your plate is saved first." : {
+      "comment" : "Plate: the slicer's memory estimate is over the limit; two amounts, such as 2.5 GB",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It may need %1$@, and Thingforge can use %2$@. The slice may stop, or Thingforge may close. Your plate is saved first."
+          }
+        }
+      }
     },
     "Snapping" : {
       "comment" : "Plate: snaps moves to 1 mm, turns to 15° and sizes to 5%"
@@ -511,6 +584,9 @@
     },
     "This plate couldn't be saved" : {
       "comment" : "Plate: saving on close failed, title"
+    },
+    "This plate may need too much memory" : {
+      "comment" : "Plate: the slicer's memory estimate is over the limit, title"
     },
     "Tool %lld" : {
       "comment" : "G-code key: a tool, counted from 1"

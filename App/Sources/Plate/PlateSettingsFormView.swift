@@ -11,6 +11,7 @@ struct PlateSettingsFormView: View {
     let showsObjects: Bool
     let importModel: () -> Void
     @State private var showsDetails = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Form {
@@ -164,6 +165,7 @@ struct PlateSettingsFormView: View {
             } label: {
                 Text("Printer", tableName: "Plate", comment: "Plate: the saved printer the plate is for")
             }
+            slicerChoice
             switch model.profilesState {
             case .loading:
                 LabeledContent {
@@ -175,7 +177,8 @@ struct PlateSettingsFormView: View {
                 Label { Text(reason) } icon: { Image(systemName: "exclamationmark.triangle") }
                     .foregroundStyle(Tokens.Color.Status.warning)
             case .loaded:
-                if let question = model.question {
+                // The slicer's line says it already.
+                if let question = model.question, !model.isMissingItsSlicer {
                     Label { Text(question) } icon: {
                         Image(systemName: "questionmark.circle.fill").foregroundStyle(Tokens.Color.Status.warning)
                     }
@@ -186,9 +189,9 @@ struct PlateSettingsFormView: View {
                 // Both depend on the printer.
                 if model.printerProfile != nil {
                     profileRow(Text("Process", tableName: "Plate", comment: "Plate: the slicer's process profile"), page: .process,
-                               name: model.processChoices.first { $0.id == model.picks.process }?.name)
+                               name: model.processChoices.first { $0.id == model.picks.process }?.shortName)
                     profileRow(Text("Filament", tableName: "Plate", comment: "Plate: the slicer's filament profile"), page: .filament,
-                               name: model.filamentChoices.first { $0.id == model.picks.filament }?.name)
+                               name: model.filamentChoices.first { $0.id == model.picks.filament }?.shortName)
                 }
                 if model.selection != nil { commonSettings }
             }
@@ -201,6 +204,39 @@ struct PlateSettingsFormView: View {
             }
         }
         .disabled(model.isSlicing)
+    }
+
+    /// The slicers that know the printer, when there's more than one, the ones that couldn't be
+    /// read, and what switching changed.
+    @ViewBuilder private var slicerChoice: some View {
+        if model.profilesState == .loaded, model.slicerChoices.count > 1 {
+            // A menu's one line cuts the name at the largest text sizes; a link's value wraps.
+            if textSize.isAccessibilitySize {
+                slicerPicker.pickerStyle(.navigationLink)
+            } else {
+                slicerPicker
+            }
+        }
+        if model.profilesState == .loaded {
+            ForEach(model.unreadableSlicers) { slicer in
+                Label { Text(slicer.message) } icon: {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(Tokens.Color.Status.warning)
+                }
+                .accessibilityIdentifier("plate.inspector.slicer-unreadable")
+            }
+        }
+        if let change = model.slicerChange, !change.isEmpty { PlateSlicerChangeView(change: change) }
+    }
+
+    private var slicerPicker: some View {
+        Picker(selection: Binding { model.slicer.id } set: { model.chooseSlicer($0) }) {
+            ForEach(model.slicerChoices, id: \.id) { slicer in
+                Text(verbatim: slicer.title).tag(slicer.id)
+            }
+        } label: {
+            Text("Slicer", tableName: "Plate", comment: "Plate: the slicing engine and its version")
+        }
+        .accessibilityIdentifier("plate.inspector.slicer")
     }
 
     /// `name` is nil while there's none chosen.
@@ -281,7 +317,7 @@ struct PlateSettingsFormView: View {
 
     @ViewBuilder private var slicerRows: some View {
         LabeledContent {
-            Text(verbatim: "\(model.slicer.name) \(model.slicer.version)")
+            Text(verbatim: "\(model.slicer.title) \(model.slicer.version)")
         } label: {
             Text("Slicer", tableName: "Plate", comment: "Plate: the slicing engine and its version")
         }

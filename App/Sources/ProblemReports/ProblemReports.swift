@@ -107,6 +107,26 @@ final class ProblemReports {
 
     func showing(_ screen: ContextTag?) { update { $0.screen = screen } }
 
+    /// A slice with `slicer`, one of `slicers`, begins: a report says which one was used last.
+    func slicing(with slicer: any PlateSlicing, of slicers: [any PlateSlicing]) {
+        update { context in
+            for other in slicers { context.setSwitch(ReportContextTags.slicer(other.id), other.id == slicer.id) }
+            context.setComponent(ReportContextTags.slicer(slicer.id), version: slicer.version)
+        }
+    }
+
+    /// The plate read the profiles of `slicers`, except those of `unreadable`.
+    func read(_ slicers: [any PlateSlicing], without unreadable: [UnreadableSlicer]) {
+        update { context in
+            for slicer in slicers {
+                context.setSwitch(ReportContextTags.unreadableSlicer(slicer.id), unreadable.contains { $0.id == slicer.id })
+            }
+            for problem in UnreadableSlicer.Problem.allCases {
+                context.setSwitch(ReportContextTags.unreadable(problem), unreadable.contains { $0.problem == problem })
+            }
+        }
+    }
+
     // MARK: Editing
 
     func markSeen(_ report: ProblemReport) async {

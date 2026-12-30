@@ -1,5 +1,5 @@
 {
-  "originHash" : "7383c2ef079ffe1f472b6c3b7037ddac95b89d531abb4124412ff39e0e9b6679",
+  "originHash" : "cd973d6a11d81e9bc71250ba2a11712867dd92ff9c0ea80f5ded40501616349f",
   "pins" : [
     {
       "identity" : "sampo-3d",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/h3ckman/SlicerKit",
       "state" : {
-        "revision" : "a03371b55325cf20cee8ca38e6056c35d07b3ef9",
-        "version" : "0.7.0"
+        "revision" : "493842ab2568942a1d7fe69538aa59784776f43f",
+        "version" : "0.8.0"
       }
     }
   ],

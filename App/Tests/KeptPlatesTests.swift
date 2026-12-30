@@ -14,6 +14,12 @@ import simd
         KeptPlates(folder: URL.temporaryDirectory.appending(path: "KeptPlatesTests-\(UUID().uuidString)", directoryHint: .isDirectory))
     }
 
+    /// How many plates `folder` has on disk, whatever its store has read.
+    nonisolated static func recordsOnDisk(in folder: URL) -> Int {
+        let plates = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+        return plates.filter { FileManager.default.fileExists(atPath: $0.appending(path: KeptPlates.recordFile).path) }.count
+    }
+
     /// Two objects, one turned, scaled and moved, with a printer and changed settings.
     static func editedPlate(printer: PrinterRecord? = nil) async -> WorkspaceModel {
         let model = WorkspaceModel.test(printer: printer)
@@ -229,7 +235,7 @@ import simd
         defer { try? FileManager.default.removeItem(at: store.folder) }
         let base = Date(timeIntervalSince1970: 1_800_000_000)
         for (title, offset) in [("Middle", 60.0), ("Oldest", 0), ("Newest", 120)] {
-            let model = WorkspaceModel(title: title, slicer: StandInSlicer(stageDelay: .zero), activity: SliceActivity(isEnabled: false))
+            let model = WorkspaceModel(title: title, slicers: [StandInSlicer(stageDelay: .zero)], activity: SliceActivity(isEnabled: false))
             model.addTestCube()
             try await store.keep(model, at: base.addingTimeInterval(offset))
         }
